@@ -52,6 +52,8 @@ class EvaluationRunSettings(BaseModel):
     # EVALUATION_MAX_CONCURRENT_RUNS_PER_ORG (a run of the single task engine never
     # heartbeats; keep it above the evaluations.run hard time limit).
     evaluation_active_run_window_seconds: int = Field(default=3600, ge=60, le=86_400)
+    # R18-09: at most one ``evaluation.run`` progress event per run and worker this often.
+    evaluation_progress_event_interval_seconds: float = Field(default=2.0, ge=0.0, le=60.0)
     # R18-03: base seed of evaluation items (sent where the provider supports one; trial n
     # uses base + n) and the most trials one item may be repeated.
     evaluation_seed: int = Field(default=20260101, ge=0, le=2_000_000_000)

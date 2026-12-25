@@ -6,6 +6,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ### Added
 
+- Evaluation run API (1.8.0, R18-09): dry run and `Idempotency-Key` on run start, item listing, cancel, retry of errored items, rerun, streamed export, reference run, comparison, human review and calibration routes, and the realtime event `evaluation.run`. Run detail and `/evaluations/runs/{id}/compare` now hide answers, snippets and judge rationales of documents the caller cannot open. CI runners read `outcome`.
 - Evaluation cost and observability (1.8.0, R18-08): pre-run estimate, per-run cost limit, `rudix_evaluation_*` metrics, alerts for stuck runs and high item error rate, and one trace span per run item.
 - Evaluation run comparison (1.8.0, R18-07): paired differences with confidence intervals and a permutation test, a pinned reference run per dataset (migration `20261216_0005`), changed-question listing, and quality gate refusal of unfinished, error-heavy, too small or (optionally) uncalibrated runs (`max_error_rate`, `min_scored_items`, `judge_agreement_min`).
 - Evaluation judge (1.8.0, R18-06; engine v2 only): versioned rubrics for faithfulness, correctness and relevance with validated output, a judge model profile (`evaluation_judge`, settings `EVALUATION_JUDGE_*`), a per-organization verdict cache, a calibration set with reported agreement, and human overrides stored beside the judge score. Migration `20261216_0004`, task `evaluations.judge.calibrate`.

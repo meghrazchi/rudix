@@ -18,6 +18,7 @@ from uuid import UUID
 
 from opentelemetry.trace import SpanKind
 
+from app.application.evaluations.progress import progress_due, publish_run
 from app.core.config import settings
 from app.core.metrics_workers import record_evaluation_question_in_flight
 from app.core.tracing_context import operation_span
@@ -74,6 +75,19 @@ async def write_progress(ctx: RunContext) -> None:
         await session.commit()
 
 
+async def _report_progress(ctx: RunContext) -> None:
+    """The throttled ``evaluation.run`` event; counts are read only when one is due."""
+    org, run_id = ctx.owner_organization_id, ctx.parsed_run_id
+    if not progress_due(run_id):
+        return
+    async with facade().SessionLocal() as session:
+        counts = await _items.status_counts(session, organization_id=org, run_id=run_id)
+    done = counts.get(ItemStatus.scored.value, 0) + counts.get(ItemStatus.errored.value, 0)
+    await publish_run(
+        org, run_id, status="running", items_done=done, items_total=sum(counts.values())
+    )
+
+
 async def _run_one(
     ctx: RunContext,
     runtime: TargetRuntime,
@@ -115,6 +129,7 @@ async def _run_one(
                 session, organization_id=ctx.owner_organization_id, run_id=ctx.parsed_run_id
             )
             await session.commit()
+        await _report_progress(ctx)
         return None
 
 

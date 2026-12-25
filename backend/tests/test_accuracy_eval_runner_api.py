@@ -385,3 +385,26 @@ def test_agent_metrics_are_reported(
     assert "Agent Metrics" in (env / "junit.xml").read_text()
     assert "agent_task_success_rate: 0.9" in capsys.readouterr().out
     assert runner.agent_metrics({"summary": None}) == {}
+
+
+@pytest.mark.parametrize(
+    ("payload", "usable"),
+    [
+        ({"status": "completed"}, True),
+        ({"status": "completed", "outcome": "passed"}, True),
+        ({"status": "completed", "outcome": "completed_with_errors"}, True),
+        ({"status": "completed", "outcome": "budget_exceeded"}, False),
+        ({"status": "failed", "outcome": "failed"}, False),
+        ({"status": "cancelled", "outcome": "cancelled"}, False),
+        ({"status": "cancelled"}, False),
+    ],
+)
+def test_wait_reads_the_outcome_with_a_status_fallback(
+    monkeypatch: pytest.MonkeyPatch, runner: ModuleType, payload: dict[str, str], usable: bool
+) -> None:
+    monkeypatch.setattr(runner, "_api_request", lambda url, **kwargs: dict(payload))
+    if usable:
+        assert runner._wait_for_eval_run(API, "t", RUN_ID, 0, 60) == payload
+    else:
+        with pytest.raises(SystemExit):
+            runner._wait_for_eval_run(API, "t", RUN_ID, 0, 60)

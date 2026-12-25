@@ -2513,6 +2513,34 @@ With `config.pipeline = "chat"` (1.2.0, R12-11) such a run asks its questions as
 synthetic `admin` principal of the token's organisation (no user), and a user's run asks as
 that user, who must still be an `owner` or `admin` member when the worker starts.
 
+### Evaluation runs (1.8.0, R18-09)
+
+All additive. Any role may view; run actions need owner or admin (or an `evaluations:run`
+token); review, calibration and pinning need an owner or admin user. Another organization's
+id is `404`.
+
+| Route | Request | Response |
+| --- | --- | --- |
+| `POST /evaluations/run` | config gains `trials`, `executor`, `dataset_version`, `split`, `max_cost_usd`, `allow_draft`; `dry_run`; header `Idempotency-Key` | `202` run with `replayed`; `200` estimate for a dry run |
+| `GET /evaluations/runs/{id}/items` | `status`, `target`, `tag`, `changed`, `reference_run_id`, `cursor`, `limit` (max 100) | `items`, `next_cursor` |
+| `POST /evaluations/runs/{id}/cancel` | none | `200` run action |
+| `POST /evaluations/runs/{id}/retry` | none | `202` run action |
+| `POST /evaluations/runs/{id}/rerun` | none | `202` run action |
+| `GET /evaluations/runs/{id}/export` | `format=csv\|json` | streamed file |
+| `POST /evaluations/runs/{id}/items/{item_id}/review` | `metric`, `score`, `reason` | the stored review |
+| `GET /evaluations/runs/{id}/comparison` | `reference_run_id` | comparison report |
+| `GET /evaluations/runs/{id}/comparison/items` | `reference_run_id`, `change`, `after`, `limit` | changed questions |
+| `GET`, `PUT /evaluation-sets/{id}/reference-run` | `run_id` (or null) | `reference_run_id` |
+| `GET /evaluations/calibration` | none | agreement and `verified` |
+| `GET`, `POST`, `DELETE /evaluations/calibration/examples` | `after_id`, `limit` | examples |
+| `POST /evaluations/calibration/run` | none | `202` |
+
+Answers, snippets and judge rationales are returned only for documents the caller can open
+now; otherwise the row has `answer_restricted: true`. Errors use `detail.code`:
+`idempotency_key_reused`, `requires_run_engine_v2`, `executor_not_allowed`,
+`cancel_not_supported`, `retry_not_supported`, `run_not_finished`, `nothing_to_retry`.
+Progress is pushed as the realtime event `evaluation.run` (ids and counts).
+
 ### Machine access for the CI evaluation bootstrap
 
 The opt-in `evaluations:manage` scope opens these routes to tokens, for

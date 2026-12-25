@@ -482,6 +482,13 @@ class EvaluationRunConfig(BaseModel):
     pipeline: Literal["legacy", "chat"] | None = None
     cache_mode: Literal["cold", "warm"] | None = None
     setting_overrides: dict[str, bool | int | float | str] = Field(default_factory=dict)
+    # 1.8.0 (R18-09): need the run engine v2 (422 ``requires_run_engine_v2`` otherwise).
+    trials: int | None = Field(default=None, ge=1, le=100)
+    executor: Literal["legacy_rag", "chat_pipeline", "agent_task"] | None = None
+    dataset_version: int | None = Field(default=None, ge=1)
+    split: Literal["test", "dev", "all"] | None = None
+    max_cost_usd: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    allow_draft: bool | None = None
 
     @field_validator("setting_overrides")
     @classmethod
@@ -542,6 +549,8 @@ class EvaluationRunConfig(BaseModel):
 class RunEvaluationRequest(BaseModel):
     evaluation_set_id: str = Field(min_length=3, max_length=64)
     config: EvaluationRunConfig = Field(default_factory=EvaluationRunConfig)
+    # 1.8.0 (R18-09): validate and estimate only; nothing is created (answers ``200``).
+    dry_run: bool = False
 
     @field_validator("evaluation_set_id")
     @classmethod
@@ -555,6 +564,8 @@ class RunEvaluationRequest(BaseModel):
 class RunEvaluationResponse(BaseModel):
     evaluation_run_id: str
     status: Literal["queued"] = "queued"
+    # 1.8.0: true when the ``Idempotency-Key`` had already created this run.
+    replayed: bool = False
 
 
 class EvaluationStatusResponse(BaseModel):
@@ -562,6 +573,18 @@ class EvaluationStatusResponse(BaseModel):
     status: Literal["queued", "running", "completed", "failed", "cancelling", "cancelled"]
     score: float | None = None
     updated_at: datetime | None = None
+
+
+class RunProgress(BaseModel):
+    items_total: int = 0
+    items_done: int = 0
+    items_errored: int = 0
+
+
+class RunTotals(BaseModel):
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float = 0.0
 
 
 class EvaluationRunResultResponse(BaseModel):
@@ -579,6 +602,8 @@ class EvaluationRunResultResponse(BaseModel):
     failure_reason: str | None = None
     failure_type: str | None = None
     details: dict[str, object] = Field(default_factory=dict)
+    # 1.8.0 (R18-09, D21): the answer and judge rationales are withheld from this caller.
+    answer_restricted: bool = False
     detected_answer_language: str | None = None
     language_match_score: float | None = None
     created_at: datetime
@@ -608,6 +633,18 @@ class EvaluationRunDetailResponse(BaseModel):
     model_profile_key: str | None = None
     provider_type: str | None = None
     provider_profile: str | None = None
+    # 1.8.0 (R18-09)
+    engine: str = "v1"
+    outcome: str | None = None
+    executor: str | None = None
+    error_code: str | None = None
+    triggered_by: str | None = None
+    parent_run_id: str | None = None
+    dataset_version_id: str | None = None
+    progress: RunProgress | None = None
+    totals: RunTotals | None = None
+    fingerprint: dict[str, object] | None = None
+    cancel_requested_at: datetime | None = None
 
 
 class EvaluationRunSummaryResponse(BaseModel):
@@ -623,6 +660,13 @@ class EvaluationRunSummaryResponse(BaseModel):
     model_profile_key: str | None = None
     provider_type: str | None = None
     provider_profile: str | None = None
+    # 1.8.0 (R18-09)
+    engine: str = "v1"
+    outcome: str | None = None
+    error_code: str | None = None
+    triggered_by: str | None = None
+    progress: RunProgress | None = None
+    totals: RunTotals | None = None
 
 
 class EvaluationRunListResponse(BaseModel):

@@ -753,3 +753,32 @@ Decisions:
   not counted in `rudix_evaluation_items_total`.
 - For R18-09: `estimate_run(...)` serves `dry_run`; the route adds `max_cost_usd` (greater
   than 0) to the request schema, the worker already reads it.
+
+### R18-09 - API
+
+- Routes of the plan's table, plus `GET /evaluations/runs/{id}/comparison` and
+  `/comparison/items`, `GET /evaluation-sets/{id}/reference-run`, and
+  `/evaluations/calibration` (status, examples, run). Shapes: `schemas/run_api.py`.
+- Permissions: view is every role (and tokens with `evaluations_view`), run is owner/admin and
+  `evaluations:run` tokens, review (override, calibration, reference pin) is owner/admin
+  humans only. Another organization's id is `404`.
+- D21 (`services/source_access.py`): checked against the caller's current access, one batched
+  lookup per page. A result citing a document the caller cannot open (or a deleted one) has
+  no answer, no snippets, no judge rationale or claims, and `answer_restricted = true`.
+  Answers without recorded sources are visible to owner and admin only (fail closed). It
+  applies to run detail, items, comparison, export and `/compare`. Calibration examples are
+  free text with no recorded source, so D21 cannot filter them; only owner and admin users
+  see them.
+- `Idempotency-Key`: the key is a column of the run, the request hash is in its config. Same
+  body returns the same run (`replayed = true`), another body is `409
+  idempotency_key_reused`. `dry_run` answers `200` with `RunDryRunResponse`.
+- Options that only the v2 engine can honour are `422 requires_run_engine_v2` when the flag
+  is off. The engine is stamped on the run at creation.
+- Cancel of a v1 run is `409` unless it is still queued and v2 is on. Retry resets errored
+  items, counts one quota run and replaces the run's totals. Rerun links `parent_run_id` and
+  keeps the pinned dataset version.
+- Export streams result rows in keyset batches of 200 with CSV formula escaping and an audit
+  entry. Items skipped without a result are not rows.
+- Realtime event `evaluation.run` (`run_id`, `status`, `items_done`, `items_total`), throttled
+  per run by `EVALUATION_PROGRESS_EVENT_INTERVAL_SECONDS` (default 2).
+- CI runners read `outcome` and fall back to `status`.

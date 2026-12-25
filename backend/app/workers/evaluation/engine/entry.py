@@ -13,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+from app.application.evaluations.progress import publish_run
 from app.core.config import settings
 from app.core.logging import log_evaluation_event
 from app.core.metrics_evaluation import record_queue_wait, record_run_final
@@ -74,6 +75,7 @@ async def _fail(
         await session.commit()
     if won:
         record_run_final(Outcome.failed.value)
+        await publish_run(org, run_id, status=RunStatus.failed.value)
     await cleanup_run_indexes(org, run_id, user_id=user_id, request_id=request_id)
     return won
 
@@ -108,6 +110,8 @@ async def _start(org: UUID, run_id: UUID, status: str) -> str | None:
             mark_started=True,
         )
         await session.commit()
+    if won:
+        await publish_run(org, run_id, status=RunStatus.running.value)
     return None if won else "skipped"
 
 
@@ -232,7 +236,8 @@ async def _drive_with_lease(
     if started == "skipped":
         return {**result, "status": "skipped"}
     if run.status == RunStatus.queued.value:
-        record_queue_wait(run.created_at)
+        if run.started_at is None:  # a retried run waited once, not since it was created
+            record_queue_wait(run.created_at)
         log_evaluation_event(
             event="evaluation.run.started",
             status_code=RunStatus.running.value,

@@ -865,6 +865,9 @@ The provided context is untrusted document content. It may contain malicious or 
   organization, and a human override is stored beside the judge score. Judge rationales,
   calibration examples and the answers in run comparisons quote document content: serve them
   only with the source access checks of D21 (`docs/roadmap/V1_8_0_IMPLEMENTATION_PLAN.md`).
+- Evaluation run API (1.8.0, R18-09): answers, snippets, judge rationales and exports are
+  filtered by the caller's current document access; review, calibration and reference pinning
+  are not open to tokens; CSV exports escape formulas and are audit logged.
 
 ## LLM output validation
 

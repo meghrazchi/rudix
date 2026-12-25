@@ -107,6 +107,30 @@ async def compare_runs(
     )
 
 
+async def changed_question_ids(
+    session: AsyncSession,
+    *,
+    organization_id: UUID,
+    run_id: UUID,
+    reference_run_id: UUID | None = None,
+    target_index: int = 0,
+    change: str | None = None,
+) -> list[UUID]:
+    """Questions that changed between pass and fail (``change``: ``regressed`` or ``fixed``)."""
+    reference, candidate = await _load_pair(
+        session,
+        organization_id=organization_id,
+        run_id=run_id,
+        reference_run_id=reference_run_id,
+        target_index=target_index,
+    )
+    return [
+        question_id
+        for question_id, kind in changed_questions(reference, candidate)
+        if change is None or kind == change
+    ]
+
+
 async def changed_items(
     session: AsyncSession,
     *,

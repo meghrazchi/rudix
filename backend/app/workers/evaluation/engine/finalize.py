@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
+from app.application.evaluations.progress import publish_run
 from app.core.config import settings
 from app.core.logging import log_evaluation_event
 from app.core.metrics_evaluation import record_run_final
@@ -270,6 +271,13 @@ async def finalize_run(
     }
     if won:
         record_run_final(outcome.value)
+        await publish_run(
+            org,
+            run_id,
+            status=status.value,
+            items_done=scored + errored,
+            items_total=sum(counts.values()),
+        )
         log_evaluation_event(
             event="evaluation.run.metrics_computed",
             organization_id=ctx.log_organization_id,
