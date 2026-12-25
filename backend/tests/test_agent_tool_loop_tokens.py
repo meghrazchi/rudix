@@ -23,6 +23,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import token_profile
 from app.core.config import settings
+from app.domains.agents.schemas import AgentBudgetConfig
+from app.domains.agents.services.tool_loop_context import loop_cache_hints
+from app.domains.ai.providers.protocols import ChatMessage
 from app.domains.model_provider.services import token_profile_service
 from app.models.enums import AgentRunStatus
 from app.models.model_provider_settings import OrgModelProviderSettings
@@ -64,6 +67,33 @@ async def test_each_call_marks_the_history_the_next_one_repeats(
     # The marked part really is what the next call starts with.
     for before, after in zip(provider.requests[:2], provider.requests[1:3], strict=True):
         assert after.messages[: len(before.messages)] == before.messages
+
+
+async def test_the_last_call_of_the_step_budget_marks_no_history() -> None:
+    """Nothing reads what the last possible call would write."""
+    messages = [ChatMessage(role="user", content="task")]
+    assert [hint.target for hint in loop_cache_hints(messages)] == ["system", "message"]
+    assert [hint.target for hint in loop_cache_hints(messages, last_call=True)] == ["system"]
+
+
+async def test_the_step_budget_tells_the_last_call(
+    db_session: AsyncSession, subjects: tuple[UUID, UUID, UUID]
+) -> None:
+    org, user, _ = subjects
+    provider = ScriptedProvider(
+        [
+            tool_calls(("answer_from_context", {"question": "What does the policy say?"})),
+            tool_calls(("search_documents", {"query": "policy"})),
+        ]
+    )
+    request = loop_request(budget=AgentBudgetConfig(max_steps=2))
+    await loop_runtime(provider).execute(
+        session=db_session, principal=principal(user, org), request=request, request_id="t"
+    )
+    assert [[h.target for h in r.cache_hints] for r in provider.requests[:2]] == [
+        ["system", "message"],
+        ["system"],
+    ]
 
 
 async def test_the_breakpoint_can_be_switched_off(

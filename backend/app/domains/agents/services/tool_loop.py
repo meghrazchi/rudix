@@ -315,7 +315,9 @@ class AgentToolLoop:
             messages=list(messages),
             tools=tools,
             tool_choice="auto",
-            cache_hints=loop_cache_hints(messages),
+            cache_hints=loop_cache_hints(
+                messages, last_call=loop.context.model_calls + 1 >= ctx.budget.max_steps
+            ),
             prompt_cache_key=prefix_cache_key(tools),
         )
         loop.context.model_calls += 1

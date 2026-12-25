@@ -60,10 +60,16 @@ def history_cache_hint(messages: Sequence[ChatMessage], *, keep_recent: int) -> 
     return CacheHint(target="message", message_index=end)
 
 
-def loop_cache_hints(messages: Sequence[ChatMessage]) -> list[CacheHint]:
-    """Where one call of the loop may be cached: the system message, then its history."""
+def loop_cache_hints(
+    messages: Sequence[ChatMessage], *, last_call: bool = False
+) -> list[CacheHint]:
+    """Where one call of the loop may be cached: the system message, then its history.
+
+    ``last_call``: the step budget allows no further call, so nothing would read the history
+    again. A run that ends because the model asks for no more tools cannot be known here: its
+    last call writes a cache entry nobody reads (cost in TOKEN_EFFICIENCY_PLAN.md)."""
     hints = [CacheHint(target="system")]
-    if settings.agent_history_cache_hint_enabled:
+    if settings.agent_history_cache_hint_enabled and not last_call:
         keep_recent = token_int("agent_history_keep_recent_results")
         history = history_cache_hint(messages, keep_recent=keep_recent)
         hints += [history] if history is not None else []
