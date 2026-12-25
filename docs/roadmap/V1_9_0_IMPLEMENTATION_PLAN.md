@@ -3,7 +3,7 @@
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: In progress (R19-01 to R19-11 implemented, see section 8; R19-12 is in progress)
+- `Status`: Implemented on `feat/v1.9.0-ai-protect`, all flags off (R19-01 to R19-12, see section 8). Not released, and not verified in staging
 - `Last Updated`: 2026-12-26
 - `Baseline`: `develop` at `7b47dcab` (`1.1.0` to `1.6.0` merged, `1.7.0` not merged)
 - `Related Docs`: [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md),
@@ -561,6 +561,18 @@ recommended option unless a point below says otherwise.
   timings are in `V1_9_0_DETECTION_BASELINE.md`, and CI compares with the JSON file next to it.
 - The two alerts on lag and on unchecked content were already added by R19-03 and R19-07.
 - The cost metric adds the same estimate that the usage event holds.
+
+### R19-12 - Tests, documentation, rollout
+
+- `backend/tests/test_ai_routes_access_r19_12.py` takes every AI Protect route from the OpenAPI
+  schema and checks strangers, roles, and ids of another organization, so a new route is covered or
+  fails.
+- `frontend/e2e/protect.spec.ts` covers triage, policy creation, findings, a reader, a member
+  without permission, and the notice, against a mocked API. axe runs on the Protect pages.
+- That uploads behave as before without a policy was already covered by the recorded results in
+  `test_ai_scan_ingestion_r19_06.py`.
+- Rollout, rollback, and the privacy notes are in `V1_9_0_ROLLOUT.md`. The record-only cycle in
+  staging has not taken place.
 
 ### Known limits
 

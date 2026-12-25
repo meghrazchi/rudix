@@ -10176,7 +10176,7 @@
     },
     "insights": {
       "period": "Period",
-      "lastDays": "Last days: {count}",
+      "lastDays": "Last {count, plural, one {day} other {# days}}",
       "monitoringOff": "AI activity monitoring is off, so no new issues are found. A platform administrator can turn it on under feature flags.",
       "issuesTitle": "Issues per day",
       "issuesDescription": "New issues by type. Days are in UTC.",

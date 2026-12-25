@@ -152,7 +152,7 @@ describe("AgentInsightsPage", () => {
     expect(screen.getByText("Deleted topic")).toBeInTheDocument();
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Last days: 7" }));
+    await userEvent.click(screen.getByRole("button", { name: "Last 7 days" }));
     await waitFor(() =>
       expect(sent("GET /ai-security/insights/trends").at(-1)?.query).toEqual({
         days: 7,

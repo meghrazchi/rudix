@@ -10303,7 +10303,7 @@
     },
     "insights": {
       "period": "Periodo",
-      "lastDays": "Últimos días: {count}",
+      "lastDays": "{count, plural, one {Último día} other {Últimos # días}}",
       "monitoringOff": "La supervisión de la actividad de IA está desactivada, por lo que no se detectan incidencias nuevas. Un administrador puede activarla en los indicadores de funciones.",
       "issuesTitle": "Incidencias por día",
       "issuesDescription": "Incidencias nuevas por tipo. Días en UTC.",

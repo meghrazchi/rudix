@@ -1973,10 +1973,17 @@ parts, external entities that must not resolve, entity expansion that must be re
 - [ ] Passphrases come from request bodies, a prompt, an environment variable, a file
       descriptor or a file; never argv, logs or audit rows.
 
-### AI Protect (1.9.0, R19-01 to R19-07)
+### AI Protect (1.9.0, R19-01 to R19-12)
+
+Order of the steps, rollback, and privacy notes: `docs/roadmap/V1_9_0_ROLLOUT.md`.
 
 - [ ] `ai_security_monitoring` is on only for organizations that have told their users about it:
-      activity of named users is recorded, without text.
+      activity of named users is recorded, without text. The notice in the app
+      (`show_monitoring_notice`) is on by default and does not replace that.
+- [ ] A policy enforces (`require_approval`, `block`) only after a record-only period whose
+      results were reviewed for that organization.
+- [ ] A new AI Protect route passes `tests/test_ai_routes_access_r19_12.py` (strangers, roles, ids
+      of another organization).
 - [ ] `ai_security:view_content` is held only by people who may read other users' prompts and
       answers. By default that is `security_admin`; owners and admins do not have it.
 - [ ] API keys, service accounts, and MCP clients hold no `ai_security:*` permission.

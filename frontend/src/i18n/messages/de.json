@@ -10303,7 +10303,7 @@
     },
     "insights": {
       "period": "Zeitraum",
-      "lastDays": "Letzte Tage: {count}",
+      "lastDays": "{count, plural, one {Letzter Tag} other {Letzte # Tage}}",
       "monitoringOff": "Die Überwachung der KI-Aktivität ist aus, daher werden keine neuen Vorfälle erkannt. Ein Plattformadministrator kann sie bei den Feature-Flags einschalten.",
       "issuesTitle": "Vorfälle pro Tag",
       "issuesDescription": "Neue Vorfälle nach Art. Tage in UTC.",

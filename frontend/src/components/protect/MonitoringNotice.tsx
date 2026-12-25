@@ -46,7 +46,7 @@ export default function MonitoringNotice({
     <div
       role="status"
       data-testid="monitoring-notice"
-      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d7d4e8] bg-white px-4 py-3 text-sm text-[#2a2640]"
+      className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d7d4e8] bg-white px-4 py-3 text-sm text-[#2a2640] lg:mx-8"
     >
       <p className="min-w-0">
         {t("text")}{" "}
