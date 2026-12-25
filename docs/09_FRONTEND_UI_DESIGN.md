@@ -182,6 +182,15 @@ Shared small parts for lists and details are in `components/documents`: `StatusT
 state in words, a dot only for a problem), `RelativeDate` (full date on hover) and
 `MenuItem` (one entry of an actions menu in a `Popover`).
 
+## Collections page
+
+- One table: name (with "Filled by rules" and the description), documents, access, owner,
+  updated, and a menu with details, ask in chat, edit and delete.
+- Search and access are in sight, the sort order is behind "Filters".
+- The name opens a drawer with facts, rules, access policy and documents. Adding documents,
+  removing one and deleting a collection open a dialog; the last two ask first.
+- The rule builder and the policy editor use the shared form parts and `collections.rules`.
+
 ## Chat page
 
 Main design:

@@ -117,7 +117,7 @@ function parseOffset(value: string | null): number {
 }
 
 /** Only problems are coloured; the word says the rest. */
-function statusTone(status: DocumentStatus): StatusTextTone {
+function statusTone(status: string): StatusTextTone {
   if (status === "failed" || status === "blocked") return "danger";
   if (status === "quarantined" || status === "retained_by_policy") {
     return "warning";

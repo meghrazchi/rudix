@@ -239,7 +239,7 @@ describe("DynamicRuleBuilder preview", () => {
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
   });
 
-  it("uses the singular form and a per-type icon", async () => {
+  it("uses the singular form and shows the status", async () => {
     mockApi.previewCollectionRules.mockResolvedValue({
       total: 1,
       items: [doc("a", "docx")],
@@ -247,7 +247,7 @@ describe("DynamicRuleBuilder preview", () => {
     await openAndRun();
 
     expect(await screen.findByText("1 document matches")).toBeInTheDocument();
-    expect(screen.getByRole("listitem")).toHaveTextContent("article");
+    expect(screen.getByRole("listitem")).toHaveTextContent("a.docxIndexed");
     expect(screen.queryByText("(showing first 20)")).not.toBeInTheDocument();
   });
 
@@ -261,8 +261,8 @@ describe("DynamicRuleBuilder preview", () => {
     expect(await screen.findByText("25 documents match")).toBeInTheDocument();
     expect(screen.getByText("(showing first 20)")).toBeInTheDocument();
     const rows = screen.getAllByRole("listitem");
-    expect(rows[0]).toHaveTextContent("description");
-    expect(rows[1]).toHaveTextContent("picture_as_pdf");
+    expect(rows[0]).toHaveTextContent("b.txt");
+    expect(rows[1]).toHaveTextContent("c.pdf");
   });
 
   it("hides the panel again", async () => {
