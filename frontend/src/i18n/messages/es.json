@@ -9726,32 +9726,23 @@
     }
   },
   "adminEmail": {
-    "header": {
-      "eyebrow": "Mensajería",
-      "title": "Correo electrónico",
-      "description": "Compruebe el estado de envío, mande un mensaje de prueba, revise las entregas recientes y previsualice plantillas."
-    },
     "states": {
-      "loading": "Cargando configuración de correo…",
-      "forbiddenTitle": "Solo para administradores",
-      "forbiddenDescription": "Solo los propietarios y administradores de esta organización pueden gestionar el correo."
+      "forbiddenTitle": "Solo para propietarios y administradores",
+      "forbiddenDescription": "Tus propios ajustes de correo están en las notificaciones."
     },
     "status": {
-      "title": "Estado de envío",
-      "disabledNotice": "El envío de correo está desactivado en este entorno.",
-      "notConfiguredNotice": "Al proveedor de correo le faltan los datos de conexión.",
-      "enabled": "Envío activado",
-      "provider": "Proveedor",
-      "providerConfigured": "Proveedor configurado",
-      "fromAddress": "Dirección del remitente",
-      "fromName": "Nombre del remitente",
-      "replyToSet": "Dirección de respuesta configurada",
-      "last24h": "Últimas 24 horas",
-      "sent": "Enviados",
-      "failed": "Fallidos",
-      "queued": "En cola",
+      "disabledNotice": "El correo está desactivado. Nadie recibe mensajes.",
+      "notConfiguredNotice": "El servicio de correo aún no está configurado. No se pueden enviar mensajes.",
+      "enabled": "Activado",
+      "provider": "Servicio",
+      "providerConfigured": "Servicio configurado",
+      "fromAddress": "Dirección",
+      "fromName": "Nombre",
+      "replyToSet": "Dirección propia para respuestas",
+      "last24h": "Últimas 24 horas: {sent} enviados, {failed} fallidos, {queued} en espera.",
       "yes": "Sí",
-      "no": "No"
+      "no": "No",
+      "operator": "El operador del servidor cambia el remitente y el servicio en su configuración."
     },
     "testSend": {
       "title": "Enviar un correo de prueba",
@@ -9761,40 +9752,51 @@
       "template": "Plantilla",
       "subject": "Asunto",
       "defaultSubject": "[Prueba] Correo de Rudix",
-      "help": "El mensaje se genera con la plantilla seleccionada y se registra en el historial de envíos.",
-      "send": "Enviar prueba",
-      "sending": "Enviando…",
+      "help": "Comprueba que los mensajes llegan y se ven bien.",
+      "send": "Enviar",
       "sent": "Correo de prueba enviado con {provider}.",
       "notSent": "{provider} no aceptó el correo de prueba.",
-      "restrictedError": "En producción solo puede enviar un correo de prueba a su propia dirección."
+      "restrictedError": "En producción solo puede enviar un correo de prueba a su propia dirección.",
+      "close": "Cerrar",
+      "subjectNeeded": "Escribe un asunto."
     },
     "logs": {
-      "title": "Historial de envíos",
-      "filters": "Filtrar envíos",
+      "title": "Mensajes enviados",
       "status": "Estado",
-      "any": "Cualquiera",
-      "eventType": "Tipo",
-      "recipient": "Destinatario",
+      "eventType": "Sobre",
+      "recipient": "Para",
       "from": "Desde",
       "to": "Hasta",
-      "apply": "Aplicar",
-      "reset": "Restablecer",
-      "loading": "Cargando envíos…",
-      "noMatchesTitle": "Ningún envío coincide con estos filtros",
-      "emptyTitle": "Aún no se han enviado correos",
-      "createdAt": "Hora",
+      "noMatchesTitle": "Ningún mensaje coincide",
+      "emptyTitle": "Aún no se han enviado mensajes",
+      "createdAt": "Cuándo",
       "subject": "Asunto",
       "attempts": "Intentos",
-      "range": "{start}–{end} de {total}",
-      "previous": "Anterior",
-      "next": "Siguiente"
+      "searchRecipient": "Buscar una dirección",
+      "statuses": {
+        "queued": "En espera",
+        "sent": "Enviado",
+        "failed": "Fallido",
+        "bounced": "No entregado",
+        "unsubscribed": "Dado de baja"
+      },
+      "time": "Elegir fechas",
+      "between": "{from} a {to}"
     },
     "preview": {
-      "title": "Vista previa de plantillas",
       "template": "Plantilla",
       "none": "No hay plantillas disponibles.",
-      "loading": "Generando vista previa…",
       "frameTitle": "Vista previa de {name}"
+    },
+    "tabs": {
+      "sent": "Mensajes enviados",
+      "sender": "Remitente",
+      "templates": "Plantillas"
+    },
+    "templateNames": {
+      "base": "Marco de todos los mensajes",
+      "password_changed": "Contraseña cambiada",
+      "contact_submission": "Mensaje del formulario de contacto"
     }
   },
   "adminModelKeys": {

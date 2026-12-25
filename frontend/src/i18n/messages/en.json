@@ -9599,32 +9599,23 @@
     }
   },
   "adminEmail": {
-    "header": {
-      "eyebrow": "Messaging",
-      "title": "Email",
-      "description": "Check delivery health, send a test message, review recent deliveries, and preview templates."
-    },
     "states": {
-      "loading": "Loading email settings…",
-      "forbiddenTitle": "Admins only",
-      "forbiddenDescription": "Only owners and admins of this organization can manage email."
+      "forbiddenTitle": "Only for owners and admins",
+      "forbiddenDescription": "Your own email settings are in your notifications."
     },
     "status": {
-      "title": "Delivery status",
-      "disabledNotice": "Email sending is turned off for this environment.",
-      "notConfiguredNotice": "The email provider is missing its connection settings.",
-      "enabled": "Sending enabled",
-      "provider": "Provider",
-      "providerConfigured": "Provider configured",
-      "fromAddress": "From address",
-      "fromName": "From name",
-      "replyToSet": "Reply-to set",
-      "last24h": "Last 24 hours",
-      "sent": "Sent",
-      "failed": "Failed",
-      "queued": "Queued",
+      "disabledNotice": "Email is turned off. Nobody receives messages.",
+      "notConfiguredNotice": "The email service is not set up yet. Messages cannot be sent.",
+      "enabled": "Turned on",
+      "provider": "Service",
+      "providerConfigured": "Service set up",
+      "fromAddress": "Address",
+      "fromName": "Name",
+      "replyToSet": "Own address for replies",
+      "last24h": "Last 24 hours: {sent} sent, {failed} failed, {queued} waiting.",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "operator": "The operator of the server changes the sender and the service in its settings."
     },
     "testSend": {
       "title": "Send a test email",
@@ -9634,40 +9625,51 @@
       "template": "Template",
       "subject": "Subject",
       "defaultSubject": "[Test] Rudix email",
-      "help": "The message is rendered from the selected template and recorded in the delivery log.",
-      "send": "Send test",
-      "sending": "Sending…",
+      "help": "Check that messages arrive and look right.",
+      "send": "Send",
       "sent": "Test email sent through {provider}.",
       "notSent": "{provider} did not accept the test email.",
-      "restrictedError": "In production you can only send a test email to your own address."
+      "restrictedError": "In production you can only send a test email to your own address.",
+      "close": "Close",
+      "subjectNeeded": "Enter a subject."
     },
     "logs": {
-      "title": "Delivery log",
-      "filters": "Filter deliveries",
+      "title": "Sent messages",
       "status": "Status",
-      "any": "Any",
-      "eventType": "Type",
-      "recipient": "Recipient",
+      "eventType": "About",
+      "recipient": "To",
       "from": "From",
-      "to": "To",
-      "apply": "Apply",
-      "reset": "Reset",
-      "loading": "Loading deliveries…",
-      "noMatchesTitle": "No deliveries match these filters",
-      "emptyTitle": "No emails sent yet",
-      "createdAt": "Time",
+      "to": "Until",
+      "noMatchesTitle": "No messages match",
+      "emptyTitle": "No messages sent yet",
+      "createdAt": "When",
       "subject": "Subject",
       "attempts": "Attempts",
-      "range": "{start}–{end} of {total}",
-      "previous": "Previous",
-      "next": "Next"
+      "searchRecipient": "Find an email address",
+      "statuses": {
+        "queued": "Waiting",
+        "sent": "Sent",
+        "failed": "Failed",
+        "bounced": "Not delivered",
+        "unsubscribed": "Unsubscribed"
+      },
+      "time": "Choose dates",
+      "between": "{from} to {to}"
     },
     "preview": {
-      "title": "Template preview",
       "template": "Template",
       "none": "No templates available.",
-      "loading": "Rendering preview…",
       "frameTitle": "Preview of {name}"
+    },
+    "tabs": {
+      "sent": "Sent messages",
+      "sender": "Sender",
+      "templates": "Templates"
+    },
+    "templateNames": {
+      "base": "Frame of every message",
+      "password_changed": "Password changed",
+      "contact_submission": "Message from the contact form"
     }
   },
   "adminModelKeys": {

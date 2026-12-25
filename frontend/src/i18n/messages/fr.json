@@ -9726,32 +9726,23 @@
     }
   },
   "adminEmail": {
-    "header": {
-      "eyebrow": "Messagerie",
-      "title": "E-mail",
-      "description": "Vérifiez l'état des envois, envoyez un message de test, consultez les envois récents et prévisualisez les modèles."
-    },
     "states": {
-      "loading": "Chargement des paramètres e-mail…",
-      "forbiddenTitle": "Réservé aux administrateurs",
-      "forbiddenDescription": "Seuls les propriétaires et administrateurs de cette organisation peuvent gérer l'e-mail."
+      "forbiddenTitle": "Réservé aux propriétaires et administrateurs",
+      "forbiddenDescription": "Vos propres réglages d’e-mail se trouvent dans les notifications."
     },
     "status": {
-      "title": "État des envois",
-      "disabledNotice": "L'envoi d'e-mails est désactivé dans cet environnement.",
-      "notConfiguredNotice": "Il manque les paramètres de connexion du fournisseur d'e-mail.",
-      "enabled": "Envoi activé",
-      "provider": "Fournisseur",
-      "providerConfigured": "Fournisseur configuré",
-      "fromAddress": "Adresse d'expédition",
-      "fromName": "Nom d'expéditeur",
-      "replyToSet": "Adresse de réponse définie",
-      "last24h": "Dernières 24 heures",
-      "sent": "Envoyés",
-      "failed": "Échoués",
-      "queued": "En file d'attente",
+      "disabledNotice": "Les e-mails sont désactivés. Personne ne reçoit de message.",
+      "notConfiguredNotice": "Le service d’e-mail n’est pas encore configuré. Aucun message ne peut partir.",
+      "enabled": "Activé",
+      "provider": "Service",
+      "providerConfigured": "Service configuré",
+      "fromAddress": "Adresse",
+      "fromName": "Nom",
+      "replyToSet": "Adresse dédiée aux réponses",
+      "last24h": "Dernières 24 heures : {sent} envoyés, {failed} en échec, {queued} en attente.",
       "yes": "Oui",
-      "no": "Non"
+      "no": "Non",
+      "operator": "L’exploitant du serveur modifie l’expéditeur et le service dans sa configuration."
     },
     "testSend": {
       "title": "Envoyer un e-mail de test",
@@ -9761,40 +9752,51 @@
       "template": "Modèle",
       "subject": "Objet",
       "defaultSubject": "[Test] E-mail Rudix",
-      "help": "Le message est généré à partir du modèle choisi et consigné dans le journal des envois.",
-      "send": "Envoyer le test",
-      "sending": "Envoi…",
+      "help": "Vérifiez que les messages arrivent et s’affichent bien.",
+      "send": "Envoyer",
       "sent": "E-mail de test envoyé via {provider}.",
       "notSent": "{provider} n'a pas accepté l'e-mail de test.",
-      "restrictedError": "En production, vous ne pouvez envoyer un e-mail de test qu'à votre propre adresse."
+      "restrictedError": "En production, vous ne pouvez envoyer un e-mail de test qu'à votre propre adresse.",
+      "close": "Fermer",
+      "subjectNeeded": "Saisissez un objet."
     },
     "logs": {
-      "title": "Journal des envois",
-      "filters": "Filtrer les envois",
+      "title": "Messages envoyés",
       "status": "Statut",
-      "any": "Tous",
-      "eventType": "Type",
-      "recipient": "Destinataire",
+      "eventType": "Sujet",
+      "recipient": "À",
       "from": "Du",
       "to": "Au",
-      "apply": "Appliquer",
-      "reset": "Réinitialiser",
-      "loading": "Chargement des envois…",
-      "noMatchesTitle": "Aucun envoi ne correspond à ces filtres",
-      "emptyTitle": "Aucun e-mail envoyé pour l'instant",
-      "createdAt": "Heure",
+      "noMatchesTitle": "Aucun message correspondant",
+      "emptyTitle": "Aucun message envoyé",
+      "createdAt": "Quand",
       "subject": "Objet",
       "attempts": "Tentatives",
-      "range": "{start}–{end} sur {total}",
-      "previous": "Précédent",
-      "next": "Suivant"
+      "searchRecipient": "Rechercher une adresse",
+      "statuses": {
+        "queued": "En attente",
+        "sent": "Envoyé",
+        "failed": "Échec",
+        "bounced": "Non distribué",
+        "unsubscribed": "Désabonné"
+      },
+      "time": "Choisir des dates",
+      "between": "{from} au {to}"
     },
     "preview": {
-      "title": "Aperçu des modèles",
       "template": "Modèle",
       "none": "Aucun modèle disponible.",
-      "loading": "Génération de l'aperçu…",
       "frameTitle": "Aperçu de {name}"
+    },
+    "tabs": {
+      "sent": "Messages envoyés",
+      "sender": "Expéditeur",
+      "templates": "Modèles"
+    },
+    "templateNames": {
+      "base": "Cadre de tous les messages",
+      "password_changed": "Mot de passe modifié",
+      "contact_submission": "Message du formulaire de contact"
     }
   },
   "adminModelKeys": {

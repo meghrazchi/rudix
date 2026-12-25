@@ -9726,32 +9726,23 @@
     }
   },
   "adminEmail": {
-    "header": {
-      "eyebrow": "Nachrichten",
-      "title": "E-Mail",
-      "description": "Prüfen Sie den Versandstatus, senden Sie eine Testnachricht, sehen Sie aktuelle Zustellungen an und zeigen Sie Vorlagen in der Vorschau an."
-    },
     "states": {
-      "loading": "E-Mail-Einstellungen werden geladen…",
-      "forbiddenTitle": "Nur für Administratoren",
-      "forbiddenDescription": "Nur Eigentümer und Administratoren dieser Organisation können E-Mail verwalten."
+      "forbiddenTitle": "Nur für Inhaber und Admins",
+      "forbiddenDescription": "Deine eigenen E-Mail-Einstellungen findest du bei den Benachrichtigungen."
     },
     "status": {
-      "title": "Versandstatus",
-      "disabledNotice": "Der E-Mail-Versand ist in dieser Umgebung deaktiviert.",
-      "notConfiguredNotice": "Beim E-Mail-Anbieter fehlen die Verbindungseinstellungen.",
-      "enabled": "Versand aktiviert",
-      "provider": "Anbieter",
-      "providerConfigured": "Anbieter konfiguriert",
-      "fromAddress": "Absenderadresse",
-      "fromName": "Absendername",
-      "replyToSet": "Antwortadresse gesetzt",
-      "last24h": "Letzte 24 Stunden",
-      "sent": "Gesendet",
-      "failed": "Fehlgeschlagen",
-      "queued": "In Warteschlange",
+      "disabledNotice": "E-Mail ist ausgeschaltet. Niemand erhält Nachrichten.",
+      "notConfiguredNotice": "Der E-Mail-Dienst ist noch nicht eingerichtet. Nachrichten können nicht gesendet werden.",
+      "enabled": "Eingeschaltet",
+      "provider": "Dienst",
+      "providerConfigured": "Dienst eingerichtet",
+      "fromAddress": "Adresse",
+      "fromName": "Name",
+      "replyToSet": "Eigene Adresse für Antworten",
+      "last24h": "Letzte 24 Stunden: {sent} gesendet, {failed} fehlgeschlagen, {queued} wartend.",
       "yes": "Ja",
-      "no": "Nein"
+      "no": "Nein",
+      "operator": "Der Betreiber des Servers ändert Absender und Dienst in den Servereinstellungen."
     },
     "testSend": {
       "title": "Test-E-Mail senden",
@@ -9761,40 +9752,51 @@
       "template": "Vorlage",
       "subject": "Betreff",
       "defaultSubject": "[Test] Rudix-E-Mail",
-      "help": "Die Nachricht wird aus der gewählten Vorlage erzeugt und im Versandprotokoll erfasst.",
-      "send": "Test senden",
-      "sending": "Wird gesendet…",
+      "help": "Prüfe, ob Nachrichten ankommen und gut aussehen.",
+      "send": "Senden",
       "sent": "Test-E-Mail über {provider} gesendet.",
       "notSent": "{provider} hat die Test-E-Mail nicht angenommen.",
-      "restrictedError": "In der Produktion können Sie eine Test-E-Mail nur an Ihre eigene Adresse senden."
+      "restrictedError": "In der Produktion können Sie eine Test-E-Mail nur an Ihre eigene Adresse senden.",
+      "close": "Schließen",
+      "subjectNeeded": "Gib einen Betreff ein."
     },
     "logs": {
-      "title": "Versandprotokoll",
-      "filters": "Zustellungen filtern",
+      "title": "Gesendete Nachrichten",
       "status": "Status",
-      "any": "Alle",
-      "eventType": "Typ",
-      "recipient": "Empfänger",
+      "eventType": "Thema",
+      "recipient": "An",
       "from": "Von",
       "to": "Bis",
-      "apply": "Anwenden",
-      "reset": "Zurücksetzen",
-      "loading": "Zustellungen werden geladen…",
-      "noMatchesTitle": "Keine Zustellungen entsprechen diesen Filtern",
-      "emptyTitle": "Noch keine E-Mails gesendet",
-      "createdAt": "Zeit",
+      "noMatchesTitle": "Keine passenden Nachrichten",
+      "emptyTitle": "Noch keine Nachrichten gesendet",
+      "createdAt": "Wann",
       "subject": "Betreff",
       "attempts": "Versuche",
-      "range": "{start}–{end} von {total}",
-      "previous": "Zurück",
-      "next": "Weiter"
+      "searchRecipient": "E-Mail-Adresse suchen",
+      "statuses": {
+        "queued": "Wartet",
+        "sent": "Gesendet",
+        "failed": "Fehlgeschlagen",
+        "bounced": "Nicht zugestellt",
+        "unsubscribed": "Abgemeldet"
+      },
+      "time": "Zeitraum wählen",
+      "between": "{from} bis {to}"
     },
     "preview": {
-      "title": "Vorlagenvorschau",
       "template": "Vorlage",
       "none": "Keine Vorlagen verfügbar.",
-      "loading": "Vorschau wird erstellt…",
       "frameTitle": "Vorschau von {name}"
+    },
+    "tabs": {
+      "sent": "Gesendete Nachrichten",
+      "sender": "Absender",
+      "templates": "Vorlagen"
+    },
+    "templateNames": {
+      "base": "Rahmen jeder Nachricht",
+      "password_changed": "Passwort geändert",
+      "contact_submission": "Nachricht aus dem Kontaktformular"
     }
   },
   "adminModelKeys": {

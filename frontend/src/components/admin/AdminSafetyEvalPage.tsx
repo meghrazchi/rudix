@@ -22,6 +22,7 @@ import {
 } from "@/lib/api/safety-evals";
 import { canViewAdminUsage } from "@/lib/dashboard";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
+import { useDebouncedValue } from "@/lib/pagination/useDebouncedValue";
 import { useRealtimeAwareInterval } from "@/lib/realtime/polling";
 import { useAuthSession } from "@/lib/use-auth-session";
 
@@ -38,7 +39,7 @@ export function AdminSafetyEvalPage() {
   const [group, setGroup] = useState("");
   const [page, setPage] = useState(1);
   const [opened, setOpened] = useState<SafetyEvalRunResponse | null>(null);
-  const suite = group.trim() || undefined;
+  const suite = useDebouncedValue(group.trim()) || undefined;
   const query = {
     suite_name: suite,
     limit: PAGE_SIZE,

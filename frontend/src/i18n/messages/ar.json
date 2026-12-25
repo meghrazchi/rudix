@@ -9720,75 +9720,77 @@
     }
   },
   "adminEmail": {
-    "header": {
-      "eyebrow": "المراسلة",
-      "title": "البريد الإلكتروني",
-      "description": "تحقق من حالة التسليم، وأرسل رسالة تجريبية، وراجع عمليات التسليم الأخيرة، واعرض القوالب."
-    },
     "states": {
-      "loading": "جارٍ تحميل إعدادات البريد…",
-      "forbiddenTitle": "للمسؤولين فقط",
-      "forbiddenDescription": "لا يمكن إدارة البريد إلا لمالكي هذه المؤسسة ومسؤوليها."
+      "forbiddenTitle": "للمالكين والمشرفين فقط",
+      "forbiddenDescription": "إعدادات بريدك الخاصة موجودة ضمن الإشعارات."
     },
     "status": {
-      "title": "حالة التسليم",
-      "disabledNotice": "إرسال البريد متوقف في هذه البيئة.",
-      "notConfiguredNotice": "تنقص مزوّد البريد إعدادات الاتصال.",
-      "enabled": "الإرسال مُفعّل",
-      "provider": "المزوّد",
-      "providerConfigured": "المزوّد مُهيّأ",
-      "fromAddress": "عنوان المرسل",
-      "fromName": "اسم المرسل",
-      "replyToSet": "عنوان الرد مُعيّن",
-      "last24h": "آخر 24 ساعة",
-      "sent": "مُرسلة",
-      "failed": "فشلت",
-      "queued": "في الانتظار",
+      "disabledNotice": "البريد متوقف. لا يتلقى أحد رسائل.",
+      "notConfiguredNotice": "لم تُضبط خدمة البريد بعد. لا يمكن إرسال الرسائل.",
+      "enabled": "مفعّل",
+      "provider": "الخدمة",
+      "providerConfigured": "الخدمة مضبوطة",
+      "fromAddress": "العنوان",
+      "fromName": "الاسم",
+      "replyToSet": "عنوان خاص للردود",
+      "last24h": "آخر 24 ساعة: {sent} مرسلة، {failed} فاشلة، {queued} في الانتظار.",
       "yes": "نعم",
-      "no": "لا"
+      "no": "لا",
+      "operator": "يغيّر مشغّل الخادم المرسل والخدمة في إعداداته."
     },
     "testSend": {
-      "title": "إرسال بريد تجريبي",
+      "title": "إرسال رسالة تجريبية",
       "restrictedNotice": "في بيئة الإنتاج لا يمكن إرسال البريد التجريبي إلا إلى عنوانك.",
       "recipient": "المستلم",
       "invalidEmail": "أدخل عنوان بريد صالحًا.",
       "template": "القالب",
       "subject": "الموضوع",
       "defaultSubject": "[تجربة] بريد Rudix",
-      "help": "تُنشأ الرسالة من القالب المحدد وتُسجَّل في سجل التسليم.",
-      "send": "إرسال تجربة",
-      "sending": "جارٍ الإرسال…",
+      "help": "تحقق من وصول الرسائل ومظهرها.",
+      "send": "إرسال",
       "sent": "تم إرسال البريد التجريبي عبر {provider}.",
       "notSent": "لم يقبل {provider} البريد التجريبي.",
-      "restrictedError": "في بيئة الإنتاج يمكنك إرسال بريد تجريبي إلى عنوانك فقط."
+      "restrictedError": "في بيئة الإنتاج يمكنك إرسال بريد تجريبي إلى عنوانك فقط.",
+      "close": "إغلاق",
+      "subjectNeeded": "أدخل موضوعًا."
     },
     "logs": {
-      "title": "سجل التسليم",
-      "filters": "تصفية عمليات التسليم",
+      "title": "الرسائل المرسلة",
       "status": "الحالة",
-      "any": "الكل",
-      "eventType": "النوع",
-      "recipient": "المستلم",
+      "eventType": "بخصوص",
+      "recipient": "إلى",
       "from": "من",
-      "to": "إلى",
-      "apply": "تطبيق",
-      "reset": "إعادة تعيين",
-      "loading": "جارٍ تحميل عمليات التسليم…",
-      "noMatchesTitle": "لا توجد عمليات تسليم تطابق عوامل التصفية",
-      "emptyTitle": "لم يُرسل أي بريد بعد",
-      "createdAt": "الوقت",
+      "to": "حتى",
+      "noMatchesTitle": "لا رسائل مطابقة",
+      "emptyTitle": "لم تُرسل رسائل بعد",
+      "createdAt": "متى",
       "subject": "الموضوع",
       "attempts": "المحاولات",
-      "range": "{start}–{end} من {total}",
-      "previous": "السابق",
-      "next": "التالي"
+      "searchRecipient": "ابحث عن عنوان بريد",
+      "statuses": {
+        "queued": "في الانتظار",
+        "sent": "مرسلة",
+        "failed": "فاشلة",
+        "bounced": "لم تُسلَّم",
+        "unsubscribed": "ألغى الاشتراك"
+      },
+      "time": "اختر التواريخ",
+      "between": "{from} إلى {to}"
     },
     "preview": {
-      "title": "معاينة القالب",
       "template": "القالب",
       "none": "لا توجد قوالب متاحة.",
-      "loading": "جارٍ إنشاء المعاينة…",
       "frameTitle": "معاينة {name}"
+    },
+    "tabs": {
+      "sent": "الرسائل المرسلة",
+      "sender": "المرسل",
+      "templates": "القوالب"
+    },
+    "templateNames": {
+      "base": "إطار كل الرسائل",
+      "password_changed": "تغيّرت كلمة المرور",
+      "contact_submission": "رسالة من نموذج الاتصال"
     }
   },
   "adminModelKeys": {

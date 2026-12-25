@@ -354,32 +354,36 @@ test.describe("Admin bots and email (R09-04, R09-05, R09-06)", () => {
 
     await page.goto("/admin/organization/email");
     await waitForApp(page);
-    const status = page.getByRole("region", { name: "Delivery status" });
-    await expect(status.getByText("smtp")).toBeVisible({ timeout: 15_000 });
-    await expect(status.getByText("12")).toBeVisible();
+    await expect(
+      page.getByText("Last 24 hours: 12 sent, 1 failed, 0 waiting."),
+    ).toBeVisible({ timeout: 15_000 });
 
-    const send = page.getByRole("form", { name: "Send a test email" });
-    await send.getByLabel(/Recipient/).fill("ops@rudix.test");
-    await send.getByRole("button", { name: "Send test" }).click();
+    await page.getByRole("button", { name: "Send a test email" }).click();
+    const send = page.getByRole("dialog", { name: "Send a test email" });
+    await send.getByLabel("Recipient").fill("ops@rudix.test");
+    await send.getByRole("button", { name: "Send", exact: true }).click();
     await expect(page.getByText("Test email sent through smtp.")).toBeVisible();
     const sent = state.requests.find(
       (r) => r.path === "/admin/email/test-send",
     );
     expect(sent?.body).toMatchObject({ recipient_email: "ops@rudix.test" });
+    await page.keyboard.press("Escape");
 
     await expect(page.getByText("b@rudix.test")).toBeVisible();
-    const filters = page.getByRole("form", { name: "Filter deliveries" });
-    await filters.getByLabel("Status").selectOption("sent");
-    await filters.getByRole("button", { name: "Apply" }).click();
+    await page.getByRole("combobox", { name: "Status" }).selectOption("sent");
     await expect(page.getByText("b@rudix.test")).toHaveCount(0);
     await expect(page.getByText("a@rudix.test")).toBeVisible();
 
-    const frame = page.frameLocator('iframe[title="Preview of invite.html"]');
+    await page.getByRole("tab", { name: "Sender" }).click();
+    await expect(page.getByText("smtp", { exact: true })).toBeVisible();
+
+    await page.getByRole("tab", { name: "Templates" }).click();
+    const frame = page.frameLocator('iframe[title="Preview of Invitations"]');
     await expect(
       frame.getByRole("heading", { name: "Preview invite.html" }),
     ).toBeVisible();
     await expect(
-      page.locator('iframe[title="Preview of invite.html"]'),
+      page.locator('iframe[title="Preview of Invitations"]'),
     ).toHaveAttribute("sandbox", "");
   });
 
