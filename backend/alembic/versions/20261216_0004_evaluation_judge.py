@@ -111,6 +111,11 @@ def _create_examples() -> None:
         "evaluation_calibration_examples",
         ["organization_id"],
     )
+    op.create_index(
+        "idx_evaluation_calibration_examples_created_by",
+        "evaluation_calibration_examples",
+        ["created_by_id"],
+    )
 
 
 def _create_calibrations() -> None:
@@ -167,6 +172,9 @@ def _create_reviews() -> None:
     op.create_index(
         "idx_evaluation_item_reviews_org", "evaluation_item_reviews", ["organization_id"]
     )
+    op.create_index(
+        "idx_evaluation_item_reviews_reviewer", "evaluation_item_reviews", ["reviewer_id"]
+    )
 
 
 def upgrade() -> None:
@@ -189,6 +197,10 @@ def downgrade() -> None:
             op.execute(f"DROP POLICY IF EXISTS {TENANT_RLS_POLICY_NAME} ON {table}")
     op.drop_table("evaluation_item_reviews")
     op.drop_table("evaluation_judge_calibrations")
+    op.drop_index(
+        "idx_evaluation_calibration_examples_created_by",
+        table_name="evaluation_calibration_examples",
+    )
     op.drop_index(
         "idx_evaluation_calibration_examples_org", table_name="evaluation_calibration_examples"
     )

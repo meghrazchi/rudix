@@ -21,6 +21,7 @@ class EvaluationReferenceRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         Index("idx_evaluation_reference_runs_run", "run_id"),
         Index("idx_evaluation_reference_runs_set", "evaluation_set_id"),
+        Index("idx_evaluation_reference_runs_pinned_by", "pinned_by_id"),
     )
 
     organization_id: Mapped[UUID] = mapped_column(

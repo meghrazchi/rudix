@@ -61,7 +61,10 @@ class EvaluationCalibrationExample(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """One answer with human scores per metric (D19)."""
 
     __tablename__ = "evaluation_calibration_examples"
-    __table_args__ = (Index("idx_evaluation_calibration_examples_org", "organization_id"),)
+    __table_args__ = (
+        Index("idx_evaluation_calibration_examples_org", "organization_id"),
+        Index("idx_evaluation_calibration_examples_created_by", "created_by_id"),
+    )
 
     organization_id: Mapped[UUID] = _org_column()
     question: Mapped[str] = mapped_column(Text, nullable=False)
@@ -106,6 +109,7 @@ class EvaluationItemReview(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         Index("idx_evaluation_item_reviews_run", "evaluation_run_id"),
         Index("idx_evaluation_item_reviews_org", "organization_id"),
+        Index("idx_evaluation_item_reviews_reviewer", "reviewer_id"),
     )
 
     organization_id: Mapped[UUID] = _org_column()

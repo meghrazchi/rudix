@@ -21,6 +21,7 @@ class EvaluationSchedule(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Index("idx_evaluation_schedules_due", "enabled", "next_run_at"),
         Index("idx_evaluation_schedules_org", "organization_id", "id"),
         Index("idx_evaluation_schedules_set", "evaluation_set_id"),
+        Index("idx_evaluation_schedules_owner", "owner_id"),
         Index("idx_evaluation_schedules_notify", "notify_run_id"),
         Index("idx_evaluation_schedules_last_run", "last_run_id"),
     )

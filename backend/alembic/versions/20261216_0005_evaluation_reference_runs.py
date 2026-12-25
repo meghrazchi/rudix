@@ -70,6 +70,9 @@ def upgrade() -> None:
     op.create_index(
         "idx_evaluation_reference_runs_set", "evaluation_reference_runs", ["evaluation_set_id"]
     )
+    op.create_index(
+        "idx_evaluation_reference_runs_pinned_by", "evaluation_reference_runs", ["pinned_by_id"]
+    )
     if _is_postgresql():
         for table in STRICT_TABLES:
             for statement in build_strict_policy_sql(table):
@@ -81,6 +84,9 @@ def downgrade() -> None:
         op.execute("SET LOCAL lock_timeout = '5s'")
         for table in STRICT_TABLES:
             op.execute(f"DROP POLICY IF EXISTS {TENANT_RLS_POLICY_NAME} ON {table}")
+    op.drop_index(
+        "idx_evaluation_reference_runs_pinned_by", table_name="evaluation_reference_runs"
+    )
     op.drop_index("idx_evaluation_reference_runs_set", table_name="evaluation_reference_runs")
     op.drop_index("idx_evaluation_reference_runs_run", table_name="evaluation_reference_runs")
     op.drop_table("evaluation_reference_runs")
