@@ -164,10 +164,17 @@ it("shows the newest version when none is in use, or none at all", async () => {
 });
 
 it("starts a draft from the shown version and opens it", async () => {
-  m.draft.mockResolvedValue({ version_number: 3 });
+  let finish!: (value: unknown) => void;
+  m.draft.mockReturnValue(new Promise((resolve) => (finish = resolve)));
   await open(1);
   type("Why this change", " Try ");
   press("Start a draft");
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Start a draft" }),
+    ).toBeDisabled(),
+  );
+  finish({ version_number: 3 });
   expect(await screen.findByText("A new draft is ready.")).toBeInTheDocument();
   expect(m.draft).toHaveBeenCalledWith("answer_generation", {
     source_version_number: 1,

@@ -10779,5 +10779,118 @@
         "cancelled": "Stopped"
       }
     }
+  },
+  "adminAnswerRules": {
+    "explain": "Rules every answer must follow. One set of rules is in use at a time.",
+    "label": "Answer rules",
+    "add": "Add answer rules",
+    "empty": "No answer rules yet",
+    "emptyHint": "Without rules, answers are only limited by the search setup.",
+    "status": "Status",
+    "inUse": "In use",
+    "notInUse": "Not in use",
+    "none": "None",
+    "fields": {
+      "name": "Name",
+      "description": "Description",
+      "citations": "Sources in answers",
+      "confidence": "Lowest confidence",
+      "unsure": "When Rudix is not sure enough",
+      "sources": "Fewest sources",
+      "stale": "When a source is outdated",
+      "blocked": "Blocked topics",
+      "allowed": "Only these topics",
+      "disclaimer": "Note on every answer",
+      "position": "Place of the note",
+      "refusal": "Text when an answer is refused"
+    },
+    "hints": {
+      "confidence": "From 0 to 1. Leave empty for no limit.",
+      "commas": "Separate with commas.",
+      "allowed": "Questions about anything else are refused. Leave empty to allow all.",
+      "sources": "Answers with fewer sources are refused.",
+      "disclaimer": "For example that legal questions need a lawyer.",
+      "refusal": "Leave empty for the standard text."
+    },
+    "citations": {
+      "required": "Required",
+      "recommended": "Shown when there are some",
+      "disabled": "Not checked"
+    },
+    "unsure": {
+      "refuse": "Refuse to answer",
+      "warn": "Answer with a warning",
+      "allow": "Answer as usual"
+    },
+    "stale": {
+      "warn": "Answer with a warning",
+      "refuse": "Refuse to answer",
+      "ignore": "Answer as usual"
+    },
+    "position": {
+      "prepend": "Before the answer",
+      "append": "After the answer"
+    },
+    "form": {
+      "save": "Save changes",
+      "more": "More rules and texts",
+      "active": "These rules are in use. Changes apply to everyone at once.",
+      "cannotClear": "The list cannot be emptied here. Add new rules without topics and use those."
+    },
+    "actions": {
+      "edit": "Edit",
+      "test": "Test",
+      "activate": "Use these rules",
+      "deactivate": "Stop using",
+      "delete": "Delete"
+    },
+    "activateDialog": {
+      "title": "Use {name}?",
+      "description": "Every new answer follows these rules at once.",
+      "replaces": "They replace {name}."
+    },
+    "deactivateDialog": {
+      "title": "Stop using {name}?",
+      "description": "New answers follow no rules until you choose others. Blocked topics are answered again."
+    },
+    "deleteDialog": {
+      "title": "Delete {name}?",
+      "description": "These rules are deleted for good. Answers do not change, because the rules are not in use."
+    },
+    "test": {
+      "title": "Test {name}",
+      "explain": "See what the rules would do with a made-up question. Nothing is changed.",
+      "question": "Question",
+      "confidence": "Confidence of the answer",
+      "citations": "Sources found",
+      "stale": "Of these outdated",
+      "run": "Test the rules",
+      "result": "Result"
+    },
+    "outcomes": {
+      "allowed": "Answered",
+      "warned": "Answered with a warning",
+      "blocked": "Refused"
+    },
+    "decisions": {
+      "title": "Recent decisions",
+      "question": "Question",
+      "noQuestion": "Not recorded",
+      "why": "Why",
+      "when": "When",
+      "empty": "No decisions yet",
+      "emptyHint": "They appear once rules are in use and someone asks a question."
+    },
+    "reasons": {
+      "blocked_topic": "Blocked topic: {value}.",
+      "topic_not_in_allowed_list": "Not one of the allowed topics.",
+      "citation_required_but_missing": "No source.",
+      "min_sources_required": "Fewer than {value} sources.",
+      "confidence_below_threshold": "Confidence below {value}.",
+      "not_found_refused": "Nothing found in the documents.",
+      "not_found_warning": "Nothing found in the documents.",
+      "stale_sources": "Outdated sources: {value}.",
+      "stale_sources_warning": "Outdated sources: {value}."
+    }
   }
 }

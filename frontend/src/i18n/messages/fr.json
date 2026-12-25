@@ -10906,5 +10906,118 @@
         "cancelled": "Arrêté"
       }
     }
+  },
+  "adminAnswerRules": {
+    "explain": "Règles que chaque réponse doit respecter. Un seul ensemble s’applique à la fois.",
+    "label": "Règles de réponse",
+    "add": "Ajouter des règles",
+    "empty": "Aucune règle pour l’instant",
+    "emptyHint": "Sans règles, seule la configuration de recherche limite les réponses.",
+    "status": "État",
+    "inUse": "Utilisées",
+    "notInUse": "Non utilisées",
+    "none": "Aucun",
+    "fields": {
+      "name": "Nom",
+      "description": "Description",
+      "citations": "Sources dans les réponses",
+      "confidence": "Confiance minimale",
+      "unsure": "Si Rudix n’est pas assez sûr",
+      "sources": "Nombre minimal de sources",
+      "stale": "Si une source est périmée",
+      "blocked": "Sujets bloqués",
+      "allowed": "Seulement ces sujets",
+      "disclaimer": "Note sur chaque réponse",
+      "position": "Place de la note",
+      "refusal": "Texte en cas de refus"
+    },
+    "hints": {
+      "confidence": "De 0 à 1. Laissez vide pour aucune limite.",
+      "commas": "Séparez par des virgules.",
+      "allowed": "Les questions sur tout autre sujet sont refusées. Laissez vide pour tout autoriser.",
+      "sources": "Les réponses avec moins de sources sont refusées.",
+      "disclaimer": "Par exemple que les questions de droit demandent un juriste.",
+      "refusal": "Laissez vide pour le texte standard."
+    },
+    "citations": {
+      "required": "Obligatoires",
+      "recommended": "Affichées s’il y en a",
+      "disabled": "Non vérifiées"
+    },
+    "unsure": {
+      "refuse": "Refuser de répondre",
+      "warn": "Répondre avec un avertissement",
+      "allow": "Répondre normalement"
+    },
+    "stale": {
+      "warn": "Répondre avec un avertissement",
+      "refuse": "Refuser de répondre",
+      "ignore": "Répondre normalement"
+    },
+    "position": {
+      "prepend": "Avant la réponse",
+      "append": "Après la réponse"
+    },
+    "form": {
+      "save": "Enregistrer les modifications",
+      "more": "Autres règles et textes",
+      "active": "Ces règles sont utilisées. Les changements s’appliquent aussitôt à tous.",
+      "cannotClear": "La liste ne peut pas être vidée ici. Ajoutez de nouvelles règles sans sujets et utilisez-les."
+    },
+    "actions": {
+      "edit": "Modifier",
+      "test": "Tester",
+      "activate": "Utiliser ces règles",
+      "deactivate": "Ne plus utiliser",
+      "delete": "Supprimer"
+    },
+    "activateDialog": {
+      "title": "Utiliser {name} ?",
+      "description": "Chaque nouvelle réponse suit aussitôt ces règles.",
+      "replaces": "Elles remplacent {name}."
+    },
+    "deactivateDialog": {
+      "title": "Ne plus utiliser {name} ?",
+      "description": "Les nouvelles réponses ne suivent plus de règles tant que vous n’en choisissez pas d’autres. Les sujets bloqués reçoivent à nouveau des réponses."
+    },
+    "deleteDialog": {
+      "title": "Supprimer {name} ?",
+      "description": "Ces règles sont supprimées pour de bon. Les réponses ne changent pas, car elles ne sont pas utilisées."
+    },
+    "test": {
+      "title": "Tester {name}",
+      "explain": "Voyez ce que feraient les règles avec une question inventée. Rien n’est modifié.",
+      "question": "Question",
+      "confidence": "Confiance de la réponse",
+      "citations": "Sources trouvées",
+      "stale": "Dont périmées",
+      "run": "Tester les règles",
+      "result": "Résultat"
+    },
+    "outcomes": {
+      "allowed": "Répondu",
+      "warned": "Répondu avec avertissement",
+      "blocked": "Refusé"
+    },
+    "decisions": {
+      "title": "Décisions récentes",
+      "question": "Question",
+      "noQuestion": "Non enregistrée",
+      "why": "Pourquoi",
+      "when": "Quand",
+      "empty": "Aucune décision pour l’instant",
+      "emptyHint": "Elles apparaissent quand des règles s’appliquent et que quelqu’un pose une question."
+    },
+    "reasons": {
+      "blocked_topic": "Sujet bloqué : {value}.",
+      "topic_not_in_allowed_list": "Pas un des sujets autorisés.",
+      "citation_required_but_missing": "Aucune source.",
+      "min_sources_required": "Moins de {value} sources.",
+      "confidence_below_threshold": "Confiance inférieure à {value}.",
+      "not_found_refused": "Rien trouvé dans les documents.",
+      "not_found_warning": "Rien trouvé dans les documents.",
+      "stale_sources": "Sources périmées : {value}.",
+      "stale_sources_warning": "Sources périmées : {value}."
+    }
   }
 }

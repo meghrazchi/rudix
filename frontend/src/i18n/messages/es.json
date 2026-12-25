@@ -10906,5 +10906,118 @@
         "cancelled": "Detenida"
       }
     }
+  },
+  "adminAnswerRules": {
+    "explain": "Reglas que debe cumplir cada respuesta. Solo se usa un conjunto de reglas a la vez.",
+    "label": "Reglas de respuesta",
+    "add": "Añadir reglas",
+    "empty": "Aún no hay reglas",
+    "emptyHint": "Sin reglas, solo la configuración de búsqueda limita las respuestas.",
+    "status": "Estado",
+    "inUse": "En uso",
+    "notInUse": "Sin usar",
+    "none": "Ninguno",
+    "fields": {
+      "name": "Nombre",
+      "description": "Descripción",
+      "citations": "Fuentes en las respuestas",
+      "confidence": "Confianza mínima",
+      "unsure": "Si Rudix no está lo bastante seguro",
+      "sources": "Mínimo de fuentes",
+      "stale": "Si una fuente está desactualizada",
+      "blocked": "Temas bloqueados",
+      "allowed": "Solo estos temas",
+      "disclaimer": "Nota en cada respuesta",
+      "position": "Lugar de la nota",
+      "refusal": "Texto cuando se rechaza una respuesta"
+    },
+    "hints": {
+      "confidence": "De 0 a 1. Vacío para no poner límite.",
+      "commas": "Separe con comas.",
+      "allowed": "Se rechazan las preguntas sobre cualquier otra cosa. Vacío para permitir todo.",
+      "sources": "Se rechazan las respuestas con menos fuentes.",
+      "disclaimer": "Por ejemplo, que las cuestiones legales requieren un abogado.",
+      "refusal": "Deje vacío para el texto normal."
+    },
+    "citations": {
+      "required": "Obligatorias",
+      "recommended": "Se muestran si las hay",
+      "disabled": "Sin comprobar"
+    },
+    "unsure": {
+      "refuse": "Rechazar la respuesta",
+      "warn": "Responder con un aviso",
+      "allow": "Responder con normalidad"
+    },
+    "stale": {
+      "warn": "Responder con un aviso",
+      "refuse": "Rechazar la respuesta",
+      "ignore": "Responder con normalidad"
+    },
+    "position": {
+      "prepend": "Antes de la respuesta",
+      "append": "Después de la respuesta"
+    },
+    "form": {
+      "save": "Guardar cambios",
+      "more": "Más reglas y textos",
+      "active": "Estas reglas están en uso. Los cambios se aplican a todos al instante.",
+      "cannotClear": "La lista no se puede vaciar aquí. Añada reglas nuevas sin temas y úselas."
+    },
+    "actions": {
+      "edit": "Editar",
+      "test": "Probar",
+      "activate": "Usar estas reglas",
+      "deactivate": "Dejar de usar",
+      "delete": "Eliminar"
+    },
+    "activateDialog": {
+      "title": "¿Usar {name}?",
+      "description": "Cada respuesta nueva sigue estas reglas al instante.",
+      "replaces": "Sustituyen a {name}."
+    },
+    "deactivateDialog": {
+      "title": "¿Dejar de usar {name}?",
+      "description": "Las respuestas nuevas no siguen reglas hasta que elija otras. Se vuelve a responder sobre los temas bloqueados."
+    },
+    "deleteDialog": {
+      "title": "¿Eliminar {name}?",
+      "description": "Estas reglas se eliminan para siempre. Las respuestas no cambian, porque no están en uso."
+    },
+    "test": {
+      "title": "Probar {name}",
+      "explain": "Vea qué harían las reglas con una pregunta inventada. No se cambia nada.",
+      "question": "Pregunta",
+      "confidence": "Confianza de la respuesta",
+      "citations": "Fuentes encontradas",
+      "stale": "De ellas, desactualizadas",
+      "run": "Probar las reglas",
+      "result": "Resultado"
+    },
+    "outcomes": {
+      "allowed": "Respondida",
+      "warned": "Respondida con aviso",
+      "blocked": "Rechazada"
+    },
+    "decisions": {
+      "title": "Decisiones recientes",
+      "question": "Pregunta",
+      "noQuestion": "Sin registrar",
+      "why": "Motivo",
+      "when": "Cuándo",
+      "empty": "Aún no hay decisiones",
+      "emptyHint": "Aparecen cuando hay reglas en uso y alguien pregunta."
+    },
+    "reasons": {
+      "blocked_topic": "Tema bloqueado: {value}.",
+      "topic_not_in_allowed_list": "No es uno de los temas permitidos.",
+      "citation_required_but_missing": "Sin fuente.",
+      "min_sources_required": "Menos de {value} fuentes.",
+      "confidence_below_threshold": "Confianza inferior a {value}.",
+      "not_found_refused": "No se encontró nada en los documentos.",
+      "not_found_warning": "No se encontró nada en los documentos.",
+      "stale_sources": "Fuentes desactualizadas: {value}.",
+      "stale_sources_warning": "Fuentes desactualizadas: {value}."
+    }
   }
 }

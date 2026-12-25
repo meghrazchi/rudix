@@ -10906,5 +10906,118 @@
         "cancelled": "Gestoppt"
       }
     }
+  },
+  "adminAnswerRules": {
+    "explain": "Regeln, die jede Antwort einhalten muss. Es gilt immer nur ein Regelsatz.",
+    "label": "Antwortregeln",
+    "add": "Antwortregeln hinzufügen",
+    "empty": "Noch keine Antwortregeln",
+    "emptyHint": "Ohne Regeln begrenzt nur das Such-Setup die Antworten.",
+    "status": "Status",
+    "inUse": "In Verwendung",
+    "notInUse": "Nicht in Verwendung",
+    "none": "Keine",
+    "fields": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "citations": "Quellen in Antworten",
+      "confidence": "Niedrigste Sicherheit der Antwort",
+      "unsure": "Wenn Rudix nicht sicher genug ist",
+      "sources": "Mindestzahl an Quellen",
+      "stale": "Wenn eine Quelle veraltet ist",
+      "blocked": "Gesperrte Themen",
+      "allowed": "Nur diese Themen",
+      "disclaimer": "Hinweis zu jeder Antwort",
+      "position": "Platz des Hinweises",
+      "refusal": "Text bei einer abgelehnten Antwort"
+    },
+    "hints": {
+      "confidence": "Von 0 bis 1. Leer lassen für keine Grenze.",
+      "commas": "Mit Kommas trennen.",
+      "allowed": "Fragen zu allem anderen werden abgelehnt. Leer lassen, um alles zu erlauben.",
+      "sources": "Antworten mit weniger Quellen werden abgelehnt.",
+      "disclaimer": "Zum Beispiel, dass Rechtsfragen eine Anwältin brauchen.",
+      "refusal": "Leer lassen für den Standardtext."
+    },
+    "citations": {
+      "required": "Pflicht",
+      "recommended": "Angezeigt, wenn vorhanden",
+      "disabled": "Nicht geprüft"
+    },
+    "unsure": {
+      "refuse": "Antwort ablehnen",
+      "warn": "Mit Warnung antworten",
+      "allow": "Normal antworten"
+    },
+    "stale": {
+      "warn": "Mit Warnung antworten",
+      "refuse": "Antwort ablehnen",
+      "ignore": "Normal antworten"
+    },
+    "position": {
+      "prepend": "Vor der Antwort",
+      "append": "Nach der Antwort"
+    },
+    "form": {
+      "save": "Änderungen speichern",
+      "more": "Weitere Regeln und Texte",
+      "active": "Diese Regeln sind in Verwendung. Änderungen gelten sofort für alle.",
+      "cannotClear": "Die Liste kann hier nicht geleert werden. Legen Sie neue Regeln ohne Themen an und nutzen Sie diese."
+    },
+    "actions": {
+      "edit": "Bearbeiten",
+      "test": "Testen",
+      "activate": "Diese Regeln nutzen",
+      "deactivate": "Nicht mehr nutzen",
+      "delete": "Löschen"
+    },
+    "activateDialog": {
+      "title": "{name} nutzen?",
+      "description": "Jede neue Antwort folgt sofort diesen Regeln.",
+      "replaces": "Sie ersetzen {name}."
+    },
+    "deactivateDialog": {
+      "title": "{name} nicht mehr nutzen?",
+      "description": "Neue Antworten folgen keinen Regeln, bis Sie andere wählen. Gesperrte Themen werden wieder beantwortet."
+    },
+    "deleteDialog": {
+      "title": "{name} löschen?",
+      "description": "Diese Regeln werden endgültig gelöscht. Antworten ändern sich nicht, da die Regeln nicht genutzt werden."
+    },
+    "test": {
+      "title": "{name} testen",
+      "explain": "Sehen Sie, was die Regeln mit einer erfundenen Frage machen würden. Nichts wird geändert.",
+      "question": "Frage",
+      "confidence": "Sicherheit der Antwort",
+      "citations": "Gefundene Quellen",
+      "stale": "Davon veraltet",
+      "run": "Regeln testen",
+      "result": "Ergebnis"
+    },
+    "outcomes": {
+      "allowed": "Beantwortet",
+      "warned": "Mit Warnung beantwortet",
+      "blocked": "Abgelehnt"
+    },
+    "decisions": {
+      "title": "Letzte Entscheidungen",
+      "question": "Frage",
+      "noQuestion": "Nicht aufgezeichnet",
+      "why": "Warum",
+      "when": "Wann",
+      "empty": "Noch keine Entscheidungen",
+      "emptyHint": "Sie erscheinen, sobald Regeln gelten und jemand fragt."
+    },
+    "reasons": {
+      "blocked_topic": "Gesperrtes Thema: {value}.",
+      "topic_not_in_allowed_list": "Keines der erlaubten Themen.",
+      "citation_required_but_missing": "Keine Quelle.",
+      "min_sources_required": "Weniger als {value} Quellen.",
+      "confidence_below_threshold": "Sicherheit unter {value}.",
+      "not_found_refused": "Nichts in den Dokumenten gefunden.",
+      "not_found_warning": "Nichts in den Dokumenten gefunden.",
+      "stale_sources": "Veraltete Quellen: {value}.",
+      "stale_sources_warning": "Veraltete Quellen: {value}."
+    }
   }
 }

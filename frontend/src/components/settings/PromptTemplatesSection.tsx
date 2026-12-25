@@ -90,7 +90,7 @@ function Prompts() {
         columns={columns}
         rows={query.data?.items ?? []}
         rowId={templateId}
-        rowLabel={(template) => t(`keys.${template.template_key}`)}
+        rowLabel={templateId}
         onRowOpen={(template) => setOpen(template.template_key)}
         isLoading={query.isLoading}
         error={query.error}
