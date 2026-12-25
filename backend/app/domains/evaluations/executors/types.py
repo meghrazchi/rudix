@@ -23,6 +23,8 @@ if TYPE_CHECKING:
 EXECUTOR_LEGACY_RAG = "legacy_rag"
 EXECUTOR_CHAT_PIPELINE = "chat_pipeline"
 EXECUTOR_AGENT_TASK = "agent_task"
+# ``details["pipeline"]`` of an agent task result: the worker writes it, access checks read it.
+PIPELINE_AGENT = "agent"
 EXECUTOR_NAMES = (EXECUTOR_LEGACY_RAG, EXECUTOR_CHAT_PIPELINE, EXECUTOR_AGENT_TASK)
 
 

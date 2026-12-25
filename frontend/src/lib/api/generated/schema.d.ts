@@ -11187,8 +11187,7 @@ export interface components {
             regressed: boolean;
             /** Paired P Value */
             paired_p_value?: number | null;
-            /** Paired Ci */
-            paired_ci?: number[] | null;
+            paired_ci?: components["schemas"]["PairedInterval"] | null;
         };
         /** BenchmarkSuiteListResponse */
         BenchmarkSuiteListResponse: {
@@ -20274,6 +20273,18 @@ export interface components {
             plan: string | null;
         };
         /**
+         * PairedInterval
+         * @description The confidence interval of a paired difference.
+         */
+        PairedInterval: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** Level */
+            level: number;
+        };
+        /**
          * PasswordPolicyError
          * @description ``422`` body when the new password breaks the policy.
          */
@@ -23707,6 +23718,11 @@ export interface components {
              * @default 0
              */
             items_errored: number;
+            /**
+             * Items Retryable
+             * @default 0
+             */
+            items_retryable: number;
             /** Targets */
             targets?: components["schemas"]["RunTargetProgress"][];
         };
@@ -33494,6 +33510,7 @@ export interface operations {
                 reference_run_id?: string | null;
                 target_index?: number;
                 after_question_id?: string | null;
+                change?: ("regressed" | "fixed") | null;
                 limit?: number;
             };
             header?: never;

@@ -24,6 +24,7 @@ from app.domains.agents.services.document_access import (
     filter_authorized_documents,
 )
 from app.domains.documents.repositories.documents import DocumentRepository
+from app.domains.evaluations.executors.types import PIPELINE_AGENT
 from app.models.enums import DocumentStatus
 
 _TEXT_KEYS = frozenset({"text_snippet", "text", "snippet", "quote"})
@@ -33,7 +34,6 @@ _GONE = (
     DocumentStatus.deleting.value,
     DocumentStatus.deleted.value,
 )
-PIPELINE_AGENT = "agent_task"
 _BATCH = 500
 _documents = DocumentRepository()
 

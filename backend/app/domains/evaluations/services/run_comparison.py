@@ -157,6 +157,7 @@ async def changed_items(
     reference_run_id: UUID | None = None,
     target_index: int = 0,
     after_question_id: UUID | None = None,
+    change: str | None = None,
     limit: int = 50,
 ) -> dict[str, Any]:
     """Keyset page (by question id) of the questions that changed between pass and fail."""
@@ -169,9 +170,10 @@ async def changed_items(
     )
     limit = max(1, min(limit, MAX_PAGE))
     changes = [
-        change
-        for change in changed_questions(reference, candidate)
-        if after_question_id is None or str(change[0]) > str(after_question_id)
+        (question_id, kind)
+        for question_id, kind in changed_questions(reference, candidate)
+        if (change is None or kind == change)
+        and (after_question_id is None or str(question_id) > str(after_question_id))
     ]
     page = changes[:limit]
     answers = await _repo.answers(
@@ -194,7 +196,7 @@ async def changed_items(
             {
                 "question_id": str(question_id),
                 "question": texts.get(question_id),
-                "change": change,
+                "change": kind,
                 "reference_item_id": str(reference.questions[question_id].item_id),
                 "candidate_item_id": str(candidate.questions[question_id].item_id),
                 "reference_answer": answers.get(
@@ -204,7 +206,7 @@ async def changed_items(
                     candidate.questions[question_id].item_id or question_id
                 ),
             }
-            for question_id, change in page
+            for question_id, kind in page
         ],
         "next_after_question_id": str(page[-1][0]) if len(changes) > limit else None,
     }

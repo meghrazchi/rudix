@@ -32,6 +32,7 @@ from app.domains.evaluations.services.source_access import SourceAccess
 from app.interfaces.http.evaluation_access import (
     DbSession,
     EvaluationLimit,
+    EvaluationReadLimit,
     ViewPrincipal,
     actor_user_of,
     load_run,
@@ -129,7 +130,7 @@ async def list_evaluation_run_items(
         )
     if changed is not None:
         # The plain list is a lookup; this filter computes a comparison of two runs.
-        await enforce_rate_limit(RateLimitScope.evaluation)(request, principal)
+        await enforce_rate_limit(RateLimitScope.evaluation_read)(request, principal)
         # Changes are per target; without one the first target is compared.
         target = target or 0
         try:
@@ -320,7 +321,7 @@ async def get_evaluation_run_comparison(
     evaluation_run_id: str,
     principal: ViewPrincipal,
     db_session: DbSession,
-    _: EvaluationLimit,
+    _: EvaluationReadLimit,
     reference_run_id: Annotated[str | None, Query(max_length=64)] = None,
     target_index: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
@@ -345,10 +346,11 @@ async def list_evaluation_run_changes(
     evaluation_run_id: str,
     principal: ViewPrincipal,
     db_session: DbSession,
-    _: EvaluationLimit,
+    _: EvaluationReadLimit,
     reference_run_id: Annotated[str | None, Query(max_length=64)] = None,
     target_index: Annotated[int, Query(ge=0)] = 0,
     after_question_id: Annotated[str | None, Query(max_length=64)] = None,
+    change: Annotated[Literal["regressed", "fixed"] | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> ComparisonItemListResponse:
     run = await load_run(db_session, principal, evaluation_run_id)
@@ -365,6 +367,7 @@ async def list_evaluation_run_changes(
             after_question_id=(
                 parse_id(after_question_id, "Question") if after_question_id else None
             ),
+            change=change,
             limit=limit,
         )
     except (run_comparison.ComparisonNotFoundError, run_comparison.ComparisonInvalidError) as exc:

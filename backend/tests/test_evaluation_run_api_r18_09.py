@@ -61,10 +61,14 @@ async def _member(session: AsyncSession, org: Organization, role: str) -> dict[s
 
 
 async def _world(
-    session: AsyncSession, monkeypatch: pytest.MonkeyPatch, *, config: dict[str, Any] | None = None
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    config: dict[str, Any] | None = None,
+    questions: list[str] | None = None,
 ) -> World:
     world = World()
-    _, run_id, org_id, doc_id = await _setup(session, monkeypatch, config=config)
+    _, run_id, org_id, doc_id = await _setup(session, monkeypatch, questions, config=config)
     run = await _run(session, run_id)
     await _publish(session, run, org_id)
     world.run_id, world.set_id = run_id, str(run.evaluation_set_id)

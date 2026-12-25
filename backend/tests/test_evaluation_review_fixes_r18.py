@@ -19,6 +19,7 @@ from app.application.evaluations.run_options import resolve_run_options
 from app.core.config import settings
 from app.core.settings.worker_platform import DEFAULT_TASK_TIME_LIMITS
 from app.domains.ai.pricing import is_priced
+from app.domains.evaluations.comparison.stats import StatsConfig, paired_difference
 from app.domains.evaluations.judge import METRIC_CORRECTNESS
 from app.domains.evaluations.judge import config as judge_config
 from app.domains.evaluations.judge.config import JudgeConfig, resolve_judge_config
@@ -212,9 +213,23 @@ def test_the_gate_reports_the_paired_result_but_the_means_decide() -> None:
         )
         return bool(failed), deltas[0]
 
-    unsure = {"p_value": 0.3, "ci": [-0.4, 0.1], "regression": False}
+    # What the comparison really returns for twelve pairs with five drops.
+    unsure = paired_difference(
+        [1.0] * 12,
+        [0.0] * 5 + [1.0] * 7,
+        [1.0] * 12,
+        config=StatsConfig(),
+        tolerance=0.05,
+        permutations=2000,
+        key="gate",
+    )
     failed, delta = check(0.6, unsure)
-    assert failed and (delta.paired_p_value, delta.paired_ci) == (0.3, [-0.4, 0.1])
+    assert failed and delta.paired_p_value == unsure["p_value"]
+    assert delta.paired_ci is not None
+    assert (delta.paired_ci.low, delta.paired_ci.high) == (
+        unsure["ci"]["low"],
+        unsure["ci"]["high"],
+    )
     # A significant paired test does not fail a drop inside the allowed delta either.
     assert not check(0.88, {**unsure, "regression": True})[0]
     for block in (None, {"insufficient_data": True}, {"not_comparable_reason": "judge"}):

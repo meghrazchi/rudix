@@ -9210,6 +9210,23 @@
             }
           },
           {
+            "name": "change",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["regressed", "fixed"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Change"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -36397,16 +36414,12 @@
           "paired_ci": {
             "anyOf": [
               {
-                "items": {
-                  "type": "number"
-                },
-                "type": "array"
+                "$ref": "#/components/schemas/PairedInterval"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Paired Ci"
+            ]
           }
         },
         "type": "object",
@@ -63224,6 +63237,26 @@
         ],
         "title": "OrganizationProfile"
       },
+      "PairedInterval": {
+        "properties": {
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "level": {
+            "type": "number",
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": ["low", "high", "level"],
+        "title": "PairedInterval",
+        "description": "The confidence interval of a paired difference."
+      },
       "PasswordPolicyError": {
         "properties": {
           "code": {
@@ -72144,6 +72177,11 @@
           "items_errored": {
             "type": "integer",
             "title": "Items Errored",
+            "default": 0
+          },
+          "items_retryable": {
+            "type": "integer",
+            "title": "Items Retryable",
             "default": 0
           },
           "targets": {

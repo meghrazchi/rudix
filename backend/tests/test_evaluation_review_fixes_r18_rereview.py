@@ -23,6 +23,7 @@ from app.application.evaluations.schedules import checked_next_run
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
 from app.domains.evaluations.comparison.targets import matching_target
+from app.domains.evaluations.executors.types import PIPELINE_AGENT
 from app.domains.evaluations.repositories import schedules as repository
 from app.domains.evaluations.repositories.comparison import ComparisonRepository
 from app.domains.evaluations.services import run_comparison
@@ -255,7 +256,7 @@ async def test_the_minimum_gap_looks_across_days(monkeypatch: pytest.MonkeyPatch
 def test_agent_answers_are_withheld_without_the_document_bypass() -> None:
     cited = uuid4()
     details = {
-        "pipeline": "agent_task",
+        "pipeline": PIPELINE_AGENT,
         "tools_called": ["read_document"],
         "citations": [{"document_id": str(cited)}],
     }

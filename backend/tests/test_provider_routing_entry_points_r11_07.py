@@ -241,6 +241,8 @@ def test_evaluation_run_uses_the_org_key_of_its_message(
     monkeypatch.setattr(facade, "get_evaluation_status", lambda *_: "queued")
     monkeypatch.setattr(facade, "set_evaluation_status", lambda *_, **__: True)
     monkeypatch.setattr(facade, "_run_evaluation_async", _run_async)
+    # The engine choice reads the stored run; there is none here.
+    monkeypatch.setattr(evaluation_tasks_module, "_selected_engine", lambda *_: "v1")
     monkeypatch.setattr(facade, "_record_worker_audit", lambda **_: None)
     monkeypatch.setattr(evaluation_tasks_module, "_notify_final", lambda **_: None)
 

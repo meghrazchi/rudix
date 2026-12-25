@@ -56,7 +56,11 @@ from app.domains.evaluations.schemas.run_api import RunDryRunResponse
 from app.domains.evaluations.services.evaluation_metrics_service import score_language_adherence
 from app.domains.evaluations.services.source_access import SourceAccess
 from app.domains.quota.services.plan_enforcement_service import plan_enforcement_service
-from app.interfaces.http.evaluation_access import run_state_fields, target_progress
+from app.interfaces.http.evaluation_access import (
+    retryable_items,
+    run_state_fields,
+    target_progress,
+)
 from app.models.enums import EvaluationRunStatus, OrganizationRole
 from app.models.evaluation import EvaluationQuestion, EvaluationResult, EvaluationRun
 from app.models.permissions import PermissionType
@@ -302,6 +306,9 @@ async def get_evaluation_run_detail(
     state_fields = run_state_fields(evaluation_run)
     progress = cast(RunProgress, state_fields["progress"])
     progress.targets = await target_progress(
+        db_session, organization_id=organization_id, run_id=evaluation_run.id
+    )
+    progress.items_retryable = await retryable_items(
         db_session, organization_id=organization_id, run_id=evaluation_run.id
     )
     return EvaluationRunDetailResponse(

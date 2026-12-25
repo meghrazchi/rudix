@@ -586,6 +586,8 @@ class RunProgress(BaseModel):
     items_total: int = 0
     items_done: int = 0
     items_errored: int = 0
+    # Run detail only: the items ``retry`` would queue (errored, or left out by a stop).
+    items_retryable: int = 0
     # Run detail only: the same counts per comparison target.
     targets: list[RunTargetProgress] = Field(default_factory=list)
 

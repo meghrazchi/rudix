@@ -225,6 +225,14 @@ class GateCheckResult(BaseModel):
     detail: str | None = None
 
 
+class PairedInterval(BaseModel):
+    """The confidence interval of a paired difference."""
+
+    low: float
+    high: float
+    level: float
+
+
 class BaselineMetricDelta(BaseModel):
     metric: str
     label: str
@@ -234,7 +242,7 @@ class BaselineMetricDelta(BaseModel):
     regressed: bool
     # Information only (engine v2 runs of one dataset version): the check reads ``delta``.
     paired_p_value: float | None = None
-    paired_ci: list[float] | None = None
+    paired_ci: PairedInterval | None = None
 
 
 class QualityGateRunResponse(BaseModel):

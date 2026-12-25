@@ -2548,7 +2548,10 @@ costs are then `null`.
 `retry` queues the errored items and the items a cancel, budget or error-rate stop skipped.
 Comparisons match each target with the same target of the reference (chunking configuration,
 then label) and answer `409` when there is none. `comparison`, `comparison/items` and
-`items?changed=` use the evaluation rate limit. Agent task answers are restricted for callers
+`items?changed=` use their own read limit
+(`RATE_LIMIT_EVALUATION_READ_REQUESTS`, default 60 per window). `comparison/items` also takes
+`change=regressed|fixed`. The run detail has `progress.items_retryable`, the items `retry`
+would queue. Agent task answers are restricted for callers
 without the document bypass. A quality gate's metric deltas carry `paired_p_value` and
 `paired_ci` as information when the two runs can be paired.
 

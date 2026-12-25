@@ -53,6 +53,8 @@ RunPrincipal = Annotated[
 ReviewPrincipal = Annotated[AuthenticatedPrincipal, Depends(require_roles(*_ADMINS))]
 
 EvaluationLimit = Annotated[None, Depends(enforce_rate_limit(RateLimitScope.evaluation))]
+# Comparison reads: they cost a computation, but must not use up the budget that starts runs.
+EvaluationReadLimit = Annotated[None, Depends(enforce_rate_limit(RateLimitScope.evaluation_read))]
 AdminLimit = Annotated[None, Depends(enforce_rate_limit(RateLimitScope.admin))]
 DbSession = Annotated[AsyncSession, Depends(get_db_session)]
 
@@ -125,6 +127,11 @@ async def target_progress(
         if item_status in (ItemStatus.scored.value, ItemStatus.errored.value):
             entry.items_done += count
     return list(targets.values())
+
+
+async def retryable_items(session: AsyncSession, *, organization_id: UUID, run_id: UUID) -> int:
+    """The server's answer to "is there anything to retry", the same rule ``retry`` uses."""
+    return await _items.count_retryable(session, organization_id=organization_id, run_id=run_id)
 
 
 def run_state_fields(run: EvaluationRun) -> dict[str, object]:

@@ -9,10 +9,10 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
+from app.domains.evaluations.executors.types import PIPELINE_AGENT
 from app.domains.evaluations.schemas.agent_task import DATASET_TYPE_AGENT_TASK
 from app.models.document import Document
 from app.workers.evaluation import facade
-from app.workers.evaluation.agent_task import PIPELINE_AGENT
 from app.workers.evaluation.comparison import (
     _build_best_target_by_dimension,
     apply_regression_flags,

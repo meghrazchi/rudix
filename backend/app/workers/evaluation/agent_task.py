@@ -45,7 +45,7 @@ from app.db.tenant_context import tenant_context_scope
 from app.domains.agents.schemas import AgentBudgetConfig, AgentRuntimeRequest
 from app.domains.agents.services.runtime import AgentRuntime
 from app.domains.agents.services.runtime_context import resolve_budget
-from app.domains.evaluations.executors.types import QuestionLike
+from app.domains.evaluations.executors.types import PIPELINE_AGENT, QuestionLike
 from app.domains.evaluations.schemas.agent_task import AgentTaskSpec, agent_task_spec
 from app.domains.evaluations.services.agent_task_metrics import (
     AgentTaskObservation,
@@ -63,7 +63,6 @@ from app.workers.evaluation.question import EvaluationQuestionComputation
 from app.workers.evaluation.target import RunContext, TargetOutcome, _persist_result
 
 AGENT_TASK_LABEL = "agent_task"
-PIPELINE_AGENT = "agent"
 ERROR_INVALID_SPEC = "invalid_agent_task"
 ERROR_RUN_FAILED = "agent_run_failed"
 OBJECTIVE_MAX_CHARS = 4000
