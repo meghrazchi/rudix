@@ -1,9 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { NumberRows } from "@/components/admin/kit/NumberRows";
 import { Disclosure, Facts, Section } from "@/components/admin/kit/Section";
 import { StateText } from "@/components/admin/kit/StateText";
 import { useAccessWords } from "@/components/admin/permissions/permissionsShared";
@@ -113,35 +113,40 @@ export function AccessNumbers() {
           >
             {charts ? (
               <div className="grid gap-x-12 gap-y-8 md:grid-cols-2">
-                <Rows
+                <NumberRows
+                  empty={t("charts.empty")}
                   title={t("charts.usersByRole")}
                   rows={charts.users_by_role.map((row) => [
                     row.role,
                     row.count,
                   ])}
                 />
-                <Rows
+                <NumberRows
+                  empty={t("charts.empty")}
                   title={t("charts.accessDistribution")}
                   rows={charts.access_distribution.map((row) => [
                     t(`accessSource.${row.access_source}`),
                     row.count,
                   ])}
                 />
-                <Rows
+                <NumberRows
+                  empty={t("charts.empty")}
                   title={t("charts.conflictsByResourceType")}
                   rows={charts.conflicts_by_resource_type.map((row) => [
                     resourceName(row.resource_type),
                     row.count,
                   ])}
                 />
-                <Rows
+                <NumberRows
+                  empty={t("charts.empty")}
                   title={t("charts.failedAccessAttempts")}
                   rows={charts.failed_access_attempts.map((row) => [
                     row.date,
                     row.count,
                   ])}
                 />
-                <Rows
+                <NumberRows
+                  empty={t("charts.empty")}
                   title={t("charts.broadAccessUsers")}
                   rows={charts.broad_access_users.map((user) => [
                     `${user.name} (${user.email})`,
@@ -154,36 +159,5 @@ export function AccessNumbers() {
         </div>
       </Disclosure>
     </div>
-  );
-}
-
-function Rows({
-  title,
-  rows,
-}: {
-  title: string;
-  rows: readonly (readonly [string, ReactNode])[];
-}) {
-  const t = useTranslations("adminPermissionsAccess");
-  return (
-    <Section title={title}>
-      {rows.length === 0 ? (
-        <p className="text-app-ink-subtle text-sm">{t("charts.empty")}</p>
-      ) : (
-        <dl className="border-app-border border-t text-sm">
-          {rows.map(([label, value]) => (
-            <div
-              key={label}
-              className="border-app-border flex justify-between gap-4 border-b py-2"
-            >
-              <dt className="text-app-ink-muted min-w-0 break-words">
-                {label}
-              </dt>
-              <dd className="text-app-ink text-end">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </Section>
   );
 }

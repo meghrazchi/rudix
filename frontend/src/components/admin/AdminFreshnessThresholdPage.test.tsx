@@ -1,231 +1,106 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { AdminFreshnessThresholdPage } from "@/components/admin/AdminFreshnessThresholdPage";
-import { ApiClientError } from "@/lib/api/errors";
-import type { FreshnessThresholdsResponse } from "@/lib/api/freshness-thresholds";
+import { apiError } from "@/test/api-error";
+import { renderWithProviders } from "@/test/render";
 
-const mockApi = vi.hoisted(() => ({
-  getFreshnessThresholds: vi.fn(),
-  patchFreshnessThresholds: vi.fn(),
-}));
-
+const m = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
 vi.mock("@/lib/api/freshness-thresholds", () => ({
-  getFreshnessThresholds: mockApi.getFreshnessThresholds,
-  patchFreshnessThresholds: mockApi.patchFreshnessThresholds,
+  getFreshnessThresholds: () => m.get(),
+  patchFreshnessThresholds: (body: unknown) => m.patch(body),
 }));
 
-const defaultPolicy: FreshnessThresholdsResponse = {
-  organization_id: "org-1",
-  warn_stale_after_days: null,
+const RULES = {
+  organization_id: "o1",
+  warn_stale_after_days: 30,
   warn_unreviewed_after_days: null,
   auto_exclude_deprecated: true,
-  auto_exclude_expired: true,
+  auto_exclude_expired: false,
   label: null,
-  updated_at: null,
+  updated_at: null as string | null,
 };
+const save = () => screen.getByRole("button", { name: "Save changes" });
+const stale = () => screen.getByLabelText("Outdated after (days)");
+const unreviewed = () =>
+  screen.getByLabelText("Warn without review after (days)");
+const set = (field: HTMLElement, value: string) =>
+  fireEvent.change(field, { target: { value } });
 
-function makeClient() {
-  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
-}
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.get.mockResolvedValue(RULES);
+  m.patch.mockImplementation(async (body: object) => ({
+    ...RULES,
+    ...body,
+    updated_at: "2026-06-01T00:00:00Z",
+  }));
+});
 
-function Wrapper({ children }: { children: React.ReactNode }) {
-  const client = makeClient();
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-}
+it("shows the rules; saving needs a change", async () => {
+  renderWithProviders(<AdminFreshnessThresholdPage />);
+  await screen.findByTestId("freshness-threshold-form");
+  expect(stale()).toHaveValue("30");
+  expect(unreviewed()).toHaveValue("");
+  expect(
+    screen.getByRole("checkbox", { name: "Leave out replaced sources" }),
+  ).toBeChecked();
+  expect(
+    screen.getByRole("checkbox", { name: "Leave out expired sources" }),
+  ).not.toBeChecked();
+  expect(save()).toBeDisabled();
+  expect(screen.queryByText(/Last change/)).toBeNull();
+});
 
-function renderPage() {
-  return render(<AdminFreshnessThresholdPage />, { wrapper: Wrapper });
-}
-
-describe("AdminFreshnessThresholdPage", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+it("saves the changes, an empty field means the default", async () => {
+  m.patch.mockRejectedValueOnce(apiError(500, "Not saved"));
+  renderWithProviders(<AdminFreshnessThresholdPage />);
+  await screen.findByTestId("freshness-threshold-form");
+  set(stale(), "");
+  set(unreviewed(), "120");
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: "Leave out expired sources" }),
+  );
+  await waitFor(() => expect(save()).toBeEnabled());
+  fireEvent.click(save());
+  expect(await screen.findByRole("alert")).toHaveTextContent("Not saved");
+  fireEvent.click(save());
+  expect(await screen.findByRole("status")).toHaveTextContent("Saved");
+  expect(m.patch).toHaveBeenLastCalledWith({
+    warn_stale_after_days: null,
+    warn_unreviewed_after_days: 120,
+    auto_exclude_deprecated: true,
+    auto_exclude_expired: true,
   });
+  expect(screen.getByText(/Last change/)).toBeInTheDocument();
+  expect(save()).toBeDisabled();
+});
 
-  it("shows loading state before data arrives", () => {
-    mockApi.getFreshnessThresholds.mockResolvedValue(
-      new Promise(() => {}), // never resolves
-    );
-    renderPage();
-    expect(screen.getByRole("status")).toBeTruthy();
-  });
+it("refuses days outside 1 to 3650", async () => {
+  renderWithProviders(<AdminFreshnessThresholdPage />);
+  await screen.findByTestId("freshness-threshold-form");
+  for (const [field, value] of [
+    [stale(), "0"],
+    [unreviewed(), "3651"],
+    [stale(), "1.5"],
+  ] as const) {
+    set(field, value);
+    await waitFor(() => expect(field).toBeInvalid());
+  }
+  expect(screen.getAllByText(/whole number from 1 to/)).toHaveLength(2);
+  expect(save()).toBeDisabled();
+});
 
-  it("renders form after data loads", async () => {
-    mockApi.getFreshnessThresholds.mockResolvedValue(defaultPolicy);
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByTestId("freshness-threshold-form")).toBeTruthy(),
-    );
-  });
-
-  it("shows forbidden state on 403", async () => {
-    mockApi.getFreshnessThresholds.mockRejectedValue(
-      new ApiClientError({
-        status: 403,
-        code: "forbidden",
-        message: "Forbidden",
-        details: null,
-        requestId: null,
-        userMessage: "You do not have permission for this action.",
-        actionMessage: null,
-        retryable: false,
-      }),
-    );
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText(/forbidden|access denied/i)).toBeTruthy(),
-    );
-  });
-
-  it("shows error state on generic failure", async () => {
-    mockApi.getFreshnessThresholds.mockRejectedValue(
-      new Error("network error"),
-    );
-    renderPage();
-    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-  });
-
-  it("displays 'No overrides set' when updated_at is null", async () => {
-    mockApi.getFreshnessThresholds.mockResolvedValue(defaultPolicy);
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText(/no overrides set/i)).toBeTruthy(),
-    );
-  });
-
-  it("displays last updated date when updated_at is set", async () => {
-    mockApi.getFreshnessThresholds.mockResolvedValue({
-      ...defaultPolicy,
-      updated_at: "2026-05-01T10:00:00Z",
-    });
-    renderPage();
-    await waitFor(() => expect(screen.getByText(/last updated/i)).toBeTruthy());
-  });
-
-  it("save button is disabled when form has not changed", async () => {
-    mockApi.getFreshnessThresholds.mockResolvedValue(defaultPolicy);
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByTestId("save-freshness-thresholds")).toBeTruthy(),
-    );
-    expect(
-      screen.getByTestId("save-freshness-thresholds").closest("button"),
-    ).toBeDisabled();
-  });
-
-  it("save button enables after changing stale days input", async () => {
-    const user = userEvent.setup();
-    mockApi.getFreshnessThresholds.mockResolvedValue(defaultPolicy);
-    renderPage();
-    await waitFor(() => screen.getByLabelText(/warn stale after/i));
-    const input = screen.getByLabelText(/warn stale after/i);
-    await user.clear(input);
-    await user.type(input, "60");
-    expect(
-      screen.getByTestId("save-freshness-thresholds").closest("button"),
-    ).not.toBeDisabled();
-  });
-
-  it("calls patchFreshnessThresholds on save", async () => {
-    const user = userEvent.setup();
-    mockApi.getFreshnessThresholds.mockResolvedValue(defaultPolicy);
-    mockApi.patchFreshnessThresholds.mockResolvedValue({
-      ...defaultPolicy,
-      warn_stale_after_days: 60,
-      updated_at: "2026-06-27T10:00:00Z",
-    });
-    renderPage();
-    await waitFor(() => screen.getByLabelText(/warn stale after/i));
-    const input = screen.getByLabelText(/warn stale after/i);
-    await user.clear(input);
-    await user.type(input, "60");
-    await user.click(screen.getByTestId("save-freshness-thresholds"));
-    await waitFor(() =>
-      expect(mockApi.patchFreshnessThresholds).toHaveBeenCalled(),
-    );
-    expect(mockApi.patchFreshnessThresholds.mock.calls[0][0]).toMatchObject({
-      warn_stale_after_days: 60,
-    });
-  });
-
-  it("shows success message after save", async () => {
-    const user = userEvent.setup();
-    mockApi.getFreshnessThresholds.mockResolvedValue(defaultPolicy);
-    mockApi.patchFreshnessThresholds.mockResolvedValue({
-      ...defaultPolicy,
-      warn_stale_after_days: 30,
-      updated_at: "2026-06-27T10:00:00Z",
-    });
-    renderPage();
-    await waitFor(() => screen.getByLabelText(/warn stale after/i));
-    await user.type(screen.getByLabelText(/warn stale after/i), "30");
-    await user.click(screen.getByTestId("save-freshness-thresholds"));
-    await waitFor(() => expect(screen.getByRole("status")).toBeTruthy());
-  });
-
-  it("shows error message on save failure", async () => {
-    const user = userEvent.setup();
-    mockApi.getFreshnessThresholds.mockResolvedValue(defaultPolicy);
-    mockApi.patchFreshnessThresholds.mockRejectedValue(
-      new Error("server error"),
-    );
-    renderPage();
-    await waitFor(() => screen.getByLabelText(/warn stale after/i));
-    await user.type(screen.getByLabelText(/warn stale after/i), "45");
-    await user.click(screen.getByTestId("save-freshness-thresholds"));
-    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-  });
-
-  it("renders auto_exclude_deprecated toggle as checked by default", async () => {
-    mockApi.getFreshnessThresholds.mockResolvedValue(defaultPolicy);
-    renderPage();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("switch", { name: /exclude deprecated/i }),
-      ).toBeTruthy(),
-    );
-    const toggle = screen.getByRole("switch", { name: /exclude deprecated/i });
-    expect(toggle.getAttribute("aria-checked")).toBe("true");
-  });
-
-  it("toggling exclude_deprecated changes its aria-checked", async () => {
-    const user = userEvent.setup();
-    mockApi.getFreshnessThresholds.mockResolvedValue(defaultPolicy);
-    renderPage();
-    await waitFor(() =>
-      screen.getByRole("switch", { name: /exclude deprecated/i }),
-    );
-    const toggle = screen.getByRole("switch", { name: /exclude deprecated/i });
-    await user.click(toggle);
-    expect(toggle.getAttribute("aria-checked")).toBe("false");
-  });
-
-  it("renders unreviewed days input", async () => {
-    mockApi.getFreshnessThresholds.mockResolvedValue({
-      ...defaultPolicy,
-      warn_unreviewed_after_days: 120,
-    });
-    renderPage();
-    await waitFor(() => screen.getByLabelText(/warn unreviewed after/i));
-    const input = screen.getByLabelText(
-      /warn unreviewed after/i,
-    ) as HTMLInputElement;
-    expect(input.value).toBe("120");
-  });
-
-  it("heading and description are present", async () => {
-    mockApi.getFreshnessThresholds.mockResolvedValue(defaultPolicy);
-    renderPage();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("heading", { name: /freshness thresholds/i }),
-      ).toBeTruthy(),
-    );
-    expect(
-      screen.getByText(/configure when answer trust panels/i),
-    ).toBeTruthy();
-  });
+it("shows forbidden, and an error with retry", async () => {
+  m.get.mockRejectedValueOnce(apiError(403));
+  const { unmount } = renderWithProviders(<AdminFreshnessThresholdPage />);
+  expect(await screen.findByText("Forbidden")).toBeInTheDocument();
+  unmount();
+  m.get.mockRejectedValueOnce(apiError(500, "Rules are down"));
+  renderWithProviders(<AdminFreshnessThresholdPage />);
+  await screen.findByText("Rules are down");
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(
+    await screen.findByTestId("freshness-threshold-form"),
+  ).toBeInTheDocument();
 });

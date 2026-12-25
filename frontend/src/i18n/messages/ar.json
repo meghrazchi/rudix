@@ -5538,33 +5538,6 @@
         "sourceAdmins": "المسؤولون فقط",
         "sourceNone": "معطل"
       },
-      "ingestion": {
-        "title": "الإعدادات الافتراضية للمستندات والإدخال",
-        "allowedFileTypes": "أنواع الملفات المسموح بها",
-        "maxUploadSizeMb": "الحد الأقصى لحجم الرفع (ميغابايت)",
-        "maxPageCount": "الحد الأقصى لعدد الصفحات",
-        "duplicateHandling": "التعامل مع الملفات المكررة",
-        "reindexPolicy": "سياسة إعادة الفهرسة",
-        "retryPolicy": "سياسة إعادة محاولة الفهرسة الفاشلة",
-        "defaultMetadataTags": "وسوم البيانات الوصفية الافتراضية",
-        "autoIndex": "الفهرسة التلقائية عند الرفع",
-        "autoIndexDesc": "بدء الفهرسة تلقائيًا عند رفع مستند",
-        "save": "حفظ إعدادات الإدخال الافتراضية",
-        "saveAriaLabel": "حفظ إعدادات الإدخال الافتراضية",
-        "saved": "تم حفظ إعدادات الإدخال الافتراضية.",
-        "unavailable": "إعدادات الإدخال الافتراضية غير متاحة - يتحكم بها النشر.",
-        "restrictedTitle": "إعدادات الإدخال الافتراضية مقيّدة",
-        "restrictedDesc": "لا يمكن تعديل إعدادات الإدخال الافتراضية إلا لأدوار المالك والمسؤول.",
-        "loading": "جارٍ تحميل إعدادات الإدخال الافتراضية...",
-        "dupSkip": "تخطي (تجاهل الملف المكرر)",
-        "dupReplace": "استبدال (الكتابة فوق الموجود)",
-        "dupAllow": "سماح (إنشاء إصدار جديد)",
-        "reindexOnUpdate": "عند التحديث",
-        "reindexManual": "يدوي فقط",
-        "retryNever": "أبدًا",
-        "retryOnce": "إعادة المحاولة مرة واحدة",
-        "retryThree": "إعادة المحاولة 3 مرات"
-      },
       "admin": {
         "title": "ضوابط للمسؤولين فقط",
         "desc": "تتوفر ضوابط الأمان والمؤسسة الإدارية لأدوار المالك والمسؤول.",
@@ -7845,48 +7818,39 @@
   "adminDocumentDeletion": {
     "access": {
       "adminRequired": "يلزم وصول المسؤول",
-      "adminRequiredDescription": "ليس لديك إذن لعرض لوحة حالة الحذف.",
-      "denied": "تم رفض الوصول",
-      "deniedDescription": "ليس لديك إذن لعرض حالة حذف المستندات."
+      "adminRequiredDescription": "ليس لديك إذن لعرض لوحة حالة الحذف."
     },
     "header": {
       "title": "حالة حذف المستندات",
-      "description": "المستندات في مراحل دورة الحذف. أعد محاولة عمليات التنظيف المتوقفة أو الفاشلة."
+      "description": "مستندات قيد الإزالة. يزيل الحذف الملف ونصه ومدخلات بحثه."
     },
     "actions": {
-      "allDocuments": "كل المستندات",
-      "retry": "إعادة المحاولة",
-      "previous": "السابق",
-      "next": "التالي"
+      "retry": "إعادة المحاولة"
     },
     "statuses": {
-      "delete_requested": "طُلب الحذف",
+      "delete_requested": "في الانتظار",
       "deleting": "جارٍ الحذف",
-      "retained_by_policy": "محتفظ به",
-      "failed": "فشل التنظيف"
+      "retained_by_policy": "محفوظ بموجب قاعدة",
+      "failed": "لم يُحذف بالكامل"
     },
     "filters": {
-      "includeFailed": "تضمين المستندات التي فشل تنظيفها"
+      "includeFailed": "إظهار المستندات التي لم تُحذف بالكامل أيضًا"
     },
     "feedback": {
-      "retryQueued": "تمت إضافة إعادة محاولة المستند {documentId} إلى قائمة الانتظار. الحالة: {status}."
+      "retryQueued": "يبدأ حذف {name} من جديد."
     },
     "fields": {
-      "trace": "التتبع",
+      "trace": "معرّف الطلب",
       "filename": "اسم الملف",
       "type": "النوع",
       "status": "الحالة",
-      "requestedAt": "وقت الطلب",
-      "holdError": "تعليق / خطأ",
-      "actions": "الإجراءات"
+      "requestedAt": "طُلب",
+      "holdError": "السبب",
+      "id": "معرّف المستند"
     },
     "states": {
-      "loading": "جارٍ تحميل حالة الحذف...",
-      "emptyTitle": "لا توجد مستندات في حالات الحذف",
-      "emptyDescription": "اكتملت جميع عمليات حذف المستندات بنجاح. لا توجد عمليات معلقة أو متوقفة."
-    },
-    "pagination": {
-      "range": "{start}–{end} من {total}"
+      "emptyTitle": "لا توجد عمليات حذف جارية",
+      "emptyDescription": "اكتملت كل عمليات الحذف المطلوبة."
     }
   },
   "adminFeatureFlags": {
@@ -7967,138 +7931,113 @@
   },
   "adminFailedJobs": {
     "statuses": {
-      "failed": "فاشل",
-      "retrying": "جارٍ إعادة المحاولة",
-      "resolved": "تم الحل",
-      "cancelled": "ملغى"
+      "failed": "فشل",
+      "retrying": "تجري إعادة المحاولة",
+      "resolved": "منجز",
+      "cancelled": "متوقف"
     },
     "jobTypes": {
-      "extraction": "الاستخراج",
-      "deletion_cleanup": "تنظيف الحذف",
-      "reindex": "إعادة الفهرسة",
-      "evaluation": "التقييم",
-      "dead_letter": "رسالة غير مُسلَّمة"
+      "extraction": "قراءة مستند",
+      "deletion_cleanup": "حذف مستند",
+      "reindex": "معالجة مستند مجددًا",
+      "evaluation": "اختبار الجودة",
+      "dead_letter": "رسالة لم تُسلّم",
+      "connector_sync": "مزامنة مصدر متصل",
+      "connector_sync_schedule": "جدولة المزامنة"
     },
     "drawer": {
       "title": "تفاصيل المهمة",
-      "closeDrawer": "إغلاق التفاصيل",
-      "auditLog": "سجل التدقيق"
-    },
-    "actions": {
-      "close": "إغلاق",
-      "retry": "إعادة المحاولة",
-      "retrying": "جارٍ إعادة المحاولة…",
-      "cancel": "إلغاء",
-      "cancelling": "جارٍ الإلغاء…",
-      "resolving": "جارٍ الحل…",
-      "markResolved": "وضع علامة تم الحل",
-      "view": "عرض",
-      "refresh": "تحديث",
-      "refreshing": "جارٍ التحديث…",
-      "bulkRetry": "إعادة محاولة المحدد ({count})",
-      "previous": "السابق",
-      "next": "التالي"
+      "auditLog": "ما جُرّب"
     },
     "fields": {
       "status": "الحالة",
-      "jobType": "نوع المهمة",
       "taskName": "اسم المهمة",
       "queue": "قائمة الانتظار",
       "attempts": "المحاولات",
-      "retryable": "قابل لإعادة المحاولة",
+      "retryable": "محاولة جديدة",
       "relatedEntity": "{type} المرتبط",
-      "errorCode": "رمز الخطأ",
+      "errorCode": "الخطأ",
       "lastAttempted": "آخر محاولة",
       "created": "تاريخ الإنشاء",
-      "resolved": "تم الحل",
+      "resolved": "أُنجز",
       "errorMessage": "رسالة الخطأ",
-      "type": "النوع",
-      "task": "المهمة"
-    },
-    "values": {
-      "yes": "نعم",
-      "notIdempotent": "لا - غير متكرر بأمان"
+      "type": "العمل"
     },
     "states": {
-      "loadingDetail": "جارٍ تحميل تفاصيل المهمة…",
-      "loadingList": "جارٍ تحميل المهام الفاشلة…",
-      "empty": "لا توجد مهام فاشلة تطابق عوامل التصفية الحالية."
+      "empty": "لا توجد أعمال فاشلة",
+      "emptyHint": "اكتمل كل ما في الخلفية."
     },
     "access": {
       "restrictedTitle": "وصول المسؤول مقيّد",
       "restrictedDescription": "يمكن للمالك والمسؤول فقط الوصول إلى لوحة المهام الفاشلة."
     },
     "header": {
-      "eyebrow": "إدارة Rudix",
       "title": "المهام الفاشلة",
-      "description": "افحص مهام الخلفية الفاشلة وأعد محاولة مهام الاستخراج والتجزئة والفهرسة والتقييم والحذف بأمان."
+      "description": "أعمال في الخلفية لم تكتمل. أعد المحاولة أو أغلقها إذا لم يبق شيء."
     },
     "filters": {
-      "allTypes": "كل الأنواع",
-      "allStatuses": "كل الحالات",
-      "retryableOnly": "القابلة لإعادة المحاولة فقط"
+      "retryableOnly": "ممكنة"
     },
-    "table": {
-      "selectJob": "تحديد المهمة {id}",
-      "selectAll": "تحديد الكل في الصفحة"
+    "auditActions": {
+      "retry": "أُعيدت المحاولة",
+      "cancel": "أُوقف",
+      "mark_resolved": "عُلّم كمنجز"
     },
-    "pagination": {
-      "summary": "الإجمالي {total} - الصفحة {page} من {totalPages}"
-    }
+    "steps": {
+      "retry": "إعادة المحاولة",
+      "cancel": "إيقاف",
+      "resolve": "تعليم كمنجز"
+    },
+    "notRepeatable": "لا يمكن تكرار هذا العمل بأمان، لذلك لا توجد محاولة جديدة.",
+    "bulkResult": "تُعاد محاولة {queued, plural, one {عمل واحد} two {عملين} few {# أعمال} other {# عملًا}}{skipped, plural, =0 {.} other {، وتُرك # لأنه لا يمكن تكراره.}}"
   },
   "adminSourceHealth": {
     "header": {
-      "eyebrow": "إدارة Rudix",
-      "title": "سلامة المصادر",
-      "description": "تحقق مما إذا كانت الملفات والمجموعات والموصلات والمصادر المعتمدة على الرسم البياني موثوقة بما يكفي لإجابات موثوقة، واتخذ إجراءً عند الحاجة."
+      "description": "الملفات والمجموعات والمصادر المتصلة التي تحتاج إلى مراجعة حتى تبقى الإجابات موثوقة."
     },
     "access": {
       "restrictedTitle": "الوصول الإداري مقيد",
       "restrictedDescription": "يمكن فقط لأدوار المالك والمسؤول الوصول إلى لوحة سلامة المصادر."
     },
     "states": {
-      "loadingSummary": "جارٍ تحميل الملخص…",
-      "loadingCharts": "جارٍ تحميل الرسوم البيانية…",
-      "loadingList": "جارٍ تحميل المصادر…",
-      "loadingDetail": "جارٍ تحميل تفاصيل الخطأ…",
-      "empty": "لا توجد مصادر مطابقة للفلاتر الحالية."
+      "empty": "لا توجد مصادر بعد",
+      "emptyHint": "تظهر المصادر هنا بعد أول رفع أو اتصال."
     },
     "metrics": {
       "totalSources": "إجمالي المصادر",
-      "indexed": "مفهرسة",
-      "failedIndexing": "فشل الفهرسة",
-      "pending": "قيد الانتظار",
-      "ocrRequired": "يتطلب OCR",
-      "ocrLowConfidence": "ثقة OCR منخفضة",
-      "tableExtractionWarnings": "تحذيرات استخراج الجداول",
+      "indexed": "جاهزة للبحث",
+      "failedIndexing": "تعذرت معالجتها",
+      "pending": "قيد المعالجة",
+      "ocrRequired": "قُرئت بالتعرف على النص",
+      "ocrLowConfidence": "مسح ضوئي صعب القراءة",
+      "tableExtractionWarnings": "جداول تحتاج إلى مراجعة",
       "missingMetadata": "بيانات وصفية ناقصة",
       "stale": "قديمة",
-      "deprecated": "مهملة",
+      "deprecated": "معلّمة كمستبدلة",
       "expired": "منتهية الصلاحية",
       "unreviewed": "غير مراجعة",
       "needsReview": "تحتاج مراجعة"
     },
     "charts": {
-      "statusDistribution": "توزيع حالة المصادر",
-      "indexingFailures": "أخطاء الفهرسة (آخر 30 يومًا)",
-      "staleByCollection": "المستندات القديمة حسب المجموعة",
-      "ocrQuality": "جودة OCR",
-      "reviewNeedsByOwner": "احتياجات المراجعة حسب المالك",
-      "connectorFreshness": "حداثة مصادر الموصلات",
-      "empty": "لا توجد بيانات بعد."
+      "statusDistribution": "حسب الحالة",
+      "indexingFailures": "الإخفاقات خلال آخر 30 يومًا",
+      "staleByCollection": "مستندات قديمة حسب المجموعة",
+      "ocrQuality": "التعرف على النص",
+      "reviewNeedsByOwner": "المراجعات المستحقة حسب المسؤول",
+      "connectorFreshness": "آخر مزامنة للمصادر المتصلة",
+      "empty": "لا توجد بيانات بعد.",
+      "neverSynced": "أبدًا",
+      "daysAgo": "{count, plural, =0 {اليوم} one {قبل يوم} two {قبل يومين} few {قبل # أيام} other {قبل # يومًا}}"
     },
     "filters": {
-      "all": "الكل",
       "sourceType": "نوع المصدر",
       "status": "الحالة",
-      "statusPlaceholder": "مثال: indexed، failed",
       "freshness": "الحداثة",
-      "ocrQuality": "جودة OCR",
-      "reviewStatus": "حالة المراجعة",
-      "graphIndexed": "معتمد على الرسم البياني",
-      "missingMetadataOnly": "البيانات الوصفية الناقصة فقط",
-      "search": "بحث",
-      "searchPlaceholder": "البحث بالاسم"
+      "ocrQuality": "التعرف على النص",
+      "reviewStatus": "المراجعة",
+      "graphIndexed": "في الرسم المعرفي",
+      "searchPlaceholder": "البحث بالاسم",
+      "metadata": "البيانات الوصفية"
     },
     "sourceTypes": {
       "file": "ملف",
@@ -8106,54 +8045,92 @@
       "collection": "مجموعة"
     },
     "table": {
-      "sourceName": "اسم المصدر",
+      "sourceName": "الاسم",
       "sourceType": "النوع",
       "collection": "المجموعة",
       "owner": "المالك",
       "status": "الحالة",
-      "lastIndexed": "آخر فهرسة",
-      "lastUpdated": "آخر تحديث",
+      "lastIndexed": "آخر معالجة",
+      "lastUpdated": "آخر تغيير",
       "freshness": "الحداثة",
-      "ocrQuality": "جودة OCR",
-      "reviewStatus": "حالة المراجعة",
-      "actions": "الإجراءات"
+      "ocrQuality": "التعرف على النص",
+      "reviewStatus": "المراجعة"
     },
     "badges": {
       "missingMetadata": "بيانات وصفية ناقصة"
     },
     "actions": {
-      "reindex": "إعادة الفهرسة",
-      "ocrRetry": "إعادة محاولة OCR",
+      "reindex": "معالجة مجددًا",
+      "ocrRetry": "إعادة التعرف على النص",
       "assignReviewer": "تعيين مراجع",
-      "markVerified": "وضع علامة موثّق",
-      "markDeprecated": "وضع علامة مهمل",
-      "open": "فتح",
-      "viewError": "عرض الخطأ",
+      "markVerified": "تعليم كمتحقق منه",
+      "markDeprecated": "تعليم كمستبدل",
+      "viewError": "عرض المشكلة",
       "export": "تصدير",
-      "refresh": "تحديث",
-      "refreshing": "جارٍ التحديث…",
-      "previous": "السابق",
-      "next": "التالي",
-      "close": "إغلاق",
-      "save": "حفظ",
-      "saving": "جارٍ الحفظ…"
+      "save": "حفظ"
     },
     "dialog": {
       "assignReviewerTitle": "تعيين مراجع",
-      "reviewerId": "معرّف مستخدم المراجع",
-      "reviewerIdPlaceholder": "الصق معرّف المستخدم",
-      "dueDate": "تاريخ استحقاق المراجعة"
+      "dueDate": "تاريخ استحقاق المراجعة",
+      "dueDateHint": "اتركه فارغًا لعدم تحديد تاريخ."
     },
     "drawer": {
-      "errorTitle": "تفاصيل خطأ المصدر",
+      "errorTitle": "مشكلة في هذا المصدر",
       "errorMessage": "رسالة الخطأ",
-      "extractionWarnings": "تحذيرات الاستخراج",
-      "tableWarnings": "تحذيرات استخراج الجداول",
-      "tableWarningLine": "صفحة {page} - الثقة {confidence}%",
+      "extractionWarnings": "تحذيرات أثناء القراءة",
+      "tableWarnings": "جداول تحتاج إلى مراجعة",
+      "tableWarningLine": "الصفحة {page}، بيقين {confidence}%",
       "noIssues": "لا توجد تفاصيل أخطاء مسجلة لهذا المصدر."
     },
-    "pagination": {
-      "summary": "الإجمالي {total} - صفحة {page} من {totalPages}"
+    "sources": "المصادر",
+    "toCheck": "يستحق المراجعة",
+    "allGood": "لا شيء يحتاج إلى مراجعة الآن.",
+    "allNumbers": "كل الأرقام",
+    "statuses": {
+      "indexed": "جاهز",
+      "uploaded": "تم الرفع",
+      "processing": "قيد المعالجة",
+      "pending_scan": "بانتظار فحص الفيروسات",
+      "failed": "فشل",
+      "extraction_failed": "تعذرت القراءة",
+      "infected": "عُثر على فيروس",
+      "quarantined": "في الحجر",
+      "blocked": "محظور",
+      "ocr_applied": "تم التعرف على النص",
+      "skipped": "تم التخطي",
+      "unsupported": "غير مدعوم",
+      "delete_requested": "طُلب الحذف",
+      "deleting": "قيد الحذف",
+      "retained_by_policy": "محفوظ بموجب قاعدة",
+      "healthy": "سليم",
+      "degraded": "فشلت بعض المستندات",
+      "pending": "قيد التنفيذ",
+      "archived": "مؤرشف"
+    },
+    "freshness": {
+      "fresh": "محدّث",
+      "stale": "قديم",
+      "expired": "منتهي الصلاحية"
+    },
+    "ocr": {
+      "high": "جيد",
+      "medium": "متوسط",
+      "low": "صعب القراءة",
+      "failed": "فشل",
+      "not_required": "غير مطلوب"
+    },
+    "review": {
+      "current": "حالي",
+      "trusted": "تم التحقق",
+      "needs_review": "يحتاج إلى مراجعة",
+      "stale": "قديم",
+      "expired": "منتهي الصلاحية",
+      "archived": "مؤرشف"
+    },
+    "graph": {
+      "yes": "نعم",
+      "no": "لا",
+      "failed": "فشل"
     }
   },
   "adminPermissionsAccess": {
@@ -10242,7 +10219,11 @@
     "never": "أبدًا",
     "saving": "جارٍ الحفظ…",
     "details": "التفاصيل",
-    "advanced": "خيارات متقدمة"
+    "advanced": "خيارات متقدمة",
+    "save": "حفظ التغييرات",
+    "saved": "تم الحفظ. يسري التغيير من الآن.",
+    "lastChange": "آخر تغيير",
+    "discard": "تجاهل التغييرات"
   },
   "adminServiceAccounts": {
     "title": "حسابات الخدمة",
@@ -10493,6 +10474,109 @@
       "confirmTitle": "حذف {name}؟",
       "confirmText": "يفقد الجميع الوصول ولا يمكن استعادة شيء. صدّر بياناتك أولًا إن كنت تحتاجها.",
       "done": "بدأ الحذف."
+    }
+  },
+  "adminFreshness": {
+    "description": "متى تحذّر الإجابة من مصدر قديم، وأي المصادر تستبعدها. يسري على الإجابات الجديدة.",
+    "stale": "قديم بعد (أيام)",
+    "staleHint": "أيام دون مراجعة. الفراغ يعني إعداد المستند أو 90 يومًا.",
+    "unreviewed": "التحذير دون مراجعة بعد (أيام)",
+    "unreviewedHint": "أيام منذ آخر مراجعة. الفراغ يعني 180 يومًا.",
+    "systemDefault": "الافتراضي",
+    "daysInvalid": "أدخل عددًا صحيحًا من 1 إلى {max} أو اتركه فارغًا.",
+    "excludeDeprecated": "استبعاد المصادر المستبدلة",
+    "excludeDeprecatedHint": "لا تُستخدم المستندات المستبدلة والمؤرشفة. وإذا لم يبق غيرها، تستخدمها الإجابة مع تحذير.",
+    "excludeExpired": "استبعاد المصادر المنتهية",
+    "excludeExpiredHint": "لا تُستخدم المستندات بعد تاريخ انتهائها."
+  },
+  "adminProcessing": {
+    "rules": {
+      "description": "ما يحدث للملف بعد رفعه.",
+      "restricted": "قواعد المعالجة مقيّدة",
+      "adminsOnly": "يمكن للمالكين والمسؤولين فقط تغيير هذه القواعد.",
+      "unavailable": "هذه القواعد محددة للتثبيت كله ولا يمكن تغييرها هنا.",
+      "fileTypes": "أنواع الملفات المسموح بها",
+      "fileTypesHint": "افصل بينها بفواصل.",
+      "maxSize": "أكبر ملف (ميغابايت)",
+      "maxPages": "أقصى عدد صفحات للملف",
+      "noOwnLimit": "الفراغ يعني عدم وجود حد خاص بكم.",
+      "countInvalid": "أدخل عددًا صحيحًا من 1 أو اتركه فارغًا.",
+      "duplicates": "عند وصول الملف نفسه مرة أخرى",
+      "duplicateChoices": {
+        "skip": "الاحتفاظ بالأول وتجاهل الجديد",
+        "replace": "استبدال الأول",
+        "allow": "حفظه كإصدار جديد"
+      },
+      "autoIndex": "إتاحة الملفات الجديدة للبحث فورًا",
+      "autoIndexHint": "وإلا يبدؤها شخص يدويًا.",
+      "reindex": "المعالجة مجددًا",
+      "reindexOnUpdate": "عند تغيّر الملف",
+      "reindexManual": "يدويًا فقط",
+      "retry": "بعد الإخفاق",
+      "retryNever": "عدم المحاولة مجددًا",
+      "retryOnce": "المحاولة مرة أخرى",
+      "retryThree": "المحاولة ثلاث مرات أخرى",
+      "tags": "وسوم لكل ملف جديد",
+      "tagsHint": "افصل بينها بفواصل."
+    },
+    "splitting": {
+      "description": "تُقسم المستندات إلى أجزاء، والبحث يعثر على الأجزاء. الأجزاء الأصغر أدق، والأكبر تحفظ سياقًا أوسع.",
+      "label": "طرق تقسيم المستندات",
+      "restricted": "التقسيم مقيّد",
+      "adminsOnly": "يمكن للمالكين والمسؤولين فقط تغيير طريقة التقسيم.",
+      "off": "طرق التقسيم الخاصة معطلة في هذا التثبيت. يسري إعداد النظام.",
+      "empty": "يسري إعداد النظام",
+      "emptyHint": "أضف طريقتك عندما تنقص الإجابات تفاصيل أو سياق.",
+      "add": "إضافة طريقة تقسيم",
+      "editTitle": "تغيير طريقة التقسيم",
+      "edit": "تعديل",
+      "save": "حفظ",
+      "makeDefault": "استخدام كافتراضي",
+      "use": "الاستخدام",
+      "default": "افتراضي",
+      "firstName": "افتراضي المؤسسة",
+      "fields": {
+        "name": "الاسم",
+        "strategy": "الطريقة",
+        "size": "الحجم (رموز)",
+        "overlap": "التداخل (رموز)",
+        "minimum": "أصغر جزء (رموز)",
+        "language": "اللغة"
+      },
+      "sizeHint": "من 100 إلى 4000. الرمز الواحد نحو أربعة أحرف.",
+      "overlapHint": "مقدار ما تتشاركه الأجزاء المتجاورة. يجب أن يكون أصغر من الحجم.",
+      "minimumHint": "من 1 إلى 500 أو فارغ.",
+      "languageHint": "رمز قصير مثل en أو de. الفراغ يعني تلقائيًا.",
+      "errors": {
+        "name": "أدخل اسمًا لا يتجاوز 100 حرف.",
+        "size": "أدخل عددًا صحيحًا من 100 إلى 4000.",
+        "overlap": "أدخل عددًا صحيحًا حتى 2000 وأصغر من الحجم.",
+        "minimum": "أدخل عددًا صحيحًا من 1 إلى 500 أو اتركه فارغًا."
+      },
+      "useAsDefault": "استخدام للمستندات الجديدة",
+      "useAsDefaultHint": "تتغير المستندات الحالية عند معالجتها مجددًا.",
+      "bestFor": "مناسب لـ: {list}.",
+      "moreOptions": "خيارات أخرى",
+      "compare": "مقارنة الطرق",
+      "systemDefault": "إعداد النظام: {strategy}، {size} رمزًا مع تداخل {overlap} رمزًا.",
+      "preview": {
+        "title": "التجربة على نص",
+        "text": "النص",
+        "hint": "يعرض حجم الأجزاء لا محتواها. لا يُحفظ شيء.",
+        "tooLong": "استخدم {max} حرف كحد أقصى.",
+        "fileType": "معاملته كـ",
+        "run": "تقسيم النص",
+        "parts": "الأجزاء",
+        "average": "متوسط الرموز",
+        "largest": "أكبر جزء (رموز)",
+        "method": "الطريقة المستخدمة",
+        "reasons": "السبب",
+        "asConfigured": "كما اختير أعلاه",
+        "noHeading": "بلا عنوان",
+        "part": "الجزء {number}، {tokens} رمزًا، المستوى {level}",
+        "parentPart": "الجزء {number}، {tokens} رمزًا، المستوى {level}، يضم أجزاء أصغر",
+        "sample": "الإجازة السنوية: تُكتسب كل شهر. يوافق المدير على الطلبات. الإجازة المرضية: للمرض والمواعيد الطبية. الأسئلة: لفريق الموارد البشرية."
+      }
     }
   }
 }

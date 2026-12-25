@@ -5542,33 +5542,6 @@
         "sourceAdmins": "فقط مدیران",
         "sourceNone": "غیرفعال"
       },
-      "ingestion": {
-        "title": "پیش‌فرض‌های سند و ورود داده",
-        "allowedFileTypes": "انواع فایل مجاز",
-        "maxUploadSizeMb": "حداکثر اندازه بارگذاری (مگابایت)",
-        "maxPageCount": "حداکثر تعداد صفحات",
-        "duplicateHandling": "نحوه مدیریت موارد تکراری",
-        "reindexPolicy": "سیاست بازنمایه‌سازی",
-        "retryPolicy": "سیاست تلاش دوباره برای نمایه‌سازی ناموفق",
-        "defaultMetadataTags": "برچسب‌های پیش‌فرض فراداده",
-        "autoIndex": "نمایه‌سازی خودکار هنگام بارگذاری",
-        "autoIndexDesc": "هنگام بارگذاری سند، نمایه‌سازی را به‌طور خودکار آغاز کنید",
-        "save": "ذخیره پیش‌فرض‌های ورود داده",
-        "saveAriaLabel": "ذخیره پیش‌فرض‌های ورود داده",
-        "saved": "پیش‌فرض‌های ورود داده ذخیره شدند.",
-        "unavailable": "پیش‌فرض‌های ورود داده در دسترس نیستند و توسط استقرار کنترل می‌شوند.",
-        "restrictedTitle": "پیش‌فرض‌های ورود داده محدود هستند",
-        "restrictedDesc": "پیش‌فرض‌های ورود داده فقط توسط نقش‌های مالک یا مدیر قابل ویرایش‌اند.",
-        "loading": "در حال بارگذاری پیش‌فرض‌های ورود داده...",
-        "dupSkip": "رد کردن (نادیده‌گرفتن مورد تکراری)",
-        "dupReplace": "جایگزینی (بازنویسی مورد موجود)",
-        "dupAllow": "اجازه‌دادن (ایجاد نسخه جدید)",
-        "reindexOnUpdate": "هنگام به‌روزرسانی",
-        "reindexManual": "فقط دستی",
-        "retryNever": "هرگز",
-        "retryOnce": "یک بار تلاش دوباره",
-        "retryThree": "سه بار تلاش دوباره"
-      },
       "admin": {
         "title": "کنترل‌های فقط مدیریتی",
         "desc": "کنترل‌های مدیریتی امنیت و سازمان برای نقش‌های مالک یا مدیر در دسترس‌اند.",
@@ -7849,48 +7822,39 @@
   "adminDocumentDeletion": {
     "access": {
       "adminRequired": "دسترسی مدیر لازم است",
-      "adminRequiredDescription": "شما اجازه مشاهده داشبورد وضعیت حذف را ندارید.",
-      "denied": "دسترسی رد شد",
-      "deniedDescription": "شما اجازه مشاهده وضعیت حذف اسناد را ندارید."
+      "adminRequiredDescription": "شما اجازه مشاهده داشبورد وضعیت حذف را ندارید."
     },
     "header": {
       "title": "وضعیت حذف اسناد",
-      "description": "اسناد در مراحل چرخه حذف. پاک‌سازی‌های متوقف‌شده یا ناموفق را دوباره اجرا کنید."
+      "description": "سندهای در حال حذف. حذف، پرونده، متن و ورودی‌های جستجوی آن را پاک می‌کند."
     },
     "actions": {
-      "allDocuments": "همه اسناد",
-      "retry": "تلاش دوباره",
-      "previous": "قبلی",
-      "next": "بعدی"
+      "retry": "تلاش دوباره"
     },
     "statuses": {
-      "delete_requested": "درخواست حذف",
+      "delete_requested": "در انتظار",
       "deleting": "در حال حذف",
-      "retained_by_policy": "نگهداری‌شده",
-      "failed": "پاک‌سازی ناموفق"
+      "retained_by_policy": "نگه‌داری‌شده طبق قاعده",
+      "failed": "کامل حذف نشد"
     },
     "filters": {
-      "includeFailed": "نمایش اسناد با پاک‌سازی ناموفق"
+      "includeFailed": "نمایش سندهایی که کامل حذف نشده‌اند"
     },
     "feedback": {
-      "retryQueued": "تلاش دوباره برای سند {documentId} در صف قرار گرفت. وضعیت: {status}."
+      "retryQueued": "حذف {name} دوباره آغاز می‌شود."
     },
     "fields": {
-      "trace": "ردیابی",
+      "trace": "شناسه درخواست",
       "filename": "نام فایل",
       "type": "نوع",
       "status": "وضعیت",
-      "requestedAt": "زمان درخواست",
-      "holdError": "توقف / خطا",
-      "actions": "عملیات"
+      "requestedAt": "درخواست",
+      "holdError": "دلیل",
+      "id": "شناسه سند"
     },
     "states": {
-      "loading": "در حال بارگذاری وضعیت حذف...",
-      "emptyTitle": "سندی در وضعیت حذف نیست",
-      "emptyDescription": "همه حذف‌های اسناد با موفقیت تکمیل شده‌اند. هیچ عملیات معلق یا متوقف‌شده‌ای وجود ندارد."
-    },
-    "pagination": {
-      "range": "{start}–{end} از {total}"
+      "emptyTitle": "حذفی در جریان نیست",
+      "emptyDescription": "همه حذف‌های درخواستی پایان یافته‌اند."
     }
   },
   "adminFeatureFlags": {
@@ -7973,136 +7937,111 @@
     "statuses": {
       "failed": "ناموفق",
       "retrying": "در حال تلاش دوباره",
-      "resolved": "حل‌شده",
-      "cancelled": "لغوشده"
+      "resolved": "انجام‌شده",
+      "cancelled": "متوقف‌شده"
     },
     "jobTypes": {
-      "extraction": "استخراج",
-      "deletion_cleanup": "پاک‌سازی حذف",
-      "reindex": "نمایه‌سازی دوباره",
-      "evaluation": "ارزیابی",
-      "dead_letter": "پیام تحویل‌نشده"
+      "extraction": "خواندن سند",
+      "deletion_cleanup": "حذف سند",
+      "reindex": "پردازش دوباره سند",
+      "evaluation": "آزمون کیفیت",
+      "dead_letter": "پیام تحویل‌نشده",
+      "connector_sync": "همگام‌سازی منبع متصل",
+      "connector_sync_schedule": "زمان‌بندی همگام‌سازی"
     },
     "drawer": {
       "title": "جزئیات کار",
-      "closeDrawer": "بستن جزئیات",
-      "auditLog": "گزارش ممیزی"
-    },
-    "actions": {
-      "close": "بستن",
-      "retry": "تلاش دوباره",
-      "retrying": "در حال تلاش دوباره…",
-      "cancel": "لغو",
-      "cancelling": "در حال لغو…",
-      "resolving": "در حال حل…",
-      "markResolved": "علامت‌گذاری به‌عنوان حل‌شده",
-      "view": "مشاهده",
-      "refresh": "تازه‌سازی",
-      "refreshing": "در حال تازه‌سازی…",
-      "bulkRetry": "تلاش دوباره گروهی ({count})",
-      "previous": "قبلی",
-      "next": "بعدی"
+      "auditLog": "کارهای انجام‌شده"
     },
     "fields": {
       "status": "وضعیت",
-      "jobType": "نوع کار",
       "taskName": "نام وظیفه",
       "queue": "صف",
       "attempts": "تلاش‌ها",
-      "retryable": "قابل تلاش دوباره",
+      "retryable": "تلاش تازه",
       "relatedEntity": "{type} مرتبط",
-      "errorCode": "کد خطا",
+      "errorCode": "خطا",
       "lastAttempted": "آخرین تلاش",
       "created": "ایجادشده",
-      "resolved": "حل‌شده",
+      "resolved": "انجام",
       "errorMessage": "پیام خطا",
-      "type": "نوع",
-      "task": "وظیفه"
-    },
-    "values": {
-      "yes": "بله",
-      "notIdempotent": "خیر - غیرتکرارپذیر"
+      "type": "کار"
     },
     "states": {
-      "loadingDetail": "در حال بارگذاری جزئیات کار…",
-      "loadingList": "در حال بارگذاری کارهای ناموفق…",
-      "empty": "هیچ کار ناموفقی با فیلترهای فعلی مطابقت ندارد."
+      "empty": "کار ناموفقی نیست",
+      "emptyHint": "همه کارهای پس‌زمینه به پایان رسیده‌اند."
     },
     "access": {
       "restrictedTitle": "دسترسی مدیر محدود است",
       "restrictedDescription": "فقط مالک و مدیر می‌توانند به داشبورد کارهای ناموفق دسترسی داشته باشند."
     },
     "header": {
-      "eyebrow": "مدیریت Rudix",
       "title": "کارهای ناموفق",
-      "description": "کارهای پس‌زمینه ناموفق شامل استخراج، بخش‌بندی، نمایه‌سازی، ارزیابی و حذف را بررسی و با ایمنی دوباره اجرا کنید."
+      "description": "کارهای پس‌زمینه که به پایان نرسیدند. دوباره تلاش کنید یا اگر کاری نمانده، ببندید."
     },
     "filters": {
-      "allTypes": "همه نوع‌ها",
-      "allStatuses": "همه وضعیت‌ها",
-      "retryableOnly": "فقط قابل تلاش دوباره"
+      "retryableOnly": "ممکن"
     },
-    "table": {
-      "selectJob": "انتخاب کار {id}",
-      "selectAll": "انتخاب همه موارد صفحه"
+    "auditActions": {
+      "retry": "دوباره تلاش شد",
+      "cancel": "متوقف شد",
+      "mark_resolved": "به‌عنوان انجام‌شده علامت خورد"
     },
-    "pagination": {
-      "summary": "مجموع {total} - صفحه {page} از {totalPages}"
-    }
+    "steps": {
+      "retry": "تلاش دوباره",
+      "cancel": "توقف",
+      "resolve": "علامت‌گذاری به‌عنوان انجام‌شده"
+    },
+    "notRepeatable": "این کار را نمی‌توان با اطمینان تکرار کرد، پس تلاش تازه‌ای نیست.",
+    "bulkResult": "{queued, plural, other {# کار دوباره تلاش می‌شود}}{skipped, plural, =0 {.} other {، # کار کنار گذاشته شد چون تکرارپذیر نیست.}}"
   },
   "adminSourceHealth": {
     "header": {
-      "eyebrow": "مدیریت Rudix",
-      "title": "سلامت منابع",
-      "description": "بررسی کنید که آیا فایل‌ها، مجموعه‌ها، اتصال‌دهنده‌ها و منابع مبتنی بر گراف برای پاسخ‌های قابل‌اعتماد به‌اندازه کافی سالم هستند، و در صورت نیاز اقدام کنید."
+      "description": "پرونده‌ها، مجموعه‌ها و منابع متصلی که باید بررسی شوند تا پاسخ‌ها قابل اعتماد بمانند."
     },
     "access": {
       "restrictedTitle": "دسترسی مدیریتی محدود شده",
       "restrictedDescription": "فقط نقش‌های مالک و مدیر می‌توانند به داشبورد سلامت منابع دسترسی داشته باشند."
     },
     "states": {
-      "loadingSummary": "در حال بارگذاری خلاصه…",
-      "loadingCharts": "در حال بارگذاری نمودارها…",
-      "loadingList": "در حال بارگذاری منابع…",
-      "loadingDetail": "در حال بارگذاری جزئیات خطا…",
-      "empty": "هیچ منبعی با فیلترهای فعلی مطابقت ندارد."
+      "empty": "هنوز منبعی نیست",
+      "emptyHint": "منابع پس از نخستین بارگذاری یا اتصال اینجا دیده می‌شوند."
     },
     "metrics": {
       "totalSources": "کل منابع",
-      "indexed": "نمایه‌سازی‌شده",
-      "failedIndexing": "نمایه‌سازی ناموفق",
-      "pending": "در انتظار",
-      "ocrRequired": "نیازمند OCR",
-      "ocrLowConfidence": "اطمینان پایین OCR",
-      "tableExtractionWarnings": "هشدارهای استخراج جدول",
+      "indexed": "آماده جستجو",
+      "failedIndexing": "پردازش نشد",
+      "pending": "در حال انجام",
+      "ocrRequired": "خوانده‌شده با تشخیص متن",
+      "ocrLowConfidence": "اسکن‌های ناخوانا",
+      "tableExtractionWarnings": "جدول‌های نیازمند بررسی",
       "missingMetadata": "فراداده ناقص",
       "stale": "قدیمی",
-      "deprecated": "منسوخ‌شده",
+      "deprecated": "علامت‌خورده به‌عنوان جایگزین‌شده",
       "expired": "منقضی‌شده",
       "unreviewed": "بازبینی‌نشده",
       "needsReview": "نیازمند بازبینی"
     },
     "charts": {
-      "statusDistribution": "توزیع وضعیت منابع",
-      "indexingFailures": "خطاهای نمایه‌سازی (۳۰ روز اخیر)",
-      "staleByCollection": "اسناد قدیمی به تفکیک مجموعه",
-      "ocrQuality": "کیفیت OCR",
-      "reviewNeedsByOwner": "نیاز به بازبینی به تفکیک مالک",
-      "connectorFreshness": "تازگی منابع اتصال‌دهنده",
-      "empty": "هنوز داده‌ای وجود ندارد."
+      "statusDistribution": "بر اساس وضعیت",
+      "indexingFailures": "خطاهای ۳۰ روز گذشته",
+      "staleByCollection": "سندهای قدیمی بر اساس مجموعه",
+      "ocrQuality": "تشخیص متن",
+      "reviewNeedsByOwner": "بازبینی‌های لازم بر اساس مسئول",
+      "connectorFreshness": "آخرین همگام‌سازی منابع متصل",
+      "empty": "هنوز داده‌ای وجود ندارد.",
+      "neverSynced": "هرگز",
+      "daysAgo": "{count, plural, =0 {امروز} other {# روز پیش}}"
     },
     "filters": {
-      "all": "همه",
       "sourceType": "نوع منبع",
       "status": "وضعیت",
-      "statusPlaceholder": "مثلاً indexed، failed",
       "freshness": "تازگی",
-      "ocrQuality": "کیفیت OCR",
-      "reviewStatus": "وضعیت بازبینی",
-      "graphIndexed": "مبتنی بر گراف",
-      "missingMetadataOnly": "فقط فراداده ناقص",
-      "search": "جستجو",
-      "searchPlaceholder": "جستجو بر اساس نام"
+      "ocrQuality": "تشخیص متن",
+      "reviewStatus": "بازبینی",
+      "graphIndexed": "در گراف دانش",
+      "searchPlaceholder": "جستجو بر اساس نام",
+      "metadata": "فراداده"
     },
     "sourceTypes": {
       "file": "فایل",
@@ -8110,54 +8049,92 @@
       "collection": "مجموعه"
     },
     "table": {
-      "sourceName": "نام منبع",
+      "sourceName": "نام",
       "sourceType": "نوع",
       "collection": "مجموعه",
       "owner": "مالک",
       "status": "وضعیت",
-      "lastIndexed": "آخرین نمایه‌سازی",
-      "lastUpdated": "آخرین به‌روزرسانی",
+      "lastIndexed": "پردازش",
+      "lastUpdated": "تغییر",
       "freshness": "تازگی",
-      "ocrQuality": "کیفیت OCR",
-      "reviewStatus": "وضعیت بازبینی",
-      "actions": "عملیات"
+      "ocrQuality": "تشخیص متن",
+      "reviewStatus": "بازبینی"
     },
     "badges": {
       "missingMetadata": "فراداده ناقص"
     },
     "actions": {
-      "reindex": "نمایه‌سازی مجدد",
-      "ocrRetry": "تلاش مجدد OCR",
+      "reindex": "پردازش دوباره",
+      "ocrRetry": "تکرار تشخیص متن",
       "assignReviewer": "تعیین بازبین",
-      "markVerified": "علامت‌گذاری به‌عنوان تأیید‌شده",
-      "markDeprecated": "علامت‌گذاری به‌عنوان منسوخ",
-      "open": "باز کردن",
-      "viewError": "مشاهده خطا",
+      "markVerified": "علامت‌گذاری به‌عنوان تأییدشده",
+      "markDeprecated": "علامت‌گذاری به‌عنوان جایگزین‌شده",
+      "viewError": "نمایش مشکل",
       "export": "خروجی گرفتن",
-      "refresh": "به‌روزرسانی",
-      "refreshing": "در حال به‌روزرسانی…",
-      "previous": "قبلی",
-      "next": "بعدی",
-      "close": "بستن",
-      "save": "ذخیره",
-      "saving": "در حال ذخیره…"
+      "save": "ذخیره"
     },
     "dialog": {
       "assignReviewerTitle": "تعیین بازبین",
-      "reviewerId": "شناسه کاربری بازبین",
-      "reviewerIdPlaceholder": "شناسه کاربر را جای‌گذاری کنید",
-      "dueDate": "تاریخ سررسید بازبینی"
+      "dueDate": "تاریخ سررسید بازبینی",
+      "dueDateHint": "برای نداشتن تاریخ خالی بگذارید."
     },
     "drawer": {
-      "errorTitle": "جزئیات خطای منبع",
+      "errorTitle": "مشکل این منبع",
       "errorMessage": "پیام خطا",
-      "extractionWarnings": "هشدارهای استخراج",
-      "tableWarnings": "هشدارهای استخراج جدول",
-      "tableWarningLine": "صفحه {page} - اطمینان {confidence}٪",
+      "extractionWarnings": "هشدارهای هنگام خواندن",
+      "tableWarnings": "جدول‌های نیازمند بررسی",
+      "tableWarningLine": "صفحه {page}، با اطمینان {confidence}٪",
       "noIssues": "هیچ جزئیات خطایی برای این منبع ثبت نشده است."
     },
-    "pagination": {
-      "summary": "مجموع {total} - صفحه {page} از {totalPages}"
+    "sources": "منابع",
+    "toCheck": "نیازمند بررسی",
+    "allGood": "اکنون چیزی نیاز به بررسی ندارد.",
+    "allNumbers": "همه ارقام",
+    "statuses": {
+      "indexed": "آماده",
+      "uploaded": "بارگذاری‌شده",
+      "processing": "در حال پردازش",
+      "pending_scan": "در انتظار بررسی ویروس",
+      "failed": "ناموفق",
+      "extraction_failed": "خواندن ناموفق",
+      "infected": "ویروس یافت شد",
+      "quarantined": "در قرنطینه",
+      "blocked": "مسدود",
+      "ocr_applied": "متن تشخیص داده شد",
+      "skipped": "رد شده",
+      "unsupported": "پشتیبانی نمی‌شود",
+      "delete_requested": "درخواست حذف",
+      "deleting": "در حال حذف",
+      "retained_by_policy": "نگه‌داری‌شده طبق قاعده",
+      "healthy": "سالم",
+      "degraded": "برخی سندها ناموفق",
+      "pending": "در حال انجام",
+      "archived": "بایگانی‌شده"
+    },
+    "freshness": {
+      "fresh": "به‌روز",
+      "stale": "قدیمی",
+      "expired": "منقضی"
+    },
+    "ocr": {
+      "high": "خوب",
+      "medium": "متوسط",
+      "low": "ناخوانا",
+      "failed": "ناموفق",
+      "not_required": "لازم نیست"
+    },
+    "review": {
+      "current": "جاری",
+      "trusted": "تأییدشده",
+      "needs_review": "نیازمند بازبینی",
+      "stale": "قدیمی",
+      "expired": "منقضی",
+      "archived": "بایگانی‌شده"
+    },
+    "graph": {
+      "yes": "بله",
+      "no": "خیر",
+      "failed": "ناموفق"
     }
   },
   "adminPermissionsAccess": {
@@ -10246,7 +10223,11 @@
     "never": "هرگز",
     "saving": "در حال ذخیره…",
     "details": "جزئیات",
-    "advanced": "پیشرفته"
+    "advanced": "پیشرفته",
+    "save": "ذخیره تغییرات",
+    "saved": "ذخیره شد. تغییر از همین حالا اعمال می‌شود.",
+    "lastChange": "آخرین تغییر",
+    "discard": "کنار گذاشتن تغییرات"
   },
   "adminServiceAccounts": {
     "title": "حساب‌های سرویس",
@@ -10497,6 +10478,109 @@
       "confirmTitle": "{name} حذف شود؟",
       "confirmText": "همه دسترسی را از دست می‌دهند و چیزی قابل بازیابی نیست. اگر داده‌ها را لازم دارید ابتدا خروجی بگیرید.",
       "done": "حذف آغاز شد."
+    }
+  },
+  "adminFreshness": {
+    "description": "چه زمانی پاسخ درباره منبع قدیمی هشدار می‌دهد و کدام منابع را کنار می‌گذارد. برای پاسخ‌های تازه اعمال می‌شود.",
+    "stale": "قدیمی پس از (روز)",
+    "staleHint": "روزهای بدون بازبینی. خالی یعنی تنظیم سند یا ۹۰ روز.",
+    "unreviewed": "هشدار نبود بازبینی پس از (روز)",
+    "unreviewedHint": "روزها از آخرین بازبینی. خالی یعنی ۱۸۰ روز.",
+    "systemDefault": "پیش‌فرض",
+    "daysInvalid": "عددی صحیح از ۱ تا {max} وارد کنید یا خالی بگذارید.",
+    "excludeDeprecated": "کنار گذاشتن منابع جایگزین‌شده",
+    "excludeDeprecatedHint": "سندهای جایگزین‌شده و بایگانی‌شده به کار نمی‌روند. اگر چیز دیگری نماند، پاسخ با هشدار از آن‌ها استفاده می‌کند.",
+    "excludeExpired": "کنار گذاشتن منابع منقضی",
+    "excludeExpiredHint": "سندهایی که تاریخ انقضایشان گذشته به کار نمی‌روند."
+  },
+  "adminProcessing": {
+    "rules": {
+      "description": "پس از بارگذاری با پرونده چه می‌شود.",
+      "restricted": "قواعد پردازش محدود است",
+      "adminsOnly": "فقط مالکان و مدیران می‌توانند این قواعد را تغییر دهند.",
+      "unavailable": "این قواعد برای کل سامانه تعیین شده‌اند و اینجا قابل تغییر نیستند.",
+      "fileTypes": "نوع پرونده‌های مجاز",
+      "fileTypesHint": "با ویرگول جدا کنید.",
+      "maxSize": "بزرگ‌ترین پرونده (مگابایت)",
+      "maxPages": "بیشترین صفحه در هر پرونده",
+      "noOwnLimit": "خالی یعنی بدون محدودیت اختصاصی.",
+      "countInvalid": "عددی صحیح از ۱ وارد کنید یا خالی بگذارید.",
+      "duplicates": "وقتی همان پرونده دوباره بیاید",
+      "duplicateChoices": {
+        "skip": "نگه‌داشتن اولی و نادیده گرفتن جدید",
+        "replace": "جایگزینی اولی",
+        "allow": "ذخیره به‌عنوان نسخه تازه"
+      },
+      "autoIndex": "پرونده‌های تازه بی‌درنگ جستجوپذیر شوند",
+      "autoIndexHint": "وگرنه کسی آن را دستی آغاز می‌کند.",
+      "reindex": "پردازش دوباره",
+      "reindexOnUpdate": "وقتی پرونده تغییر کند",
+      "reindexManual": "فقط دستی",
+      "retry": "پس از خطا",
+      "retryNever": "دوباره تلاش نشود",
+      "retryOnce": "یک بار دیگر تلاش شود",
+      "retryThree": "سه بار دیگر تلاش شود",
+      "tags": "برچسب‌های هر پرونده تازه",
+      "tagsHint": "با ویرگول جدا کنید."
+    },
+    "splitting": {
+      "description": "سندها به بخش‌هایی تقسیم می‌شوند و جستجو بخش‌ها را می‌یابد. بخش‌های کوچک‌تر دقیق‌ترند و بزرگ‌ترها زمینه بیشتری نگه می‌دارند.",
+      "label": "روش‌های تقسیم سند",
+      "restricted": "تقسیم محدود است",
+      "adminsOnly": "فقط مالکان و مدیران می‌توانند روش تقسیم را تغییر دهند.",
+      "off": "روش‌های اختصاصی تقسیم در این سامانه خاموش‌اند. پیش‌فرض سامانه اعمال می‌شود.",
+      "empty": "پیش‌فرض سامانه اعمال می‌شود",
+      "emptyHint": "اگر پاسخ‌ها جزئیات یا زمینه کم دارند، روش خود را بیفزایید.",
+      "add": "افزودن روش تقسیم",
+      "editTitle": "تغییر روش تقسیم",
+      "edit": "ویرایش",
+      "save": "ذخیره",
+      "makeDefault": "استفاده به‌عنوان پیش‌فرض",
+      "use": "کاربرد",
+      "default": "پیش‌فرض",
+      "firstName": "پیش‌فرض سازمان",
+      "fields": {
+        "name": "نام",
+        "strategy": "روش",
+        "size": "اندازه (توکن)",
+        "overlap": "هم‌پوشانی (توکن)",
+        "minimum": "کوچک‌ترین بخش (توکن)",
+        "language": "زبان"
+      },
+      "sizeHint": "از ۱۰۰ تا ۴۰۰۰. هر توکن حدود چهار حرف است.",
+      "overlapHint": "سهم مشترک بخش‌های همسایه. باید کمتر از اندازه باشد.",
+      "minimumHint": "از ۱ تا ۵۰۰ یا خالی.",
+      "languageHint": "کدی کوتاه مانند en یا de. خالی یعنی خودکار.",
+      "errors": {
+        "name": "نامی حداکثر ۱۰۰ نویسه‌ای وارد کنید.",
+        "size": "عددی صحیح از ۱۰۰ تا ۴۰۰۰ وارد کنید.",
+        "overlap": "عددی صحیح تا ۲۰۰۰ و کمتر از اندازه وارد کنید.",
+        "minimum": "عددی صحیح از ۱ تا ۵۰۰ وارد کنید یا خالی بگذارید."
+      },
+      "useAsDefault": "استفاده برای سندهای تازه",
+      "useAsDefaultHint": "سندهای موجود با پردازش دوباره تغییر می‌کنند.",
+      "bestFor": "مناسب برای: {list}.",
+      "moreOptions": "گزینه‌های بیشتر",
+      "compare": "مقایسه روش‌ها",
+      "systemDefault": "پیش‌فرض سامانه: {strategy}، {size} توکن با {overlap} توکن هم‌پوشانی.",
+      "preview": {
+        "title": "آزمایش با یک متن",
+        "text": "متن",
+        "hint": "اندازه بخش‌ها را نشان می‌دهد، نه محتوا را. چیزی ذخیره نمی‌شود.",
+        "tooLong": "حداکثر {max} نویسه به کار ببرید.",
+        "fileType": "در نظر گرفتن به‌عنوان",
+        "run": "تقسیم متن",
+        "parts": "بخش‌ها",
+        "average": "میانگین توکن",
+        "largest": "بزرگ‌ترین بخش (توکن)",
+        "method": "روش به‌کاررفته",
+        "reasons": "دلیل",
+        "asConfigured": "همان‌گونه که بالا انتخاب شد",
+        "noHeading": "بدون عنوان",
+        "part": "بخش {number}، {tokens} توکن، سطح {level}",
+        "parentPart": "بخش {number}، {tokens} توکن، سطح {level}، دارای بخش‌های کوچک‌تر",
+        "sample": "مرخصی سالانه: هر ماه به دست می‌آید. مدیر درخواست‌ها را تأیید می‌کند. مرخصی استعلاجی: برای بیماری و نوبت پزشکی. پرسش‌ها: از گروه منابع انسانی."
+      }
     }
   }
 }

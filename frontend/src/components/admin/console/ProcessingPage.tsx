@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 
 import { ConsoleLoading } from "@/components/admin/console/ConsoleLoading";
 import { ConsoleTabs } from "@/components/admin/console/ConsoleTabs";
-import { SectionPage } from "@/components/admin/console/SectionPage";
 import { useOrganizationSection } from "@/components/admin/console/use-organization-section";
 
 const IngestionDefaultsSection = dynamic(
@@ -46,21 +45,15 @@ export function ProcessingPage() {
         {
           id: "rules",
           content: (
-            <SectionPage>
-              <IngestionDefaultsSection
-                capabilities={capabilities}
-                isAdmin={isAdmin}
-              />
-            </SectionPage>
+            <IngestionDefaultsSection
+              capabilities={capabilities}
+              isAdmin={isAdmin}
+            />
           ),
         },
         {
           id: "chunking",
-          content: (
-            <SectionPage>
-              <ChunkingProfilesSection />
-            </SectionPage>
-          ),
+          content: <ChunkingProfilesSection />,
         },
         { id: "failed", content: <AdminFailedJobsPage /> },
         { id: "deletions", content: <AdminDeletionStatusPage /> },

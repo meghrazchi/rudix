@@ -5417,33 +5417,6 @@
         "sourceAdmins": "admins only",
         "sourceNone": "disabled"
       },
-      "ingestion": {
-        "title": "Document & Ingestion Defaults",
-        "allowedFileTypes": "Allowed File Types",
-        "maxUploadSizeMb": "Max Upload Size (MB)",
-        "maxPageCount": "Max Page Count",
-        "duplicateHandling": "Duplicate Handling",
-        "reindexPolicy": "Re-index Policy",
-        "retryPolicy": "Failed-indexing Retry Policy",
-        "defaultMetadataTags": "Default Metadata Tags",
-        "autoIndex": "Auto-index on upload",
-        "autoIndexDesc": "Automatically start indexing when a document is uploaded",
-        "save": "Save ingestion defaults",
-        "saveAriaLabel": "Save ingestion defaults",
-        "saved": "Ingestion defaults saved.",
-        "unavailable": "Ingestion defaults are not available - deployment-controlled.",
-        "restrictedTitle": "Ingestion defaults restricted",
-        "restrictedDesc": "Ingestion defaults can only be edited by owner/admin roles.",
-        "loading": "Loading ingestion defaults...",
-        "dupSkip": "skip (ignore duplicate)",
-        "dupReplace": "replace (overwrite existing)",
-        "dupAllow": "allow (create new version)",
-        "reindexOnUpdate": "on update",
-        "reindexManual": "manual only",
-        "retryNever": "never",
-        "retryOnce": "retry once",
-        "retryThree": "retry 3 times"
-      },
       "admin": {
         "title": "Admin-only controls",
         "desc": "Administrative security and organization controls are available to owner/admin roles.",
@@ -7724,48 +7697,39 @@
   "adminDocumentDeletion": {
     "access": {
       "adminRequired": "Admin access required",
-      "adminRequiredDescription": "You do not have permission to view the deletion status dashboard.",
-      "denied": "Access denied",
-      "deniedDescription": "You do not have permission to view document deletion status."
+      "adminRequiredDescription": "You do not have permission to view the deletion status dashboard."
     },
     "header": {
       "title": "Document deletion status",
-      "description": "Documents in deletion lifecycle states. Retry stuck or failed cleanups."
+      "description": "Documents on their way out. A deletion removes the file, its text and its search entries."
     },
     "actions": {
-      "allDocuments": "All documents",
-      "retry": "Retry",
-      "previous": "Previous",
-      "next": "Next"
+      "retry": "Try again"
     },
     "statuses": {
-      "delete_requested": "Delete requested",
+      "delete_requested": "Waiting",
       "deleting": "Deleting",
-      "retained_by_policy": "Retained",
-      "failed": "Failed cleanup"
+      "retained_by_policy": "Kept by a rule",
+      "failed": "Not fully deleted"
     },
     "filters": {
-      "includeFailed": "Include documents with failed cleanup"
+      "includeFailed": "Also show documents that were not fully deleted"
     },
     "feedback": {
-      "retryQueued": "Retry queued for document {documentId}. Status: {status}."
+      "retryQueued": "The deletion of {name} starts again."
     },
     "fields": {
-      "trace": "Trace",
+      "trace": "Request ID",
       "filename": "Filename",
       "type": "Type",
       "status": "Status",
-      "requestedAt": "Requested at",
-      "holdError": "Hold / error",
-      "actions": "Actions"
+      "requestedAt": "Requested",
+      "holdError": "Reason",
+      "id": "Document ID"
     },
     "states": {
-      "loading": "Loading deletion status...",
-      "emptyTitle": "No documents in deletion states",
-      "emptyDescription": "All document deletions have completed cleanly. No pending or stuck operations."
-    },
-    "pagination": {
-      "range": "{start}–{end} of {total}"
+      "emptyTitle": "No deletions in progress",
+      "emptyDescription": "Every requested deletion has finished."
     }
   },
   "adminFeatureFlags": {
@@ -7846,138 +7810,113 @@
   },
   "adminFailedJobs": {
     "statuses": {
-      "failed": "failed",
-      "retrying": "retrying",
-      "resolved": "resolved",
-      "cancelled": "cancelled"
+      "failed": "Failed",
+      "retrying": "Trying again",
+      "resolved": "Done",
+      "cancelled": "Stopped"
     },
     "jobTypes": {
-      "extraction": "Extraction",
-      "deletion_cleanup": "Deletion cleanup",
-      "reindex": "Reindex",
-      "evaluation": "Evaluation",
-      "dead_letter": "Dead letter"
+      "extraction": "Reading a document",
+      "deletion_cleanup": "Deleting a document",
+      "reindex": "Processing a document again",
+      "evaluation": "Quality test",
+      "dead_letter": "Undelivered message",
+      "connector_sync": "Sync of a connected source",
+      "connector_sync_schedule": "Planning of syncs"
     },
     "drawer": {
       "title": "Job detail",
-      "closeDrawer": "Close drawer",
-      "auditLog": "Audit log"
-    },
-    "actions": {
-      "close": "Close",
-      "retry": "Retry",
-      "retrying": "Retrying…",
-      "cancel": "Cancel",
-      "cancelling": "Cancelling…",
-      "resolving": "Resolving…",
-      "markResolved": "Mark resolved",
-      "view": "View",
-      "refresh": "Refresh",
-      "refreshing": "Refreshing…",
-      "bulkRetry": "Bulk retry ({count})",
-      "previous": "Prev",
-      "next": "Next"
+      "auditLog": "What was tried"
     },
     "fields": {
       "status": "Status",
-      "jobType": "Job type",
       "taskName": "Task name",
       "queue": "Queue",
       "attempts": "Attempts",
-      "retryable": "Retryable",
+      "retryable": "New attempt",
       "relatedEntity": "Related {type}",
-      "errorCode": "Error code",
-      "lastAttempted": "Last attempted",
+      "errorCode": "Error",
+      "lastAttempted": "Last attempt",
       "created": "Created",
-      "resolved": "Resolved",
+      "resolved": "Done",
       "errorMessage": "Error message",
-      "type": "Type",
-      "task": "Task"
-    },
-    "values": {
-      "yes": "Yes",
-      "notIdempotent": "No - non-idempotent"
+      "type": "Job"
     },
     "states": {
-      "loadingDetail": "Loading job detail…",
-      "loadingList": "Loading failed jobs…",
-      "empty": "No failed jobs match the current filters."
+      "empty": "No failed jobs",
+      "emptyHint": "Everything in the background has finished."
     },
     "access": {
       "restrictedTitle": "Admin access restricted",
       "restrictedDescription": "Only owner and admin roles can access the failed jobs dashboard."
     },
     "header": {
-      "eyebrow": "Rudix Admin",
       "title": "Failed jobs",
-      "description": "Inspect and safely retry failed background jobs - extraction, chunking, indexing, evaluation, and deletion tasks."
+      "description": "Work in the background that did not finish. Try it again, or close it when nothing is left to do."
     },
     "filters": {
-      "allTypes": "All types",
-      "allStatuses": "All statuses",
-      "retryableOnly": "Retryable only"
+      "retryableOnly": "Possible"
     },
-    "table": {
-      "selectJob": "Select job {id}",
-      "selectAll": "Select all on page"
+    "auditActions": {
+      "retry": "Tried again",
+      "cancel": "Stopped",
+      "mark_resolved": "Marked as done"
     },
-    "pagination": {
-      "summary": "{total} total - page {page} of {totalPages}"
-    }
+    "steps": {
+      "retry": "Try again",
+      "cancel": "Stop",
+      "resolve": "Mark as done"
+    },
+    "notRepeatable": "This job cannot be repeated safely, so there is no new attempt.",
+    "bulkResult": "{queued, plural, one {# job is tried again} other {# jobs are tried again}}{skipped, plural, =0 {.} one {, # was left out because it cannot be repeated.} other {, # were left out because they cannot be repeated.}}"
   },
   "adminSourceHealth": {
     "header": {
-      "eyebrow": "Rudix Admin",
-      "title": "Source health",
-      "description": "See whether files, collections, connectors, and graph-backed sources are healthy enough for reliable answers, and act on what needs attention."
+      "description": "Files, collections and connected sources that need a look, so that answers stay reliable."
     },
     "access": {
       "restrictedTitle": "Admin access restricted",
       "restrictedDescription": "Only owner and admin roles can access the source health dashboard."
     },
     "states": {
-      "loadingSummary": "Loading source health summary…",
-      "loadingCharts": "Loading charts…",
-      "loadingList": "Loading sources…",
-      "loadingDetail": "Loading error detail…",
-      "empty": "No sources match the current filters."
+      "empty": "No sources yet",
+      "emptyHint": "Sources appear here after the first upload or connection."
     },
     "metrics": {
       "totalSources": "Total sources",
-      "indexed": "Indexed",
-      "failedIndexing": "Failed indexing",
-      "pending": "Pending",
-      "ocrRequired": "OCR required",
-      "ocrLowConfidence": "Low OCR confidence",
-      "tableExtractionWarnings": "Table extraction warnings",
+      "indexed": "Ready to search",
+      "failedIndexing": "Could not be processed",
+      "pending": "In progress",
+      "ocrRequired": "Read by text recognition",
+      "ocrLowConfidence": "Hard to read scans",
+      "tableExtractionWarnings": "Tables to check",
       "missingMetadata": "Missing metadata",
-      "stale": "Stale",
-      "deprecated": "Deprecated",
+      "stale": "Outdated",
+      "deprecated": "Marked as replaced",
       "expired": "Expired",
       "unreviewed": "Unreviewed",
       "needsReview": "Needs review"
     },
     "charts": {
-      "statusDistribution": "Source status distribution",
-      "indexingFailures": "Indexing failures (last 30 days)",
-      "staleByCollection": "Stale documents by collection",
-      "ocrQuality": "OCR quality",
-      "reviewNeedsByOwner": "Review needs by owner",
-      "connectorFreshness": "Connector-backed freshness",
-      "empty": "No data yet."
+      "statusDistribution": "By status",
+      "indexingFailures": "Failures in the last 30 days",
+      "staleByCollection": "Outdated documents by collection",
+      "ocrQuality": "Text recognition",
+      "reviewNeedsByOwner": "Reviews due by owner",
+      "connectorFreshness": "Last sync of connected sources",
+      "empty": "No data yet.",
+      "neverSynced": "Never",
+      "daysAgo": "{count, plural, =0 {Today} one {# day ago} other {# days ago}}"
     },
     "filters": {
-      "all": "All",
       "sourceType": "Source type",
       "status": "Status",
-      "statusPlaceholder": "e.g. indexed, failed",
       "freshness": "Freshness",
-      "ocrQuality": "OCR quality",
-      "reviewStatus": "Review status",
-      "graphIndexed": "Graph-backed",
-      "missingMetadataOnly": "Missing metadata only",
-      "search": "Search",
-      "searchPlaceholder": "Search by name"
+      "ocrQuality": "Text recognition",
+      "reviewStatus": "Review",
+      "graphIndexed": "In the knowledge graph",
+      "searchPlaceholder": "Search by name",
+      "metadata": "Metadata"
     },
     "sourceTypes": {
       "file": "File",
@@ -7985,54 +7924,92 @@
       "collection": "Collection"
     },
     "table": {
-      "sourceName": "Source name",
+      "sourceName": "Name",
       "sourceType": "Type",
       "collection": "Collection",
       "owner": "Owner",
       "status": "Status",
-      "lastIndexed": "Last indexed",
-      "lastUpdated": "Last updated",
+      "lastIndexed": "Processed",
+      "lastUpdated": "Changed",
       "freshness": "Freshness",
-      "ocrQuality": "OCR quality",
-      "reviewStatus": "Review status",
-      "actions": "Actions"
+      "ocrQuality": "Text recognition",
+      "reviewStatus": "Review"
     },
     "badges": {
       "missingMetadata": "Missing metadata"
     },
     "actions": {
-      "reindex": "Re-index",
-      "ocrRetry": "Retry OCR",
+      "reindex": "Process again",
+      "ocrRetry": "Repeat text recognition",
       "assignReviewer": "Assign reviewer",
-      "markVerified": "Mark verified",
-      "markDeprecated": "Mark deprecated",
-      "open": "Open",
-      "viewError": "View error",
+      "markVerified": "Mark as checked",
+      "markDeprecated": "Mark as replaced",
+      "viewError": "Show problem",
       "export": "Export",
-      "refresh": "Refresh",
-      "refreshing": "Refreshing…",
-      "previous": "Prev",
-      "next": "Next",
-      "close": "Close",
-      "save": "Save",
-      "saving": "Saving…"
+      "save": "Save"
     },
     "dialog": {
       "assignReviewerTitle": "Assign reviewer",
-      "reviewerId": "Reviewer user ID",
-      "reviewerIdPlaceholder": "Paste a user ID",
-      "dueDate": "Review due date"
+      "dueDate": "Review due date",
+      "dueDateHint": "Leave empty for no date."
     },
     "drawer": {
-      "errorTitle": "Source error detail",
+      "errorTitle": "Problem with this source",
       "errorMessage": "Error message",
-      "extractionWarnings": "Extraction warnings",
-      "tableWarnings": "Table extraction warnings",
-      "tableWarningLine": "Page {page} - confidence {confidence}%",
+      "extractionWarnings": "Warnings while reading",
+      "tableWarnings": "Tables to check",
+      "tableWarningLine": "Page {page}, {confidence}% certain",
       "noIssues": "No error details recorded for this source."
     },
-    "pagination": {
-      "summary": "{total} total - page {page} of {totalPages}"
+    "sources": "Sources",
+    "toCheck": "Worth a look",
+    "allGood": "Nothing needs a look right now.",
+    "allNumbers": "All numbers",
+    "statuses": {
+      "indexed": "Ready",
+      "uploaded": "Uploaded",
+      "processing": "Processing",
+      "pending_scan": "Waiting for virus check",
+      "failed": "Failed",
+      "extraction_failed": "Could not be read",
+      "infected": "Virus found",
+      "quarantined": "In quarantine",
+      "blocked": "Blocked",
+      "ocr_applied": "Text recognized",
+      "skipped": "Skipped",
+      "unsupported": "Not supported",
+      "delete_requested": "Deletion requested",
+      "deleting": "Being deleted",
+      "retained_by_policy": "Kept by a rule",
+      "healthy": "Healthy",
+      "degraded": "Some documents failed",
+      "pending": "In progress",
+      "archived": "Archived"
+    },
+    "freshness": {
+      "fresh": "Up to date",
+      "stale": "Outdated",
+      "expired": "Expired"
+    },
+    "ocr": {
+      "high": "Good",
+      "medium": "Fair",
+      "low": "Hard to read",
+      "failed": "Failed",
+      "not_required": "Not needed"
+    },
+    "review": {
+      "current": "Current",
+      "trusted": "Checked",
+      "needs_review": "Needs review",
+      "stale": "Outdated",
+      "expired": "Expired",
+      "archived": "Archived"
+    },
+    "graph": {
+      "yes": "Yes",
+      "no": "No",
+      "failed": "Failed"
     }
   },
   "adminPermissionsAccess": {
@@ -10121,7 +10098,11 @@
     "never": "Never",
     "saving": "Saving…",
     "details": "Details",
-    "advanced": "Advanced"
+    "advanced": "Advanced",
+    "save": "Save changes",
+    "saved": "Saved. The change applies from now on.",
+    "lastChange": "Last change",
+    "discard": "Discard changes"
   },
   "adminServiceAccounts": {
     "title": "Service accounts",
@@ -10372,6 +10353,109 @@
       "confirmTitle": "Delete {name}?",
       "confirmText": "Everyone loses access and nothing can be restored. Export your data first if you still need it.",
       "done": "Deletion has started."
+    }
+  },
+  "adminFreshness": {
+    "description": "When an answer warns that a source is old, and which sources it leaves out. Applies to new answers.",
+    "stale": "Outdated after (days)",
+    "staleHint": "Days without a review. Empty means the setting of the document, or 90 days.",
+    "unreviewed": "Warn without review after (days)",
+    "unreviewedHint": "Days since the last review. Empty means 180 days.",
+    "systemDefault": "Default",
+    "daysInvalid": "Enter a whole number from 1 to {max}, or leave it empty.",
+    "excludeDeprecated": "Leave out replaced sources",
+    "excludeDeprecatedHint": "Replaced and archived documents are not used. If nothing else is left, the answer uses them with a warning.",
+    "excludeExpired": "Leave out expired sources",
+    "excludeExpiredHint": "Documents after their expiry date are not used."
+  },
+  "adminProcessing": {
+    "rules": {
+      "description": "What happens with a file after the upload.",
+      "restricted": "Processing rules restricted",
+      "adminsOnly": "Only owners and admins can change these rules.",
+      "unavailable": "These rules are set for the whole installation and cannot be changed here.",
+      "fileTypes": "Allowed file types",
+      "fileTypesHint": "Separate with commas.",
+      "maxSize": "Largest file (MB)",
+      "maxPages": "Most pages in one file",
+      "noOwnLimit": "Empty means no limit of your own.",
+      "countInvalid": "Enter a whole number from 1, or leave it empty.",
+      "duplicates": "When the same file comes again",
+      "duplicateChoices": {
+        "skip": "Keep the first, ignore the new one",
+        "replace": "Replace the first",
+        "allow": "Save it as a new version"
+      },
+      "autoIndex": "Make new files searchable at once",
+      "autoIndexHint": "Otherwise someone starts it by hand.",
+      "reindex": "Process again",
+      "reindexOnUpdate": "When a file changes",
+      "reindexManual": "Only by hand",
+      "retry": "After a failure",
+      "retryNever": "Do not try again",
+      "retryOnce": "Try once more",
+      "retryThree": "Try three more times",
+      "tags": "Tags for every new file",
+      "tagsHint": "Separate with commas."
+    },
+    "splitting": {
+      "description": "Documents are split into parts, and the search finds parts. Smaller parts are more exact, larger ones keep more context.",
+      "label": "Ways to split documents",
+      "restricted": "Splitting restricted",
+      "adminsOnly": "Only owners and admins can change how documents are split.",
+      "off": "Own ways to split are turned off in this installation. The system default applies.",
+      "empty": "The system default applies",
+      "emptyHint": "Add your own way when answers miss details or context.",
+      "add": "Add a way to split",
+      "editTitle": "Change how documents are split",
+      "edit": "Edit",
+      "save": "Save",
+      "makeDefault": "Use as default",
+      "use": "Used",
+      "default": "Default",
+      "firstName": "Organization default",
+      "fields": {
+        "name": "Name",
+        "strategy": "Method",
+        "size": "Size (tokens)",
+        "overlap": "Overlap (tokens)",
+        "minimum": "Smallest part (tokens)",
+        "language": "Language"
+      },
+      "sizeHint": "From 100 to 4000. One token is about four letters.",
+      "overlapHint": "How much neighbouring parts share. Must be smaller than the size.",
+      "minimumHint": "From 1 to 500, or empty.",
+      "languageHint": "A short code such as en or de. Empty means automatic.",
+      "errors": {
+        "name": "Enter a name of at most 100 characters.",
+        "size": "Enter a whole number from 100 to 4000.",
+        "overlap": "Enter a whole number up to 2000 that is smaller than the size.",
+        "minimum": "Enter a whole number from 1 to 500, or leave it empty."
+      },
+      "useAsDefault": "Use for new documents",
+      "useAsDefaultHint": "Existing documents change when they are processed again.",
+      "bestFor": "Good for: {list}.",
+      "moreOptions": "More options",
+      "compare": "Compare the methods",
+      "systemDefault": "System default: {strategy}, {size} tokens with {overlap} tokens of overlap.",
+      "preview": {
+        "title": "Try it with a text",
+        "text": "Text",
+        "hint": "Shows the size of the parts, not their content. Nothing is saved.",
+        "tooLong": "Use at most {max} characters.",
+        "fileType": "Treat it as",
+        "run": "Split the text",
+        "parts": "Parts",
+        "average": "Average tokens",
+        "largest": "Largest part (tokens)",
+        "method": "Method used",
+        "reasons": "Reason",
+        "asConfigured": "As chosen above",
+        "noHeading": "Without a heading",
+        "part": "Part {number}, {tokens} tokens, level {level}",
+        "parentPart": "Part {number}, {tokens} tokens, level {level}, holds smaller parts",
+        "sample": "Annual leave: people earn leave every month. A manager approves requests. Sick leave: may be used for illness and medical appointments. Questions: ask the people team."
+      }
     }
   }
 }

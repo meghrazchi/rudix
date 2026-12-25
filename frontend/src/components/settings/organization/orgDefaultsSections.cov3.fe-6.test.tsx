@@ -6,8 +6,6 @@ const api = vi.hoisted(() => ({
   updateOrganizationProfile: vi.fn(),
   getOrganizationSettings: vi.fn(),
   updateOrganizationSettings: vi.fn(),
-  getIngestionDefaults: vi.fn(),
-  updateIngestionDefaults: vi.fn(),
 }));
 
 vi.mock("@/lib/api/organization", async (importOriginal) => ({
@@ -18,17 +16,12 @@ vi.mock("@/lib/api/organization", async (importOriginal) => ({
   getOrganizationSettings: () => api.getOrganizationSettings(),
   updateOrganizationSettings: (...a: unknown[]) =>
     api.updateOrganizationSettings(...a),
-  getIngestionDefaults: () => api.getIngestionDefaults(),
-  updateIngestionDefaults: (...a: unknown[]) =>
-    api.updateIngestionDefaults(...a),
 }));
 
-import { IngestionDefaultsSection } from "@/components/settings/organization/IngestionDefaultsSection";
 import { OrgProfileSection } from "@/components/settings/organization/OrgProfileSection";
 import { WorkspaceDefaultsSection } from "@/components/settings/organization/WorkspaceDefaultsSection";
 import { getApiErrorMessage, normalizeApiError } from "@/lib/api/errors";
 import type {
-  IngestionDefaults,
   OrganizationCapabilities,
   OrganizationProfile,
   OrganizationSettings,
@@ -71,17 +64,6 @@ const SETTINGS: OrganizationSettings = {
   analytics_enabled: true,
 };
 
-const INGESTION: IngestionDefaults = {
-  allowed_file_types: ["pdf"],
-  max_upload_size_mb: null,
-  max_page_count: null,
-  duplicate_handling: "skip",
-  auto_index: true,
-  reindex_policy: "on_update",
-  retry_policy: "once",
-  default_metadata_tags: [],
-};
-
 const SESSION = { organizationId: "org-1", organizationName: "Acme" };
 
 function serverError() {
@@ -112,18 +94,11 @@ beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset());
   api.getOrganizationProfile.mockResolvedValue(PROFILE);
   api.getOrganizationSettings.mockResolvedValue(SETTINGS);
-  api.getIngestionDefaults.mockResolvedValue(INGESTION);
 });
 
 function renderWorkspace() {
   return renderWithProviders(
     <WorkspaceDefaultsSection capabilities={CAPABILITIES} isAdmin />,
-  );
-}
-
-function renderIngestion() {
-  return renderWithProviders(
-    <IngestionDefaultsSection capabilities={CAPABILITIES} isAdmin />,
   );
 }
 
@@ -238,92 +213,6 @@ describe("WorkspaceDefaultsSection", () => {
     renderWorkspace();
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     expect(await screen.findByDisplayValue("acme.com")).toBeInTheDocument();
-  });
-});
-
-describe("IngestionDefaultsSection", () => {
-  const save = "Save ingestion defaults";
-
-  it("sends the auto-index toggle and numeric limits", async () => {
-    api.updateIngestionDefaults.mockResolvedValue(INGESTION);
-    renderIngestion();
-    await screen.findByDisplayValue("pdf");
-    fireEvent.change(screen.getByLabelText("Max Upload Size (MB)"), {
-      target: { value: "25" },
-    });
-    fireEvent.click(
-      screen.getByRole("switch", { name: "Auto-index on upload" }),
-    );
-    fireEvent.click(button(save));
-    expect(
-      await screen.findByText("Ingestion defaults saved."),
-    ).toBeInTheDocument();
-    expect(api.updateIngestionDefaults).toHaveBeenCalledWith({
-      ...INGESTION,
-      max_upload_size_mb: 25,
-      auto_index: false,
-    });
-  });
-
-  it("discards edits back to the loaded values", async () => {
-    renderIngestion();
-    const types = await screen.findByDisplayValue("pdf");
-    fireEvent.change(types, { target: { value: "txt" } });
-    fireEvent.click(button("Discard"));
-    expect(types).toHaveValue("pdf");
-    expect(api.updateIngestionDefaults).not.toHaveBeenCalled();
-  });
-
-  it("does not save values that fail validation", async () => {
-    api.getIngestionDefaults.mockResolvedValue({
-      ...INGESTION,
-      duplicate_handling: "merge",
-    });
-    renderIngestion();
-    await screen.findByDisplayValue("pdf");
-    await act(async () => {
-      fireEvent.click(button(save));
-    });
-    expect(api.updateIngestionDefaults).not.toHaveBeenCalled();
-  });
-
-  it("disables actions while saving and reports a failure", async () => {
-    let reject: (error: unknown) => void = () => undefined;
-    api.updateIngestionDefaults.mockReturnValue(
-      new Promise((_resolve, rej) => {
-        reject = rej;
-      }),
-    );
-    renderIngestion();
-    await screen.findByDisplayValue("pdf");
-    const unhandled = await captureUnhandled(async () => {
-      fireEvent.click(button(save));
-      await waitFor(() => expect(button(save)).toHaveTextContent("Saving…"));
-      expect(button("Discard")).toBeDisabled();
-      reject(serverError());
-      expect(
-        await screen.findByText(getApiErrorMessage(serverError())),
-      ).toBeInTheDocument();
-    });
-    expect(unhandled).toEqual([]);
-  });
-
-  it("retries a failed load", async () => {
-    api.getIngestionDefaults.mockRejectedValueOnce(serverError());
-    renderIngestion();
-    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
-    expect(await screen.findByDisplayValue("pdf")).toBeInTheDocument();
-  });
-
-  it("marks the section as deployment-controlled when disabled", () => {
-    renderWithProviders(
-      <IngestionDefaultsSection
-        capabilities={{ ...CAPABILITIES, ingestionEnabled: false }}
-        isAdmin
-      />,
-    );
-    expect(screen.getByText("Deployment-controlled")).toBeInTheDocument();
-    expect(api.getIngestionDefaults).not.toHaveBeenCalled();
   });
 });
 

@@ -5544,33 +5544,6 @@
         "sourceAdmins": "nur Admins",
         "sourceNone": "deaktiviert"
       },
-      "ingestion": {
-        "title": "Dokument- und Erfassungs-Standardwerte",
-        "allowedFileTypes": "Erlaubte Dateitypen",
-        "maxUploadSizeMb": "Max. Upload-Größe (MB)",
-        "maxPageCount": "Max. Seitenanzahl",
-        "duplicateHandling": "Duplikatbehandlung",
-        "reindexPolicy": "Neu-Indizierungsrichtlinie",
-        "retryPolicy": "Wiederholungsrichtlinie bei fehlgeschlagener Indizierung",
-        "defaultMetadataTags": "Standard-Metadaten-Tags",
-        "autoIndex": "Automatisch indizieren beim Upload",
-        "autoIndexDesc": "Indizierung automatisch starten, wenn ein Dokument hochgeladen wird",
-        "save": "Erfassungs-Standardwerte speichern",
-        "saveAriaLabel": "Erfassungs-Standardwerte speichern",
-        "saved": "Erfassungs-Standardwerte gespeichert.",
-        "unavailable": "Erfassungs-Standardwerte sind nicht verfügbar - deployment-gesteuert.",
-        "restrictedTitle": "Erfassungs-Standardwerte eingeschränkt",
-        "restrictedDesc": "Erfassungs-Standardwerte können nur von Eigentümer-/Admin-Rollen bearbeitet werden.",
-        "loading": "Erfassungs-Standardwerte werden geladen...",
-        "dupSkip": "überspringen (Duplikat ignorieren)",
-        "dupReplace": "ersetzen (vorhandene überschreiben)",
-        "dupAllow": "erlauben (neue Version erstellen)",
-        "reindexOnUpdate": "bei Aktualisierung",
-        "reindexManual": "nur manuell",
-        "retryNever": "nie",
-        "retryOnce": "einmal wiederholen",
-        "retryThree": "3 Mal wiederholen"
-      },
       "admin": {
         "title": "Nur-Admin-Steuerung",
         "desc": "Administrative Sicherheits- und Organisationssteuerungen sind für Eigentümer-/Admin-Rollen verfügbar.",
@@ -7851,48 +7824,39 @@
   "adminDocumentDeletion": {
     "access": {
       "adminRequired": "Administratorzugriff erforderlich",
-      "adminRequiredDescription": "Sie sind nicht berechtigt, die Übersicht zum Löschstatus anzuzeigen.",
-      "denied": "Zugriff verweigert",
-      "deniedDescription": "Sie sind nicht berechtigt, den Status der Dokumentlöschung anzuzeigen."
+      "adminRequiredDescription": "Sie sind nicht berechtigt, die Übersicht zum Löschstatus anzuzeigen."
     },
     "header": {
       "title": "Status der Dokumentlöschung",
-      "description": "Dokumente in verschiedenen Phasen des Löschvorgangs. Starten Sie festhängende oder fehlgeschlagene Bereinigungen erneut."
+      "description": "Dokumente, die gerade gelöscht werden. Gelöscht werden die Datei, ihr Text und ihre Sucheinträge."
     },
     "actions": {
-      "allDocuments": "Alle Dokumente",
-      "retry": "Erneut versuchen",
-      "previous": "Zurück",
-      "next": "Weiter"
+      "retry": "Erneut versuchen"
     },
     "statuses": {
-      "delete_requested": "Löschung angefordert",
+      "delete_requested": "Wartet",
       "deleting": "Wird gelöscht",
-      "retained_by_policy": "Aufbewahrt",
-      "failed": "Bereinigung fehlgeschlagen"
+      "retained_by_policy": "Durch Regel aufbewahrt",
+      "failed": "Nicht vollständig gelöscht"
     },
     "filters": {
-      "includeFailed": "Dokumente mit fehlgeschlagener Bereinigung einschließen"
+      "includeFailed": "Auch nicht vollständig gelöschte Dokumente zeigen"
     },
     "feedback": {
-      "retryQueued": "Erneuter Versuch für Dokument {documentId} eingereiht. Status: {status}."
+      "retryQueued": "Die Löschung von {name} beginnt erneut."
     },
     "fields": {
-      "trace": "Trace",
+      "trace": "Anfrage-ID",
       "filename": "Dateiname",
       "type": "Typ",
       "status": "Status",
-      "requestedAt": "Angefordert am",
-      "holdError": "Sperre / Fehler",
-      "actions": "Aktionen"
+      "requestedAt": "Angefordert",
+      "holdError": "Grund",
+      "id": "Dokument-ID"
     },
     "states": {
-      "loading": "Löschstatus wird geladen...",
-      "emptyTitle": "Keine Dokumente in Löschzuständen",
-      "emptyDescription": "Alle Dokumentlöschungen wurden erfolgreich abgeschlossen. Es gibt keine ausstehenden oder festhängenden Vorgänge."
-    },
-    "pagination": {
-      "range": "{start}–{end} von {total}"
+      "emptyTitle": "Keine laufenden Löschungen",
+      "emptyDescription": "Jede angeforderte Löschung ist abgeschlossen."
     }
   },
   "adminFeatureFlags": {
@@ -7974,137 +7938,112 @@
   "adminFailedJobs": {
     "statuses": {
       "failed": "Fehlgeschlagen",
-      "retrying": "Wird wiederholt",
-      "resolved": "Behoben",
+      "retrying": "Neuer Versuch läuft",
+      "resolved": "Erledigt",
       "cancelled": "Abgebrochen"
     },
     "jobTypes": {
-      "extraction": "Extraktion",
-      "deletion_cleanup": "Löschbereinigung",
-      "reindex": "Neuindizierung",
-      "evaluation": "Evaluierung",
-      "dead_letter": "Dead Letter"
+      "extraction": "Dokument lesen",
+      "deletion_cleanup": "Dokument löschen",
+      "reindex": "Dokument erneut verarbeiten",
+      "evaluation": "Qualitätstest",
+      "dead_letter": "Nicht zugestellte Nachricht",
+      "connector_sync": "Synchronisierung einer Quelle",
+      "connector_sync_schedule": "Planung der Synchronisierung"
     },
     "drawer": {
       "title": "Auftragsdetails",
-      "closeDrawer": "Detailansicht schließen",
-      "auditLog": "Audit-Protokoll"
-    },
-    "actions": {
-      "close": "Schließen",
-      "retry": "Erneut versuchen",
-      "retrying": "Wird wiederholt…",
-      "cancel": "Abbrechen",
-      "cancelling": "Wird abgebrochen…",
-      "resolving": "Wird behoben…",
-      "markResolved": "Als behoben markieren",
-      "view": "Anzeigen",
-      "refresh": "Aktualisieren",
-      "refreshing": "Wird aktualisiert…",
-      "bulkRetry": "Auswahl wiederholen ({count})",
-      "previous": "Zurück",
-      "next": "Weiter"
+      "auditLog": "Bisherige Schritte"
     },
     "fields": {
       "status": "Status",
-      "jobType": "Auftragstyp",
       "taskName": "Taskname",
       "queue": "Warteschlange",
       "attempts": "Versuche",
-      "retryable": "Wiederholbar",
+      "retryable": "Neuer Versuch",
       "relatedEntity": "Zugehörige Entität: {type}",
-      "errorCode": "Fehlercode",
+      "errorCode": "Fehler",
       "lastAttempted": "Letzter Versuch",
       "created": "Erstellt",
-      "resolved": "Behoben",
+      "resolved": "Erledigt",
       "errorMessage": "Fehlermeldung",
-      "type": "Typ",
-      "task": "Task"
-    },
-    "values": {
-      "yes": "Ja",
-      "notIdempotent": "Nein - nicht idempotent"
+      "type": "Arbeit"
     },
     "states": {
-      "loadingDetail": "Auftragsdetails werden geladen…",
-      "loadingList": "Fehlgeschlagene Aufträge werden geladen…",
-      "empty": "Keine fehlgeschlagenen Aufträge entsprechen den aktuellen Filtern."
+      "empty": "Keine fehlgeschlagenen Arbeiten",
+      "emptyHint": "Im Hintergrund ist alles fertig geworden."
     },
     "access": {
       "restrictedTitle": "Administratorzugriff eingeschränkt",
       "restrictedDescription": "Nur Eigentümer und Administratoren können das Dashboard für fehlgeschlagene Aufträge öffnen."
     },
     "header": {
-      "eyebrow": "Rudix-Administration",
       "title": "Fehlgeschlagene Aufträge",
-      "description": "Prüfen Sie fehlgeschlagene Hintergrundaufträge und wiederholen Sie Extraktion, Chunking, Indizierung, Evaluierung und Löschung sicher."
+      "description": "Hintergrundarbeiten, die nicht fertig wurden. Versuchen Sie es erneut oder schließen Sie sie ab, wenn nichts mehr zu tun ist."
     },
     "filters": {
-      "allTypes": "Alle Typen",
-      "allStatuses": "Alle Status",
-      "retryableOnly": "Nur wiederholbare"
+      "retryableOnly": "Möglich"
     },
-    "table": {
-      "selectJob": "Auftrag {id} auswählen",
-      "selectAll": "Alle auf dieser Seite auswählen"
+    "auditActions": {
+      "retry": "Erneut versucht",
+      "cancel": "Abgebrochen",
+      "mark_resolved": "Als erledigt markiert"
     },
-    "pagination": {
-      "summary": "{total} insgesamt - Seite {page} von {totalPages}"
-    }
+    "steps": {
+      "retry": "Erneut versuchen",
+      "cancel": "Abbrechen",
+      "resolve": "Als erledigt markieren"
+    },
+    "notRepeatable": "Diese Arbeit lässt sich nicht sicher wiederholen, deshalb gibt es keinen neuen Versuch.",
+    "bulkResult": "{queued, plural, one {# Arbeit wird erneut versucht} other {# Arbeiten werden erneut versucht}}{skipped, plural, =0 {.} other {, # ausgelassen, weil nicht wiederholbar.}}"
   },
   "adminSourceHealth": {
     "header": {
-      "eyebrow": "Rudix Admin",
-      "title": "Quellzustand",
-      "description": "Prüfen Sie, ob Dateien, Sammlungen, Connectors und graphbasierte Quellen zuverlässig genug für verlässliche Antworten sind, und handeln Sie bei Bedarf."
+      "description": "Dateien, Sammlungen und verbundene Quellen, die geprüft werden sollten, damit Antworten verlässlich bleiben."
     },
     "access": {
       "restrictedTitle": "Admin-Zugriff eingeschränkt",
       "restrictedDescription": "Nur die Rollen Owner und Admin können auf das Quellzustand-Dashboard zugreifen."
     },
     "states": {
-      "loadingSummary": "Zusammenfassung wird geladen…",
-      "loadingCharts": "Diagramme werden geladen…",
-      "loadingList": "Quellen werden geladen…",
-      "loadingDetail": "Fehlerdetails werden geladen…",
-      "empty": "Keine Quellen entsprechen den aktuellen Filtern."
+      "empty": "Noch keine Quellen",
+      "emptyHint": "Quellen erscheinen hier nach dem ersten Upload oder der ersten Verbindung."
     },
     "metrics": {
       "totalSources": "Quellen gesamt",
-      "indexed": "Indiziert",
-      "failedIndexing": "Fehlgeschlagene Indizierung",
-      "pending": "Ausstehend",
-      "ocrRequired": "OCR erforderlich",
-      "ocrLowConfidence": "Niedrige OCR-Konfidenz",
-      "tableExtractionWarnings": "Tabellenextraktions-Warnungen",
+      "indexed": "Durchsuchbar",
+      "failedIndexing": "Nicht verarbeitet",
+      "pending": "In Bearbeitung",
+      "ocrRequired": "Per Texterkennung gelesen",
+      "ocrLowConfidence": "Schlecht lesbare Scans",
+      "tableExtractionWarnings": "Tabellen prüfen",
       "missingMetadata": "Fehlende Metadaten",
       "stale": "Veraltet",
-      "deprecated": "Veraltet erklärt",
+      "deprecated": "Als ersetzt markiert",
       "expired": "Abgelaufen",
       "unreviewed": "Ungeprüft",
       "needsReview": "Prüfung erforderlich"
     },
     "charts": {
-      "statusDistribution": "Verteilung des Quellstatus",
-      "indexingFailures": "Indizierungsfehler (letzte 30 Tage)",
+      "statusDistribution": "Nach Status",
+      "indexingFailures": "Fehler der letzten 30 Tage",
       "staleByCollection": "Veraltete Dokumente nach Sammlung",
-      "ocrQuality": "OCR-Qualität",
-      "reviewNeedsByOwner": "Prüfbedarf nach Verantwortlichem",
-      "connectorFreshness": "Aktualität der Connector-Quellen",
-      "empty": "Noch keine Daten."
+      "ocrQuality": "Texterkennung",
+      "reviewNeedsByOwner": "Fällige Prüfungen nach Verantwortlichen",
+      "connectorFreshness": "Letzte Synchronisierung verbundener Quellen",
+      "empty": "Noch keine Daten.",
+      "neverSynced": "Nie",
+      "daysAgo": "{count, plural, =0 {Heute} one {vor # Tag} other {vor # Tagen}}"
     },
     "filters": {
-      "all": "Alle",
       "sourceType": "Quelltyp",
       "status": "Status",
-      "statusPlaceholder": "z. B. indexed, failed",
       "freshness": "Aktualität",
-      "ocrQuality": "OCR-Qualität",
-      "reviewStatus": "Prüfstatus",
-      "graphIndexed": "Graphbasiert",
-      "missingMetadataOnly": "Nur fehlende Metadaten",
-      "search": "Suche",
-      "searchPlaceholder": "Nach Name suchen"
+      "ocrQuality": "Texterkennung",
+      "reviewStatus": "Prüfung",
+      "graphIndexed": "Im Wissensgraphen",
+      "searchPlaceholder": "Nach Name suchen",
+      "metadata": "Metadaten"
     },
     "sourceTypes": {
       "file": "Datei",
@@ -8112,54 +8051,92 @@
       "collection": "Sammlung"
     },
     "table": {
-      "sourceName": "Quellname",
+      "sourceName": "Name",
       "sourceType": "Typ",
       "collection": "Sammlung",
       "owner": "Verantwortlich",
       "status": "Status",
-      "lastIndexed": "Zuletzt indiziert",
-      "lastUpdated": "Zuletzt aktualisiert",
+      "lastIndexed": "Verarbeitet",
+      "lastUpdated": "Geändert",
       "freshness": "Aktualität",
-      "ocrQuality": "OCR-Qualität",
-      "reviewStatus": "Prüfstatus",
-      "actions": "Aktionen"
+      "ocrQuality": "Texterkennung",
+      "reviewStatus": "Prüfung"
     },
     "badges": {
       "missingMetadata": "Fehlende Metadaten"
     },
     "actions": {
-      "reindex": "Neu indizieren",
-      "ocrRetry": "OCR erneut versuchen",
+      "reindex": "Erneut verarbeiten",
+      "ocrRetry": "Texterkennung wiederholen",
       "assignReviewer": "Prüfer zuweisen",
       "markVerified": "Als geprüft markieren",
-      "markDeprecated": "Als veraltet markieren",
-      "open": "Öffnen",
-      "viewError": "Fehler anzeigen",
+      "markDeprecated": "Als ersetzt markieren",
+      "viewError": "Problem anzeigen",
       "export": "Exportieren",
-      "refresh": "Aktualisieren",
-      "refreshing": "Wird aktualisiert…",
-      "previous": "Zurück",
-      "next": "Weiter",
-      "close": "Schließen",
-      "save": "Speichern",
-      "saving": "Wird gespeichert…"
+      "save": "Speichern"
     },
     "dialog": {
       "assignReviewerTitle": "Prüfer zuweisen",
-      "reviewerId": "Benutzer-ID des Prüfers",
-      "reviewerIdPlaceholder": "Benutzer-ID einfügen",
-      "dueDate": "Fällig am"
+      "dueDate": "Fällig am",
+      "dueDateHint": "Leer lassen für kein Datum."
     },
     "drawer": {
-      "errorTitle": "Fehlerdetails der Quelle",
+      "errorTitle": "Problem mit dieser Quelle",
       "errorMessage": "Fehlermeldung",
-      "extractionWarnings": "Extraktionswarnungen",
-      "tableWarnings": "Tabellenextraktions-Warnungen",
-      "tableWarningLine": "Seite {page} - Konfidenz {confidence}%",
+      "extractionWarnings": "Hinweise beim Lesen",
+      "tableWarnings": "Tabellen prüfen",
+      "tableWarningLine": "Seite {page}, {confidence} % sicher",
       "noIssues": "Für diese Quelle sind keine Fehlerdetails erfasst."
     },
-    "pagination": {
-      "summary": "{total} insgesamt - Seite {page} von {totalPages}"
+    "sources": "Quellen",
+    "toCheck": "Einen Blick wert",
+    "allGood": "Im Moment muss nichts geprüft werden.",
+    "allNumbers": "Alle Zahlen",
+    "statuses": {
+      "indexed": "Bereit",
+      "uploaded": "Hochgeladen",
+      "processing": "Wird verarbeitet",
+      "pending_scan": "Wartet auf Virenprüfung",
+      "failed": "Fehlgeschlagen",
+      "extraction_failed": "Nicht lesbar",
+      "infected": "Virus gefunden",
+      "quarantined": "In Quarantäne",
+      "blocked": "Gesperrt",
+      "ocr_applied": "Text erkannt",
+      "skipped": "Übersprungen",
+      "unsupported": "Nicht unterstützt",
+      "delete_requested": "Löschung angefordert",
+      "deleting": "Wird gelöscht",
+      "retained_by_policy": "Durch Regel aufbewahrt",
+      "healthy": "In Ordnung",
+      "degraded": "Einige Dokumente fehlgeschlagen",
+      "pending": "In Bearbeitung",
+      "archived": "Archiviert"
+    },
+    "freshness": {
+      "fresh": "Aktuell",
+      "stale": "Veraltet",
+      "expired": "Abgelaufen"
+    },
+    "ocr": {
+      "high": "Gut",
+      "medium": "Mittel",
+      "low": "Schlecht lesbar",
+      "failed": "Fehlgeschlagen",
+      "not_required": "Nicht nötig"
+    },
+    "review": {
+      "current": "Aktuell",
+      "trusted": "Geprüft",
+      "needs_review": "Prüfung nötig",
+      "stale": "Veraltet",
+      "expired": "Abgelaufen",
+      "archived": "Archiviert"
+    },
+    "graph": {
+      "yes": "Ja",
+      "no": "Nein",
+      "failed": "Fehlgeschlagen"
     }
   },
   "adminPermissionsAccess": {
@@ -10248,7 +10225,11 @@
     "never": "Nie",
     "saving": "Wird gespeichert…",
     "details": "Details",
-    "advanced": "Erweitert"
+    "advanced": "Erweitert",
+    "save": "Änderungen speichern",
+    "saved": "Gespeichert. Die Änderung gilt ab jetzt.",
+    "lastChange": "Letzte Änderung",
+    "discard": "Änderungen verwerfen"
   },
   "adminServiceAccounts": {
     "title": "Dienstkonten",
@@ -10499,6 +10480,109 @@
       "confirmTitle": "{name} löschen?",
       "confirmText": "Alle verlieren den Zugang, nichts lässt sich wiederherstellen. Exportieren Sie vorher Daten, die Sie noch brauchen.",
       "done": "Die Löschung hat begonnen."
+    }
+  },
+  "adminFreshness": {
+    "description": "Wann eine Antwort vor alten Quellen warnt und welche Quellen sie auslässt. Gilt für neue Antworten.",
+    "stale": "Veraltet nach (Tage)",
+    "staleHint": "Tage ohne Prüfung. Leer bedeutet die Einstellung des Dokuments oder 90 Tage.",
+    "unreviewed": "Ohne Prüfung warnen nach (Tage)",
+    "unreviewedHint": "Tage seit der letzten Prüfung. Leer bedeutet 180 Tage.",
+    "systemDefault": "Standard",
+    "daysInvalid": "Geben Sie eine ganze Zahl von 1 bis {max} ein oder lassen Sie das Feld leer.",
+    "excludeDeprecated": "Ersetzte Quellen auslassen",
+    "excludeDeprecatedHint": "Ersetzte und archivierte Dokumente werden nicht verwendet. Bleibt nichts anderes übrig, nutzt die Antwort sie mit einem Hinweis.",
+    "excludeExpired": "Abgelaufene Quellen auslassen",
+    "excludeExpiredHint": "Dokumente nach ihrem Ablaufdatum werden nicht verwendet."
+  },
+  "adminProcessing": {
+    "rules": {
+      "description": "Was mit einer Datei nach dem Upload geschieht.",
+      "restricted": "Verarbeitungsregeln eingeschränkt",
+      "adminsOnly": "Nur Inhaber und Admins können diese Regeln ändern.",
+      "unavailable": "Diese Regeln gelten für die gesamte Installation und können hier nicht geändert werden.",
+      "fileTypes": "Erlaubte Dateitypen",
+      "fileTypesHint": "Mit Kommas trennen.",
+      "maxSize": "Größte Datei (MB)",
+      "maxPages": "Höchste Seitenzahl je Datei",
+      "noOwnLimit": "Leer bedeutet kein eigenes Limit.",
+      "countInvalid": "Geben Sie eine ganze Zahl ab 1 ein oder lassen Sie das Feld leer.",
+      "duplicates": "Wenn dieselbe Datei erneut kommt",
+      "duplicateChoices": {
+        "skip": "Erste behalten, neue ignorieren",
+        "replace": "Erste ersetzen",
+        "allow": "Als neue Version speichern"
+      },
+      "autoIndex": "Neue Dateien sofort durchsuchbar machen",
+      "autoIndexHint": "Sonst startet es jemand von Hand.",
+      "reindex": "Erneut verarbeiten",
+      "reindexOnUpdate": "Wenn sich eine Datei ändert",
+      "reindexManual": "Nur von Hand",
+      "retry": "Nach einem Fehler",
+      "retryNever": "Nicht erneut versuchen",
+      "retryOnce": "Noch einmal versuchen",
+      "retryThree": "Noch dreimal versuchen",
+      "tags": "Schlagwörter für jede neue Datei",
+      "tagsHint": "Mit Kommas trennen."
+    },
+    "splitting": {
+      "description": "Dokumente werden in Teile zerlegt, und die Suche findet Teile. Kleinere Teile sind genauer, größere behalten mehr Zusammenhang.",
+      "label": "Arten der Aufteilung",
+      "restricted": "Aufteilung eingeschränkt",
+      "adminsOnly": "Nur Inhaber und Admins können die Aufteilung ändern.",
+      "off": "Eigene Aufteilungen sind in dieser Installation ausgeschaltet. Es gilt der Systemstandard.",
+      "empty": "Es gilt der Systemstandard",
+      "emptyHint": "Legen Sie eine eigene Art an, wenn Antworten Details oder Zusammenhang fehlen.",
+      "add": "Aufteilung hinzufügen",
+      "editTitle": "Aufteilung ändern",
+      "edit": "Bearbeiten",
+      "save": "Speichern",
+      "makeDefault": "Als Standard verwenden",
+      "use": "Verwendung",
+      "default": "Standard",
+      "firstName": "Standard der Organisation",
+      "fields": {
+        "name": "Name",
+        "strategy": "Methode",
+        "size": "Größe (Token)",
+        "overlap": "Überlappung (Token)",
+        "minimum": "Kleinster Teil (Token)",
+        "language": "Sprache"
+      },
+      "sizeHint": "Von 100 bis 4000. Ein Token sind etwa vier Buchstaben.",
+      "overlapHint": "Wie viel benachbarte Teile gemeinsam haben. Muss kleiner als die Größe sein.",
+      "minimumHint": "Von 1 bis 500 oder leer.",
+      "languageHint": "Ein Kürzel wie en oder de. Leer bedeutet automatisch.",
+      "errors": {
+        "name": "Geben Sie einen Namen mit höchstens 100 Zeichen ein.",
+        "size": "Geben Sie eine ganze Zahl von 100 bis 4000 ein.",
+        "overlap": "Geben Sie eine ganze Zahl bis 2000 ein, die kleiner als die Größe ist.",
+        "minimum": "Geben Sie eine ganze Zahl von 1 bis 500 ein oder lassen Sie das Feld leer."
+      },
+      "useAsDefault": "Für neue Dokumente verwenden",
+      "useAsDefaultHint": "Vorhandene Dokumente ändern sich erst bei erneuter Verarbeitung.",
+      "bestFor": "Gut für: {list}.",
+      "moreOptions": "Weitere Optionen",
+      "compare": "Methoden vergleichen",
+      "systemDefault": "Systemstandard: {strategy}, {size} Token mit {overlap} Token Überlappung.",
+      "preview": {
+        "title": "Mit einem Text ausprobieren",
+        "text": "Text",
+        "hint": "Zeigt die Größe der Teile, nicht den Inhalt. Es wird nichts gespeichert.",
+        "tooLong": "Verwenden Sie höchstens {max} Zeichen.",
+        "fileType": "Behandeln als",
+        "run": "Text aufteilen",
+        "parts": "Teile",
+        "average": "Token im Schnitt",
+        "largest": "Größter Teil (Token)",
+        "method": "Verwendete Methode",
+        "reasons": "Grund",
+        "asConfigured": "Wie oben gewählt",
+        "noHeading": "Ohne Überschrift",
+        "part": "Teil {number}, {tokens} Token, Ebene {level}",
+        "parentPart": "Teil {number}, {tokens} Token, Ebene {level}, enthält kleinere Teile",
+        "sample": "Jahresurlaub: Urlaub entsteht jeden Monat. Eine Führungskraft genehmigt Anträge. Krankheit: gilt für Krankheit und Arzttermine. Fragen: an das Personalteam."
+      }
     }
   }
 }
