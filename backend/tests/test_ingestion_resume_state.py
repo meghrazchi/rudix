@@ -50,13 +50,15 @@ async def _graph_state(env: IngestionEnv, seeded: Seeded) -> tuple[str | None, A
     return row[0], row[1]
 
 
-async def _artifact_count(env: IngestionEnv, seeded: Seeded) -> int:
+async def _artifact_count(env: IngestionEnv, seeded: Seeded, stage: str | None = None) -> int:
     async with env.factory() as session:
         stmt = (
             select(func.count())
             .select_from(DocumentStageArtifact)
             .where(DocumentStageArtifact.document_id == seeded.document_id)
         )
+        if stage is not None:
+            stmt = stmt.where(DocumentStageArtifact.stage == stage)
         return int((await session.execute(stmt)).scalar_one())
 
 
@@ -253,6 +255,8 @@ def test_batch_size_change_between_deliveries_re_embeds_every_batch(
 ) -> None:
     env = ingestion_env
     env.monkeypatch.setattr(settings, "ingest_embed_batch_chunks", 2)
+    # In order, so the first batch is stored before the kill.
+    env.monkeypatch.setattr(settings, "embedding_max_concurrent_batches", 1)
     env.set_content(TEXT.encode())
     reference = env.seed()
     expected = env.run_task(
@@ -270,6 +274,7 @@ def test_batch_size_change_between_deliveries_re_embeds_every_batch(
         env.run_task(document_tasks.process_document, seeded.document_id, **kwargs)
     first_attempt = len(env.fakes.embeddings.batches)
     assert first_attempt == 1
+    assert env.run_async(_artifact_count(env, seeded, "embed")) == 1  # what the change invalidates
 
     env.monkeypatch.setattr(settings, "ingest_embed_batch_chunks", 4)
     result = env.run_task(document_tasks.process_document, seeded.document_id, **kwargs)

@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import event, select
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.documents.repositories import chunk_writes
@@ -138,6 +139,34 @@ async def test_batched_chunks_equal_repository_chunks(
         select(DocumentChunk.parent_chunk_id).where(DocumentChunk.id == ids[1])
     )
     assert parent_id == ids[0]
+
+
+async def test_postgresql_insert_writes_the_language_vector(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The statement for PostgreSQL, checked without a server; the test above runs it on one."""
+    monkeypatch.setattr(chunk_writes, "WRITE_BATCH_ROWS", 2)
+    executed: list[tuple[Any, list[dict[str, Any]]]] = []
+
+    class _Connection:
+        dialect = postgresql.dialect()
+
+        async def execute(self, statement: Any, rows: list[dict[str, Any]]) -> None:
+            executed.append((statement, rows))
+
+    async def _connection() -> _Connection:
+        return _Connection()
+
+    document = await _document(db_session)
+    rows = [{"id": uuid4(), **values} for values in _values(document, "german")]
+    fake_session: Any = SimpleNamespace(connection=_connection)
+    await insert_document_chunks(fake_session, rows)
+
+    assert [len(batch) for _, batch in executed] == [2, 1]
+    for statement, batch in executed:
+        sql = str(statement.compile(dialect=postgresql.dialect()))
+        assert "to_tsvector" in sql and "fts_source_text" in sql
+        assert all(row["fts_source_text"] == row["text"] for row in batch)
 
 
 async def test_no_rows_is_a_no_op(db_session: AsyncSession) -> None:
