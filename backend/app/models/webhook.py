@@ -19,6 +19,8 @@ WEBHOOK_EVENT_TYPES = frozenset(
         "feedback.created",
         "connector.sync_failed",
         "quota.reached",
+        # 1.9.0 (R19-04): the first event that is delivered (webhooks/services/event_delivery.py).
+        "ai_security.issue_opened",
     }
 )
 

@@ -7,6 +7,8 @@ organization. With it off nothing is recorded and no request does extra work.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -35,6 +37,8 @@ class AiSecuritySettings(BaseModel):
     ai_security_evaluate_batch_size: int = Field(default=500, ge=1, le=5000)
     ai_security_issue_max_events: int = Field(default=500, ge=10, le=5000)
     ai_security_max_policies: int = Field(default=50, ge=10, le=500)
+    # R19-04: from this severity on, a new issue notifies reviewers (in-app and email).
+    ai_security_notify_min_severity: Literal["low", "medium", "high", "critical"] = "high"
     # Calls without an open transaction (MCP) are buffered in memory up to this many events.
     ai_security_detached_buffer_size: int = Field(default=1000, ge=1, le=100_000)
     # D29: retention defaults; an organization may set its own.

@@ -5,6 +5,7 @@
     "agent_runs",
     "agent_steps",
     "agent_tool_calls",
+    "ai_activity_events",
     "audit_logs",
     "auth_refresh_sessions",
     "authorization_decision_logs",

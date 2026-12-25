@@ -35,6 +35,7 @@ MIGRATIONS_1_9_0 = tuple(
         "20261220_0001_data_scope_labels.py",
         "20261220_0002_ai_activity_events.py",
         "20261220_0003_ai_security_policies.py",
+        "20261220_0004_ai_security_issue_notes.py",
     )
 )
 MIGRATION_1_4_0_REFERENCES_PATH = MIGRATION_PATH.with_name("20261204_0002_document_references.py")

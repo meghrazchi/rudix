@@ -3076,6 +3076,7 @@ only with `NEXT_PUBLIC_REALTIME_ENABLED=true` and keeps polling otherwise.
 | `connector.sync` | `connection_id`, `run_id`, `status` | owners, admins, the connection's creator |
 | `agent.run` | `run_id`, `status` | the run's user, owners, admins |
 | `incident` | `incident_id`, `status` | every member |
+| `ai_security.issue` | `issue_id`, `status` | owners, admins, and security admins |
 
 `document.status` is also sent when `graph_extraction_status` changes (the payload carries
 the document status). Payloads carry ids and statuses only, never filenames, text, or
@@ -4162,6 +4163,48 @@ Responses: `204` accepted; `404` disabled; `422` invalid body; `429` more than
 and `RATE_LIMIT_REDIS_FAILURE_MODE` behaviour as the contact form: `closed` answers `503` when
 Redis is unavailable, `open` lets the request through). Metrics and dashboards:
 `docs/12_EVALUATION_AND_MONITORING.md` "Frontend Web Vitals (R07-11)".
+
+## AI Protect (1.9.0)
+
+Security review of assistant and agent activity: scope labels, detection policies, and issues
+with a timeline. Collection of activity is off until the feature flag `ai_security_monitoring`
+is on; the routes work either way. Errors use `detail: {"code", "message"}`. A record of another
+organization answers `404`, like a missing one. No API key, service account, or MCP client can
+hold these permissions.
+
+| Method and path | Permission | Purpose |
+|---|---|---|
+| `GET /ai-security/issues` | `ai_security:view` | Issues, newest activity first. Filters `status`, `severity` (both repeatable), `threat_type`, `policy_id`, `agent_run_id`, `seen_from`, `seen_to`; keyset `cursor`, `limit` 1 to 100 |
+| `GET /ai-security/issues/{id}` | `ai_security:view` | Detail with the actor's name, documents, counts, notes; audited |
+| `GET /ai-security/issues/{id}/timeline` | `ai_security:view` | Steps, oldest first; keyset `cursor`, `limit` 1 to 50. `include_content=true` also needs `ai_security:view_content` and is audited |
+| `PATCH /ai-security/issues/{id}` | `ai_security:manage` | `status`, `severity`, `assignee_user_id`, `resolution_note`; only the fields sent change |
+| `POST /ai-security/issues/{id}/notes` | `ai_security:manage` | Add a triage note |
+| `GET /ai-security/policies` | `ai_security:view` | All policies, and the detectors with their threshold schema |
+| `POST /ai-security/policies` | `ai_security:manage` | Create a policy |
+| `PUT /ai-security/policies/{id}` | `ai_security:manage` | Replace a policy; `version` is the version the change is based on (`409 policy_changed` when it is old) |
+| `GET, PUT /ai-security/settings` | view, manage | Retention days of events and issues; `null` returns to the default |
+| `GET, POST /data-scopes`, `GET, PUT /data-scopes/{id}` | view, manage | Scope labels, their connector sources, and metadata rules |
+| `GET, PUT /collections/{id}/scope-labels` | view, manage | Labels of a collection |
+
+- The list never names a person: `actor_label` is a pseudonym that is stable inside the
+  organization. `assignee` is a name, because the assignee is a reviewer.
+- Documents are listed by title only when the caller may open them. The others are counted in
+  `hidden_resource_count`.
+- Timeline steps hold no text. With `include_content=true`, `content` carries the prompt, the
+  answer, or the tool arguments and output, redacted and cut to 2000 characters per field.
+- `available: false` marks a step whose event is past its retention.
+- Actions are `record` and `alert`. `require_approval` and `block` answer
+  `422 action_unavailable`, and the detectors `restricted_topic` and `sensitive_output` answer
+  `422 detector_unavailable`, until a later release enforces them.
+- Other codes: `422 invalid_thresholds`, `agents_not_listable`, `assignee_not_found`;
+  `409 policy_exists`, `policy_limit`, `note_limit`, `issue_superseded` (a newer unresolved issue
+  exists for the same activity).
+
+Webhook event `ai_security.issue_opened` (Admin, Webhooks): `data` holds `issue_id`, `detector`,
+`threat_type`, `severity`, and `opened_at`. It is sent at least once, with the same
+`X-Rudix-Delivery-ID` on a repeat. It is not signed, because Rudix stores only a hash of the
+signing secret; treat it as a hint and read the issue through the API. Failed deliveries follow
+the webhook's retry policy (at most 5 attempts).
 
 ## Status codes
 

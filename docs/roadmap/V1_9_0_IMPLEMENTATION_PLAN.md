@@ -3,8 +3,8 @@
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: Planned (nothing in this plan is implemented)
-- `Last Updated`: 2026-12-15
+- `Status`: In progress (R19-01 to R19-04 implemented, see section 8; the rest is planned)
+- `Last Updated`: 2026-12-24
 - `Baseline`: `develop` at `7b47dcab` (`1.1.0` to `1.6.0` merged, `1.7.0` not merged)
 - `Related Docs`: [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md),
   [V1_3_0_IMPLEMENTATION_PLAN.md](./V1_3_0_IMPLEMENTATION_PLAN.md) (agent tool calls, approvals),
@@ -351,3 +351,111 @@ returns `404`.
 | Scope labels are incomplete, so cross-customer exposure is missed | Collection-level fallback (D23), coverage shown in insights, metadata-field rule |
 | Regex detectors with catastrophic backtracking | Length cap, time budget, required test strings |
 | `restrict_from_ai` filter weakens retrieval permissions by mistake | Filter is additive only; isolation and permission regression tests |
+
+## 8. Implementation notes (R19-01 to R19-04)
+
+Baseline of the branch: `develop` at `902c27cc`, after `1.7.0` merged. R19-05 to R19-12 are not
+built. D23 to D31 follow the recommended option unless a point below says otherwise.
+
+### Section 2 facts, checked against that baseline
+
+- Facts 1, 2, 3, 6, 9, 11, 13, and 14 hold. Facts 4, 5, 7, 8, 12, and 15 were not checked again.
+- Fact 10 is only partly true: webhooks could be configured and tested, but nothing sent an
+  application event to them. R19-04 adds the first dispatcher. Only a hash of the signing secret
+  is stored, so these events cannot be signed.
+- The portability registry exists now. Every new table is classified: scope labels, policies,
+  issues, notes, and settings travel; activity events, evidence links, and the engine cursor do
+  not.
+- Helpers for monthly partitions existed, but no table used them. `ai_activity_events` is the
+  first partitioned table.
+- There is no agent entity, only agent runs. `agent_id` is always null, `applies_to = listed`
+  is refused, and the issue list filters by `agent_run_id`.
+- MCP tool calls run without a database session and are not stored anywhere else.
+
+### R19-01 - Scope labels
+
+- Migration `20261220_0001`. Metadata rules are a third table (`data_scope_metadata_rules`).
+- Two read routes were added to the planned ones: `GET /data-scopes/{id}` and
+  `GET /collections/{id}/scope-labels`. Reads need `ai_security:view`, writes
+  `ai_security:manage`.
+- A label's type and value never change. A label is deactivated, not deleted.
+
+### R19-02 - Activity events
+
+- Migration `20261220_0002`. One outbox row per user action, in a SAVEPOINT of the transaction
+  the action already has open. The row is parked (its `available_at` lies 4000 years ahead), so
+  the relay never publishes it; a worker drains the rows of one organization in batches. That
+  replaces one broker message per event.
+- The parked time also gives the order. `created_at` is the start of the transaction, so the
+  events of one long transaction would tie on it.
+- The request path stores only ids it already holds. Labels, collections, finding counts, and
+  audience sizes are looked up in the worker. An event therefore shows the labels at the time it
+  was stored, a few seconds after the action.
+- With the flag off, the chat pipeline uses the flag map it has already loaded. The other
+  surfaces read the flag once per organization, process, and
+  `AI_SECURITY_FLAG_MEMO_SECONDS`. A flag change needs up to that long to take effect.
+- MCP events wait in a bounded memory buffer. They are lost when the process dies, and dropped
+  and counted when the buffer is full.
+- Not recorded: evaluation runs, and tool calls that only wait for approval.
+- Three upcoming partitions are created by a daily task. A default partition takes rows for a
+  month that has none, so an insert never fails. Every partition has strict RLS. The two functions
+  that create and drop partitions are `SECURITY DEFINER` and executable by `rudix_maintenance`
+  only.
+- `GET, PUT /ai-security/settings` (not in the R19-09 table) sets the retention of D29 per
+  organization.
+
+### R19-03 - Policies and engine
+
+- Migration `20261220_0003` creates the policies, and also the issues and evidence links, because
+  an engine without a place for its result cannot be tested. Notes follow in `20261220_0004`.
+- Deviation: windows are bounded, indexed PostgreSQL queries, not Redis counters. Losing Redis
+  changes no result, and there is nothing to rebuild.
+- Exactly-once effect: one batch reads the events after a cursor, evaluates them, writes the
+  issues, and moves the cursor in one transaction under a row lock per organization.
+- Deviation: `mass_destructive_writes` and `data_harvesting` correlate by actor, not by run or
+  session, so splitting the work over many sessions neither hides it nor opens one issue each.
+- A labelled destination counts as one of the scope values and raises the severity by one level.
+- `tool_write` counts as leaving Rudix only when it has an external destination. A write counts
+  as destructive when its tool name contains an overwrite word (`update`, `replace`, and so on);
+  that is a heuristic.
+- The size of a bot channel or of an external system is unknown, so `broad_sharing` does not
+  match those; `cross_scope_exposure` covers them.
+- After an issue is closed, only later events can open a new one for the same subject.
+- `restricted_topic` and `sensitive_output` are not registered. The API reports them as
+  unavailable and refuses policies for them (`422 detector_unavailable`). A later package
+  implements `Detector` and calls `registry.register`.
+- `require_approval` and `block` are refused (`422 action_unavailable`) until R19-07 enforces
+  them.
+- Organizations that existed at the migration get the built-in policies disabled. A new
+  organization gets them enabled in `record` mode on first use.
+- The routes are not gated by the flag; the flag governs what is recorded and detected.
+- Defaults, none of them tuned: scope values 2 in 1440 minutes; 20 destructive operations in 10
+  minutes; 200 documents, 20 collections, or 10 scope values in 60 minutes; audience 50 with 1
+  finding in 1440 minutes.
+
+### R19-04 - Issues, timeline, triage
+
+- The pseudonym is an HMAC over organization and user with `APP_AUTH_SECRET`. Rotating that
+  secret changes every pseudonym.
+- `GET /ai-security/issues/{id}` names the actor. It writes a required audit row: without the row
+  there is no answer.
+- The timeline is the linked evidence, tagged by its detector, plus the other events of the same
+  run or session. Text needs `include_content=true` and `ai_security:view_content`. It is read
+  live, redacted under the organization's trace policy, cut to 2000 characters per field, and
+  audited.
+- An event past its retention stays in the timeline as a time and a tag (`available: false`).
+- A new issue notifies active owners, admins, and security admins (at most 50) in-app and by
+  email from `AI_SECURITY_NOTIFY_MIN_SEVERITY` on, or always when the policy's action is `alert`.
+  Email is limited to one per person, detector, and hour.
+- The webhook event `ai_security.issue_opened` holds identifiers and fixed words. It is unsigned
+  and delivered at least once.
+- Issues are deleted by `last_seen_at`, whatever their status.
+- The realtime event `ai_security.issue` is published; using it in the interface belongs to
+  R19-10.
+
+### Known limits
+
+- Events are ordered by when they were stored. A read that commits after the send that used it
+  is not evaluated again.
+- A person who can open agent runs can find the actor behind an `agent_run_id` of the list.
+- No latency, throughput, precision, or recall was measured; R19-11 does that.

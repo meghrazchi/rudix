@@ -1,4 +1,4 @@
-"""Retention of activity events (and, from R19-04, issues) per organization (D29)."""
+"""Retention of activity events and issues per organization (D29)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ai_activity import AiActivityEvent, AiSecurityEngineState, OrgAiSecuritySettings
+from app.models.ai_security import AiSecurityIssue
 from app.models.outbox import OutboxMessage
 
 
@@ -60,6 +61,32 @@ class RetentionRepository:
                 .execution_options(synchronize_session=False)
             )
         return len(rows)
+
+    async def delete_issues(
+        self, session: AsyncSession, *, organization_id: UUID, cutoff: datetime, limit: int
+    ) -> int:
+        """Delete up to ``limit`` issues last seen before ``cutoff``, whatever their status;
+        links and notes go with them (``ON DELETE CASCADE``)."""
+        issue = AiSecurityIssue
+        ids = (
+            (
+                await session.execute(
+                    select(issue.id)
+                    .where(issue.organization_id == organization_id, issue.last_seen_at < cutoff)
+                    .order_by(issue.last_seen_at)
+                    .limit(limit)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if ids:
+            await session.execute(
+                delete(issue)
+                .where(issue.organization_id == organization_id, issue.id.in_(ids))
+                .execution_options(synchronize_session=False)
+            )
+        return len(ids)
 
     async def delete_rejected_payloads(
         self, session: AsyncSession, *, task_name: str, cutoff: datetime, limit: int

@@ -24,6 +24,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     Uuid,
+    func,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -224,3 +225,30 @@ class AiSecurityIssueEvent(UUIDPrimaryKeyMixin, Base):
     event_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     event_sequence: Mapped[int] = mapped_column(BigInteger, nullable=False)
     event_occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class AiSecurityIssueNote(UUIDPrimaryKeyMixin, Base):
+    """A triage comment written by a person; never written by the engine."""
+
+    __tablename__ = "ai_security_issue_notes"
+    __table_args__ = (
+        Index("idx_ai_security_issue_notes_issue", "issue_id", "created_at"),
+        Index("idx_ai_security_issue_notes_org", "organization_id"),
+        Index("idx_ai_security_issue_notes_author", "author_user_id"),
+    )
+
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    issue_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("ai_security_issues.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    author_user_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    body: Mapped[str] = mapped_column(String(4000), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

@@ -27,6 +27,7 @@ from app.models.ai_response_policy import (
 from app.models.ai_security import (
     AiSecurityIssue,
     AiSecurityIssueEvent,
+    AiSecurityIssueNote,
     AiSecurityPolicy,
 )
 from app.models.answer_share import AnswerShare
@@ -144,6 +145,7 @@ __all__ = [
     "AiSecurityEngineState",
     "AiSecurityIssue",
     "AiSecurityIssueEvent",
+    "AiSecurityIssueNote",
     "AiSecurityPolicy",
     "AnswerShare",
     "ApiKey",

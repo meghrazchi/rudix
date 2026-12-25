@@ -67,14 +67,23 @@ async def _purge_organization(
     session_factory: SessionFactory,
     organization_id: UUID,
     event_cutoff: datetime,
-) -> int:
-    return await budget.run(
+    issue_cutoff: datetime,
+) -> tuple[int, int]:
+    events = await budget.run(
         session_factory,
         "event",
         lambda session, size: _repository.delete_events(
             session, organization_id=organization_id, cutoff=event_cutoff, limit=size
         ),
     )
+    issues = await budget.run(
+        session_factory,
+        "issue",
+        lambda session, size: _repository.delete_issues(
+            session, organization_id=organization_id, cutoff=issue_cutoff, limit=size
+        ),
+    )
+    return events, issues
 
 
 async def purge_expired(
@@ -88,14 +97,21 @@ async def purge_expired(
             await session.connection(), cutoff=current - timedelta(days=longest)
         )
     budget = _Budget()
-    events = 0
+    events = issues = 0
     after: UUID | None = None
     while budget.left > 0:
         async with session_factory() as session, session.begin():
             page = await _repository.organizations(session, after=after, limit=_ORGANIZATION_PAGE)
-        for organization_id, event_days, _ in page:
-            cutoff = current - timedelta(days=event_days or default_days)
-            events += await _purge_organization(budget, session_factory, organization_id, cutoff)
+        for organization_id, event_days, issue_days in page:
+            kept_issues = issue_days or settings.ai_security_issue_retention_days
+            removed = await _purge_organization(
+                budget,
+                session_factory,
+                organization_id,
+                current - timedelta(days=event_days or default_days),
+                current - timedelta(days=kept_issues),
+            )
+            events, issues = events + removed[0], issues + removed[1]
         if len(page) < _ORGANIZATION_PAGE:
             break
         after = page[-1][0]
@@ -112,6 +128,7 @@ async def purge_expired(
     result = {
         "partitions_dropped": dropped,
         "events": events,
+        "issues": issues,
         "rejected_payloads": rejected,
         "complete": budget.left > 0,
     }

@@ -1970,6 +1970,24 @@ parts, external entities that must not resolve, entity expansion that must be re
 - [ ] Passphrases come from request bodies, a prompt, an environment variable, a file
       descriptor or a file; never argv, logs or audit rows.
 
+### AI Protect (1.9.0, R19-01 to R19-04)
+
+- [ ] `ai_security_monitoring` is on only for organizations that have told their users about it:
+      activity of named users is recorded, without text.
+- [ ] `ai_security:view_content` is held only by people who may read other users' prompts and
+      answers. By default that is `security_admin`; owners and admins do not have it.
+- [ ] API keys, service accounts, and MCP clients hold no `ai_security:*` permission.
+- [ ] Activity events, issues, notifications, webhook payloads, logs, and metrics hold
+      identifiers, counts, and fixed words only, never prompts, answers, document text, matched
+      values, or share tokens (`tests/test_ai_activity_ingest_r19_02.py` checks the columns).
+- [ ] Reviewers read `ai_security.issue.viewed` and `ai_security.issue.content_viewed` in the
+      audit log: opening an issue names the actor, and reading its text is a second event.
+- [ ] Webhooks subscribed to `ai_security.issue_opened` treat it as a hint: it is unsigned.
+- [ ] Policies do not block anything in this release. Tool approvals and permissions remain the
+      only preventive controls.
+- [ ] `ai_activity_ensure_partition` and `ai_activity_drop_partitions` are the only new
+      `SECURITY DEFINER` functions. Only `rudix_maintenance` may execute them.
+
 ## Threat model diagram
 
 ```mermaid

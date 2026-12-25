@@ -81,6 +81,7 @@ INCLUDE: list[str] = [
     "app.workers.portability_import_tasks",
     # 1.9.0 (AI Protect).
     "app.workers.ai_security_tasks",
+    "app.workers.webhook_tasks",
 ]
 
 # Stage tasks of the staged ingestion chain (R06-01): extract..chunk on the processing
@@ -162,6 +163,7 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     # 1.9.0 (AI Protect)
     "ai_security.activity.dispatch": _route(settings.celery_task_default_queue),
     "ai_security.activity.process": _route(settings.celery_task_default_queue),
+    "webhooks.deliver_event": _route(settings.celery_task_default_queue),
     "ai_security.partitions.ensure": _route(settings.celery_task_default_queue),
     "ai_security.retention.purge": _route(settings.celery_task_default_queue),
 }

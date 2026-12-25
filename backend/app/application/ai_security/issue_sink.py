@@ -13,6 +13,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.issue_alerts import announce_issue
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics_ai_security import ISSUES_TOTAL, count
@@ -165,4 +166,6 @@ async def record_detections(
     session: AsyncSession, organization_id: UUID, detections: Sequence[Detection]
 ) -> None:
     for detection in detections:
-        await _record(session, organization_id, detection)
+        issue = await _record(session, organization_id, detection)
+        if issue is not None:
+            await announce_issue(session, issue, action=detection.policy.action)

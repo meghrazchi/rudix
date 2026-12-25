@@ -14,6 +14,7 @@ export const WEBHOOK_EVENT_TYPES = [
   "feedback.created",
   "connector.sync_failed",
   "quota.reached",
+  "ai_security.issue_opened",
 ] as const;
 
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
@@ -27,6 +28,7 @@ export const WEBHOOK_EVENT_LABELS: Record<WebhookEventType, string> = {
   "feedback.created": "Feedback submitted",
   "connector.sync_failed": "Connector sync failed",
   "quota.reached": "Quota limit reached",
+  "ai_security.issue_opened": "AI security issue opened",
 };
 
 export type Webhook = Overlay<

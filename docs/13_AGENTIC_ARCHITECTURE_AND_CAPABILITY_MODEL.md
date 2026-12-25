@@ -860,6 +860,36 @@ The F146 safety evaluation scores five agent categories with the loop's own guar
 gate the CI smoke set (`backend/tests/test_agent_eval_smoke.py`) and the nightly full set.
 Details: `docs/12_EVALUATION_AND_MONITORING.md` (Agent evaluation).
 
+### Activity events and detection (1.9.0)
+
+With the feature flag `ai_security_monitoring` on, the assistant and agents leave content-free
+activity events, and detection policies turn suspicious sequences into issues.
+
+1. The chat pipeline, the tool executor, bot delivery, share links, and webhook tests write one
+   outbox row in the transaction the action already has open. A failure is counted and never
+   reaches the user. MCP calls have no transaction: their events wait in a bounded memory buffer
+   and are lost if the process dies.
+2. `ai_security.activity.dispatch` (beat, every `AI_SECURITY_DISPATCH_INTERVAL_SECONDS`) finds
+   organizations with waiting activity and queues one `ai_security.activity.process` each.
+3. That task stores the events in order, adds scope labels, finding counts, and audience sizes,
+   and evaluates the policies. One transaction per batch, under a row lock per organization, so a
+   repeated or killed task neither skips an event nor counts one twice.
+
+| Detector | Subject | Fires when (default) |
+|---|---|---|
+| `cross_scope_exposure` | run or session | Documents of 2 or more values of one scope type were read within a day, and content is then sent, shared, or written to an outside system. A labelled destination counts as one value and raises the severity |
+| `mass_destructive_writes` | actor | More than 20 delete or overwrite tool calls in 10 minutes |
+| `data_harvesting` | actor | More than 200 documents, 20 collections, or 10 scope values read in an hour |
+| `broad_sharing` | run or session | Content with sensitive findings goes to a public link or to more than 50 people |
+
+These thresholds are starting points and are not tuned. A policy records an issue or also
+alerts; it cannot block or hold up an action yet. A second match for the same subject updates
+the open issue.
+
+A new detector is a class that implements `Detector`
+(`app/domains/ai_security/detectors/base.py`), a pure function over events, and is added with
+`registry.register`. AI Protect is not exposed over MCP.
+
 ### Admin diagnostics
 
 Owners/admins can query:

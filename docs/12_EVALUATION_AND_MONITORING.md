@@ -2061,3 +2061,31 @@ Alert `RudixPortabilityJobsFailing` (`infra/observability/prometheus/rules/porta
 promtool test `infra/observability/prometheus/tests/portability.test.yml`): warning when any
 run of a kind ended `failed` within 30 minutes. A failed import leaves its organization
 `import_failed`; resume or roll it back (`docs/38_ORGANIZATION_EXPORT_IMPORT.md`).
+
+### AI Protect (1.9.0)
+
+Series from `backend/app/core/metrics_ai_security.py`. Labels are fixed words, never an
+organization, user, document, or tool.
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_ai_activity_events_total` | `surface`, `kind` | Events stored |
+| `rudix_ai_activity_emit_failures_total` | `source` | Events that could not be recorded; the user's action went on |
+| `rudix_ai_activity_ingest_total` | `outcome` | Events taken from the outbox: `stored`, `duplicate`, or `rejected` |
+| `rudix_ai_security_lag_seconds` | none | Age of the oldest activity that is not evaluated, 0 when none waits |
+| `rudix_ai_security_events_evaluated_total` | none | Events that went through the detectors |
+| `rudix_ai_security_detector_errors_total` | `detector` | Detector failures; the event is skipped for that detector |
+| `rudix_ai_security_issues_total` | `detector`, `severity`, `change` | Issues `opened` and `updated` |
+| `rudix_ai_security_retention_rows_total` | `record` | Rows deleted by retention |
+
+Alerts (`infra/observability/prometheus/rules/ai_security.yml`):
+
+| Alert | Fires when | What to do |
+|---|---|---|
+| `RudixAiSecurityDetectionLagHigh` | Activity waits for more than 15 minutes | Nothing is lost. Check `worker-default` and beat, then failures of `ai_security.activity.process` |
+| `RudixAiSecurityDetectorErrors` | A detector failed within 30 minutes | Search for `ai_security.detector_failed`; the event is not evaluated again by that detector |
+| `RudixAiSecurityActivityLost` | An event could not be written or was rejected within 30 minutes | Search for `ai_security.emit_failed` and `ai_security.activity_rejected`; detection has a gap |
+
+Log events: `ai_security.issue_opened`, `ai_security.issue_updated`,
+`ai_security.organization_busy`, `ai_security.retention_completed`, `webhooks.event_delivery`,
+with identifiers and counts only.

@@ -49,6 +49,7 @@ GOVERNANCE: tuple[TableEntry, ...] = (
         policy=Policy.SKIP,
         note="links to ai_activity_events rows, which stay on the source installation",
     ),
+    tenant("ai_security_issue_notes", users=("author_user_id",)),
     tenant("ai_security_engine_state", policy=Policy.SKIP, note="engine cursor, rebuilt"),
     # 1.9.0 (AI Protect): scope labels travel with the collections and sources they mark.
     tenant("data_scope_assignments", users=("created_by_id",)),

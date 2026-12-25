@@ -375,6 +375,7 @@ async def test_retention_uses_each_organizations_window(
     assert result == {
         "partitions_dropped": 0,
         "events": 3,
+        "issues": 0,
         "rejected_payloads": 1,
         "complete": True,
     }

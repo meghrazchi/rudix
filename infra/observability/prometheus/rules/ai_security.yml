@@ -1,0 +1,36 @@
+# AI Protect alerts (1.9.0, R19-02 to R19-04). Series come from
+# backend/app/core/metrics_ai_security.py. The lag is set by the beat task
+# ai_security.activity.dispatch (default queue).
+# Runbook: docs/12_EVALUATION_AND_MONITORING.md "AI Protect (1.9.0)".
+groups:
+  - name: rudix-ai-security
+    rules:
+      - alert: RudixAiSecurityDetectionLagHigh
+        expr: max(rudix_ai_security_lag_seconds) > 900
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-security
+        annotations:
+          summary: "AI Protect detection is behind"
+          description: "The oldest activity waits for more than 15 minutes, so issues open late. No activity is lost: it waits in outbox_messages. Check that worker-default runs, then its ai_security.activity.process failures. See docs/12_EVALUATION_AND_MONITORING.md."
+
+      - alert: RudixAiSecurityDetectorErrors
+        expr: sum by (detector) (increase(rudix_ai_security_detector_errors_total[30m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+          service: ai-security
+        annotations:
+          summary: "AI Protect detector {{ $labels.detector }} fails"
+          description: "The detector raised an error and skipped the event, which is not evaluated again by it. Search the worker logs for ai_security.detector_failed."
+
+      - alert: RudixAiSecurityActivityLost
+        expr: (sum(increase(rudix_ai_activity_emit_failures_total[30m])) > 0) or (sum(increase(rudix_ai_activity_ingest_total{outcome="rejected"}[30m])) > 0)
+        for: 0m
+        labels:
+          severity: warning
+          service: ai-security
+        annotations:
+          summary: "AI Protect could not record some activity"
+          description: "User actions went on, but their events are missing, so detection has a gap. Search the logs for ai_security.emit_failed (API and workers) and ai_security.activity_rejected (worker-default)."
