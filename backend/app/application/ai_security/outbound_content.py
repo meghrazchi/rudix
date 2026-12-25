@@ -136,7 +136,7 @@ async def search(
     left = deadline.left()
     patterns, topics = await asyncio.wait_for(
         asyncio.gather(
-            asyncio.to_thread(run_text_detectors, plan.patterns, segments),
+            asyncio.to_thread(run_text_detectors, plan.patterns, segments, valid_cards_only=True),
             match_topics(
                 organization_id,
                 plan.topics,

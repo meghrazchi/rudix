@@ -151,13 +151,57 @@ async def test_a_blocked_call_is_not_made(tools: Tools) -> None:
     assert (await tools.call({"note": "Fine."})).success and tools.sent == [{"note": "Fine."}]
 
 
-async def test_reading_is_not_checked(tools: Tools, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_reading_inside_rudix_is_not_checked(
+    tools: Tools, monkeypatch: pytest.MonkeyPatch
+) -> None:
     async def never(*_: Any, **__: Any) -> Any:
         raise AssertionError("checked")
 
     monkeypatch.setattr(outbound_guard, "load_plan", never)
     result = await tools.call(SECRET, effect=ToolEffectPolicy.read_only)
     assert result.success and await guard_audit(tools.session, tools.org_id) == []
+
+
+async def test_reading_from_an_external_server_is_checked(tools: Tools) -> None:
+    """A search on another system receives what is in its arguments."""
+    policy = await add_policy(tools.session, tools.org_id)
+    read = {"name": OUTSIDE, "effect": ToolEffectPolicy.read_only}
+    refused = await tools.call(SECRET, **read)
+    assert _code(refused) is ToolErrorCode.authorization_failed and tools.sent == []
+    assert (await tools.call({"query": "opening hours"}, **read)).success
+    policy.action = "require_approval"
+    await tools.session.commit()
+    waiting = await tools.call(SECRET, **read)
+    assert _code(waiting) is ToolErrorCode.approval_required
+    (approval,) = await tools.approvals()
+    await tools.decide(str(approval.id))
+    assert (await tools.call(SECRET, **read, approval=approval.id)).success
+    events = await queued_events(tools.session, tools.org_id)
+    assert [(event.kind, event.outcome, event.output_finding_count) for event in events] == [
+        ("send", "denied", 1),
+        ("tool_read", "succeeded", 0),
+        ("send", "succeeded", 1),
+    ]
+
+
+@pytest.mark.parametrize("arguments", [{"fields": {SSN: "x"}}, [{"rows": [{SSN: None}]}]])
+async def test_object_keys_are_content(tools: Tools, arguments: Any) -> None:
+    await add_policy(tools.session, tools.org_id)
+    values = arguments if isinstance(arguments, dict) else {"items": arguments}
+    assert _code(await tools.call(values, name=OUTSIDE)) is ToolErrorCode.authorization_failed
+
+
+async def test_ids_and_measurements_are_not_personal_data(tools: Tools) -> None:
+    await add_policy(tools.session, tools.org_id)
+    harmless = {
+        "score": 0.4111111111111112,
+        "order": 4111111111111112,  # looks like a card, but its check digit is wrong
+        "parent": "41111111-1111-4111-8111-411111111111",
+    }
+    assert (await tools.call(harmless, name=OUTSIDE)).success
+    for card in (4111111111111111, 4111111111111111.0, "4111 1111 1111 1111"):
+        blocked = await tools.call({"card": card}, name=OUTSIDE)
+        assert blocked.error is not None and blocked.error.details["error"] == "content_blocked"
 
 
 async def test_an_approval_covers_exactly_the_checked_content(tools: Tools) -> None:

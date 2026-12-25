@@ -26,6 +26,7 @@ TextLoader = Callable[[], Awaitable[Sequence[str]]]
 
 # The shared session page shows this many messages.
 SHARED_MESSAGES = 500
+_ID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
 _FIXED_WORD = re.compile(r"[a-z][a-z_]{0,63}")
 _chat = ChatRepository()
 
@@ -38,23 +39,31 @@ def ready(texts: Sequence[str]) -> TextLoader:
 
 
 def leaves(value: Any) -> list[str]:
-    """Every string and number of a JSON value, without recursion. The caller's size limits
-    bound it; a cap here would let text pass unread."""
+    """Every string, whole number, and object key of a JSON value, without recursion. The
+    caller's size limits bound it; a cap here would let text pass unread.
+
+    Ids and fractions are left out: their digits look like card and phone numbers. Repeated
+    keys, as in a list of rows, count once."""
     found: list[str] = []
+    keys: dict[str, None] = {}
     stack = [value]
     while stack:
         node = stack.pop()
         if isinstance(node, dict):
+            keys.update(dict.fromkeys(map(str, node)))
             stack += node.values()
         elif isinstance(node, list | tuple):
             stack += node
+        elif isinstance(node, float):
+            if node.is_integer():  # a number that went through JavaScript
+                found.append(str(int(node)))
         elif node is not None and not isinstance(node, bool):
             found.append(str(node))
-    return found[::-1]
+    return [text for text in (*found[::-1], *keys) if not _ID.fullmatch(text)]
 
 
 def content_of(data: Any) -> list[str]:
-    """The values of a webhook's ``data`` that are more than an id or a fixed word."""
+    """What a webhook's ``data`` holds beyond ids and fixed words."""
     return [
         text for text in leaves(data) if as_uuid(text) is None and not _FIXED_WORD.fullmatch(text)
     ]
@@ -104,7 +113,7 @@ def shared_answer(session: AsyncSession, organization_id: UUID, message_id: UUID
 class SharedSession:
     """The title and messages of a session (``get_shared_session``). ``until`` is the time of
     the last one that was read: the share shows no later message, because nobody checked it.
-    ``None``: nothing was read (the guard is off, or it failed and let the share pass)."""
+    ``None``: nothing was read (the guard is off, or its check failed before that)."""
 
     def __init__(self, session: AsyncSession, organization_id: UUID, chat: ChatSession) -> None:
         self._session = session

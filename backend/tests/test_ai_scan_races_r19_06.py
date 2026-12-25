@@ -314,6 +314,7 @@ async def test_an_evaluation_run_records_only_a_block(
     context = SimpleNamespace(
         organization_id=str(org_id),
         document_id=target,
+        metrics={},
         options=SimpleNamespace(persist_document_state=False),
         deps=SimpleNamespace(SessionLocal=factory_of(db_session)),
     )

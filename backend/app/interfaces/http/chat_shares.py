@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.ai_security.activity_sources import SharedContent, emit_share
 from app.application.ai_security.outbound_points import check_share
 from app.application.ai_security.outbound_texts import SHARED_MESSAGES, SharedSession
+from app.application.ai_security.shared_links import shown_until
 from app.application.chat.message_citations import load_message_citations
 from app.application.chat.pipeline.deps import default_deps
 from app.application.chat.pipeline.request_helpers import (
@@ -132,6 +133,10 @@ async def create_chat_share(
         request_id=request_id,
     )
     await refuse_or_continue(db_session, verdict)
+    content_until = content.until
+    if verdict is not None and content_until is None:
+        # The check failed and let the link pass: later messages stay out all the same.
+        content_until = datetime.now(tz=UTC)
 
     expires_at: datetime | None = None
     if payload.expires_in_hours is not None:
@@ -145,7 +150,7 @@ async def create_chat_share(
         shared_by_user_id=user_id,
         token=token,
         expires_at=expires_at,
-        content_until=content.until,
+        content_until=content_until,
     )
     await audit_log_service.record(
         db_session,
@@ -330,17 +335,18 @@ async def get_shared_session(
             detail="Share link not found, expired, or revoked.",
         )
 
+    until = await shown_until(db_session, share)
     messages_orm = await chat_repository.list_chat_messages(
         db_session,
         chat_session_id=chat_session.id,
         limit=SHARED_MESSAGES,
         offset=0,
-        until=share.content_until,
+        until=until,
     )
     total_messages = await chat_repository.count_chat_messages(
         db_session,
         chat_session_id=chat_session.id,
-        until=share.content_until,
+        until=until,
     )
 
     # Shared views have never carried source provenance; keep that (no ``decorate``).

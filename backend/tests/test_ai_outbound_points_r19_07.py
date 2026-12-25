@@ -4,6 +4,7 @@
 import tests.cov_http_helpers  # noqa: F401  (sets required env before app imports)
 
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
@@ -16,7 +17,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ai_security import gate, outbound_guard, outbound_points
 from app.application.ai_security.outbound_guard import BLOCKED, UNCHECKED
-from app.application.ai_security.outbound_texts import content_of, leaves, shared_answer
+from app.application.ai_security.outbound_texts import (
+    SharedSession,
+    content_of,
+    leaves,
+    shared_answer,
+)
+from app.application.ai_security.shared_links import shown_until
 from app.application.chat.pipeline.stages.generate import resolve_stream_mode
 from app.core.config import settings
 from app.domains.bots.schemas.bots import BotAskResponse, BotCitationLinkResponse
@@ -26,6 +33,7 @@ from app.domains.bots.services.rendering import SOURCES_HEADING
 from app.interfaces.http import bots as bots_http
 from app.models.chat import ChatMessage
 from app.models.chat_share import ChatShare
+from app.models.feature_flags import OrgFeatureFlagOverride
 from tests import test_agent_runs_api_cov as runs
 from tests import test_answer_shares_f259 as shares
 from tests import test_bots_api as bots
@@ -119,6 +127,69 @@ async def test_a_chat_link_shows_only_what_was_checked(
     assert SSN not in pages[checked].text and "Six o'clock." in pages[checked].text
     assert SSN in pages[unchecked].text  # as before 1.9.0
 
+    # The guard comes on: the old link stops at its first view, for good.
+    gate.forget_all()
+    settings.feature_enable_ai_security_inline_guard = True
+    await client.get(f"/api/v1/chat/shared/{unchecked}", headers=headers)
+    share = (
+        await db_session.execute(
+            select(ChatShare)
+            .where(ChatShare.token == unchecked)
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one()
+    assert share.content_until is not None
+    page = await client.get(f"/api/v1/chat/shared/{unchecked}", headers=headers)
+    assert SSN not in page.text and "Six o'clock." in page.text
+
+
+async def test_an_old_chat_link_stops_when_the_organization_switched_the_guard_on(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org, chat, _, _ = await _shared(db_session, "Six o'clock.")
+    share = ChatShare(
+        chat_session_id=chat.id,
+        organization_id=org.id,
+        shared_by_user_id=chat.user_id,
+        token=uuid4().hex,
+    )
+    switched = datetime.now(UTC) - timedelta(days=3)
+    switch = OrgFeatureFlagOverride(
+        organization_id=org.id,
+        flag_name=gate.INLINE_GUARD_FLAG,
+        enabled=True,
+        overridden_at=switched,
+    )
+    db_session.add_all([share, switch])
+    await db_session.commit()
+
+    async def broken(*_: Any) -> bool:
+        raise RuntimeError("no database")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(gate.inline_guard, "enabled", broken)
+        assert await shown_until(db_session, share) == share.created_at
+    until = await shown_until(db_session, share)
+    assert until is not None and until.replace(tzinfo=UTC) == switched
+    await db_session.refresh(share)
+    assert await shown_until(db_session, share) == share.content_until
+
+
+async def test_a_link_that_passed_a_failed_check_is_limited_too(
+    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org, chat, _, headers = await _shared(db_session, "Six o'clock.")
+    await add_policy(db_session, org.id, action="require_approval")
+
+    async def unread(*_: Any, **__: Any) -> Any:
+        raise RuntimeError("no messages")
+
+    monkeypatch.setattr(SharedSession, "__call__", unread)
+    made = await client.post(f"/api/v1/chat/sessions/{chat.id}/shares", json={}, headers=headers)
+    assert made.status_code == 201, made.text
+    share = (await db_session.execute(select(ChatShare))).scalar_one()
+    assert share.content_until is not None
+
 
 async def test_the_shared_text_is_what_the_page_shows(db_session: AsyncSession) -> None:
     org, user, _ = await shares._create_org_member(db_session)
@@ -157,7 +228,7 @@ async def test_a_trace_link(
     monkeypatch.setattr(outbound_points, "check", watched)
     await add_policy(db_session, org.id)
     refused = await share(done)
-    assert refused.status_code == 403 and str(done.id) in seen
+    assert refused.status_code == 403 and "Obj" in seen, "the trace itself is read"
 
 
 # --- bots -------------------------------------------------------------------------------
@@ -385,7 +456,8 @@ async def test_the_chat_is_not_checked_without_its_setting(
 
 def test_leaves_and_content() -> None:
     value = {"a": ["x", {"b": 5, "c": None}], "d": True, "e": ("y",)}
-    assert leaves(value) == ["x", "5", "y"]
+    assert leaves(value) == ["x", "5", "y", "a", "d", "e", "b", "c"]
+    assert leaves([{"k": 1.5}, {"k": 2.0}, {"k": float("inf")}, str(uuid4())]) == ["2", "k"]
     ids = {"issue_id": str(uuid4()), "severity": "high", "detector": "broad_sharing"}
     assert content_of(ids) == []
     assert content_of({**ids, "answer": "Two words", "at": 7}) == ["Two words", "7"]

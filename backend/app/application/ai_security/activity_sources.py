@@ -192,6 +192,11 @@ async def emit_agent_answer(
     return await emit(session, organization_id=organization_id, source="agent_tool", build=build)
 
 
+def is_external(tool_name: str) -> bool:
+    """A tool that runs on another system's MCP server."""
+    return tool_name.startswith(_EXTERNAL_MCP_PREFIX)
+
+
 def tool_event(spec: ToolSpec, call: ToolCall, result: ToolResult) -> ActivityEventPayload:
     found: list[Any] = []
     _collect_ids(call.arguments, found)
@@ -201,7 +206,7 @@ def tool_event(spec: ToolSpec, call: ToolCall, result: ToolResult) -> ActivityEv
     if not result.success:
         denied = result.error is not None and result.error.code in _DENIED_CODES
         outcome = ActivityOutcome.denied if denied else ActivityOutcome.failed
-    external = call.tool_name.startswith(_EXTERNAL_MCP_PREFIX)
+    external = is_external(call.tool_name)
     server = call.tool_name.split(".")[1] if external else None
     on_mcp = call.surface == _MCP
     return ActivityEventPayload(
@@ -236,7 +241,8 @@ async def emit_tool_activity(
     """One tool call. A call that waits for approval did nothing yet and is not recorded.
 
     The event belongs to the principal's organization, never to one a call merely names.
-    ``checked``: what the outbound guard found in the arguments.
+    ``checked``: what the outbound guard found in the arguments. A read of an external server
+    that took sensitive content there, or was refused for it, is recorded as sent content.
     """
     organization_id = as_uuid(principal.organization_id)
     if organization_id is None or principal.auth_provider == _EVALUATION_PROVIDER:
@@ -245,7 +251,14 @@ async def emit_tool_activity(
         return False
 
     def build() -> ActivityEventPayload:
-        return tool_event(spec, call, result).with_findings_of(checked)
+        event = tool_event(spec, call, result).with_findings_of(checked)
+        if checked is not None and (
+            event.outcome is ActivityOutcome.denied
+            or event.output_finding_count
+            or event.restricted_topic_ids
+        ):
+            return event.model_copy(update={"kind": checked.kind})
+        return event
 
     if session is None:
         return detached_emitter.submit(organization_id, build)

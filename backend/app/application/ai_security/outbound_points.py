@@ -6,7 +6,8 @@ exit                          caller
 answer in Slack or Teams      ``interfaces/http/bots.py`` (posted, and in the response)
 answer, chat, trace links     ``chat_answer_shares.py``, ``chat_shares.py``, ``agent_runs.py``
 webhook with content          ``domains/webhooks/services/event_delivery.py``
-tool with side effects        ``domains/agents/services/tool_executor.py``
+tool that writes, and every   ``domains/agents/services/tool_executor.py``
+external MCP tool
 answer inside Rudix           the chat's verify stage, with ``AI_SECURITY_GUARD_CHAT_ANSWERS``
 ============================  =========================================================
 
@@ -25,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.ai_security.activity_sources import (
     SharedContent,
     bot_send_event,
+    is_external,
     surface_of,
     tool_event,
     webhook_event,
@@ -144,15 +146,21 @@ async def check_tool_call(
     principal: AuthenticatedPrincipal,
     request_id: str | None,
 ) -> Verdict | None:
-    """The arguments of a tool with side effects. The executor records the outcome."""
+    """The arguments of a tool with side effects, and of every tool of an external MCP server:
+    also a search there receives what is in them. The executor records the outcome."""
     from app.domains.agents.schemas import ToolEffectPolicy, ToolResult
 
     organization_id = as_uuid(principal.organization_id)
-    if spec.effect_policy == ToolEffectPolicy.read_only or organization_id is None:
+    if organization_id is None:
+        return None
+    reads = spec.effect_policy == ToolEffectPolicy.read_only
+    if reads and not is_external(call.tool_name):
         return None
     planned = ToolResult(call_id=call.call_id, tool_name=call.tool_name, success=True)
     event = tool_event(spec, call, planned)
     outside = event.destination_type is DestinationType.mcp_server
+    if reads:
+        event = event.model_copy(update={"kind": ActivityKind.send})
     return await check(
         session,
         organization_id,

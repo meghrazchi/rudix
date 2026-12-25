@@ -35,6 +35,7 @@ class ChatShare(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     token: Mapped[str] = mapped_column(String(86), nullable=False, unique=True)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # R19-07: the outbound guard checked the messages up to this time; later ones are not
-    # shown. NULL: made without the guard, the link shows the whole session.
+    # shown. NULL: made without the guard, the link shows the whole session until it is opened
+    # with the guard on, which freezes it.
     content_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

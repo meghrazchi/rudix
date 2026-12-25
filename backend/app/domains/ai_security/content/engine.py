@@ -103,9 +103,11 @@ def locate(segments: Sequence[Segment], hits: Hits[int], *, limit: int) -> tuple
     )
 
 
-def _spans(spec: DetectorSpec, text: str) -> tuple[list[tuple[int, int]], tuple[Any, ...]]:
+def _spans(
+    spec: DetectorSpec, text: str, *, valid_cards_only: bool
+) -> tuple[list[tuple[int, int]], tuple[Any, ...]]:
     if spec.kind is ContentDetectorKind.builtin_pii:
-        found = list(iter_pattern_spans(text))
+        found = list(iter_pattern_spans(text, valid_cards_only=valid_cards_only))
         counts: Hits[str] = Hits(category for category, _, _ in found)
         return [(start, end) for _, start, end in found], tuple(counts.items())
     if spec.kind is ContentDetectorKind.regex:
@@ -132,11 +134,13 @@ def _report(spec: DetectorSpec, event: str, counter: Counter, **values: str) -> 
 
 
 def run_text_detectors(
-    specs: Sequence[DetectorSpec], segments: Sequence[Segment]
+    specs: Sequence[DetectorSpec], segments: Sequence[Segment], *, valid_cards_only: bool = False
 ) -> list[Detection]:
     """One ``Detection`` per spec that is not a topic. CPU work: call it in a thread.
 
     A detector that fails says so in its own result and never stops the others.
+    ``valid_cards_only``: for the outbound guard; scans of documents count what the DLP scan
+    counts.
     """
     text, starts = join_segments(segments)
     limit = settings.ai_security_scan_max_chars
@@ -148,7 +152,9 @@ def run_text_detectors(
         capped = spec.kind is not ContentDetectorKind.builtin_pii and len(text) > limit
         error = "text_too_long" if capped else None
         try:
-            spans, categories = _spans(spec, text[:limit] if capped else text)
+            spans, categories = _spans(
+                spec, text[:limit] if capped else text, valid_cards_only=valid_cards_only
+            )
         except PatternTimeoutError:
             _report(spec, "ai_security.content_detector_timeout", DETECTOR_TIMEOUTS_TOTAL)
             detections.append(Detection(spec.id, spec.kind, spec.version, error="timeout"))
@@ -178,8 +184,10 @@ def run_text_detectors(
 
 
 def redact_pii(text: str) -> tuple[str, int]:
-    """``text`` with every built-in pattern match replaced by ``[REDACTED]``."""
-    spans = sorted((start, end) for _, start, end in iter_pattern_spans(text))
+    """``text`` with everything the outbound guard counts as personal data replaced by
+    ``[REDACTED]``."""
+    found = iter_pattern_spans(text, valid_cards_only=True)
+    spans = sorted((start, end) for _, start, end in found)
     parts: list[str] = []
     position = 0
     for start, end in spans:
