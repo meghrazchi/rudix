@@ -402,6 +402,23 @@ def test_an_unpainted_page_has_the_result_of_its_recognition(
     assert skipped.status == "completed" and skipped.text == ""
 
 
+@pytest.mark.parametrize(("count", "where"), [(1, "in_process"), (3, "parallel")])
+def test_unpainted_pages_need_no_language_data(
+    count: int, where: str, tmp_path: Path, paths: dict[tuple[str, str], int]
+) -> None:
+    """Runs both paths on machines without Tesseract language data too."""
+    path = tmp_path / "blank.pdf"
+    with fitz.open() as document:
+        for _ in range(count):
+            document.new_page()
+        document.save(path)
+    result = run.run_ocr(path, list(range(1, count + 1)), languages="eng", dpi=300)
+    assert [(p.page_number, p.status, p.text) for p in result.pages] == [
+        (number, "completed", "") for number in range(1, count + 1)
+    ]
+    assert paths == {("ocr", where): count}
+
+
 def test_painted_pages_are_never_skipped() -> None:
     document = fitz.open()
     for _ in range(4):
