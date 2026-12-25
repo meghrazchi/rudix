@@ -30,7 +30,8 @@ from app.domains.evaluations.schemas.evaluations import EvaluationRunConfig
 from app.domains.evaluations.services import run_comparison, schedule_times
 from app.domains.evaluations.services.source_access import source_ids
 from app.interfaces.http import evaluation_access
-from app.models.enums import EvaluationRunStatus
+from app.models.document import Document
+from app.models.enums import DocumentStatus, EvaluationRunStatus
 from app.models.evaluation import EvaluationQuestion, EvaluationSet
 from app.models.evaluation_schedule import EvaluationSchedule
 from tests.evaluation_pinned_support import _items, _run, _start
@@ -262,9 +263,17 @@ async def test_comparison_answers_follow_document_access_and_errors(
     monkeypatch.setattr(run_comparison, "changed_items", changes)
     shown = (await client.get(f"{base}/comparison/items", headers=world.owner)).json()
     assert shown["items"][0]["reference_answer"] == "kept"
+    assert shown["items"][0]["reference_answer_restricted"] is False
+    # Access is checked when the page is read, not when the run stored the answer.
+    document = await db_session.get(Document, world.doc_id)
+    assert document is not None
+    document.status = DocumentStatus.deleted.value
+    await db_session.commit()
+    hidden = (await client.get(f"{base}/comparison/items", headers=world.owner)).json()
+    assert hidden["items"][0]["reference_answer_restricted"] is True
+    assert hidden["items"][0]["reference_answer"] is None
     stranger = await client.get(f"{base}/comparison/items", headers=world.stranger)
     assert stranger.status_code == 404
-    assert shown["items"][0]["reference_answer_restricted"] is False
 
     async def invalid(*args: Any, **kwargs: Any) -> Any:
         raise run_comparison.ComparisonInvalidError("not comparable")

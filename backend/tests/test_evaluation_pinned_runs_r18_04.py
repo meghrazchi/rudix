@@ -174,17 +174,20 @@ async def test_a_draft_run_is_marked_and_a_gate_refuses_it(
     assert run.config["dataset_draft"] is True
     assert run.summary["run"]["pinned"]["draft"] is True
     assert run.fingerprint["dataset_version"] is None
-    assert gate_refusal_reason(run.config) is not None
+    assert gate_refusal_reason(run.config, status="completed") is not None
 
 
 def test_gate_refusal_reasons() -> None:
     from app.domains.quality_gates.services.dataset_rules import gate_refusal_reason
 
-    assert gate_refusal_reason({}) is None  # runs before R18-04 carry no marker
-    assert gate_refusal_reason({"dataset_draft": False, "dataset_split": "test"}) is None
-    assert "draft" in str(gate_refusal_reason({"dataset_draft": True}))
-    assert "test split" in str(gate_refusal_reason({"dataset_split": "dev"}))
-    assert "test split" in str(gate_refusal_reason({"dataset_split": "all"}))
+    def reason(config: dict[str, Any]) -> str | None:
+        return gate_refusal_reason(config, status="completed")
+
+    assert reason({}) is None  # runs before R18-04 carry no marker
+    assert reason({"dataset_draft": False, "dataset_split": "test"}) is None
+    assert "draft" in str(reason({"dataset_draft": True}))
+    assert "test split" in str(reason({"dataset_split": "dev"}))
+    assert "test split" in str(reason({"dataset_split": "all"}))
 
 
 # --- splits ---------------------------------------------------------------------------------

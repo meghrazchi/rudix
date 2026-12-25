@@ -45,8 +45,11 @@ def test_max_cost_is_validated() -> None:
 
 
 async def test_estimate_uses_history_of_this_organization_only(
-    db_session: AsyncSession,
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(
+        settings, "model_price_catalog", '{"openai": {"*": {"input": 1, "output": 2}}}'
+    )
     org, other = uuid4(), uuid4()
     set_id = uuid4()
     session = db_session

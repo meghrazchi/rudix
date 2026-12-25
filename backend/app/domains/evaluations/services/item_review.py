@@ -168,7 +168,10 @@ async def refresh_reviewed_metrics(
         )
         if run is None:
             break
-        if await _overrides(session, organization_id=organization_id, run_id=run_id) != seen:
+        # The last attempt took the run lock first: no review can have arrived since.
+        if attempt < REFRESH_ATTEMPTS and seen != await _overrides(
+            session, organization_id=organization_id, run_id=run_id
+        ):
             await session.rollback()
             continue
         summary = (run.config or {}).get("metrics_summary")
