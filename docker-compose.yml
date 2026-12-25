@@ -11,6 +11,8 @@ x-dev-worker: &dev-worker
   build:
     context: ./backend
     target: worker
+  # Process 1 reaps page worker processes whose task process was killed.
+  init: true
   env_file:
     - .env
   environment: *dev-worker-environment

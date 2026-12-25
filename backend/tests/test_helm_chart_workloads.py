@@ -168,6 +168,17 @@ def test_worker_pools_commands_probes_metrics_port_and_grace() -> None:
     assert ingest["resources"]["requests"] == {"cpu": "1", "memory": "2Gi"}
 
 
+def test_worker_pods_reap_orphaned_page_workers(tmp_path: Path) -> None:
+    values = tmp_path / "values.yaml"
+    values.write_text("workers:\n  shareProcessNamespace: false\n")
+    enabled = _workloads(render_chart())
+    disabled = _workloads(render_chart([str(values)]))
+    for name in POOL_NAMES:
+        spec = enabled[f"worker-{name}"]["spec"]["template"]["spec"]
+        assert spec["shareProcessNamespace"] is True
+        assert "shareProcessNamespace" not in disabled[f"worker-{name}"]["spec"]["template"]["spec"]
+
+
 def test_worker_metrics_port_only_when_metrics_enabled() -> None:
     objects = render_chart()
     for name in POOL_NAMES:
