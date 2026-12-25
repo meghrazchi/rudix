@@ -202,6 +202,17 @@ Center                messages, scope and composer
 Right panel           citations and evidence, when opened
 ```
 
+- A new chat shows a greeting and the composer in the middle. Below it: up to four questions from
+  published verified answers; without any, nothing is shown.
+- One bordered composer box: text, scope button, settings button, send or stop. Enter sends,
+  Shift+Enter starts a new line. Scope and settings open towards the larger free space.
+- Messages and composer share one column of 720 px. An answer is text without a card, followed by a
+  numbered source list; only a source with a problem (stale, expired, archived) gets a dot.
+- Copy, export and share of the whole chat are in the "Chat actions" menu next to its title.
+- "Explain answer" opens the trust panel as a drawer; it fills the screen on phones.
+- A stopped answer offers "Ask again"; a failed one keeps the question and offers "Retry"; without
+  a network the composer says so.
+
 ## Chat response UI
 
 Display:

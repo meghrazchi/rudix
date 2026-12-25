@@ -33,12 +33,12 @@ function getFileTypeLabel(filename: string | null | undefined): string {
 }
 
 function getFileTypeColorClass(filename: string | null | undefined): string {
-  if (!filename) return "text-[#464555]";
+  if (!filename) return "text-app-ink";
   const ext = filename.slice(filename.lastIndexOf(".") + 1).toLowerCase();
-  if (ext === "pdf") return "text-[#3525cd]";
-  if (["md", "txt", "doc", "docx"].includes(ext)) return "text-emerald-600";
-  if (["xlsx", "xls", "csv"].includes(ext)) return "text-amber-600";
-  return "text-[#464555]";
+  if (ext === "pdf") return "text-app-accent";
+  if (["md", "txt", "doc", "docx"].includes(ext)) return "text-app-success";
+  if (["xlsx", "xls", "csv"].includes(ext)) return "text-app-warning";
+  return "text-app-ink";
 }
 
 // The backend answers 403 both for a missing or wrong share password and for a
@@ -51,35 +51,40 @@ function isSharePasswordError(error: unknown): boolean {
   );
 }
 
-const BADGE_BASE =
-  "rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase";
+const BADGE_BASE = "rounded-md px-1.5 py-0.5 text-xs font-semibold";
 
 const FRESHNESS_BADGES: Record<string, { key: string; tone: string }> = {
-  stale: { key: "trustPanel.badge.stale", tone: "bg-amber-100 text-amber-800" },
+  stale: {
+    key: "trustPanel.badge.stale",
+    tone: "bg-app-warning-soft text-app-warning",
+  },
   expired: {
     key: "trustPanel.badge.expired",
-    tone: "bg-rose-100 text-rose-800",
+    tone: "bg-app-danger-soft text-app-danger",
   },
   archived: {
     key: "share.page.archived",
-    tone: "bg-slate-200 text-slate-700",
+    tone: "bg-app-muted text-app-ink-muted",
   },
   deprecated: {
     key: "trustPanel.badge.deprecated",
-    tone: "bg-slate-200 text-slate-700",
+    tone: "bg-app-muted text-app-ink-muted",
   },
   superseded: {
     key: "trustPanel.badge.deprecated",
-    tone: "bg-slate-200 text-slate-700",
+    tone: "bg-app-muted text-app-ink-muted",
   },
-  draft: { key: "trustPanel.badge.draft", tone: "bg-amber-100 text-amber-800" },
+  draft: {
+    key: "trustPanel.badge.draft",
+    tone: "bg-app-warning-soft text-app-warning",
+  },
   needs_review: {
     key: "trustPanel.badge.unreviewed",
-    tone: "bg-amber-100 text-amber-800",
+    tone: "bg-app-warning-soft text-app-warning",
   },
   unreviewed: {
     key: "trustPanel.badge.unreviewed",
-    tone: "bg-amber-100 text-amber-800",
+    tone: "bg-app-warning-soft text-app-warning",
   },
 };
 
@@ -116,19 +121,19 @@ function CitationCard({
       type="button"
       onClick={onClick}
       disabled={!clickable}
-      className="flex w-full items-start gap-2 rounded-lg border border-[#c7c4d8] bg-white p-2 text-left transition-colors hover:bg-[#f5f2ff] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none disabled:cursor-default disabled:hover:bg-white"
+      className="border-app-border-control bg-app-surface hover:bg-app-subtle focus-visible:ring-app-accent disabled:hover:bg-app-surface flex w-full items-start gap-2 rounded-lg border p-2 text-start transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-default"
     >
       <div className="min-w-0 overflow-hidden">
         <div className="mb-0.5 flex flex-wrap items-center gap-1">
           <p
-            className={`text-[10px] font-bold ${getFileTypeColorClass(citation.filename)}`}
+            className={`text-xs font-semibold ${getFileTypeColorClass(citation.filename)}`}
           >
             {providerLabel
               ? providerLabel.toUpperCase()
               : getFileTypeLabel(citation.filename)}
           </p>
           {citation.source_trust_status ? (
-            <span className="rounded-full bg-[#f0ecf9] px-1.5 py-0.5 text-[9px] font-semibold text-[#5d58a8] uppercase">
+            <span className="bg-app-subtle text-app-ink-muted rounded-md px-1.5 py-0.5 text-xs font-semibold">
               {citation.source_trust_status}
             </span>
           ) : null}
@@ -137,31 +142,31 @@ function CitationCard({
           ) : null}
         </div>
         <p
-          className="truncate text-xs font-bold text-[#1b1b24]"
+          className="text-app-ink truncate text-xs font-semibold"
           title={sourceTitle}
         >
           {sourceTitle}
         </p>
         {citation.source_key ? (
           <p
-            className="truncate font-mono text-[10px] text-[#6a6780]"
+            className="text-app-ink-muted truncate font-mono text-xs"
             title={citation.source_key}
           >
             {citation.source_key}
           </p>
         ) : null}
         {citation.source_section ? (
-          <p className="truncate text-[10px] text-[#6a6780]">
+          <p className="text-app-ink-muted truncate text-xs">
             {citation.source_section}
           </p>
         ) : null}
         {citation.page_number != null && (
-          <p className="text-[10px] text-[#6a6780]">
+          <p className="text-app-ink-muted text-xs">
             {t("share.page.pageN", { page: citation.page_number })}
           </p>
         )}
         {citation.text_snippet && (
-          <p className="mt-0.5 line-clamp-2 text-[10px] text-[#464555]">
+          <p className="text-app-ink mt-0.5 line-clamp-2 text-xs">
             {citation.text_snippet}
           </p>
         )}
@@ -203,19 +208,19 @@ function PasswordGate({
 
   return (
     <section className="flex min-h-[40vh] items-center justify-center px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-[#d7d4e8] bg-white p-6 shadow-sm">
+      <div className="border-app-border bg-app-surface w-full max-w-sm rounded-lg border p-6">
         <div className="mb-4 flex items-center gap-2">
           <span
-            className="material-symbols-outlined text-[22px] text-[#3525cd]"
+            className="material-symbols-outlined text-app-accent text-[22px]"
             aria-hidden="true"
           >
             lock
           </span>
-          <h1 className="text-base font-semibold text-[#2a2640]">
+          <h1 className="text-app-ink text-base font-semibold">
             {t("passwordTitle")}
           </h1>
         </div>
-        <p className="mb-4 text-xs text-[#6a6780]">{t("passwordBody")}</p>
+        <p className="text-app-ink-muted mb-4 text-xs">{t("passwordBody")}</p>
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
           <input
             type="password"
@@ -223,13 +228,13 @@ function PasswordGate({
             onChange={(e) => setInput(e.target.value)}
             placeholder={t("passwordPlaceholder")}
             autoFocus
-            className="w-full rounded-lg border border-[#d2cee6] px-3 py-2 text-sm text-[#2f2a46] outline-none focus:ring-2 focus:ring-[#3525cd]/20"
+            className="border-app-border-control text-app-ink focus:ring-app-accent/20 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2"
           />
-          {error ? <p className="text-xs text-rose-700">{error}</p> : null}
+          {error ? <p className="text-app-danger text-xs">{error}</p> : null}
           <button
             type="submit"
             disabled={loading || !input.trim()}
-            className="w-full rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8] disabled:cursor-not-allowed disabled:opacity-60"
+            className="bg-app-accent text-app-on-accent hover:bg-app-accent-hover w-full rounded-lg px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? t("checking") : t("unlock")}
           </button>
@@ -317,13 +322,13 @@ export function SharedAnswerPage({ token }: Props) {
 
   return (
     <section className="flex h-full min-h-0 flex-col gap-4 px-4 py-4 lg:px-8 lg:py-6">
-      <header className="rounded-2xl border border-[#d7d4e8] bg-white px-4 py-4 shadow-sm lg:px-5">
+      <header className="border-app-border bg-app-surface rounded-lg border px-4 py-4 lg:px-5">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
+            <p className="text-app-ink-muted mb-1 text-xs font-semibold">
               {t("answerHeading")}
             </p>
-            <p className="mt-1 text-xs text-[#6a6780]">
+            <p className="text-app-ink-muted mt-1 text-xs">
               {data.expires_at
                 ? t("sharedExpires", {
                     date: formatDate(data.shared_at),
@@ -335,11 +340,11 @@ export function SharedAnswerPage({ token }: Props) {
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 rounded-2xl border border-[#d7d4e8] bg-white shadow-sm">
+      <div className="border-app-border bg-app-surface min-h-0 flex-1 rounded-lg border">
         <div className="hide-scrollbar h-full overflow-y-auto p-4">
-          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <div className="border-app-warning/25 bg-app-warning-soft text-app-warning mb-4 rounded-lg border px-3 py-2 text-xs">
             <span
-              className="material-symbols-outlined mr-1 align-middle text-[14px]"
+              className="material-symbols-outlined me-1 align-middle text-[14px]"
               aria-hidden="true"
             >
               info
@@ -349,7 +354,7 @@ export function SharedAnswerPage({ token }: Props) {
           {data.citations.some(
             (citation) => citation.source_freshness_warning,
           ) ? (
-            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <div className="border-app-warning/25 bg-app-warning-soft text-app-warning mb-4 rounded-lg border px-3 py-2 text-xs">
               {t("staleAnswer")}
             </div>
           ) : null}
@@ -358,9 +363,9 @@ export function SharedAnswerPage({ token }: Props) {
             {/* Question */}
             {data.question ? (
               <div className="flex justify-end">
-                <article className="max-w-[80%] rounded-xl rounded-tr-none bg-[#f0ecf9] px-4 py-3 shadow-sm">
+                <article className="bg-app-subtle max-w-[80%] rounded-lg px-4 py-3">
                   <p className="sr-only">{t("question")}</p>
-                  <p className="text-sm break-words whitespace-pre-wrap text-[#1b1b24]">
+                  <p className="text-app-ink text-sm break-words whitespace-pre-wrap">
                     {data.question}
                   </p>
                 </article>
@@ -369,7 +374,7 @@ export function SharedAnswerPage({ token }: Props) {
 
             {/* Answer */}
             <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#e4e1ee] bg-white">
+              <div className="border-app-border bg-app-surface flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border">
                 <Image
                   src="/brand/rudix-mark.svg"
                   alt=""
@@ -379,9 +384,9 @@ export function SharedAnswerPage({ token }: Props) {
                   className="h-[18px] w-[18px]"
                 />
               </div>
-              <article className="max-w-[92%] flex-1 rounded-xl rounded-tl-none border border-[#c7c4d8] bg-[#f0ecf9] px-4 py-3 shadow-sm">
+              <article className="border-app-border bg-app-subtle max-w-[92%] flex-1 rounded-lg border px-4 py-3">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#e4e1ee] px-2 py-1 text-xs font-bold tracking-wide text-emerald-800 uppercase">
+                  <span className="bg-app-subtle text-app-success inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold">
                     <span
                       className="material-symbols-outlined text-xs"
                       aria-hidden="true"
@@ -392,7 +397,7 @@ export function SharedAnswerPage({ token }: Props) {
                     {t("aiAnswer")}
                   </span>
                   {data.confidence_category ? (
-                    <span className="rounded-full bg-[#e4e1ee] px-2 py-0.5 text-[10px] font-semibold text-[#464555] uppercase">
+                    <span className="bg-app-subtle text-app-ink rounded-md px-2 py-0.5 text-xs font-semibold">
                       {t("confidence", {
                         category: ["low", "medium", "high"].includes(
                           data.confidence_category,
@@ -407,7 +412,7 @@ export function SharedAnswerPage({ token }: Props) {
                 </div>
                 <AnswerText
                   text={data.answer}
-                  className="text-sm break-words text-[#2f2a46]"
+                  className="text-app-ink text-sm break-words"
                   citationCount={data.citations.length}
                   renderCitation={(index) => {
                     const citation = data.citations[index];

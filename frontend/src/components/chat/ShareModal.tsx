@@ -105,19 +105,19 @@ export function ShareModal({ sessionId, sessionTitle, onClose }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label={t("sessionModal.title")}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === overlayRef.current) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[#d7d4e8] bg-white shadow-xl">
+      <div className="border-app-border bg-app-surface w-full max-w-lg rounded-lg border">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#e2dff1] px-5 py-4">
+        <div className="border-app-border flex items-center justify-between border-b px-5 py-4">
           <div>
-            <h2 className="text-base font-semibold text-[#2a2640]">
+            <h2 className="text-app-ink text-base font-semibold">
               {t("sessionModal.title")}
             </h2>
-            <p className="mt-0.5 truncate text-xs text-[#6a6780]">
+            <p className="text-app-ink-muted mt-0.5 truncate text-xs">
               {displayTitle}
             </p>
           </div>
@@ -125,7 +125,7 @@ export function ShareModal({ sessionId, sessionTitle, onClose }: Props) {
             type="button"
             onClick={onClose}
             aria-label={t("close")}
-            className="rounded-lg p-1 text-[#6a6780] hover:bg-[#f5f2ff] hover:text-[#2f2a46]"
+            className="text-app-ink-muted hover:bg-app-subtle hover:text-app-ink rounded-lg p-1"
           >
             <span
               className="material-symbols-outlined text-[20px]"
@@ -138,9 +138,9 @@ export function ShareModal({ sessionId, sessionTitle, onClose }: Props) {
 
         {/* Body */}
         <div className="space-y-4 px-5 py-4">
-          <div className="rounded-lg border border-[#f5c842]/60 bg-[#fffbe6] px-3 py-2 text-xs text-[#7a6000]">
+          <div className="border-app-warning bg-app-warning-soft text-app-warning rounded-lg border px-3 py-2 text-xs">
             <span
-              className="material-symbols-outlined mr-1 align-middle text-[14px]"
+              className="material-symbols-outlined me-1 align-middle text-[14px]"
               aria-hidden="true"
             >
               lock
@@ -150,13 +150,13 @@ export function ShareModal({ sessionId, sessionTitle, onClose }: Props) {
 
           {/* Create new share */}
           <div className="space-y-2">
-            <p className="text-xs font-semibold tracking-wide text-[#464555] uppercase">
+            <p className="text-app-ink text-xs font-semibold">
               {t("createLink")}
             </p>
             <div className="flex items-center gap-2">
               <label
                 htmlFor="share-expiry"
-                className="shrink-0 text-xs text-[#6a6780]"
+                className="text-app-ink-muted shrink-0 text-xs"
               >
                 {t("expiresLabel")}
               </label>
@@ -166,7 +166,7 @@ export function ShareModal({ sessionId, sessionTitle, onClose }: Props) {
                 onChange={(e) =>
                   setSelectedExpiry(e.target.value as ExpiryOption)
                 }
-                className="rounded border border-[#d2cee6] bg-white px-2 py-1 text-xs text-[#2f2a46] outline-none focus:ring-2 focus:ring-[#3525cd]/20"
+                className="border-app-border-control bg-app-surface text-app-ink focus:ring-app-accent/20 rounded border px-2 py-1 text-xs outline-none focus:ring-2"
               >
                 {EXPIRY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -178,13 +178,13 @@ export function ShareModal({ sessionId, sessionTitle, onClose }: Props) {
                 type="button"
                 disabled={createMutation.isPending}
                 onClick={() => createMutation.mutate()}
-                className="rounded-lg bg-[#3525cd] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2b1fa8] disabled:cursor-not-allowed disabled:opacity-60"
+                className="bg-app-accent text-app-on-accent hover:bg-app-accent-hover rounded-lg px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {createMutation.isPending ? t("creating") : t("generate")}
               </button>
             </div>
             {createMutation.isError ? (
-              <p className="text-xs text-rose-700">
+              <p className="text-app-danger text-xs">
                 {getApiErrorMessage(createMutation.error)}
               </p>
             ) : null}
@@ -192,27 +192,27 @@ export function ShareModal({ sessionId, sessionTitle, onClose }: Props) {
 
           {/* Active shares */}
           {sharesQuery.isLoading ? (
-            <p className="text-xs text-[#6a6780]">{t("loadingLinks")}</p>
+            <p className="text-app-ink-muted text-xs">{t("loadingLinks")}</p>
           ) : sharesQuery.isError ? (
-            <p className="text-xs text-rose-700">
+            <p className="text-app-danger text-xs">
               {getApiErrorMessage(sharesQuery.error)}
             </p>
           ) : shares.length > 0 ? (
             <div className="space-y-2">
-              <p className="text-xs font-semibold tracking-wide text-[#464555] uppercase">
+              <p className="text-app-ink text-xs font-semibold">
                 {t("activeLinks")}
               </p>
               <ul className="space-y-2">
                 {shares.map((share) => (
                   <li
                     key={share.share_id}
-                    className="flex items-center gap-2 rounded-lg border border-[#e2dff1] bg-[#faf9ff] px-3 py-2"
+                    className="border-app-border bg-app-surface flex items-center gap-2 rounded-lg border px-3 py-2"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-mono text-[11px] text-[#3525cd]">
+                      <p className="text-app-accent truncate font-mono text-xs">
                         {buildShareUrl(share.token)}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-[#6a6780]">
+                      <p className="text-app-ink-muted mt-0.5 text-xs">
                         {t("expiresValue", {
                           value: formatExpiry(
                             share.expires_at,
@@ -225,7 +225,7 @@ export function ShareModal({ sessionId, sessionTitle, onClose }: Props) {
                       type="button"
                       aria-label={t("copyLink")}
                       onClick={() => void handleCopy(share)}
-                      className="shrink-0 rounded p-1 text-[#6a6780] hover:bg-[#e9e6f8] hover:text-[#3525cd]"
+                      className="text-app-ink-muted hover:bg-app-subtle hover:text-app-accent shrink-0 rounded p-1"
                     >
                       <span
                         className="material-symbols-outlined text-[16px]"
@@ -241,7 +241,7 @@ export function ShareModal({ sessionId, sessionTitle, onClose }: Props) {
                       aria-label={t("revokeLink")}
                       disabled={revokeMutation.isPending}
                       onClick={() => revokeMutation.mutate(share.share_id)}
-                      className="shrink-0 rounded p-1 text-[#6a6780] hover:bg-rose-100 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="text-app-ink-muted hover:bg-app-danger-soft hover:text-app-danger shrink-0 rounded p-1 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <span
                         className="material-symbols-outlined text-[16px]"
@@ -255,7 +255,7 @@ export function ShareModal({ sessionId, sessionTitle, onClose }: Props) {
               </ul>
             </div>
           ) : (
-            <p className="text-xs text-[#6a6780]">
+            <p className="text-app-ink-muted text-xs">
               {t("sessionModal.noActive")}
             </p>
           )}

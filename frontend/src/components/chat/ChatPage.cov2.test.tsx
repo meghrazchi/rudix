@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   sessionsError: null as unknown,
   overlays: {} as Record<string, unknown>,
   reset: vi.fn(),
+  submitQuestionText: vi.fn(),
+  hasDocuments: true,
   thread: [] as Array<{ response: { message_id: string } }>,
   evidence: [] as Array<Record<string, unknown>>,
   trustModal: [] as Array<Record<string, unknown>>,
@@ -51,12 +53,18 @@ vi.mock("@/components/chat/hooks/useChatScope", () => ({
   useChatScope: () => ({
     indexedDocumentsQuery: { error: h.indexedError },
     selectedCollectionIds: [],
+    isScopeInvalid: false,
+    hasAvailableDocuments: h.hasDocuments,
+    requiresUploadedDocuments: true,
   }),
 }));
 vi.mock("@/components/chat/hooks/useChatSession", () => ({
   useChatSession: () => ({
     thread: h.thread,
     activeSessionId: "s1",
+    activeSession: null,
+    pendingQuestion: null,
+    sessionMessagesQuery: { isLoading: false },
     activeSessionDisplayTitle: "Title",
     selectedCitationTurn: null,
     sessionsQuery: { error: h.sessionsError },
@@ -73,13 +81,20 @@ vi.mock("@/components/chat/hooks/useAgentRunTimeline", () => ({
   useAgentRunTimeline: () => ({}),
 }));
 vi.mock("@/components/chat/hooks/useChatSubmit", () => ({
-  useChatSubmit: () => ({}),
+  useChatSubmit: () => ({ submitQuestionText: h.submitQuestionText }),
 }));
 
 vi.mock("@/components/chat/ChatHeader", () => ({ ChatHeader: () => null }));
 vi.mock("@/components/chat/ChatThread", () => ({ ChatThread: () => null }));
 vi.mock("@/components/chat/ChatComposerPane", () => ({
   ChatComposerPane: () => null,
+}));
+vi.mock("@/components/chat/ChatSuggestions", () => ({
+  ChatSuggestions: ({ onAsk }: { onAsk: (question: string) => void }) => (
+    <button type="button" onClick={() => onAsk("Suggested?")}>
+      suggestion
+    </button>
+  ),
 }));
 vi.mock("@/components/chat/ScopeControls", () => ({
   ScopeControls: () => null,
@@ -172,6 +187,7 @@ beforeEach(() => {
   h.indexedError = null;
   h.sessionsError = null;
   h.thread = [];
+  h.hasDocuments = true;
   h.evidence.length = 0;
   h.trustModal.length = 0;
   h.overlays = {
@@ -268,6 +284,24 @@ describe("ChatPage role-aware evidence", () => {
 });
 
 describe("ChatPage new chat", () => {
+  it("asks a suggested question", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "suggestion" }));
+    expect(h.submitQuestionText).toHaveBeenCalledWith("Suggested?", true);
+  });
+
+  it("offers no questions that cannot be asked, and none in an open chat", () => {
+    h.hasDocuments = false;
+    const { unmount } = renderPage();
+    expect(screen.queryByRole("button", { name: "suggestion" })).toBeNull();
+    unmount();
+
+    h.hasDocuments = true;
+    h.thread = [{ response: { message_id: "m-9" } }];
+    renderPage();
+    expect(screen.queryByRole("button", { name: "suggestion" })).toBeNull();
+  });
+
   it("starts over when the sidebar asks for a new chat", () => {
     renderPage();
     announceNewChat();

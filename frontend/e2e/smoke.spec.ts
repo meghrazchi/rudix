@@ -789,7 +789,7 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     ).toBeVisible();
     await expect(page.getByText("Onboarding FAQ")).toBeVisible();
     await expect(
-      page.getByPlaceholder("Type a message or use '/' for commands..."),
+      page.getByPlaceholder("Ask about your documents and sources"),
     ).toBeVisible();
   });
 

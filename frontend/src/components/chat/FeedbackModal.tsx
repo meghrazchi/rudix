@@ -84,7 +84,7 @@ export function FeedbackModal({
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === overlayRef.current) onClose();
       }}
@@ -94,13 +94,13 @@ export function FeedbackModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="feedback-modal-title"
-        className="w-full max-w-md rounded-2xl border border-[#d7d4e8] bg-white shadow-xl"
+        className="border-app-border bg-app-surface w-full max-w-md rounded-lg border"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#e2dff1] px-5 py-4">
+        <div className="border-app-border flex items-center justify-between border-b px-5 py-4">
           <h2
             id="feedback-modal-title"
-            className="text-base font-semibold text-[#2a2640]"
+            className="text-app-ink text-base font-semibold"
           >
             {isEditing ? t("title.edit") : t("title.new")}
           </h2>
@@ -109,7 +109,7 @@ export function FeedbackModal({
             data-overlay-autofocus="true"
             onClick={onClose}
             aria-label={t("closeAria")}
-            className="rounded-lg p-1 text-[#6a6780] hover:bg-[#f5f2ff] hover:text-[#2f2a46] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none"
+            className="text-app-ink-muted hover:bg-app-subtle hover:text-app-ink focus-visible:ring-app-accent rounded-lg p-1 focus-visible:ring-2 focus-visible:outline-none"
           >
             <span
               className="material-symbols-outlined text-[20px]"
@@ -126,7 +126,7 @@ export function FeedbackModal({
           <div>
             <p
               id="feedback-category-label"
-              className="mb-2 text-xs font-medium text-[#464555]"
+              className="text-app-ink mb-2 text-xs font-medium"
             >
               {t("issueType")}
             </p>
@@ -138,7 +138,7 @@ export function FeedbackModal({
               {CATEGORIES.map((value) => (
                 <label
                   key={value}
-                  className="flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2 text-sm text-[#2a2640] hover:bg-[#f5f2ff]"
+                  className="text-app-ink hover:bg-app-subtle flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2 text-sm"
                 >
                   <input
                     type="radio"
@@ -146,26 +146,26 @@ export function FeedbackModal({
                     value={value}
                     checked={category === value}
                     onChange={() => setCategory(value)}
-                    className="mt-0.5 accent-[#3525cd]"
+                    className="accent-app-accent mt-0.5"
                   />
                   <span>
                     <span className="font-medium">
                       {t(`categoryLabels.${value}`)}
                     </span>
-                    <span className="ml-1 text-[#777587]">
+                    <span className="text-app-ink-muted ms-1">
                       — {t(`categoryDescriptions.${value}`)}
                     </span>
                   </span>
                 </label>
               ))}
-              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-[#6a6780] hover:bg-[#f5f2ff]">
+              <label className="text-app-ink-muted hover:bg-app-subtle flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm">
                 <input
                   type="radio"
                   name="category"
                   value=""
                   checked={category === null}
                   onChange={() => setCategory(null)}
-                  className="accent-[#3525cd]"
+                  className="accent-app-accent"
                 />
                 {t("noneOfAbove")}
               </label>
@@ -173,8 +173,8 @@ export function FeedbackModal({
           </div>
 
           {/* Legacy reason — kept for backward compatibility */}
-          <details className="rounded-lg border border-[#e2dff1]">
-            <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-[#777587] hover:text-[#464555]">
+          <details className="border-app-border rounded-lg border">
+            <summary className="text-app-ink-muted hover:text-app-ink cursor-pointer px-3 py-2 text-xs font-medium">
               {t("additionalClassification")}
             </summary>
             <div className="px-3 pb-3">
@@ -183,7 +183,7 @@ export function FeedbackModal({
                 {REASONS.map((value) => (
                   <label
                     key={value}
-                    className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-[#2a2640] hover:bg-[#f5f2ff]"
+                    className="text-app-ink hover:bg-app-subtle flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm"
                   >
                     <input
                       type="radio"
@@ -191,19 +191,19 @@ export function FeedbackModal({
                       value={value}
                       checked={reason === value}
                       onChange={() => setReason(value)}
-                      className="accent-[#3525cd]"
+                      className="accent-app-accent"
                     />
                     {t(`reasons.${value}`)}
                   </label>
                 ))}
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-[#6a6780] hover:bg-[#f5f2ff]">
+                <label className="text-app-ink-muted hover:bg-app-subtle flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm">
                   <input
                     type="radio"
                     name="reason"
                     value=""
                     checked={reason === null}
                     onChange={() => setReason(null)}
-                    className="accent-[#3525cd]"
+                    className="accent-app-accent"
                   />
                   {t("noneSkip")}
                 </label>
@@ -214,7 +214,7 @@ export function FeedbackModal({
           <div>
             <label
               htmlFor="feedback-comment"
-              className="mb-1 block text-xs font-medium text-[#464555]"
+              className="text-app-ink mb-1 block text-xs font-medium"
             >
               {t("details")}
             </label>
@@ -226,13 +226,13 @@ export function FeedbackModal({
               rows={3}
               placeholder={t("placeholder")}
               aria-describedby="feedback-comment-count"
-              className="w-full resize-none rounded-lg border border-[#d7d4e8] bg-[#faf9ff] px-3 py-2 text-sm text-[#2a2640] placeholder-[#9d98b5] outline-none focus:border-[#3525cd] focus:ring-1 focus:ring-[#3525cd]"
+              className="border-app-border-control bg-app-surface text-app-ink placeholder-app-ink-subtle focus:border-app-accent focus:ring-app-accent w-full resize-none rounded-lg border px-3 py-2 text-sm outline-none focus:ring-1"
             />
             <p
               id="feedback-comment-count"
               aria-live="polite"
               aria-atomic="true"
-              className="mt-0.5 text-right text-[10px] text-[#9d98b5]"
+              className="text-app-ink-subtle mt-0.5 text-end text-xs"
             >
               {comment.length}/1000
             </p>
@@ -246,7 +246,7 @@ export function FeedbackModal({
                   type="button"
                   onClick={onDelete}
                   disabled={isBusy}
-                  className="text-xs text-rose-500 hover:underline focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50"
+                  className="text-app-danger focus-visible:ring-app-danger text-xs hover:underline focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
                 >
                   {isDeleting ? t("removing") : t("remove")}
                 </button>
@@ -257,14 +257,14 @@ export function FeedbackModal({
                 type="button"
                 onClick={onClose}
                 disabled={isBusy}
-                className="rounded-lg border border-[#d7d4e8] px-3 py-1.5 text-xs text-[#6a6780] hover:bg-[#f5f2ff] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none disabled:opacity-50"
+                className="border-app-border-control text-app-ink-muted hover:bg-app-subtle focus-visible:ring-app-accent rounded-lg border px-3 py-1.5 text-xs focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
               >
                 {t("cancel")}
               </button>
               <button
                 type="submit"
                 disabled={isBusy}
-                className="rounded-lg bg-[#3525cd] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2a1eb5] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
+                className="bg-app-accent text-app-on-accent hover:bg-app-border-control focus-visible:ring-app-accent rounded-lg px-3 py-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
               >
                 {isSubmitting ? t("submitting") : t("submit")}
               </button>

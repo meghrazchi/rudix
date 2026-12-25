@@ -157,12 +157,12 @@ describe("useChatScope derived values", () => {
   it("labels all-document scope with the total or the picked count", () => {
     setSources({ total: 2, connectorDocs: 3 });
     const view = renderScope();
-    expect(view.result.current.buildScopeLabel()).toBe("all documents (5)");
+    expect(view.result.current.buildScopeLabel()).toBe("All documents (5)");
     expect(view.result.current.contextScopeItemCount).toBe(5);
 
     act(() => view.result.current.toggleDocument("d1"));
     expect(view.result.current.buildScopeLabel()).toBe(
-      "all documents · 1 selected",
+      "All documents · 1 selected",
     );
     expect(view.result.current.contextScopeItemCount).toBe(1);
     expect(view.result.current.buildSourceScopePayload()).toBeNull();
@@ -174,7 +174,7 @@ describe("useChatScope derived values", () => {
   it("labels document scope and keeps the selection only in documents mode", () => {
     const view = renderScope();
     act(() => view.result.current.applyScopeMode("documents"));
-    expect(view.result.current.buildScopeLabel()).toBe("all documents (2)");
+    expect(view.result.current.buildScopeLabel()).toBe("All documents (2)");
     act(() => view.result.current.toggleDocument("d2"));
     expect(view.result.current.buildScopeLabel()).toBe(
       "1 document(s) selected",
@@ -260,6 +260,6 @@ describe("useChatScope derived values", () => {
       view.result.current.applyScopeMode("legacy" as unknown as ChatScopeMode),
     );
     expect(view.result.current.effectiveDocumentIds).toEqual([]);
-    expect(view.result.current.buildScopeLabel()).toBe("all documents (2)");
+    expect(view.result.current.buildScopeLabel()).toBe("All documents (2)");
   });
 });

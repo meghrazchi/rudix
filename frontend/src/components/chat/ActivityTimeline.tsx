@@ -18,12 +18,12 @@ const STATE_ICON: Record<ActivityTimelineStep["state"], string> = {
 };
 
 const STATE_COLOR: Record<ActivityTimelineStep["state"], string> = {
-  pending: "text-[#9896a8]",
-  running: "text-[#3525cd]",
-  success: "text-[#1a8a4a]",
-  warning: "text-[#b45309]",
-  failed: "text-[#dc2626]",
-  skipped: "text-[#9896a8]",
+  pending: "text-app-ink-subtle",
+  running: "text-app-accent",
+  success: "text-app-success",
+  warning: "text-app-warning",
+  failed: "text-app-danger",
+  skipped: "text-app-ink-subtle",
 };
 
 const ICON_FILL: Record<ActivityTimelineStep["state"], boolean> = {
@@ -45,7 +45,7 @@ export function ActivityTimeline({ steps }: ActivityTimelineProps) {
 
   return (
     <div
-      className="mb-3 rounded-lg border border-[#e2dff1] bg-[#f9f8ff] px-3 py-2"
+      className="text-sm"
       aria-label={t("timelineAria")}
       role="status"
       aria-live="polite"
@@ -76,15 +76,15 @@ function ActivityStep({ step }: { step: ActivityTimelineStep }) {
         {iconName}
       </span>
       <span
-        className={`font-medium ${isRunning ? "text-[#464555]" : step.state === "skipped" || step.state === "pending" ? "text-[#9896a8]" : "text-[#2d2c3e]"}`}
+        className={`font-medium ${isRunning ? "text-app-ink" : step.state === "skipped" || step.state === "pending" ? "text-app-ink-subtle" : "text-app-ink"}`}
       >
         {step.label}
       </span>
       {step.detail && (
-        <span className="text-[#6b6a7d]">&mdash; {step.detail}</span>
+        <span className="text-app-ink-muted">&mdash; {step.detail}</span>
       )}
       {step.durationMs != null && step.state === "success" && (
-        <span className="ml-auto shrink-0 text-xs text-[#9896a8]">
+        <span className="text-app-ink-subtle ms-auto shrink-0 text-xs">
           {step.durationMs < 1000
             ? t("milliseconds", { value: step.durationMs })
             : t("seconds", { value: (step.durationMs / 1000).toFixed(1) })}

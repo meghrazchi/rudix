@@ -18,7 +18,7 @@ export function GraphRagSection({
       <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
         {debug?.graph_context_unavailable ? (
           <div className="col-span-2">
-            <p className="text-[11px] text-[#9d98b5]">
+            <p className="text-app-ink-subtle text-xs">
               {debug.graph_context_reason ?? t("graph.unavailable")}
             </p>
           </div>

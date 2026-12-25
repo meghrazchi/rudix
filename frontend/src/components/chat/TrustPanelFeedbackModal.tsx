@@ -144,7 +144,7 @@ export function TrustPanelFeedbackModal({
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === overlayRef.current) onClose();
       }}
@@ -154,20 +154,20 @@ export function TrustPanelFeedbackModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="trust-feedback-modal-title"
-        className="w-full max-w-md rounded-2xl border border-[#d7d4e8] bg-white shadow-xl"
+        className="border-app-border bg-app-surface w-full max-w-md rounded-lg border"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#e2dff1] px-5 py-4">
+        <div className="border-app-border flex items-center justify-between border-b px-5 py-4">
           <div className="flex items-center gap-2">
             <span
-              className="material-symbols-outlined text-[16px] text-rose-500"
+              className="material-symbols-outlined text-app-danger text-[16px]"
               aria-hidden="true"
             >
               flag
             </span>
             <h2
               id="trust-feedback-modal-title"
-              className="text-base font-semibold text-[#2a2640]"
+              className="text-app-ink text-base font-semibold"
             >
               {t("trust.title")}
             </h2>
@@ -177,7 +177,7 @@ export function TrustPanelFeedbackModal({
             data-overlay-autofocus="true"
             onClick={onClose}
             aria-label={t("trust.closeAria")}
-            className="rounded-lg p-1 text-[#6a6780] hover:bg-[#f5f2ff] hover:text-[#2f2a46] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none"
+            className="text-app-ink-muted hover:bg-app-subtle hover:text-app-ink focus-visible:ring-app-accent rounded-lg p-1 focus-visible:ring-2 focus-visible:outline-none"
           >
             <span
               className="material-symbols-outlined text-[20px]"
@@ -194,7 +194,7 @@ export function TrustPanelFeedbackModal({
           <div>
             <p
               id="trust-feedback-category-label"
-              className="mb-2 text-xs font-medium text-[#464555]"
+              className="text-app-ink mb-2 text-xs font-medium"
             >
               {t("trust.question")}
             </p>
@@ -206,7 +206,7 @@ export function TrustPanelFeedbackModal({
               {TRUST_PANEL_CATEGORIES.map(({ value }) => (
                 <label
                   key={value}
-                  className="flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2 text-sm text-[#2a2640] hover:bg-[#f5f2ff]"
+                  className="text-app-ink hover:bg-app-subtle flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2 text-sm"
                 >
                   <input
                     type="radio"
@@ -214,13 +214,13 @@ export function TrustPanelFeedbackModal({
                     value={value}
                     checked={category === value}
                     onChange={() => setCategory(value)}
-                    className="mt-0.5 accent-[#3525cd]"
+                    className="accent-app-accent mt-0.5"
                   />
                   <span>
                     <span className="font-medium">
                       {t(`categoryLabels.${value}`)}
                     </span>
-                    <span className="ml-1 text-[#777587]">
+                    <span className="text-app-ink-muted ms-1">
                       —{" "}
                       {TRUST_DESCRIPTION_KEYS.has(value)
                         ? t(`trustCategoryDescriptions.${value}`)
@@ -229,14 +229,14 @@ export function TrustPanelFeedbackModal({
                   </span>
                 </label>
               ))}
-              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-[#6a6780] hover:bg-[#f5f2ff]">
+              <label className="text-app-ink-muted hover:bg-app-subtle flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm">
                 <input
                   type="radio"
                   name="trust-category"
                   value=""
                   checked={category === null}
                   onChange={() => setCategory(null)}
-                  className="accent-[#3525cd]"
+                  className="accent-app-accent"
                 />
                 {t("trust.otherNotListed")}
               </label>
@@ -246,20 +246,20 @@ export function TrustPanelFeedbackModal({
           {/* Citation selection */}
           {citations.length > 0 && (
             <div>
-              <p className="mb-2 text-xs font-medium text-[#464555]">
+              <p className="text-app-ink mb-2 text-xs font-medium">
                 {t("trust.flagSources")}
               </p>
-              <div className="max-h-36 space-y-1 overflow-y-auto rounded-lg border border-[#e2dff1] bg-[#faf9ff] p-2">
+              <div className="border-app-border bg-app-surface max-h-36 space-y-1 overflow-y-auto rounded-lg border p-2">
                 {citations.map((cit) => (
                   <label
                     key={`${cit.document_id}:${cit.chunk_id}`}
-                    className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-xs text-[#2a2640] hover:bg-[#f0eeff]"
+                    className="text-app-ink hover:bg-app-subtle flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-xs"
                   >
                     <input
                       type="checkbox"
                       checked={selectedCitationIds.includes(cit.document_id)}
                       onChange={() => toggleCitation(cit.document_id)}
-                      className="accent-[#3525cd]"
+                      className="accent-app-accent"
                     />
                     <span className="truncate">{cit.title}</span>
                   </label>
@@ -272,7 +272,7 @@ export function TrustPanelFeedbackModal({
           <div>
             <label
               htmlFor="trust-feedback-comment"
-              className="mb-1 block text-xs font-medium text-[#464555]"
+              className="text-app-ink mb-1 block text-xs font-medium"
             >
               {t("details")}
             </label>
@@ -284,13 +284,13 @@ export function TrustPanelFeedbackModal({
               rows={3}
               placeholder={t("trust.placeholder")}
               aria-describedby="trust-feedback-comment-count"
-              className="w-full resize-none rounded-lg border border-[#d7d4e8] bg-[#faf9ff] px-3 py-2 text-sm text-[#2a2640] placeholder-[#9d98b5] outline-none focus:border-[#3525cd] focus:ring-1 focus:ring-[#3525cd]"
+              className="border-app-border-control bg-app-surface text-app-ink placeholder-app-ink-subtle focus:border-app-accent focus:ring-app-accent w-full resize-none rounded-lg border px-3 py-2 text-sm outline-none focus:ring-1"
             />
             <p
               id="trust-feedback-comment-count"
               aria-live="polite"
               aria-atomic="true"
-              className="mt-0.5 text-right text-[10px] text-[#9d98b5]"
+              className="text-app-ink-subtle mt-0.5 text-end text-xs"
             >
               {comment.length}/1000
             </p>
@@ -298,7 +298,7 @@ export function TrustPanelFeedbackModal({
 
           {/* Trace context badge */}
           {traceId && (
-            <p className="text-[10px] text-[#9d98b5]">
+            <p className="text-app-ink-subtle text-xs">
               {t.rich("trust.traceId", {
                 id: traceId,
                 mono: (chunks) => <span className="font-mono">{chunks}</span>,
@@ -312,14 +312,14 @@ export function TrustPanelFeedbackModal({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="rounded-lg border border-[#d7d4e8] px-3 py-1.5 text-xs text-[#6a6780] hover:bg-[#f5f2ff] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none disabled:opacity-50"
+              className="border-app-border-control text-app-ink-muted hover:bg-app-subtle focus-visible:ring-app-accent rounded-lg border px-3 py-1.5 text-xs focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
             >
               {t("cancel")}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-600 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
+              className="bg-app-danger text-app-on-accent hover:bg-app-danger focus-visible:ring-app-danger rounded-lg px-3 py-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
             >
               {isSubmitting ? t("trust.reporting") : t("trust.report")}
             </button>

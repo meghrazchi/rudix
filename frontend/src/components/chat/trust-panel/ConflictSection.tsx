@@ -24,13 +24,13 @@ function SourceConflictSection({
           {agreementLevelLabel(conflict.agreement_level, t)}
         </span>
         {conflict.conflict_count > 0 && (
-          <span className="text-[11px] text-[#6a6780]">
+          <span className="text-app-ink-muted text-xs">
             {t("conflict.pairs", { count: conflict.conflict_count })}
           </span>
         )}
       </div>
       {conflict.conflict_summary ? (
-        <p className="text-[11px] leading-snug text-[#6a6780]">
+        <p className="text-app-ink-muted text-xs leading-snug">
           {conflict.conflict_summary}
         </p>
       ) : null}
@@ -48,7 +48,7 @@ function SourceConflictSection({
           />
         )}
         {conflict.preferred_document_ids.length === 0 && conflict.detected && (
-          <div className="col-span-2 text-[11px] text-[#9d98b5]">
+          <div className="text-app-ink-subtle col-span-2 text-xs">
             {t("conflict.noPreferred")}
           </div>
         )}

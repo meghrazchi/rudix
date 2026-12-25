@@ -30,7 +30,7 @@ describe("renderCitationExcerpt", () => {
     expect(container.textContent).toContain(
       "Employees accrue twenty days of paid annual leave each calendar year",
     );
-    expect(container.firstElementChild).toHaveClass("p-5");
+    expect(container.firstElementChild).toHaveClass("ps-4");
   });
 
   it("surrounds the highlighted sentence with context in multi-sentence text", () => {
@@ -40,7 +40,7 @@ describe("renderCitationExcerpt", () => {
         { label: "Evidence", compact: true },
       ),
     );
-    expect(container.firstElementChild).toHaveClass("p-3");
+    expect(container.firstElementChild).toHaveClass("ps-3");
     expect(container.querySelector("p.text-xs")).not.toBeNull();
     expect(container.textContent).toContain("Intro sentence here.");
     expect(container.textContent).toContain("Closing remark follows.");

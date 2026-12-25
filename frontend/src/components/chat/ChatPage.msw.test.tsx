@@ -245,7 +245,7 @@ describe("ChatPage (MSW)", () => {
 
     // Wait until documents load so the composer is enabled before submitting.
     const textarea = await screen.findByPlaceholderText(
-      "Type a message or use '/' for commands...",
+      "Ask about your documents and sources",
     );
     await waitFor(() => expect(textarea).not.toBeDisabled());
     await userEvent.type(textarea, "When did it start?");
@@ -278,7 +278,7 @@ describe("ChatPage (MSW)", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: /Rerank/i }));
 
     const textarea = screen.getByPlaceholderText(
-      "Type a message or use '/' for commands...",
+      "Ask about your documents and sources",
     );
     await userEvent.type(textarea, "Send payload");
     fireEvent.submit(textarea.closest("form") as HTMLFormElement);
@@ -305,7 +305,7 @@ describe("ChatPage (MSW)", () => {
 
     // Wait until documents load so the textarea and submit button become enabled
     const textarea = await screen.findByPlaceholderText(
-      "Type a message or use '/' for commands...",
+      "Ask about your documents and sources",
     );
     await waitFor(() => expect(textarea).not.toBeDisabled());
     await userEvent.type(textarea, "Keep this draft");

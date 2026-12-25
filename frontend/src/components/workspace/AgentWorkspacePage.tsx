@@ -97,20 +97,20 @@ const WORKFLOW_PRESETS: {
 // ── Status helpers ─────────────────────────────────────────────────────────────
 
 const STATUS_BADGE: Record<string, string> = {
-  queued: "bg-amber-100 text-amber-800 border-amber-200",
-  running: "bg-[#ece8ff] text-[#3525cd] border-[#d7d4e8]",
-  completed: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  failed: "bg-rose-100 text-rose-800 border-rose-200",
-  cancelled: "bg-[#e4e1ee] text-[#464555] border-[#d7d4e8]",
+  queued: "bg-app-warning-soft text-app-warning border-app-warning/25",
+  running: "bg-app-accent-soft text-app-accent border-app-border",
+  completed: "bg-app-success-soft text-app-success border-app-success/25",
+  failed: "bg-app-danger-soft text-app-danger border-app-danger/25",
+  cancelled: "bg-app-subtle text-app-ink border-app-border",
 };
 
 function StatusBadge({ status }: { status: string }) {
   const t = useTranslations("agentWorkspace");
   const cls =
-    STATUS_BADGE[status] ?? "bg-[#e4e1ee] text-[#464555] border-[#d7d4e8]";
+    STATUS_BADGE[status] ?? "bg-app-subtle text-app-ink border-app-border";
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase ${cls}`}
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${cls}`}
     >
       {t(`statuses.${status}`)}
     </span>
@@ -208,69 +208,67 @@ function StepRow({ step }: { step: AgentRunDetailResponse["steps"][number] }) {
   const hasOutputs = Object.keys(step.outputs ?? {}).length > 0;
 
   return (
-    <div className="rounded-lg border border-[#e4e1f2] bg-white">
+    <div className="border-app-border bg-app-surface rounded-lg border">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-start gap-3 p-3 text-left hover:bg-[#f5f2ff]"
+        className="hover:bg-app-subtle flex w-full items-start gap-3 p-3 text-start"
         aria-expanded={expanded}
       >
         <span className="mt-0.5 shrink-0">
           {step.status === "completed" ? (
-            <span className="material-symbols-outlined text-[18px] text-emerald-600">
+            <span className="material-symbols-outlined text-app-success text-[18px]">
               check_circle
             </span>
           ) : step.status === "failed" ? (
-            <span className="material-symbols-outlined text-[18px] text-rose-500">
+            <span className="material-symbols-outlined text-app-danger text-[18px]">
               error
             </span>
           ) : step.status === "running" ? (
-            <span className="material-symbols-outlined animate-spin text-[18px] text-[#3525cd]">
+            <span className="material-symbols-outlined text-app-accent animate-spin text-[18px]">
               progress_activity
             </span>
           ) : (
-            <span className="material-symbols-outlined text-[18px] text-[#b0adbe]">
+            <span className="material-symbols-outlined text-app-ink-subtle text-[18px]">
               radio_button_unchecked
             </span>
           )}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-[#2a2640]">
+            <span className="text-app-ink text-sm font-semibold">
               {step.step_name}
             </span>
             <StatusBadge status={step.status} />
             {step.duration_ms != null && (
-              <span className="text-[11px] text-[#777587]">
+              <span className="text-app-ink-muted text-xs">
                 {formatDurationMs(step.duration_ms)}
               </span>
             )}
           </div>
           {step.error_message && (
-            <p className="mt-1 text-[11px] text-rose-700">
-              {step.error_message}
-            </p>
+            <p className="text-app-danger mt-1 text-xs">{step.error_message}</p>
           )}
         </div>
-        <span className="material-symbols-outlined shrink-0 text-[16px] text-[#9993b0]">
+        <span className="material-symbols-outlined text-app-ink-subtle shrink-0 text-[16px]">
           {expanded ? "expand_less" : "expand_more"}
         </span>
       </button>
 
       {expanded && (hasInputs || hasOutputs) && (
-        <div className="border-t border-[#e4e1f2] px-3 pt-2 pb-3">
+        <div className="border-app-border border-t px-3 pt-2 pb-3">
           {hasInputs && (
             <div className="mb-2">
-              <p className="mb-1 text-[10px] font-bold tracking-wide text-[#9993b0] uppercase">
+              <p className="text-app-ink-subtle mb-1 text-xs font-semibold">
                 {t("inputs")}
               </p>
               <div className="space-y-0.5">
                 {safeObjectEntries(step.inputs).map(([k, v]) => (
                   <div
                     key={k}
-                    className="flex gap-2 font-mono text-[11px] text-[#464555]"
+                    className="text-app-ink flex gap-2 font-mono text-xs"
                   >
-                    <span className="shrink-0 text-[#9993b0]">{k}:</span>
+                    <span className="text-app-ink-subtle shrink-0">{k}:</span>
                     <span className="min-w-0 break-all">{v}</span>
                   </div>
                 ))}
@@ -279,16 +277,16 @@ function StepRow({ step }: { step: AgentRunDetailResponse["steps"][number] }) {
           )}
           {hasOutputs && (
             <div>
-              <p className="mb-1 text-[10px] font-bold tracking-wide text-[#9993b0] uppercase">
+              <p className="text-app-ink-subtle mb-1 text-xs font-semibold">
                 {t("outputs")}
               </p>
               <div className="space-y-0.5">
                 {safeObjectEntries(step.outputs).map(([k, v]) => (
                   <div
                     key={k}
-                    className="flex gap-2 font-mono text-[11px] text-[#464555]"
+                    className="text-app-ink flex gap-2 font-mono text-xs"
                   >
-                    <span className="shrink-0 text-[#9993b0]">{k}:</span>
+                    <span className="text-app-ink-subtle shrink-0">{k}:</span>
                     <span className="min-w-0 break-all">{v}</span>
                   </div>
                 ))}
@@ -310,48 +308,48 @@ function ToolCallRow({
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="rounded-lg border border-[#e4e1f2] bg-white text-sm">
+    <div className="border-app-border bg-app-surface rounded-lg border text-sm">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center gap-2 p-3 text-left hover:bg-[#f5f2ff]"
+        className="hover:bg-app-subtle flex w-full items-center gap-2 p-3 text-start"
         aria-expanded={expanded}
       >
-        <span className="material-symbols-outlined shrink-0 text-[16px] text-[#5d58a8]">
+        <span className="material-symbols-outlined text-app-ink-muted shrink-0 text-[16px]">
           build
         </span>
-        <span className="flex-1 truncate font-mono text-[12px] font-semibold text-[#2a2640]">
+        <span className="text-app-ink flex-1 truncate font-mono text-xs font-semibold">
           {toolCall.tool_name}
         </span>
         <StatusBadge status={toolCall.status} />
         {toolCall.latency_ms != null && (
-          <span className="text-[11px] text-[#777587]">
+          <span className="text-app-ink-muted text-xs">
             {formatDurationMs(toolCall.latency_ms)}
           </span>
         )}
-        <span className="material-symbols-outlined shrink-0 text-[16px] text-[#9993b0]">
+        <span className="material-symbols-outlined text-app-ink-subtle shrink-0 text-[16px]">
           {expanded ? "expand_less" : "expand_more"}
         </span>
       </button>
       {expanded && (
-        <div className="space-y-2 border-t border-[#e4e1f2] px-3 pt-2 pb-3">
-          <div className="flex flex-wrap gap-3 text-[11px] text-[#68647b]">
+        <div className="border-app-border space-y-2 border-t px-3 pt-2 pb-3">
+          <div className="text-app-ink-muted flex flex-wrap gap-3 text-xs">
             <span>
               {t("surface")}:{" "}
-              <span className="font-semibold text-[#2a2640]">
+              <span className="text-app-ink font-semibold">
                 {toolCall.surface}
               </span>
             </span>
             <span>
               {t("effect")}:{" "}
-              <span className="font-semibold text-[#2a2640]">
+              <span className="text-app-ink font-semibold">
                 {toolCall.effect_policy}
               </span>
             </span>
             {toolCall.input_size_bytes != null && (
               <span>
                 {t("inputShort")}:{" "}
-                <span className="font-semibold text-[#2a2640]">
+                <span className="text-app-ink font-semibold">
                   {toolCall.input_size_bytes}B
                 </span>
               </span>
@@ -359,7 +357,7 @@ function ToolCallRow({
             {toolCall.output_size_bytes != null && (
               <span>
                 {t("outputShort")}:{" "}
-                <span className="font-semibold text-[#2a2640]">
+                <span className="text-app-ink font-semibold">
                   {toolCall.output_size_bytes}B
                 </span>
               </span>
@@ -367,16 +365,16 @@ function ToolCallRow({
           </div>
           {Object.keys(toolCall.output ?? {}).length > 0 && (
             <div>
-              <p className="mb-1 text-[10px] font-bold tracking-wide text-[#9993b0] uppercase">
+              <p className="text-app-ink-subtle mb-1 text-xs font-semibold">
                 {t("outputs")}
               </p>
               <div className="space-y-0.5">
                 {safeObjectEntries(toolCall.output).map(([k, v]) => (
                   <div
                     key={k}
-                    className="flex gap-2 font-mono text-[11px] text-[#464555]"
+                    className="text-app-ink flex gap-2 font-mono text-xs"
                   >
-                    <span className="shrink-0 text-[#9993b0]">{k}:</span>
+                    <span className="text-app-ink-subtle shrink-0">{k}:</span>
                     <span className="min-w-0 break-all">{v}</span>
                   </div>
                 ))}
@@ -385,14 +383,14 @@ function ToolCallRow({
           )}
           {Object.keys(toolCall.error ?? {}).length > 0 && (
             <div>
-              <p className="mb-1 text-[10px] font-bold tracking-wide text-rose-500 uppercase">
+              <p className="text-app-danger mb-1 text-xs font-semibold">
                 {t("error")}
               </p>
               <div className="space-y-0.5">
                 {safeObjectEntries(toolCall.error).map(([k, v]) => (
                   <div
                     key={k}
-                    className="flex gap-2 font-mono text-[11px] text-rose-700"
+                    className="text-app-danger flex gap-2 font-mono text-xs"
                   >
                     <span className="shrink-0 opacity-70">{k}:</span>
                     <span className="min-w-0 break-all">{v}</span>
@@ -437,20 +435,18 @@ function ApprovalRow({
   const isPending = approval.status === "pending";
 
   return (
-    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+    <div className="border-app-warning/25 bg-app-warning-soft rounded-lg border p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="material-symbols-outlined text-[18px] text-amber-600">
+        <span className="material-symbols-outlined text-app-warning text-[18px]">
           pending_actions
         </span>
-        <span className="text-sm font-semibold text-[#2a2640]">
+        <span className="text-app-ink text-sm font-semibold">
           {t("approval.required")}
         </span>
         <StatusBadge status={approval.status} />
       </div>
       {approval.request_summary && (
-        <p className="mt-1 text-[12px] text-[#464555]">
-          {approval.request_summary}
-        </p>
+        <p className="text-app-ink mt-1 text-xs">{approval.request_summary}</p>
       )}
       {isPending && (
         <div className="mt-2 space-y-2">
@@ -460,14 +456,14 @@ function ApprovalRow({
             onChange={(e) => setReason(e.target.value)}
             placeholder={t("approval.optionalReason")}
             maxLength={600}
-            className="w-full rounded border border-[#d7d4e8] px-2 py-1 text-sm outline-none focus:border-[#3525cd] focus:ring-1 focus:ring-[#3525cd]"
+            className="border-app-border-control focus:border-app-accent focus:ring-app-accent w-full rounded border px-2 py-1 text-sm outline-none focus:ring-1"
           />
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => decideMutation.mutate({ decision: "approved" })}
               disabled={decideMutation.isPending}
-              className="rounded bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+              className="bg-app-success text-app-on-accent hover:bg-app-success rounded px-3 py-1 text-xs font-semibold disabled:opacity-60"
             >
               {t("approval.approve")}
             </button>
@@ -475,16 +471,16 @@ function ApprovalRow({
               type="button"
               onClick={() => decideMutation.mutate({ decision: "rejected" })}
               disabled={decideMutation.isPending}
-              className="rounded border border-[#d7d4e8] px-3 py-1 text-xs font-semibold text-[#464555] hover:bg-[#f5f2ff] disabled:opacity-60"
+              className="border-app-border text-app-ink hover:bg-app-subtle rounded border px-3 py-1 text-xs font-semibold disabled:opacity-60"
             >
               {t("approval.reject")}
             </button>
           </div>
-          {error && <p className="text-[11px] text-rose-700">{error}</p>}
+          {error && <p className="text-app-danger text-xs">{error}</p>}
         </div>
       )}
       {!isPending && approval.decision_reason && (
-        <p className="mt-1 text-[11px] text-[#68647b]">
+        <p className="text-app-ink-muted mt-1 text-xs">
           {t("approval.reason")}: {approval.decision_reason}
         </p>
       )}
@@ -559,26 +555,26 @@ function RunDetailPane({ runId }: { runId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e4e1f2] pb-4">
+      <div className="border-app-border flex flex-wrap items-start justify-between gap-3 border-b pb-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={run.status} />
             {!isTerminal(run.status) && (
-              <span className="material-symbols-outlined animate-spin text-[16px] text-[#3525cd]">
+              <span className="material-symbols-outlined text-app-accent animate-spin text-[16px]">
                 progress_activity
               </span>
             )}
             {run.trace_request_id && (
-              <span className="rounded-full border border-[#d7d4e8] bg-[#faf9ff] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#68647b]">
+              <span className="border-app-border bg-app-surface text-app-ink-muted rounded-md border px-2 py-0.5 font-mono text-xs font-semibold">
                 Trace {run.trace_request_id.slice(0, 12)}…
               </span>
             )}
           </div>
-          <h2 className="mt-2 text-[22px] font-extrabold tracking-tight text-[#2a2640]">
+          <h2 className="text-app-ink mt-2 text-[22px] font-semibold tracking-tight">
             {run.objective ?? t("untitledRun")}
           </h2>
           {run.objective && (
-            <p className="mt-1 max-w-3xl text-sm leading-6 text-[#68647b]">
+            <p className="text-app-ink-muted mt-1 max-w-3xl text-sm leading-6">
               {run.objective}
             </p>
           )}
@@ -586,7 +582,7 @@ function RunDetailPane({ runId }: { runId: string }) {
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Link
             href={`/workspace/agent/${encodeURIComponent(runId)}/trace`}
-            className="flex items-center gap-1 rounded-full border border-[#d7d4e8] bg-white px-3 py-1.5 text-xs font-semibold text-[#3525cd] hover:bg-[#f5f3ff]"
+            className="border-app-border bg-app-surface text-app-accent hover:bg-app-subtle flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs font-semibold"
           >
             <span className="material-symbols-outlined text-[14px]">
               timeline
@@ -598,7 +594,7 @@ function RunDetailPane({ runId }: { runId: string }) {
               type="button"
               onClick={() => cancelMutation.mutate()}
               disabled={cancelMutation.isPending}
-              className="rounded-full border border-[#d7d4e8] bg-white px-3 py-1.5 text-xs font-semibold text-[#464555] hover:bg-[#f5f2ff] disabled:opacity-60"
+              className="border-app-border bg-app-surface text-app-ink hover:bg-app-subtle rounded-md border px-3 py-1.5 text-xs font-semibold disabled:opacity-60"
             >
               {cancelMutation.isPending ? t("cancelling") : t("cancelRun")}
             </button>
@@ -607,41 +603,41 @@ function RunDetailPane({ runId }: { runId: string }) {
       </div>
 
       {cancelMutation.isError && (
-        <p className="text-xs text-rose-700">
+        <p className="text-app-danger text-xs">
           {getApiErrorMessage(cancelMutation.error)}
         </p>
       )}
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-[#e4e1f2] bg-[#faf9ff] px-4 py-3">
-          <p className="text-[10px] font-bold tracking-wide text-[#9993b0] uppercase">
+        <div className="border-app-border bg-app-surface rounded-lg border px-4 py-3">
+          <p className="text-app-ink-subtle text-xs font-semibold">
             {t("steps")}
           </p>
-          <p className="mt-1 text-lg font-bold text-[#2a2640]">
+          <p className="text-app-ink mt-1 text-lg font-semibold">
             {run.steps.length}
           </p>
         </div>
-        <div className="rounded-xl border border-[#e4e1f2] bg-[#faf9ff] px-4 py-3">
-          <p className="text-[10px] font-bold tracking-wide text-[#9993b0] uppercase">
+        <div className="border-app-border bg-app-surface rounded-lg border px-4 py-3">
+          <p className="text-app-ink-subtle text-xs font-semibold">
             {t("toolCalls")}
           </p>
-          <p className="mt-1 text-lg font-bold text-[#2a2640]">
+          <p className="text-app-ink mt-1 text-lg font-semibold">
             {run.tool_calls.length}
           </p>
         </div>
-        <div className="rounded-xl border border-[#e4e1f2] bg-[#faf9ff] px-4 py-3">
-          <p className="text-[10px] font-bold tracking-wide text-[#9993b0] uppercase">
+        <div className="border-app-border bg-app-surface rounded-lg border px-4 py-3">
+          <p className="text-app-ink-subtle text-xs font-semibold">
             {t("cost")}
           </p>
-          <p className="mt-1 text-lg font-bold text-[#2a2640]">
+          <p className="text-app-ink mt-1 text-lg font-semibold">
             {formatCost(run.total_cost_usd ? Number(run.total_cost_usd) : null)}
           </p>
         </div>
-        <div className="rounded-xl border border-[#e4e1f2] bg-[#faf9ff] px-4 py-3">
-          <p className="text-[10px] font-bold tracking-wide text-[#9993b0] uppercase">
+        <div className="border-app-border bg-app-surface rounded-lg border px-4 py-3">
+          <p className="text-app-ink-subtle text-xs font-semibold">
             {t("started")}
           </p>
-          <p className="mt-1 text-sm font-semibold text-[#2a2640]">
+          <p className="text-app-ink mt-1 text-sm font-semibold">
             {formatTs(run.started_at, locale)}
           </p>
         </div>
@@ -650,17 +646,17 @@ function RunDetailPane({ runId }: { runId: string }) {
       {/* Pending approvals */}
       {pendingApprovals.length > 0 && (
         <section>
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
+          <div className="border-app-warning/25 bg-app-warning-soft rounded-lg border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-amber-600">
+                <span className="material-symbols-outlined text-app-warning text-[18px]">
                   verified_user
                 </span>
                 <div>
-                  <p className="text-sm font-bold text-amber-950">
+                  <p className="text-app-warning text-sm font-semibold">
                     {t("approval.humanRequired")}
                   </p>
-                  <p className="text-[12px] text-amber-900">
+                  <p className="text-app-warning text-xs">
                     {t("approval.waiting", { count: pendingApprovals.length })}
                   </p>
                 </div>
@@ -688,28 +684,28 @@ function RunDetailPane({ runId }: { runId: string }) {
       {run.status === "failed" && run.error_message && (
         <div
           role="alert"
-          className="rounded-lg border border-rose-200 bg-rose-50 p-3"
+          className="border-app-danger/25 bg-app-danger-soft rounded-lg border p-3"
         >
-          <p className="text-sm font-semibold text-rose-800">
+          <p className="text-app-danger text-sm font-semibold">
             {t("runFailed")}
           </p>
-          <p className="mt-1 text-[12px] text-rose-700">{run.error_message}</p>
+          <p className="text-app-danger mt-1 text-xs">{run.error_message}</p>
           {run.trace_request_id && (
-            <p className="mt-2 font-mono text-[11px] text-rose-600">
+            <p className="text-app-danger mt-2 font-mono text-xs">
               {t("traceId")}: {run.trace_request_id}
             </p>
           )}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#e4e1f2] pb-1">
+      <div className="border-app-border flex flex-wrap items-center gap-2 border-b pb-1">
         <button
           type="button"
           onClick={() => setActiveTab("reasoning")}
           className={`rounded-t-lg px-4 py-2 text-sm font-semibold transition-colors ${
             activeTab === "reasoning"
-              ? "border border-b-0 border-[#3525cd] bg-white text-[#3525cd]"
-              : "text-[#68647b] hover:text-[#2a2640]"
+              ? "border-app-accent bg-app-surface text-app-accent border border-b-0"
+              : "text-app-ink-muted hover:text-app-ink"
           }`}
         >
           {t("reasoningTimeline")}
@@ -719,12 +715,12 @@ function RunDetailPane({ runId }: { runId: string }) {
           onClick={() => setActiveTab("tools")}
           className={`rounded-t-lg px-4 py-2 text-sm font-semibold transition-colors ${
             activeTab === "tools"
-              ? "border border-b-0 border-[#3525cd] bg-white text-[#3525cd]"
-              : "text-[#68647b] hover:text-[#2a2640]"
+              ? "border-app-accent bg-app-surface text-app-accent border border-b-0"
+              : "text-app-ink-muted hover:text-app-ink"
           }`}
         >
           {t("toolCallLog")}
-          <span className="ml-2 rounded-full bg-[#ece8ff] px-2 py-0.5 text-[10px] font-bold text-[#3525cd]">
+          <span className="bg-app-accent-soft text-app-accent ms-2 rounded-md px-2 py-0.5 text-xs font-semibold">
             {run.tool_calls.length}
           </span>
         </button>
@@ -733,8 +729,8 @@ function RunDetailPane({ runId }: { runId: string }) {
           onClick={() => setActiveTab("policy")}
           className={`rounded-t-lg px-4 py-2 text-sm font-semibold transition-colors ${
             activeTab === "policy"
-              ? "border border-b-0 border-[#3525cd] bg-white text-[#3525cd]"
-              : "text-[#68647b] hover:text-[#2a2640]"
+              ? "border-app-accent bg-app-surface text-app-accent border border-b-0"
+              : "text-app-ink-muted hover:text-app-ink"
           }`}
         >
           {t("effectivePolicy")}
@@ -744,13 +740,13 @@ function RunDetailPane({ runId }: { runId: string }) {
       {activeTab === "reasoning" ? (
         <section className="space-y-4">
           <AgentRunProgress run={run} />
-          <div className="rounded-xl border border-[#e4e1f2] bg-white p-4">
+          <div className="border-app-border bg-app-surface rounded-lg border p-4">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-[11px] font-bold tracking-wide text-[#9993b0] uppercase">
+              <h3 className="text-app-ink-subtle text-xs font-semibold">
                 {t("finalAnswer")}
               </h3>
               {completedAnswer && (
-                <span className="text-[11px] text-[#777587]">
+                <span className="text-app-ink-muted text-xs">
                   {notFound ? t("noResponse") : t("statuses.completed")}
                 </span>
               )}
@@ -763,24 +759,22 @@ function RunDetailPane({ runId }: { runId: string }) {
               />
             ) : answer ? (
               <div className="mt-3">
-                <p className="text-sm leading-6 whitespace-pre-wrap text-[#2a2640]">
+                <p className="text-app-ink text-sm leading-6 whitespace-pre-wrap">
                   {answer}
                 </p>
                 {Object.keys(confidence).length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-[#68647b]">
+                  <div className="text-app-ink-muted mt-3 flex flex-wrap gap-3 text-xs">
                     {safeObjectEntries(confidence).map(([k, v]) => (
                       <span key={k}>
                         {k}:{" "}
-                        <span className="font-semibold text-[#2a2640]">
-                          {v}
-                        </span>
+                        <span className="text-app-ink font-semibold">{v}</span>
                       </span>
                     ))}
                   </div>
                 )}
                 {citations.length > 0 && (
                   <div className="mt-4">
-                    <p className="mb-2 text-[10px] font-bold tracking-wide text-[#9993b0] uppercase">
+                    <p className="text-app-ink-subtle mb-2 text-xs font-semibold">
                       {t("citations", { count: citations.length })}
                     </p>
                     <ol className="space-y-2">
@@ -798,15 +792,15 @@ function RunDetailPane({ runId }: { runId: string }) {
                             : null;
                         return (
                           <li key={i} className="flex gap-2">
-                            <span className="shrink-0 text-[11px] font-bold text-[#9993b0]">
+                            <span className="text-app-ink-subtle shrink-0 text-xs font-semibold">
                               [{i + 1}]
                             </span>
                             <div className="min-w-0">
-                              <p className="text-[12px] font-semibold text-[#2a2640]">
+                              <p className="text-app-ink text-xs font-semibold">
                                 {title}
                               </p>
                               {snippet && (
-                                <p className="mt-0.5 line-clamp-2 text-[11px] text-[#68647b]">
+                                <p className="text-app-ink-muted mt-0.5 line-clamp-2 text-xs">
                                   {snippet}
                                 </p>
                               )}
@@ -823,7 +817,7 @@ function RunDetailPane({ runId }: { runId: string }) {
 
           {run.steps.length > 0 && (
             <div>
-              <h3 className="mb-2 text-[11px] font-bold tracking-wide text-[#9993b0] uppercase">
+              <h3 className="text-app-ink-subtle mb-2 text-xs font-semibold">
                 {t("reasoningTimeline")}
               </h3>
               <div className="space-y-1.5">
@@ -836,7 +830,7 @@ function RunDetailPane({ runId }: { runId: string }) {
         </section>
       ) : activeTab === "tools" ? (
         <section>
-          <h3 className="mb-2 text-[11px] font-bold tracking-wide text-[#9993b0] uppercase">
+          <h3 className="text-app-ink-subtle mb-2 text-xs font-semibold">
             {t("toolCallLog")}
           </h3>
           {run.tool_calls.length > 0 ? (
@@ -855,7 +849,7 @@ function RunDetailPane({ runId }: { runId: string }) {
         </section>
       ) : (
         <section>
-          <h3 className="mb-2 text-[11px] font-bold tracking-wide text-[#9993b0] uppercase">
+          <h3 className="text-app-ink-subtle mb-2 text-xs font-semibold">
             {t("effectivePolicy")}
           </h3>
           <EffectivePolicyPanel runId={runId} />
@@ -865,7 +859,7 @@ function RunDetailPane({ runId }: { runId: string }) {
       {/* All approvals (for audit view) */}
       {historicalApprovals.length > 0 && (
         <section>
-          <h3 className="mb-2 text-[11px] font-bold tracking-wide text-[#9993b0] uppercase">
+          <h3 className="text-app-ink-subtle mb-2 text-xs font-semibold">
             {t("approval.history")}
           </h3>
           <div className="space-y-1.5">
@@ -896,25 +890,25 @@ function RunListItem({
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full rounded-2xl border p-3 text-left transition-colors ${
+      className={`w-full rounded-lg border p-3 text-start transition-colors ${
         isSelected
-          ? "border-[#3525cd] bg-[#f0ecf9] shadow-sm"
-          : "border-[#e4e1f2] bg-white hover:border-[#c7c3e0] hover:bg-[#faf9ff]"
+          ? "border-app-accent bg-app-subtle"
+          : "border-app-border bg-app-surface hover:border-app-border-control hover:bg-app-subtle"
       }`}
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[12px] font-semibold text-[#2a2640]">
+          <p className="text-app-ink truncate text-xs font-semibold">
             {run.objective ?? t("untitledRun")}
           </p>
-          <p className="mt-0.5 text-[10px] text-[#9993b0]">
+          <p className="text-app-ink-subtle mt-0.5 text-xs">
             {formatTs(run.created_at, locale)}
           </p>
         </div>
         <StatusBadge status={run.status} />
       </div>
       {run.error_message && (
-        <p className="mt-1 truncate text-[10px] text-rose-600">
+        <p className="text-app-danger mt-1 truncate text-xs">
           {run.error_message}
         </p>
       )}
@@ -1105,27 +1099,26 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-[#d7d4e8] bg-[#faf9ff] p-4 shadow-sm">
+      <div className="border-app-border bg-app-surface rounded-lg border p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold tracking-wide text-[#9993b0] uppercase">
+            <p className="text-app-ink-subtle text-xs font-semibold">
               {t("builder.knowledgeSource")}
             </p>
-            <p className="mt-1 text-sm font-semibold text-[#2a2640]">
+            <p className="text-app-ink mt-1 text-sm font-semibold">
               {t("scope.allDocuments")}
             </p>
-            <p className="text-[11px] text-[#68647b]">
+            <p className="text-app-ink-muted text-xs">
               {t("builder.organizationScope")}
             </p>
           </div>
-          <span className="material-symbols-outlined text-[#3525cd]">
+          <span className="material-symbols-outlined text-app-accent">
             database
           </span>
         </div>
       </div>
 
       <SourceScopeSelector
-        headingLabel={t("scope.title")}
         triggerLabel={scopeSummary}
         labels={{
           triggerAriaLabel: t("scope.selectScope"),
@@ -1227,33 +1220,33 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
       />
 
       <div className="relative">
-        <p className="mb-1 text-[11px] font-bold tracking-wide text-[#9993b0] uppercase">
+        <p className="text-app-ink-subtle mb-1 text-xs font-semibold">
           {t("builder.workflowPreset")}
         </p>
         <button
           type="button"
           onClick={() => setPresetMenuOpen((value) => !value)}
-          className={`flex w-full items-center justify-between rounded-t-2xl border px-4 py-3 text-left transition-colors ${
+          className={`flex w-full items-center justify-between rounded-t-2xl border px-4 py-3 text-start transition-colors ${
             presetMenuOpen
-              ? "border-[#3525cd] bg-white"
-              : "border-[#d7d4e8] bg-white hover:border-[#3525cd]/50"
+              ? "border-app-accent bg-app-surface"
+              : "border-app-border bg-app-surface hover:border-app-accent/50"
           }`}
         >
           <div className="flex min-w-0 items-center gap-3">
-            <span className="material-symbols-outlined text-[#3525cd]">
+            <span className="material-symbols-outlined text-app-accent">
               {getWorkflowPresetIcon(workflowType)}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[#2a2640]">
+              <p className="text-app-ink truncate text-sm font-semibold">
                 {presetLabel}
               </p>
-              <p className="truncate text-[11px] text-[#68647b]">
+              <p className="text-app-ink-muted truncate text-xs">
                 {presetDescription}
               </p>
             </div>
           </div>
           <span
-            className={`material-symbols-outlined text-[#3525cd] transition-transform ${
+            className={`material-symbols-outlined text-app-accent transition-transform ${
               presetMenuOpen ? "rotate-180" : ""
             }`}
           >
@@ -1261,7 +1254,7 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
           </span>
         </button>
         {presetMenuOpen && (
-          <div className="absolute top-full left-0 z-20 w-full rounded-b-2xl border-x border-b border-[#d7d4e8] bg-white p-2 shadow-lg">
+          <div className="border-app-border bg-app-surface absolute start-0 top-full z-20 w-full rounded-b-2xl border-x border-b p-2 shadow-lg">
             <div className="space-y-1">
               {WORKFLOW_PRESETS.map((workflow) => {
                 const active = workflow.workflowType === workflowType;
@@ -1280,30 +1273,30 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
                       setExecutionError(null);
                       setPresetMenuOpen(false);
                     }}
-                    className={`flex w-full items-start gap-3 rounded-xl p-2 text-left transition-colors ${
-                      active ? "bg-[#f0ecf9]" : "hover:bg-[#faf9ff]"
+                    className={`flex w-full items-start gap-3 rounded-lg p-2 text-start transition-colors ${
+                      active ? "bg-app-subtle" : "hover:bg-app-subtle"
                     }`}
                   >
                     <span
                       className={`material-symbols-outlined mt-0.5 text-[18px] ${
-                        active ? "text-[#3525cd]" : "text-[#777587]"
+                        active ? "text-app-accent" : "text-app-ink-muted"
                       }`}
                     >
                       {getWorkflowPresetIcon(workflow.workflowType)}
                     </span>
                     <div className="min-w-0">
                       <p
-                        className={`text-[11px] font-bold ${
-                          active ? "text-[#3525cd]" : "text-[#2a2640]"
+                        className={`text-xs font-semibold ${
+                          active ? "text-app-accent" : "text-app-ink"
                         }`}
                       >
                         {t(`presets.${workflow.workflowType}.label`)}
                       </p>
-                      <p className="text-[10px] leading-4 text-[#68647b]">
+                      <p className="text-app-ink-muted text-xs leading-4">
                         {t(`presets.${workflow.workflowType}.description`)}
                       </p>
                     </div>
-                    <span className="ml-auto text-[10px] font-semibold text-[#777587] uppercase">
+                    <span className="text-app-ink-muted ms-auto text-xs font-semibold">
                       {t(`modes.${workflow.mode}.label`)}
                     </span>
                   </button>
@@ -1317,7 +1310,7 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
       <div>
         <label
           htmlFor="agent-objective"
-          className="mb-1 block text-[11px] font-bold tracking-wide text-[#9993b0] uppercase"
+          className="text-app-ink-subtle mb-1 block text-xs font-semibold"
         >
           {t("builder.objective")}
         </label>
@@ -1333,18 +1326,18 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
           rows={4}
           maxLength={4000}
           placeholder={t("builder.objectivePlaceholder")}
-          className="w-full resize-none rounded-2xl border border-[#d7d4e8] bg-white px-4 py-3 text-sm text-[#2a2640] outline-none placeholder:text-[#b0adbe] focus:border-[#3525cd] focus:ring-1 focus:ring-[#3525cd]"
+          className="border-app-border-control bg-app-surface text-app-ink placeholder:text-app-ink-subtle focus:border-app-accent focus:ring-app-accent w-full resize-none rounded-lg border px-4 py-3 text-sm outline-none focus:ring-1"
         />
-        <p className="mt-1 text-right text-[10px] text-[#b0adbe]">
+        <p className="text-app-ink-subtle mt-1 text-end text-xs">
           {objective.length}/4000
         </p>
       </div>
 
       <div>
-        <p className="mb-1 text-[11px] font-bold tracking-wide text-[#9993b0] uppercase">
+        <p className="text-app-ink-subtle mb-1 text-xs font-semibold">
           {t("builder.executionMode")}
         </p>
-        <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#d7d4e8] bg-[#faf9ff] p-1 sm:grid-cols-4">
+        <div className="border-app-border bg-app-surface grid grid-cols-2 gap-1 rounded-lg border p-1 sm:grid-cols-4">
           {WORKFLOW_MODE_OPTIONS.map((m) => (
             <button
               key={m.value}
@@ -1356,10 +1349,10 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
                 setExecutionError(null);
               }}
               title={t(`modes.${m.value}.description`)}
-              className={`flex min-h-12 items-center justify-center rounded-md px-2 py-1.5 text-center text-[11px] font-semibold transition-colors ${
+              className={`flex min-h-12 items-center justify-center rounded-md px-2 py-1.5 text-center text-xs font-semibold transition-colors ${
                 mode === m.value
-                  ? "bg-[#3525cd] text-white shadow-sm"
-                  : "text-[#68647b] hover:bg-white hover:text-[#2a2640]"
+                  ? "bg-app-accent text-app-on-accent"
+                  : "text-app-ink-muted hover:bg-app-surface hover:text-app-ink"
               }`}
             >
               <span>{t(`modes.${m.value}.label`)}</span>
@@ -1368,20 +1361,20 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#e4e1f2] bg-white p-4 shadow-sm">
+      <div className="border-app-border bg-app-surface rounded-lg border p-4">
         <div className="mb-3 flex items-center justify-between">
-          <p className="text-[11px] font-bold tracking-wide text-[#9993b0] uppercase">
+          <p className="text-app-ink-subtle text-xs font-semibold">
             {t("builder.budgetControls")}
           </p>
-          <span className="text-[10px] font-semibold text-[#777587] uppercase">
+          <span className="text-app-ink-muted text-xs font-semibold">
             {t("builder.softCaps")}
           </span>
         </div>
         <div className="space-y-4">
           <div>
-            <div className="mb-1 flex items-center justify-between text-[11px] text-[#68647b]">
+            <div className="text-app-ink-muted mb-1 flex items-center justify-between text-xs">
               <span>{t("builder.maxSteps")}</span>
-              <span className="font-semibold text-[#3525cd]">{maxSteps}</span>
+              <span className="text-app-accent font-semibold">{maxSteps}</span>
             </div>
             <input
               type="range"
@@ -1394,13 +1387,13 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
                 setPreviewError(null);
                 setExecutionError(null);
               }}
-              className="w-full accent-[#3525cd]"
+              className="accent-app-accent w-full"
             />
           </div>
           <div>
-            <div className="mb-1 flex items-center justify-between text-[11px] text-[#68647b]">
+            <div className="text-app-ink-muted mb-1 flex items-center justify-between text-xs">
               <span>{t("builder.maxToolCalls")}</span>
-              <span className="font-semibold text-[#3525cd]">
+              <span className="text-app-accent font-semibold">
                 {maxToolCalls}
               </span>
             </div>
@@ -1415,13 +1408,13 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
                 setPreviewError(null);
                 setExecutionError(null);
               }}
-              className="w-full accent-[#3525cd]"
+              className="accent-app-accent w-full"
             />
           </div>
           <div>
-            <div className="mb-1 flex items-center justify-between text-[11px] text-[#68647b]">
+            <div className="text-app-ink-muted mb-1 flex items-center justify-between text-xs">
               <span>{t("builder.maxCost")}</span>
-              <span className="font-semibold text-[#3525cd]">
+              <span className="text-app-accent font-semibold">
                 {formatMoney(maxTotalCostUsd)}
               </span>
             </div>
@@ -1437,17 +1430,17 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
                 setPreviewError(null);
                 setExecutionError(null);
               }}
-              className="w-full accent-[#3525cd]"
+              className="accent-app-accent w-full"
             />
           </div>
-          <div className="rounded-xl border border-[#d7d4e8] bg-[#faf9ff] p-3">
-            <div className="mb-1 flex items-center gap-2 text-[11px] font-semibold text-[#3525cd]">
+          <div className="border-app-border bg-app-surface rounded-lg border p-3">
+            <div className="text-app-accent mb-1 flex items-center gap-2 text-xs font-semibold">
               <span className="material-symbols-outlined text-[14px]">
                 info
               </span>
               {t("builder.estimate")}
             </div>
-            <p className="text-[11px] leading-5 text-[#68647b]">
+            <p className="text-app-ink-muted text-xs leading-5">
               {t("builder.estimateSummary", {
                 steps: budgetEstimate.steps,
                 cost: formatMoney(budgetEstimate.costUsd),
@@ -1458,27 +1451,27 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
       </div>
 
       {preview ? (
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm sm:p-5">
+        <section className="border-app-success/25 bg-app-success-soft rounded-lg border p-4 sm:p-5">
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
             <div className="min-w-0">
-              <p className="text-[10px] font-bold tracking-wide text-emerald-800 uppercase">
+              <p className="text-app-success text-xs font-semibold">
                 {t("builder.planPreview")}
               </p>
-              <p className="mt-1 text-sm font-semibold text-emerald-950 sm:text-base">
+              <p className="text-app-success mt-1 text-sm font-semibold sm:text-base">
                 {preview.workflow_type
                   ? t(`presets.${preview.workflow_type}.label`)
                   : presetLabel}
               </p>
             </div>
-            <div className="inline-flex w-fit max-w-full items-center rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
+            <div className="bg-app-success-soft text-app-success inline-flex w-fit max-w-full items-center rounded-md px-2.5 py-1 text-xs font-semibold">
               strategy {preview.planner_strategy}
             </div>
           </div>
-          <p className="mt-3 max-w-none text-[12px] leading-5 text-emerald-900 sm:text-sm">
+          <p className="text-app-success mt-3 max-w-none text-xs leading-5 sm:text-sm">
             {preview.objective}
           </p>
           {preview.requires_approval ? (
-            <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+            <p className="border-app-warning/25 bg-app-warning-soft text-app-warning mt-2 rounded-lg border px-3 py-2 text-xs">
               {t("builder.approvalGated")}
             </p>
           ) : null}
@@ -1486,18 +1479,18 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
             {preview.plan.map((step, index) => (
               <div
                 key={`${step.step_name}:${index}`}
-                className="rounded-xl border border-emerald-100 bg-white px-3 py-2 sm:px-4 sm:py-3"
+                className="border-app-success/25 bg-app-surface rounded-lg border px-3 py-2 sm:px-4 sm:py-3"
               >
                 <div className="flex flex-col gap-1.5">
-                  <span className="w-fit rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-emerald-800 uppercase">
+                  <span className="bg-app-success-soft text-app-success w-fit rounded-md px-2 py-0.5 font-mono text-xs font-semibold">
                     {step.tool_name}
                   </span>
-                  <p className="min-w-0 text-sm leading-5 font-semibold break-words text-[#2a2640]">
+                  <p className="text-app-ink min-w-0 text-sm leading-5 font-semibold break-words">
                     {step.step_name}
                   </p>
                 </div>
                 {step.rationale ? (
-                  <p className="mt-1 text-[11px] leading-5 text-[#68647b] sm:text-[12px]">
+                  <p className="text-app-ink-muted mt-1 text-xs leading-5 sm:text-[12px]">
                     {step.rationale}
                   </p>
                 ) : null}
@@ -1508,13 +1501,13 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
       ) : null}
 
       {previewError ? (
-        <p role="alert" className="text-xs text-rose-700">
+        <p role="alert" className="text-app-danger text-xs">
           {previewError}
         </p>
       ) : null}
 
       {executionError ? (
-        <p role="alert" className="text-xs text-rose-700">
+        <p role="alert" className="text-app-danger text-xs">
           {executionError}
         </p>
       ) : null}
@@ -1524,7 +1517,7 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
           type="button"
           onClick={() => previewMutation.mutate()}
           disabled={!canPreview}
-          className="flex-1 rounded-full border border-[#d7d4e8] bg-white px-4 py-3 text-sm font-semibold text-[#3525cd] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-50"
+          className="border-app-border bg-app-surface text-app-accent hover:bg-app-subtle flex-1 rounded-md border px-4 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
         >
           {previewMutation.isPending
             ? t("builder.buildingPlan")
@@ -1534,7 +1527,7 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
           type="button"
           onClick={() => createMutation.mutate()}
           disabled={!canExecute}
-          className="flex-1 rounded-full bg-[#3525cd] px-4 py-3 text-sm font-semibold text-white hover:bg-[#2a1da8] disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-app-accent text-app-on-accent hover:bg-app-border-control flex-1 rounded-md px-4 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
         >
           {createMutation.isPending
             ? t("builder.startingRun")
@@ -1579,16 +1572,16 @@ export function AgentWorkspacePage() {
 
   return (
     <div className="flex min-h-0 flex-col gap-4 px-4 py-6 sm:px-6">
-      <div className="rounded-3xl border border-[#d7d4e8] bg-gradient-to-r from-white via-[#faf9ff] to-[#f4f2ff] px-5 py-4 shadow-sm">
+      <div className="border-app-border from-app-surface rounded-lg border bg-gradient-to-r px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-[10px] font-bold tracking-[0.25em] text-[#777587] uppercase">
+            <p className="text-app-ink-muted text-xs font-semibold">
               {t("page.eyebrow")}
             </p>
-            <h1 className="mt-1 text-3xl font-black tracking-tight text-[#2a2640]">
+            <h1 className="text-app-ink mt-1 text-3xl font-semibold tracking-tight">
               {t("page.title")}
             </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68647b]">
+            <p className="text-app-ink-muted mt-2 max-w-3xl text-sm leading-6">
               {t("page.description")}
             </p>
           </div>
@@ -1599,8 +1592,8 @@ export function AgentWorkspacePage() {
 
       <div className="grid min-h-0 grid-cols-1 gap-4 xl:grid-cols-[320px_minmax(0,1fr)_320px]">
         <aside className="space-y-4">
-          <section className="rounded-3xl border border-[#d7d4e8] bg-white p-4 shadow-sm">
-            <h2 className="mb-3 text-[11px] font-bold tracking-wide text-[#9993b0] uppercase">
+          <section className="border-app-border bg-app-surface rounded-lg border p-4">
+            <h2 className="text-app-ink-subtle mb-3 text-xs font-semibold">
               {t("newRun")}
             </h2>
             <NewRunForm onRunCreated={handleRunCreated} />
@@ -1609,15 +1602,15 @@ export function AgentWorkspacePage() {
 
         <main ref={detailRef} className="min-h-0">
           {selectedRunId ? (
-            <section className="rounded-3xl border border-[#d7d4e8] bg-white p-4 shadow-sm">
+            <section className="border-app-border bg-app-surface rounded-lg border p-4">
               <RunDetailPane key={selectedRunId} runId={selectedRunId} />
             </section>
           ) : (
-            <section className="rounded-3xl border border-[#d7d4e8] bg-white p-8 text-center shadow-sm">
-              <span className="material-symbols-outlined text-[48px] text-[#d7d4e8]">
+            <section className="border-app-border bg-app-surface rounded-lg border p-8 text-center">
+              <span className="material-symbols-outlined text-app-ink-subtle text-[48px]">
                 robot_2
               </span>
-              <p className="mt-2 text-sm font-semibold text-[#9993b0]">
+              <p className="text-app-ink-subtle mt-2 text-sm font-semibold">
                 {t("selectRun")}
               </p>
             </section>
@@ -1625,13 +1618,13 @@ export function AgentWorkspacePage() {
         </main>
 
         <aside className="min-h-0">
-          <section className="flex h-full flex-col rounded-3xl border border-[#d7d4e8] bg-white p-4 shadow-sm">
+          <section className="border-app-border bg-app-surface flex h-full flex-col rounded-lg border p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-[11px] font-bold tracking-wide text-[#9993b0] uppercase">
+              <h2 className="text-app-ink-subtle text-xs font-semibold">
                 {t("recentRuns")}
               </h2>
               {runsQuery.data && (
-                <span className="text-[10px] font-semibold text-[#777587]">
+                <span className="text-app-ink-muted text-xs font-semibold">
                   {t("total", { count: runsQuery.data.total })}
                 </span>
               )}
@@ -1657,7 +1650,7 @@ export function AgentWorkspacePage() {
                 />
               )}
             {runs.length > 0 && (
-              <div className="space-y-2 overflow-y-auto pr-1">
+              <div className="space-y-2 overflow-y-auto pe-1">
                 {runs.map((run) => (
                   <RunListItem
                     key={run.run_id}

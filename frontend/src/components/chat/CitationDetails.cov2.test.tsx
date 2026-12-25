@@ -65,8 +65,21 @@ describe("CitationDetails header and metrics", () => {
     expect(screen.getByText("Confluence")).toBeInTheDocument();
     expect(screen.getByText("Expired")).toBeInTheDocument();
     expect(screen.getByText(/Leave > Annual/)).toBeInTheDocument();
-    expect(screen.getAllByText(/Page 3/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Page 3")).toBeInTheDocument();
     expect(screen.getByText(/synced/i)).toBeInTheDocument();
+  });
+
+  it("shows a review state and other states as named by the server", () => {
+    const { unmount } = render(
+      <CitationDetails
+        panel={panel() as never}
+        activePreviewCitation={cit({ doc_review_status: "stale" })}
+      />,
+    );
+    expect(screen.getByText("Stale")).toHaveClass("text-app-warning");
+    unmount();
+    renderDetails(cit({ source_trust_status: "high_trust" }));
+    expect(screen.getByText("high trust")).toBeInTheDocument();
   });
 
   it("shows a short chunk id when there is no page number", () => {
@@ -74,9 +87,9 @@ describe("CitationDetails header and metrics", () => {
     expect(screen.getByText(/chunk-12/)).toBeInTheDocument();
   });
 
-  it("shows a dash when neither page nor chunk are known", () => {
+  it("leaves the position out when neither page nor chunk are known", () => {
     renderDetails(cit({ page_number: null, chunk_id: "" }));
-    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText("Position")).toBeNull();
   });
 
   it("handles a citation without title, href or score", () => {
@@ -88,9 +101,7 @@ describe("CitationDetails header and metrics", () => {
     });
     const links = screen.getAllByRole("link");
     for (const link of links) expect(link).toHaveAttribute("href", "#");
-    expect(
-      screen.getByRole("link", { name: /Unknown document/i }),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Relevance/)).toBeNull();
   });
 });
 
@@ -158,10 +169,9 @@ describe("CitationDetails related findings", () => {
       relatedPreviewCitations: related,
     });
     expect(screen.getByText(/Page 7/i)).toBeInTheDocument();
-    const buttons = screen
-      .getAllByRole("button")
-      .filter((b) => b.className.includes("group"));
-    await userEvent.click(buttons[0]);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Another cited/ }),
+    );
     expect(p.setPreviewCitationSet).toHaveBeenCalledWith({
       citations: [active, other, noSnippet],
       initialIndex: 1,
@@ -175,13 +185,20 @@ describe("CitationDetails related findings", () => {
       previewCitationSet: null,
       relatedPreviewCitations: [{ citation: other, index: 1 }],
     });
-    const button = screen
-      .getAllByRole("button")
-      .find((b) => b.className.includes("group")) as HTMLElement;
-    await userEvent.click(button);
+    await userEvent.click(screen.getByRole("button", { name: /CIT-02/ }));
     expect(p.setPreviewCitationSet).toHaveBeenCalledWith({
       citations: [active],
       initialIndex: 1,
     });
+  });
+});
+
+describe("CitationDetails source facts", () => {
+  it("shows the section or the sync date alone", () => {
+    renderDetails(cit({ source_section: "Leave > Annual" }));
+    expect(screen.getByText(/Leave > Annual/)).toBeInTheDocument();
+    expect(screen.queryByText(/synced/i)).toBeNull();
+    renderDetails(cit({ source_last_synced_at: "2026-05-01T00:00:00Z" }));
+    expect(screen.getByText(/synced/i)).toBeInTheDocument();
   });
 });

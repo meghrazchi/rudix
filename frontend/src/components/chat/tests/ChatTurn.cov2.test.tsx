@@ -143,7 +143,10 @@ describe("ChatTurnActions", () => {
       feedbackEnabled: true,
       feedbackRating: "up",
     });
-    expect(screen.getByText("check")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Copied!");
+    expect(
+      screen.getByRole("button", { name: "Mark answer helpful" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(screen.getByRole("button", { name: "Copy answer" }));
     expect(handlers.copyAnswer).toHaveBeenCalledWith(turn);
     await userEvent.click(screen.getByRole("button", { name: "Share answer" }));
@@ -162,9 +165,20 @@ describe("ChatTurnActions", () => {
     expect(handlers.regenerate).toHaveBeenCalledWith("Question 2");
   });
 
+  it("marks an answer that was reported", () => {
+    renderItem(makeTurn(4), { feedbackEnabled: true, feedbackRating: "down" });
+    expect(
+      screen.getByRole("button", { name: "Report an issue" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("shows the copy icon and a disabled regenerate button by default", () => {
     renderItem(makeTurn(3), { isLatestTurn: true, regenerateDisabled: true });
-    expect(screen.getByText("content_copy")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy answer" })).toHaveAttribute(
+      "title",
+      "Copy answer",
+    );
+    expect(screen.queryByRole("status")).toBeNull();
     expect(
       screen.getByRole("button", { name: "Regenerate answer" }),
     ).toBeDisabled();
@@ -178,15 +192,15 @@ describe("ChatCitationChips", () => {
     { document_id: "d2", chunk_id: "c3", filename: "report.pdf" },
   ];
 
-  it("falls back to generic labels and previews siblings of the same document", async () => {
+  it("falls back to generic labels and opens the preview with siblings of the same document", async () => {
     const handlers = handlersMock();
     render(
       <ChatCitationChips turn={turnWith({ citations })} handlers={handlers} />,
     );
     expect(screen.getByText("FILE")).toBeInTheDocument();
 
-    const previewButtons = screen.getAllByRole("button", { name: /Preview/ });
-    await userEvent.click(previewButtons[1]);
+    const rows = screen.getAllByRole("button", { name: /report\.pdf/ });
+    await userEvent.click(rows[1]);
     expect(handlers.previewCitations).toHaveBeenCalledWith(
       "answer-1",
       expect.objectContaining({ initialIndex: 1 }),
@@ -195,7 +209,7 @@ describe("ChatCitationChips", () => {
     expect(call[1].citations.map((c) => c.chunk_id)).toEqual(["c2", "c3"]);
   });
 
-  it("uses the document fallback name for the preview label without a filename", () => {
+  it("names a source without a filename by its fallback", () => {
     render(
       <ChatCitationChips
         turn={turnWith({
@@ -204,7 +218,60 @@ describe("ChatCitationChips", () => {
         handlers={handlersMock()}
       />,
     );
-    expect(screen.queryByRole("button", { name: /Preview/ })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Document/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("names only the problems of a source", () => {
+    render(
+      <ChatCitationChips
+        turn={turnWith({
+          citations: [
+            {
+              document_id: "d1",
+              chunk_id: "c1",
+              filename: "old.pdf",
+              page_number: 4,
+              doc_review_status: "stale",
+              conflict_status: "conflicting",
+            },
+            {
+              document_id: "d2",
+              chunk_id: "c2",
+              filename: "gone.pdf",
+              doc_expired_warning: true,
+            },
+            {
+              document_id: "d3",
+              chunk_id: "c3",
+              filename: "dispute.pdf",
+              conflict_status: "conflicting",
+            },
+            {
+              document_id: "d4",
+              chunk_id: "c4",
+              filename: "fine.pdf",
+              doc_review_status: "current",
+              conflict_status: "preferred",
+            },
+            {
+              document_id: "d5",
+              chunk_id: "c5",
+              filename: "late.pdf",
+              doc_review_status: "stale",
+            },
+          ],
+        })}
+        handlers={handlersMock()}
+      />,
+    );
+    const text = screen.getAllByRole("listitem").map((row) => row.textContent);
+    expect(text[0]).toMatch(/Page 4.*conflicting, stale/i);
+    expect(text[1]).toContain("Expired");
+    expect(text[2]).toMatch(/conflicting$/i);
+    expect(text[3]).toBe("4fine.pdfPDF");
+    expect(text[4]).toContain("Stale");
   });
 });
 

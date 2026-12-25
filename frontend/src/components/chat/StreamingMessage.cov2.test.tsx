@@ -55,8 +55,8 @@ describe("ActivityTimeline step states", () => {
         ]}
       />,
     );
-    expect(screen.getByText("Queued")).toHaveClass("text-[#9896a8]");
-    expect(screen.getByText("Working")).toHaveClass("text-[#464555]");
+    expect(screen.getByText("Queued")).toHaveClass("text-app-ink-subtle");
+    expect(screen.getByText("Working")).toHaveClass("text-app-ink");
     expect(screen.getByText("radio_button_unchecked")).not.toHaveAttribute(
       "style",
     );

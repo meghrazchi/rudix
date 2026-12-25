@@ -99,8 +99,8 @@ describe("parsePositiveIntegerEnv", () => {
 
 describe("chat session utils", () => {
   it("styles failed and cancelled agent runs as errors", () => {
-    expect(agentRunStatusClass("failed")).toContain("bg-rose-100");
-    expect(agentRunStatusClass("cancelled")).toContain("bg-rose-100");
+    expect(agentRunStatusClass("failed")).toContain("text-app-danger");
+    expect(agentRunStatusClass("cancelled")).toContain("text-app-danger");
   });
 
   it("has no pipeline link without any identifiers", () => {

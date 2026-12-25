@@ -14,19 +14,19 @@ export function score(v: number | null | undefined): string {
 export function confidenceBarClass(
   category: "low" | "medium" | "high",
 ): string {
-  if (category === "high") return "bg-emerald-500";
-  if (category === "medium") return "bg-amber-400";
-  return "bg-rose-400";
+  if (category === "high") return "bg-app-success";
+  if (category === "medium") return "bg-app-warning";
+  return "bg-app-danger";
 }
 
 export function confidenceBadgeClass(
   category: "low" | "medium" | "high",
 ): string {
   if (category === "high")
-    return "inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800";
+    return "inline-flex items-center gap-1 rounded-md border border-app-success/25 bg-app-success-soft px-2 py-0.5 text-xs font-semibold text-app-success";
   if (category === "medium")
-    return "inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800";
-  return "inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-800";
+    return "inline-flex items-center gap-1 rounded-md border border-app-warning/25 bg-app-warning-soft px-2 py-0.5 text-xs font-semibold text-app-warning";
+  return "inline-flex items-center gap-1 rounded-md border border-app-danger/25 bg-app-danger-soft px-2 py-0.5 text-xs font-semibold text-app-danger";
 }
 
 export function reasonImpactIcon(impact: "positive" | "negative" | "neutral"): {
@@ -34,10 +34,10 @@ export function reasonImpactIcon(impact: "positive" | "negative" | "neutral"): {
   cls: string;
 } {
   if (impact === "positive")
-    return { icon: "arrow_upward", cls: "text-emerald-600" };
+    return { icon: "arrow_upward", cls: "text-app-success" };
   if (impact === "negative")
-    return { icon: "arrow_downward", cls: "text-rose-500" };
-  return { icon: "remove", cls: "text-[#9d98b5]" };
+    return { icon: "arrow_downward", cls: "text-app-danger" };
+  return { icon: "remove", cls: "text-app-ink-subtle" };
 }
 
 export function fmtDate(iso: string | null | undefined): string | null {

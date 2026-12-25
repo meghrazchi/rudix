@@ -21,13 +21,9 @@ export function agreementLevelLabel(
 export function agreementLevelClass(
   level: "full" | "partial" | "conflicting",
 ): string {
-  if (level === "conflicting") {
-    return "inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-rose-800";
-  }
-  if (level === "partial") {
-    return "inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-800";
-  }
-  return "inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-800";
+  if (level === "conflicting") return "font-medium text-app-danger";
+  if (level === "partial") return "font-medium text-app-warning";
+  return "font-medium text-app-success";
 }
 
 export function ConflictWarningCard({
@@ -47,7 +43,7 @@ export function ConflictWarningCard({
   }
 
   return (
-    <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+    <div className="border-app-danger text-app-ink mb-4 border-s-2 ps-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className={agreementLevelClass(agreementLevel)}>
           {agreementLevelLabel(agreementLevel, t)}
@@ -55,10 +51,10 @@ export function ConflictWarningCard({
         <span className="font-semibold">{t("conflict.detected")}</span>
       </div>
       {conflictSummary ? (
-        <p className="mt-1 text-[11px] leading-snug">{conflictSummary}</p>
+        <p className="mt-1 text-xs leading-snug">{conflictSummary}</p>
       ) : null}
       {preferredDocumentIds.length > 0 ? (
-        <p className="mt-1 text-[11px] leading-snug">
+        <p className="mt-1 text-xs leading-snug">
           {t("conflict.preferredIds", {
             ids: preferredDocumentIds.join(", "),
           })}
@@ -87,7 +83,7 @@ export function ConflictSourceComparison({
   }
 
   return (
-    <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+    <div className="border-app-danger text-app-ink mb-4 border-s-2 ps-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className={agreementLevelClass(agreementLevel)}>
           {agreementLevelLabel(agreementLevel, t)}
@@ -95,11 +91,11 @@ export function ConflictSourceComparison({
         <span className="font-semibold">{t("conflict.comparison")}</span>
       </div>
       {conflictSummary ? (
-        <p className="mt-1 text-[11px] leading-snug">{conflictSummary}</p>
+        <p className="mt-1 text-xs leading-snug">{conflictSummary}</p>
       ) : null}
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         <div>
-          <p className="mb-2 text-[10px] font-bold tracking-widest text-emerald-800 uppercase">
+          <p className="text-app-success mb-2 text-xs font-semibold">
             {t("conflict.preferredSources")}
           </p>
           <div className="space-y-2">
@@ -110,17 +106,17 @@ export function ConflictSourceComparison({
               .map((citation, index) => (
                 <div
                   key={`preferred:${citation.document_id}:${citation.chunk_id}:${index}`}
-                  className="rounded-lg border border-emerald-200 bg-white p-3"
+                  className="py-1"
                 >
                   <div className="mb-1 flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-emerald-700 uppercase">
+                    <span className="text-app-success text-xs font-semibold">
                       {citation.filename ?? t("conflict.document")}
                     </span>
-                    <span className="text-[9px] font-semibold text-emerald-700 uppercase">
+                    <span className="text-app-success text-xs font-semibold">
                       {t("badge.preferred")}
                     </span>
                   </div>
-                  <p className="text-[11px] leading-snug text-rose-900">
+                  <p className="text-app-ink-muted text-xs leading-snug">
                     {citation.text_snippet ?? t("conflict.noSnippet")}
                   </p>
                 </div>
@@ -128,7 +124,7 @@ export function ConflictSourceComparison({
           </div>
         </div>
         <div>
-          <p className="mb-2 text-[10px] font-bold tracking-widest text-rose-800 uppercase">
+          <p className="text-app-danger mb-2 text-xs font-semibold">
             {t("conflict.conflictingSources")}
           </p>
           <div className="space-y-2">
@@ -137,17 +133,17 @@ export function ConflictSourceComparison({
               .map((citation, index) => (
                 <div
                   key={`conflicting:${citation.document_id}:${citation.chunk_id}:${index}`}
-                  className="rounded-lg border border-rose-200 bg-white p-3"
+                  className="py-1"
                 >
                   <div className="mb-1 flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-rose-700 uppercase">
+                    <span className="text-app-danger text-xs font-semibold">
                       {citation.filename ?? t("conflict.document")}
                     </span>
-                    <span className="text-[9px] font-semibold text-rose-700 uppercase">
+                    <span className="text-app-danger text-xs font-semibold">
                       {t("badge.conflicting")}
                     </span>
                   </div>
-                  <p className="text-[11px] leading-snug text-rose-900">
+                  <p className="text-app-ink-muted text-xs leading-snug">
                     {citation.text_snippet ?? t("conflict.noSnippet")}
                   </p>
                 </div>

@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -48,6 +48,7 @@ export function useChatSubmit({
   const queryClient = useQueryClient();
   const {
     activeSessionId,
+    pendingQuestion,
     setActiveSessionId,
     setThreadsBySession,
     setSelectedResponseMessageId,
@@ -67,6 +68,10 @@ export function useChatSubmit({
   } = scope;
   const { topK, rerank, agenticMode, setAgenticMode, answerLanguage } =
     settings;
+
+  /** The latest question sent, so a stopped or failed one can be asked again. */
+  const [lastAsked, setLastAsked] = useState<string | null>(null);
+  const [stoppedQuestion, setStoppedQuestion] = useState<string | null>(null);
 
   async function handleStreamCompleted(
     response: ChatQueryResponse,
@@ -198,6 +203,8 @@ export function useChatSubmit({
     }
 
     setSubmitRequestId(null);
+    setLastAsked(trimmedQuestion);
+    setStoppedQuestion(null);
     setPendingQuestion(trimmedQuestion);
     if (clearComposerOnSubmit) {
       setQuestion("");
@@ -313,8 +320,22 @@ export function useChatSubmit({
     );
   }
 
+  function stopAnswer(): void {
+    setStoppedQuestion(pendingQuestion);
+    stream.cancel();
+  }
+
+  function askAgain(): void {
+    if (lastAsked) void submitQuestionText(lastAsked, true);
+  }
+
   return {
     stream,
+    lastAsked,
+    /** Question whose answer the person stopped, until the next one. */
+    stoppedQuestion: stream.phase === "cancelled" ? stoppedQuestion : null,
+    stopAnswer,
+    askAgain,
     agentRunMutation,
     isComposerDisabled,
     composerError,

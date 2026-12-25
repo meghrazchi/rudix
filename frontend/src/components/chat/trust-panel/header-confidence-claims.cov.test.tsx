@@ -193,7 +193,7 @@ describe("ConfidenceSection", () => {
     const bar = screen.getByRole("progressbar", { name: "Confidence score" });
     expect(bar).toHaveAttribute("aria-valuenow", "50");
     expect(bar).toHaveStyle({ width: "50%" });
-    expect(bar.className).toContain("bg-amber-400");
+    expect(bar.className).toContain("bg-app-warning");
     expect(screen.getByText("50.0%")).toBeInTheDocument();
     expect(screen.getByText("medium")).toBeInTheDocument();
     expect(screen.queryByTestId("trust-level-badge")).not.toBeInTheDocument();
@@ -242,7 +242,7 @@ describe("ConfidenceSection", () => {
     expect(screen.getByText("Extraction quality factor")).toBeInTheDocument();
     expect(screen.getByText("+10.0%")).toBeInTheDocument();
     expect(screen.getByRole("progressbar").className).toContain(
-      "bg-emerald-500",
+      "bg-app-success",
     );
   });
 
@@ -269,7 +269,9 @@ describe("ConfidenceSection", () => {
       />,
     );
     expect(screen.getByText("low")).toBeInTheDocument();
-    expect(screen.getByRole("progressbar").className).toContain("bg-rose-400");
+    expect(screen.getByRole("progressbar").className).toContain(
+      "bg-app-danger",
+    );
     expect(screen.queryByTestId("confidence-reasons")).not.toBeInTheDocument();
     for (const label of [
       "Freshness factor",

@@ -151,48 +151,48 @@ function freshnessBadge(
     return {
       label: "Current",
       className:
-        "rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-800 uppercase",
+        "rounded bg-app-success-soft px-1.5 py-0.5 text-xs font-semibold text-app-success",
     };
   }
   if (state === "stale") {
     return {
       label: "Stale",
       className:
-        "rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 uppercase",
+        "rounded bg-app-warning-soft px-1.5 py-0.5 text-xs font-semibold text-app-warning",
     };
   }
   if (state === "expired") {
     return {
       label: "Expired",
       className:
-        "rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-semibold text-rose-800 uppercase",
+        "rounded bg-app-danger-soft px-1.5 py-0.5 text-xs font-semibold text-app-danger",
     };
   }
   if (state === "deprecated") {
     return {
       label: "Deprecated",
       className:
-        "rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-semibold text-slate-700 uppercase",
+        "rounded bg-app-muted px-1.5 py-0.5 text-xs font-semibold text-app-ink-muted",
     };
   }
   if (state === "draft") {
     return {
       label: "Draft",
       className:
-        "rounded bg-sky-100 px-1.5 py-0.5 text-[9px] font-semibold text-sky-800 uppercase",
+        "rounded bg-app-subtle px-1.5 py-0.5 text-xs font-semibold text-app-ink",
     };
   }
   if (state === "unreviewed") {
     return {
       label: "Unreviewed",
       className:
-        "rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 uppercase",
+        "rounded bg-app-warning-soft px-1.5 py-0.5 text-xs font-semibold text-app-warning",
     };
   }
   return {
     label: "Unknown",
     className:
-      "rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-600 uppercase",
+      "rounded bg-app-subtle px-1.5 py-0.5 text-xs font-semibold text-app-ink-muted",
   };
 }
 
@@ -580,17 +580,21 @@ export function CitationPreviewDrawer({
     citation?.doc_processing_warning ? t("warnings.processing") : null,
   ].filter((message): message is string => Boolean(message));
   const excerptCard = highlightText ? (
-    <div className="rounded-xl border border-[#e4e1ee] bg-[#faf9ff] p-3">
-      <p className="mb-1 text-[10px] font-bold tracking-[0.14em] text-[#5d58a8] uppercase">
+    <div className="border-app-border bg-app-surface rounded-lg border p-3">
+      <p className="text-app-ink-muted mb-1 text-xs font-semibold">
         {t("citedExcerpt")}
       </p>
       <p
         lang={displayLanguage?.toLowerCase() ?? undefined}
-        className="text-sm leading-relaxed whitespace-pre-wrap text-[#1b1b24]"
+        className="text-app-ink text-sm leading-relaxed whitespace-pre-wrap"
       >
-        <mark className="rounded bg-[#f7e7a9] px-0.5">{highlightText}</mark>
+        <mark className="bg-app-warning-soft rounded px-0.5">
+          {highlightText}
+        </mark>
       </p>
-      <p className="mt-2 text-xs text-[#6a6780]">{t("highlightUnavailable")}</p>
+      <p className="text-app-ink-muted mt-2 text-xs">
+        {t("highlightUnavailable")}
+      </p>
     </div>
   ) : null;
 
@@ -707,7 +711,7 @@ export function CitationPreviewDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] bg-[#1f1a3f]/50">
+    <div className="bg-app-overlay fixed inset-0 z-[60]">
       <div className="flex h-full justify-end" onClick={onClose}>
         <aside
           ref={containerRef}
@@ -717,41 +721,41 @@ export function CitationPreviewDrawer({
           aria-describedby={helpTextId}
           onClick={(event) => event.stopPropagation()}
           onKeyDown={handleKeyDown}
-          className="flex h-full w-full max-w-none flex-col overflow-hidden rounded-none border-s border-[#d7d4e8] bg-white shadow-2xl outline-none sm:max-w-[48rem] sm:rounded-s-2xl"
+          className="border-app-border-control bg-app-surface flex h-full w-full max-w-none flex-col overflow-hidden rounded-none border-s outline-none sm:max-w-[48rem] sm:rounded-s-2xl"
         >
-          <div className="flex shrink-0 items-center gap-3 border-b border-[#e4e1ee] px-5 py-4">
+          <div className="border-app-border flex shrink-0 items-center gap-3 border-b px-5 py-4">
             <span
-              className="material-symbols-outlined shrink-0 text-[24px] text-[#3525cd]"
+              className="material-symbols-outlined text-app-accent shrink-0 text-[24px]"
               aria-hidden="true"
             >
               {fileTypeIcon(displayFileType)}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
+              <p className="text-app-ink-muted text-xs font-semibold">
                 {t("title")}
               </p>
-              <h2 className="truncate text-base font-semibold text-[#1b1b24]">
+              <h2 className="text-app-ink truncate text-base font-semibold">
                 {displayFilename}
               </h2>
               <div className="mt-0.5 flex flex-wrap items-center gap-2">
                 {displayFileType ? (
-                  <span className="rounded bg-[#f0ecf9] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#3525cd] uppercase">
+                  <span className="bg-app-accent-soft text-app-accent rounded px-1.5 py-0.5 font-mono text-xs font-semibold">
                     {fileTypeLabel(displayFileType)}
                   </span>
                 ) : null}
                 {displayLanguage ? (
-                  <span className="rounded bg-sky-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 uppercase">
+                  <span className="bg-app-subtle text-app-ink-muted rounded px-1.5 py-0.5 font-mono text-xs font-semibold">
                     {displayLanguage}
                   </span>
                 ) : null}
                 {sourceProvider ? (
-                  <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 uppercase">
+                  <span className="bg-app-success-soft text-app-success rounded px-1.5 py-0.5 font-mono text-xs font-semibold">
                     {sourceProvider}
                   </span>
                 ) : null}
                 {citation.source_key ? (
                   <span
-                    className="rounded bg-[#f7f5ff] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#5d58a8]"
+                    className="bg-app-surface text-app-ink-muted rounded px-1.5 py-0.5 font-mono text-xs font-semibold"
                     title={citation.source_key}
                   >
                     {citation.source_key}
@@ -764,17 +768,17 @@ export function CitationPreviewDrawer({
                 ) : null}
                 {citation.doc_ocr_quality_status &&
                 citation.doc_ocr_quality_status !== "not_required" ? (
-                  <span className="rounded bg-[#f7f5ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#5d58a8] uppercase">
+                  <span className="bg-app-surface text-app-ink-muted rounded px-1.5 py-0.5 text-xs font-semibold">
                     OCR {citation.doc_ocr_quality_status}
                   </span>
                 ) : null}
                 {citation.page_number != null ? (
-                  <span className="font-mono text-xs text-[#6a6780]">
+                  <span className="text-app-ink-muted font-mono text-xs">
                     {t("page", { page: citation.page_number })}
                   </span>
                 ) : null}
                 {displayStatus ? (
-                  <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 uppercase">
+                  <span className="bg-app-subtle text-app-ink-muted rounded-md px-1.5 py-0.5 text-xs font-semibold">
                     {t.has(`documentStatuses.${displayStatus}`)
                       ? t(`documentStatuses.${displayStatus}`)
                       : displayStatus}
@@ -787,7 +791,7 @@ export function CitationPreviewDrawer({
               onClick={onClose}
               data-overlay-autofocus="true"
               aria-label={t("close")}
-              className="ms-2 shrink-0 rounded-full p-1.5 text-[#464555] transition-colors hover:bg-[#f0ecf9] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none motion-reduce:transition-none"
+              className="text-app-ink hover:bg-app-subtle focus-visible:ring-app-accent ms-2 shrink-0 rounded-full p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
             >
               <span
                 className="material-symbols-outlined text-[20px]"
@@ -798,14 +802,12 @@ export function CitationPreviewDrawer({
             </button>
           </div>
 
-          <div className="border-b border-[#e4e1ee] bg-[#faf9ff] px-5 py-3">
-            <div className="grid gap-2 text-[11px] text-[#6a6780] sm:grid-cols-2 xl:grid-cols-3">
+          <div className="border-app-border bg-app-surface border-b px-5 py-3">
+            <div className="text-app-ink-muted grid gap-2 text-xs sm:grid-cols-2 xl:grid-cols-3">
               {sourceSummary.map((item) => (
                 <div key={item.label} className="min-w-0">
-                  <p className="text-[9px] font-bold tracking-[0.16em] uppercase">
-                    {item.label}
-                  </p>
-                  <p className="truncate text-[#1b1b24]" title={item.value}>
+                  <p className="text-xs font-semibold">{item.label}</p>
+                  <p className="text-app-ink truncate" title={item.value}>
                     {item.value}
                   </p>
                 </div>
@@ -813,17 +815,17 @@ export function CitationPreviewDrawer({
             </div>
             <p
               id={helpTextId}
-              className="mt-3 text-[11px] leading-relaxed text-[#6a6780]"
+              className="text-app-ink-muted mt-3 text-xs leading-relaxed"
             >
               {t("keyboardHelp")}
             </p>
             {previewLimitNotice ? (
-              <p className="mt-1 text-[11px] text-[#6a6780]">
+              <p className="text-app-ink-muted mt-1 text-xs">
                 {previewLimitNotice}
               </p>
             ) : null}
             {sourceSection ? (
-              <p className="mt-2 text-[11px] text-[#6a6780]">
+              <p className="text-app-ink-muted mt-2 text-xs">
                 {t("section", { section: sourceSection })}
               </p>
             ) : null}
@@ -834,20 +836,20 @@ export function CitationPreviewDrawer({
           citation.doc_is_excluded_status ||
           citation.doc_unreviewed_warning ||
           citation.doc_deprecated_warning ? (
-            <div className="flex shrink-0 items-start gap-2 border-b border-amber-200 bg-amber-50 px-5 py-2.5">
+            <div className="border-app-warning/25 bg-app-warning-soft flex shrink-0 items-start gap-2 border-b px-5 py-2.5">
               <span
-                className="material-symbols-outlined mt-0.5 shrink-0 text-[16px] text-amber-600"
+                className="material-symbols-outlined text-app-warning mt-0.5 shrink-0 text-[16px]"
                 aria-hidden="true"
               >
                 warning
               </span>
-              <p className="text-[11px] text-amber-800">{t("sourceWarning")}</p>
+              <p className="text-app-warning text-xs">{t("sourceWarning")}</p>
             </div>
           ) : null}
 
           {hasSiblings ? (
-            <div className="flex shrink-0 items-center justify-between border-b border-[#e4e1ee] bg-[#faf9ff] px-5 py-2">
-              <span className="text-[11px] font-semibold text-[#6a6780]">
+            <div className="border-app-border bg-app-surface flex shrink-0 items-center justify-between border-b px-5 py-2">
+              <span className="text-app-ink-muted text-xs font-semibold">
                 {t("position", {
                   current: safeActiveIndex + 1,
                   total: visibleCitations.length,
@@ -859,7 +861,7 @@ export function CitationPreviewDrawer({
                   disabled={!canGoPrev}
                   onClick={() => setActiveIndex((current) => current - 1)}
                   aria-label={t("previous")}
-                  className="rounded p-1 text-[#464555] transition-colors hover:bg-[#f0ecf9] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+                  className="text-app-ink hover:bg-app-subtle focus-visible:ring-app-accent rounded p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
                 >
                   <span
                     className="material-symbols-outlined text-[18px] rtl:rotate-180"
@@ -873,7 +875,7 @@ export function CitationPreviewDrawer({
                   disabled={!canGoNext}
                   onClick={() => setActiveIndex((current) => current + 1)}
                   aria-label={t("next")}
-                  className="rounded p-1 text-[#464555] transition-colors hover:bg-[#f0ecf9] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+                  className="text-app-ink hover:bg-app-subtle focus-visible:ring-app-accent rounded p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
                 >
                   <span
                     className="material-symbols-outlined text-[18px] rtl:rotate-180"
@@ -886,8 +888,8 @@ export function CitationPreviewDrawer({
             </div>
           ) : null}
 
-          <div className="shrink-0 border-b border-[#e4e1ee] bg-[#faf9ff] px-5 py-2">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-[#6a6780]">
+          <div className="border-app-border bg-app-surface shrink-0 border-b px-5 py-2">
+            <div className="text-app-ink-muted flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
               {citation.chunk_id ? (
                 <span
                   className="font-mono"
@@ -922,16 +924,16 @@ export function CitationPreviewDrawer({
           </div>
 
           {warningMessages.length > 0 ? (
-            <div className="flex shrink-0 flex-col gap-2 border-b border-amber-200 bg-amber-50 px-5 py-3">
+            <div className="border-app-warning/25 bg-app-warning-soft flex shrink-0 flex-col gap-2 border-b px-5 py-3">
               {warningMessages.map((message) => (
                 <div key={message} className="flex items-start gap-2">
                   <span
-                    className="material-symbols-outlined mt-0.5 shrink-0 text-[16px] text-amber-600"
+                    className="material-symbols-outlined text-app-warning mt-0.5 shrink-0 text-[16px]"
                     aria-hidden="true"
                   >
                     warning
                   </span>
-                  <p className="text-[11px] text-amber-800">{message}</p>
+                  <p className="text-app-warning text-xs">{message}</p>
                 </div>
               ))}
             </div>
@@ -941,30 +943,30 @@ export function CitationPreviewDrawer({
             {!citation.document_id ? (
               <div className="flex min-h-[20vh] flex-col items-center justify-center gap-3 p-8 text-center">
                 <span
-                  className="material-symbols-outlined text-[36px] text-[#6a6780]"
+                  className="material-symbols-outlined text-app-ink-muted text-[36px]"
                   aria-hidden="true"
                 >
                   visibility_off
                 </span>
-                <p className="text-sm font-semibold text-[#1b1b24]">
+                <p className="text-app-ink text-sm font-semibold">
                   {t("states.citationUnavailable")}
                 </p>
-                <p className="max-w-sm text-xs text-[#6a6780]">
+                <p className="text-app-ink-muted max-w-sm text-xs">
                   {t("states.citationUnavailableDescription")}
                 </p>
               </div>
             ) : isPermissionDenied ? (
               <div className="flex min-h-[20vh] flex-col items-center justify-center gap-3 p-8 text-center">
                 <span
-                  className="material-symbols-outlined text-[36px] text-amber-500"
+                  className="material-symbols-outlined text-app-warning text-[36px]"
                   aria-hidden="true"
                 >
                   lock
                 </span>
-                <p className="text-sm font-semibold text-[#1b1b24]">
+                <p className="text-app-ink text-sm font-semibold">
                   {t("states.accessRestricted")}
                 </p>
-                <p className="max-w-sm text-xs text-[#6a6780]">
+                <p className="text-app-ink-muted max-w-sm text-xs">
                   {t("states.accessRestrictedDescription")}
                 </p>
                 {excerptCard ? (
@@ -976,15 +978,15 @@ export function CitationPreviewDrawer({
             ) : isNotFound ? (
               <div className="flex min-h-[20vh] flex-col items-center justify-center gap-3 p-8 text-center">
                 <span
-                  className="material-symbols-outlined text-[36px] text-[#6a6780]"
+                  className="material-symbols-outlined text-app-ink-muted text-[36px]"
                   aria-hidden="true"
                 >
                   delete
                 </span>
-                <p className="text-sm font-semibold text-[#1b1b24]">
+                <p className="text-app-ink text-sm font-semibold">
                   {t("states.documentUnavailable")}
                 </p>
-                <p className="max-w-sm text-xs text-[#6a6780]">
+                <p className="text-app-ink-muted max-w-sm text-xs">
                   {t("states.documentUnavailableDescription")}
                 </p>
                 {excerptCard ? (
@@ -996,19 +998,19 @@ export function CitationPreviewDrawer({
             ) : previewFallback ? (
               <div className="flex min-h-[20vh] flex-col items-center justify-center gap-3 p-8 text-center">
                 <span
-                  className="material-symbols-outlined text-[36px] text-[#6a6780]"
+                  className="material-symbols-outlined text-app-ink-muted text-[36px]"
                   aria-hidden="true"
                 >
                   {previewFallback.icon}
                 </span>
-                <p className="text-sm font-semibold text-[#1b1b24]">
+                <p className="text-app-ink text-sm font-semibold">
                   {previewFallback.title}
                 </p>
-                <p className="max-w-sm text-xs text-[#6a6780]">
+                <p className="text-app-ink-muted max-w-sm text-xs">
                   {previewFallback.message}
                 </p>
                 {excerptCard ? (
-                  <div className="mt-1 w-full max-w-2xl text-left">
+                  <div className="mt-1 w-full max-w-2xl text-start">
                     {excerptCard}
                   </div>
                 ) : null}
@@ -1016,7 +1018,7 @@ export function CitationPreviewDrawer({
                   <button
                     type="button"
                     onClick={() => void docQuery.refetch()}
-                    className="text-xs font-semibold text-[#3525cd] hover:underline focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none"
+                    className="text-app-accent focus-visible:ring-app-accent text-xs font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
                   >
                     {previewFallback.action}
                   </button>
@@ -1025,7 +1027,7 @@ export function CitationPreviewDrawer({
             ) : docQuery.isPending ? (
               <div className="flex min-h-[40vh] items-center justify-center p-8">
                 <span
-                  className="material-symbols-outlined animate-spin text-[32px] text-[#3525cd] motion-reduce:animate-none"
+                  className="material-symbols-outlined text-app-accent animate-spin text-[32px] motion-reduce:animate-none"
                   aria-label={t("loading")}
                 >
                   progress_activity
@@ -1033,7 +1035,7 @@ export function CitationPreviewDrawer({
               </div>
             ) : isError ? (
               <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2 p-8 text-center">
-                <p className="text-sm text-[#777587]">
+                <p className="text-app-ink-muted text-sm">
                   {t("states.loadFailed")}
                 </p>
                 {excerptCard ? (
@@ -1044,15 +1046,15 @@ export function CitationPreviewDrawer({
                 <button
                   type="button"
                   onClick={() => void docQuery.refetch()}
-                  className="text-xs font-semibold text-[#3525cd] hover:underline focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none"
+                  className="text-app-accent focus-visible:ring-app-accent text-xs font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
                 >
                   {t("tryAgain")}
                 </button>
               </div>
             ) : (
               <div className="space-y-3 p-5">
-                <div className="rounded-xl border border-[#e4e1ee] bg-[#faf9ff] p-3">
-                  <div className="mb-2 flex flex-wrap items-center gap-2 text-[10px] font-semibold tracking-wide text-[#6a6780] uppercase">
+                <div className="border-app-border bg-app-surface rounded-lg border p-3">
+                  <div className="text-app-ink-muted mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
                     {citation.page_number != null ? (
                       <span>{t("page", { page: citation.page_number })}</span>
                     ) : null}
@@ -1068,21 +1070,19 @@ export function CitationPreviewDrawer({
                     ) : null}
                   </div>
                   {excerptCard ? (
-                    <div className="rounded-lg border border-[#d9d5ec] bg-white p-3">
+                    <div className="border-app-border bg-app-surface rounded-lg border p-3">
                       {excerptCard}
                     </div>
                   ) : (
-                    <div className="rounded-lg border border-[#d9d5ec] bg-white p-3 text-sm text-[#6a6780]">
+                    <div className="border-app-border bg-app-surface text-app-ink-muted rounded-lg border p-3 text-sm">
                       {t("states.pageUnavailable")}
                     </div>
                   )}
                 </div>
 
                 {citation.is_table_chunk ? (
-                  <div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
-                    <p className="font-semibold tracking-wide uppercase">
-                      {t("table.title")}
-                    </p>
+                  <div className="border-app-border bg-app-subtle text-app-ink rounded-lg border px-3 py-2 text-xs">
+                    <p className="font-semibold">{t("table.title")}</p>
                     <p className="mt-1">
                       {citation.table_caption
                         ? citation.table_caption
@@ -1111,7 +1111,7 @@ export function CitationPreviewDrawer({
             )}
           </div>
 
-          <div className="border-t border-[#e4e1ee] bg-white p-4">
+          <div className="border-app-border bg-app-surface border-t p-4">
             <div className="mb-3 grid gap-2 sm:grid-cols-2">
               <button
                 type="button"
@@ -1121,7 +1121,7 @@ export function CitationPreviewDrawer({
                     : undefined
                 }
                 disabled={!copyLink}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#d2cee6] bg-white px-4 py-3 text-sm font-semibold text-[#3e376f] transition-colors hover:bg-[#f5f3ff] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+                className="border-app-border-control bg-app-surface text-app-ink hover:bg-app-subtle focus-visible:ring-app-accent inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
               >
                 <span
                   className="material-symbols-outlined text-[18px]"
@@ -1135,7 +1135,7 @@ export function CitationPreviewDrawer({
                 type="button"
                 onClick={() => void downloadMutation.mutate()}
                 disabled={!canDownload}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#d2cee6] bg-white px-4 py-3 text-sm font-semibold text-[#3e376f] transition-colors hover:bg-[#f5f3ff] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+                className="border-app-border-control bg-app-surface text-app-ink hover:bg-app-subtle focus-visible:ring-app-accent inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
               >
                 <span
                   className="material-symbols-outlined text-[18px]"
@@ -1156,7 +1156,7 @@ export function CitationPreviewDrawer({
                   aria-label={t("openSourceLabel", {
                     filename: displayFilename,
                   })}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#d2cee6] bg-white px-4 py-3 text-sm font-semibold text-[#3e376f] transition-colors hover:bg-[#f5f3ff] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none motion-reduce:transition-none"
+                  className="border-app-border-control bg-app-surface text-app-ink hover:bg-app-subtle focus-visible:ring-app-accent inline-flex flex-1 items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
                 >
                   <span
                     className="material-symbols-outlined text-[18px]"
@@ -1168,7 +1168,7 @@ export function CitationPreviewDrawer({
                 </a>
               ) : sourceProviderKey &&
                 sourceProviderKey.toLowerCase() !== "upload" ? (
-                <p className="rounded-xl border border-dashed border-[#d2cee6] px-4 py-3 text-center text-xs text-[#777587] sm:flex-1">
+                <p className="border-app-border text-app-ink-muted rounded-lg border border-dashed px-4 py-3 text-center text-xs sm:flex-1">
                   {t("connectorLinkUnavailable")}
                 </p>
               ) : null}
@@ -1178,7 +1178,7 @@ export function CitationPreviewDrawer({
                   aria-label={t("viewDocumentsLabel", {
                     filename: displayFilename,
                   })}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#3525cd] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#2b1fa8] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none motion-reduce:transition-none"
+                  className="bg-app-accent text-app-on-accent hover:bg-app-accent-hover focus-visible:ring-app-accent inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
                 >
                   <span
                     className="material-symbols-outlined text-[18px]"
@@ -1189,7 +1189,7 @@ export function CitationPreviewDrawer({
                   {t("viewDocuments")}
                 </Link>
               ) : (
-                <p className="rounded-xl border border-[#d2cee6] px-4 py-3 text-center text-xs text-[#777587] sm:flex-1">
+                <p className="border-app-border text-app-ink-muted rounded-lg border px-4 py-3 text-center text-xs sm:flex-1">
                   {t("documentLinkUnavailable")}
                 </p>
               )}
