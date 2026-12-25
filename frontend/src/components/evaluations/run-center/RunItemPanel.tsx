@@ -12,7 +12,7 @@ import {
 } from "@/lib/evaluations/run-format";
 
 import { ReviewForm } from "./ReviewForm";
-import { useCanManage } from "./ui";
+import { buttonClass, useCanManage } from "./ui";
 
 function source(chunk: JsonRecord): string {
   const page = chunk.page_number;
@@ -47,10 +47,12 @@ export function RunItemPanel({
   runId,
   item,
   reviewable,
+  onClose,
 }: {
   runId: string;
   item: RunItem;
   reviewable: boolean;
+  onClose: () => void;
 }) {
   const t = useTranslations("evaluations.runCenter.item");
   const canManage = useCanManage();
@@ -63,9 +65,14 @@ export function RunItemPanel({
       aria-label={t("title")}
       className="border-foreground/15 mt-3 flex flex-col gap-2 rounded border p-3 text-sm"
     >
-      <h3 className="font-semibold">
-        <bdi>{item.question}</bdi>
-      </h3>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="font-semibold">
+          <bdi>{item.question}</bdi>
+        </h3>
+        <button type="button" className={buttonClass} onClick={onClose}>
+          {t("close")}
+        </button>
+      </div>
       {item.error_code ? (
         <p>
           {t("error")}: <code>{item.error_code}</code>

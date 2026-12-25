@@ -4203,7 +4203,8 @@
         "unknownDocument": "Documento desconocido",
         "page": "página {page}",
         "score": "puntuación {score}",
-        "errorPayload": "Datos de errores y métricas"
+        "errorPayload": "Datos de errores y métricas",
+        "restricted": "No puede ver esta respuesta"
       },
       "modelProfile": {
         "title": "Perfil del modelo",
@@ -4496,7 +4497,8 @@
         "running": "en ejecución",
         "queued": "en cola",
         "cancelled": "cancelado"
-      }
+      },
+      "restricted": "No puede ver esta respuesta"
     },
     "qualityGate": {
       "verdict": {
@@ -4713,7 +4715,8 @@
           "outOfRange": "Fuera de rango",
           "score": "Introduce un número de 0 a 1",
           "oneScore": "Indica al menos una puntuación",
-          "cron": "Usa cinco campos cron"
+          "cron": "Usa cinco campos cron",
+          "wholeNumber": "Introduzca un número entero"
         }
       },
       "estimate": {
@@ -4790,7 +4793,8 @@
         "supported": "Respaldado",
         "unsupported": "Sin respaldo",
         "reviews": "Revisiones humanas",
-        "judgeScore": "juez"
+        "judgeScore": "juez",
+        "close": "Cerrar"
       },
       "review": {
         "title": "Corregir una puntuación del juez",
@@ -4833,7 +4837,9 @@
         "referenceAnswer": "Respuesta de referencia",
         "candidateAnswer": "Respuesta de esta ejecución",
         "restricted": "Oculto: sin acceso a una fuente",
-        "noAnswer": "Sin respuesta"
+        "noAnswer": "Sin respuesta",
+        "isReference": "Esta ejecución es la referencia fijada. Elija otra ejecución para comparar.",
+        "target": "Objetivo"
       },
       "calibration": {
         "title": "Calibración del juez",
@@ -4857,7 +4863,8 @@
         "scores": "Tus puntuaciones",
         "actions": "Acciones",
         "save": "Guardar ejemplo",
-        "delete": "Eliminar"
+        "delete": "Eliminar",
+        "confirmDelete": "¿Eliminar este ejemplo de calibración?"
       },
       "schedules": {
         "title": "Ejecuciones programadas",
@@ -4880,7 +4887,8 @@
         "delete": "Eliminar",
         "save": "Guardar",
         "cancel": "Cancelar",
-        "empty": "No hay programaciones"
+        "empty": "No hay programaciones",
+        "confirmDelete": "¿Eliminar la programación {name}?"
       },
       "errorCodes": {
         "cost_limit_unpriced_model": "No se puede aplicar un límite: un modelo no tiene precio",
@@ -4895,6 +4903,10 @@
         "invalid_timezone": "Zona horaria desconocida",
         "schedule_limit_reached": "Se alcanzó el límite de programaciones",
         "idempotency_key_reused": "Este inicio ya se usó con otros ajustes"
+      },
+      "confirm": {
+        "cancel": "Cancelar",
+        "delete": "Eliminar"
       }
     }
   },

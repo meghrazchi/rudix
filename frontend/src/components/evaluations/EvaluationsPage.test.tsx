@@ -19,11 +19,14 @@ import type { DocumentListResponse } from "@/lib/api/documents";
 import type { ChunkingProfileList } from "@/lib/schemas/chunking-profiles";
 import type { SessionState } from "@/lib/auth-session";
 
-const RUN_HISTORY_KEY = "rudix.evaluations.run-history.v1";
-
 const mockNavigation = vi.hoisted(() => ({
   searchParams: new URLSearchParams(),
   push: vi.fn(),
+}));
+
+const history = vi.hoisted(() => ({ rows: [] as never[] }));
+vi.mock("@/components/evaluations/use-run-history", () => ({
+  useRunHistory: () => history.rows,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -339,6 +342,7 @@ describe("EvaluationsPage redesign", () => {
     mockNavigation.push.mockReset();
 
     localStorage.clear();
+    history.rows = [];
 
     mockApi.listEvaluationSets.mockReset();
     mockApi.listEvaluationQuestions.mockReset();
@@ -471,32 +475,29 @@ describe("EvaluationsPage redesign", () => {
   });
 
   it("applies run status filter against available run history", async () => {
-    localStorage.setItem(
-      RUN_HISTORY_KEY,
-      JSON.stringify([
-        {
-          runId: "run-failed",
-          runName: "Failed run",
-          datasetId: "set-1",
-          datasetName: "Regression Set",
-          status: "failed",
-          score: 0.2,
-          regressions: 2,
-          startedBy: "qa@example.com",
-          passRate: 0.1,
-          citationAccuracy: 0.3,
-          retrievalHitRate: 0.5,
-          latencyMsAverage: 900,
-          costUsdTotal: 0.2,
-          durationMs: 1000,
-          startedAt: "2026-05-17T10:00:00Z",
-          completedAt: "2026-05-17T10:01:00Z",
-          createdAt: "2026-05-17T10:00:00Z",
-          updatedAt: "2026-05-17T10:01:00Z",
-          isComparisonAvailable: false,
-        },
-      ]),
-    );
+    history.rows = [
+      {
+        runId: "run-failed",
+        runName: "Failed run",
+        datasetId: "set-1",
+        datasetName: "Regression Set",
+        status: "failed",
+        score: 0.2,
+        regressions: 2,
+        startedBy: "qa@example.com",
+        passRate: 0.1,
+        citationAccuracy: 0.3,
+        retrievalHitRate: 0.5,
+        latencyMsAverage: 900,
+        costUsdTotal: 0.2,
+        durationMs: 1000,
+        startedAt: "2026-05-17T10:00:00Z",
+        completedAt: "2026-05-17T10:01:00Z",
+        createdAt: "2026-05-17T10:00:00Z",
+        updatedAt: "2026-05-17T10:01:00Z",
+        isComparisonAvailable: false,
+      },
+    ] as never[];
 
     renderPage("run-1");
 

@@ -1,15 +1,14 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LEGACY_HISTORY_KEY } from "@/components/evaluations/evaluation-history-storage";
 import { renderWithProviders } from "@/test/render";
 
 import { useRunHistory } from "./use-run-history";
 
 const api = vi.hoisted(() => ({ listRuns: vi.fn() }));
-const storage = vi.hoisted(() => ({ readEvaluationRunHistory: vi.fn() }));
 
 vi.mock("@/lib/api/evaluation-runs", () => api);
-vi.mock("@/components/evaluations/evaluation-history-storage", () => storage);
 
 const sets = [{ evaluation_set_id: "set-1", name: "Policies" }] as never;
 
@@ -36,13 +35,13 @@ const serverRow = (id: string, setId: string, name: string) => ({
 
 describe("useRunHistory", () => {
   beforeEach(() => {
-    storage.readEvaluationRunHistory.mockReturnValue([
-      { runId: "a", runName: "browser a", datasetName: "Old" },
-      { runId: "b", runName: "browser b", datasetName: "Old" },
-    ]);
+    window.localStorage.setItem(
+      LEGACY_HISTORY_KEY,
+      JSON.stringify([{ runId: "z", datasetId: "d", runName: "of someone" }]),
+    );
   });
 
-  it("lets the server win over the browser rows", async () => {
+  it("shows the server rows only and drops the browser history", async () => {
     api.listRuns.mockResolvedValue({
       items: [
         serverRow("a", "set-1", "server a"),
@@ -51,7 +50,8 @@ describe("useRunHistory", () => {
     });
     renderWithProviders(<History />);
     expect(await screen.findByText("server a / Policies")).toBeInTheDocument();
-    expect(screen.getByText("browser b / Old")).toBeInTheDocument();
     expect(screen.getByText("server c / Set set-2222")).toBeInTheDocument();
+    expect(screen.queryByText(/of someone/)).not.toBeInTheDocument();
+    expect(window.localStorage.getItem(LEGACY_HISTORY_KEY)).toBeNull();
   });
 });

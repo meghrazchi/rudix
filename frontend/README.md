@@ -854,7 +854,9 @@ retry, rerun, export, metrics, items and review), `.../compare`, `/evaluations/c
 and `/evaluations/schedules`. Code is in `src/components/evaluations/run-center/`; layout and
 colours live in `ui.tsx`. Progress follows the `evaluation.run` realtime event and polls when
 the stream is not connected. Owners and admins see the actions; others read. A hidden answer
-is shown as restricted. Browser flows: `e2e/evaluation-runs.spec.ts`.
+is shown as restricted. Runs of the single task engine show the earlier detail view. Run
+history comes from the server; the old browser-storage key is removed. Browser flows:
+`e2e/evaluation-runs.spec.ts`, whose mocks refuse query parameters the API does not declare.
 
 ## Dashboard Design Sample
 

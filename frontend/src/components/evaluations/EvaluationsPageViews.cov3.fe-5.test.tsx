@@ -47,6 +47,11 @@ function props<K extends keyof Captured>(key: K): Captured[K] {
   return captured[key] as Captured[K];
 }
 
+const history = vi.hoisted(() => ({ rows: [] as never[] }));
+vi.mock("@/components/evaluations/use-run-history", () => ({
+  useRunHistory: () => history.rows,
+}));
+
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push }),
@@ -178,10 +183,7 @@ function historyRow(
 }
 
 function seedHistory(rows: EvaluationRunHistoryRecord[]): void {
-  localStorage.setItem(
-    "rudix.evaluations.run-history.v1",
-    JSON.stringify(rows),
-  );
+  history.rows = rows as never[];
 }
 
 function runDetail(
@@ -222,6 +224,7 @@ const kpi = (id: string) => props("kpis").items.find((item) => item.id === id)!;
 
 beforeEach(() => {
   localStorage.clear();
+  history.rows = [];
   push.mockReset();
   Object.keys(captured).forEach((key) => delete captured[key]);
   Object.values(api).forEach((fn) => fn.mockReset());

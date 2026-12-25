@@ -359,4 +359,30 @@ describe("RunComparisonPanel", () => {
     expect(screen.getByText("Beta answer")).toBeInTheDocument();
     expect(screen.getByText(/\(B\)/, { selector: "p" })).toBeInTheDocument();
   });
+
+  it("says a hidden answer is restricted, not missing", async () => {
+    api.compareEvaluationRuns.mockResolvedValue(
+      comparison({
+        cases: [
+          {
+            evaluation_question_id: "q9",
+            question: "What is omega?",
+            difficulty: null,
+            tags: [],
+            run_a: result("completed", null, { answer_restricted: true }),
+            run_b: result("completed", "Full answer"),
+            regression: false,
+            improvement: false,
+          },
+        ],
+      }),
+    );
+    renderPanel();
+    await screen.findByText("What is omega?");
+    expect(screen.getByText(/cannot see/)).toBeInTheDocument();
+    // Only the readable side can be opened.
+    expect(screen.getAllByRole("button", { name: "View answer" })).toHaveLength(
+      1,
+    );
+  });
 });

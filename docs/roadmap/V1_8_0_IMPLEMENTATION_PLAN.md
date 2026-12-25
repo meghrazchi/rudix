@@ -827,8 +827,9 @@ Built: typed client `frontend/src/lib/api/evaluation-runs.ts`, pages under
 calibration, schedules), realtime event `evaluation.run` with polling as fallback, and server
 run history on the datasets page.
 
-Decisions: the older browser-storage history is still written and merged under the server rows
-(rollback safety); it can be removed with the old engine. The pages are plain (theme colours
+Decisions: run history comes from the server only. The browser-storage history of earlier
+releases was shared by every user of a browser, so it is no longer written and its key is
+removed. Runs of the single task engine show the earlier detail view. The pages are plain (theme colours
 only) so the later UI redesign restyles them in `ui.tsx`. The only navigation change is one
 link on the datasets page. The schedule form sets name, dataset, cron and time zone; run
 options of a schedule are set through the API.

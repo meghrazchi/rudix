@@ -21,9 +21,11 @@ import {
 export function ChangedQuestions({
   runId,
   referenceRunId,
+  targetIndex,
 }: {
   runId: string;
   referenceRunId: string;
+  targetIndex: number;
 }) {
   const t = useTranslations("evaluations.runCenter.comparison");
   const root = useTranslations("evaluations.runCenter");
@@ -31,8 +33,9 @@ export function ChangedQuestions({
   const [after, setAfter] = useState<string[]>([]);
   const params = {
     reference_run_id: referenceRunId,
+    target_index: targetIndex,
     change: change || undefined,
-    after: after.at(-1),
+    after_question_id: after.at(-1),
     limit: 20,
   };
   const query = useQuery({

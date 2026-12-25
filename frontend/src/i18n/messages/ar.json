@@ -4197,7 +4197,8 @@
         "unknownDocument": "مستند غير معروف",
         "page": "الصفحة {page}",
         "score": "الدرجة {score}",
-        "errorPayload": "بيانات الأخطاء والمقاييس"
+        "errorPayload": "بيانات الأخطاء والمقاييس",
+        "restricted": "لا يمكنك رؤية هذه الإجابة"
       },
       "modelProfile": {
         "title": "ملف النموذج",
@@ -4490,7 +4491,8 @@
         "running": "قيد التشغيل",
         "queued": "في الطابور",
         "cancelled": "ملغى"
-      }
+      },
+      "restricted": "لا يمكنك رؤية هذه الإجابة"
     },
     "qualityGate": {
       "verdict": {
@@ -4707,7 +4709,8 @@
           "outOfRange": "خارج النطاق",
           "score": "أدخل رقمًا من 0 إلى 1",
           "oneScore": "أدخل درجة واحدة على الأقل",
-          "cron": "استخدم خمسة حقول cron"
+          "cron": "استخدم خمسة حقول cron",
+          "wholeNumber": "أدخل عددًا صحيحًا"
         }
       },
       "estimate": {
@@ -4784,7 +4787,8 @@
         "supported": "مدعوم",
         "unsupported": "غير مدعوم",
         "reviews": "المراجعات البشرية",
-        "judgeScore": "المحكّم"
+        "judgeScore": "المحكّم",
+        "close": "إغلاق"
       },
       "review": {
         "title": "تعديل درجة المحكّم",
@@ -4827,7 +4831,9 @@
         "referenceAnswer": "إجابة المرجع",
         "candidateAnswer": "إجابة هذا التشغيل",
         "restricted": "مخفي: لا وصول إلى أحد المصادر",
-        "noAnswer": "لا توجد إجابة"
+        "noAnswer": "لا توجد إجابة",
+        "isReference": "هذا التشغيل هو المرجع المثبّت. اختر تشغيلًا آخر للمقارنة.",
+        "target": "الهدف"
       },
       "calibration": {
         "title": "معايرة المحكّم",
@@ -4851,7 +4857,8 @@
         "scores": "درجاتك",
         "actions": "الإجراءات",
         "save": "حفظ المثال",
-        "delete": "حذف"
+        "delete": "حذف",
+        "confirmDelete": "هل تريد حذف مثال المعايرة هذا؟"
       },
       "schedules": {
         "title": "عمليات التشغيل المجدولة",
@@ -4874,7 +4881,8 @@
         "delete": "حذف",
         "save": "حفظ",
         "cancel": "إلغاء",
-        "empty": "لا توجد جداول"
+        "empty": "لا توجد جداول",
+        "confirmDelete": "هل تريد حذف الجدول {name}؟"
       },
       "errorCodes": {
         "cost_limit_unpriced_model": "لا يمكن فرض حد: أحد النماذج بلا سعر",
@@ -4889,6 +4897,10 @@
         "invalid_timezone": "منطقة زمنية غير معروفة",
         "schedule_limit_reached": "بلغت الحد الأقصى للجداول",
         "idempotency_key_reused": "استُخدم هذا الطلب بإعدادات أخرى"
+      },
+      "confirm": {
+        "cancel": "إلغاء",
+        "delete": "حذف"
       }
     }
   },

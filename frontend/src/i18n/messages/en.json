@@ -4076,7 +4076,8 @@
         "unknownDocument": "Unknown document",
         "page": "page {page}",
         "score": "score {score}",
-        "errorPayload": "Error and metrics payload"
+        "errorPayload": "Error and metrics payload",
+        "restricted": "You cannot see this answer"
       },
       "modelProfile": {
         "title": "Model profile",
@@ -4369,7 +4370,8 @@
         "running": "running",
         "queued": "queued",
         "cancelled": "cancelled"
-      }
+      },
+      "restricted": "You cannot see this answer"
     },
     "qualityGate": {
       "verdict": {
@@ -4586,7 +4588,8 @@
           "outOfRange": "Out of range",
           "score": "Enter a number from 0 to 1",
           "oneScore": "Give at least one score",
-          "cron": "Use five cron fields"
+          "cron": "Use five cron fields",
+          "wholeNumber": "Enter a whole number"
         }
       },
       "estimate": {
@@ -4663,7 +4666,8 @@
         "supported": "Supported",
         "unsupported": "Not supported",
         "reviews": "Human reviews",
-        "judgeScore": "judge"
+        "judgeScore": "judge",
+        "close": "Close"
       },
       "review": {
         "title": "Override a judge score",
@@ -4706,7 +4710,9 @@
         "referenceAnswer": "Reference answer",
         "candidateAnswer": "Answer of this run",
         "restricted": "Hidden: no access to a source",
-        "noAnswer": "No answer"
+        "noAnswer": "No answer",
+        "isReference": "This run is the pinned reference. Choose another run to compare with.",
+        "target": "Target"
       },
       "calibration": {
         "title": "Judge calibration",
@@ -4730,7 +4736,8 @@
         "scores": "Your scores",
         "actions": "Actions",
         "save": "Save example",
-        "delete": "Delete"
+        "delete": "Delete",
+        "confirmDelete": "Delete this calibration example?"
       },
       "schedules": {
         "title": "Scheduled runs",
@@ -4753,7 +4760,8 @@
         "delete": "Delete",
         "save": "Save",
         "cancel": "Cancel",
-        "empty": "No schedules"
+        "empty": "No schedules",
+        "confirmDelete": "Delete the schedule {name}?"
       },
       "errorCodes": {
         "cost_limit_unpriced_model": "A cost limit cannot be enforced: a model has no price",
@@ -4768,6 +4776,10 @@
         "invalid_timezone": "Unknown time zone",
         "schedule_limit_reached": "The schedule limit is reached",
         "idempotency_key_reused": "This start was already used with other settings"
+      },
+      "confirm": {
+        "cancel": "Cancel",
+        "delete": "Delete"
       }
     }
   },

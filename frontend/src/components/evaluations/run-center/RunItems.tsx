@@ -27,48 +27,19 @@ import {
 
 const STATUSES = ["pending", "running", "scored", "errored", "skipped"];
 
+/** The items of an engine v2 run. */
 export function RunItems({ run }: { run: RunDetail }) {
-  return run.engine === "v2" ? (
-    <ItemTable run={run} />
-  ) : (
-    <LegacyResults run={run} />
-  );
-}
-
-/** Runs of the single task engine have results but no items. */
-function LegacyResults({ run }: { run: RunDetail }) {
-  const t = useTranslations("evaluations.runCenter.items");
-  return (
-    <Panel title={t("title")}>
-      <DataTable caption={t("title")} headers={[t("question"), t("answer")]}>
-        {run.results.items.map((result) => (
-          <Row key={result.evaluation_result_id}>
-            <Cell>
-              <bdi>{result.question}</bdi>
-            </Cell>
-            <Cell>
-              {result.answer_restricted ? (
-                <em>{t("restricted")}</em>
-              ) : (
-                <bdi>{result.generated_answer || t("noAnswer")}</bdi>
-              )}
-            </Cell>
-          </Row>
-        ))}
-      </DataTable>
-    </Panel>
-  );
-}
-
-function ItemTable({ run }: { run: RunDetail }) {
   const t = useTranslations("evaluations.runCenter.items");
   const root = useTranslations("evaluations.runCenter");
   const [filters, setFilters] = useState<ItemFilters>({});
   const [cursors, setCursors] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const params = { ...filters, cursor: cursors.at(-1), limit: 25 };
+  // The changed filter computes a comparison and is rate limited: never polled.
+  const polls = isActiveRun(run.status) && !filters.changed;
   const interval = useRealtimeAwareInterval(
-    isActiveRun(run.status) ? 5_000 : false,
+    (query: { state: { status: string } }) =>
+      polls && query.state.status !== "error" ? 5_000 : false,
   );
   const items = useQuery({
     queryKey: queryKeys.evaluations.run(run.evaluation_run_id, {
@@ -94,7 +65,10 @@ function ItemTable({ run }: { run: RunDetail }) {
           className={`${inputClass} sm:w-40`}
           value={filters.status ?? ""}
           onChange={(event) =>
-            change({ status: event.target.value || undefined })
+            change({
+              status:
+                (event.target.value as ItemFilters["status"]) || undefined,
+            })
           }
         >
           <option value="">{t("anyStatus")}</option>
@@ -152,7 +126,11 @@ function ItemTable({ run }: { run: RunDetail }) {
                   type="button"
                   className={`${linkClass} text-start`}
                   aria-expanded={selected === entry.item_id}
-                  onClick={() => setSelected(entry.item_id)}
+                  onClick={() =>
+                    setSelected(
+                      selected === entry.item_id ? null : entry.item_id,
+                    )
+                  }
                 >
                   <bdi>{entry.question}</bdi>
                 </button>
@@ -194,6 +172,7 @@ function ItemTable({ run }: { run: RunDetail }) {
           runId={run.evaluation_run_id}
           item={item}
           reviewable={!isActiveRun(run.status) && item.status === "scored"}
+          onClose={() => setSelected(null)}
         />
       ) : null}
     </Panel>

@@ -55,7 +55,7 @@ const metric = (patch: Record<string, unknown>) => ({
 const comparison = {
   reference_run_id: OTHER_ID,
   candidate_run_id: RUN_ID,
-  comparable: false,
+  comparable: true,
   fingerprint_differences: [
     { field: "model", reference: "a", candidate: "b" },
     { field: "top_k", reference: null, candidate: null },
@@ -120,7 +120,6 @@ describe("ComparePage", () => {
     ]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    expect(screen.getByText(/no regression is flagged/)).toBeInTheDocument();
     expect(await screen.findByText("First?")).toBeInTheDocument();
     expect(screen.getByText("No answer")).toBeInTheDocument();
     expect(screen.getByText(/Hidden/)).toBeInTheDocument();
@@ -132,7 +131,7 @@ describe("ComparePage", () => {
     await waitFor(() =>
       expect(api.listChangedItems).toHaveBeenLastCalledWith(
         RUN_ID,
-        expect.objectContaining({ after: "q2" }),
+        expect.objectContaining({ after_question_id: "q2" }),
       ),
     );
     fireEvent.click(await screen.findByRole("button", { name: "Previous" }));
@@ -236,9 +235,20 @@ describe("CalibrationPage", () => {
     );
     fireEvent.click(await screen.findByRole("button", { name: "Previous" }));
     fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(api.deleteCalibrationExample).not.toHaveBeenCalled();
+    const ask = screen.getByRole("alertdialog");
+    fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
     await waitFor(() =>
       expect(api.deleteCalibrationExample.mock.calls[0][0]).toBe("e1"),
     );
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 
     const form = screen.getByRole("form", { name: "Add an example" });
     fireEvent.submit(form);
@@ -382,7 +392,19 @@ describe("SchedulesPage", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Enable" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
+    expect(api.deleteSchedule).not.toHaveBeenCalled();
+    const ask = screen.getByRole("alertdialog", {
+      name: "Delete the schedule Nightly?",
+    });
+    fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
     await waitFor(() => expect(api.deleteSchedule.mock.calls[0][0]).toBe("s1"));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() =>

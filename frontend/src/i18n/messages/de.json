@@ -4203,7 +4203,8 @@
         "unknownDocument": "Unbekanntes Dokument",
         "page": "Seite {page}",
         "score": "Wert {score}",
-        "errorPayload": "Fehler- und Metrikdaten"
+        "errorPayload": "Fehler- und Metrikdaten",
+        "restricted": "Sie dürfen diese Antwort nicht sehen"
       },
       "modelProfile": {
         "title": "Modellprofil",
@@ -4496,7 +4497,8 @@
         "running": "läuft",
         "queued": "eingereiht",
         "cancelled": "abgebrochen"
-      }
+      },
+      "restricted": "Sie dürfen diese Antwort nicht sehen"
     },
     "qualityGate": {
       "verdict": {
@@ -4713,7 +4715,8 @@
           "outOfRange": "Außerhalb des Bereichs",
           "score": "Zahl von 0 bis 1 eingeben",
           "oneScore": "Mindestens eine Bewertung angeben",
-          "cron": "Fünf Cron-Felder verwenden"
+          "cron": "Fünf Cron-Felder verwenden",
+          "wholeNumber": "Geben Sie eine ganze Zahl ein"
         }
       },
       "estimate": {
@@ -4790,7 +4793,8 @@
         "supported": "Belegt",
         "unsupported": "Nicht belegt",
         "reviews": "Manuelle Prüfungen",
-        "judgeScore": "Judge"
+        "judgeScore": "Judge",
+        "close": "Schließen"
       },
       "review": {
         "title": "Judge-Wert überschreiben",
@@ -4833,7 +4837,9 @@
         "referenceAnswer": "Antwort der Referenz",
         "candidateAnswer": "Antwort dieses Laufs",
         "restricted": "Verborgen: kein Zugriff auf eine Quelle",
-        "noAnswer": "Keine Antwort"
+        "noAnswer": "Keine Antwort",
+        "isReference": "Dieser Lauf ist die festgelegte Referenz. Wählen Sie einen anderen Lauf zum Vergleich.",
+        "target": "Ziel"
       },
       "calibration": {
         "title": "Judge-Kalibrierung",
@@ -4857,7 +4863,8 @@
         "scores": "Ihre Bewertungen",
         "actions": "Aktionen",
         "save": "Beispiel speichern",
-        "delete": "Löschen"
+        "delete": "Löschen",
+        "confirmDelete": "Dieses Kalibrierungsbeispiel löschen?"
       },
       "schedules": {
         "title": "Geplante Läufe",
@@ -4880,7 +4887,8 @@
         "delete": "Löschen",
         "save": "Speichern",
         "cancel": "Abbrechen",
-        "empty": "Keine Zeitpläne"
+        "empty": "Keine Zeitpläne",
+        "confirmDelete": "Den Zeitplan {name} löschen?"
       },
       "errorCodes": {
         "cost_limit_unpriced_model": "Kostenlimit nicht durchsetzbar: ein Modell hat keinen Preis",
@@ -4895,6 +4903,10 @@
         "invalid_timezone": "Unbekannte Zeitzone",
         "schedule_limit_reached": "Die maximale Zahl der Zeitpläne ist erreicht",
         "idempotency_key_reused": "Dieser Start wurde bereits mit anderen Einstellungen verwendet"
+      },
+      "confirm": {
+        "cancel": "Abbrechen",
+        "delete": "Löschen"
       }
     }
   },

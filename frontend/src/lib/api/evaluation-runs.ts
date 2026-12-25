@@ -1,7 +1,7 @@
 /** Typed client of the 1.8.0 evaluation run routes (R18-09, R18-11). */
 
 import { apiRequest, apiRequestVoid } from "@/lib/api/request";
-import type { components } from "@/lib/api/generated/schema";
+import type { components, operations } from "@/lib/api/generated/schema";
 import type { EvaluationRunListResponse } from "@/lib/api/evaluations";
 
 type Schemas = components["schemas"];
@@ -71,36 +71,49 @@ export type Comparison = {
   metrics: Record<string, ComparisonMetric>;
 };
 
-export type ItemFilters = {
-  status?: string;
-  target?: number;
-  tag?: string;
-  changed?: "any" | "regressed" | "fixed";
-  reference_run_id?: string;
-  cursor?: string;
-  limit?: number;
+/** The query parameters of an operation, as the server declares them. */
+type Query<Name extends keyof operations> = NonNullable<
+  operations[Name]["parameters"]["query"]
+>;
+/** Refuses a parameter the server does not know, also in an object built earlier. */
+type Only<Known, Given> = Given &
+  Record<Exclude<keyof Given, keyof Known>, never>;
+/** Without the nulls of the schema: the client leaves a parameter out instead. */
+type Sent<Name extends keyof operations> = {
+  [Key in keyof Query<Name>]: NonNullable<Query<Name>[Key]>;
 };
+
+export type RunListQuery =
+  Sent<"list_evaluation_runs_api_v1_evaluations_runs_get">;
+export type ItemFilters =
+  Sent<"list_evaluation_run_items_api_v1_evaluations_runs__evaluation_run_id__items_get">;
+export type ComparisonQuery =
+  Sent<"get_evaluation_run_comparison_api_v1_evaluations_runs__evaluation_run_id__comparison_get">;
+export type ChangedQuery =
+  Sent<"list_evaluation_run_changes_api_v1_evaluations_runs__evaluation_run_id__comparison_items_get">;
+type DetailQuery =
+  Sent<"get_evaluation_run_detail_api_v1_evaluations_runs__evaluation_run_id__get">;
+type ExportQuery =
+  Sent<"export_evaluation_run_api_v1_evaluations_runs__evaluation_run_id__export_get">;
+type ExampleQuery =
+  Sent<"list_calibration_examples_api_v1_evaluations_calibration_examples_get">;
+type ScheduleQuery =
+  Sent<"list_evaluation_schedules_api_v1_evaluations_schedules_get">;
 
 const RUNS = "/evaluations/runs";
 const runPath = (runId: string) => `${RUNS}/${encodeURIComponent(runId)}`;
 const setPath = (setId: string) =>
   `/evaluation-sets/${encodeURIComponent(setId)}/reference-run`;
 
-export function listRuns(
-  params: {
-    evaluation_set_id?: string;
-    status?: string;
-    limit?: number;
-    offset?: number;
-  } = {},
+export function listRuns<Given extends RunListQuery>(
+  params?: Only<RunListQuery, Given>,
 ): Promise<RunList> {
-  return apiRequest<RunList>(RUNS, { query: params });
+  return apiRequest<RunList>(RUNS, { query: params ?? {} });
 }
 
 export function getRun(runId: string): Promise<RunDetail> {
-  return apiRequest<RunDetail>(runPath(runId), {
-    query: { limit: 20, offset: 0 },
-  });
+  const query: DetailQuery = { limit: 20, offset: 0 };
+  return apiRequest<RunDetail>(runPath(runId), { query });
 }
 
 export function dryRun(
@@ -138,15 +151,16 @@ export function exportRun(
   runId: string,
   format: "csv" | "json",
 ): Promise<Blob> {
+  const query: ExportQuery = { format };
   return apiRequest<Blob>(`${runPath(runId)}/export`, {
-    query: { format },
+    query,
     responseType: "blob",
   });
 }
 
-export function listRunItems(
+export function listRunItems<Given extends ItemFilters>(
   runId: string,
-  filters: ItemFilters,
+  filters: Only<ItemFilters, Given>,
 ): Promise<RunItemList> {
   return apiRequest<RunItemList>(`${runPath(runId)}/items`, { query: filters });
 }
@@ -162,23 +176,18 @@ export function reviewItem(
   );
 }
 
-export function getComparison(
+export function getComparison<Given extends ComparisonQuery>(
   runId: string,
-  referenceRunId?: string,
+  params: Only<ComparisonQuery, Given>,
 ): Promise<Comparison> {
   return apiRequest<Comparison>(`${runPath(runId)}/comparison`, {
-    query: { reference_run_id: referenceRunId },
+    query: params,
   });
 }
 
-export function listChangedItems(
+export function listChangedItems<Given extends ChangedQuery>(
   runId: string,
-  params: {
-    reference_run_id?: string;
-    change?: "regressed" | "fixed";
-    after?: string;
-    limit?: number;
-  },
+  params: Only<ChangedQuery, Given>,
 ): Promise<ComparisonItemList> {
   return apiRequest<ComparisonItemList>(`${runPath(runId)}/comparison/items`, {
     query: params,
@@ -208,8 +217,9 @@ export function getCalibration(): Promise<CalibrationStatus> {
 export function listCalibrationExamples(
   afterId?: string,
 ): Promise<CalibrationExampleList> {
+  const query: ExampleQuery = { after_id: afterId, limit: 20 };
   return apiRequest<CalibrationExampleList>(`${CALIBRATION}/examples`, {
-    query: { after_id: afterId, limit: 20 },
+    query,
   });
 }
 
@@ -237,9 +247,8 @@ const SCHEDULES = "/evaluations/schedules";
 const schedulePath = (id: string) => `${SCHEDULES}/${encodeURIComponent(id)}`;
 
 export function listSchedules(afterId?: string): Promise<ScheduleList> {
-  return apiRequest<ScheduleList>(SCHEDULES, {
-    query: { after_id: afterId, limit: 20 },
-  });
+  const query: ScheduleQuery = { after_id: afterId, limit: 20 };
+  return apiRequest<ScheduleList>(SCHEDULES, { query });
 }
 
 export function createSchedule(payload: ScheduleCreate): Promise<Schedule> {

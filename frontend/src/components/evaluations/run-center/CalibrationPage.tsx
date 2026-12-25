@@ -17,6 +17,7 @@ import {
   ActionError,
   buttonClass,
   Cell,
+  ConfirmDelete,
   DataTable,
   Page,
   Panel,
@@ -46,9 +47,11 @@ export function CalibrationPage() {
     mutationFn: startCalibration,
     onSuccess: refresh,
   });
+  const [doomed, setDoomed] = useState<string | null>(null);
   const remove = useMutation({
     mutationFn: deleteCalibrationExample,
     onSuccess: refresh,
+    onSettled: () => setDoomed(null),
   });
   const state = status.data;
   const items = examples.data?.items ?? [];
@@ -139,7 +142,7 @@ export function CalibrationPage() {
                       type="button"
                       className={buttonClass}
                       disabled={remove.isPending}
-                      onClick={() => remove.mutate(item.example_id)}
+                      onClick={() => setDoomed(item.example_id)}
                     >
                       {t("delete")}
                     </button>
@@ -170,6 +173,14 @@ export function CalibrationPage() {
           </div>
         </QueryGate>
       </Panel>
+      {doomed ? (
+        <ConfirmDelete
+          question={t("confirmDelete")}
+          pending={remove.isPending}
+          onCancel={() => setDoomed(null)}
+          onConfirm={() => remove.mutate(doomed)}
+        />
+      ) : null}
     </Page>
   );
 }

@@ -7,6 +7,11 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 ### Added
 
 - Evaluation run pages (1.8.0, R18-10): runs list and start dialog with estimate and cost limit, run page with live progress, cancel, retry, rerun and export, item table and item view with review, comparison with a pinned reference, judge calibration and schedules, in four locales plus Persian and Arabic.
+- Evaluation third review fixes (1.8.0): a quality gate with paired results no longer fails
+  with a server error; the changed-question filter and paging work; retry is offered when only
+  skipped items remain; run history is no longer kept in the browser; comparison reads have
+  their own rate limit (`RATE_LIMIT_EVALUATION_READ_REQUESTS`, default 60); deletions ask
+  first.
 - Evaluation run tests (1.8.0, R18-12): recorded-provider end-to-end run without network, browser flows and a measured scale baseline of the run engine.
 - Evaluation second review fixes (1.8.0): retry also runs items a stop skipped, and runs with skipped items never pass, gate or get pinned; `regression_delta_max` decides on the difference of means, with the paired p-value and interval as information; comparisons match targets; agent answers need the document bypass; schedules respect read-only organizations, treat a full quota as a skipped tick, notify the owner and record the run atomically; comparison reads are rate limited.
 - Evaluation review fixes (1.8.0): quality gates refuse unfinished or unsummarized runs, judge-error-heavy runs and thinly calibrated judges (`EVALUATION_JUDGE_MIN_CALIBRATION_EXAMPLES`); a regression needs `EVALUATION_REGRESSION_MIN_PAIRS` pairs, a significant paired test and the same judge; a run's `judge_model_name` is honoured; models without a price estimate `null` cost and cannot take `max_cost_usd`; user foreign keys of the new tables are indexed.

@@ -13,7 +13,13 @@ import {
   setReferenceRun,
 } from "@/lib/api/evaluation-runs";
 import { queryKeys } from "@/lib/api/query";
-import { score, shortId } from "@/lib/evaluations/run-format";
+import {
+  record,
+  records,
+  score,
+  shortId,
+  text,
+} from "@/lib/evaluations/run-format";
 
 import { ChangedQuestions } from "./ChangedQuestions";
 import {
@@ -65,12 +71,28 @@ export function ComparePage({
     queryFn: () => getReferenceRun(setId),
     enabled: setId !== "",
   });
-  const reference = chosen || pinned.data?.reference_run_id || "";
+  const pinnedId = pinned.data?.reference_run_id ?? "";
+  const reference = chosen || pinnedId;
+  // A run is never compared with itself (the case when it is the pinned one).
+  const other = reference === runId ? "" : reference;
+  const [target, setTarget] = useState(0);
+  const targets = records(record(run.data?.config).comparison_targets);
+  const params = { reference_run_id: other, target_index: target };
   const comparison = useQuery({
-    queryKey: queryKeys.evaluations.compare(runId, reference),
-    queryFn: () => getComparison(runId, reference),
-    enabled: reference !== "",
+    queryKey: queryKeys.evaluations.compare(runId, other, { target }),
+    queryFn: () => getComparison(runId, params),
+    enabled: other !== "",
   });
+  const listed = (candidates.data?.items ?? []).filter(
+    (item) => item.evaluation_run_id !== runId,
+  );
+  // The pinned or linked reference may be older than the listed runs.
+  const options = [
+    ...(other && !listed.some((item) => item.evaluation_run_id === other)
+      ? [{ evaluation_run_id: other, run_name: null }]
+      : []),
+    ...listed,
+  ];
   const pin = useMutation({
     mutationFn: (value: string | null) => setReferenceRun(setId, value),
     onSuccess: () =>
@@ -97,48 +119,58 @@ export function ComparePage({
               <span className="font-medium">{t("reference")}</span>
               <select
                 className={`${inputClass} sm:w-72`}
-                value={reference}
+                value={other}
                 onChange={(event) => setChosen(event.target.value)}
               >
                 <option value="">{t("choose")}</option>
-                {candidates.data?.items
-                  .filter((item) => item.evaluation_run_id !== runId)
-                  .map((item) => (
-                    <option
-                      key={item.evaluation_run_id}
-                      value={item.evaluation_run_id}
-                    >
-                      {item.run_name || shortId(item.evaluation_run_id)}
-                      {item.evaluation_run_id === pinned.data?.reference_run_id
-                        ? ` (${t("pinned")})`
-                        : ""}
-                    </option>
-                  ))}
+                {options.map((item) => (
+                  <option
+                    key={item.evaluation_run_id}
+                    value={item.evaluation_run_id}
+                  >
+                    {item.run_name || shortId(item.evaluation_run_id)}
+                    {item.evaluation_run_id === pinnedId
+                      ? ` (${t("pinned")})`
+                      : ""}
+                  </option>
+                ))}
               </select>
             </label>
+            {targets.length > 1 ? (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium">{t("target")}</span>
+                <select
+                  className={`${inputClass} sm:w-56`}
+                  value={target}
+                  onChange={(event) => setTarget(Number(event.target.value))}
+                >
+                  {targets.map((entry, index) => (
+                    <option key={index} value={index}>
+                      {text(entry.label) || index + 1}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             {canManage && reference ? (
               <button
                 type="button"
                 className={buttonClass}
                 disabled={pin.isPending}
                 onClick={() =>
-                  pin.mutate(
-                    reference === pinned.data?.reference_run_id
-                      ? null
-                      : reference,
-                  )
+                  pin.mutate(reference === pinnedId ? null : reference)
                 }
               >
-                {reference === pinned.data?.reference_run_id
-                  ? t("unpin")
-                  : t("pin")}
+                {reference === pinnedId ? t("unpin") : t("pin")}
               </button>
             ) : null}
           </div>
-          <ActionError error={pin.error} />
+          <ActionError error={pin.error ?? candidates.error ?? pinned.error} />
         </Panel>
-        {reference === "" ? (
-          <p className="text-sm">{t("noReference")}</p>
+        {other === "" ? (
+          <p className="text-sm">
+            {reference === runId ? t("isReference") : t("noReference")}
+          </p>
         ) : (
           <QueryGate query={comparison}>
             {report ? (
@@ -194,24 +226,27 @@ export function ComparePage({
                         </Cell>
                         <Cell>{score(block.p_value)}</Cell>
                         <Cell>
-                          {block.regression
-                            ? t("regression")
-                            : block.improvement
-                              ? t("improvement")
-                              : block.not_comparable_reason
-                                ? t("judgeDiffers")
-                                : block.insufficient_data
-                                  ? t("insufficient")
-                                  : t("noChange")}
+                          {!report.comparable
+                            ? "-"
+                            : block.regression
+                              ? t("regression")
+                              : block.improvement
+                                ? t("improvement")
+                                : block.not_comparable_reason
+                                  ? t("judgeDiffers")
+                                  : block.insufficient_data
+                                    ? t("insufficient")
+                                    : t("noChange")}
                         </Cell>
                       </Row>
                     ))}
                   </DataTable>
                 </Panel>
                 <ChangedQuestions
-                  key={reference}
+                  key={`${other}-${target}`}
                   runId={runId}
-                  referenceRunId={reference}
+                  referenceRunId={other}
+                  targetIndex={target}
                 />
               </>
             ) : null}

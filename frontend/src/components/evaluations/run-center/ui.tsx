@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
@@ -13,6 +13,7 @@ import { LoadingState } from "@/components/states/LoadingState";
 import { getApiErrorMessage, isApiClientError } from "@/lib/api/errors";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 import { useAuthSession } from "@/lib/use-auth-session";
+import { useOverlayFocus } from "@/lib/use-overlay-focus";
 
 export const inputClass =
   "w-full rounded border border-foreground/20 bg-background px-2 py-1 text-sm";
@@ -61,6 +62,49 @@ export function Page({
       </header>
       {children}
     </main>
+  );
+}
+
+/** A deletion is asked about before it happens. */
+export function ConfirmDelete({
+  question,
+  pending,
+  onConfirm,
+  onCancel,
+}: {
+  question: string;
+  pending: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const t = useTranslations("evaluations.runCenter.confirm");
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  useOverlayFocus({ isOpen: true, containerRef, onClose: onCancel });
+  return (
+    <div className="bg-foreground/40 fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div
+        ref={containerRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={question}
+        className="bg-background w-full max-w-sm rounded p-4"
+      >
+        <p className="mb-4 text-sm font-semibold">{question}</p>
+        <div className="flex justify-end gap-2">
+          <button type="button" className={buttonClass} onClick={onCancel}>
+            {t("cancel")}
+          </button>
+          <button
+            type="button"
+            className={primaryClass}
+            disabled={pending}
+            onClick={onConfirm}
+          >
+            {t("delete")}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

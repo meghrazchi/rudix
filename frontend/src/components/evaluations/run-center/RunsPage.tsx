@@ -9,7 +9,12 @@ import { useState } from "react";
 import { listRuns } from "@/lib/api/evaluation-runs";
 import { listEvaluationSets } from "@/lib/api/evaluations";
 import { queryKeys } from "@/lib/api/query";
-import { percent, shortId, usd } from "@/lib/evaluations/run-format";
+import {
+  isActiveRun,
+  percent,
+  shortId,
+  usd,
+} from "@/lib/evaluations/run-format";
 import { useRealtimeAwareInterval } from "@/lib/realtime/polling";
 
 import { StartRunDialog } from "./StartRunDialog";
@@ -55,7 +60,16 @@ export function RunsPage() {
     limit: PAGE,
     offset,
   };
-  const interval = useRealtimeAwareInterval(5_000);
+  // Polls only while a listed run is active, and never after an error.
+  const interval = useRealtimeAwareInterval(
+    (query: {
+      state: { status: string; data?: { items: { status: string }[] } };
+    }) =>
+      query.state.status !== "error" &&
+      query.state.data?.items.some((run) => isActiveRun(run.status))
+        ? 5_000
+        : false,
+  );
   const runs = useQuery({
     queryKey: queryKeys.evaluations.runs(params),
     queryFn: () => listRuns(params),

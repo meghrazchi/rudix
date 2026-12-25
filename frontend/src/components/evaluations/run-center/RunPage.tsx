@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { EvaluationsPage } from "@/components/evaluations/EvaluationsPage";
+
 import { exportRun, getRun, runAction } from "@/lib/api/evaluation-runs";
 import { queryKeys } from "@/lib/api/query";
 import {
@@ -32,8 +34,10 @@ export function RunPage({ runId }: { runId: string }) {
   const client = useQueryClient();
   const canManage = useCanManage();
   const interval = useRealtimeAwareInterval(
-    (query: { state: { data?: { status: string } } }) =>
-      isActiveRun(query.state.data?.status) ? 4_000 : false,
+    (query: { state: { status: string; data?: { status: string } } }) =>
+      query.state.status !== "error" && isActiveRun(query.state.data?.status)
+        ? 4_000
+        : false,
   );
   const run = useQuery({
     queryKey: queryKeys.evaluations.run(runId),
@@ -71,34 +75,43 @@ export function RunPage({ runId }: { runId: string }) {
     </button>
   );
 
+  const actions = data ? (
+    <>
+      {canManage && active && data.status !== "cancelling"
+        ? button(t("cancel"), () => action.mutate("cancel"))
+        : null}
+      {canManage && !active && (data.progress?.items_retryable ?? 0) > 0
+        ? button(t("retry"), () => action.mutate("retry"))
+        : null}
+      {canManage && !active
+        ? button(t("rerun"), () => action.mutate("rerun"))
+        : null}
+      {button(t("exportCsv"), () => download.mutate("csv"))}
+      {button(t("exportJson"), () => download.mutate("json"))}
+      <Link className={linkClass} href={`/evaluations/runs/${runId}/compare`}>
+        {t("compare")}
+      </Link>
+    </>
+  ) : null;
+  const failure = <ActionError error={action.error ?? download.error} />;
+
+  // Runs of the single task engine keep the full earlier view: metrics, comparison,
+  // every result with its filters and paging.
+  if (data && data.engine !== "v2") {
+    return (
+      <>
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 p-4">
+          <div className="flex flex-wrap justify-end gap-2">{actions}</div>
+          {failure}
+        </div>
+        <EvaluationsPage initialRunId={runId} />
+      </>
+    );
+  }
+
   return (
-    <Page
-      title={t("title", { id: shortId(runId) })}
-      actions={
-        data ? (
-          <>
-            {canManage && active && data.status !== "cancelling"
-              ? button(t("cancel"), () => action.mutate("cancel"))
-              : null}
-            {canManage && !active && (data.progress?.items_errored ?? 0) > 0
-              ? button(t("retry"), () => action.mutate("retry"))
-              : null}
-            {canManage && !active
-              ? button(t("rerun"), () => action.mutate("rerun"))
-              : null}
-            {button(t("exportCsv"), () => download.mutate("csv"))}
-            {button(t("exportJson"), () => download.mutate("json"))}
-            <Link
-              className={linkClass}
-              href={`/evaluations/runs/${runId}/compare`}
-            >
-              {t("compare")}
-            </Link>
-          </>
-        ) : null
-      }
-    >
-      <ActionError error={action.error ?? download.error} />
+    <Page title={t("title", { id: shortId(runId) })} actions={actions}>
+      {failure}
       <QueryGate query={run}>
         {data ? (
           <>

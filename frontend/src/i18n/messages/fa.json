@@ -4201,7 +4201,8 @@
         "unknownDocument": "سند ناشناس",
         "page": "صفحه {page}",
         "score": "امتیاز {score}",
-        "errorPayload": "داده خطا و معیارها"
+        "errorPayload": "داده خطا و معیارها",
+        "restricted": "اجازه دیدن این پاسخ را ندارید"
       },
       "modelProfile": {
         "title": "پروفایل مدل",
@@ -4494,7 +4495,8 @@
         "running": "در حال اجرا",
         "queued": "در صف",
         "cancelled": "لغوشده"
-      }
+      },
+      "restricted": "اجازه دیدن این پاسخ را ندارید"
     },
     "qualityGate": {
       "verdict": {
@@ -4711,7 +4713,8 @@
           "outOfRange": "خارج از محدوده",
           "score": "عددی بین ۰ و ۱ وارد کنید",
           "oneScore": "دست‌کم یک امتیاز بدهید",
-          "cron": "پنج فیلد cron وارد کنید"
+          "cron": "پنج فیلد cron وارد کنید",
+          "wholeNumber": "یک عدد صحیح وارد کنید"
         }
       },
       "estimate": {
@@ -4788,7 +4791,8 @@
         "supported": "پشتیبانی‌شده",
         "unsupported": "بدون پشتوانه",
         "reviews": "بازبینی‌های انسانی",
-        "judgeScore": "داور"
+        "judgeScore": "داور",
+        "close": "بستن"
       },
       "review": {
         "title": "اصلاح امتیاز داور",
@@ -4831,7 +4835,9 @@
         "referenceAnswer": "پاسخ مرجع",
         "candidateAnswer": "پاسخ این اجرا",
         "restricted": "پنهان: بدون دسترسی به منبع",
-        "noAnswer": "بدون پاسخ"
+        "noAnswer": "بدون پاسخ",
+        "isReference": "این اجرا مرجع سنجاق‌شده است. اجرای دیگری را برای مقایسه انتخاب کنید.",
+        "target": "هدف"
       },
       "calibration": {
         "title": "کالیبراسیون داور",
@@ -4855,7 +4861,8 @@
         "scores": "امتیازهای شما",
         "actions": "عملیات",
         "save": "ذخیره نمونه",
-        "delete": "حذف"
+        "delete": "حذف",
+        "confirmDelete": "این نمونه واسنجی حذف شود؟"
       },
       "schedules": {
         "title": "اجراهای زمان‌بندی‌شده",
@@ -4878,7 +4885,8 @@
         "delete": "حذف",
         "save": "ذخیره",
         "cancel": "انصراف",
-        "empty": "زمان‌بندی‌ای نیست"
+        "empty": "زمان‌بندی‌ای نیست",
+        "confirmDelete": "زمان‌بندی {name} حذف شود؟"
       },
       "errorCodes": {
         "cost_limit_unpriced_model": "سقف هزینه قابل اعمال نیست: یک مدل قیمت ندارد",
@@ -4893,6 +4901,10 @@
         "invalid_timezone": "منطقه زمانی ناشناخته",
         "schedule_limit_reached": "به سقف زمان‌بندی‌ها رسیده‌اید",
         "idempotency_key_reused": "این درخواست قبلاً با تنظیمات دیگر استفاده شده"
+      },
+      "confirm": {
+        "cancel": "انصراف",
+        "delete": "حذف"
       }
     }
   },

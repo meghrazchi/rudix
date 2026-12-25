@@ -136,7 +136,12 @@ describe("RunPage", () => {
   it("retries, reruns and exports a finished run", async () => {
     api.getRun.mockResolvedValue(
       runDetail({
-        progress: { items_total: 2, items_done: 2, items_errored: 1 },
+        progress: {
+          items_total: 2,
+          items_done: 2,
+          items_errored: 1,
+          items_retryable: 1,
+        },
         totals: null,
       }),
     );
@@ -301,34 +306,16 @@ describe("RunPage", () => {
     expect(screen.queryByText("Judge verdicts")).toBeNull();
   });
 
-  it("shows results of an older run, restricted ones as such", async () => {
+  it("shows a queued run that has no progress yet", async () => {
     api.getRun.mockResolvedValue(
-      runDetail({
-        engine: "v1",
-        progress: null,
-        results: {
-          total: 3,
-          items: [
-            {
-              evaluation_result_id: "a",
-              question: "q1",
-              generated_answer: "y",
-            },
-            { evaluation_result_id: "b", question: "q2" },
-            {
-              evaluation_result_id: "c",
-              question: "q3",
-              answer_restricted: true,
-            },
-          ],
-        },
-      }),
+      runDetail({ status: "queued", outcome: null, progress: null }),
     );
     renderWithProviders(<RunPage runId={RUN_ID} />);
-    expect(await screen.findByText("q3")).toBeInTheDocument();
-    expect(screen.getByText(/hidden/i)).toBeInTheDocument();
-    expect(screen.getByText("No answer")).toBeInTheDocument();
-    expect(api.listRunItems).not.toHaveBeenCalled();
+    expect(await screen.findByText("Queued")).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Retry errored items" }),
+    ).toBeNull();
   });
 
   it("shows a forbidden run", async () => {

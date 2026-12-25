@@ -1,14 +1,11 @@
 "use client";
 
-/**
- * Run history from the server, merged with the browser's older history. The browser rows
- * are read once so nothing disappears for one release; a server row wins over them.
- */
+/** Run history from the server. */
 
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 
-import { readEvaluationRunHistory } from "@/components/evaluations/evaluation-history-storage";
+import { dropStoredRunHistory } from "@/components/evaluations/evaluation-history-storage";
 import {
   buildRunListItemFromDetail,
   type EvaluationRunHistoryRecord,
@@ -39,17 +36,14 @@ function fromServer(
 export function useRunHistory(
   sets: EvaluationSetResponse[],
 ): EvaluationRunHistoryRecord[] {
-  const [local] = useState(() => readEvaluationRunHistory());
+  useEffect(dropStoredRunHistory, []);
   const server = useQuery({
     queryKey: queryKeys.evaluations.runs({ history: HISTORY_LIMIT }),
     queryFn: () => listRuns({ limit: HISTORY_LIMIT }),
   });
 
-  return useMemo(() => {
-    const rows = new Map(local.map((row) => [row.runId, row]));
-    for (const row of server.data?.items ?? []) {
-      rows.set(row.evaluation_run_id, fromServer(row, sets));
-    }
-    return [...rows.values()];
-  }, [local, server.data, sets]);
+  return useMemo(
+    () => (server.data?.items ?? []).map((row) => fromServer(row, sets)),
+    [server.data, sets],
+  );
 }

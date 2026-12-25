@@ -127,6 +127,8 @@ export function StartRunDialog({
             noValidate
             className="grid gap-3 sm:grid-cols-2"
             onSubmit={form.handleSubmit((values) => start.mutate(values))}
+            // An estimate is for the settings it was made with.
+            onChange={() => estimate.reset()}
           >
             <Field
               label={t("dataset")}
@@ -134,7 +136,10 @@ export function StartRunDialog({
             >
               <select
                 className={inputClass}
-                {...form.register("evaluationSetId")}
+                {...form.register("evaluationSetId", {
+                  // A version number of another dataset must not be sent.
+                  onChange: () => form.setValue("datasetVersion", ""),
+                })}
               >
                 <option value="">{t("choose")}</option>
                 {sets.data?.items.map((item) => (

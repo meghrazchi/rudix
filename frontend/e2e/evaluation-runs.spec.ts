@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import { mockCorsHeaders } from "./support/mock-cors";
@@ -17,6 +20,31 @@ const session = {
   accessToken: "e2e-access-token",
   refreshToken: "e2e-refresh-token",
 };
+
+type Operation = { parameters?: { in: string; name: string }[] };
+const spec = JSON.parse(
+  readFileSync(join(__dirname, "..", "openapi.json"), "utf8"),
+) as { paths: Record<string, Record<string, Operation>> };
+
+/** Query parameters the real API would not read: a mock must not accept them. */
+function unknownParameters(method: string, url: URL): string[] {
+  const found = Object.entries(spec.paths).find(
+    ([template, operations]) =>
+      operations[method.toLowerCase()] &&
+      new RegExp(`^${template.replace(/\{[^}]+\}/g, "[^/]+")}$`).test(
+        url.pathname,
+      ),
+  );
+  if (!found) return [`no operation for ${method} ${url.pathname}`];
+  const known = new Set(
+    (found[1][method.toLowerCase()].parameters ?? [])
+      .filter((parameter) => parameter.in === "query")
+      .map((parameter) => parameter.name),
+  );
+  return [...url.searchParams.keys()].filter((name) => !known.has(name));
+}
+
+const rejected: string[] = [];
 
 type State = { status: string; done: number; started: boolean };
 
@@ -67,6 +95,17 @@ async function mockApi(page: Page, state: State) {
     if (request.method() === "OPTIONS") {
       await route.fulfill({ status: 200, headers: mockCorsHeaders(request) });
       return;
+    }
+    // Only the evaluation routes: the shell's own calls are not under test.
+    if (path.startsWith("/evaluation")) {
+      const unknown = unknownParameters(
+        request.method(),
+        new URL(request.url()),
+      );
+      if (unknown.length) {
+        rejected.push(`${path}: ${unknown.join(",")}`);
+        return fulfillJson(route, { detail: "unknown parameter" }, 422);
+      }
     }
     if (path === "/evaluation-sets") {
       return fulfillJson(route, {
@@ -165,6 +204,12 @@ async function mockApi(page: Page, state: State) {
 test.describe("Evaluation runs", () => {
   // Without a realtime stream the pages poll at the fallback interval (15 s).
   test.setTimeout(90_000);
+  test.beforeEach(() => {
+    rejected.length = 0;
+  });
+  test.afterEach(() => {
+    expect(rejected).toEqual([]);
+  });
 
   test("start a run, follow its progress and read its results", async ({
     page,
@@ -215,5 +260,10 @@ test.describe("Evaluation runs", () => {
 
     await expect(page.getByText("Regression", { exact: true })).toBeVisible();
     await expect(page.getByRole("cell", { name: "Ten days." })).toBeVisible();
+    const filtered = page.waitForRequest((request) =>
+      request.url().includes("change=regressed"),
+    );
+    await page.getByLabel("Kind of change").selectOption("regressed");
+    await filtered;
   });
 });

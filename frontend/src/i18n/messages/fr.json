@@ -4203,7 +4203,8 @@
         "unknownDocument": "Document inconnu",
         "page": "page {page}",
         "score": "score {score}",
-        "errorPayload": "Données d’erreur et de métriques"
+        "errorPayload": "Données d’erreur et de métriques",
+        "restricted": "Vous ne pouvez pas voir cette réponse"
       },
       "modelProfile": {
         "title": "Profil du modèle",
@@ -4496,7 +4497,8 @@
         "running": "en cours",
         "queued": "en file",
         "cancelled": "annulé"
-      }
+      },
+      "restricted": "Vous ne pouvez pas voir cette réponse"
     },
     "qualityGate": {
       "verdict": {
@@ -4713,7 +4715,8 @@
           "outOfRange": "Hors limites",
           "score": "Saisissez un nombre de 0 à 1",
           "oneScore": "Indiquez au moins une note",
-          "cron": "Utilisez cinq champs cron"
+          "cron": "Utilisez cinq champs cron",
+          "wholeNumber": "Saisissez un nombre entier"
         }
       },
       "estimate": {
@@ -4790,7 +4793,8 @@
         "supported": "Étayé",
         "unsupported": "Non étayé",
         "reviews": "Revues humaines",
-        "judgeScore": "juge"
+        "judgeScore": "juge",
+        "close": "Fermer"
       },
       "review": {
         "title": "Remplacer une note du juge",
@@ -4833,7 +4837,9 @@
         "referenceAnswer": "Réponse de référence",
         "candidateAnswer": "Réponse de cette exécution",
         "restricted": "Masqué : source inaccessible",
-        "noAnswer": "Aucune réponse"
+        "noAnswer": "Aucune réponse",
+        "isReference": "Cette exécution est la référence épinglée. Choisissez une autre exécution à comparer.",
+        "target": "Cible"
       },
       "calibration": {
         "title": "Calibration du juge",
@@ -4857,7 +4863,8 @@
         "scores": "Vos notes",
         "actions": "Actions",
         "save": "Enregistrer l'exemple",
-        "delete": "Supprimer"
+        "delete": "Supprimer",
+        "confirmDelete": "Supprimer cet exemple d'étalonnage ?"
       },
       "schedules": {
         "title": "Exécutions planifiées",
@@ -4880,7 +4887,8 @@
         "delete": "Supprimer",
         "save": "Enregistrer",
         "cancel": "Annuler",
-        "empty": "Aucune planification"
+        "empty": "Aucune planification",
+        "confirmDelete": "Supprimer la planification {name} ?"
       },
       "errorCodes": {
         "cost_limit_unpriced_model": "Limite impossible : un modèle n'a pas de prix",
@@ -4895,6 +4903,10 @@
         "invalid_timezone": "Fuseau horaire inconnu",
         "schedule_limit_reached": "Limite de planifications atteinte",
         "idempotency_key_reused": "Ce lancement a déjà servi avec d'autres réglages"
+      },
+      "confirm": {
+        "cancel": "Annuler",
+        "delete": "Supprimer"
       }
     }
   },

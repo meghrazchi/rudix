@@ -11,14 +11,20 @@ const optionalNumber = (min: number, max: number) =>
       "outOfRange",
     );
 
+const optionalWholeNumber = (min: number, max: number) =>
+  optionalNumber(min, max).refine(
+    (value) => value === "" || Number.isInteger(Number(value)),
+    "wholeNumber",
+  );
+
 export const runFormSchema = z.object({
   evaluationSetId: z.string().min(1, "required"),
   runName: z.string().max(120, "tooLong"),
-  datasetVersion: optionalNumber(1, 1_000_000),
+  datasetVersion: optionalWholeNumber(1, 1_000_000),
   executor: z.enum(["", "legacy_rag", "chat_pipeline", "agent_task"]),
   split: z.enum(["", "test", "dev", "all"]),
-  trials: optionalNumber(1, 10),
-  topK: optionalNumber(1, 200),
+  trials: optionalWholeNumber(1, 10),
+  topK: optionalWholeNumber(1, 200),
   rerank: z.boolean(),
   allowDraft: z.boolean(),
   faithfulness: z.boolean(),

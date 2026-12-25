@@ -20,6 +20,7 @@ import {
   ActionError,
   buttonClass,
   Cell,
+  ConfirmDelete,
   DataTable,
   linkClass,
   Page,
@@ -53,9 +54,11 @@ export function SchedulesPage() {
       updateSchedule(item.schedule_id, { enabled: !item.enabled }),
     onSuccess: refresh,
   });
+  const [doomed, setDoomed] = useState<Schedule | null>(null);
   const remove = useMutation({
     mutationFn: deleteSchedule,
     onSuccess: refresh,
+    onSettled: () => setDoomed(null),
   });
   const items = schedules.data?.items ?? [];
   const names = new Map(
@@ -151,7 +154,7 @@ export function SchedulesPage() {
                       type="button"
                       className={buttonClass}
                       disabled={remove.isPending}
-                      onClick={() => remove.mutate(item.schedule_id)}
+                      onClick={() => setDoomed(item)}
                     >
                       {t("delete")}
                     </button>
@@ -182,6 +185,14 @@ export function SchedulesPage() {
           </button>
         </div>
       </QueryGate>
+      {doomed ? (
+        <ConfirmDelete
+          question={t("confirmDelete", { name: doomed.name })}
+          pending={remove.isPending}
+          onCancel={() => setDoomed(null)}
+          onConfirm={() => remove.mutate(doomed.schedule_id)}
+        />
+      ) : null}
     </Page>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,7 +12,6 @@ import {
   StartEvaluationRunDialog,
 } from "@/components/evaluations/evaluation-dialogs";
 import { DatasetBuilderPanel } from "@/components/evaluations/dataset-builder";
-import { upsertEvaluationRunHistory } from "@/components/evaluations/evaluation-history-storage";
 import {
   type AddQuestionDraft,
   type DatasetQuestionFilters,
@@ -32,7 +31,6 @@ import {
   filterAndSortCaseViews,
   filterAndSortRuns,
   runStatusLabel,
-  type EvaluationRunHistoryRecord,
   type EvaluationRunListItem,
   type ResultFilters,
   type RunFilters,
@@ -704,46 +702,6 @@ export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
   );
 
   const runDetail = runDetailQuery.data ?? null;
-
-  useEffect(() => {
-    if (!runDetail) {
-      return;
-    }
-
-    const dataset =
-      setItems.find(
-        (setItem) => setItem.evaluation_set_id === runDetail.evaluation_set_id,
-      ) ?? null;
-    const item = buildRunListItemFromDetail({
-      run: runDetail,
-      dataset,
-      source: "live",
-    });
-
-    const historyRow: EvaluationRunHistoryRecord = {
-      runId: item.runId,
-      runName: item.runName,
-      datasetId: item.datasetId,
-      datasetName: item.datasetName,
-      status: item.status,
-      score: item.score,
-      regressions: item.regressions,
-      startedBy: item.startedBy,
-      passRate: item.passRate,
-      citationAccuracy: item.citationAccuracy,
-      retrievalHitRate: item.retrievalHitRate,
-      latencyMsAverage: item.latencyMsAverage,
-      costUsdTotal: item.costUsdTotal,
-      durationMs: item.durationMs,
-      startedAt: item.startedAt,
-      completedAt: item.completedAt,
-      createdAt: item.createdAt,
-      updatedAt: item.updatedAt,
-      isComparisonAvailable: item.isComparisonAvailable,
-    };
-
-    upsertEvaluationRunHistory(historyRow);
-  }, [runDetail, setItems]);
 
   const mergedRuns = useMemo(() => {
     const historyRows: EvaluationRunListItem[] = runHistory.map((row) => ({
