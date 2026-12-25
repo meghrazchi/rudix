@@ -7121,48 +7121,38 @@
   },
   "adminApiKeys": {
     "title": "کلیدهای API",
-    "description": "کلیدهای API محدوده‌دار را برای دسترسی برنامه‌نویسی به Rudix مدیریت کنید.",
     "admin": "مدیریت",
-    "loading": "در حال بارگذاری کلیدهای API…",
     "errors": {
       "permissionRequired": "برای دسترسی به این صفحه به مجوز api_keys:list نیاز دارید.",
       "forbidden": "به مدیریت کلیدهای API دسترسی ندارید."
     },
-    "copyKey": "کپی کلید",
-    "copied": "کپی شد!",
     "created": {
-      "title": "کلید API ساخته شد - اکنون آن را کپی کنید",
-      "description": "این تنها باری است که کلید کامل نمایش داده می‌شود. آن را در مکانی امن نگه دارید."
+      "title": "کلید API شما",
+      "label": "کلید API"
     },
     "prefix": "پیشوند",
-    "scopes": "محدوده‌ها",
-    "done": "تمام",
+    "scopes": "مجاز به",
     "form": {
-      "createTitle": "ساخت کلید API",
+      "createTitle": "کلید API تازه",
       "editTitle": "ویرایش کلید API",
       "name": "نام",
       "namePlaceholder": "برای نمونه، کلید یکپارچه‌سازی CI",
       "description": "توضیحات",
-      "descriptionPlaceholder": "توضیحات اختیاری",
-      "scopesHint": "محدوده‌ها پس از ساخت قابل تغییر نیستند. برای تغییر محدوده‌ها، کلید را بچرخانید."
+      "scopesHint": "فقط موارد لازم را انتخاب کنید. بعداً قابل تغییر نیست."
     },
-    "close": "بستن",
-    "saving": "در حال ذخیره…",
     "createKey": "ساخت کلید",
-    "createKeyWithPlus": "+ ساخت کلید",
     "saveChanges": "ذخیره تغییرات",
-    "cancel": "لغو",
     "scopeLabels": {
-      "documentsRead": "اسناد - خواندن",
-      "documentsWrite": "اسناد - نوشتن",
-      "collectionsRead": "مجموعه‌ها - خواندن",
-      "collectionsWrite": "مجموعه‌ها - نوشتن",
-      "chatWrite": "گفت‌وگو - نوشتن",
-      "evaluationsRun": "ارزیابی‌ها - اجرا",
-      "evaluationsManage": "ارزیابی‌ها - مدیریت مجموعه‌ها و دروازه‌ها (CI)",
-      "qualityGatesRun": "دروازه‌های کیفیت - اجرا (CI)",
-      "webhooksManage": "وب‌هوک‌ها - مدیریت",
-      "connectorsManage": "اتصال‌دهنده‌ها - مدیریت"
+      "documentsRead": "خواندن سندها",
+      "documentsWrite": "تغییر سندها",
+      "collectionsRead": "خواندن مجموعه‌ها",
+      "collectionsWrite": "تغییر مجموعه‌ها",
+      "chatWrite": "پرسیدن سؤال",
+      "evaluationsRun": "اجرای ارزیابی‌ها",
+      "evaluationsManage": "مدیریت ارزیابی‌ها",
+      "qualityGatesRun": "اجرای بررسی‌های کیفیت",
+      "webhooksManage": "مدیریت وب‌هوک‌ها",
+      "connectorsManage": "مدیریت منبع‌های متصل"
     },
     "statuses": {
       "active": "فعال",
@@ -7172,21 +7162,25 @@
     "neverUsed": "هرگز استفاده نشده",
     "expires": "انقضا",
     "edit": "ویرایش",
-    "rotate": "چرخاندن",
+    "rotate": "جایگزینی کلید",
     "revoke": "لغو",
-    "activeKeys": "کلیدهای فعال",
-    "revokedKeys": "کلیدهای لغوشده",
     "empty": {
-      "noActive": "کلید API فعالی وجود ندارد.",
-      "createOne": "یکی بسازید",
-      "enableAccess": "تا دسترسی برنامه‌نویسی فعال شود."
+      "title": "کلید API وجود ندارد",
+      "description": "با یک کلید، برنامه دیگری می‌تواند از Rudix استفاده کند."
     },
     "revokeDialog": {
       "title": "کلید «{name}» لغو شود؟",
       "description": "کلید بلافاصله از کار می‌افتد. این کار قابل بازگشت نیست."
     },
-    "revoking": "در حال لغو…",
-    "revokeKey": "لغو کلید"
+    "revokeKey": "لغو کلید",
+    "startsWith": "شروع با",
+    "noScopes": "هیچ",
+    "status": "وضعیت",
+    "rotateKey": "جایگزینی کلید",
+    "rotateDialog": {
+      "title": "«{name}» جایگزین شود؟",
+      "description": "کلید تازه‌ای می‌گیرید. کلید قبلی فوراً از کار می‌افتد و برنامه‌هایی که از آن استفاده می‌کنند به کلید تازه نیاز دارند."
+    }
   },
   "agentWorkspace": {
     "page": {
@@ -10543,5 +10537,142 @@
     "saving": "در حال ذخیره…",
     "details": "جزئیات",
     "advanced": "پیشرفته"
+  },
+  "adminServiceAccounts": {
+    "title": "حساب‌های سرویس",
+    "create": "افزودن حساب سرویس",
+    "name": "نام",
+    "environment": "محل استفاده",
+    "environments": {
+      "production": "محیط اصلی",
+      "staging": "پیش از انتشار",
+      "ci": "CI",
+      "development": "توسعه"
+    },
+    "scopes": "مجاز به",
+    "noScopes": "هیچ",
+    "lastUsed": "آخرین استفاده",
+    "neverUsed": "هرگز استفاده نشده",
+    "status": "وضعیت",
+    "active": "فعال",
+    "inactive": "خاموش",
+    "edit": "ویرایش",
+    "deactivate": "خاموش کردن",
+    "reactivate": "روشن کردن",
+    "empty": {
+      "title": "حساب سرویسی نیست",
+      "description": "با حساب سرویس، یک برنامه بدون فرد وارد می‌شود."
+    },
+    "form": {
+      "createTitle": "حساب سرویس تازه",
+      "editTitle": "ویرایش حساب سرویس",
+      "save": "ذخیره تغییرات",
+      "namePlaceholder": "برای مثال ورود شبانه",
+      "description": "توضیح",
+      "environmentHint": "یادداشتی برای افراد است و دسترسی را محدود نمی‌کند.",
+      "scopesHint": "فقط موارد لازم را انتخاب کنید. بعداً قابل تغییر نیست."
+    },
+    "deactivateDialog": {
+      "title": "«{name}» خاموش شود؟",
+      "description": "همه توکن‌های آن فوراً از کار می‌افتد. بعداً می‌توانید آن را روشن کنید."
+    },
+    "errors": {
+      "permissionRequired": "برای دسترسی به این صفحه به مجوز service_accounts:list نیاز دارید.",
+      "forbidden": "به حساب‌های سرویس دسترسی ندارید."
+    },
+    "tokens": {
+      "title": "توکن‌ها",
+      "token": "توکن",
+      "empty": "توکنی نیست",
+      "revoked": "باطل شده",
+      "issue": "افزودن توکن",
+      "issueTitle": "توکن تازه برای {name}",
+      "namePlaceholder": "برای مثال سرور ساخت",
+      "createdTitle": "توکن تازه شما",
+      "rotate": "جایگزینی توکن",
+      "rotateTitle": "«{name}» جایگزین شود؟",
+      "rotateDescription": "توکن تازه‌ای می‌گیرید. توکن قبلی فوراً از کار می‌افتد.",
+      "revoke": "باطل کردن توکن",
+      "revokeTitle": "«{name}» باطل شود؟",
+      "revokeDescription": "فوراً از کار می‌افتد. این کار برگشت‌پذیر نیست."
+    }
+  },
+  "adminWebhooks": {
+    "title": "وب‌هوک‌ها",
+    "add": "افزودن وب‌هوک",
+    "name": "نام",
+    "eventsColumn": "رویدادها",
+    "noEvents": "هیچ",
+    "status": "وضعیت",
+    "statuses": {
+      "active": "فعال",
+      "disabled": "خاموش"
+    },
+    "secretStartsWith": "شروع رمز با",
+    "updated": "تغییر",
+    "edit": "ویرایش",
+    "empty": {
+      "title": "وب‌هوکی نیست",
+      "description": "وب‌هوک وقتی اتفاقی در Rudix می‌افتد به سامانه دیگری خبر می‌دهد."
+    },
+    "events": {
+      "documentIndexed": "سند آماده است",
+      "documentFailed": "خطای سند",
+      "documentDeleted": "سند حذف شد",
+      "evaluationCompleted": "ارزیابی تمام شد",
+      "evaluationFailed": "خطای ارزیابی",
+      "feedbackCreated": "بازخورد تازه",
+      "connectorSyncFailed": "خطای همگام‌سازی منبع",
+      "quotaReached": "رسیدن به سقف"
+    },
+    "form": {
+      "createTitle": "وب‌هوک تازه",
+      "editTitle": "ویرایش وب‌هوک",
+      "save": "ذخیره تغییرات",
+      "active": "ارسال رویدادها",
+      "url": "نشانی",
+      "events": "ارسال هنگام",
+      "description": "توضیح",
+      "retries": "اگر تحویل ناموفق بود",
+      "maxAttempts": "تعداد تلاش (۱ تا ۱۰)",
+      "backoff": "انتظار به ثانیه (۱ تا ۳۶۰۰)"
+    },
+    "secret": {
+      "title": "رمز امضای شما",
+      "label": "رمز امضا",
+      "use": "گیرنده با آن بررسی می‌کند که پیام واقعاً از Rudix آمده است."
+    },
+    "rotate": {
+      "action": "جایگزینی رمز",
+      "title": "رمز «{name}» جایگزین شود؟",
+      "description": "پیام‌های تازه فوراً با رمز تازه امضا می‌شوند. گیرنده تا رمز تازه را نداند آن‌ها را نمی‌پذیرد."
+    },
+    "delete": {
+      "action": "حذف",
+      "confirm": "حذف وب‌هوک",
+      "title": "«{name}» حذف شود؟",
+      "description": "وب‌هوک و گزارش تحویل آن حذف می‌شود. این کار برگشت‌پذیر نیست."
+    },
+    "test": {
+      "send": "ارسال آزمایشی",
+      "delivered": "آزمایش به {name} رسید.",
+      "failed": "آزمایش به {name} نرسید."
+    },
+    "log": {
+      "open": "گزارش تحویل",
+      "title": "تحویل‌های {name}",
+      "description": "۵۰ مورد آخر، تازه‌ترین اول",
+      "empty": "هنوز چیزی ارسال نشده",
+      "delivered": "رسید",
+      "pending": "در انتظار",
+      "failed": "ناموفق",
+      "attempts": "{count, plural, other {# تلاش}}",
+      "nextRetry": "تلاش بعدی",
+      "response": "پاسخ گیرنده"
+    },
+    "errors": {
+      "permissionRequired": "برای دسترسی به این صفحه به مجوز webhooks:list نیاز دارید.",
+      "forbidden": "به وب‌هوک‌ها دسترسی ندارید."
+    }
   }
 }

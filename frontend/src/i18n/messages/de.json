@@ -7123,48 +7123,38 @@
   },
   "adminApiKeys": {
     "title": "API-Schlüssel",
-    "description": "Bereichsbezogene API-Schlüssel für den programmatischen Zugriff auf Rudix verwalten.",
     "admin": "Administration",
-    "loading": "API-Schlüssel werden geladen…",
     "errors": {
       "permissionRequired": "Sie benötigen die Berechtigung api_keys:list, um auf diese Seite zuzugreifen.",
       "forbidden": "Sie haben keinen Zugriff auf die API-Schlüsselverwaltung."
     },
-    "copyKey": "Schlüssel kopieren",
-    "copied": "Kopiert!",
     "created": {
-      "title": "API-Schlüssel erstellt - jetzt kopieren",
-      "description": "Der vollständige Schlüssel wird nur jetzt angezeigt. Bewahren Sie ihn sicher auf."
+      "title": "Ihr API-Schlüssel",
+      "label": "API-Schlüssel"
     },
     "prefix": "Präfix",
-    "scopes": "Berechtigungsbereiche",
-    "done": "Fertig",
+    "scopes": "Darf",
     "form": {
-      "createTitle": "API-Schlüssel erstellen",
+      "createTitle": "Neuer API-Schlüssel",
       "editTitle": "API-Schlüssel bearbeiten",
       "name": "Name",
       "namePlaceholder": "z. B. CI-Integrationsschlüssel",
       "description": "Beschreibung",
-      "descriptionPlaceholder": "Optionale Beschreibung",
-      "scopesHint": "Berechtigungsbereiche können nach der Erstellung nicht geändert werden. Rotieren Sie den Schlüssel, um sie zu ändern."
+      "scopesHint": "Wählen Sie nur, was nötig ist. Später nicht änderbar."
     },
-    "close": "Schließen",
-    "saving": "Wird gespeichert…",
     "createKey": "Schlüssel erstellen",
-    "createKeyWithPlus": "+ Schlüssel erstellen",
     "saveChanges": "Änderungen speichern",
-    "cancel": "Abbrechen",
     "scopeLabels": {
-      "documentsRead": "Dokumente - lesen",
-      "documentsWrite": "Dokumente - schreiben",
-      "collectionsRead": "Sammlungen - lesen",
-      "collectionsWrite": "Sammlungen - schreiben",
-      "chatWrite": "Chat - schreiben",
-      "evaluationsRun": "Evaluierungen - ausführen",
-      "evaluationsManage": "Evaluierungen - Sets und Gates verwalten (CI)",
-      "qualityGatesRun": "Quality Gates - ausführen (CI)",
-      "webhooksManage": "Webhooks - verwalten",
-      "connectorsManage": "Konnektoren - verwalten"
+      "documentsRead": "Dokumente lesen",
+      "documentsWrite": "Dokumente ändern",
+      "collectionsRead": "Sammlungen lesen",
+      "collectionsWrite": "Sammlungen ändern",
+      "chatWrite": "Fragen stellen",
+      "evaluationsRun": "Auswertungen starten",
+      "evaluationsManage": "Auswertungen verwalten",
+      "qualityGatesRun": "Qualitätsprüfungen starten",
+      "webhooksManage": "Webhooks verwalten",
+      "connectorsManage": "Verbundene Quellen verwalten"
     },
     "statuses": {
       "active": "Aktiv",
@@ -7174,21 +7164,25 @@
     "neverUsed": "Nie verwendet",
     "expires": "Läuft ab",
     "edit": "Bearbeiten",
-    "rotate": "Rotieren",
+    "rotate": "Schlüssel ersetzen",
     "revoke": "Widerrufen",
-    "activeKeys": "Aktive Schlüssel",
-    "revokedKeys": "Widerrufene Schlüssel",
     "empty": {
-      "noActive": "Keine aktiven API-Schlüssel.",
-      "createOne": "Jetzt erstellen",
-      "enableAccess": "um programmatischen Zugriff zu ermöglichen."
+      "title": "Keine API-Schlüssel",
+      "description": "Mit einem Schlüssel kann ein anderes Programm Rudix nutzen."
     },
     "revokeDialog": {
       "title": "„{name}“ widerrufen?",
       "description": "Der Schlüssel funktioniert sofort nicht mehr. Dies kann nicht rückgängig gemacht werden."
     },
-    "revoking": "Wird widerrufen…",
-    "revokeKey": "Schlüssel widerrufen"
+    "revokeKey": "Schlüssel widerrufen",
+    "startsWith": "Beginnt mit",
+    "noScopes": "Nichts",
+    "status": "Status",
+    "rotateKey": "Schlüssel ersetzen",
+    "rotateDialog": {
+      "title": "„{name}“ ersetzen?",
+      "description": "Sie erhalten einen neuen Schlüssel. Der alte funktioniert sofort nicht mehr; Programme, die ihn nutzen, brauchen den neuen."
+    }
   },
   "agentWorkspace": {
     "page": {
@@ -10545,5 +10539,142 @@
     "saving": "Wird gespeichert…",
     "details": "Details",
     "advanced": "Erweitert"
+  },
+  "adminServiceAccounts": {
+    "title": "Dienstkonten",
+    "create": "Dienstkonto hinzufügen",
+    "name": "Name",
+    "environment": "Eingesetzt in",
+    "environments": {
+      "production": "Produktion",
+      "staging": "Staging",
+      "ci": "CI",
+      "development": "Entwicklung"
+    },
+    "scopes": "Darf",
+    "noScopes": "Nichts",
+    "lastUsed": "Zuletzt genutzt",
+    "neverUsed": "Nie genutzt",
+    "status": "Status",
+    "active": "Aktiv",
+    "inactive": "Aus",
+    "edit": "Bearbeiten",
+    "deactivate": "Ausschalten",
+    "reactivate": "Einschalten",
+    "empty": {
+      "title": "Keine Dienstkonten",
+      "description": "Mit einem Dienstkonto meldet sich ein Programm ohne Person an."
+    },
+    "form": {
+      "createTitle": "Neues Dienstkonto",
+      "editTitle": "Dienstkonto bearbeiten",
+      "save": "Änderungen speichern",
+      "namePlaceholder": "Zum Beispiel nächtlicher Import",
+      "description": "Beschreibung",
+      "environmentHint": "Ein Hinweis für Menschen. Er schränkt den Zugriff nicht ein.",
+      "scopesHint": "Wählen Sie nur, was nötig ist. Später nicht änderbar."
+    },
+    "deactivateDialog": {
+      "title": "„{name}“ ausschalten?",
+      "description": "Alle Token funktionieren sofort nicht mehr. Sie können es später wieder einschalten."
+    },
+    "errors": {
+      "permissionRequired": "Für diese Seite benötigen Sie die Berechtigung service_accounts:list.",
+      "forbidden": "Sie haben keinen Zugriff auf Dienstkonten."
+    },
+    "tokens": {
+      "title": "Token",
+      "token": "Token",
+      "empty": "Keine Token",
+      "revoked": "Widerrufen",
+      "issue": "Token hinzufügen",
+      "issueTitle": "Neues Token für {name}",
+      "namePlaceholder": "Zum Beispiel Build-Server",
+      "createdTitle": "Ihr neues Token",
+      "rotate": "Token ersetzen",
+      "rotateTitle": "„{name}“ ersetzen?",
+      "rotateDescription": "Sie erhalten ein neues Token. Das alte funktioniert sofort nicht mehr.",
+      "revoke": "Token widerrufen",
+      "revokeTitle": "„{name}“ widerrufen?",
+      "revokeDescription": "Es funktioniert sofort nicht mehr. Das lässt sich nicht rückgängig machen."
+    }
+  },
+  "adminWebhooks": {
+    "title": "Webhooks",
+    "add": "Webhook hinzufügen",
+    "name": "Name",
+    "eventsColumn": "Ereignisse",
+    "noEvents": "Keine",
+    "status": "Status",
+    "statuses": {
+      "active": "Aktiv",
+      "disabled": "Aus"
+    },
+    "secretStartsWith": "Geheimnis beginnt mit",
+    "updated": "Geändert",
+    "edit": "Bearbeiten",
+    "empty": {
+      "title": "Keine Webhooks",
+      "description": "Ein Webhook meldet einem anderen System, wenn in Rudix etwas passiert."
+    },
+    "events": {
+      "documentIndexed": "Dokument bereit",
+      "documentFailed": "Dokument fehlgeschlagen",
+      "documentDeleted": "Dokument gelöscht",
+      "evaluationCompleted": "Auswertung fertig",
+      "evaluationFailed": "Auswertung fehlgeschlagen",
+      "feedbackCreated": "Neues Feedback",
+      "connectorSyncFailed": "Quellensync fehlgeschlagen",
+      "quotaReached": "Grenze erreicht"
+    },
+    "form": {
+      "createTitle": "Neuer Webhook",
+      "editTitle": "Webhook bearbeiten",
+      "save": "Änderungen speichern",
+      "active": "Ereignisse senden",
+      "url": "Adresse",
+      "events": "Senden bei",
+      "description": "Beschreibung",
+      "retries": "Wenn die Zustellung scheitert",
+      "maxAttempts": "Versuche (1 bis 10)",
+      "backoff": "Wartezeit in Sekunden (1 bis 3600)"
+    },
+    "secret": {
+      "title": "Ihr Signaturgeheimnis",
+      "label": "Signaturgeheimnis",
+      "use": "Damit prüft der Empfänger, ob eine Nachricht wirklich von Rudix kommt."
+    },
+    "rotate": {
+      "action": "Geheimnis ersetzen",
+      "title": "Geheimnis von „{name}“ ersetzen?",
+      "description": "Neue Nachrichten werden sofort mit dem neuen Geheimnis signiert. Der Empfänger lehnt sie ab, bis er es kennt."
+    },
+    "delete": {
+      "action": "Löschen",
+      "confirm": "Webhook löschen",
+      "title": "„{name}“ löschen?",
+      "description": "Der Webhook und sein Zustellprotokoll werden entfernt. Das lässt sich nicht rückgängig machen."
+    },
+    "test": {
+      "send": "Test senden",
+      "delivered": "Test an {name} ist angekommen.",
+      "failed": "Test an {name} ist nicht angekommen."
+    },
+    "log": {
+      "open": "Zustellprotokoll",
+      "title": "Zustellungen von {name}",
+      "description": "Die letzten 50, neueste zuerst",
+      "empty": "Noch nichts gesendet",
+      "delivered": "Angekommen",
+      "pending": "Wartet",
+      "failed": "Fehlgeschlagen",
+      "attempts": "{count, plural, one {# Versuch} other {# Versuche}}",
+      "nextRetry": "Nächster Versuch",
+      "response": "Antwort des Empfängers"
+    },
+    "errors": {
+      "permissionRequired": "Für diese Seite benötigen Sie die Berechtigung webhooks:list.",
+      "forbidden": "Sie haben keinen Zugriff auf Webhooks."
+    }
   }
 }

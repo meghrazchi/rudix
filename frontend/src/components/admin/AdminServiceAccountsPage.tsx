@@ -1,30 +1,42 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ErrorState } from "@/components/states/ErrorState";
+import { useTranslations } from "next-intl";
+
+import { useScopeName } from "@/components/admin/developers/scopes";
+import { AdminPage } from "@/components/admin/kit/AdminPage";
+import { AdminTable } from "@/components/admin/kit/AdminTable";
+import { Notice } from "@/components/admin/kit/Notice";
+import type { MenuAction } from "@/components/admin/kit/RowMenu";
+import { When } from "@/components/admin/kit/When";
+import { AccountForm } from "@/components/admin/service-accounts/AccountForm";
+import { TokensPanel } from "@/components/admin/service-accounts/TokensPanel";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
-import { LoadingState } from "@/components/states/LoadingState";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import type { TableColumn } from "@/components/ui/table/types";
+import { getApiErrorMessage } from "@/lib/api/errors";
+import { queryKeys } from "@/lib/api/query";
 import {
   deactivateServiceAccount,
   listServiceAccounts,
   reactivateServiceAccount,
   type ServiceAccount,
-  type ServiceAccountTokenCreated,
 } from "@/lib/api/service-accounts";
-import { getApiErrorMessage } from "@/lib/api/errors";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 import { usePermissions } from "@/lib/use-permissions";
-import { type PanelState } from "@/components/admin/service-accounts/svcShared";
-import { CreatedTokenBanner } from "@/components/admin/service-accounts/CreatedTokenBanner";
-import { AccountFormPanel } from "@/components/admin/service-accounts/AccountFormPanel";
-import { TokenFormPanel } from "@/components/admin/service-accounts/TokenFormPanel";
-import { TokensPanel } from "@/components/admin/service-accounts/TokensPanel";
-import { ServiceAccountCard } from "@/components/admin/service-accounts/AccountCards";
-import { queryKeys } from "@/lib/api/query";
+
+const accountId = (account: ServiceAccount) => account.id;
+const accountName = (account: ServiceAccount) => account.name;
+
+type Panel =
+  | { kind: "form"; account: ServiceAccount | null }
+  | { kind: "tokens" | "deactivate"; account: ServiceAccount };
 
 export function AdminServiceAccountsPage() {
+  const t = useTranslations("adminServiceAccounts");
+  const scopeName = useScopeName();
   const { hasPermission } = usePermissions();
   const canList = hasPermission("service_accounts:list");
   const canCreate = hasPermission("service_accounts:create");
@@ -32,281 +44,180 @@ export function AdminServiceAccountsPage() {
     hasPermission("service_accounts:manage") &&
     hasPermission("service_accounts:revoke");
 
-  const [panel, setPanel] = useState<PanelState>({ kind: "idle" });
-  const [deactivateTarget, setDeactivateTarget] =
-    useState<ServiceAccount | null>(null);
-  const [deactivateError, setDeactivateError] = useState<string | null>(null);
-  const [newToken, setNewToken] = useState<ServiceAccountTokenCreated | null>(
-    null,
-  );
-
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const close = () => setPanel(null);
   const queryClient = useQueryClient();
-
   const accountsQuery = useQuery({
     queryKey: queryKeys.adminServiceAccounts.list,
     queryFn: listServiceAccounts,
     enabled: canList,
   });
-
+  const reload = () => {
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.adminServiceAccounts.list,
+    });
+    close();
+  };
   const deactivateMutation = useMutation({
-    mutationFn: (accountId: string) => deactivateServiceAccount(accountId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.adminServiceAccounts.list,
-      });
-      setDeactivateTarget(null);
-      setDeactivateError(null);
-    },
-    onError: (err) => setDeactivateError(getApiErrorMessage(err)),
+    mutationFn: deactivateServiceAccount,
+    onSuccess: reload,
   });
-
   const reactivateMutation = useMutation({
-    mutationFn: (accountId: string) => reactivateServiceAccount(accountId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.adminServiceAccounts.list,
-      });
-    },
+    mutationFn: reactivateServiceAccount,
+    onSuccess: reload,
   });
 
-  if (!canList) {
+  const columns = useMemo<TableColumn<ServiceAccount>[]>(
+    () => [
+      {
+        id: "name",
+        header: t("name"),
+        cell: (account) => (
+          <>
+            <span className="block break-words">{account.name}</span>
+            {account.description ? (
+              <span className="text-app-ink-subtle block text-[13px] font-normal break-words">
+                {account.description}
+              </span>
+            ) : null}
+          </>
+        ),
+        sortValue: accountName,
+      },
+      {
+        id: "environment",
+        header: t("environment"),
+        cell: (account) => t(`environments.${account.environment}`),
+      },
+      {
+        id: "scopes",
+        header: t("scopes"),
+        cell: (account) =>
+          account.scopes.map(scopeName).join(", ") || t("noScopes"),
+      },
+      {
+        id: "used",
+        header: t("lastUsed"),
+        cell: (account) => (
+          <When value={account.last_used_at} empty={t("neverUsed")} />
+        ),
+        sortValue: (account) => account.last_used_at,
+      },
+      {
+        id: "status",
+        header: t("status"),
+        cell: (account) => t(account.is_active ? "active" : "inactive"),
+        sortValue: (account) => Number(!account.is_active),
+      },
+    ],
+    [scopeName, t],
+  );
+
+  if (!canList || isForbiddenError(accountsQuery.error)) {
     return (
       <ForbiddenState
-        title="Service Accounts"
-        description="You need the service_accounts:list permission to access this page."
-        backHref="/dashboard"
+        title={t("title")}
+        description={
+          canList ? t("errors.forbidden") : t("errors.permissionRequired")
+        }
+        requestId={extractRequestIdFromError(accountsQuery.error)}
+        backHref="/admin"
       />
     );
   }
 
-  if (accountsQuery.isLoading) return <LoadingState />;
-
-  if (accountsQuery.isError) {
-    if (isForbiddenError(accountsQuery.error)) {
-      return (
-        <ForbiddenState
-          title="Service Accounts"
-          description="You do not have access to service account management."
-          requestId={extractRequestIdFromError(accountsQuery.error)}
-          backHref="/dashboard"
-        />
-      );
+  function rowActions(account: ServiceAccount): MenuAction[] {
+    const tokens = {
+      label: t("tokens.title"),
+      onSelect: () => setPanel({ kind: "tokens", account }),
+    };
+    if (!canManage) return [tokens];
+    if (!account.is_active) {
+      return [
+        tokens,
+        {
+          label: t("reactivate"),
+          onSelect: () => reactivateMutation.mutate(account.id),
+        },
+      ];
     }
-    return <ErrorState description={getApiErrorMessage(accountsQuery.error)} />;
+    return [
+      tokens,
+      {
+        label: t("edit"),
+        onSelect: () => setPanel({ kind: "form", account }),
+      },
+      {
+        label: t("deactivate"),
+        danger: true,
+        onSelect: () => {
+          deactivateMutation.reset();
+          setPanel({ kind: "deactivate", account });
+        },
+      },
+    ];
   }
 
-  // A card only offers the actions that fit its state, so both lists share these.
-  const cardActions = {
-    onEdit: (account: ServiceAccount) =>
-      setPanel({ kind: "edit_account", account }),
-    onViewTokens: (account: ServiceAccount) =>
-      setPanel({ kind: "view_tokens", account }),
-    onDeactivate: (account: ServiceAccount) => {
-      setDeactivateTarget(account);
-      setDeactivateError(null);
-    },
-    onReactivate: (account: ServiceAccount) =>
-      reactivateMutation.mutate(account.id),
-  };
-
-  const accounts = accountsQuery.data?.items ?? [];
-  const activeAccounts = accounts.filter((a) => a.is_active);
-  const inactiveAccounts = accounts.filter((a) => !a.is_active);
-
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-8">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
-            Admin
-          </p>
-          <h1 className="text-app-ink text-2xl font-semibold">
-            Service Accounts
-          </h1>
-          <p className="text-app-ink-muted mt-1 text-sm">
-            Machine identities for CI pipelines, connectors, and automation.
-            Tokens are scoped, shown once, and stored hashed.
-          </p>
-        </div>
-        {canCreate && (
+    <AdminPage
+      page="serviceAccounts"
+      actions={
+        canCreate ? (
           <Button
-            onClick={() => setPanel({ kind: "create_account" })}
             variant="primary"
+            onClick={() => setPanel({ kind: "form", account: null })}
           >
-            + Create service account
+            {t("create")}
           </Button>
-        )}
-      </div>
-
-      {reactivateMutation.isError && (
-        <p
-          role="alert"
-          className="bg-app-danger-soft text-app-danger rounded-lg px-3 py-2 text-sm"
-        >
+        ) : undefined
+      }
+    >
+      {reactivateMutation.isError ? (
+        <Notice tone="danger" onDismiss={() => reactivateMutation.reset()}>
           {getApiErrorMessage(reactivateMutation.error)}
-        </p>
-      )}
+        </Notice>
+      ) : null}
+      <AdminTable
+        label={t("title")}
+        columns={columns}
+        rows={accountsQuery.data?.items ?? []}
+        rowId={accountId}
+        rowLabel={accountName}
+        rowActions={rowActions}
+        onRowOpen={(account) => setPanel({ kind: "tokens", account })}
+        isLoading={accountsQuery.isLoading}
+        error={accountsQuery.error}
+        onRetry={() => void accountsQuery.refetch()}
+        emptyTitle={t("empty.title")}
+        emptyDescription={t("empty.description")}
+      />
 
-      <section>
-        <h2 className="text-app-ink mb-4 text-base font-semibold">
-          Active accounts
-          <span className="text-app-ink-muted ms-2 text-sm font-normal">
-            ({activeAccounts.length})
-          </span>
-        </h2>
-        {activeAccounts.length === 0 ? (
-          <div className="border-app-border text-app-ink-muted rounded-lg border border-dashed p-8 text-center text-sm">
-            No active service accounts.
-            {canCreate && (
-              <>
-                {" "}
-                <button
-                  type="button"
-                  onClick={() => setPanel({ kind: "create_account" })}
-                  className="app-focus text-app-accent rounded font-medium hover:underline"
-                >
-                  Create one
-                </button>{" "}
-                to enable non-human API access.
-              </>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {activeAccounts.map((account) => (
-              <ServiceAccountCard
-                key={account.id}
-                account={account}
-                canManage={canManage}
-                {...cardActions}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {inactiveAccounts.length > 0 && (
-        <section>
-          <h2 className="text-app-ink mb-4 text-base font-semibold">
-            Inactive accounts
-            <span className="text-app-ink-muted ms-2 text-sm font-normal">
-              ({inactiveAccounts.length})
-            </span>
-          </h2>
-          <div className="space-y-3">
-            {inactiveAccounts.map((account) => (
-              <ServiceAccountCard
-                key={account.id}
-                account={account}
-                canManage={canManage}
-                {...cardActions}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Deactivate confirmation dialog */}
-      {deactivateTarget && (
-        <div
-          className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="deactivate-dialog-title"
-        >
-          <div className="bg-app-surface w-full max-w-sm rounded-lg p-6">
-            <h3
-              id="deactivate-dialog-title"
-              className="text-app-ink mb-2 text-base font-semibold"
-            >
-              Deactivate &ldquo;{deactivateTarget.name}&rdquo;?
-            </h3>
-            <p className="text-app-ink-muted mb-4 text-sm">
-              All tokens for this service account will stop working immediately.
-              You can reactivate later.
-            </p>
-            {deactivateError && (
-              <p className="bg-app-danger-soft text-app-danger mb-3 rounded-lg px-3 py-2 text-sm">
-                {deactivateError}
-              </p>
-            )}
-            <div className="flex gap-3">
-              <Button
-                onClick={() => deactivateMutation.mutate(deactivateTarget.id)}
-                disabled={deactivateMutation.isPending}
-                variant="danger"
-              >
-                {deactivateMutation.isPending ? "Deactivating…" : "Deactivate"}
-              </Button>
-              <Button
-                onClick={() => {
-                  setDeactivateTarget(null);
-                  setDeactivateError(null);
-                }}
-                disabled={deactivateMutation.isPending}
-              >
-                Cancel
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Create account panel */}
-      {panel.kind === "create_account" && (
-        <AccountFormPanel
-          mode="create"
-          onClose={() => setPanel({ kind: "idle" })}
-          onSaved={() => setPanel({ kind: "idle" })}
-        />
-      )}
-
-      {/* Edit account panel */}
-      {panel.kind === "edit_account" && (
-        <AccountFormPanel
-          mode="edit"
-          existing={panel.account}
-          onClose={() => setPanel({ kind: "idle" })}
-          onSaved={() => setPanel({ kind: "idle" })}
-        />
-      )}
-
-      {/* Tokens panel */}
-      {panel.kind === "view_tokens" && (
+      {panel?.kind === "form" ? (
+        <AccountForm account={panel.account} onClose={close} onSaved={reload} />
+      ) : null}
+      {panel?.kind === "tokens" ? (
         <TokensPanel
           account={panel.account}
           canManage={canCreate && canManage}
-          onClose={() => setPanel({ kind: "idle" })}
-          onIssue={() =>
-            setPanel({ kind: "create_token", account: panel.account })
+          onClose={close}
+        />
+      ) : null}
+      {panel?.kind === "deactivate" ? (
+        <ConfirmDialog
+          open
+          title={t("deactivateDialog.title", { name: panel.account.name })}
+          description={t("deactivateDialog.description")}
+          confirmLabel={t("deactivate")}
+          pending={deactivateMutation.isPending}
+          error={
+            deactivateMutation.isError
+              ? getApiErrorMessage(deactivateMutation.error)
+              : null
           }
-          onNewToken={(result) => {
-            setNewToken(result);
-          }}
+          onConfirm={() => deactivateMutation.mutate(panel.account.id)}
+          onClose={close}
         />
-      )}
-
-      {/* Issue token panel */}
-      {panel.kind === "create_token" && (
-        <TokenFormPanel
-          account={panel.account}
-          onClose={() =>
-            setPanel({ kind: "view_tokens", account: panel.account })
-          }
-          onCreated={(result) => {
-            setPanel({ kind: "view_tokens", account: panel.account });
-            setNewToken(result);
-          }}
-        />
-      )}
-
-      {/* Raw token shown once */}
-      {newToken && (
-        <CreatedTokenBanner
-          result={newToken}
-          onClose={() => setNewToken(null)}
-        />
-      )}
-    </div>
+      ) : null}
+    </AdminPage>
   );
 }

@@ -7123,48 +7123,38 @@
   },
   "adminApiKeys": {
     "title": "Clés API",
-    "description": "Gérez les clés API limitées par portée pour l’accès programmatique à Rudix.",
     "admin": "Administration",
-    "loading": "Chargement des clés API…",
     "errors": {
       "permissionRequired": "Vous avez besoin de l’autorisation api_keys:list pour accéder à cette page.",
       "forbidden": "Vous n’avez pas accès à la gestion des clés API."
     },
-    "copyKey": "Copier la clé",
-    "copied": "Copiée !",
     "created": {
-      "title": "Clé API créée - copiez-la maintenant",
-      "description": "C’est la seule fois où la clé complète est affichée. Conservez-la en lieu sûr."
+      "title": "Votre clé d'API",
+      "label": "Clé d'API"
     },
     "prefix": "Préfixe",
-    "scopes": "Portées",
-    "done": "Terminé",
+    "scopes": "Autorisée à",
     "form": {
-      "createTitle": "Créer une clé API",
-      "editTitle": "Modifier la clé API",
+      "createTitle": "Nouvelle clé d'API",
+      "editTitle": "Modifier la clé d'API",
       "name": "Nom",
       "namePlaceholder": "p. ex. clé d’intégration CI",
       "description": "Description",
-      "descriptionPlaceholder": "Description facultative",
-      "scopesHint": "Les portées ne peuvent pas être modifiées après la création. Faites pivoter la clé pour les changer."
+      "scopesHint": "Choisissez seulement le nécessaire. Non modifiable ensuite."
     },
-    "close": "Fermer",
-    "saving": "Enregistrement…",
     "createKey": "Créer une clé",
-    "createKeyWithPlus": "+ Créer une clé",
     "saveChanges": "Enregistrer les modifications",
-    "cancel": "Annuler",
     "scopeLabels": {
-      "documentsRead": "Documents - lecture",
-      "documentsWrite": "Documents - écriture",
-      "collectionsRead": "Collections - lecture",
-      "collectionsWrite": "Collections - écriture",
-      "chatWrite": "Chat - écriture",
-      "evaluationsRun": "Évaluations - exécuter",
-      "evaluationsManage": "Évaluations - gérer les jeux et les portes (CI)",
-      "qualityGatesRun": "Portes qualité - exécuter (CI)",
-      "webhooksManage": "Webhooks - gérer",
-      "connectorsManage": "Connecteurs - gérer"
+      "documentsRead": "Lire les documents",
+      "documentsWrite": "Modifier les documents",
+      "collectionsRead": "Lire les collections",
+      "collectionsWrite": "Modifier les collections",
+      "chatWrite": "Poser des questions",
+      "evaluationsRun": "Lancer des évaluations",
+      "evaluationsManage": "Gérer les évaluations",
+      "qualityGatesRun": "Lancer des contrôles qualité",
+      "webhooksManage": "Gérer les webhooks",
+      "connectorsManage": "Gérer les sources connectées"
     },
     "statuses": {
       "active": "Active",
@@ -7174,21 +7164,25 @@
     "neverUsed": "Jamais utilisée",
     "expires": "Expire",
     "edit": "Modifier",
-    "rotate": "Faire pivoter",
+    "rotate": "Remplacer la clé",
     "revoke": "Révoquer",
-    "activeKeys": "Clés actives",
-    "revokedKeys": "Clés révoquées",
     "empty": {
-      "noActive": "Aucune clé API active.",
-      "createOne": "En créer une",
-      "enableAccess": "pour activer l’accès programmatique."
+      "title": "Aucune clé d'API",
+      "description": "Une clé permet à un autre programme d'utiliser Rudix."
     },
     "revokeDialog": {
       "title": "Révoquer « {name} » ?",
       "description": "La clé cessera immédiatement de fonctionner. Cette action est irréversible."
     },
-    "revoking": "Révocation…",
-    "revokeKey": "Révoquer la clé"
+    "revokeKey": "Révoquer la clé",
+    "startsWith": "Commence par",
+    "noScopes": "Rien",
+    "status": "État",
+    "rotateKey": "Remplacer la clé",
+    "rotateDialog": {
+      "title": "Remplacer « {name} » ?",
+      "description": "Vous obtenez une nouvelle clé. L'ancienne cesse aussitôt de fonctionner ; les programmes qui l'utilisent ont besoin de la nouvelle."
+    }
   },
   "agentWorkspace": {
     "page": {
@@ -10545,5 +10539,142 @@
     "saving": "Enregistrement…",
     "details": "Détails",
     "advanced": "Avancé"
+  },
+  "adminServiceAccounts": {
+    "title": "Comptes de service",
+    "create": "Ajouter un compte de service",
+    "name": "Nom",
+    "environment": "Utilisé en",
+    "environments": {
+      "production": "Production",
+      "staging": "Préproduction",
+      "ci": "CI",
+      "development": "Développement"
+    },
+    "scopes": "Autorisé à",
+    "noScopes": "Rien",
+    "lastUsed": "Dernière utilisation",
+    "neverUsed": "Jamais utilisé",
+    "status": "État",
+    "active": "Actif",
+    "inactive": "Désactivé",
+    "edit": "Modifier",
+    "deactivate": "Désactiver",
+    "reactivate": "Activer",
+    "empty": {
+      "title": "Aucun compte de service",
+      "description": "Un compte de service permet à un programme de se connecter sans personne."
+    },
+    "form": {
+      "createTitle": "Nouveau compte de service",
+      "editTitle": "Modifier le compte de service",
+      "save": "Enregistrer",
+      "namePlaceholder": "Par exemple import de nuit",
+      "description": "Description",
+      "environmentHint": "Une note pour les personnes. Elle ne limite pas l'accès.",
+      "scopesHint": "Choisissez seulement le nécessaire. Non modifiable ensuite."
+    },
+    "deactivateDialog": {
+      "title": "Désactiver « {name} » ?",
+      "description": "Tous ses jetons cessent aussitôt de fonctionner. Vous pourrez le réactiver."
+    },
+    "errors": {
+      "permissionRequired": "Il vous faut l'autorisation service_accounts:list pour accéder à cette page.",
+      "forbidden": "Vous n'avez pas accès aux comptes de service."
+    },
+    "tokens": {
+      "title": "Jetons",
+      "token": "Jeton",
+      "empty": "Aucun jeton",
+      "revoked": "Révoqué",
+      "issue": "Ajouter un jeton",
+      "issueTitle": "Nouveau jeton pour {name}",
+      "namePlaceholder": "Par exemple serveur de build",
+      "createdTitle": "Votre nouveau jeton",
+      "rotate": "Remplacer le jeton",
+      "rotateTitle": "Remplacer « {name} » ?",
+      "rotateDescription": "Vous obtenez un nouveau jeton. L'ancien cesse aussitôt de fonctionner.",
+      "revoke": "Révoquer le jeton",
+      "revokeTitle": "Révoquer « {name} » ?",
+      "revokeDescription": "Il cesse aussitôt de fonctionner. Cette action est irréversible."
+    }
+  },
+  "adminWebhooks": {
+    "title": "Webhooks",
+    "add": "Ajouter un webhook",
+    "name": "Nom",
+    "eventsColumn": "Événements",
+    "noEvents": "Aucun",
+    "status": "État",
+    "statuses": {
+      "active": "Actif",
+      "disabled": "Désactivé"
+    },
+    "secretStartsWith": "Le secret commence par",
+    "updated": "Modifié",
+    "edit": "Modifier",
+    "empty": {
+      "title": "Aucun webhook",
+      "description": "Un webhook prévient un autre système quand quelque chose se passe dans Rudix."
+    },
+    "events": {
+      "documentIndexed": "Document prêt",
+      "documentFailed": "Échec du document",
+      "documentDeleted": "Document supprimé",
+      "evaluationCompleted": "Évaluation terminée",
+      "evaluationFailed": "Échec de l'évaluation",
+      "feedbackCreated": "Nouvel avis",
+      "connectorSyncFailed": "Échec de synchronisation d'une source",
+      "quotaReached": "Limite atteinte"
+    },
+    "form": {
+      "createTitle": "Nouveau webhook",
+      "editTitle": "Modifier le webhook",
+      "save": "Enregistrer",
+      "active": "Envoyer les événements",
+      "url": "Adresse",
+      "events": "Envoyer quand",
+      "description": "Description",
+      "retries": "En cas d'échec de livraison",
+      "maxAttempts": "Tentatives (1 à 10)",
+      "backoff": "Attente en secondes (1 à 3600)"
+    },
+    "secret": {
+      "title": "Votre secret de signature",
+      "label": "Secret de signature",
+      "use": "Le destinataire l'utilise pour vérifier que le message vient bien de Rudix."
+    },
+    "rotate": {
+      "action": "Remplacer le secret",
+      "title": "Remplacer le secret de « {name} » ?",
+      "description": "Les nouveaux messages sont aussitôt signés avec le nouveau secret. Le destinataire les refuse tant qu'il ne le connaît pas."
+    },
+    "delete": {
+      "action": "Supprimer",
+      "confirm": "Supprimer le webhook",
+      "title": "Supprimer « {name} » ?",
+      "description": "Le webhook et son journal de livraison sont supprimés. Cette action est irréversible."
+    },
+    "test": {
+      "send": "Envoyer un test",
+      "delivered": "Le test vers {name} est arrivé.",
+      "failed": "Le test vers {name} n'est pas arrivé."
+    },
+    "log": {
+      "open": "Journal de livraison",
+      "title": "Livraisons de {name}",
+      "description": "Les 50 dernières, les plus récentes d'abord",
+      "empty": "Rien n'a encore été envoyé",
+      "delivered": "Livré",
+      "pending": "En attente",
+      "failed": "Échec",
+      "attempts": "{count, plural, one {# tentative} other {# tentatives}}",
+      "nextRetry": "Prochaine tentative",
+      "response": "Réponse du destinataire"
+    },
+    "errors": {
+      "permissionRequired": "Il vous faut l'autorisation webhooks:list pour accéder à cette page.",
+      "forbidden": "Vous n'avez pas accès aux webhooks."
+    }
   }
 }

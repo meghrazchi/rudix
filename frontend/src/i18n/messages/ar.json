@@ -7117,48 +7117,38 @@
   },
   "adminApiKeys": {
     "title": "مفاتيح API",
-    "description": "إدارة مفاتيح API محددة النطاق للوصول البرمجي إلى Rudix.",
     "admin": "الإدارة",
-    "loading": "جارٍ تحميل مفاتيح API…",
     "errors": {
       "permissionRequired": "تحتاج إلى صلاحية api_keys:list للوصول إلى هذه الصفحة.",
       "forbidden": "ليس لديك حق الوصول إلى إدارة مفاتيح API."
     },
-    "copyKey": "نسخ المفتاح",
-    "copied": "تم النسخ!",
     "created": {
-      "title": "تم إنشاء مفتاح API - انسخه الآن",
-      "description": "هذه هي المرة الوحيدة التي يظهر فيها المفتاح كاملاً. احفظه في مكان آمن."
+      "title": "مفتاح API الخاص بك",
+      "label": "مفتاح API"
     },
     "prefix": "البادئة",
-    "scopes": "النطاقات",
-    "done": "تم",
+    "scopes": "مسموح له",
     "form": {
-      "createTitle": "إنشاء مفتاح API",
+      "createTitle": "مفتاح API جديد",
       "editTitle": "تعديل مفتاح API",
       "name": "الاسم",
       "namePlaceholder": "مثال: مفتاح تكامل CI",
       "description": "الوصف",
-      "descriptionPlaceholder": "وصف اختياري",
-      "scopesHint": "لا يمكن تغيير النطاقات بعد الإنشاء. دوّر المفتاح لتغييرها."
+      "scopesHint": "اختر ما يلزم فقط. لا يمكن تغييره لاحقًا."
     },
-    "close": "إغلاق",
-    "saving": "جارٍ الحفظ…",
     "createKey": "إنشاء مفتاح",
-    "createKeyWithPlus": "+ إنشاء مفتاح",
     "saveChanges": "حفظ التغييرات",
-    "cancel": "إلغاء",
     "scopeLabels": {
-      "documentsRead": "المستندات - قراءة",
-      "documentsWrite": "المستندات - كتابة",
-      "collectionsRead": "المجموعات - قراءة",
-      "collectionsWrite": "المجموعات - كتابة",
-      "chatWrite": "الدردشة - كتابة",
-      "evaluationsRun": "التقييمات - تشغيل",
-      "evaluationsManage": "التقييمات - إدارة المجموعات والبوابات (CI)",
-      "qualityGatesRun": "بوابات الجودة - تشغيل (CI)",
-      "webhooksManage": "خطافات الويب - إدارة",
-      "connectorsManage": "الموصلات - إدارة"
+      "documentsRead": "قراءة المستندات",
+      "documentsWrite": "تغيير المستندات",
+      "collectionsRead": "قراءة المجموعات",
+      "collectionsWrite": "تغيير المجموعات",
+      "chatWrite": "طرح الأسئلة",
+      "evaluationsRun": "تشغيل التقييمات",
+      "evaluationsManage": "إدارة التقييمات",
+      "qualityGatesRun": "تشغيل فحوص الجودة",
+      "webhooksManage": "إدارة خطافات الويب",
+      "connectorsManage": "إدارة المصادر المتصلة"
     },
     "statuses": {
       "active": "نشط",
@@ -7168,21 +7158,25 @@
     "neverUsed": "لم يُستخدم قط",
     "expires": "ينتهي",
     "edit": "تعديل",
-    "rotate": "تدوير",
+    "rotate": "استبدال المفتاح",
     "revoke": "إلغاء",
-    "activeKeys": "المفاتيح النشطة",
-    "revokedKeys": "المفاتيح الملغاة",
     "empty": {
-      "noActive": "لا توجد مفاتيح API نشطة.",
-      "createOne": "أنشئ مفتاحًا",
-      "enableAccess": "لتمكين الوصول البرمجي."
+      "title": "لا توجد مفاتيح API",
+      "description": "يتيح المفتاح لبرنامج آخر استخدام Rudix."
     },
     "revokeDialog": {
       "title": "هل تريد إلغاء “{name}”؟",
       "description": "سيتوقف المفتاح عن العمل فورًا. لا يمكن التراجع عن ذلك."
     },
-    "revoking": "جارٍ الإلغاء…",
-    "revokeKey": "إلغاء المفتاح"
+    "revokeKey": "إلغاء المفتاح",
+    "startsWith": "يبدأ بـ",
+    "noScopes": "لا شيء",
+    "status": "الحالة",
+    "rotateKey": "استبدال المفتاح",
+    "rotateDialog": {
+      "title": "استبدال «{name}»؟",
+      "description": "ستحصل على مفتاح جديد. يتوقف القديم فورًا، وتحتاج البرامج التي تستخدمه إلى المفتاح الجديد."
+    }
   },
   "agentWorkspace": {
     "page": {
@@ -10539,5 +10533,142 @@
     "saving": "جارٍ الحفظ…",
     "details": "التفاصيل",
     "advanced": "خيارات متقدمة"
+  },
+  "adminServiceAccounts": {
+    "title": "حسابات الخدمة",
+    "create": "إضافة حساب خدمة",
+    "name": "الاسم",
+    "environment": "يُستخدم في",
+    "environments": {
+      "production": "الإنتاج",
+      "staging": "ما قبل الإنتاج",
+      "ci": "CI",
+      "development": "التطوير"
+    },
+    "scopes": "مسموح له",
+    "noScopes": "لا شيء",
+    "lastUsed": "آخر استخدام",
+    "neverUsed": "لم يُستخدم قط",
+    "status": "الحالة",
+    "active": "نشط",
+    "inactive": "متوقف",
+    "edit": "تعديل",
+    "deactivate": "إيقاف",
+    "reactivate": "تشغيل",
+    "empty": {
+      "title": "لا توجد حسابات خدمة",
+      "description": "يتيح حساب الخدمة لبرنامج تسجيل الدخول دون شخص."
+    },
+    "form": {
+      "createTitle": "حساب خدمة جديد",
+      "editTitle": "تعديل حساب الخدمة",
+      "save": "حفظ التغييرات",
+      "namePlaceholder": "مثال: الاستيراد الليلي",
+      "description": "الوصف",
+      "environmentHint": "ملاحظة للأشخاص. لا تقيّد الوصول.",
+      "scopesHint": "اختر ما يلزم فقط. لا يمكن تغييره لاحقًا."
+    },
+    "deactivateDialog": {
+      "title": "إيقاف «{name}»؟",
+      "description": "تتوقف جميع رموزه فورًا. يمكنك تشغيله لاحقًا."
+    },
+    "errors": {
+      "permissionRequired": "تحتاج إلى إذن service_accounts:list للوصول إلى هذه الصفحة.",
+      "forbidden": "ليس لديك وصول إلى حسابات الخدمة."
+    },
+    "tokens": {
+      "title": "الرموز",
+      "token": "الرمز",
+      "empty": "لا توجد رموز",
+      "revoked": "ملغى",
+      "issue": "إضافة رمز",
+      "issueTitle": "رمز جديد لـ {name}",
+      "namePlaceholder": "مثال: خادم البناء",
+      "createdTitle": "رمزك الجديد",
+      "rotate": "استبدال الرمز",
+      "rotateTitle": "استبدال «{name}»؟",
+      "rotateDescription": "ستحصل على رمز جديد. يتوقف القديم فورًا.",
+      "revoke": "إلغاء الرمز",
+      "revokeTitle": "إلغاء «{name}»؟",
+      "revokeDescription": "يتوقف عن العمل فورًا. لا يمكن التراجع عن ذلك."
+    }
+  },
+  "adminWebhooks": {
+    "title": "خطافات الويب",
+    "add": "إضافة خطاف ويب",
+    "name": "الاسم",
+    "eventsColumn": "الأحداث",
+    "noEvents": "لا شيء",
+    "status": "الحالة",
+    "statuses": {
+      "active": "نشط",
+      "disabled": "متوقف"
+    },
+    "secretStartsWith": "يبدأ السر بـ",
+    "updated": "آخر تغيير",
+    "edit": "تعديل",
+    "empty": {
+      "title": "لا توجد خطافات ويب",
+      "description": "يُعلم خطاف الويب نظامًا آخر عند حدوث شيء في Rudix."
+    },
+    "events": {
+      "documentIndexed": "المستند جاهز",
+      "documentFailed": "فشل المستند",
+      "documentDeleted": "حُذف المستند",
+      "evaluationCompleted": "اكتمل التقييم",
+      "evaluationFailed": "فشل التقييم",
+      "feedbackCreated": "ملاحظات جديدة",
+      "connectorSyncFailed": "فشلت مزامنة المصدر",
+      "quotaReached": "بلوغ الحد"
+    },
+    "form": {
+      "createTitle": "خطاف ويب جديد",
+      "editTitle": "تعديل خطاف الويب",
+      "save": "حفظ التغييرات",
+      "active": "إرسال الأحداث",
+      "url": "العنوان",
+      "events": "الإرسال عند",
+      "description": "الوصف",
+      "retries": "إذا فشل التسليم",
+      "maxAttempts": "المحاولات (1 إلى 10)",
+      "backoff": "الانتظار بالثواني (1 إلى 3600)"
+    },
+    "secret": {
+      "title": "سر التوقيع الخاص بك",
+      "label": "سر التوقيع",
+      "use": "يستخدمه المستلم للتحقق من أن الرسالة من Rudix فعلًا."
+    },
+    "rotate": {
+      "action": "استبدال السر",
+      "title": "استبدال سر «{name}»؟",
+      "description": "تُوقَّع الرسائل الجديدة بالسر الجديد فورًا. يرفضها المستلم حتى يعرف السر الجديد."
+    },
+    "delete": {
+      "action": "حذف",
+      "confirm": "حذف خطاف الويب",
+      "title": "حذف «{name}»؟",
+      "description": "يُحذف خطاف الويب وسجل تسليمه. لا يمكن التراجع عن ذلك."
+    },
+    "test": {
+      "send": "إرسال اختبار",
+      "delivered": "وصل الاختبار إلى {name}.",
+      "failed": "لم يصل الاختبار إلى {name}."
+    },
+    "log": {
+      "open": "سجل التسليم",
+      "title": "عمليات تسليم {name}",
+      "description": "آخر 50، الأحدث أولًا",
+      "empty": "لم يُرسل شيء بعد",
+      "delivered": "وصل",
+      "pending": "قيد الانتظار",
+      "failed": "فشل",
+      "attempts": "{count, plural, one {محاولة واحدة} two {محاولتان} few {# محاولات} other {# محاولة}}",
+      "nextRetry": "المحاولة التالية",
+      "response": "رد المستلم"
+    },
+    "errors": {
+      "permissionRequired": "تحتاج إلى إذن webhooks:list للوصول إلى هذه الصفحة.",
+      "forbidden": "ليس لديك وصول إلى خطافات الويب."
+    }
   }
 }

@@ -7123,48 +7123,38 @@
   },
   "adminApiKeys": {
     "title": "Claves API",
-    "description": "Gestione claves API con ámbitos para el acceso programático a Rudix.",
     "admin": "Administración",
-    "loading": "Cargando claves API…",
     "errors": {
       "permissionRequired": "Necesita el permiso api_keys:list para acceder a esta página.",
       "forbidden": "No tiene acceso a la gestión de claves API."
     },
-    "copyKey": "Copiar clave",
-    "copied": "¡Copiada!",
     "created": {
-      "title": "Clave API creada - cópiela ahora",
-      "description": "Esta es la única vez que se muestra la clave completa. Guárdela en un lugar seguro."
+      "title": "Su clave de API",
+      "label": "Clave de API"
     },
     "prefix": "Prefijo",
-    "scopes": "Ámbitos",
-    "done": "Listo",
+    "scopes": "Puede",
     "form": {
-      "createTitle": "Crear clave API",
-      "editTitle": "Editar clave API",
+      "createTitle": "Nueva clave de API",
+      "editTitle": "Editar clave de API",
       "name": "Nombre",
       "namePlaceholder": "p. ej., clave de integración CI",
       "description": "Descripción",
-      "descriptionPlaceholder": "Descripción opcional",
-      "scopesHint": "Los ámbitos no se pueden cambiar tras la creación. Rote la clave para cambiarlos."
+      "scopesHint": "Elija solo lo necesario. No se puede cambiar después."
     },
-    "close": "Cerrar",
-    "saving": "Guardando…",
     "createKey": "Crear clave",
-    "createKeyWithPlus": "+ Crear clave",
     "saveChanges": "Guardar cambios",
-    "cancel": "Cancelar",
     "scopeLabels": {
-      "documentsRead": "Documentos - lectura",
-      "documentsWrite": "Documentos - escritura",
-      "collectionsRead": "Colecciones - lectura",
-      "collectionsWrite": "Colecciones - escritura",
-      "chatWrite": "Chat - escritura",
-      "evaluationsRun": "Evaluaciones - ejecutar",
-      "evaluationsManage": "Evaluaciones - gestionar conjuntos y puertas (CI)",
-      "qualityGatesRun": "Puertas de calidad - ejecutar (CI)",
-      "webhooksManage": "Webhooks - gestionar",
-      "connectorsManage": "Conectores - gestionar"
+      "documentsRead": "Leer documentos",
+      "documentsWrite": "Modificar documentos",
+      "collectionsRead": "Leer colecciones",
+      "collectionsWrite": "Modificar colecciones",
+      "chatWrite": "Hacer preguntas",
+      "evaluationsRun": "Ejecutar evaluaciones",
+      "evaluationsManage": "Gestionar evaluaciones",
+      "qualityGatesRun": "Ejecutar controles de calidad",
+      "webhooksManage": "Gestionar webhooks",
+      "connectorsManage": "Gestionar fuentes conectadas"
     },
     "statuses": {
       "active": "Activa",
@@ -7174,21 +7164,25 @@
     "neverUsed": "Nunca utilizada",
     "expires": "Vence",
     "edit": "Editar",
-    "rotate": "Rotar",
+    "rotate": "Sustituir clave",
     "revoke": "Revocar",
-    "activeKeys": "Claves activas",
-    "revokedKeys": "Claves revocadas",
     "empty": {
-      "noActive": "No hay claves API activas.",
-      "createOne": "Crear una",
-      "enableAccess": "para habilitar el acceso programático."
+      "title": "No hay claves de API",
+      "description": "Una clave permite que otro programa use Rudix."
     },
     "revokeDialog": {
       "title": "¿Revocar “{name}”?",
       "description": "La clave dejará de funcionar inmediatamente. Esta acción no se puede deshacer."
     },
-    "revoking": "Revocando…",
-    "revokeKey": "Revocar clave"
+    "revokeKey": "Revocar clave",
+    "startsWith": "Empieza por",
+    "noScopes": "Nada",
+    "status": "Estado",
+    "rotateKey": "Sustituir clave",
+    "rotateDialog": {
+      "title": "¿Sustituir «{name}»?",
+      "description": "Recibirá una clave nueva. La anterior deja de funcionar de inmediato y los programas que la usan necesitan la nueva."
+    }
   },
   "agentWorkspace": {
     "page": {
@@ -10545,5 +10539,142 @@
     "saving": "Guardando…",
     "details": "Detalles",
     "advanced": "Avanzado"
+  },
+  "adminServiceAccounts": {
+    "title": "Cuentas de servicio",
+    "create": "Añadir cuenta de servicio",
+    "name": "Nombre",
+    "environment": "Se usa en",
+    "environments": {
+      "production": "Producción",
+      "staging": "Preproducción",
+      "ci": "CI",
+      "development": "Desarrollo"
+    },
+    "scopes": "Puede",
+    "noScopes": "Nada",
+    "lastUsed": "Último uso",
+    "neverUsed": "Nunca usada",
+    "status": "Estado",
+    "active": "Activa",
+    "inactive": "Desactivada",
+    "edit": "Editar",
+    "deactivate": "Desactivar",
+    "reactivate": "Activar",
+    "empty": {
+      "title": "No hay cuentas de servicio",
+      "description": "Una cuenta de servicio permite que un programa entre sin una persona."
+    },
+    "form": {
+      "createTitle": "Nueva cuenta de servicio",
+      "editTitle": "Editar cuenta de servicio",
+      "save": "Guardar cambios",
+      "namePlaceholder": "Por ejemplo, importación nocturna",
+      "description": "Descripción",
+      "environmentHint": "Una nota para las personas. No limita el acceso.",
+      "scopesHint": "Elija solo lo necesario. No se puede cambiar después."
+    },
+    "deactivateDialog": {
+      "title": "¿Desactivar «{name}»?",
+      "description": "Todos sus tokens dejan de funcionar de inmediato. Puede volver a activarla."
+    },
+    "errors": {
+      "permissionRequired": "Necesita el permiso service_accounts:list para acceder a esta página.",
+      "forbidden": "No tiene acceso a las cuentas de servicio."
+    },
+    "tokens": {
+      "title": "Tokens",
+      "token": "Token",
+      "empty": "No hay tokens",
+      "revoked": "Revocado",
+      "issue": "Añadir token",
+      "issueTitle": "Nuevo token para {name}",
+      "namePlaceholder": "Por ejemplo, servidor de compilación",
+      "createdTitle": "Su nuevo token",
+      "rotate": "Sustituir token",
+      "rotateTitle": "¿Sustituir «{name}»?",
+      "rotateDescription": "Recibirá un token nuevo. El anterior deja de funcionar de inmediato.",
+      "revoke": "Revocar token",
+      "revokeTitle": "¿Revocar «{name}»?",
+      "revokeDescription": "Deja de funcionar de inmediato. No se puede deshacer."
+    }
+  },
+  "adminWebhooks": {
+    "title": "Webhooks",
+    "add": "Añadir webhook",
+    "name": "Nombre",
+    "eventsColumn": "Eventos",
+    "noEvents": "Ninguno",
+    "status": "Estado",
+    "statuses": {
+      "active": "Activo",
+      "disabled": "Desactivado"
+    },
+    "secretStartsWith": "El secreto empieza por",
+    "updated": "Modificado",
+    "edit": "Editar",
+    "empty": {
+      "title": "No hay webhooks",
+      "description": "Un webhook avisa a otro sistema cuando ocurre algo en Rudix."
+    },
+    "events": {
+      "documentIndexed": "Documento listo",
+      "documentFailed": "Documento fallido",
+      "documentDeleted": "Documento eliminado",
+      "evaluationCompleted": "Evaluación terminada",
+      "evaluationFailed": "Evaluación fallida",
+      "feedbackCreated": "Nuevo comentario",
+      "connectorSyncFailed": "Fallo al sincronizar una fuente",
+      "quotaReached": "Límite alcanzado"
+    },
+    "form": {
+      "createTitle": "Nuevo webhook",
+      "editTitle": "Editar webhook",
+      "save": "Guardar cambios",
+      "active": "Enviar eventos",
+      "url": "Dirección",
+      "events": "Enviar cuando",
+      "description": "Descripción",
+      "retries": "Si falla la entrega",
+      "maxAttempts": "Intentos (1 a 10)",
+      "backoff": "Espera en segundos (1 a 3600)"
+    },
+    "secret": {
+      "title": "Su secreto de firma",
+      "label": "Secreto de firma",
+      "use": "El receptor lo usa para comprobar que el mensaje viene de Rudix."
+    },
+    "rotate": {
+      "action": "Sustituir secreto",
+      "title": "¿Sustituir el secreto de «{name}»?",
+      "description": "Los mensajes nuevos se firman de inmediato con el secreto nuevo. El receptor los rechaza hasta conocerlo."
+    },
+    "delete": {
+      "action": "Eliminar",
+      "confirm": "Eliminar webhook",
+      "title": "¿Eliminar «{name}»?",
+      "description": "Se eliminan el webhook y su registro de entregas. No se puede deshacer."
+    },
+    "test": {
+      "send": "Enviar prueba",
+      "delivered": "La prueba a {name} ha llegado.",
+      "failed": "La prueba a {name} no ha llegado."
+    },
+    "log": {
+      "open": "Registro de entregas",
+      "title": "Entregas de {name}",
+      "description": "Las últimas 50, primero las más recientes",
+      "empty": "Aún no se ha enviado nada",
+      "delivered": "Entregado",
+      "pending": "En espera",
+      "failed": "Fallido",
+      "attempts": "{count, plural, one {# intento} other {# intentos}}",
+      "nextRetry": "Próximo intento",
+      "response": "Respuesta del receptor"
+    },
+    "errors": {
+      "permissionRequired": "Necesita el permiso webhooks:list para acceder a esta página.",
+      "forbidden": "No tiene acceso a los webhooks."
+    }
   }
 }

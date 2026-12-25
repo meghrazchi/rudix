@@ -6996,48 +6996,38 @@
   },
   "adminApiKeys": {
     "title": "API Keys",
-    "description": "Manage scoped API keys for programmatic access to Rudix.",
     "admin": "Admin",
-    "loading": "Loading API keys…",
     "errors": {
       "permissionRequired": "You need the api_keys:list permission to access this page.",
       "forbidden": "You do not have access to API key management."
     },
-    "copyKey": "Copy key",
-    "copied": "Copied!",
     "created": {
-      "title": "API key created - copy it now",
-      "description": "This is the only time the full key is shown. Store it somewhere safe."
+      "title": "Your API key",
+      "label": "API key"
     },
     "prefix": "Prefix",
-    "scopes": "Scopes",
-    "done": "Done",
+    "scopes": "Allowed to",
     "form": {
-      "createTitle": "Create API Key",
-      "editTitle": "Edit API Key",
+      "createTitle": "New API key",
+      "editTitle": "Edit API key",
       "name": "Name",
       "namePlaceholder": "e.g. CI integration key",
       "description": "Description",
-      "descriptionPlaceholder": "Optional description",
-      "scopesHint": "Scopes cannot be changed after creation. Rotate the key to change scopes."
+      "scopesHint": "Choose only what is needed. This cannot be changed later."
     },
-    "close": "Close",
-    "saving": "Saving…",
     "createKey": "Create key",
-    "createKeyWithPlus": "+ Create key",
     "saveChanges": "Save changes",
-    "cancel": "Cancel",
     "scopeLabels": {
-      "documentsRead": "Documents - read",
-      "documentsWrite": "Documents - write",
-      "collectionsRead": "Collections - read",
-      "collectionsWrite": "Collections - write",
-      "chatWrite": "Chat - write",
-      "evaluationsRun": "Evaluations - run",
-      "evaluationsManage": "Evaluations - manage sets and gates (CI)",
-      "qualityGatesRun": "Quality gates - run (CI)",
-      "webhooksManage": "Webhooks - manage",
-      "connectorsManage": "Connectors - manage"
+      "documentsRead": "Read documents",
+      "documentsWrite": "Change documents",
+      "collectionsRead": "Read collections",
+      "collectionsWrite": "Change collections",
+      "chatWrite": "Ask questions",
+      "evaluationsRun": "Run evaluations",
+      "evaluationsManage": "Manage evaluations",
+      "qualityGatesRun": "Run quality checks",
+      "webhooksManage": "Manage webhooks",
+      "connectorsManage": "Manage connected sources"
     },
     "statuses": {
       "active": "Active",
@@ -7047,21 +7037,25 @@
     "neverUsed": "Never used",
     "expires": "Expires",
     "edit": "Edit",
-    "rotate": "Rotate",
+    "rotate": "Replace key",
     "revoke": "Revoke",
-    "activeKeys": "Active keys",
-    "revokedKeys": "Revoked keys",
     "empty": {
-      "noActive": "No active API keys.",
-      "createOne": "Create one",
-      "enableAccess": "to enable programmatic access."
+      "title": "No API keys",
+      "description": "A key lets another program use Rudix."
     },
     "revokeDialog": {
       "title": "Revoke “{name}”?",
       "description": "The key will stop working immediately. This cannot be undone."
     },
-    "revoking": "Revoking…",
-    "revokeKey": "Revoke key"
+    "revokeKey": "Revoke key",
+    "startsWith": "Starts with",
+    "noScopes": "Nothing",
+    "status": "Status",
+    "rotateKey": "Replace key",
+    "rotateDialog": {
+      "title": "Replace “{name}”?",
+      "description": "You get a new key. The old one stops working at once, so programs that use it need the new key."
+    }
   },
   "agentWorkspace": {
     "page": {
@@ -10418,5 +10412,142 @@
     "saving": "Saving…",
     "details": "Details",
     "advanced": "Advanced"
+  },
+  "adminServiceAccounts": {
+    "title": "Service accounts",
+    "create": "Add service account",
+    "name": "Name",
+    "environment": "Used in",
+    "environments": {
+      "production": "Production",
+      "staging": "Staging",
+      "ci": "CI",
+      "development": "Development"
+    },
+    "scopes": "Allowed to",
+    "noScopes": "Nothing",
+    "lastUsed": "Last used",
+    "neverUsed": "Never used",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Off",
+    "edit": "Edit",
+    "deactivate": "Turn off",
+    "reactivate": "Turn on",
+    "empty": {
+      "title": "No service accounts",
+      "description": "A service account lets a program sign in without a person."
+    },
+    "form": {
+      "createTitle": "New service account",
+      "editTitle": "Edit service account",
+      "save": "Save changes",
+      "namePlaceholder": "For example nightly import",
+      "description": "Description",
+      "environmentHint": "A note for people. It does not limit access.",
+      "scopesHint": "Choose only what is needed. This cannot be changed later."
+    },
+    "deactivateDialog": {
+      "title": "Turn off “{name}”?",
+      "description": "All its tokens stop working at once. You can turn it on again later."
+    },
+    "errors": {
+      "permissionRequired": "You need the service_accounts:list permission to access this page.",
+      "forbidden": "You do not have access to service accounts."
+    },
+    "tokens": {
+      "title": "Tokens",
+      "token": "Token",
+      "empty": "No tokens",
+      "revoked": "Revoked",
+      "issue": "Add token",
+      "issueTitle": "New token for {name}",
+      "namePlaceholder": "For example build server",
+      "createdTitle": "Your new token",
+      "rotate": "Replace token",
+      "rotateTitle": "Replace “{name}”?",
+      "rotateDescription": "You get a new token. The old one stops working at once.",
+      "revoke": "Revoke token",
+      "revokeTitle": "Revoke “{name}”?",
+      "revokeDescription": "It stops working at once. This cannot be undone."
+    }
+  },
+  "adminWebhooks": {
+    "title": "Webhooks",
+    "add": "Add webhook",
+    "name": "Name",
+    "eventsColumn": "Events",
+    "noEvents": "None",
+    "status": "Status",
+    "statuses": {
+      "active": "Active",
+      "disabled": "Off"
+    },
+    "secretStartsWith": "Secret starts with",
+    "updated": "Changed",
+    "edit": "Edit",
+    "empty": {
+      "title": "No webhooks",
+      "description": "A webhook tells another system when something happens in Rudix."
+    },
+    "events": {
+      "documentIndexed": "Document ready",
+      "documentFailed": "Document failed",
+      "documentDeleted": "Document deleted",
+      "evaluationCompleted": "Evaluation finished",
+      "evaluationFailed": "Evaluation failed",
+      "feedbackCreated": "New feedback",
+      "connectorSyncFailed": "Source sync failed",
+      "quotaReached": "Limit reached"
+    },
+    "form": {
+      "createTitle": "New webhook",
+      "editTitle": "Edit webhook",
+      "save": "Save changes",
+      "active": "Send events",
+      "url": "Address",
+      "events": "Send when",
+      "description": "Description",
+      "retries": "If delivery fails",
+      "maxAttempts": "Attempts (1 to 10)",
+      "backoff": "Wait in seconds (1 to 3600)"
+    },
+    "secret": {
+      "title": "Your signing secret",
+      "label": "Signing secret",
+      "use": "The receiver uses it to check that a message really comes from Rudix."
+    },
+    "rotate": {
+      "action": "Replace secret",
+      "title": "Replace the secret of “{name}”?",
+      "description": "New messages are signed with the new secret at once. The receiver rejects them until it knows the new secret."
+    },
+    "delete": {
+      "action": "Delete",
+      "confirm": "Delete webhook",
+      "title": "Delete “{name}”?",
+      "description": "The webhook and its delivery log are removed. This cannot be undone."
+    },
+    "test": {
+      "send": "Send test",
+      "delivered": "Test to {name} arrived.",
+      "failed": "Test to {name} did not arrive."
+    },
+    "log": {
+      "open": "Delivery log",
+      "title": "Deliveries of {name}",
+      "description": "The last 50, newest first",
+      "empty": "Nothing sent yet",
+      "delivered": "Arrived",
+      "pending": "Waiting",
+      "failed": "Failed",
+      "attempts": "{count, plural, one {# attempt} other {# attempts}}",
+      "nextRetry": "Next attempt",
+      "response": "Answer of the receiver"
+    },
+    "errors": {
+      "permissionRequired": "You need the webhooks:list permission to access this page.",
+      "forbidden": "You do not have access to webhooks."
+    }
   }
 }
