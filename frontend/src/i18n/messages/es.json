@@ -8444,30 +8444,25 @@
   },
   "adminUsageAdoption": {
     "header": {
-      "eyebrow": "Rudix Admin",
-      "title": "Uso y adopción",
-      "description": "Vea cómo los equipos están adoptando Rudix: uso activo, el embudo de activación y la interacción de cada usuario, y actúe donde las personas se atascan."
+      "description": "Quién usa Rudix, con qué frecuencia y dónde se atascan las personas."
     },
     "access": {
       "restrictedTitle": "Acceso de administrador restringido",
       "restrictedDescription": "Solo los roles de propietario y administrador pueden acceder al panel de uso y adopción."
     },
     "states": {
-      "loadingSummary": "Cargando el resumen de uso…",
-      "loadingCharts": "Cargando gráficos…",
-      "loadingUsers": "Cargando usuarios…",
-      "empty": "Ningún usuario coincide con los filtros actuales."
+      "empty": "Nadie coincide con estos filtros"
     },
     "metrics": {
-      "activeUsers": "Usuarios activos",
-      "newUsers": "Usuarios nuevos",
-      "returningUsers": "Usuarios recurrentes",
+      "activeUsers": "Personas activas",
+      "newUsers": "Primera vez",
+      "returningUsers": "Han vuelto",
       "questionsAsked": "Preguntas realizadas",
       "documentsUploaded": "Documentos subidos",
       "collectionsUsed": "Colecciones utilizadas",
       "connectorsUsed": "Conectores utilizados",
-      "citationClicks": "Clics en citas",
-      "trustPanelOpens": "Aperturas del panel de confianza",
+      "citationClicks": "Fuentes abiertas",
+      "trustPanelOpens": "Comprobaciones de respuestas abiertas",
       "feedbackSubmitted": "Comentarios enviados",
       "savedAnswers": "Respuestas guardadas",
       "onboardingCompletionRate": "Finalización de incorporación",
@@ -8475,44 +8470,40 @@
       "invitationsAccepted": "Invitaciones aceptadas"
     },
     "charts": {
-      "activationFunnel": "Embudo de activación",
-      "dropOffPoints": "Principales puntos de abandono",
-      "activeUsersTrend": "Usuarios activos (últimos 30 días)",
-      "questionsPerUser": "Preguntas por usuario",
-      "featureUsage": "Uso de funciones",
-      "roleAdoption": "Adopción por rol",
-      "empty": "Aún no hay datos."
+      "activationFunnel": "Del alta al uso regular",
+      "questionsPerUser": "Preguntas por persona",
+      "featureUsage": "Áreas más usadas",
+      "roleAdoption": "Personas activas por rol",
+      "empty": "Nadie ha empezado todavía.",
+      "people": "Personas",
+      "members": "Miembros",
+      "questions": "Preguntas",
+      "questionsSummary": "La mayoría hizo {bucket} preguntas.",
+      "featureSummary": "{feature} es lo más usado.",
+      "feature": "Área",
+      "uses": "Usos",
+      "roleSummary": "Miembros de cada rol y cuántos estuvieron activos.",
+      "activationHint": "Todas las personas de la organización. La mayor pérdida se muestra en rojo."
     },
     "accountFunnel": {
-      "title": "Embudo de cuentas",
+      "title": "De la invitación al inicio de sesión",
       "description": "Cómo avanzan las personas invitadas desde la invitación hasta su primer inicio de sesión.",
-      "loading": "Cargando el embudo de cuentas…",
-      "errorTitle": "No se pudo cargar el embudo de cuentas",
-      "empty": "Aún no hay invitaciones en este período.",
-      "dropOff": "{percent} % abandonó",
-      "steps": {
-        "invited": "Invitada",
-        "accepted_invitation": "Aceptó la invitación",
-        "verified_email": "Correo electrónico verificado",
-        "first_login": "Inició sesión por primera vez"
-      }
+      "empty": "Todavía no hay invitaciones."
     },
     "filters": {
-      "all": "Todos",
-      "from": "Desde",
-      "to": "Hasta",
+      "all": "Todos los roles",
       "role": "Rol"
     },
     "table": {
-      "user": "Usuario",
+      "user": "Persona",
       "role": "Rol",
       "lastActive": "Última actividad",
       "questionsAsked": "Preguntas realizadas",
       "sourcesUsed": "Fuentes utilizadas",
-      "citationClicks": "Clics en citas",
+      "citationClicks": "Fuentes abiertas",
       "feedback": "Comentarios",
       "savedAnswers": "Respuestas guardadas",
-      "onboarding": "Incorporación",
+      "onboarding": "Primeros pasos",
       "actions": "Acciones"
     },
     "onboardingStatus": {
@@ -8521,20 +8512,43 @@
       "completed": "Completado"
     },
     "actions": {
-      "inviteUser": "Invitar usuario",
-      "export": "Exportar",
-      "refresh": "Actualizar",
-      "refreshing": "Actualizando…",
+      "inviteUser": "Invitar personas",
       "sendReminder": "Enviar recordatorio",
-      "sendingReminder": "Enviando…",
       "reminderSent": "Recordatorio enviado",
       "viewActivity": "Ver actividad",
-      "viewTeamUsage": "Ver uso del equipo",
-      "previous": "Anterior",
-      "next": "Siguiente"
+      "menu": "Acciones para {name}",
+      "reminderFailed": "No se envió el recordatorio para {name}. {reason}"
     },
-    "pagination": {
-      "summary": "{total} en total - página {page} de {totalPages}"
+    "tabs": {
+      "overview": "Resumen",
+      "steps": "Primeros pasos",
+      "people": "Personas"
+    },
+    "more": "Más cifras",
+    "peopleCount": "{count, plural, one {# persona} other {# personas}}",
+    "steps": {
+      "signed_up": "Tiene cuenta",
+      "joined_organization": "Se unió a la organización",
+      "connected_or_uploaded_source": "Añadió un documento o una fuente",
+      "source_indexed": "Documento listo para respuestas",
+      "asked_first_question": "Hizo la primera pregunta",
+      "opened_citation": "Abrió una fuente",
+      "saved_or_shared_answer": "Guardó o compartió una respuesta",
+      "invited_teammate": "Invitó a alguien",
+      "returned_again": "Volvió más tarde",
+      "invited": "Invitada",
+      "accepted_invitation": "Aceptó la invitación",
+      "verified_email": "Correo electrónico verificado",
+      "first_login": "Inició sesión por primera vez"
+    },
+    "features": {
+      "chat": "Chat",
+      "connectors": "Conectores",
+      "dashboard": "Resumen",
+      "documents": "Documentos",
+      "evaluations": "Evaluaciones",
+      "settings": "Ajustes",
+      "public_page": "Páginas públicas"
     }
   },
   "adminStatus": {
@@ -10442,7 +10456,10 @@
       "label": "Período",
       "7d": "Últimos 7 días",
       "30d": "Últimos 30 días",
-      "90d": "Últimos 90 días"
+      "90d": "Últimos 90 días",
+      "custom": "Fechas propias",
+      "from": "Desde",
+      "to": "Hasta"
     },
     "change": {
       "points": "{value} puntos",

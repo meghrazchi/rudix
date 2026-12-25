@@ -8442,30 +8442,25 @@
   },
   "adminUsageAdoption": {
     "header": {
-      "eyebrow": "مدیریت Rudix",
-      "title": "استفاده و پذیرش",
-      "description": "ببینید تیم‌ها چگونه Rudix را می‌پذیرند - استفاده فعال، قیف فعال‌سازی و تعامل هر کاربر - و در جایی که افراد متوقف می‌شوند اقدام کنید."
+      "description": "چه کسی از Rudix استفاده می‌کند، چند بار و کجا متوقف می‌شود."
     },
     "access": {
       "restrictedTitle": "دسترسی مدیریتی محدود شده",
       "restrictedDescription": "فقط نقش‌های مالک و مدیر می‌توانند به داشبورد استفاده و پذیرش دسترسی داشته باشند."
     },
     "states": {
-      "loadingSummary": "در حال بارگذاری خلاصه استفاده…",
-      "loadingCharts": "در حال بارگذاری نمودارها…",
-      "loadingUsers": "در حال بارگذاری کاربران…",
-      "empty": "هیچ کاربری با فیلترهای فعلی مطابقت ندارد."
+      "empty": "کسی با این فیلترها مطابقت ندارد"
     },
     "metrics": {
-      "activeUsers": "کاربران فعال",
-      "newUsers": "کاربران جدید",
-      "returningUsers": "کاربران بازگشتی",
+      "activeUsers": "افراد فعال",
+      "newUsers": "برای نخستین بار",
+      "returningUsers": "بازگشته",
       "questionsAsked": "سؤالات پرسیده‌شده",
       "documentsUploaded": "اسناد بارگذاری‌شده",
       "collectionsUsed": "مجموعه‌های استفاده‌شده",
       "connectorsUsed": "اتصال‌دهنده‌های استفاده‌شده",
-      "citationClicks": "کلیک روی استنادها",
-      "trustPanelOpens": "بازکردن پنل اعتماد",
+      "citationClicks": "منابع بازشده",
+      "trustPanelOpens": "بررسی‌های پاسخ بازشده",
       "feedbackSubmitted": "بازخوردهای ارسال‌شده",
       "savedAnswers": "پاسخ‌های ذخیره‌شده",
       "onboardingCompletionRate": "نرخ تکمیل ورود",
@@ -8473,44 +8468,40 @@
       "invitationsAccepted": "دعوت‌های پذیرفته‌شده"
     },
     "charts": {
-      "activationFunnel": "قیف فعال‌سازی",
-      "dropOffPoints": "بزرگ‌ترین نقاط ریزش",
-      "activeUsersTrend": "کاربران فعال (۳۰ روز گذشته)",
-      "questionsPerUser": "سؤالات به ازای هر کاربر",
-      "featureUsage": "استفاده از ویژگی‌ها",
-      "roleAdoption": "پذیرش بر اساس نقش",
-      "empty": "هنوز داده‌ای وجود ندارد."
+      "activationFunnel": "از پیوستن تا استفاده منظم",
+      "questionsPerUser": "پرسش‌های هر شخص",
+      "featureUsage": "پرکاربردترین بخش‌ها",
+      "roleAdoption": "افراد فعال بر اساس نقش",
+      "empty": "هنوز کسی شروع نکرده است.",
+      "people": "افراد",
+      "members": "اعضا",
+      "questions": "پرسش‌ها",
+      "questionsSummary": "بیشتر افراد {bucket} پرسش پرسیده‌اند.",
+      "featureSummary": "{feature} بیشترین استفاده را دارد.",
+      "feature": "بخش",
+      "uses": "دفعات استفاده",
+      "roleSummary": "اعضای هر نقش و تعداد افراد فعال آن‌ها.",
+      "activationHint": "همه افراد سازمان. بیشترین افت به رنگ قرمز نشان داده شده است."
     },
     "accountFunnel": {
-      "title": "قیف حساب‌ها",
+      "title": "از دعوت تا ورود",
       "description": "مسیر افراد دعوت‌شده از دعوت‌نامه تا نخستین ورود.",
-      "loading": "در حال بارگذاری قیف حساب‌ها…",
-      "errorTitle": "بارگذاری قیف حساب‌ها ممکن نشد",
-      "empty": "هنوز دعوتی در این بازه وجود ندارد.",
-      "dropOff": "{percent}٪ ریزش",
-      "steps": {
-        "invited": "دعوت‌شده",
-        "accepted_invitation": "دعوت را پذیرفت",
-        "verified_email": "نشانی ایمیل تأیید شد",
-        "first_login": "برای نخستین بار وارد شد"
-      }
+      "empty": "هنوز دعوتی وجود ندارد."
     },
     "filters": {
-      "all": "همه",
-      "from": "از",
-      "to": "تا",
+      "all": "همه نقش‌ها",
       "role": "نقش"
     },
     "table": {
-      "user": "کاربر",
+      "user": "شخص",
       "role": "نقش",
       "lastActive": "آخرین فعالیت",
       "questionsAsked": "سؤالات پرسیده‌شده",
       "sourcesUsed": "منابع استفاده‌شده",
-      "citationClicks": "کلیک روی استنادها",
+      "citationClicks": "منابع بازشده",
       "feedback": "بازخورد",
       "savedAnswers": "پاسخ‌های ذخیره‌شده",
-      "onboarding": "ورود",
+      "onboarding": "گام‌های نخست",
       "actions": "اقدامات"
     },
     "onboardingStatus": {
@@ -8519,20 +8510,43 @@
       "completed": "تکمیل‌شده"
     },
     "actions": {
-      "inviteUser": "دعوت کاربر",
-      "export": "خروجی",
-      "refresh": "بازخوانی",
-      "refreshing": "در حال بازخوانی…",
+      "inviteUser": "دعوت افراد",
       "sendReminder": "ارسال یادآوری",
-      "sendingReminder": "در حال ارسال…",
       "reminderSent": "یادآوری ارسال شد",
       "viewActivity": "مشاهده فعالیت",
-      "viewTeamUsage": "مشاهده استفاده تیم",
-      "previous": "قبلی",
-      "next": "بعدی"
+      "menu": "کارهای {name}",
+      "reminderFailed": "یادآوری برای {name} فرستاده نشد. {reason}"
     },
-    "pagination": {
-      "summary": "مجموع {total} - صفحه {page} از {totalPages}"
+    "tabs": {
+      "overview": "نمای کلی",
+      "steps": "گام‌های نخست",
+      "people": "افراد"
+    },
+    "more": "ارقام بیشتر",
+    "peopleCount": "{count, plural, one {# نفر} other {# نفر}}",
+    "steps": {
+      "signed_up": "حساب دارد",
+      "joined_organization": "به سازمان پیوست",
+      "connected_or_uploaded_source": "سند یا منبع افزود",
+      "source_indexed": "سند آماده پاسخ شد",
+      "asked_first_question": "نخستین پرسش را پرسید",
+      "opened_citation": "منبعی را باز کرد",
+      "saved_or_shared_answer": "پاسخی را ذخیره یا هم‌رسانی کرد",
+      "invited_teammate": "کسی را دعوت کرد",
+      "returned_again": "بعداً بازگشت",
+      "invited": "دعوت‌شده",
+      "accepted_invitation": "دعوت را پذیرفت",
+      "verified_email": "نشانی ایمیل تأیید شد",
+      "first_login": "برای نخستین بار وارد شد"
+    },
+    "features": {
+      "chat": "گفتگو",
+      "connectors": "اتصال‌دهنده‌ها",
+      "dashboard": "نمای کلی",
+      "documents": "اسناد",
+      "evaluations": "ارزیابی‌ها",
+      "settings": "تنظیمات",
+      "public_page": "صفحه‌های عمومی"
     }
   },
   "adminStatus": {
@@ -10440,7 +10454,10 @@
       "label": "بازه زمانی",
       "7d": "7 روز گذشته",
       "30d": "30 روز گذشته",
-      "90d": "90 روز گذشته"
+      "90d": "90 روز گذشته",
+      "custom": "تاریخ دلخواه",
+      "from": "از",
+      "to": "تا"
     },
     "change": {
       "points": "{value} واحد درصد",

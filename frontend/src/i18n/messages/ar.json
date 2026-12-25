@@ -8438,30 +8438,25 @@
   },
   "adminUsageAdoption": {
     "header": {
-      "eyebrow": "إدارة Rudix",
-      "title": "الاستخدام والتبني",
-      "description": "تعرّف على كيفية تبني الفرق لـ Rudix - الاستخدام النشط، قمع التفعيل، وتفاعل كل مستخدم - وتصرّف حيث يتعثر الأشخاص."
+      "description": "من يستخدم Rudix وكم مرة وأين يتعثر الأشخاص."
     },
     "access": {
       "restrictedTitle": "الوصول الإداري مقيّد",
       "restrictedDescription": "يمكن لأدوار المالك والمسؤول فقط الوصول إلى لوحة الاستخدام والتبني."
     },
     "states": {
-      "loadingSummary": "جارٍ تحميل ملخص الاستخدام…",
-      "loadingCharts": "جارٍ تحميل الرسوم البيانية…",
-      "loadingUsers": "جارٍ تحميل المستخدمين…",
-      "empty": "لا يوجد مستخدمون يطابقون عوامل التصفية الحالية."
+      "empty": "لا أحد يطابق عوامل التصفية هذه"
     },
     "metrics": {
-      "activeUsers": "المستخدمون النشطون",
-      "newUsers": "المستخدمون الجدد",
-      "returningUsers": "المستخدمون العائدون",
+      "activeUsers": "الأشخاص النشطون",
+      "newUsers": "لأول مرة",
+      "returningUsers": "عادوا مجددًا",
       "questionsAsked": "الأسئلة المطروحة",
       "documentsUploaded": "المستندات المرفوعة",
       "collectionsUsed": "المجموعات المستخدَمة",
       "connectorsUsed": "الموصلات المستخدَمة",
-      "citationClicks": "نقرات الاستشهادات",
-      "trustPanelOpens": "فتحات لوحة الثقة",
+      "citationClicks": "المصادر المفتوحة",
+      "trustPanelOpens": "عمليات التحقق من الإجابات المفتوحة",
       "feedbackSubmitted": "الملاحظات المُرسَلة",
       "savedAnswers": "الإجابات المحفوظة",
       "onboardingCompletionRate": "معدل إتمام التهيئة",
@@ -8469,44 +8464,40 @@
       "invitationsAccepted": "الدعوات المقبولة"
     },
     "charts": {
-      "activationFunnel": "قمع التفعيل",
-      "dropOffPoints": "أكبر نقاط التسرب",
-      "activeUsersTrend": "المستخدمون النشطون (آخر 30 يومًا)",
-      "questionsPerUser": "الأسئلة لكل مستخدم",
-      "featureUsage": "استخدام الميزات",
-      "roleAdoption": "التبني حسب الدور",
-      "empty": "لا توجد بيانات بعد."
+      "activationFunnel": "من الانضمام إلى الاستخدام المنتظم",
+      "questionsPerUser": "الأسئلة لكل شخص",
+      "featureUsage": "المجالات الأكثر استخدامًا",
+      "roleAdoption": "الأشخاص النشطون حسب الدور",
+      "empty": "لم يبدأ أحد بعد.",
+      "people": "الأشخاص",
+      "members": "الأعضاء",
+      "questions": "الأسئلة",
+      "questionsSummary": "طرح معظم الأشخاص {bucket} سؤال.",
+      "featureSummary": "الأكثر استخدامًا هو {feature}.",
+      "feature": "المجال",
+      "uses": "مرات الاستخدام",
+      "roleSummary": "أعضاء كل دور وعدد النشطين منهم.",
+      "activationHint": "كل من في المؤسسة. يظهر أكبر فقد باللون الأحمر."
     },
     "accountFunnel": {
-      "title": "مسار الحسابات",
+      "title": "من الدعوة إلى تسجيل الدخول",
       "description": "كيف ينتقل المدعوون من الدعوة إلى أول تسجيل دخول.",
-      "loading": "جارٍ تحميل مسار الحسابات…",
-      "errorTitle": "تعذّر تحميل مسار الحسابات",
-      "empty": "لا توجد دعوات في هذه الفترة بعد.",
-      "dropOff": "انسحب {percent}٪",
-      "steps": {
-        "invited": "تمت دعوته",
-        "accepted_invitation": "قبل الدعوة",
-        "verified_email": "تم التحقق من البريد الإلكتروني",
-        "first_login": "سجّل الدخول لأول مرة"
-      }
+      "empty": "لا توجد دعوات بعد."
     },
     "filters": {
-      "all": "الكل",
-      "from": "من",
-      "to": "إلى",
+      "all": "كل الأدوار",
       "role": "الدور"
     },
     "table": {
-      "user": "المستخدم",
+      "user": "الشخص",
       "role": "الدور",
       "lastActive": "آخر نشاط",
       "questionsAsked": "الأسئلة المطروحة",
       "sourcesUsed": "المصادر المستخدَمة",
-      "citationClicks": "نقرات الاستشهادات",
+      "citationClicks": "المصادر المفتوحة",
       "feedback": "الملاحظات",
       "savedAnswers": "الإجابات المحفوظة",
-      "onboarding": "التهيئة",
+      "onboarding": "الخطوات الأولى",
       "actions": "الإجراءات"
     },
     "onboardingStatus": {
@@ -8515,20 +8506,43 @@
       "completed": "مكتملة"
     },
     "actions": {
-      "inviteUser": "دعوة مستخدم",
-      "export": "تصدير",
-      "refresh": "تحديث",
-      "refreshing": "جارٍ التحديث…",
+      "inviteUser": "دعوة أشخاص",
       "sendReminder": "إرسال تذكير",
-      "sendingReminder": "جارٍ الإرسال…",
       "reminderSent": "تم إرسال التذكير",
       "viewActivity": "عرض النشاط",
-      "viewTeamUsage": "عرض استخدام الفريق",
-      "previous": "السابق",
-      "next": "التالي"
+      "menu": "إجراءات {name}",
+      "reminderFailed": "لم يُرسل التذكير إلى {name}. {reason}"
     },
-    "pagination": {
-      "summary": "الإجمالي {total} - صفحة {page} من {totalPages}"
+    "tabs": {
+      "overview": "نظرة عامة",
+      "steps": "الخطوات الأولى",
+      "people": "الأشخاص"
+    },
+    "more": "أرقام أخرى",
+    "peopleCount": "{count, plural, zero {لا أحد} one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}",
+    "steps": {
+      "signed_up": "لديه حساب",
+      "joined_organization": "انضم إلى المؤسسة",
+      "connected_or_uploaded_source": "أضاف مستندًا أو مصدرًا",
+      "source_indexed": "المستند جاهز للإجابات",
+      "asked_first_question": "طرح أول سؤال",
+      "opened_citation": "فتح مصدرًا",
+      "saved_or_shared_answer": "حفظ إجابة أو شاركها",
+      "invited_teammate": "دعا شخصًا",
+      "returned_again": "عاد لاحقًا",
+      "invited": "تمت دعوته",
+      "accepted_invitation": "قبل الدعوة",
+      "verified_email": "تم التحقق من البريد الإلكتروني",
+      "first_login": "سجّل الدخول لأول مرة"
+    },
+    "features": {
+      "chat": "المحادثة",
+      "connectors": "الموصلات",
+      "dashboard": "نظرة عامة",
+      "documents": "المستندات",
+      "evaluations": "التقييمات",
+      "settings": "الإعدادات",
+      "public_page": "الصفحات العامة"
     }
   },
   "adminStatus": {
@@ -10436,7 +10450,10 @@
       "label": "الفترة",
       "7d": "آخر 7 أيام",
       "30d": "آخر 30 يومًا",
-      "90d": "آخر 90 يومًا"
+      "90d": "آخر 90 يومًا",
+      "custom": "تواريخ مخصصة",
+      "from": "من",
+      "to": "إلى"
     },
     "change": {
       "points": "{value} نقطة",

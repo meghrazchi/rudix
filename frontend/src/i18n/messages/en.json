@@ -8317,30 +8317,25 @@
   },
   "adminUsageAdoption": {
     "header": {
-      "eyebrow": "Rudix Admin",
-      "title": "Usage & adoption",
-      "description": "See how teams are adopting Rudix - active usage, the activation funnel, and per-user engagement - and act on where people get stuck."
+      "description": "Who uses Rudix, how often, and where people get stuck."
     },
     "access": {
       "restrictedTitle": "Admin access restricted",
       "restrictedDescription": "Only owner and admin roles can access the usage & adoption dashboard."
     },
     "states": {
-      "loadingSummary": "Loading usage summary…",
-      "loadingCharts": "Loading charts…",
-      "loadingUsers": "Loading users…",
-      "empty": "No users match the current filters."
+      "empty": "Nobody matches these filters"
     },
     "metrics": {
-      "activeUsers": "Active users",
-      "newUsers": "New users",
-      "returningUsers": "Returning users",
+      "activeUsers": "Active people",
+      "newUsers": "First time",
+      "returningUsers": "Came back",
       "questionsAsked": "Questions asked",
       "documentsUploaded": "Documents uploaded",
       "collectionsUsed": "Collections used",
       "connectorsUsed": "Connectors used",
-      "citationClicks": "Citation clicks",
-      "trustPanelOpens": "Trust panel opens",
+      "citationClicks": "Sources opened",
+      "trustPanelOpens": "Answer checks opened",
       "feedbackSubmitted": "Feedback submitted",
       "savedAnswers": "Saved answers",
       "onboardingCompletionRate": "Onboarding completion",
@@ -8348,44 +8343,40 @@
       "invitationsAccepted": "Invitations accepted"
     },
     "charts": {
-      "activationFunnel": "Activation funnel",
-      "dropOffPoints": "Biggest drop-off points",
-      "activeUsersTrend": "Active users (last 30 days)",
-      "questionsPerUser": "Questions per user",
-      "featureUsage": "Feature usage",
-      "roleAdoption": "Adoption by role",
-      "empty": "No data yet."
+      "activationFunnel": "From joining to regular use",
+      "questionsPerUser": "Questions per person",
+      "featureUsage": "Most used areas",
+      "roleAdoption": "Active people by role",
+      "empty": "Nobody has started yet.",
+      "people": "People",
+      "members": "Members",
+      "questions": "Questions",
+      "questionsSummary": "Most people asked {bucket} questions.",
+      "featureSummary": "{feature} is used most.",
+      "feature": "Area",
+      "uses": "Uses",
+      "roleSummary": "Members of each role, and how many of them were active.",
+      "activationHint": "Everybody in the organization. The largest loss is shown in red."
     },
     "accountFunnel": {
-      "title": "Account funnel",
+      "title": "From invitation to sign-in",
       "description": "How invited people move from invitation to their first sign-in.",
-      "loading": "Loading account funnel…",
-      "errorTitle": "Unable to load the account funnel",
-      "empty": "No invitations in this period yet.",
-      "dropOff": "{percent}% dropped",
-      "steps": {
-        "invited": "Invited",
-        "accepted_invitation": "Accepted the invitation",
-        "verified_email": "Verified email address",
-        "first_login": "Signed in for the first time"
-      }
+      "empty": "No invitations yet."
     },
     "filters": {
-      "all": "All",
-      "from": "From",
-      "to": "To",
+      "all": "All roles",
       "role": "Role"
     },
     "table": {
-      "user": "User",
+      "user": "Person",
       "role": "Role",
       "lastActive": "Last active",
       "questionsAsked": "Questions asked",
       "sourcesUsed": "Sources used",
-      "citationClicks": "Citation clicks",
+      "citationClicks": "Sources opened",
       "feedback": "Feedback",
       "savedAnswers": "Saved answers",
-      "onboarding": "Onboarding",
+      "onboarding": "First steps",
       "actions": "Actions"
     },
     "onboardingStatus": {
@@ -8394,20 +8385,43 @@
       "completed": "Completed"
     },
     "actions": {
-      "inviteUser": "Invite user",
-      "export": "Export",
-      "refresh": "Refresh",
-      "refreshing": "Refreshing…",
+      "inviteUser": "Invite people",
       "sendReminder": "Send reminder",
-      "sendingReminder": "Sending…",
       "reminderSent": "Reminder sent",
       "viewActivity": "View activity",
-      "viewTeamUsage": "View team usage",
-      "previous": "Prev",
-      "next": "Next"
+      "menu": "Actions for {name}",
+      "reminderFailed": "The reminder for {name} was not sent. {reason}"
     },
-    "pagination": {
-      "summary": "{total} total - page {page} of {totalPages}"
+    "tabs": {
+      "overview": "Overview",
+      "steps": "First steps",
+      "people": "People"
+    },
+    "more": "More figures",
+    "peopleCount": "{count, plural, one {# person} other {# people}}",
+    "steps": {
+      "signed_up": "Has an account",
+      "joined_organization": "Joined the organization",
+      "connected_or_uploaded_source": "Added a document or source",
+      "source_indexed": "Document ready for answers",
+      "asked_first_question": "Asked a first question",
+      "opened_citation": "Opened a source",
+      "saved_or_shared_answer": "Saved or shared an answer",
+      "invited_teammate": "Invited somebody",
+      "returned_again": "Came back later",
+      "invited": "Invited",
+      "accepted_invitation": "Accepted the invitation",
+      "verified_email": "Verified email address",
+      "first_login": "Signed in for the first time"
+    },
+    "features": {
+      "chat": "Chat",
+      "connectors": "Connectors",
+      "dashboard": "Overview",
+      "documents": "Documents",
+      "evaluations": "Evaluations",
+      "settings": "Settings",
+      "public_page": "Public pages"
     }
   },
   "adminStatus": {
@@ -10315,7 +10329,10 @@
       "label": "Period",
       "7d": "Last 7 days",
       "30d": "Last 30 days",
-      "90d": "Last 90 days"
+      "90d": "Last 90 days",
+      "custom": "Own dates",
+      "from": "From",
+      "to": "To"
     },
     "change": {
       "points": "{value} points",

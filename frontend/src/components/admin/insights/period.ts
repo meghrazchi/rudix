@@ -35,6 +35,16 @@ export function periodWindows(
   };
 }
 
+/** The same number of days right before a window. */
+export function windowBefore({ from, to }: DateWindow): DateWindow {
+  const start = Date.parse(`${from}T00:00:00Z`);
+  const length = Date.parse(`${to}T00:00:00Z`) - start;
+  return {
+    from: isoDay(start - length - DAY_MS),
+    to: isoDay(start - DAY_MS),
+  };
+}
+
 /** Monday (UTC) of the week a day belongs to, as the backend groups weeks. */
 export function weekStart(date: string): string {
   const ms = Date.parse(`${date}T00:00:00Z`);

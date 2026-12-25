@@ -8444,30 +8444,25 @@
   },
   "adminUsageAdoption": {
     "header": {
-      "eyebrow": "Rudix Admin",
-      "title": "Utilisation et adoption",
-      "description": "Découvrez comment les équipes adoptent Rudix – utilisation active, entonnoir d'activation et engagement par utilisateur – et agissez là où les utilisateurs bloquent."
+      "description": "Qui utilise Rudix, à quelle fréquence et où les personnes bloquent."
     },
     "access": {
       "restrictedTitle": "Accès administrateur restreint",
       "restrictedDescription": "Seuls les rôles propriétaire et administrateur peuvent accéder au tableau de bord d'utilisation et d'adoption."
     },
     "states": {
-      "loadingSummary": "Chargement du résumé d'utilisation…",
-      "loadingCharts": "Chargement des graphiques…",
-      "loadingUsers": "Chargement des utilisateurs…",
-      "empty": "Aucun utilisateur ne correspond aux filtres actuels."
+      "empty": "Personne ne correspond à ces filtres"
     },
     "metrics": {
-      "activeUsers": "Utilisateurs actifs",
-      "newUsers": "Nouveaux utilisateurs",
-      "returningUsers": "Utilisateurs récurrents",
+      "activeUsers": "Personnes actives",
+      "newUsers": "Première fois",
+      "returningUsers": "De retour",
       "questionsAsked": "Questions posées",
       "documentsUploaded": "Documents téléversés",
       "collectionsUsed": "Collections utilisées",
       "connectorsUsed": "Connecteurs utilisés",
-      "citationClicks": "Clics sur les citations",
-      "trustPanelOpens": "Ouvertures du panneau de confiance",
+      "citationClicks": "Sources ouvertes",
+      "trustPanelOpens": "Vérifications de réponses ouvertes",
       "feedbackSubmitted": "Retours envoyés",
       "savedAnswers": "Réponses enregistrées",
       "onboardingCompletionRate": "Taux d'achèvement de l'intégration",
@@ -8475,44 +8470,40 @@
       "invitationsAccepted": "Invitations acceptées"
     },
     "charts": {
-      "activationFunnel": "Entonnoir d'activation",
-      "dropOffPoints": "Principaux points d'abandon",
-      "activeUsersTrend": "Utilisateurs actifs (30 derniers jours)",
-      "questionsPerUser": "Questions par utilisateur",
-      "featureUsage": "Utilisation des fonctionnalités",
-      "roleAdoption": "Adoption par rôle",
-      "empty": "Pas encore de données."
+      "activationFunnel": "De l’arrivée à l’usage régulier",
+      "questionsPerUser": "Questions par personne",
+      "featureUsage": "Domaines les plus utilisés",
+      "roleAdoption": "Personnes actives par rôle",
+      "empty": "Personne n’a encore commencé.",
+      "people": "Personnes",
+      "members": "Membres",
+      "questions": "Questions",
+      "questionsSummary": "La plupart ont posé {bucket} questions.",
+      "featureSummary": "{feature} est le plus utilisé.",
+      "feature": "Domaine",
+      "uses": "Utilisations",
+      "roleSummary": "Membres de chaque rôle et combien ont été actifs.",
+      "activationHint": "Toute l’organisation. La plus grande perte est en rouge."
     },
     "accountFunnel": {
-      "title": "Entonnoir des comptes",
+      "title": "De l’invitation à la connexion",
       "description": "Comment les personnes invitées passent de l’invitation à leur première connexion.",
-      "loading": "Chargement de l’entonnoir des comptes…",
-      "errorTitle": "Impossible de charger l’entonnoir des comptes",
-      "empty": "Aucune invitation sur cette période pour le moment.",
-      "dropOff": "{percent} % d’abandon",
-      "steps": {
-        "invited": "Invitée",
-        "accepted_invitation": "Invitation acceptée",
-        "verified_email": "Adresse e-mail vérifiée",
-        "first_login": "Première connexion effectuée"
-      }
+      "empty": "Pas encore d’invitations."
     },
     "filters": {
-      "all": "Tous",
-      "from": "Du",
-      "to": "Au",
+      "all": "Tous les rôles",
       "role": "Rôle"
     },
     "table": {
-      "user": "Utilisateur",
+      "user": "Personne",
       "role": "Rôle",
       "lastActive": "Dernière activité",
       "questionsAsked": "Questions posées",
       "sourcesUsed": "Sources utilisées",
-      "citationClicks": "Clics sur les citations",
+      "citationClicks": "Sources ouvertes",
       "feedback": "Retours",
       "savedAnswers": "Réponses enregistrées",
-      "onboarding": "Intégration",
+      "onboarding": "Premiers pas",
       "actions": "Actions"
     },
     "onboardingStatus": {
@@ -8521,20 +8512,43 @@
       "completed": "Terminé"
     },
     "actions": {
-      "inviteUser": "Inviter un utilisateur",
-      "export": "Exporter",
-      "refresh": "Actualiser",
-      "refreshing": "Actualisation…",
+      "inviteUser": "Inviter des personnes",
       "sendReminder": "Envoyer un rappel",
-      "sendingReminder": "Envoi…",
       "reminderSent": "Rappel envoyé",
       "viewActivity": "Voir l'activité",
-      "viewTeamUsage": "Voir l'utilisation de l'équipe",
-      "previous": "Précédent",
-      "next": "Suivant"
+      "menu": "Actions pour {name}",
+      "reminderFailed": "Le rappel pour {name} n’a pas été envoyé. {reason}"
     },
-    "pagination": {
-      "summary": "{total} au total - page {page} sur {totalPages}"
+    "tabs": {
+      "overview": "Vue d’ensemble",
+      "steps": "Premiers pas",
+      "people": "Personnes"
+    },
+    "more": "Autres chiffres",
+    "peopleCount": "{count, plural, one {# personne} other {# personnes}}",
+    "steps": {
+      "signed_up": "A un compte",
+      "joined_organization": "A rejoint l’organisation",
+      "connected_or_uploaded_source": "A ajouté un document ou une source",
+      "source_indexed": "Document prêt pour les réponses",
+      "asked_first_question": "A posé une première question",
+      "opened_citation": "A ouvert une source",
+      "saved_or_shared_answer": "A enregistré ou partagé une réponse",
+      "invited_teammate": "A invité quelqu’un",
+      "returned_again": "Est revenu plus tard",
+      "invited": "Invitée",
+      "accepted_invitation": "Invitation acceptée",
+      "verified_email": "Adresse e-mail vérifiée",
+      "first_login": "Première connexion effectuée"
+    },
+    "features": {
+      "chat": "Chat",
+      "connectors": "Connecteurs",
+      "dashboard": "Vue d’ensemble",
+      "documents": "Documents",
+      "evaluations": "Évaluations",
+      "settings": "Paramètres",
+      "public_page": "Pages publiques"
     }
   },
   "adminStatus": {
@@ -10442,7 +10456,10 @@
       "label": "Période",
       "7d": "7 derniers jours",
       "30d": "30 derniers jours",
-      "90d": "90 derniers jours"
+      "90d": "90 derniers jours",
+      "custom": "Dates personnalisées",
+      "from": "Du",
+      "to": "Au"
     },
     "change": {
       "points": "{value} points",
