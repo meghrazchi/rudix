@@ -87,3 +87,11 @@ def upcast_row(row: EncodedRow, steps: Sequence[RowFn]) -> EncodedRow:
     for step in steps:
         row = step(dict(row))
     return row
+
+
+# Registrations, oldest revision first.
+no_change(
+    "20261224_0001",
+    "org_model_provider_settings",
+    "new nullable column token_profile; older rows import as NULL (the deployment's profile)",
+)

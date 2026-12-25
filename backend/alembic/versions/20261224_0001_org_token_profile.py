@@ -28,30 +28,35 @@ down_revision: str | None = "20261215_0002"
 branch_labels: Sequence[str] | None = None
 depends_on: Sequence[str] | None = None
 
-TABLE = "org_model_provider_settings"
 CHECK = "ck_org_model_provider_settings_token_profile_known"
 CONDITION = "token_profile IS NULL OR token_profile IN ('standard', 'balanced', 'economy')"
 
 
 def upgrade() -> None:
-    column = sa.Column("token_profile", sa.String(length=16), nullable=True)
-    if op.get_bind().dialect.name == "postgresql":
+    postgresql = op.get_bind().dialect.name == "postgresql"
+    if postgresql:
         op.execute("SET LOCAL lock_timeout = '5s'")
-        op.add_column(TABLE, column)
-        op.execute(f"ALTER TABLE {TABLE} ADD CONSTRAINT {CHECK} CHECK ({CONDITION}) NOT VALID")
-        op.execute(f"ALTER TABLE {TABLE} VALIDATE CONSTRAINT {CHECK}")
+    op.add_column(
+        "org_model_provider_settings",
+        sa.Column("token_profile", sa.String(length=16), nullable=True),
+    )
+    if postgresql:
+        op.execute(
+            "ALTER TABLE org_model_provider_settings "
+            f"ADD CONSTRAINT {CHECK} CHECK ({CONDITION}) NOT VALID"
+        )
+        op.execute(f"ALTER TABLE org_model_provider_settings VALIDATE CONSTRAINT {CHECK}")
         return
-    with op.batch_alter_table(TABLE) as batch:
-        batch.add_column(column)
+    with op.batch_alter_table("org_model_provider_settings") as batch:
         batch.create_check_constraint(op.f(CHECK), CONDITION)
 
 
 def downgrade() -> None:
     if op.get_bind().dialect.name == "postgresql":
         op.execute("SET LOCAL lock_timeout = '5s'")
-        op.drop_constraint(op.f(CHECK), TABLE, type_="check")
-        op.drop_column(TABLE, "token_profile")
+        op.drop_constraint(op.f(CHECK), "org_model_provider_settings", type_="check")
+        op.drop_column("org_model_provider_settings", "token_profile")
         return
-    with op.batch_alter_table(TABLE) as batch:
+    with op.batch_alter_table("org_model_provider_settings") as batch:
         batch.drop_constraint(op.f(CHECK), type_="check")
         batch.drop_column("token_profile")
