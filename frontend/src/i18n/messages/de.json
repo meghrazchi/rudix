@@ -7902,144 +7902,101 @@
   },
   "adminFeedbackReview": {
     "convert": {
-      "title": "Convert to evaluation case",
-      "dataset": "Evaluation dataset",
-      "loadingDatasets": "Loading datasets…",
-      "selectDataset": "Select a dataset…",
-      "difficulty": "Difficulty",
-      "reviewerNotesOptional": "Reviewer notes (optional)",
-      "converting": "Converting…"
+      "title": "Als Testfrage hinzufügen",
+      "dataset": "Set mit Testfragen",
+      "loadingDatasets": "Wird geladen...",
+      "selectDataset": "Set wählen",
+      "difficulty": "Schwierigkeit",
+      "reviewerNotesOptional": "Notizen (optional)",
+      "hint": "Die Frage wird bei der nächsten Auswertung dieses Sets geprüft.",
+      "submit": "Hinzufügen"
     },
     "difficulty": {
-      "easy": "Easy",
-      "medium": "Medium",
-      "hard": "Hard"
+      "easy": "Leicht",
+      "medium": "Mittel",
+      "hard": "Schwer"
     },
     "actions": {
-      "close": "Schließen",
       "cancel": "Abbrechen",
-      "convert": "Convert",
-      "convertToEval": "Convert to eval case",
-      "saveKnowledgeCard": "Save as knowledge card",
-      "redactDiagnostics": "Redact diagnostics",
-      "saving": "Saving...",
-      "saveChanges": "Änderungen speichern",
-      "exportCsv": "CSV exportieren",
       "apply": "Anwenden",
-      "clear": "Zurücksetzen",
-      "review": "Prüfen",
-      "previous": "Zurück",
-      "next": "Weiter"
-    },
-    "detail": {
-      "reviewDetail": "Review detail",
-      "feedbackItem": "Feedback item",
-      "originalFeedback": "Original feedback",
-      "capturedCount": "{count} captured",
-      "fieldsCount": "{count} fields",
-      "diagnosticsRedacted": "Diagnostics redacted on {date}",
-      "convertedToEval": "Converted to eval case",
-      "capturedQuestion": "Captured question",
-      "capturedAnswer": "Captured answer",
-      "originalAnswer": "Original answer",
-      "triageActions": "Triage actions",
-      "closeReviewDetail": "Close review detail"
+      "saveKnowledgeCard": "Als geprüfte Antwort speichern",
+      "save": "Speichern",
+      "convertToEval": "Als Testfrage hinzufügen",
+      "redactDiagnostics": "Texte entfernen"
     },
     "fields": {
-      "rating": "Rating",
-      "category": "Category",
-      "reason": "Reason",
-      "comment": "Comment",
-      "model": "Model",
-      "provider": "Provider",
-      "confidence": "Confidence",
-      "citations": "Citations",
-      "trace": "Trace",
-      "trust": "Trust",
+      "rating": "Bewertung",
+      "category": "Problem",
+      "reason": "Grund",
+      "model": "Modell",
+      "provider": "Anbieter",
+      "confidence": "Vertrauen",
+      "citations": "Quellen",
+      "trace": "Trace-ID",
       "status": "Status",
-      "severity": "Severity",
-      "reviewerNotes": "Reviewer notes",
-      "assigneeReviewerId": "Assignee reviewer ID",
-      "linkedEvalQuestionId": "Linked eval question ID",
-      "linkedDocumentId": "Linked document ID",
-      "reviewId": "Review ID",
-      "created": "Created",
-      "resolved": "Resolved",
-      "workspaceId": "Workspace ID",
-      "documentId": "Document ID",
-      "minConfidence": "Min confidence",
-      "maxConfidence": "Max confidence"
-    },
-    "statusPills": {
-      "new": "Neu"
+      "severity": "Schweregrad",
+      "reviewerNotes": "Notizen",
+      "linkedEvalQuestionId": "ID der Testfrage",
+      "linkedDocumentId": "ID des Dokuments",
+      "created": "Abgegeben",
+      "resolved": "Abgeschlossen",
+      "documentId": "ID des Dokuments",
+      "minConfidence": "Vertrauen ab (%)",
+      "maxConfidence": "Vertrauen bis (%)",
+      "assignee": "Zugewiesen an",
+      "by": "Von",
+      "time": "Antwortzeit"
     },
     "statuses": {
-      "new": "New",
-      "triaged": "Triaged",
-      "accepted": "Accepted",
-      "needsDocumentUpdate": "Needs document update",
-      "needsPromptRetrievalFix": "Needs prompt/retrieval fix",
-      "convertedToEvaluation": "Converted to evaluation",
-      "resolved": "Resolved",
-      "rejected": "Rejected",
-      "duplicate": "Duplicate"
+      "new": "Neu",
+      "triaged": "Gesichtet",
+      "accepted": "Angenommen",
+      "needs_document_update": "Dokument muss aktualisiert werden",
+      "needs_prompt_retrieval_fix": "Suche oder Prompt muss korrigiert werden",
+      "converted_to_evaluation": "Ist jetzt Testfrage",
+      "resolved": "Gelöst",
+      "rejected": "Abgelehnt",
+      "duplicate": "Doppelt"
     },
     "severities": {
-      "low": "Low",
-      "medium": "Medium",
-      "high": "High"
-    },
-    "placeholders": {
-      "optionalUuid": "UUID (optional)",
-      "category": "e.g. wrong_answer",
-      "currentWorkspace": "Current workspace",
-      "documentUuid": "Document UUID"
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch"
     },
     "access": {
-      "restrictedTitle": "Feedback review queue restricted",
-      "restrictedDescription": "Only owner and admin roles can access the feedback review queue.",
-      "unavailableTitle": "Feedback review queue unavailable",
-      "unavailableDescription": "Your role no longer has access to this queue."
-    },
-    "header": {
-      "eyebrow": "Quality & Knowledge Gaps",
-      "title": "Feedback-Prüfwarteschlange",
-      "description": "Prüfen Sie Antwortfeedback, weisen Sie Schweregrade zu, wandeln Sie Fehler in Evaluierungsfälle um und verfolgen Sie die Behebung von Wissenslücken."
-    },
-    "stats": {
-      "openItems": "Open items (page)",
-      "highSeverity": "High severity (page)",
-      "resolved": "Resolved (page)"
-    },
-    "filters": {
-      "allStatuses": "All statuses",
-      "allSeverities": "All severities",
-      "allRatings": "All ratings",
-      "allReasons": "All reasons"
+      "restrictedTitle": "Nur für Inhaber, Admins und Prüfer",
+      "restrictedDescription": "Frag einen Admin, wenn du beim Feedback helfen sollst."
     },
     "ratings": {
-      "down": "Thumbs down",
-      "up": "Thumbs up"
+      "down": "Nicht hilfreich",
+      "up": "Hilfreich"
     },
-    "reasons": {
-      "wrongCitation": "Wrong citation",
-      "hallucination": "Hallucination",
-      "outdatedSource": "Outdated source",
-      "missingDocument": "Missing document",
-      "unsafeContent": "Unsafe content",
-      "other": "Other"
+    "detail": {
+      "title": "Feedback zu einer Antwort",
+      "question": "Frage",
+      "answer": "Antwort",
+      "comment": "Kommentar",
+      "nobody": "Niemand",
+      "links": "Verknüpfungen",
+      "diagnosticsRedacted": "Frage und Antwort wurden aus diesem Feedback entfernt.",
+      "redactTitle": "Texte dieses Feedbacks entfernen?",
+      "redactHint": "Frage, Antwort und technische Details werden gelöscht. Die Bewertung bleibt. Das lässt sich nicht rückgängig machen."
     },
-    "queue": {
-      "title": "Prüfwarteschlange",
-      "showingRange": "Showing {start}–{end} of {total}",
-      "loading": "Feedback wird geladen...",
-      "empty": "Keine Feedback-Einträge entsprechen den aktuellen Filtern.",
-      "showingItems": "Showing {start} to {end} of {total} items"
+    "filters": {
+      "any": "Alle",
+      "more": "{count, plural, =0 {Weitere Filter} other {Weitere Filter (#)}}",
+      "title": "Weitere Filter"
+    },
+    "summary": {
+      "ratings": "{count, plural, =0 {Keine Bewertungen} one {# Bewertung} other {# Bewertungen}} in den letzten {days} Tagen.",
+      "top": "Häufigstes Problem: {category} ({count})."
     },
     "table": {
-      "submitted": "Submitted",
-      "answerPreview": "Answer preview",
-      "actions": "Actions"
+      "question": "Frage",
+      "submitted": "Abgegeben",
+      "noText": "Kein Text",
+      "empty": "Kein Feedback vorhanden",
+      "emptyHint": "Bewertungen aus dem Chat erscheinen hier."
     }
   },
   "adminDocumentDeletion": {

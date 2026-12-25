@@ -63,21 +63,27 @@ export type ConvertToEvalCaseResponse = Served<
   Schemas["ConvertToEvalCaseResponse"]
 >;
 
+function filterQuery(params: FeedbackReviewListParams) {
+  return {
+    status: params.status ?? undefined,
+    category: params.category ?? undefined,
+    workspace: params.workspace_id ?? undefined,
+    document: params.document_id ?? undefined,
+    model: params.model_name ?? undefined,
+    confidence_min: params.confidence_min ?? undefined,
+    confidence_max: params.confidence_max ?? undefined,
+    severity: params.severity ?? undefined,
+    rating: params.rating ?? undefined,
+    reason: params.reason ?? undefined,
+  };
+}
+
 export async function listFeedbackReviewItems(
   params: FeedbackReviewListParams = {},
 ): Promise<FeedbackReviewListResponse> {
   return apiRequest<FeedbackReviewListResponse>("/feedback-review", {
     query: {
-      status: params.status ?? undefined,
-      category: params.category ?? undefined,
-      workspace: params.workspace_id ?? undefined,
-      document: params.document_id ?? undefined,
-      model: params.model_name ?? undefined,
-      confidence_min: params.confidence_min ?? undefined,
-      confidence_max: params.confidence_max ?? undefined,
-      severity: params.severity ?? undefined,
-      rating: params.rating ?? undefined,
-      reason: params.reason ?? undefined,
+      ...filterQuery(params),
       reviewer_id: params.reviewer_id ?? undefined,
       limit: params.limit,
       offset: params.offset,
@@ -132,24 +138,12 @@ export async function redactFeedbackDiagnostics(
   );
 }
 
-export function buildFeedbackReviewExportUrl(
+/** CSV of the filtered queue, with the session of the caller. */
+export async function exportFeedbackReview(
   params: Omit<FeedbackReviewListParams, "limit" | "offset"> = {},
-): string {
-  const query = new URLSearchParams();
-  if (params.status) query.set("status", params.status);
-  if (params.category) query.set("category", params.category);
-  if (params.workspace_id) query.set("workspace", params.workspace_id);
-  if (params.document_id) query.set("document", params.document_id);
-  if (params.model_name) query.set("model", params.model_name);
-  if (params.confidence_min != null) {
-    query.set("confidence_min", String(params.confidence_min));
-  }
-  if (params.confidence_max != null) {
-    query.set("confidence_max", String(params.confidence_max));
-  }
-  if (params.severity) query.set("severity", params.severity);
-  if (params.rating) query.set("rating", params.rating);
-  if (params.reason) query.set("reason", params.reason);
-  const qs = query.toString();
-  return `/feedback-review/export${qs ? `?${qs}` : ""}`;
+): Promise<Blob> {
+  return apiRequest<Blob>("/feedback-review/export", {
+    query: filterQuery(params),
+    responseType: "blob",
+  });
 }

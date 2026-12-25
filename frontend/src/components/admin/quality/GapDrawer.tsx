@@ -92,6 +92,7 @@ export function GapDrawer({
           </div>
         ) : null}
         <FactList
+          inDrawer
           facts={[
             { label: t("reason"), value: t(`types.${gap.gap_type}`) },
             { label: t("asked"), value: figures.number(gap.occurrence_count) },

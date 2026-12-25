@@ -7775,13 +7775,14 @@
   },
   "adminFeedbackReview": {
     "convert": {
-      "title": "Convert to evaluation case",
-      "dataset": "Evaluation dataset",
-      "loadingDatasets": "Loading datasets…",
-      "selectDataset": "Select a dataset…",
+      "title": "Add as test question",
+      "dataset": "Set of test questions",
+      "loadingDatasets": "Loading...",
+      "selectDataset": "Choose a set",
       "difficulty": "Difficulty",
-      "reviewerNotesOptional": "Reviewer notes (optional)",
-      "converting": "Converting…"
+      "reviewerNotesOptional": "Notes (optional)",
+      "hint": "The question is checked in the next evaluation of this set.",
+      "submit": "Add"
     },
     "difficulty": {
       "easy": "Easy",
@@ -7789,130 +7790,86 @@
       "hard": "Hard"
     },
     "actions": {
-      "close": "Close",
       "cancel": "Cancel",
-      "convert": "Convert",
-      "convertToEval": "Convert to eval case",
-      "saveKnowledgeCard": "Save as knowledge card",
-      "redactDiagnostics": "Redact diagnostics",
-      "saving": "Saving...",
-      "saveChanges": "Save changes",
-      "exportCsv": "Export CSV",
       "apply": "Apply",
-      "clear": "Clear",
-      "review": "Review",
-      "previous": "Previous",
-      "next": "Next"
-    },
-    "detail": {
-      "reviewDetail": "Review detail",
-      "feedbackItem": "Feedback item",
-      "originalFeedback": "Original feedback",
-      "capturedCount": "{count} captured",
-      "fieldsCount": "{count} fields",
-      "diagnosticsRedacted": "Diagnostics redacted on {date}",
-      "convertedToEval": "Converted to eval case",
-      "capturedQuestion": "Captured question",
-      "capturedAnswer": "Captured answer",
-      "originalAnswer": "Original answer",
-      "triageActions": "Triage actions",
-      "closeReviewDetail": "Close review detail"
+      "saveKnowledgeCard": "Save as verified answer",
+      "save": "Save",
+      "convertToEval": "Add as test question",
+      "redactDiagnostics": "Remove texts"
     },
     "fields": {
       "rating": "Rating",
-      "category": "Category",
+      "category": "Problem",
       "reason": "Reason",
-      "comment": "Comment",
       "model": "Model",
       "provider": "Provider",
       "confidence": "Confidence",
-      "citations": "Citations",
-      "trace": "Trace",
-      "trust": "Trust",
+      "citations": "Sources",
+      "trace": "Trace ID",
       "status": "Status",
       "severity": "Severity",
-      "reviewerNotes": "Reviewer notes",
-      "assigneeReviewerId": "Assignee reviewer ID",
-      "linkedEvalQuestionId": "Linked eval question ID",
-      "linkedDocumentId": "Linked document ID",
-      "reviewId": "Review ID",
-      "created": "Created",
-      "resolved": "Resolved",
-      "workspaceId": "Workspace ID",
-      "documentId": "Document ID",
-      "minConfidence": "Min confidence",
-      "maxConfidence": "Max confidence"
+      "reviewerNotes": "Notes",
+      "linkedEvalQuestionId": "ID of the test question",
+      "linkedDocumentId": "ID of the document",
+      "created": "Given",
+      "resolved": "Closed",
+      "documentId": "ID of the document",
+      "minConfidence": "Confidence from (%)",
+      "maxConfidence": "Confidence up to (%)",
+      "assignee": "Assigned to",
+      "by": "From",
+      "time": "Answer time"
     },
     "statuses": {
       "new": "New",
-      "triaged": "Triaged",
+      "triaged": "Looked at",
       "accepted": "Accepted",
-      "needsDocumentUpdate": "Needs document update",
-      "needsPromptRetrievalFix": "Needs prompt/retrieval fix",
-      "convertedToEvaluation": "Converted to evaluation",
-      "resolved": "Resolved",
+      "needs_document_update": "Document needs an update",
+      "needs_prompt_retrieval_fix": "Search or prompt needs a fix",
+      "converted_to_evaluation": "Became a test question",
+      "resolved": "Solved",
       "rejected": "Rejected",
       "duplicate": "Duplicate"
-    },
-    "statusPills": {
-      "new": "new"
     },
     "severities": {
       "low": "Low",
       "medium": "Medium",
       "high": "High"
     },
-    "placeholders": {
-      "optionalUuid": "UUID (optional)",
-      "category": "e.g. wrong_answer",
-      "currentWorkspace": "Current workspace",
-      "documentUuid": "Document UUID"
-    },
     "access": {
-      "restrictedTitle": "Feedback review queue restricted",
-      "restrictedDescription": "Only owner and admin roles can access the feedback review queue.",
-      "unavailableTitle": "Feedback review queue unavailable",
-      "unavailableDescription": "Your role no longer has access to this queue."
-    },
-    "header": {
-      "eyebrow": "Quality & Knowledge Gaps",
-      "title": "Feedback review queue",
-      "description": "Triage answer feedback, assign severity, convert failures to evaluation cases, and track resolution of knowledge gaps."
-    },
-    "stats": {
-      "openItems": "Open items (page)",
-      "highSeverity": "High severity (page)",
-      "resolved": "Resolved (page)"
-    },
-    "filters": {
-      "allStatuses": "All statuses",
-      "allSeverities": "All severities",
-      "allRatings": "All ratings",
-      "allReasons": "All reasons"
+      "restrictedTitle": "Only for owners, admins and reviewers",
+      "restrictedDescription": "Ask an admin if you should help with feedback."
     },
     "ratings": {
-      "down": "Thumbs down",
-      "up": "Thumbs up"
+      "down": "Not helpful",
+      "up": "Helpful"
     },
-    "reasons": {
-      "wrongCitation": "Wrong citation",
-      "hallucination": "Hallucination",
-      "outdatedSource": "Outdated source",
-      "missingDocument": "Missing document",
-      "unsafeContent": "Unsafe content",
-      "other": "Other"
+    "detail": {
+      "title": "Feedback on an answer",
+      "question": "Question",
+      "answer": "Answer",
+      "comment": "Comment",
+      "nobody": "Nobody",
+      "links": "Linked items",
+      "diagnosticsRedacted": "The question and answer were removed from this feedback.",
+      "redactTitle": "Remove the texts of this feedback?",
+      "redactHint": "The question, answer and technical details are deleted. The rating stays. This cannot be undone."
     },
-    "queue": {
-      "title": "Review queue",
-      "showingRange": "Showing {start}–{end} of {total}",
-      "loading": "Loading feedback items...",
-      "empty": "No feedback items match the current filters.",
-      "showingItems": "Showing {start} to {end} of {total} items"
+    "filters": {
+      "any": "Any",
+      "more": "{count, plural, =0 {More filters} other {More filters (#)}}",
+      "title": "More filters"
+    },
+    "summary": {
+      "ratings": "{count, plural, =0 {No ratings} one {# rating} other {# ratings}} in the last {days} days.",
+      "top": "Most common problem: {category} ({count})."
     },
     "table": {
-      "submitted": "Submitted",
-      "answerPreview": "Answer preview",
-      "actions": "Actions"
+      "question": "Question",
+      "submitted": "Given",
+      "noText": "No text",
+      "empty": "No feedback here",
+      "emptyHint": "Ratings from the chat appear here."
     }
   },
   "adminDocumentDeletion": {

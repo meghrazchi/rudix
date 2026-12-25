@@ -7900,86 +7900,60 @@
   },
   "adminFeedbackReview": {
     "convert": {
-      "title": "Convert to evaluation case",
-      "dataset": "Evaluation dataset",
-      "loadingDatasets": "Loading datasets…",
-      "selectDataset": "Select a dataset…",
-      "difficulty": "Difficulty",
-      "reviewerNotesOptional": "Reviewer notes (optional)",
-      "converting": "Converting…"
+      "title": "افزودن به پرسش‌های آزمون",
+      "dataset": "مجموعه پرسش‌های آزمون",
+      "loadingDatasets": "در حال بارگذاری...",
+      "selectDataset": "یک مجموعه انتخاب کنید",
+      "difficulty": "دشواری",
+      "reviewerNotesOptional": "یادداشت (اختیاری)",
+      "hint": "این پرسش در ارزیابی بعدی این مجموعه بررسی می‌شود.",
+      "submit": "افزودن"
     },
     "difficulty": {
-      "easy": "Easy",
-      "medium": "Medium",
-      "hard": "Hard"
+      "easy": "آسان",
+      "medium": "متوسط",
+      "hard": "سخت"
     },
     "actions": {
-      "close": "بستن",
       "cancel": "انصراف",
-      "convert": "تبدیل",
-      "convertToEval": "تبدیل به مورد ارزیابی",
-      "saveKnowledgeCard": "ذخیره به‌عنوان کارت دانش",
-      "redactDiagnostics": "حذف اطلاعات تشخیصی",
-      "saving": "Saving...",
-      "saveChanges": "ذخیره تغییرات",
-      "exportCsv": "خروجی CSV",
       "apply": "اعمال",
-      "clear": "پاک کردن",
-      "review": "بررسی",
-      "previous": "قبلی",
-      "next": "بعدی"
-    },
-    "detail": {
-      "reviewDetail": "Review detail",
-      "feedbackItem": "Feedback item",
-      "originalFeedback": "Original feedback",
-      "capturedCount": "{count} captured",
-      "fieldsCount": "{count} fields",
-      "diagnosticsRedacted": "Diagnostics redacted on {date}",
-      "convertedToEval": "Converted to eval case",
-      "capturedQuestion": "Captured question",
-      "capturedAnswer": "Captured answer",
-      "originalAnswer": "Original answer",
-      "triageActions": "Triage actions",
-      "closeReviewDetail": "Close review detail"
+      "saveKnowledgeCard": "ذخیره به‌عنوان پاسخ تأییدشده",
+      "save": "ذخیره",
+      "convertToEval": "افزودن به پرسش‌های آزمون",
+      "redactDiagnostics": "حذف متن‌ها"
     },
     "fields": {
       "rating": "امتیاز",
-      "category": "دسته‌بندی",
+      "category": "مشکل",
       "reason": "دلیل",
-      "comment": "نظر",
       "model": "مدل",
       "provider": "ارائه‌دهنده",
       "confidence": "اطمینان",
-      "citations": "ارجاعات",
-      "trace": "Trace",
-      "trust": "Trust",
+      "citations": "منابع",
+      "trace": "شناسه ردیابی",
       "status": "وضعیت",
       "severity": "شدت",
-      "reviewerNotes": "یادداشت‌های بازبین",
-      "assigneeReviewerId": "Assignee reviewer ID",
-      "linkedEvalQuestionId": "Linked eval question ID",
-      "linkedDocumentId": "Linked document ID",
-      "reviewId": "Review ID",
-      "created": "Created",
-      "resolved": "Resolved",
-      "workspaceId": "Workspace ID",
-      "documentId": "Document ID",
-      "minConfidence": "Min confidence",
-      "maxConfidence": "Max confidence"
-    },
-    "statusPills": {
-      "new": "جدید"
+      "reviewerNotes": "یادداشت",
+      "linkedEvalQuestionId": "شناسه پرسش آزمون",
+      "linkedDocumentId": "شناسه سند",
+      "created": "ثبت شده",
+      "resolved": "بسته شده",
+      "documentId": "شناسه سند",
+      "minConfidence": "اطمینان از (٪)",
+      "maxConfidence": "اطمینان تا (٪)",
+      "assignee": "واگذار شده به",
+      "by": "از طرف",
+      "time": "زمان پاسخ"
     },
     "statuses": {
       "new": "جدید",
-      "triaged": "دسته‌بندی‌شده",
-      "accepted": "پذیرفته‌شده",
-      "needsDocumentUpdate": "نیازمند به‌روزرسانی سند",
-      "needsPromptRetrievalFix": "نیازمند اصلاح پرامپت/بازیابی",
-      "convertedToEvaluation": "تبدیل‌شده به ارزیابی",
-      "resolved": "حل‌شده",
-      "rejected": "ردشده",
+      "triaged": "دیده شده",
+      "accepted": "پذیرفته شده",
+      "needs_document_update": "سند باید به‌روز شود",
+      "needs_prompt_retrieval_fix": "جستجو یا پرامپت باید اصلاح شود",
+      "converted_to_evaluation": "پرسش آزمون شد",
+      "resolved": "حل شده",
+      "rejected": "رد شده",
       "duplicate": "تکراری"
     },
     "severities": {
@@ -7987,57 +7961,40 @@
       "medium": "متوسط",
       "high": "زیاد"
     },
-    "placeholders": {
-      "optionalUuid": "UUID (optional)",
-      "category": "e.g. wrong_answer",
-      "currentWorkspace": "Current workspace",
-      "documentUuid": "Document UUID"
-    },
     "access": {
-      "restrictedTitle": "Feedback review queue restricted",
-      "restrictedDescription": "Only owner and admin roles can access the feedback review queue.",
-      "unavailableTitle": "Feedback review queue unavailable",
-      "unavailableDescription": "Your role no longer has access to this queue."
-    },
-    "header": {
-      "eyebrow": "کیفیت و شکاف‌های دانشی",
-      "title": "صف بررسی بازخورد",
-      "description": "بازخورد پاسخ‌ها را بررسی کنید، شدت را تعیین کنید، خطاها را به موارد ارزیابی تبدیل کنید و رفع شکاف‌های دانشی را پیگیری کنید."
-    },
-    "stats": {
-      "openItems": "Open items (page)",
-      "highSeverity": "High severity (page)",
-      "resolved": "Resolved (page)"
-    },
-    "filters": {
-      "allStatuses": "همه وضعیت‌ها",
-      "allSeverities": "همه شدت‌ها",
-      "allRatings": "همه امتیازها",
-      "allReasons": "همه دلایل"
+      "restrictedTitle": "فقط برای مالکان، مدیران و بازبین‌ها",
+      "restrictedDescription": "اگر باید در بررسی بازخوردها کمک کنید، از یک مدیر بپرسید."
     },
     "ratings": {
-      "down": "نپسندیدم",
-      "up": "پسندیدم"
+      "down": "مفید نبود",
+      "up": "مفید بود"
     },
-    "reasons": {
-      "wrongCitation": "Wrong citation",
-      "hallucination": "Hallucination",
-      "outdatedSource": "Outdated source",
-      "missingDocument": "Missing document",
-      "unsafeContent": "Unsafe content",
-      "other": "Other"
+    "detail": {
+      "title": "بازخورد درباره یک پاسخ",
+      "question": "پرسش",
+      "answer": "پاسخ",
+      "comment": "توضیح",
+      "nobody": "هیچ‌کس",
+      "links": "موارد مرتبط",
+      "diagnosticsRedacted": "پرسش و پاسخ از این بازخورد حذف شده‌اند.",
+      "redactTitle": "متن‌های این بازخورد حذف شوند؟",
+      "redactHint": "پرسش، پاسخ و جزئیات فنی حذف می‌شوند. امتیاز باقی می‌ماند. این کار برگشت‌پذیر نیست."
     },
-    "queue": {
-      "title": "صف بررسی",
-      "showingRange": "Showing {start}–{end} of {total}",
-      "loading": "در حال بارگذاری بازخوردها...",
-      "empty": "هیچ بازخوردی با فیلترهای فعلی مطابقت ندارد.",
-      "showingItems": "Showing {start} to {end} of {total} items"
+    "filters": {
+      "any": "همه",
+      "more": "{count, plural, =0 {فیلترهای بیشتر} other {فیلترهای بیشتر (#)}}",
+      "title": "فیلترهای بیشتر"
+    },
+    "summary": {
+      "ratings": "{count, plural, =0 {هیچ امتیازی} other {# امتیاز}} در {days} روز گذشته.",
+      "top": "رایج‌ترین مشکل: {category} ({count})."
     },
     "table": {
-      "submitted": "Submitted",
-      "answerPreview": "Answer preview",
-      "actions": "Actions"
+      "question": "پرسش",
+      "submitted": "ثبت شده",
+      "noText": "بدون متن",
+      "empty": "بازخوردی اینجا نیست",
+      "emptyHint": "امتیازهای گفتگو اینجا نمایش داده می‌شوند."
     }
   },
   "adminDocumentDeletion": {
