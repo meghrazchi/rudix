@@ -6,22 +6,25 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_evaluation_run_api_r18_09 import BASE as EV
 from test_evaluation_run_api_r18_09 import _world
 from test_quality_gate_service_account import client  # noqa: F401  (fixture)
 
+from app.application.evaluations import run_actions
 from app.core.config import settings
-from app.domains.evaluations.services import source_access
+from app.domains.evaluations.services import run_comparison, source_access
+from app.models.evaluation import EvaluationRun
 from app.rate_limit import RateLimitScope
 from app.rate_limit import dependencies as limits
 from app.workers import evaluation_tasks
 from app.workers.evaluation import agent_task
-from tests.evaluation_pinned_support import _items, _start
+from tests.evaluation_pinned_support import _items, _run, _start
 
 pytestmark = [pytest.mark.asyncio, pytest.mark.isolation]
 
@@ -137,3 +140,48 @@ def test_access_checks_read_the_pipeline_value_the_agent_worker_writes() -> None
     )
     written = agent_task._failed(ctx, question, "agent_error", 0.0).details  # type: ignore[arg-type]
     assert written["pipeline"] == source_access.PIPELINE_AGENT
+
+
+async def test_only_one_of_two_concurrent_retries_wins(
+    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world = await _world(db_session, monkeypatch)
+    await _start(world.run_id)
+    run_id = UUID(world.run_id)
+    for item in await _items(db_session, world.run_id):
+        item.status = "errored"
+    await db_session.commit()
+
+    async def other_retry_first(session: AsyncSession, **_kw: Any) -> None:
+        await session.execute(
+            update(EvaluationRun).where(EvaluationRun.id == run_id).values(status="queued")
+        )
+
+    monkeypatch.setattr(run_actions, "ensure_can_start", other_retry_first)
+    response = await client.post(f"{EV}/runs/{world.run_id}/retry", headers=world.owner)
+
+    assert response.status_code == 409, response.text
+    assert "run_not_finished" in response.text
+    items = await _items(db_session, world.run_id)
+    assert {item.status for item in items} == {"errored"}
+
+
+async def test_a_reference_without_the_same_target_is_not_compared(
+    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world = await _world(db_session, monkeypatch)
+    await _start(world.run_id)
+    new_id = await _rerun(client, world)
+    for run_id, labels in ((world.run_id, "bc"), (new_id, "ad")):
+        run = await _run(db_session, run_id)
+        targets = [{"label": x.upper(), "chunking_strategy": x} for x in labels]
+        run.config = {**run.config, "comparison_targets": targets}
+    await db_session.commit()
+
+    with pytest.raises(run_comparison.ComparisonInvalidError, match="no target matching"):
+        await run_comparison.compare_runs(
+            db_session,
+            organization_id=world.org_id,
+            run_id=UUID(new_id),
+            reference_run_id=UUID(world.run_id),
+        )
