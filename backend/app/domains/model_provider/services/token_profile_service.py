@@ -6,6 +6,7 @@ organization's cache version on commit (``app.core.cache_invalidation``).
 
 from __future__ import annotations
 
+from typing import Any, cast
 from uuid import UUID
 
 from pydantic import TypeAdapter
@@ -17,7 +18,7 @@ from app.core.config import settings
 from app.models.model_provider_settings import OrgModelProviderSettings
 
 NAMESPACE_TOKEN_PROFILE = "token_profile"
-_ADAPTER: TypeAdapter[str | None] = TypeAdapter(str | None)
+_ADAPTER: TypeAdapter[str | None] = TypeAdapter(cast(Any, str | None))
 
 
 async def organization_token_profile(db: AsyncSession, organization_id: UUID) -> str | None:
