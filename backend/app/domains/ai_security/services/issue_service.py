@@ -290,6 +290,7 @@ class IssueService:
             organization_id=issue.organization_id,
             documents=found,
             action=Action.view,
+            for_people=True,
         )
         return IssueDetail(
             **_summary(issue, names).model_dump(),

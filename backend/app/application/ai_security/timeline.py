@@ -84,6 +84,7 @@ async def _titles(
         organization_id=organization_id,
         documents=found,
         action=Action.view,
+        for_people=True,
     )
     return {document.id: document.filename for document in visible}
 

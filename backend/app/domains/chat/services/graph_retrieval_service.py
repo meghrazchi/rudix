@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.domains.documents.services.ai_restriction import visible_to_ai
 from app.domains.graph.services.entity_resolution_service import normalize_entity_name
 from app.domains.graph.services.graph_service import GraphService
 from app.models.document import Document, DocumentChunk
@@ -513,6 +514,7 @@ class GraphRetrievalService:
             .where(
                 Document.organization_id == organization_id,
                 DocumentChunk.id.in_(chunk_ids),
+                visible_to_ai(),
             )
         )
         if allowed_document_ids is not None:

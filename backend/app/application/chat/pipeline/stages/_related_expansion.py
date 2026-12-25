@@ -98,6 +98,7 @@ async def _allowed_documents(ctx: ChatContext) -> list[str] | None:
             user_roles=list(req.user_roles),
             max_documents=limit,
             only_ids=scope,
+            for_ai=True,
         )
     if readable is None:
         return None if scope is None else [str(doc_id) for doc_id in scope]

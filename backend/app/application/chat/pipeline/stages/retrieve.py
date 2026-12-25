@@ -45,6 +45,10 @@ from app.domains.chat.services.retrieved_chunk import (
     _to_retrieved_chunk,
     _with_original_ranks,
 )
+from app.domains.documents.services.ai_restriction import (
+    excluded_from_search,
+    load_search_exclusions,
+)
 
 
 class RetrieveStage:
@@ -176,26 +180,32 @@ class RetrieveStage:
         graph_timeout_ms = (
             max(1, int(graph_budget.seconds * 1000)) if graph_budget is not None else None
         )
-        parallel_result = await deps.parallel_retrieval_optimizer.execute(
-            session=db_session,
-            organization_id=req.organization_id,
-            document_ids=search_ids,
-            queries=ret.retrieval_queries,
-            query_retrieval_service=deps.query_retrieval_service,
-            keyword_retrieval_service=deps.keyword_retrieval_service,
-            graph_retrieval_service=deps.graph_retrieval_service,
-            graph_enabled=ret.graph_enabled,
-            keyword_enabled=effective_hybrid,
-            qdrant_client=_get_qdrant_client(),
-            top_k=ret.retrieval_top_k,
-            exact_match_boost=exact_match_boost,
-            budget=budget,
-            index_versions=settings.active_index_versions,
-            embed_query=build_query_embedder(ctx),
-            graph_timeout_ms=graph_timeout_ms,
-            # R06-09: keyword search uses the question's text search configuration.
-            query_language=ctx.config.detected_language,
+        exclusions = (
+            await load_search_exclusions(db_session, organization_id=req.organization_id)
+            if gate_for(ctx).flag("data_scan_policies_v2")
+            else ()
         )
+        with excluded_from_search(exclusions):
+            parallel_result = await deps.parallel_retrieval_optimizer.execute(
+                session=db_session,
+                organization_id=req.organization_id,
+                document_ids=search_ids,
+                queries=ret.retrieval_queries,
+                query_retrieval_service=deps.query_retrieval_service,
+                keyword_retrieval_service=deps.keyword_retrieval_service,
+                graph_retrieval_service=deps.graph_retrieval_service,
+                graph_enabled=ret.graph_enabled,
+                keyword_enabled=effective_hybrid,
+                qdrant_client=_get_qdrant_client(),
+                top_k=ret.retrieval_top_k,
+                exact_match_boost=exact_match_boost,
+                budget=budget,
+                index_versions=settings.active_index_versions,
+                embed_query=build_query_embedder(ctx),
+                graph_timeout_ms=graph_timeout_ms,
+                # R06-09: keyword search uses the question's text search configuration.
+                query_language=ctx.config.detected_language,
+            )
         ret.parallel_result = parallel_result
         if graph_budget is not None and _graph_branch_timed_out(parallel_result):
             # R05-04: the graph branch ran out of budget; retrieval is vector (and keyword).

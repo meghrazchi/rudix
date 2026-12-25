@@ -61,6 +61,8 @@ PIPELINE_FLAGS: tuple[str, ...] = (
     "ai_security_monitoring",
     # 1.9.0 (R19-05): the restricted topic checks (stages/_topics.py).
     "ai_security_inline_guard",
+    # 1.9.0 (R19-06): vector search leaves out restricted documents.
+    "data_scan_policies_v2",
 )
 
 # Token-ledger stage label -> optional stage. Tree search records its candidates as

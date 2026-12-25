@@ -21,6 +21,13 @@ from app.domains.chat.services.llm_service import (
     TransientLLMServiceError,
 )
 from app.models.enums import DocumentStatus
+from tests.ai_content_support import stub_ai_restriction
+
+
+@pytest.fixture(autouse=True)
+def _no_restrictions(monkeypatch: pytest.MonkeyPatch) -> None:
+    stub_ai_restriction(monkeypatch)
+
 
 ORG = uuid4()
 DOC_A = uuid4()
@@ -508,7 +515,7 @@ def test_user_uuid_and_as_uuid() -> None:
 
 
 async def test_filter_authorized_documents_empty_and_admin_bypass() -> None:
-    docs = [SimpleNamespace(id=DOC_A)]
+    docs = [SimpleNamespace(id=DOC_A, restricted_from_ai=False)]
     admin = _principal(roles=["owner"])
     assert (
         await access.filter_authorized_documents(
@@ -533,7 +540,10 @@ async def test_filter_authorized_documents_empty_and_admin_bypass() -> None:
 async def test_filter_authorized_documents_member_drops_denied_and_handles_bad_user(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    docs = [SimpleNamespace(id=DOC_A), SimpleNamespace(id=DOC_B)]
+    docs = [
+        SimpleNamespace(id=DOC_A, restricted_from_ai=False),
+        SimpleNamespace(id=DOC_B, restricted_from_ai=False),
+    ]
     collection_calls: list[Any] = []
 
     async def _collections(session: Any, **kwargs: Any) -> list[str]:
@@ -632,7 +642,7 @@ async def test_filter_chunks_by_document_access(monkeypatch: pytest.MonkeyPatch)
             organization_id=ORG,
             chunks=chunks,  # type: ignore[arg-type]
         )
-        == chunks
+        == [chunks[0], chunks[1], chunks[3]]  # a malformed id is dropped
     )
     assert (
         await access.filter_chunks_by_document_access(

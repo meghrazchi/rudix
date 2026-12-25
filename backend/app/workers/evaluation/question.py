@@ -1,7 +1,7 @@
 """One evaluation question through the query pipeline: retrieve, rerank, answer, score.
 
-The pipeline opens no database session: retrieval, rerank, the LLM and the judge are
-provider calls, so concurrent questions (``target.py``) never share a session.
+The pipeline opens one short database session of its own (the AI restriction of the retrieved
+documents) and closes it before the next provider call, so concurrent questions (``target.py``) never share a session.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ from app.domains.chat.services.query_retrieval_service import (
     RetrievedCandidate,
 )
 from app.domains.chat.services.rerank_service import RerankCandidate, RerankResult
+from app.domains.documents.services.ai_restriction import drop_restricted_chunks
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationJudgeScores,
     EvaluationQuestionMetrics,
@@ -285,6 +286,11 @@ async def _evaluate_question_pipeline_async(
         initial_top_k=retrieval_top_k,
         index_version=index_version,
     )
+    async with f.SessionLocal() as session:
+        # R19-06: an evaluation is an assistant run; the same restriction holds.
+        retrieved_candidates = await drop_restricted_chunks(
+            session, organization_id=organization_id, chunks=retrieved_candidates
+        )
     retrieved_chunks = _with_original_ranks(
         [_to_retrieved_chunk(candidate) for candidate in retrieved_candidates]
     )

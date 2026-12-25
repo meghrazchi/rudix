@@ -494,5 +494,5 @@ async def test_ref_lookup_ignores_values_that_are_not_ids(db_session: AsyncSessi
     from app.application.graph.document_relation_api import _refs
 
     org = await seed_org(db_session)
-    assert await _refs(db_session, org.id, ["not-a-uuid"]) == {}
-    assert await _refs(db_session, org.id, []) == {}
+    assert await _refs(db_session, org.id, ["not-a-uuid"], for_ai=False) == {}
+    assert await _refs(db_session, org.id, [], for_ai=False) == {}

@@ -137,3 +137,18 @@ def fake_models(
     )
     topic_matching.forget_references()
     return vectors, model
+
+
+def stub_ai_restriction(monkeypatch: Any) -> None:
+    """For unit tests without a database: no document is restricted, the scan flag is off."""
+    from app.application.ai_security import gate
+    from app.domains.documents.services import ai_restriction
+
+    async def all_visible(_: Any, *, organization_id: Any, document_ids: Any) -> set[Any]:
+        return set(ai_restriction._uuids(document_ids))
+
+    async def off(*_: Any) -> bool:
+        return False
+
+    monkeypatch.setattr(ai_restriction, "visible_document_ids", all_visible)
+    monkeypatch.setattr(gate.data_scan, "enabled", off)

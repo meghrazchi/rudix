@@ -36,6 +36,10 @@ class AiContentSettings(BaseModel):
     # Budget of the topic check of a question, its context, and its answer in the chat.
     ai_security_topic_answer_timeout_ms: int = Field(default=3000, ge=100, le=30_000)
 
+    # R19-06: restricted documents that vector search leaves out up front (the check on the
+    # result holds for all of them).
+    ai_security_search_exclude_max: int = Field(default=2000, ge=0, le=10_000)
+
     @model_validator(mode="after")
     def _topic_bands_in_order(self) -> AiContentSettings:
         if self.ai_security_topic_medium_similarity > self.ai_security_topic_high_similarity:

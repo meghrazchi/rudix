@@ -37,6 +37,7 @@ from app.core.config import settings
 from app.core.logging import log_query_event
 from app.core.metrics import record_chat_verified_answer_shortcut
 from app.domains.chat.schemas.chat import ChatQueryRequest
+from app.domains.documents.services.ai_restriction import visible_to_ai
 from app.domains.verified_answers.services.shortcut_matcher import (
     CandidateCitation,
     VerifiedAnswerCandidate,
@@ -166,7 +167,7 @@ async def validate_citations(
 async def _chunks_exist(
     db_session: AsyncSession, organization_id: UUID, citations: list[CandidateCitation]
 ) -> bool:
-    """Each citation's chunk exists in its document, and the document is indexed."""
+    """Each citation's chunk exists in its document, and the document is indexed and open to AI."""
     chunk_ids = {citation.chunk_id for citation in citations if citation.chunk_id is not None}
     result = await db_session.execute(
         select(DocumentChunk.id, DocumentChunk.document_id)
@@ -175,6 +176,7 @@ async def _chunks_exist(
             DocumentChunk.id.in_(chunk_ids),
             Document.organization_id == organization_id,
             Document.status == DocumentStatus.indexed.value,
+            visible_to_ai(),
         )
     )
     found = {(chunk_id, document_id) for chunk_id, document_id in result.all()}
