@@ -5,20 +5,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useChatSession } from "@/components/chat/hooks/useChatSession";
 import {
-  deleteChatSession,
   listChatSessionMessages,
   listChatSessions,
-  updateChatSession,
   type ChatSessionMessageResponse,
 } from "@/lib/api/chat";
 import { listSessionFeedback } from "@/lib/api/feedback";
 
 vi.mock("@/lib/api/chat", () => ({
   createChatSession: vi.fn(),
-  deleteChatSession: vi.fn(),
   listChatSessionMessages: vi.fn(),
   listChatSessions: vi.fn(),
-  updateChatSession: vi.fn(),
 }));
 
 vi.mock("@/lib/api/feedback", () => ({
@@ -62,16 +58,15 @@ function renderSession(options: { search?: string; feedback?: boolean } = {}) {
   );
   const setFeedbackByMessageId = vi.fn();
   const setQuestion = vi.fn();
-  const searchParams = new URLSearchParams(options.search ?? "");
   const view = renderHook(
-    () =>
+    (searchParams: URLSearchParams) =>
       useChatSession({
         searchParams,
         chatFeedbackEnabled: options.feedback ?? false,
         setFeedbackByMessageId,
         setQuestion,
       }),
-    { wrapper },
+    { wrapper, initialProps: new URLSearchParams(options.search ?? "") },
   );
   return { ...view, client, setFeedbackByMessageId, setQuestion };
 }
@@ -100,7 +95,6 @@ describe("useChatSession session list", () => {
     );
     const { result } = renderSession();
     await waitFor(() => expect(result.current.sessions).toHaveLength(1));
-    expect(result.current.totalSessions).toBe(2);
     expect(result.current.sessionsQuery.hasNextPage).toBe(false);
   });
 
@@ -113,170 +107,59 @@ describe("useChatSession session list", () => {
     expect(result.current.sessionsQuery.hasNextPage).toBe(false);
   });
 
-  it("closes the row menu on outside clicks only", async () => {
-    const { result } = renderSession();
-    const menu = document.createElement("div");
-    const inside = document.createElement("button");
-    menu.appendChild(inside);
-    document.body.appendChild(menu);
-    result.current.sessionMenuRef.current = menu as HTMLDivElement;
-
-    act(() => result.current.setOpenSessionMenuId("s-1"));
-    act(() => {
-      inside.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-    });
-    expect(result.current.openSessionMenuId).toBe("s-1");
-
-    act(() => {
-      document.body.dispatchEvent(
-        new MouseEvent("mousedown", { bubbles: true }),
-      );
-    });
-    expect(result.current.openSessionMenuId).toBeNull();
-    menu.remove();
-  });
-
-  it("finds the delete candidate and closes the dialog with Escape", async () => {
-    const { result } = renderSession();
-    await waitFor(() => expect(result.current.sessions).toHaveLength(2));
-
-    // The overlay only listens once its container exists.
-    result.current.deleteSessionModalRef.current =
-      document.createElement("div");
-    act(() => result.current.handleDeleteRequest("missing"));
-    expect(result.current.deleteSessionCandidate).toBeNull();
-    act(() => result.current.handleDeleteRequest("s-2"));
-    expect(result.current.deleteSessionCandidate?.session_id).toBe("s-2");
-
-    act(() => {
-      document.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-      );
-    });
-    await waitFor(() =>
-      expect(result.current.deleteSessionCandidate).toBeNull(),
+  it("asks for the next page after the loaded ones", async () => {
+    vi.mocked(listChatSessions).mockResolvedValue(
+      listResult([item("s-1", "First")], 5),
     );
-
-    act(() => result.current.handleDeleteRequest("s-1"));
-    act(() => result.current.handleDeleteCancel());
-    expect(result.current.deleteSessionCandidate).toBeNull();
-    expect(deleteChatSession).not.toHaveBeenCalled();
+    const { result } = renderSession();
+    await waitFor(() =>
+      expect(result.current.sessionsQuery.hasNextPage).toBe(true),
+    );
   });
 });
 
-describe("useChatSession rename", () => {
-  it("prefills an empty title, cancels, and saves a blank title as null", async () => {
-    vi.mocked(updateChatSession).mockResolvedValue({
-      session_id: "s-1",
-    } as unknown as Awaited<ReturnType<typeof updateChatSession>>);
-    const { result } = renderSession();
-    await waitFor(() => expect(result.current.sessions).toHaveLength(2));
-
-    act(() => result.current.handleRenameRequest("s-2", null));
-    expect(result.current.editingSessionId).toBe("s-2");
-    expect(result.current.editingSessionTitle).toBe("");
-    act(() => result.current.handleRenameCancel());
-    expect(result.current.editingSessionId).toBeNull();
-
-    act(() => result.current.handleRenameRequest("s-1", "First"));
-    act(() => result.current.setEditingSessionTitle("   "));
-    act(() => result.current.handleRenameSave("s-1"));
-    await waitFor(() => expect(result.current.editingSessionId).toBeNull());
-    expect(updateChatSession).toHaveBeenCalledWith("s-1", { title: null });
-    await waitFor(() =>
-      expect(result.current.sessions.map((s) => s.title)).toEqual([null, null]),
-    );
-  });
-
-  it("writes the saved title into the searched list and skips empty caches", async () => {
-    vi.mocked(updateChatSession).mockResolvedValue({
-      session_id: "s-1",
-      title: "Renamed",
-    } as unknown as Awaited<ReturnType<typeof updateChatSession>>);
-    const { result, client } = renderSession();
-    await waitFor(() => expect(result.current.sessions).toHaveLength(2));
-
-    act(() => result.current.setSessionSearchQuery("  Fir "));
-    await waitFor(() =>
-      expect(result.current.debouncedSearchQuery).toBe("Fir"),
-    );
-    await waitFor(() =>
-      expect(listChatSessions).toHaveBeenCalledWith(
-        expect.objectContaining({ search: "Fir" }),
-      ),
-    );
-    await waitFor(() => expect(result.current.sessions).toHaveLength(2));
-    // A cached query under the sessions key that never received data.
-    client
-      .getQueryCache()
-      .build(client, { queryKey: ["chat", "sessions", "empty"] });
-
-    act(() => result.current.handleRenameRequest("s-1", "First"));
-    act(() => result.current.setEditingSessionTitle(" Renamed "));
-    act(() => result.current.handleRenameSave("s-1"));
-
-    await waitFor(() =>
-      expect(result.current.sessions[0].title).toBe("Renamed"),
-    );
-    expect(result.current.sessions[1].title).toBeNull();
-    expect(updateChatSession).toHaveBeenCalledWith("s-1", {
-      title: "Renamed",
+describe("useChatSession and the address", () => {
+  it("starts over when the sidebar leaves the chat", async () => {
+    const { result, rerender, setQuestion } = renderSession({
+      search: "session_id=s-1",
     });
-  });
-});
+    await waitFor(() => expect(result.current.thread).toHaveLength(1));
+    expect(setQuestion).not.toHaveBeenCalled();
 
-describe("useChatSession delete", () => {
-  it("resets the composer when the active session is deleted", async () => {
-    vi.mocked(deleteChatSession).mockResolvedValue(
-      undefined as unknown as Awaited<ReturnType<typeof deleteChatSession>>,
-    );
+    rerender(new URLSearchParams());
+
+    expect(result.current.activeSessionId).toBeNull();
+    expect(result.current.thread).toEqual([]);
+    expect(setQuestion).toHaveBeenCalledWith("");
+  });
+
+  it("clears the chat and its address for a new chat", async () => {
     window.history.replaceState(null, "", "/chat?session_id=s-1");
     const { result, setQuestion } = renderSession({ search: "session_id=s-1" });
     await waitFor(() => expect(result.current.thread).toHaveLength(1));
-    await waitFor(() => expect(result.current.sessions).toHaveLength(2));
-
-    // After deletion the server no longer returns the session.
-    vi.mocked(listChatSessions).mockResolvedValue(
-      listResult([item("s-2", null)], 1),
-    );
-    act(() => result.current.handleDeleteConfirm("s-1"));
-
-    await waitFor(() => expect(result.current.activeSessionId).toBeNull());
-    await waitFor(() =>
-      expect(result.current.sessions.map((s) => s.session_id)).toEqual(["s-2"]),
-    );
-    expect(result.current.totalSessions).toBe(1);
-    expect(result.current.thread).toEqual([]);
+    act(() => result.current.resetForNewChat());
+    expect(result.current.activeSessionId).toBeNull();
     expect(setQuestion).toHaveBeenCalledWith("");
     expect(window.location.search).toBe("");
   });
 
-  it("keeps the active session and tolerates pages without a total", async () => {
-    vi.mocked(deleteChatSession).mockResolvedValue(
-      undefined as unknown as Awaited<ReturnType<typeof deleteChatSession>>,
-    );
-    vi.mocked(listChatSessions).mockResolvedValue(
-      listResult([item("s-1", "First"), item("s-2", null)], null),
-    );
-    const { result, client, setQuestion } = renderSession();
-    await waitFor(() => expect(result.current.sessions).toHaveLength(2));
-    act(() => result.current.setSessionSearchQuery("x"));
-    await waitFor(() => expect(result.current.debouncedSearchQuery).toBe("x"));
-    await waitFor(() => expect(result.current.sessions).toHaveLength(2));
-    client
-      .getQueryCache()
-      .build(client, { queryKey: ["chat", "sessions", "empty"] });
+  it("opens another chat and drops the pending question", async () => {
+    const { result, rerender } = renderSession({ search: "session_id=s-1" });
+    act(() => result.current.setPendingQuestion("still waiting"));
+    rerender(new URLSearchParams("session_id=s-2"));
+    expect(result.current.activeSessionId).toBe("s-2");
+    expect(result.current.pendingQuestion).toBeNull();
+  });
 
-    vi.mocked(listChatSessions).mockResolvedValue(
-      listResult([item("s-1", "First")], null),
-    );
-    act(() => result.current.handleDeleteConfirm("s-2"));
-
-    await waitFor(() =>
-      expect(result.current.sessions.map((s) => s.session_id)).toEqual(["s-1"]),
-    );
-    expect(deleteChatSession).toHaveBeenCalledWith("s-2");
-    expect(setQuestion).not.toHaveBeenCalled();
+  it("keeps the pending question when sending it put the id in the address", () => {
+    const { result, rerender } = renderSession();
+    act(() => {
+      result.current.setActiveSessionId("s-9");
+      result.current.setPendingQuestion("first question");
+    });
+    rerender(new URLSearchParams("session_id=s-9"));
+    expect(result.current.activeSessionId).toBe("s-9");
+    expect(result.current.pendingQuestion).toBe("first question");
   });
 });
 

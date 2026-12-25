@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const srcDir = join(root, "src");
+const navigationDir = join(srcDir, "lib", "navigation");
 const listPath = join(root, "config", "material-symbols.json");
 
 const NAME = "[a-z][a-z0-9]*(?:_[a-z0-9]+)*";
@@ -36,6 +37,7 @@ function sourceFiles(dir) {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
+    if (full === navigationDir) continue; // its icons are Lucide names
     if (entry.isDirectory()) out.push(...sourceFiles(full));
     else if (
       /\.(tsx?|jsx?)$/.test(entry.name) &&

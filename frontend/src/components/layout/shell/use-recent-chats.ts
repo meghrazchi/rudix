@@ -78,7 +78,7 @@ export function useRecentChats() {
     onSuccess: (updated, { id }) =>
       updateLists((page) => ({
         ...page,
-        items: page.items.map((session) =>
+        items: (page.items ?? []).map((session) =>
           session.session_id === id
             ? { ...session, title: updated.title }
             : session,
@@ -91,7 +91,9 @@ export function useRecentChats() {
     onSuccess: async (_, id) => {
       updateLists((page) => ({
         ...page,
-        items: page.items.filter((session) => session.session_id !== id),
+        items: (page.items ?? []).filter(
+          (session) => session.session_id !== id,
+        ),
         total: Math.max(0, (page.total ?? 0) - 1),
       }));
       await invalidateAfterMutation(queryClient, "chat.session.delete");

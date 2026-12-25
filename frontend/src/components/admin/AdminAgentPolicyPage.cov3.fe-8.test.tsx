@@ -107,7 +107,7 @@ describe("AdminAgentPolicyPage override removal and failures", () => {
     api.getAgentPolicy.mockRejectedValue({ status: 403 });
     renderPage();
     expect(
-      await screen.findByRole("link", { name: /dashboard/i }),
+      await screen.findByRole("link", { name: /back to chat/i }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/budgets/)).toBeNull();
   });

@@ -239,28 +239,7 @@ beforeEach(() => {
   });
 });
 
-describe("ChatPage sessions (MSW)", () => {
-  it("shows loading state and then renders sessions", async () => {
-    renderPage();
-
-    expect(screen.getByText("Loading sessions...")).toBeInTheDocument();
-    expect(await screen.findByText("MSW Session")).toBeInTheDocument();
-  });
-
-  it("shows session list error state", async () => {
-    server.use(
-      http.get(`${apiBaseUrl}/chat/sessions`, async () =>
-        HttpResponse.json({ detail: "service down" }, { status: 503 }),
-      ),
-    );
-
-    renderPage();
-
-    expect(
-      await screen.findByText(/The service is temporarily unavailable/i),
-    ).toBeInTheDocument();
-  });
-
+describe("ChatPage (MSW)", () => {
   it("submits a new question and renders the successful response", async () => {
     renderPage();
 

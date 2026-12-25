@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   indexedError: null as unknown,
   sessionsError: null as unknown,
   overlays: {} as Record<string, unknown>,
+  reset: vi.fn(),
   thread: [] as Array<{ response: { message_id: string } }>,
   evidence: [] as Array<Record<string, unknown>>,
   trustModal: [] as Array<Record<string, unknown>>,
@@ -59,6 +60,7 @@ vi.mock("@/components/chat/hooks/useChatSession", () => ({
     activeSessionDisplayTitle: "Title",
     selectedCitationTurn: null,
     sessionsQuery: { error: h.sessionsError },
+    resetForNewChat: h.reset,
   }),
 }));
 vi.mock("@/components/chat/hooks/useCitationPanel", () => ({
@@ -74,7 +76,6 @@ vi.mock("@/components/chat/hooks/useChatSubmit", () => ({
   useChatSubmit: () => ({}),
 }));
 
-vi.mock("@/components/chat/ChatSidebar", () => ({ ChatSidebar: () => null }));
 vi.mock("@/components/chat/ChatHeader", () => ({ ChatHeader: () => null }));
 vi.mock("@/components/chat/ChatThread", () => ({ ChatThread: () => null }));
 vi.mock("@/components/chat/ChatComposerPane", () => ({
@@ -82,9 +83,6 @@ vi.mock("@/components/chat/ChatComposerPane", () => ({
 }));
 vi.mock("@/components/chat/ScopeControls", () => ({
   ScopeControls: () => null,
-}));
-vi.mock("@/components/chat/DeleteSessionModal", () => ({
-  DeleteSessionModal: () => null,
 }));
 vi.mock("@/components/chat/ChatFeedbackModals", () => ({
   ChatFeedbackModals: () => null,
@@ -145,6 +143,7 @@ vi.mock("@/components/verified-answers/CreateVerifiedAnswerModal", () => ({
 
 import { ChatPage } from "@/components/chat/ChatPage";
 import { ApiClientError } from "@/lib/api/errors";
+import { announceNewChat } from "@/lib/chat/new-chat";
 
 function forbidden() {
   return new ApiClientError({
@@ -265,5 +264,13 @@ describe("ChatPage role-aware evidence", () => {
     expect(
       (h.evidence.at(-1) as Record<string, unknown>).canDecideApprovals,
     ).toBe(false);
+  });
+});
+
+describe("ChatPage new chat", () => {
+  it("starts over when the sidebar asks for a new chat", () => {
+    renderPage();
+    announceNewChat();
+    expect(h.reset).toHaveBeenCalledTimes(1);
   });
 });

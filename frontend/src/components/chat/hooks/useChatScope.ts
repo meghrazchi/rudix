@@ -132,7 +132,12 @@ export function useChatScope({
 
   useLayoutEffect(() => {
     if (!connectorIdFromQuery) {
-      lastAppliedConnectorIdFromQueryRef.current = null;
+      if (lastAppliedConnectorIdFromQueryRef.current) {
+        // Leaving a source of the sidebar ends the scope it had set.
+        lastAppliedConnectorIdFromQueryRef.current = null;
+        setSelectedConnectorConnectionIds([]);
+        setScopeMode((mode) => (mode === "connectors" ? "all" : mode));
+      }
       return;
     }
 

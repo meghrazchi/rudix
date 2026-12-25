@@ -11,11 +11,9 @@ import type { ChatTurnView } from "@/components/chat/ChatTurnActions";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { ChatTurnItem } from "@/components/chat/ChatTurnItem";
 import { ChatTurnRows } from "@/components/chat/ChatTurnRows";
-import { DeleteSessionModal } from "@/components/chat/DeleteSessionModal";
 import { RetrievalDebug } from "@/components/chat/RetrievalDebug";
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { ChatTurnHandlers } from "@/components/chat/hooks/useChatTurnHandlers";
-import type { ChatSessionController } from "@/components/chat/hooks/useChatSession";
 
 import { makeThreadProps, makeTurn } from "./chat-thread-fixtures";
 
@@ -249,72 +247,6 @@ describe("ChatThread history load error", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(refetch).toHaveBeenCalledTimes(1);
-  });
-});
-
-function sessionController(overrides: Record<string, unknown>) {
-  const overlay = { current: null as HTMLDivElement | null };
-  return {
-    deleteSessionCandidate: { session_id: "s1" },
-    deleteSessionOverlayRef: overlay,
-    deleteSessionModalRef: { current: null },
-    handleDeleteCancel: vi.fn(),
-    handleDeleteConfirm: vi.fn(),
-    sessionDisplayTitleById: new Map<string, string>(),
-    deleteSessionMutation: { isPending: false },
-    ...overrides,
-  } as unknown as ChatSessionController;
-}
-
-describe("DeleteSessionModal", () => {
-  it("cancels when the backdrop is clicked but not when the dialog is", async () => {
-    const session = sessionController({});
-    const { container } = render(<DeleteSessionModal session={session} />);
-    const overlay = container.firstElementChild as HTMLDivElement;
-    (
-      session.deleteSessionOverlayRef as { current: HTMLDivElement | null }
-    ).current = overlay;
-
-    await userEvent.click(screen.getByRole("dialog"));
-    expect(session.handleDeleteCancel).not.toHaveBeenCalled();
-    await userEvent.click(overlay);
-    expect(session.handleDeleteCancel).toHaveBeenCalledTimes(1);
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(session.handleDeleteConfirm).toHaveBeenCalledWith("s1");
-    expect(screen.getByText("Untitled session")).toBeInTheDocument();
-  });
-
-  it("shows the session title and disables delete while pending", () => {
-    const pending = sessionController({
-      sessionDisplayTitleById: new Map([["s1", "Quarterly planning"]]),
-      deleteSessionMutation: { isPending: true },
-    });
-    render(<DeleteSessionModal session={pending} />);
-    expect(screen.getByText("Quarterly planning")).toBeInTheDocument();
-    const buttons = screen.getAllByRole("button");
-    expect(buttons[buttons.length - 1]).toBeDisabled();
-  });
-
-  // Regression: DeleteSessionModal uses tc("deleting"); the key
-  // chat.page.deleting was missing, so the raw key was rendered.
-  it("labels the pending delete button 'Deleting'", () => {
-    render(
-      <DeleteSessionModal
-        session={sessionController({
-          deleteSessionMutation: { isPending: true },
-        })}
-      />,
-    );
-    expect(screen.getByRole("button", { name: /^Deleting/ })).toBeDisabled();
-  });
-
-  it("renders nothing without a delete candidate", () => {
-    const { container } = render(
-      <DeleteSessionModal
-        session={sessionController({ deleteSessionCandidate: null })}
-      />,
-    );
-    expect(container).toBeEmptyDOMElement();
   });
 });
 

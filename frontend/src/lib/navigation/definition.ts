@@ -551,6 +551,36 @@ export function navItem(key: NavItemKey): NavItem {
   return NAVIGATION.find((item) => item.key === key) as NavItem;
 }
 
+export function normalizePathname(pathname: string): string {
+  return pathname.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+}
+
+function matchLength(item: NavItem, path: string): number {
+  if (path === item.href) return item.href.length + (item.exact ? 1 : 0);
+  const prefixes = item.exact ? [] : [item.href, ...(item.match ?? [])];
+  return Math.max(
+    0,
+    ...prefixes
+      .filter((prefix) => path === prefix || path.startsWith(`${prefix}/`))
+      .map((prefix) => prefix.length),
+  );
+}
+
+/** The page a path belongs to: the most specific entry wins. */
+export function findNavItem(pathname: string): NavItem | null {
+  const path = normalizePathname(pathname);
+  let best: NavItem | null = null;
+  let bestLength = 0;
+  for (const item of NAVIGATION) {
+    const length = matchLength(item, path);
+    if (length > bestLength) {
+      best = item;
+      bestLength = length;
+    }
+  }
+  return best;
+}
+
 /** Sidebar order of the user area. */
 export const USER_GROUPS = [
   "chat",

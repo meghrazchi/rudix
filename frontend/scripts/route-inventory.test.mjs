@@ -8,12 +8,12 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  accessOf,
   buildInventory,
   gatesInSource,
   humanize,
-  parseAdminLanding,
   pageComponent,
-  parseAppRoutes,
+  reachedFrom,
   routeOfPage,
   runCli,
   tableCell,
@@ -41,93 +41,37 @@ describe("routeOfPage", () => {
   });
 });
 
-describe("parseAppRoutes", () => {
-  const source = `
-const WORKSPACE_ROLES: AppRole[] = [
-  "owner",
-  "member",
-];
-const ALL_ROLES: AppRole[] = [
-  ...WORKSPACE_ROLES,
-  "billing_admin",
-];
-export const APP_ROUTES: AppRouteMeta[] = [
-  {
-    key: "docs",
-    href: "/docs",
-    label: "Docs",
-    description:
-      "Long description",
-    matchPrefixes: ["/docs", "/documents"],
-    requiresOrganization: true,
-    allowedRoles: WORKSPACE_ROLES,
-    requiredPermission: "documents:view",
-  },
-  {
-    key: "admin",
-    href: "/admin",
-    label: "Admin",
-    description: "Admin things",
-    matchPrefixes: ["/admin"],
-    requiresOrganization: true,
-    allowedRoles: ["owner", "admin"],
-    hideInNav: true,
-  },
-  {
-    key: "profile",
-    href: "/user/profile",
-    label: "Profile",
-    matchPrefixes: ["/user"],
-    allowedRoles: ALL_ROLES,
-  },
-];`;
-
-  it("resolves role constants, spreads and optional fields", () => {
-    const [docs, admin, profile] = parseAppRoutes(source);
-    expect(docs).toMatchObject({
-      key: "docs",
-      description: "Long description",
-      matchPrefixes: ["/docs", "/documents"],
-      allowedRoles: ["owner", "member"],
-      requiredPermission: "documents:view",
-      hideInNav: false,
-    });
-    expect(admin).toMatchObject({
-      allowedRoles: ["owner", "admin"],
-      requiredPermission: null,
-      hideInNav: true,
-    });
-    expect(profile.allowedRoles).toEqual(["owner", "member", "billing_admin"]);
-    expect(profile.description).toBe("");
-  });
-
-  it("returns nothing when APP_ROUTES is missing", () => {
-    expect(parseAppRoutes("const x = 1;")).toEqual([]);
-  });
-
-  it("tolerates an unknown role constant", () => {
-    const [route] = parseAppRoutes(
-      `export const APP_ROUTES = [\n  {\n    key: "a",\n    allowedRoles: MISSING,\n  },\n];`,
+describe("accessOf", () => {
+  it("puts roles, permission and the admin rule in words", () => {
+    expect(accessOf({ access: { roles: ["owner", "admin"] } })).toBe(
+      "owner, admin",
     );
-    expect(route.allowedRoles).toEqual([]);
+    expect(accessOf({ access: { permission: "roles:view" } })).toBe(
+      "by permission and `roles:view`",
+    );
+    expect(accessOf({ access: { anyAdminPage: true } })).toBe(
+      "anyone with an admin page",
+    );
   });
 });
 
-describe("parseAdminLanding", () => {
-  it("assigns cards to the preceding section", () => {
-    const cards = parseAdminLanding(`
-      <SectionHeader sectionKey="one" />
-      <LargeCard
-        cardKey="a"
-        href="/admin/a"
-      />
-      <SectionHeader sectionKey="two" />
-      <SmallCard cardKey="b" href="/admin/b" />
-    `);
-    expect(cards).toEqual([
-      { section: "one", cardKey: "a", href: "/admin/a" },
-      { section: "two", cardKey: "b", href: "/admin/b" },
-    ]);
+describe("reachedFrom", () => {
+  const item = { href: "/x", area: "user", group: "chat" };
+
+  it("names the place that lists the page", () => {
+    expect(reachedFrom("/x", item)).toBe("sidebar");
+    expect(reachedFrom("/x", { ...item, area: "admin" })).toBe("admin sidebar");
+    expect(reachedFrom("/x", { ...item, group: "account" })).toBe(
+      "profile menu",
+    );
+  });
+
+  it("falls back to a link for pages that no list shows", () => {
+    expect(reachedFrom("/x/1", item)).toBe("a link in a page");
+    expect(reachedFrom("/x", { ...item, hidden: true })).toBe(
+      "a link in a page",
+    );
+    expect(reachedFrom("/x", null)).toBe("a link in a page");
   });
 });
 
@@ -178,12 +122,15 @@ describe("generated inventory", () => {
     expect(committed).toBe(text);
   });
 
-  it("lists every landing card route and flags unreachable admin pages", () => {
+  it("lists admin groups, moved routes and a guard for every app route", () => {
     const text = buildInventory();
-    expect(text).toContain("## 3. Admin landing page");
-    expect(text).toContain("| `/admin/team` |");
-    expect(text).not.toMatch(/\| NO \|/);
-    expect(text).toContain("Admin routes without a landing card:");
+    expect(text).toContain("## 3. Admin console groups");
+    expect(text).toContain("| `/admin/team` | `/admin/people/members` |");
+    // Only the component gallery, which exists in development builds.
+    expect(text).toContain(
+      "- App routes without a navigation entry (no route guard): 1",
+    );
+    expect(text).toContain("| `/dev/components` | - | none |");
   });
 });
 

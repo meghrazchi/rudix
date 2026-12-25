@@ -10,9 +10,7 @@ import { AnswerShareModal } from "@/components/chat/AnswerShareModal";
 import { ChatComposerPane } from "@/components/chat/ChatComposerPane";
 import { ChatFeedbackModals } from "@/components/chat/ChatFeedbackModals";
 import { ChatHeader } from "@/components/chat/ChatHeader";
-import { ChatSidebar } from "@/components/chat/ChatSidebar";
 import { ChatThread } from "@/components/chat/ChatThread";
-import { DeleteSessionModal } from "@/components/chat/DeleteSessionModal";
 import { EvidenceAside } from "@/components/chat/EvidenceAside";
 import { ScopeControls } from "@/components/chat/ScopeControls";
 import { ShareModal } from "@/components/chat/ShareModal";
@@ -29,6 +27,7 @@ import { useCitationPanel } from "@/components/chat/hooks/useCitationPanel";
 import { useContextModal } from "@/components/chat/hooks/useContextModal";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { CreateVerifiedAnswerModal } from "@/components/verified-answers/CreateVerifiedAnswerModal";
+import { useNewChatRequest } from "@/lib/chat/new-chat";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 import { loadSettingsPreferences } from "@/lib/settings-preferences";
 import { useAuthSession } from "@/lib/use-auth-session";
@@ -62,6 +61,7 @@ export function ChatPage() {
     setFeedbackByMessageId: feedback.setFeedbackByMessageId,
     setQuestion,
   });
+  useNewChatRequest(session.resetForNewChat);
   const settingsPreferencesQuery = useQuery({
     queryKey: ["settings", "preferences", "chat"],
     queryFn: loadSettingsPreferences,
@@ -113,13 +113,11 @@ export function ChatPage() {
 
   return (
     <>
-      <section className="flex h-full min-h-0 flex-col overflow-hidden bg-[#fcf8ff] text-[#1b1b24]">
+      <section className="bg-app-surface text-app-ink flex h-full min-h-0 flex-col overflow-hidden">
         <div
-          className={`grid min-h-0 flex-1 overflow-hidden xl:grid-rows-[1fr] ${panel.isKnowledgeHubOpen || panel.previewCitationSet !== null ? "xl:grid-cols-[280px_minmax(0,1fr)_420px]" : "xl:grid-cols-[280px_minmax(0,1fr)]"}`}
+          className={`grid min-h-0 flex-1 overflow-hidden xl:grid-rows-[1fr] ${panel.isKnowledgeHubOpen || panel.previewCitationSet !== null ? "xl:grid-cols-[minmax(0,1fr)_420px]" : ""}`}
         >
-          <ChatSidebar session={session} />
-
-          <section className="flex min-h-0 flex-col overflow-hidden bg-white shadow-sm">
+          <section className="flex min-h-0 flex-col overflow-hidden">
             <div className="flex min-h-0 flex-1 flex-col">
               <ChatHeader session={session} overlays={overlays} />
               <ChatThread
@@ -178,8 +176,6 @@ export function ChatPage() {
           overlays={overlays}
         />
       ) : null}
-
-      <DeleteSessionModal session={session} />
 
       <ChatFeedbackModals feedback={feedback} thread={thread} />
 

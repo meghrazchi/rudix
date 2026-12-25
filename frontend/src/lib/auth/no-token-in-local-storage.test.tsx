@@ -153,7 +153,7 @@ describe("no access token in localStorage (R07-09)", () => {
     render(<SSOCallbackPage />);
 
     await waitFor(() => {
-      expect(nav.replace).toHaveBeenCalledWith("/dashboard");
+      expect(nav.replace).toHaveBeenCalledWith("/chat");
     });
     expect(readSessionFromStorage()?.accessToken).toBe(TOKEN);
     expect(window.location.search).toBe("");
@@ -181,7 +181,7 @@ describe("no access token in localStorage (R07-09)", () => {
     );
 
     await waitFor(() => {
-      expect(nav.replace).toHaveBeenCalledWith("/dashboard");
+      expect(nav.replace).toHaveBeenCalledWith("/chat");
     });
     expect(readSessionFromStorage()?.accessToken).toBe(TOKEN);
     expectNoTokenInLocalStorage();

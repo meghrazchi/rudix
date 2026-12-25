@@ -163,14 +163,6 @@ function createChatQueryResponse(
   };
 }
 
-async function openSessionMenu(sessionTitle: string) {
-  const item = await screen.findByText(sessionTitle);
-  const row = item.closest("li") as HTMLElement;
-  await userEvent.click(
-    within(row).getByRole("button", { name: /Session actions/i }),
-  );
-}
-
 async function openContextSelector() {
   await userEvent.click(
     await screen.findByRole("button", { name: /Select scope/i }),
@@ -397,43 +389,6 @@ describe("ChatPage", () => {
     fireEvent.change(textarea, { target: { value: "   " } });
     expect(askButton).toBeDisabled();
     expect(vi.mocked(queryChat)).not.toHaveBeenCalled();
-  });
-
-  it("shows empty sessions state with new-chat guidance", async () => {
-    vi.mocked(listDocuments).mockResolvedValue({
-      items: [],
-      total: 0,
-      limit: 200,
-      offset: 0,
-      status: "indexed",
-      sort_by: "updated_at",
-      sort_order: "desc",
-    });
-
-    renderPage();
-
-    expect(
-      await screen.findByText(
-        "No sessions yet. Ask your first question to start one.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "New chat draft. Start with a question to create a session.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Chat is disabled until at least one document is indexed.",
-      ),
-    ).toBeInTheDocument();
-    const contextDialog = await openContextSelector();
-    expect(
-      within(contextDialog).getByText(
-        "If no document is selected, all documents will be included.",
-      ),
-    ).toBeInTheDocument();
-    await userEvent.keyboard("{Escape}");
   });
 
   it("renders citations and citation details for an answer", async () => {
@@ -2315,11 +2270,10 @@ describe("ChatPage", () => {
       offset: 0,
     });
 
-    renderPage();
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: /Previous session/i }),
+    mockNavigation.searchParams = new URLSearchParams(
+      "session_id=session-previous",
     );
+    renderPage();
 
     expect(
       (await screen.findAllByText("What is the policy date?")).length,
@@ -2379,80 +2333,21 @@ describe("ChatPage", () => {
       offset: 0,
     });
 
-    renderPage();
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: /Untitled session/i }),
+    mockNavigation.searchParams = new URLSearchParams(
+      "session_id=session-untitled",
     );
+    renderPage();
 
     expect(
       await screen.findByText("Up to 10 days are allowed."),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(
-        screen.getByRole("button", {
-          name: /How many days of leave are allowed\?/i,
-        }),
-      ).toBeInTheDocument();
+        screen
+          .getAllByText(/How many days of leave are allowed\?/i)
+          .map((element) => element.tagName),
+      ).toContain("SPAN"); // the label in the chat header
     });
-  });
-
-  it("supports incremental loading of sessions", async () => {
-    vi.mocked(listDocuments).mockResolvedValue({
-      items: [],
-      total: 0,
-      limit: 200,
-      offset: 0,
-      status: "indexed",
-      sort_by: "updated_at",
-      sort_order: "desc",
-    });
-    vi.mocked(listChatSessions)
-      .mockResolvedValueOnce({
-        items: [
-          {
-            session_id: "session-1",
-            title: "Session one",
-            message_count: 1,
-            created_at: "2026-05-14T10:00:00Z",
-            updated_at: "2026-05-14T10:10:00Z",
-          },
-        ],
-        total: 2,
-        limit: 50,
-        offset: 0,
-      })
-      .mockResolvedValueOnce({
-        items: [
-          {
-            session_id: "session-2",
-            title: "Session two",
-            message_count: 1,
-            created_at: "2026-05-14T11:00:00Z",
-            updated_at: "2026-05-14T11:10:00Z",
-          },
-        ],
-        total: 2,
-        limit: 50,
-        offset: 1,
-      });
-
-    renderPage();
-
-    expect(await screen.findByText("Session one")).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole("button", { name: /Load more sessions/i }),
-    );
-
-    expect(await screen.findByText("Session two")).toBeInTheDocument();
-    expect(vi.mocked(listChatSessions)).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({ limit: 10, offset: 0 }),
-    );
-    expect(vi.mocked(listChatSessions)).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({ limit: 10, offset: 1 }),
-    );
   });
 
   it("renders session history without message confidence metadata", async () => {
@@ -2541,10 +2436,10 @@ describe("ChatPage", () => {
       offset: 0,
     });
 
-    renderPage();
-    await userEvent.click(
-      await screen.findByRole("button", { name: /Confidence history/i }),
+    mockNavigation.searchParams = new URLSearchParams(
+      "session_id=session-confidence",
     );
+    renderPage();
 
     expect(await screen.findByText("a1")).toBeInTheDocument();
     expect(await screen.findByText("a2")).toBeInTheDocument();
@@ -2845,307 +2740,6 @@ describe("ChatPage", () => {
     );
   });
 
-  it("filters session list when search query is typed", async () => {
-    vi.mocked(listDocuments).mockResolvedValue({
-      items: [],
-      total: 0,
-      limit: 200,
-      offset: 0,
-      status: "indexed",
-      sort_by: "updated_at",
-      sort_order: "desc",
-    });
-    vi.mocked(listChatSessions)
-      .mockResolvedValueOnce({
-        items: [
-          {
-            session_id: "s1",
-            title: "Policy Review",
-            message_count: 2,
-            created_at: "2026-05-14T09:00:00Z",
-            updated_at: "2026-05-14T09:05:00Z",
-          },
-          {
-            session_id: "s2",
-            title: "Budget Planning",
-            message_count: 1,
-            created_at: "2026-05-14T08:00:00Z",
-            updated_at: "2026-05-14T08:05:00Z",
-          },
-        ],
-        total: 2,
-        limit: 10,
-        offset: 0,
-      })
-      .mockResolvedValueOnce({
-        items: [
-          {
-            session_id: "s1",
-            title: "Policy Review",
-            message_count: 2,
-            created_at: "2026-05-14T09:00:00Z",
-            updated_at: "2026-05-14T09:05:00Z",
-          },
-        ],
-        total: 1,
-        limit: 10,
-        offset: 0,
-      });
-
-    renderPage();
-    expect(await screen.findByText("Policy Review")).toBeInTheDocument();
-    expect(screen.getByText("Budget Planning")).toBeInTheDocument();
-
-    const searchInput = screen.getByRole("textbox", {
-      name: /Search sessions/i,
-    });
-    await userEvent.type(searchInput, "policy");
-
-    await waitFor(() => {
-      expect(vi.mocked(listChatSessions)).toHaveBeenCalledWith(
-        expect.objectContaining({ search: "policy" }),
-      );
-    });
-  });
-
-  it("shows contextual empty state when search returns no results", async () => {
-    vi.mocked(listDocuments).mockResolvedValue({
-      items: [],
-      total: 0,
-      limit: 200,
-      offset: 0,
-      status: "indexed",
-      sort_by: "updated_at",
-      sort_order: "desc",
-    });
-    vi.mocked(listChatSessions).mockResolvedValue({
-      items: [],
-      total: 0,
-      limit: 10,
-      offset: 0,
-    });
-
-    renderPage();
-    await screen.findByRole("textbox", { name: /Search sessions/i });
-
-    const searchInput = screen.getByRole("textbox", {
-      name: /Search sessions/i,
-    });
-    await userEvent.type(searchInput, "xyz");
-
-    await waitFor(() => {
-      expect(screen.getByText(/No sessions match "xyz"/)).toBeInTheDocument();
-    });
-  });
-
-  it("shows rename inline form when rename button is clicked", async () => {
-    vi.mocked(listDocuments).mockResolvedValue({
-      items: [],
-      total: 0,
-      limit: 200,
-      offset: 0,
-      status: "indexed",
-      sort_by: "updated_at",
-      sort_order: "desc",
-    });
-    vi.mocked(listChatSessions).mockResolvedValue({
-      items: [
-        {
-          session_id: "s1",
-          title: "My Session",
-          message_count: 1,
-          created_at: "2026-05-14T09:00:00Z",
-          updated_at: "2026-05-14T09:05:00Z",
-        },
-      ],
-      total: 1,
-      limit: 10,
-      offset: 0,
-    });
-
-    renderPage();
-    expect(await screen.findByText("My Session")).toBeInTheDocument();
-
-    await openSessionMenu("My Session");
-    await userEvent.click(
-      screen.getByRole("menuitem", { name: /Rename session/i }),
-    );
-
-    expect(
-      screen.getByRole("textbox", { name: /Session title/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Save rename" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Cancel rename" }),
-    ).toBeInTheDocument();
-  });
-
-  it("calls updateChatSession when rename is saved", async () => {
-    vi.mocked(listDocuments).mockResolvedValue({
-      items: [],
-      total: 0,
-      limit: 200,
-      offset: 0,
-      status: "indexed",
-      sort_by: "updated_at",
-      sort_order: "desc",
-    });
-    vi.mocked(listChatSessions).mockResolvedValue({
-      items: [
-        {
-          session_id: "s1",
-          title: "Old Title",
-          message_count: 1,
-          created_at: "2026-05-14T09:00:00Z",
-          updated_at: "2026-05-14T09:05:00Z",
-        },
-      ],
-      total: 1,
-      limit: 10,
-      offset: 0,
-    });
-    vi.mocked(updateChatSession).mockResolvedValue({
-      session_id: "s1",
-      title: "New Title",
-      message_count: 1,
-      created_at: "2026-05-14T09:00:00Z",
-      updated_at: "2026-05-14T09:06:00Z",
-    });
-
-    renderPage();
-    expect(await screen.findByText("Old Title")).toBeInTheDocument();
-
-    await openSessionMenu("Old Title");
-    await userEvent.click(
-      screen.getByRole("menuitem", { name: /Rename session/i }),
-    );
-    const input = screen.getByRole("textbox", { name: /Session title/i });
-    await userEvent.clear(input);
-    await userEvent.type(input, "New Title");
-    await userEvent.keyboard("{Enter}");
-
-    await waitFor(() => {
-      expect(vi.mocked(updateChatSession)).toHaveBeenCalledWith("s1", {
-        title: "New Title",
-      });
-    });
-    await waitFor(() => {
-      expect(screen.getByText("New Title")).toBeInTheDocument();
-    });
-  });
-
-  it("shows delete confirmation and calls deleteChatSession on confirm", async () => {
-    vi.mocked(listDocuments).mockResolvedValue({
-      items: [],
-      total: 0,
-      limit: 200,
-      offset: 0,
-      status: "indexed",
-      sort_by: "updated_at",
-      sort_order: "desc",
-    });
-    vi.mocked(listChatSessions)
-      .mockResolvedValueOnce({
-        items: [
-          {
-            session_id: "s1",
-            title: "Session To Delete",
-            message_count: 3,
-            created_at: "2026-05-14T09:00:00Z",
-            updated_at: "2026-05-14T09:05:00Z",
-          },
-        ],
-        total: 1,
-        limit: 10,
-        offset: 0,
-      })
-      .mockResolvedValue({
-        items: [],
-        total: 0,
-        limit: 10,
-        offset: 0,
-      });
-
-    renderPage();
-    expect(await screen.findByText("Session To Delete")).toBeInTheDocument();
-
-    const sessionRow = (await screen.findByText("Session To Delete")).closest(
-      "li",
-    ) as HTMLElement;
-    await userEvent.click(
-      within(sessionRow).getByRole("button", { name: /Session actions/i }),
-    );
-    await userEvent.click(
-      await screen.findByRole("menuitem", { name: "Delete session" }),
-    );
-
-    expect(
-      await screen.findByRole("dialog", { name: "Delete this session?" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-
-    await waitFor(() => {
-      expect(vi.mocked(deleteChatSession)).toHaveBeenCalledWith("s1");
-    });
-    await waitFor(() => {
-      expect(screen.queryByText("Session To Delete")).not.toBeInTheDocument();
-    });
-  });
-
-  it("dismisses delete confirmation without deleting when cancel is clicked", async () => {
-    vi.mocked(listDocuments).mockResolvedValue({
-      items: [],
-      total: 0,
-      limit: 200,
-      offset: 0,
-      status: "indexed",
-      sort_by: "updated_at",
-      sort_order: "desc",
-    });
-    vi.mocked(listChatSessions).mockResolvedValue({
-      items: [
-        {
-          session_id: "s1",
-          title: "Keep Me",
-          message_count: 1,
-          created_at: "2026-05-14T09:00:00Z",
-          updated_at: "2026-05-14T09:05:00Z",
-        },
-      ],
-      total: 1,
-      limit: 10,
-      offset: 0,
-    });
-
-    renderPage();
-    expect(await screen.findByText("Keep Me")).toBeInTheDocument();
-
-    const sessionRow = (await screen.findByText("Keep Me")).closest(
-      "li",
-    ) as HTMLElement;
-    await userEvent.click(
-      within(sessionRow).getByRole("button", { name: /Session actions/i }),
-    );
-    await userEvent.click(
-      await screen.findByRole("menuitem", { name: "Delete session" }),
-    );
-    expect(
-      await screen.findByRole("dialog", { name: "Delete this session?" }),
-    ).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-
-    expect(
-      screen.queryByRole("dialog", { name: "Delete this session?" }),
-    ).not.toBeInTheDocument();
-    expect(vi.mocked(deleteChatSession)).not.toHaveBeenCalled();
-  });
-
   it("loads historical messages when switching to a session with messages", async () => {
     vi.mocked(listDocuments).mockResolvedValue({
       items: [
@@ -3209,10 +2803,9 @@ describe("ChatPage", () => {
       offset: 0,
     });
 
+    mockNavigation.searchParams = new URLSearchParams("session_id=s-history");
     renderPage();
     expect(await screen.findByText("Historical Chat")).toBeInTheDocument();
-
-    await userEvent.click(screen.getByText("Historical Chat"));
 
     expect(
       await screen.findByText("The report says revenue grew 12%."),

@@ -128,6 +128,20 @@ describe("useChatScope query parameters", () => {
     expect(view.result.current.scopeMode).toBe("all");
     expect(view.result.current.selectedConnectorConnectionIds).toEqual([]);
   });
+
+  it("returns to every source when the address drops the connector", () => {
+    const view = renderScope({ connectorId: "conn-9" });
+    view.rerender(noQuery);
+    expect(view.result.current.scopeMode).toBe("all");
+    expect(view.result.current.selectedConnectorConnectionIds).toEqual([]);
+  });
+
+  it("keeps a scope that was picked by hand after the connector link", () => {
+    const view = renderScope({ connectorId: "conn-9" });
+    act(() => view.result.current.applyScopeMode("none"));
+    view.rerender(noQuery);
+    expect(view.result.current.scopeMode).toBe("none");
+  });
 });
 
 describe("useChatScope derived values", () => {
