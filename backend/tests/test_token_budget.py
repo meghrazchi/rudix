@@ -2,7 +2,7 @@
 
 Runs the offline token accounting and compares it with the recorded figures in
 ``tests/fixtures/token_accounting``. A plan that sends more tokens than recorded plus
-``TOLERANCE``, or makes one more model call, fails. After a deliberate change, record the
+``TOLERANCE``, makes one more model call, or has an output cut at its cap, fails. After a deliberate change, record the
 new figures with ``make token-accounting-update`` and review the diff.
 
 These are token counts with canned answers: they say nothing about answer quality.
@@ -16,7 +16,6 @@ from typing import Any
 
 import pytest
 from agent_tool_loop_support import tool_loop_mode  # noqa: F401  (fixture)
-from chat_b2_support import install_fake_redis
 from chat_golden_providers import RecordingChatProvider
 from chat_golden_support import GoldenWorld
 from httpx import AsyncClient
@@ -36,12 +35,18 @@ from token_accounting_support import (
     ALL_STAGES,
     DISCLAIMER,
     FIXTURE_DIR,
+    LONG_ANSWER,
     Plan,
     corpus,
+    cut_outputs,
+    long_answer_responder,
     over_budget,
     render_table,
 )
 
+from app.domains.ai_response_policy.repositories.ai_response_policy import (
+    AiResponsePolicyRepository,
+)
 from app.models.enums import OrganizationRole
 
 TOLERANCE = 0.02
@@ -95,7 +100,6 @@ GRAPH_PLANS = (
     Plan("defaults"),
     *_alone(
         "graph_extraction_skip_unlinkable_chunks",
-        "graph_extraction_cache_enabled",
         "graph_extraction_combined_enabled",
         base={},
     ),
@@ -103,9 +107,14 @@ GRAPH_PLANS = (
 )
 
 
+# The switch off shows the old behaviour: rerank scores that never fit their cap.
+CUT_ON_PURPOSE = frozenset({("rerank_skip_impossible_output off", "rerank")})
+
+
 def _check(surface: str, plans: dict[str, Any], *, units: int, unit: str) -> None:
     report = {"note": DISCLAIMER, "units": units, "unit": unit, "plans": plans}
     print("\n" + render_table(surface, report, unit=unit))
+    assert cut_outputs(plans, allowed=CUT_ON_PURPOSE) == []
     path = FIXTURE_DIR / f"{surface}.json"
     if os.environ.get(UPDATE_ENV) == "1":
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -136,6 +145,47 @@ async def test_chat_questions_stay_within_the_token_budget(
 
 
 @pytest.mark.asyncio
+async def test_a_long_verified_answer_is_never_cut(
+    chat_query_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Strict verification of a 40-claim answer: every profile returns it whole."""
+    user, organization, _ = await _seed_principal(db_session, role=OrganizationRole.member)
+    await seed_corpus(db_session, organization.id, user.id, corpus())
+    policies = AiResponsePolicyRepository()
+    policy = await policies.create(
+        db_session,
+        organization_id=organization.id,
+        policy_name="Strict",
+        grounded_verification_mode="strict",
+        grounded_verification_threshold=0.8,
+    )
+    await policies.activate(db_session, organization_id=organization.id, policy=policy)
+    await db_session.commit()
+    world = GoldenWorld(
+        user=user,
+        organization=organization,
+        role=OrganizationRole.member,
+        provider=RecordingChatProvider(),
+        payload={},
+    )
+    plans = {
+        plan.name: await run_chat(
+            db_session,
+            monkeypatch,
+            world,
+            plan,
+            respond=long_answer_responder,
+            expected_answer=LONG_ANSWER,
+        )
+        for plan in (Plan("defaults"), *_profiles({}))
+    }
+    assert all("verifier" in plan["stages"] for plan in plans.values())
+    _check("chat_long_answer", plans, units=len(QUESTIONS), unit="question")
+
+
+@pytest.mark.asyncio
 @pytest.mark.usefixtures("tool_loop_mode")
 async def test_an_agent_run_stays_within_the_token_budget(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
@@ -155,9 +205,5 @@ async def test_an_agent_run_stays_within_the_token_budget(
 async def test_graph_extraction_stays_within_the_token_budget(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    plans = {}
-    for plan in GRAPH_PLANS:
-        # An empty cache per plan: the second extraction may reuse the first one's batches.
-        install_fake_redis(monkeypatch)
-        plans[plan.name] = await run_graph(monkeypatch, plan)
-    _check("graph", plans, units=2, unit="extraction of a 20-chunk document")
+    plans = {plan.name: await run_graph(monkeypatch, plan) for plan in GRAPH_PLANS}
+    _check("graph", plans, units=1, unit="extraction of a 20-chunk document")

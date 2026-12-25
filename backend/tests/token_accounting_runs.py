@@ -17,6 +17,7 @@ from token_accounting_support import (
     CorpusChunk,
     CountingProvider,
     Plan,
+    Responder,
     chat_responder,
     corpus,
     corpus_chunk,
@@ -126,10 +127,16 @@ def search_results(organization_id: UUID, *, parents: bool) -> list[FakeQdrantRe
 
 
 async def run_chat(
-    db: AsyncSession, monkeypatch: pytest.MonkeyPatch, world: GoldenWorld, plan: Plan
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    world: GoldenWorld,
+    plan: Plan,
+    *,
+    respond: Responder = chat_responder,
+    expected_answer: str | None = None,
 ) -> dict[str, Any]:
     """Ask every question once through ``query_chat``, each in a new chat session."""
-    provider = CountingProvider(chat_responder)
+    provider = CountingProvider(respond)
     extra = dict(plan.settings)
     parents = bool(extra.pop("hierarchical_chunks", False))
     qdrant_module.qdrant_client = FakeQdrantClient(
@@ -149,6 +156,7 @@ async def run_chat(
             assert outcome["status_code"] == 200, outcome
             assert outcome["response"]["not_found"] is False
             assert outcome["response"]["citations"]
+            assert expected_answer in (None, outcome["response"]["answer"])
     return provider.report()
 
 
@@ -400,40 +408,37 @@ def _graph_responder(kind: str, request: ChatCompletionRequest) -> str:
 
 
 async def run_graph(monkeypatch: pytest.MonkeyPatch, plan: Plan) -> dict[str, Any]:
-    """Extract one 20-chunk document, then the same document again with one chunk changed
-    (a reprocessed document)."""
+    """Extract one 20-chunk document."""
     provider = CountingProvider(_graph_responder)
     route = default_extraction_route(provider)
     organization_id = str(_uuid("organization"))
-    first = [(index, chunk.text) for index, chunk in enumerate(corpus()[:GRAPH_CHUNKS])]
-    second = [*first[:-1], (GRAPH_CHUNKS - 1, first[-1][1] + "\nOne changed sentence.")]
+    chunks = [(index, chunk.text) for index, chunk in enumerate(corpus()[:GRAPH_CHUNKS])]
     relations_on = {"feature_enable_relation_extraction": True, **plan.settings}
     with plan_settings(monkeypatch, Plan(plan.name, relations_on)):
-        for chunks in (first, second):
-            entities = await EntityExtractionService().extract_from_chunks(
+        entities = await EntityExtractionService().extract_from_chunks(
+            chunks=chunks,
+            organization_id=organization_id,
+            route=route,
+            **combined_arguments(),
+        )
+        names: dict[int, list[str]] = {}
+        for item in entities.entities:
+            names.setdefault(item.source_chunk_index, []).append(item.name)
+        ids = {item.name.lower(): item.entity_id for item in entities.entities}
+        if entities.combined_relations is not None:
+            relations = RelationExtractionService().resolve_combined(
+                entities.combined_relations,
+                entity_name_to_id=ids,
+                organization_id=organization_id,
+            )
+        else:
+            relations = await RelationExtractionService().extract_from_chunks(
                 chunks=chunks,
+                entity_name_to_id=ids,
+                entity_names_by_chunk=names,
                 organization_id=organization_id,
                 route=route,
-                **combined_arguments(),
             )
-            names: dict[int, list[str]] = {}
-            for item in entities.entities:
-                names.setdefault(item.source_chunk_index, []).append(item.name)
-            ids = {item.name.lower(): item.entity_id for item in entities.entities}
-            if entities.combined_relations is not None:
-                relations = RelationExtractionService().resolve_combined(
-                    entities.combined_relations,
-                    entity_name_to_id=ids,
-                    organization_id=organization_id,
-                )
-            else:
-                relations = await RelationExtractionService().extract_from_chunks(
-                    chunks=chunks,
-                    entity_name_to_id=ids,
-                    entity_names_by_chunk=names,
-                    organization_id=organization_id,
-                    route=route,
-                )
-            assert len(entities.entities) == 30
-            assert len(relations.relations) == 10
+        assert len(entities.entities) == 30
+        assert len(relations.relations) == 10
     return provider.report()

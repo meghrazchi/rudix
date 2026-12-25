@@ -8,19 +8,22 @@
         "calls": 8,
         "input_tokens": 30304,
         "output_tokens": 145,
-        "cacheable_tokens": 9220,
-        "breakpoint_tokens": 8195,
-        "repeated_tokens": 10745,
-        "truncated_outputs": 0
+        "cacheable_tokens": 8174,
+        "breakpoint_tokens": 8177,
+        "cache_write_tokens": 5227,
+        "repeated_tokens": 10717,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 1229
       },
       "stages": {
         "agent": {
           "calls": 7,
           "input_tokens": 24129,
           "output_tokens": 35,
-          "cacheable_tokens": 9220,
-          "breakpoint_tokens": 8195,
-          "repeated_tokens": 10745,
+          "cacheable_tokens": 8174,
+          "breakpoint_tokens": 8177,
+          "cache_write_tokens": 5227,
+          "repeated_tokens": 10717,
           "truncated_outputs": 0
         },
         "answer": {
@@ -29,6 +32,7 @@
           "output_tokens": 110,
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
           "repeated_tokens": 0,
           "truncated_outputs": 0
         }
@@ -39,19 +43,22 @@
         "calls": 8,
         "input_tokens": 30304,
         "output_tokens": 145,
-        "cacheable_tokens": 9220,
+        "cacheable_tokens": 8174,
         "breakpoint_tokens": 0,
-        "repeated_tokens": 10745,
-        "truncated_outputs": 0
+        "cache_write_tokens": 0,
+        "repeated_tokens": 10717,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 0
       },
       "stages": {
         "agent": {
           "calls": 7,
           "input_tokens": 24129,
           "output_tokens": 35,
-          "cacheable_tokens": 9220,
+          "cacheable_tokens": 8174,
           "breakpoint_tokens": 0,
-          "repeated_tokens": 10745,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 10717,
           "truncated_outputs": 0
         },
         "answer": {
@@ -60,6 +67,7 @@
           "output_tokens": 110,
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
           "repeated_tokens": 0,
           "truncated_outputs": 0
         }
@@ -72,8 +80,10 @@
         "output_tokens": 145,
         "cacheable_tokens": 6170,
         "breakpoint_tokens": 6173,
+        "cache_write_tokens": 3953,
         "repeated_tokens": 8712,
-        "truncated_outputs": 0
+        "truncated_outputs": 0,
+        "unread_write_tokens": 1224
       },
       "stages": {
         "agent": {
@@ -82,6 +92,7 @@
           "output_tokens": 35,
           "cacheable_tokens": 6170,
           "breakpoint_tokens": 6173,
+          "cache_write_tokens": 3953,
           "repeated_tokens": 8712,
           "truncated_outputs": 0
         },
@@ -91,6 +102,7 @@
           "output_tokens": 110,
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
           "repeated_tokens": 0,
           "truncated_outputs": 0
         }
@@ -101,19 +113,22 @@
         "calls": 8,
         "input_tokens": 24552,
         "output_tokens": 145,
-        "cacheable_tokens": 4160,
-        "breakpoint_tokens": 4131,
-        "repeated_tokens": 6693,
-        "truncated_outputs": 0
+        "cacheable_tokens": 5228,
+        "breakpoint_tokens": 4167,
+        "cache_write_tokens": 3095,
+        "repeated_tokens": 6753,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 163
       },
       "stages": {
         "agent": {
           "calls": 7,
           "input_tokens": 18377,
           "output_tokens": 35,
-          "cacheable_tokens": 4160,
-          "breakpoint_tokens": 4131,
-          "repeated_tokens": 6693,
+          "cacheable_tokens": 5228,
+          "breakpoint_tokens": 4167,
+          "cache_write_tokens": 3095,
+          "repeated_tokens": 6753,
           "truncated_outputs": 0
         },
         "answer": {
@@ -122,6 +137,7 @@
           "output_tokens": 110,
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
           "repeated_tokens": 0,
           "truncated_outputs": 0
         }
@@ -132,19 +148,22 @@
         "calls": 8,
         "input_tokens": 23704,
         "output_tokens": 74,
-        "cacheable_tokens": 6134,
-        "breakpoint_tokens": 6137,
-        "repeated_tokens": 8656,
-        "truncated_outputs": 0
+        "cacheable_tokens": 6188,
+        "breakpoint_tokens": 6191,
+        "cache_write_tokens": 3967,
+        "repeated_tokens": 8740,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 1230
       },
       "stages": {
         "agent": {
           "calls": 7,
           "input_tokens": 18396,
           "output_tokens": 35,
-          "cacheable_tokens": 6134,
-          "breakpoint_tokens": 6137,
-          "repeated_tokens": 8656,
+          "cacheable_tokens": 6188,
+          "breakpoint_tokens": 6191,
+          "cache_write_tokens": 3967,
+          "repeated_tokens": 8740,
           "truncated_outputs": 0
         },
         "answer": {
@@ -153,6 +172,7 @@
           "output_tokens": 39,
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
           "repeated_tokens": 0,
           "truncated_outputs": 0
         }
@@ -165,8 +185,10 @@
         "output_tokens": 74,
         "cacheable_tokens": 4107,
         "breakpoint_tokens": 4074,
+        "cache_write_tokens": 3013,
         "repeated_tokens": 6649,
-        "truncated_outputs": 0
+        "truncated_outputs": 0,
+        "unread_write_tokens": 163
       },
       "stages": {
         "agent": {
@@ -175,6 +197,7 @@
           "output_tokens": 35,
           "cacheable_tokens": 4107,
           "breakpoint_tokens": 4074,
+          "cache_write_tokens": 3013,
           "repeated_tokens": 6649,
           "truncated_outputs": 0
         },
@@ -184,6 +207,7 @@
           "output_tokens": 39,
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
           "repeated_tokens": 0,
           "truncated_outputs": 0
         }

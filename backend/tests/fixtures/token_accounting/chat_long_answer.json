@@ -1,0 +1,112 @@
+{
+  "note": "Offline token counts with canned model answers (cl100k_base). They measure tokens and calls, not answer quality.",
+  "units": 3,
+  "unit": "question",
+  "plans": {
+    "defaults": {
+      "total": {
+        "calls": 6,
+        "input_tokens": 21024,
+        "output_tokens": 10215,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 76,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 12027,
+          "output_tokens": 2562,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 33,
+          "truncated_outputs": 0
+        },
+        "verifier": {
+          "calls": 3,
+          "input_tokens": 8997,
+          "output_tokens": 7653,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 43,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "profile balanced": {
+      "total": {
+        "calls": 6,
+        "input_tokens": 19566,
+        "output_tokens": 10002,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 77,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 10383,
+          "output_tokens": 2349,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 33,
+          "truncated_outputs": 0
+        },
+        "verifier": {
+          "calls": 3,
+          "input_tokens": 9183,
+          "output_tokens": 7653,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 44,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "profile economy": {
+      "total": {
+        "calls": 6,
+        "input_tokens": 19566,
+        "output_tokens": 10002,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 77,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 10383,
+          "output_tokens": 2349,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 33,
+          "truncated_outputs": 0
+        },
+        "verifier": {
+          "calls": 3,
+          "input_tokens": 9183,
+          "output_tokens": 7653,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 44,
+          "truncated_outputs": 0
+        }
+      }
+    }
+  }
+}

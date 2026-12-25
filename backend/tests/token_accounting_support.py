@@ -15,6 +15,9 @@ What is counted (``cl100k_base``; another model's tokenizer gives other absolute
 - ``cacheable_tokens``: the longest prefix an earlier request of the same plan already sent,
   when it reaches ``MIN_CACHEABLE_TOKENS`` (the smallest prefix OpenAI caches). An upper
   bound: a real cache also needs the entry to be alive;
+- ``cache_write_tokens``: the marked prefix that no earlier request marked: what a provider
+  with explicit caching bills as a cache write. ``unread_write_tokens`` is the part written by
+  the last agent call, which nothing reads;
 - ``repeated_tokens``: the same longest prefix without the minimum: how far a stage is from
   being cacheable at all.
 """
@@ -125,6 +128,7 @@ class StageTokens:
     output_tokens: int = 0
     cacheable_tokens: int = 0
     breakpoint_tokens: int = 0
+    cache_write_tokens: int = 0
     repeated_tokens: int = 0
     truncated_outputs: int = 0
 
@@ -145,13 +149,17 @@ def _common_prefix(left: list[int], right: list[int]) -> int:
     return count
 
 
+Responder = Callable[[str, ChatCompletionRequest], str]
+
+
 @dataclass
 class CountingProvider:
     """Answers with ``respond(kind, request)`` and counts every request by stage."""
 
-    respond: Callable[[str, ChatCompletionRequest], str]
+    respond: Responder
     stages: dict[str, StageTokens] = field(default_factory=dict)
     requests: list[ChatCompletionRequest] = field(default_factory=list)
+    last_agent_write: int = 0
     _marked: set[str] = field(default_factory=set)
     _seen: list[list[int]] = field(default_factory=list)
 
@@ -173,11 +181,18 @@ class CountingProvider:
         cacheable = shared if shared >= MIN_CACHEABLE_TOKENS else 0
         reused = max((len(encode(p)) for p in self._marked if text.startswith(p)), default=0)
         breakpoints = reused if reused >= MIN_CACHEABLE_TOKENS else 0
-        self._marked.update(marked_prefixes(request))
+        marked = marked_prefixes(request)
+        longest = max((len(encode(prefix)) for prefix in marked), default=0)
+        written = max(0, longest - breakpoints) if longest >= MIN_CACHEABLE_TOKENS else 0
+        if kind == "agent":
+            self.last_agent_write = written
+        self._marked.update(marked)
         self._seen.append(tokens)
         self.requests.append(request)
         self.stages.setdefault(kind, StageTokens()).add(
-            StageTokens(1, billed, len(output), cacheable, breakpoints, shared, int(truncated))
+            StageTokens(
+                1, billed, len(output), cacheable, breakpoints, written, shared, int(truncated)
+            )
         )
         return ChatCompletionResponse(
             content=content,
@@ -186,6 +201,7 @@ class CountingProvider:
             completion_tokens=len(output),
             total_tokens=billed + len(output),
             latency_ms=1,
+            stop_reason="max_tokens" if truncated else "end_turn",
         )
 
     def report(self) -> dict[str, Any]:
@@ -193,13 +209,43 @@ class CountingProvider:
         for stage in self.stages.values():
             total.add(stage)
         return {
-            "total": total.as_dict(),
+            "total": {**total.as_dict(), "unread_write_tokens": self.last_agent_write},
             "stages": {name: self.stages[name].as_dict() for name in sorted(self.stages)},
         }
 
 
 def chat_responder(kind: str, request: ChatCompletionRequest) -> str:
     return DEFAULT_RESPONDERS[kind](f"{request.system_message}\n{request.prompt}")
+
+
+# About 1000 tokens in 40 claims, below the 4000 characters the verifier reads.
+LONG_ANSWER = " ".join(
+    f"Rule {i} gives each employee {i + 10} days, and the travel desk records request {i}."
+    for i in range(1, 41)
+)
+
+
+def long_answer_responder(kind: str, request: ChatCompletionRequest) -> str:
+    """``LONG_ANSWER``, and a verifier that copies it and lists each of its 40 claims."""
+    payload = json.loads(chat_responder(kind, request))
+    if kind == "answer":
+        payload["answer"] = LONG_ANSWER
+    elif kind == "verifier":
+        claims = [f"{claim}." for claim in LONG_ANSWER.rstrip(".").split(". ")]
+        payload |= {
+            "revised_answer": LONG_ANSWER,
+            "claim_count": len(claims),
+            "supported_claim_count": len(claims),
+            "claims": [
+                {
+                    "claim_text": claim,
+                    "support_status": "supported",
+                    "citation_indices": [{"citation_index": 1}],
+                }
+                for claim in claims
+            ],
+        }
+    return json.dumps(payload)
 
 
 # ---------------------------------------------------------------------------
@@ -283,7 +329,7 @@ def corpus() -> list[CorpusChunk]:
 def render_table(surface: str, report: dict[str, Any], *, unit: str) -> str:
     lines = [f"{surface} (tokens per {unit})", DISCLAIMER, ""]
     lines.append(
-        f"{'plan':<44}{'calls':>7}{'input':>9}{'output':>8}{'repeated':>10}{'cacheable':>11}{'marked':>8}{'cut':>5}"
+        f"{'plan':<44}{'calls':>7}{'input':>9}{'output':>8}{'repeated':>10}{'cacheable':>11}{'marked':>8}{'written':>9}{'unread':>8}{'cut':>5}"
     )
     for name, plan in report["plans"].items():
         total = plan["total"]
@@ -293,9 +339,22 @@ def render_table(surface: str, report: dict[str, Any], *, unit: str) -> str:
             f"{total['output_tokens'] / units:>8.0f}{total['repeated_tokens'] / units:>10.0f}"
             f"{total['cacheable_tokens'] / units:>11.0f}"
             f"{total['breakpoint_tokens'] / units:>8.0f}"
+            f"{total['cache_write_tokens'] / units:>9.0f}"
+            f"{total['unread_write_tokens'] / units:>8.0f}"
             f"{total['truncated_outputs'] / units:>5.1f}"
         )
     return "\n".join(lines)
+
+
+def cut_outputs(plans: dict[str, Any], *, allowed: frozenset[tuple[str, str]]) -> list[str]:
+    """``plan: stage`` of every output that was cut at its cap. A cut answer or verdict costs
+    its tokens and is worth nothing, so a cap that saves tokens this way is a defect."""
+    return [
+        f"{name}: {stage}"
+        for name, plan in plans.items()
+        for stage, tokens in plan["stages"].items()
+        if tokens["truncated_outputs"] and (name, stage) not in allowed
+    ]
 
 
 def over_budget(
