@@ -114,8 +114,13 @@ describe("usage", () => {
     expect(usageRows(undefined, current, "day")).toEqual([]);
     expect(usageRows(usage([]), current, "day")).toEqual([]);
     const rows = usageRows(usage([["2026-12-20", 3, 1.5]]), current, "day");
-    expect(rows[1].values).toEqual({ people: 3, cost: 1.5 });
-    expect(rows[2].values).toEqual({ people: 0, cost: 0 });
+    expect(rows[1].values).toMatchObject({ people: 3, cost: 1.5 });
+    expect(rows[2].values).toEqual({
+      people: 0,
+      cost: 0,
+      input: 0,
+      output: 0,
+    });
   });
 
   it("compares only when the earlier period is known", () => {

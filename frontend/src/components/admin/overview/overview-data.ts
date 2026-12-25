@@ -66,7 +66,7 @@ export function questionRows(
 }
 
 /**
- * Active people and cost per bucket. The backend leaves out buckets without
+ * People, cost and tokens per bucket. The backend leaves out buckets without
  * any activity, which is a real zero once the organization has activity.
  */
 export function usageRows(
@@ -85,6 +85,8 @@ export function usageRows(
       values: {
         people: point?.active_users ?? 0,
         cost: point?.estimated_cost_usd ?? 0,
+        input: point?.input_tokens ?? 0,
+        output: point?.output_tokens ?? 0,
       },
     };
   });

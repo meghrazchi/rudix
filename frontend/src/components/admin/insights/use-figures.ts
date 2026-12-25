@@ -19,6 +19,12 @@ export function useFigures() {
       month: "short",
       timeZone: "UTC",
     });
+    const seconds = format({
+      style: "unit",
+      unit: "second",
+      unitDisplay: "short",
+      maximumFractionDigits: 1,
+    });
     const signedPercent = format({
       style: "percent",
       maximumFractionDigits: 0,
@@ -54,6 +60,15 @@ export function useFigures() {
         currency: "USD",
         currencyDisplay: "narrowSymbol",
       }),
+      /** Small amounts, such as the cost of one question. */
+      fineMoney: format({
+        style: "currency",
+        currency: "USD",
+        currencyDisplay: "narrowSymbol",
+        maximumFractionDigits: 4,
+      }),
+      /** Milliseconds as seconds. */
+      seconds: (ms: number) => seconds(ms / 1000),
       /** `YYYY-MM-DD` as a short day. */
       day: (date: string) => day.format(new Date(`${date}T00:00:00Z`)),
       /** Growth in percent; nothing to compare with when it started at zero. */

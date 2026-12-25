@@ -21,17 +21,18 @@ export function PeriodSelect({
 }) {
   const t = useTranslations("adminOverview.period");
   return (
-    <Select
-      aria-label={t("label")}
-      className="w-auto"
-      value={value}
-      onChange={(event) => onChange(event.target.value as Period)}
-    >
-      {(["7d", "30d", "90d"] as const).map((period) => (
-        <option key={period} value={period}>
-          {t(period)}
-        </option>
-      ))}
-    </Select>
+    <div className="w-40 shrink-0">
+      <Select
+        aria-label={t("label")}
+        value={value}
+        onChange={(event) => onChange(event.target.value as Period)}
+      >
+        {(["7d", "30d", "90d"] as const).map((period) => (
+          <option key={period} value={period}>
+            {t(period)}
+          </option>
+        ))}
+      </Select>
+    </div>
   );
 }

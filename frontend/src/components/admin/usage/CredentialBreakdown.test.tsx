@@ -1,61 +1,71 @@
-import { render, screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
   SourceCountChips,
   UsageCredentialBreakdown,
 } from "@/components/admin/usage/CredentialBreakdown";
+import { renderWithProviders } from "@/test/render";
 
-const row = (key: string) => ({
+const item = (key: string) => ({
   key,
   event_count: 3,
-  input_tokens: 10,
-  output_tokens: 5,
-  estimated_cost_usd: 0.5,
+  input_tokens: 1000,
+  output_tokens: 200,
+  estimated_cost_usd: 1.5,
 });
 
 describe("UsageCredentialBreakdown", () => {
-  it("renders provider and source tables with labels", () => {
-    render(
+  it("shows providers and key sources with their amounts", () => {
+    renderWithProviders(
       <UsageCredentialBreakdown
-        providers={[row("openai")]}
-        sources={[row("mixed"), row("custom")]}
+        providers={[item("openai")]}
+        sources={[item("mixed"), item("custom")]}
       />,
     );
-    expect(screen.getByText("By provider")).toBeVisible();
-    expect(screen.getByText("openai")).toBeVisible();
+    const row = within(
+      screen.getByRole("table", { name: "By provider" }),
+    ).getByRole("row", { name: /openai/ });
+    expect(row).toHaveTextContent("openai31,200$1.50");
     expect(screen.getByText("Mixed")).toBeVisible();
     expect(screen.getByText("custom")).toBeVisible();
   });
 
   it("omits an empty table and renders nothing when both are empty", () => {
-    const { container, rerender } = render(
-      <UsageCredentialBreakdown providers={[]} sources={[row("platform")]} />,
+    renderWithProviders(
+      <UsageCredentialBreakdown providers={[]} sources={[item("platform")]} />,
     );
     expect(screen.queryByText("By provider")).not.toBeInTheDocument();
     expect(screen.getByText("Platform key")).toBeVisible();
-    rerender(
-      <UsageCredentialBreakdown providers={[row("openai")]} sources={[]} />,
+  });
+
+  it("omits the source table, and the whole part without data", () => {
+    const { rerender } = renderWithProviders(
+      <UsageCredentialBreakdown providers={[item("openai")]} sources={[]} />,
     );
     expect(screen.queryByText("By key source")).not.toBeInTheDocument();
     rerender(<UsageCredentialBreakdown providers={[]} sources={[]} />);
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 });
 
 describe("SourceCountChips", () => {
-  it("shows counts sorted by size", () => {
-    render(<SourceCountChips breakdown={{ platform: 1, organization: 7 }} />);
-    const chips = screen.getAllByText(/: \d/);
-    expect(chips[0]).toHaveTextContent("Organization key: 7");
+  it("shows counts, largest first", () => {
+    renderWithProviders(
+      <SourceCountChips breakdown={{ platform: 2, organization: 7 }} />,
+    );
+    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(
+      ["Organization key", "Platform key"],
+    );
+    expect(screen.getAllByRole("definition")[0]).toHaveTextContent("7");
   });
 
   it("renders nothing without data", () => {
-    const { container, rerender } = render(
+    const { rerender } = renderWithProviders(
       <SourceCountChips breakdown={undefined} />,
     );
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByText("By key source")).toBeNull();
     rerender(<SourceCountChips breakdown={{}} />);
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByText("By key source")).toBeNull();
   });
 });

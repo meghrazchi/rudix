@@ -106,7 +106,9 @@ describe("ProviderHealthSection", () => {
         <ProviderHealthSection timeRange={TIME_RANGE} />
       </Wrapper>,
     );
-    expect(await screen.findByText("Organization key: 2")).toBeVisible();
+    expect(
+      (await screen.findByText("Organization key")).nextSibling,
+    ).toHaveTextContent("2");
   });
 
   it("shows telemetry_missing notice when no providers", async () => {
