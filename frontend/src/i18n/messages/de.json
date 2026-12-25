@@ -5292,98 +5292,93 @@
       "billing": "Abrechnung"
     },
     "profile": {
-      "title": "Profil",
-      "accountIdentity": "Kontoidentität",
-      "personalPreferences": "Persönliche Einstellungen",
-      "aiRagDefaults": "KI/RAG-Standardwerte",
       "notifications": "Benachrichtigungen",
-      "accountActions": "Kontoaktionen",
       "displayLanguage": "Anzeigesprache",
       "timezone": "Zeitzone",
-      "interfaceTheme": "Oberflächendesign",
       "fullName": "Vollständiger Name",
       "emailAddress": "E-Mail-Adresse",
       "role": "Rolle",
-      "updateProfile": "Profil aktualisieren",
-      "saving": "Wird gespeichert…",
-      "discardChanges": "Änderungen verwerfen",
-      "savedSuccessfully": "Profileinstellungen erfolgreich gespeichert.",
-      "savedLocally": "Einstellungen lokal für diese Browsersitzung gespeichert.",
+      "savedSuccessfully": "Änderungen gespeichert.",
+      "savedLocally": "Änderungen in diesem Browser gespeichert.",
       "copyId": "ID kopieren",
-      "copied": "Kopiert!",
+      "copied": "Kopiert",
       "signOutDescription": "Aktuelle Sitzung auf diesem Gerät beenden.",
-      "signOutAllDevicesDescription": "Alle aktiven Sitzungen widerrufen und überall abmelden.",
-      "deleteAccount": "Persönliches Konto löschen",
+      "signOutAllDevicesDescription": "Beendet jede Sitzung, auch auf verlorenen Geräten.",
+      "deleteAccount": "Konto löschen",
       "deleteAccountDescription": "Ihr Konto und die zugehörigen Daten dauerhaft entfernen.",
-      "notAvailable": "Nicht verfügbar - wird durch das Deployment gesteuert.",
-      "signOutEverywhere": "Überall abmelden",
-      "unavailable": "Nicht verfügbar",
-      "expertMode": "Expertenmodus",
-      "languageChanging": "Spracheinstellung wird übernommen…",
-      "themes": {
-        "light": "Hell",
-        "dark": "Dunkel",
-        "system": "System"
-      },
-      "topK": {
-        "label": "Top-K-Abruf",
-        "precision": "Präzision",
-        "diversity": "Vielfalt"
-      },
-      "rerank": {
-        "title": "Cross-Encoder-Neuordnung",
-        "description": "Sekundäre Neuordnung für höhere Genauigkeit aktivieren"
-      },
-      "confidence": {
-        "label": "Konfidenz-Schwellenwert",
-        "highTrust": "Hohes Vertrauen"
-      },
-      "notificationPreferences": "Benachrichtigungseinstellungen",
+      "notAvailable": "In dieser Installation nicht verfügbar.",
       "processingAlerts": {
-        "title": "Verarbeitungswarnungen",
-        "description": "Benachrichtigung wenn die Stapelindizierung abgeschlossen ist"
+        "title": "Dokumente sind fertig",
+        "description": "Wenn hochgeladene Dokumente verarbeitet sind."
       },
       "securityWarnings": {
         "title": "Sicherheitswarnungen",
-        "description": "Warnungen bei nicht autorisierten API-Versuchen oder Zugangsdatenänderungen"
+        "description": "Abgelehnte Zugriffe und geänderte Zugangsdaten."
       },
       "evalReports": {
-        "title": "Tägliche Auswertungsberichte",
-        "description": "Zusammenfassung der RAG-Pipeline-Leistungskennzahlen"
+        "title": "Auswertungen sind fertig",
+        "description": "Wenn ein Testlauf der Antwortqualität endet."
       },
-      "loadingPreferences": "Einstellungen werden geladen…",
+      "loadingPreferences": "Einstellungen werden geladen",
       "deleteAccountBtn": "Konto löschen",
-      "aria": {
-        "accountIdentitySection": "Bereich Kontoidentität",
-        "personalPreferencesSection": "Bereich persönliche Einstellungen",
-        "aiDefaultsSection": "Bereich KI- und Abrufstandards",
-        "notificationsSection": "Bereich Benachrichtigungen",
-        "accountActionsSection": "Bereich Kontoaktionen",
-        "userAvatar": "Benutzer-Initialen-Avatar"
-      },
-      "changePassword": "Passwort ändern",
-      "changePasswordDescription": "Aktualisieren Sie Ihr Kontokennwort.",
-      "changePasswordBtn": "Passwort ändern",
-      "changePasswordUnavailable": "Passwortänderung ist für Ihren Kontotyp nicht verfügbar.",
-      "currentPassword": "Aktuelles Passwort",
-      "newPassword": "Neues Passwort",
-      "confirmNewPassword": "Neues Passwort bestätigen",
-      "passwordChanged": "Passwort erfolgreich geändert. Alle anderen Sitzungen wurden abgemeldet.",
-      "uploadAvatar": "Foto hochladen",
-      "removeAvatar": "Foto entfernen",
-      "uploadingAvatar": "Wird hochgeladen…",
-      "avatarUnavailable": "Avatar-Upload ist nicht konfiguriert.",
       "confirmSignOutAll": "Überall abmelden?",
       "confirmSignOutAllBody": "Dadurch werden alle aktiven Sitzungen auf allen Geräten widerrufen.",
-      "confirmSignOutAllBtn": "Überall abmelden",
       "confirmDeleteAccount": "Ihr Konto löschen?",
-      "confirmDeleteAccountBody": "Diese Aktion ist dauerhaft und kann nicht rückgängig gemacht werden. Geben Sie Ihre E-Mail-Adresse zur Bestätigung ein.",
-      "confirmDeleteAccountEmailLabel": "E-Mail-Adresse zur Bestätigung eingeben",
+      "confirmDeleteAccountBody": "Ihr Konto und seine Daten werden endgültig entfernt. Das lässt sich nicht rückgängig machen.",
       "confirmDeleteAccountBtn": "Mein Konto dauerhaft löschen",
-      "deleting": "Wird gelöscht…",
-      "signingOutEverywhere": "Wird abgemeldet…",
-      "cancel": "Abbrechen",
-      "expertModeToggle": "Expertenmodus umschalten"
+      "aboutYou": "Über Sie",
+      "userId": "Benutzer-ID",
+      "nameRequired": "Geben Sie Ihren Namen ein.",
+      "languageAndTime": "Sprache und Zeit",
+      "languageAndTimeHint": "Wird in diesem Browser gespeichert.",
+      "timezoneOfBrowser": "Wie in diesem Browser",
+      "answers": "Antworten",
+      "answersHint": "Ihre eigenen Startwerte.",
+      "topK": {
+        "label": "Textstellen pro Frage",
+        "hint": "Weniger Textstellen sind genauer, mehr Textstellen decken mehr Dokumente ab."
+      },
+      "confidence": {
+        "label": "Niedrigste Sicherheit",
+        "hint": "Antworten unter diesem Wert gelten als unsicher.",
+        "strict": "Sehr streng: Viele Antworten gelten als unsicher."
+      },
+      "rerank": {
+        "title": "Textstellen ein zweites Mal sortieren",
+        "description": "Genauer, etwas langsamer."
+      },
+      "expert": {
+        "title": "Expertenmodus",
+        "description": "Zeigt im Chat technische Einzelheiten zu den Antworten."
+      },
+      "signInAndAccount": "Anmeldung und Konto",
+      "signedOutAll": "Auf allen Geräten abgemeldet.",
+      "photo": {
+        "alt": "Ihr Profilfoto",
+        "upload": "Foto hochladen",
+        "remove": "Foto entfernen",
+        "hint": "PNG, JPEG oder WEBP, bis 5 MB. Sie können eine Datei auch hierher ziehen.",
+        "unavailable": "Fotos sind in dieser Installation nicht verfügbar.",
+        "wrongType": "Wählen Sie eine PNG-, JPEG- oder WEBP-Datei.",
+        "tooLarge": "Die Datei ist größer als 5 MB.",
+        "updated": "Foto aktualisiert.",
+        "removed": "Foto entfernt."
+      },
+      "password": {
+        "title": "Passwort",
+        "change": "Passwort ändern",
+        "effect": "Ein neues Passwort meldet Sie auf Ihren anderen Geräten ab.",
+        "unavailable": "Das Passwort lässt sich hier nicht ändern.",
+        "current": "Aktuelles Passwort",
+        "new": "Neues Passwort",
+        "repeat": "Neues Passwort wiederholen",
+        "rule": "Mindestens {min} Zeichen.",
+        "currentRequired": "Geben Sie Ihr aktuelles Passwort ein.",
+        "tooShort": "Verwenden Sie mindestens {min} Zeichen.",
+        "tooLong": "Verwenden Sie höchstens {max} Zeichen.",
+        "mismatch": "Die beiden Passwörter sind verschieden.",
+        "changed": "Passwort geändert. Ihre anderen Geräte sind abgemeldet."
+      }
     },
     "organization": {
       "title": "Organisation",

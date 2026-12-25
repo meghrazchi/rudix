@@ -5286,98 +5286,93 @@
       "billing": "الفوترة"
     },
     "profile": {
-      "title": "الملف الشخصي",
-      "accountIdentity": "هوية الحساب",
-      "personalPreferences": "التفضيلات الشخصية",
-      "aiRagDefaults": "إعدادات الذكاء الاصطناعي وRAG الافتراضية",
       "notifications": "الإشعارات",
-      "accountActions": "إجراءات الحساب",
       "displayLanguage": "لغة العرض",
       "timezone": "المنطقة الزمنية",
-      "interfaceTheme": "سمة الواجهة",
       "fullName": "الاسم الكامل",
       "emailAddress": "عنوان البريد الإلكتروني",
       "role": "الدور",
-      "updateProfile": "تحديث الملف الشخصي",
-      "saving": "جارٍ الحفظ…",
-      "discardChanges": "تجاهل التغييرات",
-      "savedSuccessfully": "تم حفظ إعدادات الملف الشخصي بنجاح.",
-      "savedLocally": "تم حفظ التفضيلات محليًا لجلسة المتصفح هذه.",
+      "savedSuccessfully": "حُفظت التغييرات.",
+      "savedLocally": "حُفظت التغييرات في هذا المتصفح.",
       "copyId": "نسخ المعرّف",
-      "copied": "تم النسخ!",
+      "copied": "تم النسخ",
       "signOutDescription": "إنهاء جلستك الحالية على هذا الجهاز.",
-      "signOutAllDevicesDescription": "إلغاء جميع الجلسات النشطة وتسجيل الخروج من كل مكان.",
-      "deleteAccount": "حذف الحساب الشخصي",
+      "signOutAllDevicesDescription": "ينهي كل الجلسات، حتى على الأجهزة المفقودة.",
+      "deleteAccount": "حذف الحساب",
       "deleteAccountDescription": "إزالة حسابك والبيانات المرتبطة به نهائيًا.",
-      "notAvailable": "غير متاح - يتحكم به النشر.",
-      "signOutEverywhere": "تسجيل الخروج من كل مكان",
-      "unavailable": "غير متاح",
-      "expertMode": "الوضع المتقدم",
-      "languageChanging": "جارٍ تطبيق تفضيل اللغة…",
-      "themes": {
-        "light": "فاتح",
-        "dark": "داكن",
-        "system": "النظام"
-      },
-      "topK": {
-        "label": "استرجاع Top-K",
-        "precision": "الدقة",
-        "diversity": "التنوع"
-      },
-      "rerank": {
-        "title": "إعادة ترتيب باستخدام Cross-Encoder",
-        "description": "تفعيل إعادة ترتيب ثانوية لتحسين الدقة"
-      },
-      "confidence": {
-        "label": "حد الثقة",
-        "highTrust": "ثقة عالية"
-      },
-      "notificationPreferences": "تفضيلات الإشعارات",
+      "notAvailable": "غير متاح في هذا التثبيت.",
       "processingAlerts": {
-        "title": "تنبيهات المعالجة",
-        "description": "تلقي إشعار عند اكتمال الفهرسة المجمعة"
+        "title": "المستندات جاهزة",
+        "description": "عند انتهاء معالجة المستندات المرفوعة."
       },
       "securityWarnings": {
         "title": "تحذيرات الأمان",
-        "description": "تنبيهات لمحاولات API غير المصرح بها أو تغييرات بيانات الاعتماد"
+        "description": "محاولات الوصول المرفوضة وتغيير بيانات الدخول."
       },
       "evalReports": {
-        "title": "تقارير التقييم اليومية",
-        "description": "ملخص مقاييس أداء مسار RAG"
+        "title": "اكتمال التقييمات",
+        "description": "عند انتهاء اختبار جودة الإجابات."
       },
-      "loadingPreferences": "جارٍ تحميل التفضيلات...",
+      "loadingPreferences": "جارٍ تحميل التفضيلات",
       "deleteAccountBtn": "حذف الحساب",
-      "aria": {
-        "accountIdentitySection": "قسم هوية الحساب",
-        "personalPreferencesSection": "قسم التفضيلات الشخصية",
-        "aiDefaultsSection": "قسم إعدادات الذكاء الاصطناعي والاسترجاع الافتراضية",
-        "notificationsSection": "قسم الإشعارات",
-        "accountActionsSection": "قسم إجراءات الحساب",
-        "userAvatar": "صورة رمزية بالأحرف الأولى للمستخدم"
-      },
-      "changePassword": "تغيير كلمة المرور",
-      "changePasswordDescription": "تحديث كلمة مرور حسابك.",
-      "changePasswordBtn": "تغيير كلمة المرور",
-      "changePasswordUnavailable": "تغيير كلمة المرور غير متاح لنوع حسابك.",
-      "currentPassword": "كلمة المرور الحالية",
-      "newPassword": "كلمة المرور الجديدة",
-      "confirmNewPassword": "تأكيد كلمة المرور الجديدة",
-      "passwordChanged": "تم تغيير كلمة المرور بنجاح. تم تسجيل الخروج من جميع الجلسات الأخرى.",
-      "uploadAvatar": "رفع صورة",
-      "removeAvatar": "إزالة الصورة",
-      "uploadingAvatar": "جارٍ الرفع…",
-      "avatarUnavailable": "رفع الصورة الرمزية غير مهيأ.",
       "confirmSignOutAll": "تسجيل الخروج من كل مكان؟",
       "confirmSignOutAllBody": "سيؤدي ذلك إلى إلغاء جميع الجلسات النشطة على كل الأجهزة. ستظل مسجلًا على هذا الجهاز حتى انتهاء هذه الجلسة.",
-      "confirmSignOutAllBtn": "تسجيل الخروج من كل مكان",
       "confirmDeleteAccount": "حذف حسابك؟",
-      "confirmDeleteAccountBody": "هذا الإجراء نهائي ولا يمكن التراجع عنه. اكتب عنوان بريدك الإلكتروني للتأكيد.",
-      "confirmDeleteAccountEmailLabel": "اكتب بريدك الإلكتروني للتأكيد",
+      "confirmDeleteAccountBody": "يُزال حسابك وبياناته نهائيًا. لا يمكن التراجع عن ذلك.",
       "confirmDeleteAccountBtn": "حذف حسابي نهائيًا",
-      "deleting": "جارٍ الحذف…",
-      "signingOutEverywhere": "جارٍ تسجيل الخروج…",
-      "cancel": "إلغاء",
-      "expertModeToggle": "تبديل الوضع المتقدم"
+      "aboutYou": "معلومات عنك",
+      "userId": "معرّف المستخدم",
+      "nameRequired": "أدخل اسمك.",
+      "languageAndTime": "اللغة والوقت",
+      "languageAndTimeHint": "تُحفظ في هذا المتصفح.",
+      "timezoneOfBrowser": "كما في هذا المتصفح",
+      "answers": "الإجابات",
+      "answersHint": "القيم الأولية الخاصة بك.",
+      "topK": {
+        "label": "المقاطع لكل سؤال",
+        "hint": "المقاطع الأقل أدق، والمقاطع الأكثر تغطي مستندات أكثر."
+      },
+      "confidence": {
+        "label": "أدنى درجة ثقة",
+        "hint": "تُعد الإجابات دون هذه القيمة غير مؤكدة.",
+        "strict": "صارم جدًا: ستُعد إجابات كثيرة غير مؤكدة."
+      },
+      "rerank": {
+        "title": "ترتيب المقاطع مرة ثانية",
+        "description": "أدق، وأبطأ قليلًا."
+      },
+      "expert": {
+        "title": "وضع الخبير",
+        "description": "يعرض تفاصيل تقنية مع الإجابات في المحادثة."
+      },
+      "signInAndAccount": "الدخول والحساب",
+      "signedOutAll": "تم تسجيل الخروج من جميع الأجهزة.",
+      "photo": {
+        "alt": "صورة ملفك الشخصي",
+        "upload": "رفع صورة",
+        "remove": "إزالة الصورة",
+        "hint": "PNG أو JPEG أو WEBP حتى 5 ميغابايت. يمكنك أيضًا إفلات ملف هنا.",
+        "unavailable": "الصور غير متاحة في هذا التثبيت.",
+        "wrongType": "اختر ملف PNG أو JPEG أو WEBP.",
+        "tooLarge": "حجم الملف أكبر من 5 ميغابايت.",
+        "updated": "حُدّثت الصورة.",
+        "removed": "أُزيلت الصورة."
+      },
+      "password": {
+        "title": "كلمة المرور",
+        "change": "تغيير كلمة المرور",
+        "effect": "كلمة المرور الجديدة تسجّل خروجك من أجهزتك الأخرى.",
+        "unavailable": "لا يمكن تغيير كلمة المرور هنا.",
+        "current": "كلمة المرور الحالية",
+        "new": "كلمة المرور الجديدة",
+        "repeat": "كرر كلمة المرور الجديدة",
+        "rule": "{min} أحرف على الأقل.",
+        "currentRequired": "أدخل كلمة المرور الحالية.",
+        "tooShort": "استخدم {min} أحرف على الأقل.",
+        "tooLong": "استخدم {max} حرفًا على الأكثر.",
+        "mismatch": "كلمتا المرور مختلفتان.",
+        "changed": "تغيّرت كلمة المرور. سُجّل الخروج من أجهزتك الأخرى."
+      }
     },
     "organization": {
       "title": "المؤسسة",

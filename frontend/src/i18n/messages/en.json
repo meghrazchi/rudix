@@ -5165,98 +5165,93 @@
       "billing": "Billing"
     },
     "profile": {
-      "title": "Profile",
-      "accountIdentity": "Account Identity",
-      "personalPreferences": "Personal Preferences",
-      "aiRagDefaults": "AI/RAG Defaults",
       "notifications": "Notifications",
-      "accountActions": "Account Actions",
-      "displayLanguage": "Display Language",
-      "timezone": "Timezone",
-      "interfaceTheme": "Interface Theme",
-      "fullName": "Full Name",
-      "emailAddress": "Email Address",
+      "displayLanguage": "Display language",
+      "timezone": "Time zone",
+      "fullName": "Full name",
+      "emailAddress": "Email address",
       "role": "Role",
-      "updateProfile": "Update Profile",
-      "saving": "Saving…",
-      "discardChanges": "Discard Changes",
-      "savedSuccessfully": "Profile settings saved successfully.",
-      "savedLocally": "Preferences saved locally for this browser session.",
+      "savedSuccessfully": "Changes saved.",
+      "savedLocally": "Changes saved in this browser.",
       "copyId": "Copy ID",
-      "copied": "Copied!",
+      "copied": "Copied",
       "signOutDescription": "End your current session on this device.",
-      "signOutAllDevicesDescription": "Revoke all active sessions and sign out everywhere.",
-      "deleteAccount": "Delete personal account",
+      "signOutAllDevicesDescription": "Ends every session, also on lost devices.",
+      "deleteAccount": "Delete account",
       "deleteAccountDescription": "Permanently remove your account and associated data.",
-      "notAvailable": "Not available - deployment-controlled.",
-      "signOutEverywhere": "Sign out everywhere",
-      "unavailable": "Unavailable",
-      "expertMode": "Expert Mode",
-      "languageChanging": "Applying language preference…",
-      "themes": {
-        "light": "Light",
-        "dark": "Dark",
-        "system": "System"
-      },
-      "topK": {
-        "label": "Top-K Retrieval",
-        "precision": "Precision",
-        "diversity": "Diversity"
-      },
-      "rerank": {
-        "title": "Cross-Encoder Rerank",
-        "description": "Enable secondary reranking for accuracy"
-      },
-      "confidence": {
-        "label": "Confidence Threshold",
-        "highTrust": "High Trust"
-      },
-      "notificationPreferences": "Notification preferences",
+      "notAvailable": "Not offered by this installation.",
       "processingAlerts": {
-        "title": "Processing Alerts",
-        "description": "Get notified when batch indexing completes"
+        "title": "Documents are ready",
+        "description": "When uploaded documents finish processing."
       },
       "securityWarnings": {
-        "title": "Security Warnings",
-        "description": "Alerts for unauthorized API attempts or credential changes"
+        "title": "Security warnings",
+        "description": "Refused access attempts and changed credentials."
       },
       "evalReports": {
-        "title": "Daily Evaluation Reports",
-        "description": "Summary of RAG pipeline performance metrics"
+        "title": "Evaluations are finished",
+        "description": "When a test run of the answer quality ends."
       },
-      "loadingPreferences": "Loading preferences...",
+      "loadingPreferences": "Loading preferences",
       "deleteAccountBtn": "Delete account",
-      "aria": {
-        "accountIdentitySection": "Account identity section",
-        "personalPreferencesSection": "Personal preferences section",
-        "aiDefaultsSection": "AI and retrieval defaults section",
-        "notificationsSection": "Notifications section",
-        "accountActionsSection": "Account actions section",
-        "userAvatar": "User initials avatar"
-      },
-      "changePassword": "Change Password",
-      "changePasswordDescription": "Update your account password.",
-      "changePasswordBtn": "Change password",
-      "changePasswordUnavailable": "Password change is not available for your account type.",
-      "currentPassword": "Current Password",
-      "newPassword": "New Password",
-      "confirmNewPassword": "Confirm New Password",
-      "passwordChanged": "Password changed successfully. All other sessions have been signed out.",
-      "uploadAvatar": "Upload photo",
-      "removeAvatar": "Remove photo",
-      "uploadingAvatar": "Uploading…",
-      "avatarUnavailable": "Avatar upload is not configured.",
       "confirmSignOutAll": "Sign out everywhere?",
       "confirmSignOutAllBody": "This will revoke all active sessions on all devices. You will remain signed in on this device until this session expires.",
-      "confirmSignOutAllBtn": "Sign out everywhere",
       "confirmDeleteAccount": "Delete your account?",
-      "confirmDeleteAccountBody": "This action is permanent and cannot be undone. Type your email address to confirm.",
-      "confirmDeleteAccountEmailLabel": "Type your email to confirm",
+      "confirmDeleteAccountBody": "Your account and its data are removed for good. This cannot be undone.",
       "confirmDeleteAccountBtn": "Permanently delete my account",
-      "deleting": "Deleting…",
-      "signingOutEverywhere": "Signing out…",
-      "cancel": "Cancel",
-      "expertModeToggle": "Toggle expert mode"
+      "aboutYou": "About you",
+      "userId": "User ID",
+      "nameRequired": "Enter your name.",
+      "languageAndTime": "Language and time",
+      "languageAndTimeHint": "Kept in this browser.",
+      "timezoneOfBrowser": "Same as this browser",
+      "answers": "Answers",
+      "answersHint": "Your own starting values.",
+      "topK": {
+        "label": "Passages per question",
+        "hint": "Fewer passages are more precise, more passages cover more documents."
+      },
+      "confidence": {
+        "label": "Lowest confidence",
+        "hint": "Answers below this value count as uncertain.",
+        "strict": "Very strict: many answers will count as uncertain."
+      },
+      "rerank": {
+        "title": "Sort passages a second time",
+        "description": "More accurate, a little slower."
+      },
+      "expert": {
+        "title": "Expert mode",
+        "description": "Shows technical details with the answers in the chat."
+      },
+      "signInAndAccount": "Sign-in and account",
+      "signedOutAll": "Signed out from all devices.",
+      "photo": {
+        "alt": "Your profile photo",
+        "upload": "Upload photo",
+        "remove": "Remove photo",
+        "hint": "PNG, JPEG or WEBP, up to 5 MB. You can also drop a file here.",
+        "unavailable": "Photos are not offered by this installation.",
+        "wrongType": "Choose a PNG, JPEG or WEBP file.",
+        "tooLarge": "The file is larger than 5 MB.",
+        "updated": "Photo updated.",
+        "removed": "Photo removed."
+      },
+      "password": {
+        "title": "Password",
+        "change": "Change password",
+        "effect": "A new password signs you out on your other devices.",
+        "unavailable": "The password cannot be changed here.",
+        "current": "Current password",
+        "new": "New password",
+        "repeat": "Repeat the new password",
+        "rule": "At least {min} characters.",
+        "currentRequired": "Enter your current password.",
+        "tooShort": "Use at least {min} characters.",
+        "tooLong": "Use at most {max} characters.",
+        "mismatch": "The two passwords are different.",
+        "changed": "Password changed. Your other devices are signed out."
+      }
     },
     "organization": {
       "title": "Organization",

@@ -5292,98 +5292,93 @@
       "billing": "Facturation"
     },
     "profile": {
-      "title": "Profil",
-      "accountIdentity": "Identité du compte",
-      "personalPreferences": "Préférences personnelles",
-      "aiRagDefaults": "Valeurs par défaut IA/RAG",
       "notifications": "Notifications",
-      "accountActions": "Actions du compte",
       "displayLanguage": "Langue d’affichage",
       "timezone": "Fuseau horaire",
-      "interfaceTheme": "Thème de l’interface",
       "fullName": "Nom complet",
       "emailAddress": "Adresse e-mail",
       "role": "Rôle",
-      "updateProfile": "Mettre à jour le profil",
-      "saving": "Enregistrement…",
-      "discardChanges": "Ignorer les modifications",
-      "savedSuccessfully": "Paramètres du profil enregistrés avec succès.",
-      "savedLocally": "Préférences enregistrées localement pour cette session de navigateur.",
+      "savedSuccessfully": "Modifications enregistrées.",
+      "savedLocally": "Modifications enregistrées dans ce navigateur.",
       "copyId": "Copier l’ID",
-      "copied": "Copié !",
+      "copied": "Copié",
       "signOutDescription": "Mettre fin à votre session actuelle sur cet appareil.",
-      "signOutAllDevicesDescription": "Révoquer toutes les sessions actives et se déconnecter partout.",
-      "deleteAccount": "Supprimer le compte personnel",
+      "signOutAllDevicesDescription": "Met fin à toutes les sessions, même sur des appareils perdus.",
+      "deleteAccount": "Supprimer le compte",
       "deleteAccountDescription": "Supprimer définitivement votre compte et les données associées.",
-      "notAvailable": "Non disponible - contrôlé par le déploiement.",
-      "signOutEverywhere": "Se déconnecter partout",
-      "unavailable": "Indisponible",
-      "expertMode": "Mode expert",
-      "languageChanging": "Application de la préférence de langue…",
-      "themes": {
-        "light": "Clair",
-        "dark": "Sombre",
-        "system": "Système"
-      },
-      "topK": {
-        "label": "Récupération Top-K",
-        "precision": "Précision",
-        "diversity": "Diversité"
-      },
-      "rerank": {
-        "title": "Reclassement Cross-Encoder",
-        "description": "Activer le reclassement secondaire pour plus de précision"
-      },
-      "confidence": {
-        "label": "Seuil de confiance",
-        "highTrust": "Haute confiance"
-      },
-      "notificationPreferences": "Préférences de notification",
+      "notAvailable": "Non proposé par cette installation.",
       "processingAlerts": {
-        "title": "Alertes de traitement",
-        "description": "Être notifié lorsque l'indexation par lots est terminée"
+        "title": "Documents prêts",
+        "description": "Quand les documents importés sont traités."
       },
       "securityWarnings": {
-        "title": "Avertissements de sécurité",
-        "description": "Alertes pour les tentatives d'API non autorisées ou les modifications d'identifiants"
+        "title": "Alertes de sécurité",
+        "description": "Accès refusés et identifiants modifiés."
       },
       "evalReports": {
-        "title": "Rapports d'évaluation quotidiens",
-        "description": "Résumé des métriques de performance du pipeline RAG"
+        "title": "Évaluations terminées",
+        "description": "Quand un test de la qualité des réponses se termine."
       },
-      "loadingPreferences": "Chargement des préférences…",
+      "loadingPreferences": "Chargement des préférences",
       "deleteAccountBtn": "Supprimer le compte",
-      "aria": {
-        "accountIdentitySection": "Section identité du compte",
-        "personalPreferencesSection": "Section préférences personnelles",
-        "aiDefaultsSection": "Section valeurs par défaut IA et récupération",
-        "notificationsSection": "Section notifications",
-        "accountActionsSection": "Section actions du compte",
-        "userAvatar": "Avatar avec initiales de l'utilisateur"
-      },
-      "changePassword": "Changer le mot de passe",
-      "changePasswordDescription": "Mettez à jour le mot de passe de votre compte.",
-      "changePasswordBtn": "Changer le mot de passe",
-      "changePasswordUnavailable": "Le changement de mot de passe n'est pas disponible pour votre type de compte.",
-      "currentPassword": "Mot de passe actuel",
-      "newPassword": "Nouveau mot de passe",
-      "confirmNewPassword": "Confirmer le nouveau mot de passe",
-      "passwordChanged": "Mot de passe modifié avec succès. Toutes les autres sessions ont été déconnectées.",
-      "uploadAvatar": "Télécharger une photo",
-      "removeAvatar": "Supprimer la photo",
-      "uploadingAvatar": "Téléchargement…",
-      "avatarUnavailable": "Le téléchargement d'avatar n'est pas configuré.",
       "confirmSignOutAll": "Se déconnecter partout ?",
       "confirmSignOutAllBody": "Cela révoquera toutes les sessions actives sur tous les appareils.",
-      "confirmSignOutAllBtn": "Se déconnecter partout",
       "confirmDeleteAccount": "Supprimer votre compte ?",
-      "confirmDeleteAccountBody": "Cette action est permanente et irréversible. Tapez votre adresse e-mail pour confirmer.",
-      "confirmDeleteAccountEmailLabel": "Tapez votre adresse e-mail pour confirmer",
+      "confirmDeleteAccountBody": "Votre compte et ses données sont supprimés définitivement. C’est irréversible.",
       "confirmDeleteAccountBtn": "Supprimer définitivement mon compte",
-      "deleting": "Suppression…",
-      "signingOutEverywhere": "Déconnexion…",
-      "cancel": "Annuler",
-      "expertModeToggle": "Basculer le mode expert"
+      "aboutYou": "À propos de vous",
+      "userId": "ID utilisateur",
+      "nameRequired": "Saisissez votre nom.",
+      "languageAndTime": "Langue et heure",
+      "languageAndTimeHint": "Conservé dans ce navigateur.",
+      "timezoneOfBrowser": "Comme ce navigateur",
+      "answers": "Réponses",
+      "answersHint": "Vos propres valeurs de départ.",
+      "topK": {
+        "label": "Extraits par question",
+        "hint": "Moins d’extraits sont plus précis, plus d’extraits couvrent plus de documents."
+      },
+      "confidence": {
+        "label": "Confiance minimale",
+        "hint": "Les réponses sous cette valeur sont jugées incertaines.",
+        "strict": "Très strict : beaucoup de réponses seront jugées incertaines."
+      },
+      "rerank": {
+        "title": "Trier les extraits une seconde fois",
+        "description": "Plus précis, un peu plus lent."
+      },
+      "expert": {
+        "title": "Mode expert",
+        "description": "Affiche des détails techniques avec les réponses du chat."
+      },
+      "signInAndAccount": "Connexion et compte",
+      "signedOutAll": "Déconnecté de tous les appareils.",
+      "photo": {
+        "alt": "Votre photo de profil",
+        "upload": "Importer une photo",
+        "remove": "Retirer la photo",
+        "hint": "PNG, JPEG ou WEBP, 5 Mo au plus. Vous pouvez aussi déposer un fichier ici.",
+        "unavailable": "Les photos ne sont pas proposées par cette installation.",
+        "wrongType": "Choisissez un fichier PNG, JPEG ou WEBP.",
+        "tooLarge": "Le fichier dépasse 5 Mo.",
+        "updated": "Photo mise à jour.",
+        "removed": "Photo retirée."
+      },
+      "password": {
+        "title": "Mot de passe",
+        "change": "Changer le mot de passe",
+        "effect": "Un nouveau mot de passe vous déconnecte de vos autres appareils.",
+        "unavailable": "Le mot de passe ne peut pas être changé ici.",
+        "current": "Mot de passe actuel",
+        "new": "Nouveau mot de passe",
+        "repeat": "Répétez le nouveau mot de passe",
+        "rule": "Au moins {min} caractères.",
+        "currentRequired": "Saisissez votre mot de passe actuel.",
+        "tooShort": "Utilisez au moins {min} caractères.",
+        "tooLong": "Utilisez au plus {max} caractères.",
+        "mismatch": "Les deux mots de passe sont différents.",
+        "changed": "Mot de passe changé. Vos autres appareils sont déconnectés."
+      }
     },
     "organization": {
       "title": "Organisation",

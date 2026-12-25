@@ -5290,98 +5290,93 @@
       "billing": "صورتحساب"
     },
     "profile": {
-      "title": "پروفایل",
-      "accountIdentity": "هویت حساب",
-      "personalPreferences": "ترجیحات شخصی",
-      "aiRagDefaults": "پیش‌فرض‌های هوش مصنوعی و RAG",
       "notifications": "اعلان‌ها",
-      "accountActions": "اقدامات حساب",
       "displayLanguage": "زبان نمایش",
-      "timezone": "منطقه زمانی",
-      "interfaceTheme": "پوسته رابط",
+      "timezone": "منطقهٔ زمانی",
       "fullName": "نام کامل",
       "emailAddress": "نشانی ایمیل",
       "role": "نقش",
-      "updateProfile": "به‌روزرسانی پروفایل",
-      "saving": "در حال ذخیره…",
-      "discardChanges": "کنار گذاشتن تغییرات",
-      "savedSuccessfully": "تنظیمات پروفایل با موفقیت ذخیره شد.",
-      "savedLocally": "ترجیحات برای این نشست مرورگر به‌صورت محلی ذخیره شد.",
+      "savedSuccessfully": "تغییرها ذخیره شد.",
+      "savedLocally": "تغییرها در همین مرورگر ذخیره شد.",
       "copyId": "کپی شناسه",
-      "copied": "کپی شد!",
+      "copied": "رونوشت شد",
       "signOutDescription": "نشست فعلی خود را در این دستگاه پایان دهید.",
-      "signOutAllDevicesDescription": "همه نشست‌های فعال را لغو کنید و از همه‌جا خارج شوید.",
-      "deleteAccount": "حذف حساب شخصی",
+      "signOutAllDevicesDescription": "همهٔ نشست‌ها را پایان می‌دهد، حتی روی دستگاه‌های گم‌شده.",
+      "deleteAccount": "حذف حساب",
       "deleteAccountDescription": "حساب و داده‌های مرتبط خود را برای همیشه حذف کنید.",
-      "notAvailable": "در دسترس نیست؛ توسط استقرار کنترل می‌شود.",
-      "signOutEverywhere": "خروج از همه‌جا",
-      "unavailable": "در دسترس نیست",
-      "expertMode": "حالت حرفه‌ای",
-      "languageChanging": "در حال اعمال ترجیح زبان…",
-      "themes": {
-        "light": "روشن",
-        "dark": "تیره",
-        "system": "سیستم"
-      },
-      "topK": {
-        "label": "بازیابی Top-K",
-        "precision": "دقت",
-        "diversity": "تنوع"
-      },
-      "rerank": {
-        "title": "بازرتبه‌بندی با Cross-Encoder",
-        "description": "فعال‌سازی بازرتبه‌بندی ثانویه برای افزایش دقت"
-      },
-      "confidence": {
-        "label": "آستانه اطمینان",
-        "highTrust": "اعتماد بالا"
-      },
-      "notificationPreferences": "ترجیحات اعلان",
+      "notAvailable": "در این نصب ارائه نمی‌شود.",
       "processingAlerts": {
-        "title": "هشدارهای پردازش",
-        "description": "هنگام تکمیل نمایه‌سازی دسته‌ای، اعلان دریافت کنید"
+        "title": "آماده شدن سندها",
+        "description": "وقتی پردازش سندهای بارگذاری‌شده تمام می‌شود."
       },
       "securityWarnings": {
         "title": "هشدارهای امنیتی",
-        "description": "هشدار درباره تلاش‌های غیرمجاز API یا تغییر اطلاعات ورود"
+        "description": "دسترسی‌های ردشده و تغییر اطلاعات ورود."
       },
       "evalReports": {
-        "title": "گزارش‌های روزانه ارزیابی",
-        "description": "خلاصه معیارهای عملکرد خط لوله RAG"
+        "title": "پایان ارزیابی‌ها",
+        "description": "وقتی یک آزمون کیفیت پاسخ‌ها تمام می‌شود."
       },
-      "loadingPreferences": "در حال بارگذاری ترجیحات...",
+      "loadingPreferences": "در حال بارگیری ترجیح‌ها",
       "deleteAccountBtn": "حذف حساب",
-      "aria": {
-        "accountIdentitySection": "بخش هویت حساب",
-        "personalPreferencesSection": "بخش ترجیحات شخصی",
-        "aiDefaultsSection": "بخش پیش‌فرض‌های هوش مصنوعی و بازیابی",
-        "notificationsSection": "بخش اعلان‌ها",
-        "accountActionsSection": "بخش اقدامات حساب",
-        "userAvatar": "تصویر پروفایل با حروف اول نام کاربر"
-      },
-      "changePassword": "تغییر رمز عبور",
-      "changePasswordDescription": "رمز عبور حساب خود را به‌روزرسانی کنید.",
-      "changePasswordBtn": "تغییر رمز عبور",
-      "changePasswordUnavailable": "تغییر رمز عبور برای نوع حساب شما در دسترس نیست.",
-      "currentPassword": "رمز عبور فعلی",
-      "newPassword": "رمز عبور جدید",
-      "confirmNewPassword": "تأیید رمز عبور جدید",
-      "passwordChanged": "رمز عبور با موفقیت تغییر کرد. از همه نشست‌های دیگر خارج شدید.",
-      "uploadAvatar": "بارگذاری عکس",
-      "removeAvatar": "حذف عکس",
-      "uploadingAvatar": "در حال بارگذاری…",
-      "avatarUnavailable": "بارگذاری تصویر پروفایل پیکربندی نشده است.",
       "confirmSignOutAll": "از همه‌جا خارج شوید؟",
       "confirmSignOutAllBody": "همه نشست‌های فعال در تمام دستگاه‌ها لغو می‌شوند. تا زمان انقضای نشست فعلی، در این دستگاه وارد باقی می‌مانید.",
-      "confirmSignOutAllBtn": "خروج از همه‌جا",
       "confirmDeleteAccount": "حساب خود را حذف می‌کنید؟",
-      "confirmDeleteAccountBody": "این اقدام دائمی و غیرقابل بازگشت است. برای تأیید، نشانی ایمیل خود را وارد کنید.",
-      "confirmDeleteAccountEmailLabel": "برای تأیید ایمیل خود را وارد کنید",
+      "confirmDeleteAccountBody": "حساب شما و داده‌هایش برای همیشه پاک می‌شود. این کار بازگشت ندارد.",
       "confirmDeleteAccountBtn": "حساب من را برای همیشه حذف کن",
-      "deleting": "در حال حذف…",
-      "signingOutEverywhere": "در حال خروج…",
-      "cancel": "لغو",
-      "expertModeToggle": "تغییر وضعیت حالت حرفه‌ای"
+      "aboutYou": "دربارهٔ شما",
+      "userId": "شناسهٔ کاربر",
+      "nameRequired": "نام خود را بنویسید.",
+      "languageAndTime": "زبان و زمان",
+      "languageAndTimeHint": "در همین مرورگر نگه داشته می‌شود.",
+      "timezoneOfBrowser": "مانند همین مرورگر",
+      "answers": "پاسخ‌ها",
+      "answersHint": "مقدارهای آغازین خودتان.",
+      "topK": {
+        "label": "بخش‌ها برای هر پرسش",
+        "hint": "بخش‌های کمتر دقیق‌ترند و بخش‌های بیشتر سندهای بیشتری را دربر می‌گیرند."
+      },
+      "confidence": {
+        "label": "کمترین اطمینان",
+        "hint": "پاسخ‌های کمتر از این مقدار نامطمئن به شمار می‌آیند.",
+        "strict": "بسیار سخت‌گیرانه: پاسخ‌های زیادی نامطمئن به شمار می‌آیند."
+      },
+      "rerank": {
+        "title": "مرتب‌سازی دوبارهٔ بخش‌ها",
+        "description": "دقیق‌تر، کمی کندتر."
+      },
+      "expert": {
+        "title": "حالت کارشناس",
+        "description": "جزئیات فنی را کنار پاسخ‌های گفتگو نشان می‌دهد."
+      },
+      "signInAndAccount": "ورود و حساب",
+      "signedOutAll": "از همهٔ دستگاه‌ها خارج شدید.",
+      "photo": {
+        "alt": "عکس نمایهٔ شما",
+        "upload": "بارگذاری عکس",
+        "remove": "برداشتن عکس",
+        "hint": "PNG، JPEG یا WEBP تا ۵ مگابایت. می‌توانید فایل را اینجا هم رها کنید.",
+        "unavailable": "عکس در این نصب ارائه نمی‌شود.",
+        "wrongType": "یک فایل PNG، JPEG یا WEBP برگزینید.",
+        "tooLarge": "فایل بزرگ‌تر از ۵ مگابایت است.",
+        "updated": "عکس به‌روز شد.",
+        "removed": "عکس برداشته شد."
+      },
+      "password": {
+        "title": "گذرواژه",
+        "change": "تغییر گذرواژه",
+        "effect": "گذرواژهٔ تازه شما را از دستگاه‌های دیگر خارج می‌کند.",
+        "unavailable": "گذرواژه را نمی‌توان اینجا تغییر داد.",
+        "current": "گذرواژهٔ کنونی",
+        "new": "گذرواژهٔ تازه",
+        "repeat": "تکرار گذرواژهٔ تازه",
+        "rule": "دست‌کم {min} نویسه.",
+        "currentRequired": "گذرواژهٔ کنونی را بنویسید.",
+        "tooShort": "دست‌کم {min} نویسه به کار ببرید.",
+        "tooLong": "بیش از {max} نویسه به کار نبرید.",
+        "mismatch": "دو گذرواژه یکسان نیستند.",
+        "changed": "گذرواژه تغییر کرد. دستگاه‌های دیگر شما خارج شدند."
+      }
     },
     "organization": {
       "title": "سازمان",

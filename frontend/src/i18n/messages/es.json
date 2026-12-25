@@ -5292,98 +5292,93 @@
       "billing": "Facturación"
     },
     "profile": {
-      "title": "Perfil",
-      "accountIdentity": "Identidad de cuenta",
-      "personalPreferences": "Preferencias personales",
-      "aiRagDefaults": "Valores predeterminados de IA/RAG",
       "notifications": "Notificaciones",
-      "accountActions": "Acciones de cuenta",
-      "displayLanguage": "Idioma de visualización",
+      "displayLanguage": "Idioma de la interfaz",
       "timezone": "Zona horaria",
-      "interfaceTheme": "Tema de interfaz",
       "fullName": "Nombre completo",
-      "emailAddress": "Dirección de correo electrónico",
+      "emailAddress": "Correo electrónico",
       "role": "Rol",
-      "updateProfile": "Actualizar perfil",
-      "saving": "Guardando…",
-      "discardChanges": "Descartar cambios",
-      "savedSuccessfully": "Configuración de perfil guardada correctamente.",
-      "savedLocally": "Preferencias guardadas localmente para esta sesión del navegador.",
+      "savedSuccessfully": "Cambios guardados.",
+      "savedLocally": "Cambios guardados en este navegador.",
       "copyId": "Copiar ID",
-      "copied": "¡Copiado!",
+      "copied": "Copiado",
       "signOutDescription": "Finaliza tu sesión actual en este dispositivo.",
-      "signOutAllDevicesDescription": "Revoca todas las sesiones activas y cierra sesión en todas partes.",
-      "deleteAccount": "Eliminar cuenta personal",
+      "signOutAllDevicesDescription": "Termina todas las sesiones, también en dispositivos perdidos.",
+      "deleteAccount": "Eliminar cuenta",
       "deleteAccountDescription": "Elimina permanentemente tu cuenta y los datos asociados.",
-      "notAvailable": "No disponible - controlado por despliegue.",
-      "signOutEverywhere": "Cerrar sesión en todas partes",
-      "unavailable": "No disponible",
-      "expertMode": "Modo experto",
-      "languageChanging": "Aplicando preferencia de idioma…",
-      "themes": {
-        "light": "Claro",
-        "dark": "Oscuro",
-        "system": "Sistema"
-      },
-      "topK": {
-        "label": "Recuperación Top-K",
-        "precision": "Precisión",
-        "diversity": "Diversidad"
-      },
-      "rerank": {
-        "title": "Reordenamiento Cross-Encoder",
-        "description": "Activar reordenamiento secundario para mayor precisión"
-      },
-      "confidence": {
-        "label": "Umbral de confianza",
-        "highTrust": "Alta confianza"
-      },
-      "notificationPreferences": "Preferencias de notificación",
+      "notAvailable": "No disponible en esta instalación.",
       "processingAlerts": {
-        "title": "Alertas de procesamiento",
-        "description": "Recibir notificaciones cuando finalice la indexación por lotes"
+        "title": "Documentos listos",
+        "description": "Cuando termina el procesamiento de los documentos subidos."
       },
       "securityWarnings": {
-        "title": "Advertencias de seguridad",
-        "description": "Alertas por intentos de API no autorizados o cambios de credenciales"
+        "title": "Avisos de seguridad",
+        "description": "Accesos rechazados y credenciales cambiadas."
       },
       "evalReports": {
-        "title": "Informes de evaluación diarios",
-        "description": "Resumen de las métricas de rendimiento del pipeline RAG"
+        "title": "Evaluaciones terminadas",
+        "description": "Cuando termina una prueba de la calidad de las respuestas."
       },
-      "loadingPreferences": "Cargando preferencias…",
+      "loadingPreferences": "Cargando preferencias",
       "deleteAccountBtn": "Eliminar cuenta",
-      "aria": {
-        "accountIdentitySection": "Sección identidad de cuenta",
-        "personalPreferencesSection": "Sección preferencias personales",
-        "aiDefaultsSection": "Sección valores predeterminados de IA y recuperación",
-        "notificationsSection": "Sección notificaciones",
-        "accountActionsSection": "Sección acciones de cuenta",
-        "userAvatar": "Avatar con iniciales de usuario"
-      },
-      "changePassword": "Cambiar contraseña",
-      "changePasswordDescription": "Actualice la contraseña de su cuenta.",
-      "changePasswordBtn": "Cambiar contraseña",
-      "changePasswordUnavailable": "El cambio de contraseña no está disponible para su tipo de cuenta.",
-      "currentPassword": "Contraseña actual",
-      "newPassword": "Nueva contraseña",
-      "confirmNewPassword": "Confirmar nueva contraseña",
-      "passwordChanged": "Contraseña cambiada correctamente. Todas las demás sesiones han sido cerradas.",
-      "uploadAvatar": "Subir foto",
-      "removeAvatar": "Eliminar foto",
-      "uploadingAvatar": "Subiendo…",
-      "avatarUnavailable": "La carga de avatar no está configurada.",
       "confirmSignOutAll": "¿Cerrar sesión en todos los dispositivos?",
       "confirmSignOutAllBody": "Esto revocará todas las sesiones activas en todos los dispositivos.",
-      "confirmSignOutAllBtn": "Cerrar sesión en todos los dispositivos",
       "confirmDeleteAccount": "¿Eliminar su cuenta?",
-      "confirmDeleteAccountBody": "Esta acción es permanente y no se puede deshacer. Escriba su correo electrónico para confirmar.",
-      "confirmDeleteAccountEmailLabel": "Escriba su correo electrónico para confirmar",
+      "confirmDeleteAccountBody": "Su cuenta y sus datos se eliminan para siempre. No se puede deshacer.",
       "confirmDeleteAccountBtn": "Eliminar permanentemente mi cuenta",
-      "deleting": "Eliminando…",
-      "signingOutEverywhere": "Cerrando sesión…",
-      "cancel": "Cancelar",
-      "expertModeToggle": "Activar modo experto"
+      "aboutYou": "Sobre usted",
+      "userId": "ID de usuario",
+      "nameRequired": "Escriba su nombre.",
+      "languageAndTime": "Idioma y hora",
+      "languageAndTimeHint": "Se guarda en este navegador.",
+      "timezoneOfBrowser": "Igual que este navegador",
+      "answers": "Respuestas",
+      "answersHint": "Sus propios valores iniciales.",
+      "topK": {
+        "label": "Fragmentos por pregunta",
+        "hint": "Menos fragmentos son más precisos; más fragmentos abarcan más documentos."
+      },
+      "confidence": {
+        "label": "Confianza mínima",
+        "hint": "Las respuestas por debajo de este valor se consideran inseguras.",
+        "strict": "Muy estricto: muchas respuestas se considerarán inseguras."
+      },
+      "rerank": {
+        "title": "Ordenar los fragmentos por segunda vez",
+        "description": "Más preciso, un poco más lento."
+      },
+      "expert": {
+        "title": "Modo experto",
+        "description": "Muestra detalles técnicos con las respuestas del chat."
+      },
+      "signInAndAccount": "Acceso y cuenta",
+      "signedOutAll": "Sesión cerrada en todos los dispositivos.",
+      "photo": {
+        "alt": "Su foto de perfil",
+        "upload": "Subir foto",
+        "remove": "Quitar foto",
+        "hint": "PNG, JPEG o WEBP, hasta 5 MB. También puede soltar un archivo aquí.",
+        "unavailable": "Las fotos no están disponibles en esta instalación.",
+        "wrongType": "Elija un archivo PNG, JPEG o WEBP.",
+        "tooLarge": "El archivo supera los 5 MB.",
+        "updated": "Foto actualizada.",
+        "removed": "Foto eliminada."
+      },
+      "password": {
+        "title": "Contraseña",
+        "change": "Cambiar contraseña",
+        "effect": "Una contraseña nueva cierra la sesión en sus otros dispositivos.",
+        "unavailable": "La contraseña no se puede cambiar aquí.",
+        "current": "Contraseña actual",
+        "new": "Contraseña nueva",
+        "repeat": "Repita la contraseña nueva",
+        "rule": "Al menos {min} caracteres.",
+        "currentRequired": "Escriba su contraseña actual.",
+        "tooShort": "Use al menos {min} caracteres.",
+        "tooLong": "Use como máximo {max} caracteres.",
+        "mismatch": "Las dos contraseñas son distintas.",
+        "changed": "Contraseña cambiada. Se ha cerrado la sesión en sus otros dispositivos."
+      }
     },
     "organization": {
       "title": "Organización",

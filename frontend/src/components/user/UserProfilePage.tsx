@@ -1,35 +1,47 @@
 "use client";
 
-import { AccountActionsSection } from "@/components/user/profile/AccountActionsSection";
-import { AccountIdentitySection } from "@/components/user/profile/AccountIdentitySection";
-import { PersonalPreferencesSection } from "@/components/user/profile/PersonalPreferencesSection";
-import { ProfileActionBar } from "@/components/user/profile/ProfileActionBar";
-import { ProfileDialogs } from "@/components/user/profile/ProfileDialogs";
-import { ProfileToast } from "@/components/user/profile/ProfileToast";
-import { RagDefaultsSection } from "@/components/user/profile/RagDefaultsSection";
-import { useUserProfileController } from "@/components/user/profile/useUserProfileController";
+import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
+
+import { FormTemplate } from "@/components/templates/FormTemplate";
+import { PageContainer } from "@/components/templates/PageContainer";
+import { AccountSection } from "@/components/user/profile/AccountSection";
+import { AnswerSections } from "@/components/user/profile/AnswerFields";
+import {
+  AboutYouSection,
+  LanguageSection,
+} from "@/components/user/profile/ProfileFields";
+import { SavedNotice } from "@/components/user/profile/SavedNotice";
+import { useProfileForm } from "@/components/user/profile/use-profile-form";
+import { getApiErrorMessage } from "@/lib/api/errors";
 
 export function UserProfilePage() {
-  const ctl = useUserProfileController();
-
+  const t = useTranslations("settings.profile");
+  const tNav = useTranslations("nav.items.profile");
+  const [notice, setNotice] = useState<string | null>(null);
+  const hideNotice = useCallback(() => setNotice(null), []);
+  const form = useProfileForm((where) =>
+    setNotice(t(where === "remote" ? "savedSuccessfully" : "savedLocally")),
+  );
   return (
     <>
-      <ProfileDialogs ctl={ctl} />
-
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-7">
-          <AccountIdentitySection ctl={ctl} />
-          <PersonalPreferencesSection ctl={ctl} />
-        </div>
-
-        <div className="space-y-6 lg:col-span-5">
-          <RagDefaultsSection ctl={ctl} />
-        </div>
-      </div>
-
-      <ProfileActionBar ctl={ctl} />
-      <AccountActionsSection ctl={ctl} />
-      <ProfileToast ctl={ctl} />
+      <FormTemplate
+        title={tNav("label")}
+        description={tNav("description")}
+        onSubmit={form.submit}
+        isDirty={form.isDirty}
+        isSaving={form.save.isPending}
+        onDiscard={form.discard}
+        error={form.save.error ? getApiErrorMessage(form.save.error) : null}
+      >
+        <AboutYouSection form={form} onDone={setNotice} />
+        <LanguageSection form={form} />
+        <AnswerSections form={form} />
+      </FormTemplate>
+      <PageContainer width="narrow">
+        <AccountSection onDone={setNotice} />
+      </PageContainer>
+      <SavedNotice message={notice} onGone={hideNotice} />
     </>
   );
 }

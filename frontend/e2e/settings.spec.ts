@@ -278,21 +278,39 @@ test.describe("Settings E2E smoke", () => {
     await page.goto("/user/profile");
     await waitForSessionBootstrap(page);
 
+    // Email, role and ID are plain facts since UI-08; only the name is a field.
     await expect(
-      page.getByRole("heading", { name: "Account Identity" }),
+      page.getByRole("heading", { level: 1, name: "Profile" }),
     ).toBeVisible();
-    // Identity is shown in the editable profile form (26b8086, F305).
-    const identity = page.getByRole("region", {
-      name: "Account identity section",
+    const main = page.locator("main");
+    await expect(main.getByText("admin@example.com")).toBeVisible();
+    await expect(main.getByText("Admin", { exact: true })).toBeVisible();
+    await expect(main.getByText("e2e-user-1")).toBeVisible();
+  });
+
+  test("Profile saves preferences in this browser and says so", async ({
+    page,
+  }) => {
+    await installApiMocks(page);
+    await seedAuthenticatedSession(page);
+
+    await page.goto("/user/profile");
+    await waitForSessionBootstrap(page);
+
+    // The save bar appears with the first change.
+    await expect(
+      page.getByRole("button", { name: "Save changes" }),
+    ).toHaveCount(0);
+    await page.getByLabel("Expert mode").check();
+    await page.getByRole("button", { name: "Save changes" }).click();
+
+    // No save URL in E2E env: kept in this browser
+    await expect(page.getByText("Changes saved in this browser.")).toBeVisible({
+      timeout: 10_000,
     });
-    await expect(
-      identity.getByRole("textbox", { name: "Email Address" }),
-    ).toHaveValue("admin@example.com");
-    await expect(identity.getByText("Admin", { exact: true })).toBeVisible();
-    await expect(identity.getByText("e2e-user-1")).toBeVisible();
   });
 
-  test("Profile tab save stores preferences locally and shows toast", async ({
+  test("Profile discard puts the fields back and there is no theme choice", async ({
     page,
   }) => {
     await installApiMocks(page);
@@ -301,37 +319,12 @@ test.describe("Settings E2E smoke", () => {
     await page.goto("/user/profile");
     await waitForSessionBootstrap(page);
 
-    await page.getByRole("button", { name: "Update Profile" }).click();
-
-    // No save URL in E2E env → local persistence scope
-    await expect(
-      page.getByText("Preferences saved locally for this browser session."),
-    ).toBeVisible({ timeout: 10_000 });
-  });
-
-  test("Profile tab Discard Changes button is present and resets the form", async ({
-    page,
-  }) => {
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page);
-
-    await page.goto("/user/profile");
-    await waitForSessionBootstrap(page);
-
-    // Default theme is "light" — click the Dark theme label to dirty the form
-    await page
-      .locator("label")
-      .filter({ hasText: /^Dark$/i })
-      .click();
-    await expect(
-      page.locator('input[type="radio"][value="dark"]'),
-    ).toBeChecked();
-
-    // Discard should revert to the last-saved (light) theme
-    await page.getByRole("button", { name: "Discard Changes" }).click();
-    await expect(
-      page.locator('input[type="radio"][value="light"]'),
-    ).toBeChecked();
+    // The app has one light theme since UI-08.
+    await expect(page.getByText("Dark", { exact: true })).toHaveCount(0);
+    const timeZone = page.getByLabel("Time zone");
+    await timeZone.selectOption("Asia/Tokyo");
+    await page.getByRole("button", { name: "Discard" }).click();
+    await expect(timeZone).toHaveValue("");
   });
 
   // ── Old addresses ───────────────────────────────────────────────────────────
@@ -343,7 +336,7 @@ test.describe("Settings E2E smoke", () => {
       "/admin/organization",
       "Organization Profile",
     ],
-    ["/settings?tab=profile", "/user/profile", "Account Identity"],
+    ["/settings?tab=profile", "/user/profile", "Sign-in and account"],
     [
       "/settings?tab=security",
       "/admin/security/policy",

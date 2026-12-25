@@ -881,6 +881,10 @@ Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after all end
 | `NEXT_PUBLIC_PROFILE_SIGN_OUT_ALL_URL`   | `/me/sign-out-all` | `POST`        | Revoke all other sessions  |
 | `NEXT_PUBLIC_PROFILE_DELETE_ACCOUNT_URL` | `/me`              | `DELETE`      | Permanent account deletion |
 
+The profile page (UI-08) saves name, language, time zone, answer defaults and notifications with one
+save bar; password, photo and account actions apply at once. The app has one light theme: a `theme`
+stored by an older version is ignored, and the other stored preferences are kept.
+
 **Security tab** - `src/lib/api/security.ts`
 
 | Env var                                        | Default path                    | Methods        | Notes                             |
