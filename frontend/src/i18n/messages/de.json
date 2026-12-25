@@ -7789,73 +7789,64 @@
     }
   },
   "adminSso": {
-    "title": "Enterprise-SSO / SAML",
-    "description": "Konfigurieren Sie Single Sign-on, damit sich Benutzer Ihrer Domain über Ihren Identitätsanbieter authentifizieren.",
+    "title": "Single Sign-on",
+    "description": "Personen mit Ihrer E-Mail-Domain melden sich über Ihren Identitätsanbieter an.",
     "statuses": {
-      "enabled": "Aktiviert",
-      "disabled": "Deaktiviert"
+      "enabled": "An",
+      "disabled": "Aus"
     },
     "actions": {
       "edit": "Bearbeiten",
       "remove": "Entfernen",
-      "copy": "Kopieren",
-      "copied": "Kopiert",
       "cancel": "Abbrechen",
-      "testing": "Wird getestet...",
       "testConnection": "Verbindung testen",
-      "saving": "Wird gespeichert...",
-      "saveConfiguration": "Konfiguration speichern"
+      "saveConfiguration": "Speichern"
     },
     "fields": {
-      "spEntityId": "SP-Entitäts-ID",
-      "acsUrl": "ACS-URL",
-      "idpMetadataUrl": "IdP-Metadaten-URL",
-      "idpSsoUrl": "IdP-SSO-URL",
-      "idpEntityId": "IdP-Entitäts-ID",
+      "spEntityId": "Entity-ID",
+      "acsUrl": "Antwortadresse (ACS-URL)",
+      "idpMetadataUrl": "Metadatenadresse",
+      "idpSsoUrl": "Anmeldeadresse",
+      "idpEntityId": "Entity-ID des Anbieters",
       "emailDomain": "E-Mail-Domain",
-      "ssoType": "SSO-Typ",
-      "idpMetadataXml": "IdP-Metadaten-XML",
-      "idpSsoUrlOptional": "IdP-SSO-URL (optional)",
-      "idpEntityIdOptional": "IdP-Entitäts-ID (optional)",
-      "changeNoteOptional": "Änderungsnotiz (optional)",
-      "idpCertificateOptional": "IdP-Signaturzertifikat (optional)"
+      "ssoType": "Protokoll",
+      "idpMetadataXml": "Metadaten-XML",
+      "state": "Single Sign-on",
+      "idpCertificate": "Signaturzertifikat",
+      "changeNote": "Notiz zur Änderung"
     },
     "hints": {
-      "emailDomain": "z. B. company.com",
-      "metadataUrl": "URL zum SAML-Metadaten-XML-Endpunkt Ihres IdP",
-      "metadataXml": "Fügen Sie den vollständigen XML-Inhalt Ihres IdP ein",
-      "overrideMetadata": "Aus Metadaten gelesenen Wert überschreiben",
+      "emailDomain": "Zum Beispiel firma.de",
+      "metadataUrl": "Ihr Identitätsanbieter zeigt diese Adresse an.",
+      "metadataXml": "Fügen Sie den ganzen Text Ihres Identitätsanbieters ein.",
+      "overrideMetadata": "Nur nötig, wenn es in den Metadaten fehlt.",
       "idpCertificate": "PEM- oder Base64-Zertifikate Ihres IdP. Während eines Zertifikatswechsels mehrere einfügen. Leer lassen, um das aktuelle Zertifikat zu behalten."
     },
     "form": {
-      "enableSso": "SSO für diese Domain aktivieren (Benutzer werden zum IdP weitergeleitet)",
-      "metadataInput": "IdP-Metadateneingabe",
-      "metadataUrl": "Metadaten-URL",
-      "pasteXml": "XML einfügen",
-      "changeNotePlaceholder": "Beschreiben Sie Ihre Änderungen"
+      "enableSso": "Single Sign-on für diese Domain einschalten",
+      "metadataInput": "Art der Verbindung",
+      "metadataUrl": "Mit einer Metadatenadresse",
+      "pasteXml": "Metadaten einfügen (XML)",
+      "changeNotePlaceholder": "Beschreiben Sie Ihre Änderungen",
+      "enableHint": "Speichern Sie zuerst ausgeschaltet, tragen Sie die Werte beim Identitätsanbieter ein und testen Sie die Verbindung.",
+      "more": "Weitere Einstellungen"
     },
     "lastTest": {
-      "label": "Letzter Test:",
-      "success": "erfolgreich",
-      "failure": "fehlgeschlagen",
-      "at": "am {date}"
+      "label": "Letzter Test",
+      "success": "Erfolgreich",
+      "failure": "Fehlgeschlagen"
     },
     "connection": {
-      "succeeded": "Verbindung erfolgreich",
-      "failed": "Verbindung fehlgeschlagen"
+      "succeeded": "Die Verbindung funktioniert",
+      "failed": "Die Verbindung funktioniert nicht"
     },
     "delete": {
-      "title": "SSO entfernen?",
-      "description": "Dadurch wird die SSO-Konfiguration Ihrer Organisation entfernt. Bereits über SSO angemeldete Benutzer sind erst nach Ablauf ihrer Sitzung betroffen.",
-      "removing": "Wird entfernt...",
-      "confirm": "SSO entfernen"
+      "title": "Single Sign-on entfernen?",
+      "description": "Niemand kann sich mehr über Ihren Identitätsanbieter anmelden, alle Einstellungen gehen verloren. Angemeldete Personen bleiben bis zum Ende ihrer Sitzung. Wer kein Passwort hat, braucht zuerst eines. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Single Sign-on entfernen"
     },
     "errors": {
-      "permissionRequired": "Nur Organisationsinhaber und Administratoren können auf die SSO-Konfiguration zugreifen.",
-      "loadFailed": "SSO-Konfiguration konnte nicht geladen werden.",
-      "saveFailed": "SSO-Konfiguration konnte nicht gespeichert werden.",
-      "removeFailed": "SSO-Konfiguration konnte nicht entfernt werden.",
-      "testFailed": "Verbindungstest fehlgeschlagen."
+      "permissionRequired": "Nur Organisationsinhaber und Administratoren können auf die SSO-Konfiguration zugreifen."
     },
     "certificate": {
       "label": "Signaturzertifikat",
@@ -7864,85 +7855,85 @@
       "invalid": "konnte nicht gelesen werden",
       "missingGuidance": "SSO-Anmeldungen werden abgelehnt, bis ein Signaturzertifikat konfiguriert ist. Importieren Sie die IdP-Metadaten (XML) oder fügen Sie das Zertifikat ein und speichern Sie.",
       "errorGuidance": "Wenn Benutzer „Die Anmeldeantwort konnte nicht akzeptiert werden“ sehen, steht der Grund im Audit-Log (auth.sso.callback.failed)."
+    },
+    "notSetUp": "Nicht eingerichtet. Nur Inhaber können dies einrichten.",
+    "giveToIdp": "Diese Werte beim Identitätsanbieter eintragen",
+    "idpDetails": "Angaben Ihres Identitätsanbieters",
+    "accessWarning": {
+      "enable": "Nach dem Speichern werden Personen mit dieser Domain zu Ihrem Identitätsanbieter geleitet. Funktioniert die Verbindung nicht, können sie sich nicht anmelden. Behalten Sie einen Inhaber mit einem anderen Anmeldeweg.",
+      "disable": "Nach dem Speichern kann sich niemand mehr über Ihren Identitätsanbieter anmelden. Personen ohne Passwort brauchen zuerst eines.",
+      "domain": "Nach dem Speichern können sich Personen mit der alten Domain nicht mehr über Ihren Identitätsanbieter anmelden."
     }
   },
   "adminScim": {
-    "title": "SCIM-Bereitstellung & Domainverifizierung",
+    "title": "Bereitstellung und Domains",
     "description": "Automatisieren Sie den Benutzerlebenszyklus über SCIM 2.0 und verifizieren Sie organisationseigene Domains.",
     "provisioning": {
-      "title": "SCIM-2.0-Bereitstellung",
-      "description": "Verbinden Sie Ihren Identitätsanbieter, um Benutzer automatisch bereitzustellen und zu deaktivieren."
-    },
-    "statuses": {
-      "active": "Aktiv",
-      "notConfigured": "Nicht konfiguriert"
+      "title": "Automatische Konten (SCIM)",
+      "description": "Ihr Identitätsanbieter legt Konten an, ändert sie und schaltet sie aus."
     },
     "domainStatuses": {
-      "pending": "Ausstehend",
-      "verified": "Verifiziert",
-      "failed": "Fehlgeschlagen"
+      "pending": "Wartet auf den DNS-Eintrag",
+      "verified": "Bestätigt",
+      "failed": "Nicht bestätigt"
     },
     "fields": {
-      "baseUrl": "SCIM-Basis-URL",
-      "tokenHint": "Token (letzte 4 Zeichen)"
+      "baseUrl": "SCIM-Adresse",
+      "tokenHint": "Token endet mit"
     },
     "stats": {
-      "provisioned": "Bereitgestellt",
-      "deprovisioned": "Deaktiviert"
+      "provisioned": "Konten angelegt",
+      "deprovisioned": "Konten ausgeschaltet"
     },
     "sync": {
-      "lastSync": "Letzte Synchronisierung:",
-      "error": "Fehler"
+      "lastSync": "Letzter Abgleich",
+      "error": "Der letzte Abgleich ist fehlgeschlagen",
+      "never": "Noch nicht"
     },
     "actions": {
-      "rotateToken": "Token rotieren",
-      "disableScim": "SCIM deaktivieren",
-      "enableScim": "SCIM aktivieren",
-      "enabling": "Wird aktiviert…",
-      "disabling": "Wird deaktiviert…",
-      "rotating": "Wird rotiert…",
+      "rotateToken": "Token ersetzen",
+      "disableScim": "Ausschalten",
+      "enableScim": "Einschalten",
       "addDomain": "Domain hinzufügen",
-      "adding": "Wird hinzugefügt…",
-      "copy": "Kopieren",
-      "copied": "Kopiert!",
-      "hide": "Ausblenden",
-      "instructions": "Anweisungen",
-      "checking": "Wird geprüft…",
-      "checkDns": "DNS prüfen",
+      "instructions": "DNS-Eintrag anzeigen",
+      "checkDns": "Jetzt prüfen",
       "remove": "Entfernen",
-      "cancel": "Abbrechen"
+      "done": "Fertig"
     },
     "token": {
-      "saveWarning": "Speichern Sie Ihr SCIM-Bearer-Token - es wird nicht erneut angezeigt.",
-      "instructions": "Fügen Sie dieses Token als Bearer-Token in die SCIM-Konfiguration Ihres Identitätsanbieters ein.",
-      "dismiss": "Ich habe es gespeichert, schließen"
+      "instructions": "Tragen Sie es beim Identitätsanbieter als Bearer-Token ein.",
+      "title": "Ihr SCIM-Token",
+      "label": "Token"
     },
     "domains": {
-      "title": "Domainverifizierung",
-      "description": "Bestätigen Sie den Besitz einer Domain, bevor Sie domainbasierte Zugriffskontrollen erzwingen.",
-      "empty": "Noch keine Domains hinzugefügt. Fügen Sie oben eine Domain hinzu.",
-      "lastChecked": "Zuletzt geprüft: {date}",
-      "dnsInstructions": "Fügen Sie den folgenden DNS-TXT-Eintrag hinzu:",
+      "title": "Ihre Domains",
+      "description": "Weisen Sie nach, dass eine Domain Ihrer Organisation gehört.",
+      "empty": "Keine Domains",
+      "lastChecked": "Geprüft",
+      "dnsInstructions": "Legen Sie diesen TXT-Eintrag bei der Verwaltung der Domain an.",
       "name": "Name",
       "value": "Wert",
-      "propagationHelp": "Klicken Sie nach dem Hinzufügen auf „DNS prüfen“. Die DNS-Weitergabe kann bis zu 48 Stunden dauern."
+      "propagationHelp": "Wählen Sie danach „Jetzt prüfen“. Es kann bis zu 48 Stunden dauern, bis der Eintrag sichtbar ist.",
+      "domain": "Domain",
+      "recordTitle": "DNS-Eintrag für {domain}",
+      "removeTitle": "{domain} entfernen?",
+      "removeDescription": "Der Nachweis für diese Domain geht verloren. Für eine erneute Nutzung müssen Sie sie wieder bestätigen."
     },
     "disable": {
-      "title": "SCIM deaktivieren?",
-      "description": "Dadurch werden die SCIM-Konfiguration und das Bearer-Token entfernt. Bereitgestellte Benutzer bleiben bestehen, zukünftige Synchronisierungen schlagen jedoch fehl."
+      "title": "Automatische Konten ausschalten?",
+      "description": "Das Token funktioniert nicht mehr, Ihr Identitätsanbieter kann keine Konten mehr anlegen oder ausschalten. Wer die Organisation verlässt, behält den Zugriff, bis Sie die Person hier entfernen. Vorhandene Konten bleiben."
     },
     "rotate": {
-      "title": "SCIM-Token rotieren?",
-      "description": "Das aktuelle Token wird sofort ungültig. Aktualisieren Sie Ihren Identitätsanbieter vor der nächsten Synchronisierung."
+      "title": "Token ersetzen?",
+      "description": "Das alte Token funktioniert sofort nicht mehr. Tragen Sie das neue vor dem nächsten Abgleich beim Identitätsanbieter ein."
     },
     "errors": {
       "permissionRequired": "Nur Organisationsinhaber und Administratoren können auf die SCIM-Bereitstellung zugreifen.",
-      "loadFailed": "SCIM-Konfiguration konnte nicht geladen werden.",
       "ownerOnly": "Nur Inhaber können die SCIM-Bereitstellung konfigurieren."
     },
     "support": {
       "title": "Unterstützte Bereitstellung",
-      "body": "Benutzer: anlegen, aktualisieren, deaktivieren und löschen. Filter: userName, externalId und emails. Beim Deaktivieren wird der Benutzer überall abgemeldet. Gruppen werden nicht unterstützt."
+      "body": "Funktioniert für Personen, nicht für Gruppen. Beim Ausschalten eines Kontos wird die Person überall abgemeldet."
     }
   },
   "adminSystemHealth": {

@@ -7662,73 +7662,64 @@
     }
   },
   "adminSso": {
-    "title": "Enterprise SSO / SAML",
-    "description": "Configure single sign-on so users from your domain authenticate through your identity provider.",
+    "title": "Single sign-on",
+    "description": "People with your email domain sign in through your own identity provider.",
     "statuses": {
-      "enabled": "Enabled",
-      "disabled": "Disabled"
+      "enabled": "On",
+      "disabled": "Off"
     },
     "actions": {
       "edit": "Edit",
       "remove": "Remove",
-      "copy": "Copy",
-      "copied": "Copied",
       "cancel": "Cancel",
-      "testing": "Testing...",
-      "testConnection": "Test Connection",
-      "saving": "Saving...",
-      "saveConfiguration": "Save Configuration"
+      "testConnection": "Test connection",
+      "saveConfiguration": "Save"
     },
     "fields": {
-      "spEntityId": "SP Entity ID",
-      "acsUrl": "ACS URL",
-      "idpMetadataUrl": "IdP Metadata URL",
-      "idpSsoUrl": "IdP SSO URL",
-      "idpEntityId": "IdP Entity ID",
-      "emailDomain": "Email Domain",
-      "ssoType": "SSO Type",
-      "idpMetadataXml": "IdP Metadata XML",
-      "idpSsoUrlOptional": "IdP SSO URL (optional)",
-      "idpEntityIdOptional": "IdP Entity ID (optional)",
-      "changeNoteOptional": "Change Note (optional)",
-      "idpCertificateOptional": "IdP signing certificate (optional)"
+      "spEntityId": "Entity ID",
+      "acsUrl": "Reply address (ACS URL)",
+      "idpMetadataUrl": "Metadata address",
+      "idpSsoUrl": "Sign-in address",
+      "idpEntityId": "Entity ID of the provider",
+      "emailDomain": "Email domain",
+      "ssoType": "Protocol",
+      "idpMetadataXml": "Metadata XML",
+      "state": "Single sign-on",
+      "idpCertificate": "Signing certificate",
+      "changeNote": "Note about this change"
     },
     "hints": {
-      "emailDomain": "e.g. company.com",
-      "metadataUrl": "URL to your IdP's SAML metadata XML endpoint",
-      "metadataXml": "Paste the full XML content from your IdP",
-      "overrideMetadata": "Override parsed from metadata",
+      "emailDomain": "For example company.com",
+      "metadataUrl": "Your identity provider shows this address.",
+      "metadataXml": "Paste the whole text from your identity provider.",
+      "overrideMetadata": "Only needed when the metadata does not contain it.",
       "idpCertificate": "PEM or base64 certificates from your IdP. Paste several during a rotation. Leave empty to keep the current certificate."
     },
     "form": {
-      "enableSso": "Enable SSO for this domain (users will be redirected to your IdP)",
-      "metadataInput": "IdP Metadata Input",
-      "metadataUrl": "Metadata URL",
-      "pasteXml": "Paste XML",
-      "changeNotePlaceholder": "Describe what you changed"
+      "enableSso": "Turn on single sign-on for this domain",
+      "metadataInput": "How to connect",
+      "metadataUrl": "With a metadata address",
+      "pasteXml": "Paste the metadata (XML)",
+      "changeNotePlaceholder": "Describe what you changed",
+      "enableHint": "Save it switched off first, enter the values in your identity provider and test the connection.",
+      "more": "More settings"
     },
     "lastTest": {
-      "label": "Last test:",
-      "success": "success",
-      "failure": "failure",
-      "at": "at {date}"
+      "label": "Last test",
+      "success": "Worked",
+      "failure": "Failed"
     },
     "connection": {
-      "succeeded": "Connection succeeded",
-      "failed": "Connection failed"
+      "succeeded": "The connection works",
+      "failed": "The connection does not work"
     },
     "delete": {
-      "title": "Remove SSO?",
-      "description": "This will remove the SSO configuration for your organization. Users currently logged in via SSO will not be affected until their session expires.",
-      "removing": "Removing...",
-      "confirm": "Remove SSO"
+      "title": "Remove single sign-on?",
+      "description": "Nobody can sign in through your identity provider any more, and all settings are lost. People who are signed in stay until their session ends. Those without a password need one first. This cannot be undone.",
+      "confirm": "Remove single sign-on"
     },
     "errors": {
-      "permissionRequired": "Only organization owners and administrators can access SSO configuration.",
-      "loadFailed": "Failed to load SSO configuration.",
-      "saveFailed": "Failed to save SSO configuration.",
-      "removeFailed": "Failed to remove SSO configuration.",
-      "testFailed": "Connection test failed."
+      "permissionRequired": "Only organization owners and administrators can access SSO configuration."
     },
     "certificate": {
       "label": "Signing certificate",
@@ -7737,85 +7728,85 @@
       "invalid": "could not be read",
       "missingGuidance": "SSO sign-in is refused until a signing certificate is configured. Import your IdP metadata (XML) or paste the certificate, then save.",
       "errorGuidance": "If users see “The sign-in response could not be accepted”, the reason is recorded in the audit log (auth.sso.callback.failed)."
+    },
+    "notSetUp": "Not set up. Only an owner can set this up.",
+    "giveToIdp": "Enter these in your identity provider",
+    "idpDetails": "Details of your identity provider",
+    "accessWarning": {
+      "enable": "After saving, people with this domain are sent to your identity provider. If the connection does not work, they cannot sign in. Keep one owner who can sign in another way.",
+      "disable": "After saving, nobody can sign in through your identity provider. People without a password need one first.",
+      "domain": "After saving, people with the old domain can no longer sign in through your identity provider."
     }
   },
   "adminScim": {
-    "title": "SCIM Provisioning & Domain Verification",
+    "title": "Provisioning and domains",
     "description": "Automate user lifecycle via SCIM 2.0 and verify organization-owned domains.",
     "provisioning": {
-      "title": "SCIM 2.0 Provisioning",
-      "description": "Connect your identity provider (Okta, Azure AD, etc.) to automatically provision and deprovision users."
-    },
-    "statuses": {
-      "active": "Active",
-      "notConfigured": "Not configured"
+      "title": "Automatic accounts (SCIM)",
+      "description": "Your identity provider adds, changes and turns off accounts for you."
     },
     "domainStatuses": {
-      "pending": "pending",
-      "verified": "verified",
-      "failed": "failed"
+      "pending": "Waiting for the DNS record",
+      "verified": "Verified",
+      "failed": "Not verified"
     },
     "fields": {
-      "baseUrl": "SCIM Base URL",
-      "tokenHint": "Token (last 4 chars)"
+      "baseUrl": "SCIM address",
+      "tokenHint": "Token ends with"
     },
     "stats": {
-      "provisioned": "Provisioned",
-      "deprovisioned": "Deprovisioned"
+      "provisioned": "Accounts added",
+      "deprovisioned": "Accounts turned off"
     },
     "sync": {
-      "lastSync": "Last sync:",
-      "error": "Error"
+      "lastSync": "Last sync",
+      "error": "The last sync failed",
+      "never": "Not yet"
     },
     "actions": {
-      "rotateToken": "Rotate Token",
-      "disableScim": "Disable SCIM",
-      "enableScim": "Enable SCIM",
-      "enabling": "Enabling…",
-      "disabling": "Disabling…",
-      "rotating": "Rotating…",
-      "addDomain": "Add Domain",
-      "adding": "Adding…",
-      "copy": "Copy",
-      "copied": "Copied!",
-      "hide": "Hide",
-      "instructions": "Instructions",
-      "checking": "Checking…",
-      "checkDns": "Check DNS",
+      "rotateToken": "Replace token",
+      "disableScim": "Turn off",
+      "enableScim": "Turn on",
+      "addDomain": "Add domain",
+      "instructions": "Show DNS record",
+      "checkDns": "Check now",
       "remove": "Remove",
-      "cancel": "Cancel"
+      "done": "Done"
     },
     "token": {
-      "saveWarning": "Save your SCIM bearer token - it will not be shown again.",
-      "instructions": "Paste this token into your identity provider's SCIM configuration as the Bearer Token.",
-      "dismiss": "I've saved it, dismiss"
+      "instructions": "Enter it in your identity provider as the bearer token.",
+      "title": "Your SCIM token",
+      "label": "Token"
     },
     "domains": {
-      "title": "Domain Verification",
-      "description": "Verify your organization owns a domain before enforcing domain-based access controls.",
-      "empty": "No domains added yet. Add a domain above to start verification.",
-      "lastChecked": "Last checked: {date}",
-      "dnsInstructions": "Add the following DNS TXT record to verify ownership:",
+      "title": "Your domains",
+      "description": "Prove that a domain belongs to your organization.",
+      "empty": "No domains",
+      "lastChecked": "Checked",
+      "dnsInstructions": "Add this TXT record where you manage the domain.",
       "name": "Name",
       "value": "Value",
-      "propagationHelp": "After adding the record, click “Check DNS” to verify. DNS propagation can take up to 48 hours."
+      "propagationHelp": "Then choose “Check now”. It can take up to 48 hours until the record is visible.",
+      "domain": "Domain",
+      "recordTitle": "DNS record for {domain}",
+      "removeTitle": "Remove {domain}?",
+      "removeDescription": "The proof for this domain is lost. To use it again you have to verify it again."
     },
     "disable": {
-      "title": "Disable SCIM?",
-      "description": "This will remove your SCIM configuration and bearer token. Provisioned users will not be removed but future sync events will fail."
+      "title": "Turn off automatic accounts?",
+      "description": "The token stops working and your identity provider can no longer add or turn off accounts. People who leave keep their access until you remove them here. Existing accounts stay."
     },
     "rotate": {
-      "title": "Rotate SCIM token?",
-      "description": "The current bearer token will be invalidated immediately. You must update your identity provider configuration with the new token before the next sync."
+      "title": "Replace the token?",
+      "description": "The old token stops working at once. Enter the new one in your identity provider before the next sync."
     },
     "errors": {
       "permissionRequired": "Only organization owners and administrators can access SCIM provisioning.",
-      "loadFailed": "Failed to load SCIM configuration.",
       "ownerOnly": "Only owners can configure SCIM provisioning."
     },
     "support": {
       "title": "Supported provisioning",
-      "body": "Users: create, update, deactivate, and delete. Filters: userName, externalId, and emails. Deactivating a user signs them out everywhere. Groups are not supported."
+      "body": "Works for people, not for groups. Turning off an account signs the person out everywhere."
     }
   },
   "adminSystemHealth": {

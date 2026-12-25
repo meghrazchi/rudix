@@ -1,327 +1,284 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminSCIMPage } from "@/components/admin/AdminSCIMPage";
-import type { SessionState } from "@/lib/auth-session";
-import type {
-  DomainVerification,
-  SCIMConfig,
-  SCIMEnableResponse,
-} from "@/lib/api/scim";
+import { apiError } from "@/test/api-error";
+import { renderWithProviders } from "@/test/render";
+import { chooseRowAction, openRowMenu } from "@/test/row-menu";
 
-const mockState = vi.hoisted(() => ({
-  authState: { status: "unauthenticated", session: null } as SessionState,
+const m = vi.hoisted(() => ({
+  role: "owner" as string | undefined,
+  config: vi.fn(),
+  enable: vi.fn(),
+  rotate: vi.fn(),
+  disable: vi.fn(),
+  domains: vi.fn(),
+  add: vi.fn(),
+  check: vi.fn(),
+  remove: vi.fn(),
 }));
-
-const mockApi = vi.hoisted(() => ({
-  getSCIMConfig: vi.fn(),
-  enableSCIM: vi.fn(),
-  rotateSCIMToken: vi.fn(),
-  disableSCIM: vi.fn(),
-  listDomainVerifications: vi.fn(),
-  initiateDomainVerification: vi.fn(),
-  checkDomainVerification: vi.fn(),
-  deleteDomainVerification: vi.fn(),
-}));
-
 vi.mock("@/lib/use-auth-session", () => ({
   useAuthSession: () => ({
-    state: mockState.authState,
-    setAuthenticatedSession: vi.fn(),
-    signOut: vi.fn(),
+    state: { session: m.role ? { role: m.role } : null },
   }),
 }));
-
 vi.mock("@/lib/api/scim", () => ({
-  getSCIMConfig: () => mockApi.getSCIMConfig(),
-  enableSCIM: () => mockApi.enableSCIM(),
-  rotateSCIMToken: () => mockApi.rotateSCIMToken(),
-  disableSCIM: () => mockApi.disableSCIM(),
-  listDomainVerifications: () => mockApi.listDomainVerifications(),
-  initiateDomainVerification: (p: unknown) =>
-    mockApi.initiateDomainVerification(p),
-  checkDomainVerification: (id: string) => mockApi.checkDomainVerification(id),
-  deleteDomainVerification: (id: string) =>
-    mockApi.deleteDomainVerification(id),
+  getSCIMConfig: () => m.config(),
+  enableSCIM: () => m.enable(),
+  rotateSCIMToken: () => m.rotate(),
+  disableSCIM: () => m.disable(),
+  listDomainVerifications: () => m.domains(),
+  initiateDomainVerification: (payload: unknown) => m.add(payload),
+  checkDomainVerification: (id: string) => m.check(id),
+  deleteDomainVerification: (id: string) => m.remove(id),
 }));
 
-vi.mock("@/lib/dashboard", () => ({
-  canViewAdminUsage: (role: string | undefined) =>
-    role === "owner" || role === "admin",
-}));
-
-vi.mock("@/lib/forbidden", () => ({
-  isForbiddenError: () => false,
-  extractRequestIdFromError: () => null,
-  getSupportAction: () => null,
-  sanitizeRequestId: () => null,
-}));
-
-const OWNER_SESSION = {
-  status: "authenticated" as const,
-  session: {
-    userId: "user-1",
-    email: "owner@acme.com",
-    role: "owner" as const,
-    organizationId: "org-1",
-    organizationName: "ACME Corp",
-    accessToken: "tok",
-    refreshToken: null,
-  },
-};
-
-const ADMIN_SESSION = {
-  ...OWNER_SESSION,
-  session: { ...OWNER_SESSION.session, role: "admin" as const },
-};
-
-const MEMBER_SESSION = {
-  ...OWNER_SESSION,
-  session: { ...OWNER_SESSION.session, role: "member" as const },
-};
-
-const MOCK_SCIM_CONFIG: SCIMConfig = {
-  id: "scim-cfg-1",
-  organization_id: "org-1",
-  enabled: true,
-  token_hint: "abcd",
-  scim_base_url: "http://localhost:8000/api/v1/scim/v2",
+const config = (over: Record<string, unknown> = {}) => ({
+  id: "s1",
+  scim_base_url: "https://api.example.com/scim/v2",
+  token_hint: "ab12",
+  provisioned_count: 7,
+  deprovisioned_count: 2,
   last_sync_at: null,
   last_sync_error: null,
-  provisioned_count: 5,
-  deprovisioned_count: 1,
-  created_at: "2026-06-05T00:00:00Z",
-  updated_at: "2026-06-05T00:00:00Z",
-};
-
-const MOCK_DOMAIN: DomainVerification = {
-  id: "dv-1",
-  organization_id: "org-1",
+  ...over,
+});
+const domain = (over: Record<string, unknown> = {}) => ({
+  id: "d1",
   domain: "acme.com",
   status: "pending",
-  verification_token: "abc123token456",
-  txt_record_name: "_rudix-challenge.acme.com",
-  txt_record_value: "rudix-domain-verify=abc123token456",
-  verified_at: null,
+  txt_record_name: "_rudix.acme.com",
+  txt_record_value: "verify=123",
   last_checked_at: null,
   failure_reason: null,
-  created_at: "2026-06-05T00:00:00Z",
-  updated_at: "2026-06-05T00:00:00Z",
-};
+  ...over,
+});
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const dialog = () => within(screen.getByRole("dialog"));
+const closed = () =>
+  waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-function renderPage() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <AdminSCIMPage />
-    </QueryClientProvider>,
-  );
-}
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.role = "owner";
+  m.config.mockResolvedValue(config());
+  m.domains.mockResolvedValue([]);
+});
 
-describe("AdminSCIMPage", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockState.authState = OWNER_SESSION;
-    mockApi.getSCIMConfig.mockResolvedValue(null);
-    mockApi.listDomainVerifications.mockResolvedValue([]);
-  });
-
-  it("shows ForbiddenState for non-admin roles", async () => {
-    mockState.authState = MEMBER_SESSION;
-    renderPage();
-    await waitFor(() => {
-      expect(screen.queryByText("SCIM 2.0 Provisioning")).toBeNull();
-    });
-  });
-
-  it("renders the page heading for an owner", async () => {
-    renderPage();
-    await waitFor(() => {
-      expect(
-        screen.getByText("SCIM Provisioning & Domain Verification"),
-      ).toBeDefined();
-    });
+describe("automatic accounts", () => {
+  it("is closed to members and when the server denies access", async () => {
+    m.role = undefined;
+    const { unmount } = renderWithProviders(<AdminSCIMPage />);
+    expect(screen.getByText(/Only organization owners/)).toBeInTheDocument();
+    expect(m.config).not.toHaveBeenCalled();
+    unmount();
+    m.role = "admin";
+    m.config.mockRejectedValue(apiError(403));
+    renderWithProviders(<AdminSCIMPage />);
+    expect(
+      await screen.findByText(/Only organization owners/),
+    ).toBeInTheDocument();
   });
 
-  it("describes the supported provisioning operations", async () => {
-    renderPage();
-    const note = await screen.findByTestId("scim-support-note");
-    expect(note.textContent).toContain("Supported provisioning");
-    expect(note.textContent).toContain("Groups are not supported");
-  });
-
-  it("shows 'Not configured' when SCIM is not set up", async () => {
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("Not configured")).toBeDefined();
-    });
-  });
-
-  it("shows 'Enable SCIM' button for owner when not configured", async () => {
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("Enable SCIM")).toBeDefined();
-    });
-  });
-
-  it("does not show 'Enable SCIM' button for admin (non-owner)", async () => {
-    mockState.authState = ADMIN_SESSION;
-    renderPage();
-    await waitFor(() => {
-      expect(screen.queryByText("Enable SCIM")).toBeNull();
-      expect(
-        screen.getByText("Only owners can configure SCIM provisioning."),
-      ).toBeDefined();
-    });
-  });
-
-  it("shows bearer token after enabling SCIM", async () => {
-    const enableResponse: SCIMEnableResponse = {
-      config: MOCK_SCIM_CONFIG,
-      bearer_token: "a".repeat(64),
-    };
-    mockApi.enableSCIM.mockResolvedValue(enableResponse);
-
-    renderPage();
-    await waitFor(() => expect(screen.getByText("Enable SCIM")).toBeDefined());
-    fireEvent.click(screen.getByText("Enable SCIM"));
-
-    await waitFor(() => {
-      expect(
-        screen.getByText(
-          "Save your SCIM bearer token - it will not be shown again.",
+  it("shows load errors of both parts and tries again", async () => {
+    m.config.mockRejectedValue(apiError(500, "No settings"));
+    m.domains.mockRejectedValue(apiError(500, "No list"));
+    renderWithProviders(<AdminSCIMPage />);
+    await waitFor(
+      () =>
+        expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(
+          2,
         ),
-      ).toBeDefined();
-      expect(screen.getByText("a".repeat(64))).toBeDefined();
-    });
-  });
-
-  it("shows existing SCIM config with token hint and stats", async () => {
-    mockApi.getSCIMConfig.mockResolvedValue(MOCK_SCIM_CONFIG);
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("Active")).toBeDefined();
-      expect(screen.getByText("…abcd")).toBeDefined();
-      expect(screen.getByText("5")).toBeDefined(); // provisioned_count
-      expect(screen.getByText("1")).toBeDefined(); // deprovisioned_count
-    });
-  });
-
-  it("shows Rotate Token and Disable SCIM buttons when configured", async () => {
-    mockApi.getSCIMConfig.mockResolvedValue(MOCK_SCIM_CONFIG);
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("Rotate Token")).toBeDefined();
-      expect(screen.getByText("Disable SCIM")).toBeDefined();
-    });
-  });
-
-  it("shows disable confirmation modal when clicking Disable SCIM", async () => {
-    mockApi.getSCIMConfig.mockResolvedValue(MOCK_SCIM_CONFIG);
-    renderPage();
-    await waitFor(() => expect(screen.getByText("Disable SCIM")).toBeDefined());
-    fireEvent.click(screen.getByText("Disable SCIM"));
-    await waitFor(() => {
-      expect(screen.getByText("Disable SCIM?")).toBeDefined();
-    });
-  });
-
-  it("dismisses the new token banner when user clicks 'I've saved it'", async () => {
-    const enableResponse: SCIMEnableResponse = {
-      config: MOCK_SCIM_CONFIG,
-      bearer_token: "b".repeat(64),
-    };
-    mockApi.enableSCIM.mockResolvedValue(enableResponse);
-
-    renderPage();
-    await waitFor(() => expect(screen.getByText("Enable SCIM")).toBeDefined());
-    fireEvent.click(screen.getByText("Enable SCIM"));
-
-    await waitFor(() =>
-      expect(screen.getByText(/I've saved it/)).toBeDefined(),
+      { timeout: 8000 },
     );
-    fireEvent.click(screen.getByText(/I've saved it/));
+    m.config.mockResolvedValue(config());
+    m.domains.mockResolvedValue([domain()]);
+    screen
+      .getAllByRole("button", { name: "Retry" })
+      .forEach((button) => fireEvent.click(button));
+    expect(await screen.findByText("…ab12")).toBeInTheDocument();
+    expect(await screen.findByText("acme.com")).toBeInTheDocument();
+  }, 12_000);
 
-    await waitFor(() => {
-      expect(
-        screen.queryByText(
-          "Save your SCIM bearer token - it will not be shown again.",
-        ),
-      ).toBeNull();
-    });
-  });
-
-  // ── Domain verification ───────────────────────────────────────────────────
-
-  it("renders empty domain state", async () => {
-    renderPage();
-    await waitFor(() => {
-      expect(
-        screen.getByText(
-          "No domains added yet. Add a domain above to start verification.",
-        ),
-      ).toBeDefined();
-    });
-  });
-
-  it("shows a pending domain verification card", async () => {
-    mockApi.listDomainVerifications.mockResolvedValue([MOCK_DOMAIN]);
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("acme.com")).toBeDefined();
-      expect(screen.getByText("pending")).toBeDefined();
-    });
-  });
-
-  it("adds a domain when owner submits the form", async () => {
-    mockApi.initiateDomainVerification.mockResolvedValue({
-      ...MOCK_DOMAIN,
-      domain: "new.com",
-    });
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByPlaceholderText("company.com")).toBeDefined(),
+  it("shows the numbers, the last sync and its error", async () => {
+    m.config.mockResolvedValue(
+      config({
+        last_sync_at: "2026-06-05T00:00:00Z",
+        last_sync_error: "Token refused",
+      }),
     );
-    fireEvent.change(screen.getByPlaceholderText("company.com"), {
-      target: { value: "new.com" },
-    });
-    fireEvent.click(screen.getByText("Add Domain"));
-
-    await waitFor(() => {
-      expect(mockApi.initiateDomainVerification).toHaveBeenCalledWith({
-        domain: "new.com",
-      });
-    });
+    renderWithProviders(<AdminSCIMPage />);
+    expect(await screen.findByText("7")).toBeInTheDocument();
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Token refused");
+    expect(screen.getByTestId("scim-support-note")).toHaveTextContent(
+      /not for groups/,
+    );
   });
 
-  it("shows DNS instructions when clicking Instructions button", async () => {
-    mockApi.listDomainVerifications.mockResolvedValue([MOCK_DOMAIN]);
-    renderPage();
-    await waitFor(() => expect(screen.getByText("Instructions")).toBeDefined());
-    fireEvent.click(screen.getByText("Instructions"));
-
-    await waitFor(() => {
-      expect(screen.getByText("_rudix-challenge.acme.com")).toBeDefined();
-      expect(
-        screen.getByText("rudix-domain-verify=abc123token456"),
-      ).toBeDefined();
-    });
+  it("gives admins no actions", async () => {
+    m.role = "admin";
+    m.domains.mockResolvedValue([domain()]);
+    renderWithProviders(<AdminSCIMPage />);
+    expect(await screen.findByText("Not yet")).toBeInTheDocument();
+    await screen.findByText("acme.com");
+    expect(screen.queryByRole("button", { name: "Turn off" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Actions/ })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("shows verified badge for verified domain", async () => {
-    const verifiedDomain: DomainVerification = {
-      ...MOCK_DOMAIN,
-      status: "verified",
-      verified_at: "2026-06-05T10:00:00Z",
-    };
-    mockApi.listDomainVerifications.mockResolvedValue([verifiedDomain]);
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("verified")).toBeDefined();
-      expect(screen.queryByText("Check DNS")).toBeNull();
+  it("tells admins that an owner has to turn it on", async () => {
+    m.role = "admin";
+    m.config.mockResolvedValue(null);
+    renderWithProviders(<AdminSCIMPage />);
+    expect(await screen.findByText(/owner/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
+  });
+
+  it("turns it on, shows the token once and drops it", async () => {
+    m.config.mockResolvedValue(null);
+    renderWithProviders(<AdminSCIMPage />);
+    await screen.findByRole("button", { name: "Turn on" });
+    m.enable.mockRejectedValueOnce(apiError(500, "Could not turn on"));
+    press("Turn on");
+    expect(await screen.findByText("Could not turn on")).toBeInTheDocument();
+    m.enable.mockResolvedValue({
+      config: config(),
+      bearer_token: "secret-token",
     });
+    press("Turn on");
+    expect(await screen.findByText("secret-token")).toBeInTheDocument();
+    press("I have saved it");
+    await closed();
+    expect(screen.queryByText("secret-token")).toBeNull();
+    expect(screen.getByText("…ab12")).toBeInTheDocument();
+  });
+
+  it("asks before replacing the token and shows the error there", async () => {
+    m.rotate.mockRejectedValueOnce(apiError(500, "Could not replace"));
+    renderWithProviders(<AdminSCIMPage />);
+    await screen.findByText("…ab12");
+    press("Replace token");
+    expect(m.rotate).not.toHaveBeenCalled();
+    fireEvent.click(dialog().getByRole("button", { name: "Replace token" }));
+    expect(await dialog().findByText("Could not replace")).toBeInTheDocument();
+    m.rotate.mockResolvedValue({
+      config: config({ token_hint: "cd34" }),
+      bearer_token: "next-token",
+    });
+    fireEvent.click(dialog().getByRole("button", { name: "Replace token" }));
+    expect(await screen.findByText("next-token")).toBeInTheDocument();
+  });
+
+  it("turns it off only after a warning about access", async () => {
+    m.disable.mockResolvedValue(undefined);
+    renderWithProviders(<AdminSCIMPage />);
+    await screen.findByText("…ab12");
+    press("Turn off");
+    expect(dialog().getByText(/keep their access/)).toBeInTheDocument();
+    fireEvent.click(dialog().getByRole("button", { name: "Cancel" }));
+    await closed();
+    expect(m.disable).not.toHaveBeenCalled();
+    press("Turn off");
+    fireEvent.click(dialog().getByRole("button", { name: "Turn off" }));
+    expect(
+      await screen.findByRole("button", { name: "Turn on" }),
+    ).toBeInTheDocument();
+    await closed();
+  });
+});
+
+describe("domains", () => {
+  it("adds a domain and shows its DNS record", async () => {
+    renderWithProviders(<AdminSCIMPage />);
+    expect(await screen.findByText("No domains")).toBeInTheDocument();
+    const add = screen.getByRole("button", { name: "Add domain" });
+    expect(add).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Domain"), {
+      target: { value: " acme.com " },
+    });
+    m.add.mockRejectedValueOnce(apiError(422, "Not a domain"));
+    fireEvent.click(add);
+    expect(await screen.findByText("Not a domain")).toBeInTheDocument();
+    press("Dismiss");
+    await waitFor(() => expect(screen.queryByText("Not a domain")).toBeNull());
+    m.add.mockResolvedValue(domain());
+    fireEvent.click(add);
+    expect(await screen.findByText("verify=123")).toBeInTheDocument();
+    expect(m.add).toHaveBeenCalledWith({ domain: "acme.com" });
+    press("Done");
+    await closed();
+    expect(screen.getByLabelText("Domain")).toHaveValue("");
+    expect(screen.getByText("Waiting for the DNS record")).toBeInTheDocument();
+  });
+
+  it("replaces an entry that is started again", async () => {
+    m.domains.mockResolvedValue([domain({ status: "failed" })]);
+    m.add.mockResolvedValue(domain());
+    renderWithProviders(<AdminSCIMPage />);
+    await screen.findByText("Not verified");
+    fireEvent.change(screen.getByLabelText("Domain"), {
+      target: { value: "acme.com" },
+    });
+    press("Add domain");
+    await screen.findByRole("dialog");
+    expect(screen.queryByText("Not verified")).toBeNull();
+  });
+
+  it("adds to a list that could not be loaded", async () => {
+    m.domains.mockRejectedValue(apiError(403, "Denied"));
+    m.add.mockResolvedValue(domain());
+    renderWithProviders(<AdminSCIMPage />);
+    await screen.findByText("…ab12");
+    fireEvent.change(screen.getByLabelText("Domain"), {
+      target: { value: "acme.com" },
+    });
+    press("Add domain");
+    expect(await screen.findByText("acme.com")).toBeInTheDocument();
+  });
+
+  it("checks one domain, shows the answer and a failed check", async () => {
+    m.domains.mockResolvedValue([
+      domain(),
+      domain({ id: "d2", domain: "beta.com", status: "verified" }),
+    ]);
+    m.check.mockRejectedValueOnce(apiError(500, "DNS is slow"));
+    renderWithProviders(<AdminSCIMPage />);
+    await screen.findByText("beta.com");
+    await openRowMenu("beta.com");
+    expect(screen.queryByRole("button", { name: "Check now" })).toBeNull();
+    await chooseRowAction("Check now", "acme.com");
+    expect(await screen.findByText("DNS is slow")).toBeInTheDocument();
+    m.check.mockResolvedValue({
+      id: "d1",
+      status: "failed",
+      failure_reason: "Record not found",
+      last_checked_at: "2026-06-05T00:00:00Z",
+    });
+    await chooseRowAction("Check now", "acme.com");
+    expect(await screen.findByText("Record not found")).toBeInTheDocument();
+    expect(screen.getByText(/^Checked/)).toBeInTheDocument();
+    expect(screen.getByText("Verified")).toBeInTheDocument();
+  });
+
+  it("shows the record again and removes a domain after asking", async () => {
+    m.domains.mockResolvedValue([domain()]);
+    renderWithProviders(<AdminSCIMPage />);
+    await chooseRowAction("Show DNS record", "acme.com");
+    expect(screen.getByText("_rudix.acme.com")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await closed();
+    m.remove.mockRejectedValueOnce(apiError(500, "Could not remove"));
+    await chooseRowAction("Remove", "acme.com");
+    fireEvent.click(dialog().getByRole("button", { name: "Remove" }));
+    expect(await dialog().findByText("Could not remove")).toBeInTheDocument();
+    fireEvent.click(dialog().getByRole("button", { name: "Cancel" }));
+    await closed();
+    m.remove.mockResolvedValue(undefined);
+    await chooseRowAction("Remove", "acme.com");
+    fireEvent.click(dialog().getByRole("button", { name: "Remove" }));
+    expect(await screen.findByText("No domains")).toBeInTheDocument();
+    expect(m.remove).toHaveBeenCalledWith("d1");
   });
 });

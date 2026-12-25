@@ -7789,8 +7789,8 @@
     }
   },
   "adminSso": {
-    "title": "SSO empresarial / SAML",
-    "description": "Configura el inicio de sesión único para que los usuarios de tu dominio se autentiquen mediante tu proveedor de identidad.",
+    "title": "Inicio de sesión único",
+    "description": "Las personas con su dominio de correo entran con su proveedor de identidad.",
     "statuses": {
       "enabled": "Activado",
       "disabled": "Desactivado"
@@ -7798,64 +7798,55 @@
     "actions": {
       "edit": "Editar",
       "remove": "Eliminar",
-      "copy": "Copiar",
-      "copied": "Copiado",
       "cancel": "Cancelar",
-      "testing": "Probando...",
       "testConnection": "Probar conexión",
-      "saving": "Guardando...",
-      "saveConfiguration": "Guardar configuración"
+      "saveConfiguration": "Guardar"
     },
     "fields": {
-      "spEntityId": "ID de entidad SP",
-      "acsUrl": "URL de ACS",
-      "idpMetadataUrl": "URL de metadatos del IdP",
-      "idpSsoUrl": "URL SSO del IdP",
-      "idpEntityId": "ID de entidad del IdP",
+      "spEntityId": "ID de entidad",
+      "acsUrl": "Dirección de respuesta (URL de ACS)",
+      "idpMetadataUrl": "Dirección de metadatos",
+      "idpSsoUrl": "Dirección de inicio de sesión",
+      "idpEntityId": "ID de entidad del proveedor",
       "emailDomain": "Dominio de correo",
-      "ssoType": "Tipo de SSO",
-      "idpMetadataXml": "XML de metadatos del IdP",
-      "idpSsoUrlOptional": "URL SSO del IdP (opcional)",
-      "idpEntityIdOptional": "ID de entidad del IdP (opcional)",
-      "changeNoteOptional": "Nota del cambio (opcional)",
-      "idpCertificateOptional": "Certificado de firma del IdP (opcional)"
+      "ssoType": "Protocolo",
+      "idpMetadataXml": "XML de metadatos",
+      "state": "Inicio de sesión único",
+      "idpCertificate": "Certificado de firma",
+      "changeNote": "Nota sobre este cambio"
     },
     "hints": {
-      "emailDomain": "p. ej., company.com",
-      "metadataUrl": "URL del endpoint XML de metadatos SAML del IdP",
-      "metadataXml": "Pega el contenido XML completo del IdP",
-      "overrideMetadata": "Reemplaza el valor obtenido de los metadatos",
+      "emailDomain": "Por ejemplo, empresa.com",
+      "metadataUrl": "Su proveedor de identidad muestra esta dirección.",
+      "metadataXml": "Pegue el texto completo de su proveedor de identidad.",
+      "overrideMetadata": "Solo es necesario si no está en los metadatos.",
       "idpCertificate": "Certificados PEM o base64 de tu IdP. Pega varios durante una rotación. Déjalo vacío para conservar el certificado actual."
     },
     "form": {
-      "enableSso": "Activar SSO para este dominio (los usuarios serán redirigidos al IdP)",
-      "metadataInput": "Entrada de metadatos del IdP",
-      "metadataUrl": "URL de metadatos",
-      "pasteXml": "Pegar XML",
-      "changeNotePlaceholder": "Describe los cambios realizados"
+      "enableSso": "Activar el inicio de sesión único para este dominio",
+      "metadataInput": "Cómo conectar",
+      "metadataUrl": "Con una dirección de metadatos",
+      "pasteXml": "Pegar los metadatos (XML)",
+      "changeNotePlaceholder": "Describe los cambios realizados",
+      "enableHint": "Guárdelo primero desactivado, introduzca los datos en su proveedor de identidad y pruebe la conexión.",
+      "more": "Más opciones"
     },
     "lastTest": {
-      "label": "Última prueba:",
-      "success": "correcta",
-      "failure": "fallida",
-      "at": "el {date}"
+      "label": "Última prueba",
+      "success": "Correcta",
+      "failure": "Fallida"
     },
     "connection": {
-      "succeeded": "Conexión correcta",
-      "failed": "Error de conexión"
+      "succeeded": "La conexión funciona",
+      "failed": "La conexión no funciona"
     },
     "delete": {
-      "title": "¿Eliminar SSO?",
-      "description": "Se eliminará la configuración SSO de tu organización. Los usuarios que ya hayan iniciado sesión mediante SSO no se verán afectados hasta que caduque su sesión.",
-      "removing": "Eliminando...",
-      "confirm": "Eliminar SSO"
+      "title": "¿Quitar el inicio de sesión único?",
+      "description": "Nadie podrá entrar con su proveedor de identidad y se perderán todos los ajustes. Quienes ya entraron siguen hasta que termine su sesión. Quien no tenga contraseña necesitará una antes. No se puede deshacer.",
+      "confirm": "Quitar inicio de sesión único"
     },
     "errors": {
-      "permissionRequired": "Solo los propietarios y administradores pueden acceder a la configuración SSO.",
-      "loadFailed": "No se pudo cargar la configuración SSO.",
-      "saveFailed": "No se pudo guardar la configuración SSO.",
-      "removeFailed": "No se pudo eliminar la configuración SSO.",
-      "testFailed": "La prueba de conexión falló."
+      "permissionRequired": "Solo los propietarios y administradores pueden acceder a la configuración SSO."
     },
     "certificate": {
       "label": "Certificado de firma",
@@ -7864,85 +7855,85 @@
       "invalid": "no se pudo leer",
       "missingGuidance": "El inicio de sesión SSO se rechaza hasta que se configure un certificado de firma. Importa los metadatos del IdP (XML) o pega el certificado y guarda.",
       "errorGuidance": "Si los usuarios ven «No se pudo aceptar la respuesta de inicio de sesión», el motivo queda en el registro de auditoría (auth.sso.callback.failed)."
+    },
+    "notSetUp": "Sin configurar. Solo un propietario puede configurarlo.",
+    "giveToIdp": "Introduzca estos datos en su proveedor de identidad",
+    "idpDetails": "Datos de su proveedor de identidad",
+    "accessWarning": {
+      "enable": "Al guardar, las personas con este dominio irán a su proveedor de identidad. Si la conexión falla, no podrán entrar. Mantenga un propietario que pueda entrar de otra forma.",
+      "disable": "Al guardar, nadie podrá entrar con su proveedor de identidad. Quien no tenga contraseña necesitará una antes.",
+      "domain": "Al guardar, las personas con el dominio anterior ya no podrán entrar con su proveedor de identidad."
     }
   },
   "adminScim": {
-    "title": "Aprovisionamiento SCIM y verificación de dominios",
+    "title": "Aprovisionamiento y dominios",
     "description": "Automatiza el ciclo de vida de usuarios mediante SCIM 2.0 y verifica los dominios de la organización.",
     "provisioning": {
-      "title": "Aprovisionamiento SCIM 2.0",
-      "description": "Conecta tu proveedor de identidad para aprovisionar y desaprovisionar usuarios automáticamente."
-    },
-    "statuses": {
-      "active": "Activo",
-      "notConfigured": "Sin configurar"
+      "title": "Cuentas automáticas (SCIM)",
+      "description": "Su proveedor de identidad crea, cambia y desactiva cuentas por usted."
     },
     "domainStatuses": {
-      "pending": "Pendiente",
+      "pending": "A la espera del registro DNS",
       "verified": "Verificado",
-      "failed": "Fallido"
+      "failed": "No verificado"
     },
     "fields": {
-      "baseUrl": "URL base de SCIM",
-      "tokenHint": "Token (últimos 4 caracteres)"
+      "baseUrl": "Dirección SCIM",
+      "tokenHint": "El token termina en"
     },
     "stats": {
-      "provisioned": "Aprovisionados",
-      "deprovisioned": "Desaprovisionados"
+      "provisioned": "Cuentas creadas",
+      "deprovisioned": "Cuentas desactivadas"
     },
     "sync": {
-      "lastSync": "Última sincronización:",
-      "error": "Error"
+      "lastSync": "Última sincronización",
+      "error": "La última sincronización falló",
+      "never": "Todavía no"
     },
     "actions": {
-      "rotateToken": "Rotar token",
-      "disableScim": "Desactivar SCIM",
-      "enableScim": "Activar SCIM",
-      "enabling": "Activando…",
-      "disabling": "Desactivando…",
-      "rotating": "Rotando…",
+      "rotateToken": "Sustituir token",
+      "disableScim": "Desactivar",
+      "enableScim": "Activar",
       "addDomain": "Añadir dominio",
-      "adding": "Añadiendo…",
-      "copy": "Copiar",
-      "copied": "¡Copiado!",
-      "hide": "Ocultar",
-      "instructions": "Instrucciones",
-      "checking": "Comprobando…",
-      "checkDns": "Comprobar DNS",
+      "instructions": "Ver registro DNS",
+      "checkDns": "Comprobar ahora",
       "remove": "Eliminar",
-      "cancel": "Cancelar"
+      "done": "Listo"
     },
     "token": {
-      "saveWarning": "Guarda el token Bearer de SCIM: no se volverá a mostrar.",
-      "instructions": "Pega este token como token Bearer en la configuración SCIM de tu proveedor de identidad.",
-      "dismiss": "Ya lo he guardado, cerrar"
+      "instructions": "Introdúzcalo en su proveedor de identidad como token de portador.",
+      "title": "Su token SCIM",
+      "label": "Token"
     },
     "domains": {
-      "title": "Verificación de dominios",
-      "description": "Verifica que tu organización posee un dominio antes de aplicar controles de acceso por dominio.",
-      "empty": "Aún no hay dominios. Añade uno arriba para iniciar la verificación.",
-      "lastChecked": "Última comprobación: {date}",
-      "dnsInstructions": "Añade el siguiente registro TXT de DNS:",
+      "title": "Sus dominios",
+      "description": "Demuestre que un dominio pertenece a su organización.",
+      "empty": "No hay dominios",
+      "lastChecked": "Comprobado",
+      "dnsInstructions": "Añada este registro TXT donde gestiona el dominio.",
       "name": "Nombre",
       "value": "Valor",
-      "propagationHelp": "Después de añadirlo, pulsa “Comprobar DNS”. La propagación puede tardar hasta 48 horas."
+      "propagationHelp": "Después elija «Comprobar ahora». El registro puede tardar hasta 48 horas en verse.",
+      "domain": "Dominio",
+      "recordTitle": "Registro DNS para {domain}",
+      "removeTitle": "¿Quitar {domain}?",
+      "removeDescription": "Se pierde la verificación de este dominio. Para usarlo de nuevo habrá que verificarlo otra vez."
     },
     "disable": {
-      "title": "¿Desactivar SCIM?",
-      "description": "Se eliminarán la configuración SCIM y el token Bearer. Los usuarios aprovisionados permanecerán, pero las futuras sincronizaciones fallarán."
+      "title": "¿Desactivar las cuentas automáticas?",
+      "description": "El token deja de funcionar y su proveedor de identidad ya no puede crear ni desactivar cuentas. Quien se vaya conserva el acceso hasta que lo quite aquí. Las cuentas existentes se mantienen."
     },
     "rotate": {
-      "title": "¿Rotar el token SCIM?",
-      "description": "El token actual se invalidará de inmediato. Actualiza el proveedor de identidad antes de la próxima sincronización."
+      "title": "¿Sustituir el token?",
+      "description": "El token anterior deja de funcionar de inmediato. Introduzca el nuevo en su proveedor de identidad antes de la próxima sincronización."
     },
     "errors": {
       "permissionRequired": "Solo propietarios y administradores pueden acceder al aprovisionamiento SCIM.",
-      "loadFailed": "No se pudo cargar la configuración SCIM.",
       "ownerOnly": "Solo los propietarios pueden configurar SCIM."
     },
     "support": {
       "title": "Aprovisionamiento compatible",
-      "body": "Usuarios: crear, actualizar, desactivar y eliminar. Filtros: userName, externalId y emails. Al desactivar un usuario se cierran todas sus sesiones. Los grupos no son compatibles."
+      "body": "Funciona para personas, no para grupos. Al desactivar una cuenta se cierra su sesión en todas partes."
     }
   },
   "adminSystemHealth": {

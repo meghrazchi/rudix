@@ -7789,8 +7789,8 @@
     }
   },
   "adminSso": {
-    "title": "SSO d’entreprise / SAML",
-    "description": "Configurez l’authentification unique afin que les utilisateurs de votre domaine s’authentifient auprès de votre fournisseur d’identité.",
+    "title": "Authentification unique",
+    "description": "Les personnes de votre domaine se connectent avec votre fournisseur d'identité.",
     "statuses": {
       "enabled": "Activé",
       "disabled": "Désactivé"
@@ -7798,64 +7798,55 @@
     "actions": {
       "edit": "Modifier",
       "remove": "Supprimer",
-      "copy": "Copier",
-      "copied": "Copié",
       "cancel": "Annuler",
-      "testing": "Test...",
       "testConnection": "Tester la connexion",
-      "saving": "Enregistrement...",
-      "saveConfiguration": "Enregistrer la configuration"
+      "saveConfiguration": "Enregistrer"
     },
     "fields": {
-      "spEntityId": "ID d’entité SP",
-      "acsUrl": "URL ACS",
-      "idpMetadataUrl": "URL des métadonnées IdP",
-      "idpSsoUrl": "URL SSO IdP",
-      "idpEntityId": "ID d’entité IdP",
-      "emailDomain": "Domaine de messagerie",
-      "ssoType": "Type de SSO",
-      "idpMetadataXml": "XML des métadonnées IdP",
-      "idpSsoUrlOptional": "URL SSO IdP (facultatif)",
-      "idpEntityIdOptional": "ID d’entité IdP (facultatif)",
-      "changeNoteOptional": "Note de modification (facultatif)",
-      "idpCertificateOptional": "Certificat de signature de l’IdP (facultatif)"
+      "spEntityId": "ID d'entité",
+      "acsUrl": "Adresse de réponse (URL ACS)",
+      "idpMetadataUrl": "Adresse des métadonnées",
+      "idpSsoUrl": "Adresse de connexion",
+      "idpEntityId": "ID d'entité du fournisseur",
+      "emailDomain": "Domaine e-mail",
+      "ssoType": "Protocole",
+      "idpMetadataXml": "XML des métadonnées",
+      "state": "Authentification unique",
+      "idpCertificate": "Certificat de signature",
+      "changeNote": "Note sur ce changement"
     },
     "hints": {
-      "emailDomain": "p. ex. company.com",
-      "metadataUrl": "URL du point d’accès XML des métadonnées SAML de votre IdP",
-      "metadataXml": "Collez le contenu XML complet de votre IdP",
-      "overrideMetadata": "Remplace la valeur extraite des métadonnées",
+      "emailDomain": "Par exemple entreprise.fr",
+      "metadataUrl": "Votre fournisseur d'identité affiche cette adresse.",
+      "metadataXml": "Collez tout le texte de votre fournisseur d'identité.",
+      "overrideMetadata": "Nécessaire seulement si les métadonnées ne le contiennent pas.",
       "idpCertificate": "Certificats PEM ou base64 de votre IdP. Collez-en plusieurs pendant une rotation. Laissez vide pour conserver le certificat actuel."
     },
     "form": {
-      "enableSso": "Activer le SSO pour ce domaine (les utilisateurs seront redirigés vers votre IdP)",
-      "metadataInput": "Saisie des métadonnées IdP",
-      "metadataUrl": "URL des métadonnées",
-      "pasteXml": "Coller le XML",
-      "changeNotePlaceholder": "Décrivez les modifications apportées"
+      "enableSso": "Activer l'authentification unique pour ce domaine",
+      "metadataInput": "Mode de connexion",
+      "metadataUrl": "Avec une adresse de métadonnées",
+      "pasteXml": "Coller les métadonnées (XML)",
+      "changeNotePlaceholder": "Décrivez les modifications apportées",
+      "enableHint": "Enregistrez d'abord sans l'activer, saisissez les valeurs chez votre fournisseur et testez la connexion.",
+      "more": "Autres réglages"
     },
     "lastTest": {
-      "label": "Dernier test :",
-      "success": "réussi",
-      "failure": "échoué",
-      "at": "le {date}"
+      "label": "Dernier test",
+      "success": "Réussi",
+      "failure": "Échoué"
     },
     "connection": {
-      "succeeded": "Connexion réussie",
-      "failed": "Échec de la connexion"
+      "succeeded": "La connexion fonctionne",
+      "failed": "La connexion ne fonctionne pas"
     },
     "delete": {
-      "title": "Supprimer le SSO ?",
-      "description": "La configuration SSO de votre organisation sera supprimée. Les utilisateurs actuellement connectés via SSO ne seront pas affectés avant l’expiration de leur session.",
-      "removing": "Suppression...",
-      "confirm": "Supprimer le SSO"
+      "title": "Retirer l'authentification unique ?",
+      "description": "Plus personne ne pourra se connecter avec votre fournisseur d'identité et tous les réglages seront perdus. Les personnes connectées le restent jusqu'à la fin de leur session. Celles sans mot de passe doivent d'abord en avoir un. Cette action est irréversible.",
+      "confirm": "Retirer l'authentification unique"
     },
     "errors": {
-      "permissionRequired": "Seuls les propriétaires et administrateurs peuvent accéder à la configuration SSO.",
-      "loadFailed": "Impossible de charger la configuration SSO.",
-      "saveFailed": "Impossible d’enregistrer la configuration SSO.",
-      "removeFailed": "Impossible de supprimer la configuration SSO.",
-      "testFailed": "Le test de connexion a échoué."
+      "permissionRequired": "Seuls les propriétaires et administrateurs peuvent accéder à la configuration SSO."
     },
     "certificate": {
       "label": "Certificat de signature",
@@ -7864,85 +7855,85 @@
       "invalid": "illisible",
       "missingGuidance": "La connexion SSO est refusée tant qu’aucun certificat de signature n’est configuré. Importez les métadonnées de l’IdP (XML) ou collez le certificat, puis enregistrez.",
       "errorGuidance": "Si les utilisateurs voient « La réponse de connexion n’a pas pu être acceptée », la raison est consignée dans le journal d’audit (auth.sso.callback.failed)."
+    },
+    "notSetUp": "Non configuré. Seul un propriétaire peut le configurer.",
+    "giveToIdp": "À saisir chez votre fournisseur d'identité",
+    "idpDetails": "Détails de votre fournisseur d'identité",
+    "accessWarning": {
+      "enable": "Après l'enregistrement, les personnes de ce domaine sont dirigées vers votre fournisseur d'identité. Si la connexion échoue, elles ne pourront pas se connecter. Gardez un propriétaire avec un autre moyen de connexion.",
+      "disable": "Après l'enregistrement, plus personne ne pourra se connecter avec votre fournisseur d'identité. Les personnes sans mot de passe doivent d'abord en avoir un.",
+      "domain": "Après l'enregistrement, les personnes de l'ancien domaine ne pourront plus se connecter avec votre fournisseur d'identité."
     }
   },
   "adminScim": {
-    "title": "Provisionnement SCIM et vérification des domaines",
+    "title": "Provisionnement et domaines",
     "description": "Automatisez le cycle de vie des utilisateurs via SCIM 2.0 et vérifiez les domaines de l’organisation.",
     "provisioning": {
-      "title": "Provisionnement SCIM 2.0",
-      "description": "Connectez votre fournisseur d’identité pour provisionner et déprovisionner automatiquement les utilisateurs."
-    },
-    "statuses": {
-      "active": "Actif",
-      "notConfigured": "Non configuré"
+      "title": "Comptes automatiques (SCIM)",
+      "description": "Votre fournisseur d'identité crée, modifie et désactive les comptes pour vous."
     },
     "domainStatuses": {
-      "pending": "En attente",
+      "pending": "En attente de l'enregistrement DNS",
       "verified": "Vérifié",
-      "failed": "Échoué"
+      "failed": "Non vérifié"
     },
     "fields": {
-      "baseUrl": "URL de base SCIM",
-      "tokenHint": "Jeton (4 derniers caractères)"
+      "baseUrl": "Adresse SCIM",
+      "tokenHint": "Le jeton se termine par"
     },
     "stats": {
-      "provisioned": "Provisionnés",
-      "deprovisioned": "Déprovisionnés"
+      "provisioned": "Comptes ajoutés",
+      "deprovisioned": "Comptes désactivés"
     },
     "sync": {
-      "lastSync": "Dernière synchronisation :",
-      "error": "Erreur"
+      "lastSync": "Dernière synchronisation",
+      "error": "La dernière synchronisation a échoué",
+      "never": "Pas encore"
     },
     "actions": {
-      "rotateToken": "Renouveler le jeton",
-      "disableScim": "Désactiver SCIM",
-      "enableScim": "Activer SCIM",
-      "enabling": "Activation…",
-      "disabling": "Désactivation…",
-      "rotating": "Renouvellement…",
+      "rotateToken": "Remplacer le jeton",
+      "disableScim": "Désactiver",
+      "enableScim": "Activer",
       "addDomain": "Ajouter un domaine",
-      "adding": "Ajout…",
-      "copy": "Copier",
-      "copied": "Copié !",
-      "hide": "Masquer",
-      "instructions": "Instructions",
-      "checking": "Vérification…",
-      "checkDns": "Vérifier le DNS",
+      "instructions": "Afficher l'enregistrement DNS",
+      "checkDns": "Vérifier maintenant",
       "remove": "Supprimer",
-      "cancel": "Annuler"
+      "done": "Terminé"
     },
     "token": {
-      "saveWarning": "Enregistrez votre jeton Bearer SCIM - il ne sera plus affiché.",
-      "instructions": "Collez ce jeton comme jeton Bearer dans la configuration SCIM de votre fournisseur d’identité.",
-      "dismiss": "Je l’ai enregistré, fermer"
+      "instructions": "Saisissez-le chez votre fournisseur d'identité comme jeton porteur.",
+      "title": "Votre jeton SCIM",
+      "label": "Jeton"
     },
     "domains": {
-      "title": "Vérification des domaines",
-      "description": "Vérifiez que votre organisation possède un domaine avant d’appliquer les contrôles associés.",
-      "empty": "Aucun domaine ajouté. Ajoutez-en un ci-dessus pour commencer.",
-      "lastChecked": "Dernière vérification : {date}",
-      "dnsInstructions": "Ajoutez l’enregistrement DNS TXT suivant :",
+      "title": "Vos domaines",
+      "description": "Prouvez qu'un domaine appartient à votre organisation.",
+      "empty": "Aucun domaine",
+      "lastChecked": "Vérifié",
+      "dnsInstructions": "Ajoutez cet enregistrement TXT là où vous gérez le domaine.",
       "name": "Nom",
       "value": "Valeur",
-      "propagationHelp": "Après l’ajout, cliquez sur « Vérifier le DNS ». La propagation peut prendre jusqu’à 48 heures."
+      "propagationHelp": "Choisissez ensuite « Vérifier maintenant ». L'enregistrement peut mettre jusqu'à 48 heures à être visible.",
+      "domain": "Domaine",
+      "recordTitle": "Enregistrement DNS pour {domain}",
+      "removeTitle": "Retirer {domain} ?",
+      "removeDescription": "La preuve pour ce domaine est perdue. Pour l'utiliser à nouveau, il faudra le revérifier."
     },
     "disable": {
-      "title": "Désactiver SCIM ?",
-      "description": "La configuration SCIM et le jeton Bearer seront supprimés. Les utilisateurs provisionnés resteront, mais les prochaines synchronisations échoueront."
+      "title": "Désactiver les comptes automatiques ?",
+      "description": "Le jeton cesse de fonctionner et votre fournisseur d'identité ne peut plus créer ni désactiver de comptes. Les personnes qui partent gardent leur accès jusqu'à ce que vous les retiriez ici. Les comptes existants restent."
     },
     "rotate": {
-      "title": "Renouveler le jeton SCIM ?",
-      "description": "Le jeton actuel sera immédiatement invalidé. Mettez à jour votre fournisseur avant la prochaine synchronisation."
+      "title": "Remplacer le jeton ?",
+      "description": "L'ancien jeton cesse aussitôt de fonctionner. Saisissez le nouveau chez votre fournisseur avant la prochaine synchronisation."
     },
     "errors": {
       "permissionRequired": "Seuls les propriétaires et administrateurs peuvent accéder au provisionnement SCIM.",
-      "loadFailed": "Impossible de charger la configuration SCIM.",
       "ownerOnly": "Seuls les propriétaires peuvent configurer SCIM."
     },
     "support": {
       "title": "Provisionnement pris en charge",
-      "body": "Utilisateurs : création, mise à jour, désactivation et suppression. Filtres : userName, externalId et emails. La désactivation déconnecte l’utilisateur partout. Les groupes ne sont pas pris en charge."
+      "body": "Fonctionne pour les personnes, pas pour les groupes. Désactiver un compte déconnecte la personne partout."
     }
   },
   "adminSystemHealth": {
