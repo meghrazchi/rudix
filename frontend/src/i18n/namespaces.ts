@@ -76,6 +76,8 @@ export const APP_NAMESPACES = [
   "adminAuditLogs",
   "adminDangerZone",
   "adminFreshness",
+  "adminMetadata",
+  "adminOrgMemory",
   "adminProcessing",
   "adminSecurityCenter",
   "adminSecurityPolicy",

@@ -10584,5 +10584,89 @@
         "sample": "Vacaciones: se acumulan cada mes. Un responsable aprueba las solicitudes. Baja: para enfermedad y citas médicas. Preguntas: al equipo de personas."
       }
     }
+  },
+  "adminMetadata": {
+    "label": "Campos de los documentos",
+    "add": "Añadir campo",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "turnOff": "Desactivar",
+    "turnOn": "Activar",
+    "active": "En uso",
+    "inactive": "Desactivado",
+    "yes": "Sí",
+    "no": "No",
+    "empty": "Aún no hay campos",
+    "emptyHint": "Añada uno, por ejemplo Departamento, para filtrar documentos por él.",
+    "fields": {
+      "label": "Nombre",
+      "type": "Tipo",
+      "required": "Obligatorio",
+      "filterable": "Se puede filtrar",
+      "status": "Estado",
+      "description": "Descripción",
+      "name": "Nombre interno",
+      "order": "Posición"
+    },
+    "types": {
+      "text": "Texto",
+      "select": "Una opción de una lista",
+      "multi_select": "Varias opciones de una lista",
+      "date": "Fecha",
+      "boolean": "Sí o no",
+      "number": "Número"
+    },
+    "form": {
+      "editTitle": "Editar campo",
+      "save": "Guardar",
+      "labelHint": "Como lo ven las personas, por ejemplo Departamento.",
+      "fixed": "No se puede cambiar después.",
+      "choices": "Opciones",
+      "choicesHint": "Separe con comas, por ejemplo Ventas, Soporte.",
+      "requiredHint": "Hay que rellenarlo al describir un documento.",
+      "filterableHint": "Se puede usar como filtro en la búsqueda.",
+      "more": "Más opciones",
+      "nameHint": "Lo usan los programas. No se puede cambiar después.",
+      "nameInvalid": "Use letras minúsculas de la a a la z, cifras y guiones bajos.",
+      "orderHint": "Un número entero. Los menores van primero."
+    },
+    "deleteDialog": {
+      "title": "¿Eliminar el campo {name}?",
+      "description": "Sus valores se borran de todos los documentos. No se puede deshacer. Para conservarlos, desactive el campo."
+    }
+  },
+  "adminOrgMemory": {
+    "explain": "Pasos guardados para reutilizar, por ejemplo para revisar un contrato. No se guarda texto de documentos.",
+    "label": "Flujos guardados",
+    "search": "Buscar flujos",
+    "open": "Ver pasos",
+    "archive": "Archivar",
+    "delete": "Eliminar",
+    "everyone": "Todos",
+    "empty": "Aún no hay nada guardado",
+    "emptyHint": "Los flujos aparecen aquí cuando se guardan mediante la API.",
+    "fields": {
+      "name": "Nombre",
+      "type": "Tipo",
+      "status": "Estado",
+      "steps": "Pasos",
+      "uses": "Usos",
+      "roles": "Para"
+    },
+    "statuses": {
+      "active": "En uso",
+      "archived": "Archivado"
+    },
+    "types": {
+      "audit_evidence_pack": "Pruebas para una auditoría",
+      "policy_comparison": "Comparación de políticas",
+      "contract_review": "Revisión de contratos",
+      "onboarding_faq": "Preguntas de personas nuevas",
+      "custom": "Propio"
+    },
+    "deleteDialog": {
+      "title": "¿Eliminar {name}?",
+      "description": "Nadie podrá usar estos pasos. No se puede deshacer. Para conservarlos, archívelos."
+    }
   }
 }

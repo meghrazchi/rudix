@@ -10584,5 +10584,89 @@
         "sample": "Jahresurlaub: Urlaub entsteht jeden Monat. Eine Führungskraft genehmigt Anträge. Krankheit: gilt für Krankheit und Arzttermine. Fragen: an das Personalteam."
       }
     }
+  },
+  "adminMetadata": {
+    "label": "Felder für Dokumente",
+    "add": "Feld hinzufügen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "turnOff": "Ausschalten",
+    "turnOn": "Einschalten",
+    "active": "In Gebrauch",
+    "inactive": "Aus",
+    "yes": "Ja",
+    "no": "Nein",
+    "empty": "Noch keine Felder",
+    "emptyHint": "Legen Sie eines an, zum Beispiel Abteilung, um Dokumente danach zu filtern.",
+    "fields": {
+      "label": "Name",
+      "type": "Art",
+      "required": "Pflichtfeld",
+      "filterable": "Filterbar",
+      "status": "Status",
+      "description": "Beschreibung",
+      "name": "Interner Name",
+      "order": "Position"
+    },
+    "types": {
+      "text": "Text",
+      "select": "Eine Auswahl aus einer Liste",
+      "multi_select": "Mehrere aus einer Liste",
+      "date": "Datum",
+      "boolean": "Ja oder nein",
+      "number": "Zahl"
+    },
+    "form": {
+      "editTitle": "Feld bearbeiten",
+      "save": "Speichern",
+      "labelHint": "So sehen es alle, zum Beispiel Abteilung.",
+      "fixed": "Kann später nicht geändert werden.",
+      "choices": "Auswahl",
+      "choicesHint": "Mit Kommas trennen, zum Beispiel Vertrieb, Support.",
+      "requiredHint": "Muss beim Beschreiben eines Dokuments ausgefüllt werden.",
+      "filterableHint": "Kann in der Suche als Filter dienen.",
+      "more": "Weitere Optionen",
+      "nameHint": "Wird von Programmen verwendet. Kann später nicht geändert werden.",
+      "nameInvalid": "Verwenden Sie kleine Buchstaben a bis z, Ziffern und Unterstriche.",
+      "orderHint": "Eine ganze Zahl. Kleinere stehen weiter vorn."
+    },
+    "deleteDialog": {
+      "title": "Feld {name} löschen?",
+      "description": "Seine Werte werden aus allen Dokumenten entfernt. Das kann nicht rückgängig gemacht werden. Um sie zu behalten, schalten Sie das Feld nur aus."
+    }
+  },
+  "adminOrgMemory": {
+    "explain": "Abläufe zur Wiederverwendung, zum Beispiel für eine Vertragsprüfung. Es wird kein Text aus Dokumenten gespeichert.",
+    "label": "Gespeicherte Abläufe",
+    "search": "Abläufe suchen",
+    "open": "Schritte anzeigen",
+    "archive": "Archivieren",
+    "delete": "Löschen",
+    "everyone": "Alle",
+    "empty": "Noch nichts gespeichert",
+    "emptyHint": "Abläufe erscheinen hier, sobald sie über die API gespeichert werden.",
+    "fields": {
+      "name": "Name",
+      "type": "Art",
+      "status": "Status",
+      "steps": "Schritte",
+      "uses": "Genutzt",
+      "roles": "Für"
+    },
+    "statuses": {
+      "active": "In Gebrauch",
+      "archived": "Archiviert"
+    },
+    "types": {
+      "audit_evidence_pack": "Nachweise für ein Audit",
+      "policy_comparison": "Richtlinienvergleich",
+      "contract_review": "Vertragsprüfung",
+      "onboarding_faq": "Fragen neuer Mitarbeitender",
+      "custom": "Eigener Ablauf"
+    },
+    "deleteDialog": {
+      "title": "{name} löschen?",
+      "description": "Niemand kann diese Schritte mehr nutzen. Das kann nicht rückgängig gemacht werden. Zum Behalten archivieren Sie sie."
+    }
   }
 }

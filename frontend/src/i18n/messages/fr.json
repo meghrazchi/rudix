@@ -10584,5 +10584,89 @@
         "sample": "Congés annuels : ils s'acquièrent chaque mois. Un responsable valide les demandes. Maladie : pour maladie et rendez-vous médicaux. Questions : à l'équipe RH."
       }
     }
+  },
+  "adminMetadata": {
+    "label": "Champs des documents",
+    "add": "Ajouter un champ",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "turnOff": "Désactiver",
+    "turnOn": "Activer",
+    "active": "Utilisé",
+    "inactive": "Désactivé",
+    "yes": "Oui",
+    "no": "Non",
+    "empty": "Aucun champ pour l'instant",
+    "emptyHint": "Ajoutez-en un, par exemple Service, pour filtrer les documents.",
+    "fields": {
+      "label": "Nom",
+      "type": "Type",
+      "required": "Obligatoire",
+      "filterable": "Filtrable",
+      "status": "Statut",
+      "description": "Description",
+      "name": "Nom interne",
+      "order": "Position"
+    },
+    "types": {
+      "text": "Texte",
+      "select": "Un choix dans une liste",
+      "multi_select": "Plusieurs choix dans une liste",
+      "date": "Date",
+      "boolean": "Oui ou non",
+      "number": "Nombre"
+    },
+    "form": {
+      "editTitle": "Modifier le champ",
+      "save": "Enregistrer",
+      "labelHint": "Tel que chacun le voit, par exemple Service.",
+      "fixed": "Ne peut pas être modifié ensuite.",
+      "choices": "Choix",
+      "choicesHint": "Séparez par des virgules, par exemple Ventes, Support.",
+      "requiredHint": "À remplir quand on décrit un document.",
+      "filterableHint": "Peut servir de filtre dans la recherche.",
+      "more": "Plus d'options",
+      "nameHint": "Utilisé par les programmes. Ne peut pas être modifié ensuite.",
+      "nameInvalid": "Utilisez des minuscules de a à z, des chiffres et des tirets bas.",
+      "orderHint": "Un nombre entier. Les plus petits passent en premier."
+    },
+    "deleteDialog": {
+      "title": "Supprimer le champ {name} ?",
+      "description": "Ses valeurs sont retirées de tous les documents. Cette action est irréversible. Pour les garder, désactivez plutôt le champ."
+    }
+  },
+  "adminOrgMemory": {
+    "explain": "Étapes enregistrées pour être réutilisées, par exemple pour relire un contrat. Aucun texte de document n'est stocké.",
+    "label": "Étapes enregistrées",
+    "search": "Rechercher",
+    "open": "Voir les étapes",
+    "archive": "Archiver",
+    "delete": "Supprimer",
+    "everyone": "Tout le monde",
+    "empty": "Rien d'enregistré pour l'instant",
+    "emptyHint": "Les étapes apparaissent ici une fois enregistrées via l'API.",
+    "fields": {
+      "name": "Nom",
+      "type": "Type",
+      "status": "Statut",
+      "steps": "Étapes",
+      "uses": "Utilisé",
+      "roles": "Pour"
+    },
+    "statuses": {
+      "active": "Utilisé",
+      "archived": "Archivé"
+    },
+    "types": {
+      "audit_evidence_pack": "Preuves pour un audit",
+      "policy_comparison": "Comparaison de politiques",
+      "contract_review": "Relecture de contrat",
+      "onboarding_faq": "Questions des nouveaux arrivants",
+      "custom": "Personnalisé"
+    },
+    "deleteDialog": {
+      "title": "Supprimer {name} ?",
+      "description": "Plus personne ne pourra utiliser ces étapes. Cette action est irréversible. Pour les garder, archivez-les."
+    }
   }
 }

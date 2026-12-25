@@ -10457,5 +10457,89 @@
         "sample": "Annual leave: people earn leave every month. A manager approves requests. Sick leave: may be used for illness and medical appointments. Questions: ask the people team."
       }
     }
+  },
+  "adminMetadata": {
+    "label": "Fields of documents",
+    "add": "Add field",
+    "edit": "Edit",
+    "delete": "Delete",
+    "turnOff": "Turn off",
+    "turnOn": "Turn on",
+    "active": "In use",
+    "inactive": "Off",
+    "yes": "Yes",
+    "no": "No",
+    "empty": "No fields yet",
+    "emptyHint": "Add one, for example Department, to filter documents by it.",
+    "fields": {
+      "label": "Name",
+      "type": "Kind",
+      "required": "Required",
+      "filterable": "Can be filtered",
+      "status": "Status",
+      "description": "Description",
+      "name": "Internal name",
+      "order": "Position"
+    },
+    "types": {
+      "text": "Text",
+      "select": "One choice from a list",
+      "multi_select": "Several choices from a list",
+      "date": "Date",
+      "boolean": "Yes or no",
+      "number": "Number"
+    },
+    "form": {
+      "editTitle": "Edit field",
+      "save": "Save",
+      "labelHint": "As people see it, for example Department.",
+      "fixed": "Cannot be changed later.",
+      "choices": "Choices",
+      "choicesHint": "Separate with commas, for example Sales, Support.",
+      "requiredHint": "People must fill it in when they describe a document.",
+      "filterableHint": "Can be used as a filter in the search.",
+      "more": "More options",
+      "nameHint": "Used by programs. Cannot be changed later.",
+      "nameInvalid": "Use small letters a to z, digits and underscores.",
+      "orderHint": "A whole number. Smaller numbers come first."
+    },
+    "deleteDialog": {
+      "title": "Delete the field {name}?",
+      "description": "Its values are removed from every document. This cannot be undone. To keep them, turn the field off instead."
+    }
+  },
+  "adminOrgMemory": {
+    "explain": "Steps saved to be used again, for example for a contract review. No text from documents is stored.",
+    "label": "Saved workflows",
+    "search": "Search workflows",
+    "open": "Show steps",
+    "archive": "Archive",
+    "delete": "Delete",
+    "everyone": "Everyone",
+    "empty": "Nothing saved yet",
+    "emptyHint": "Workflows appear here once they are saved through the API.",
+    "fields": {
+      "name": "Name",
+      "type": "Kind",
+      "status": "Status",
+      "steps": "Steps",
+      "uses": "Used",
+      "roles": "For"
+    },
+    "statuses": {
+      "active": "In use",
+      "archived": "Archived"
+    },
+    "types": {
+      "audit_evidence_pack": "Evidence for an audit",
+      "policy_comparison": "Policy comparison",
+      "contract_review": "Contract review",
+      "onboarding_faq": "Questions of new people",
+      "custom": "Own"
+    },
+    "deleteDialog": {
+      "title": "Delete {name}?",
+      "description": "Nobody can use these steps any more. This cannot be undone. To keep them, archive them instead."
+    }
   }
 }
