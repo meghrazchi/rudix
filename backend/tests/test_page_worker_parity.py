@@ -5,7 +5,9 @@ from __future__ import annotations
 import io
 import json
 import os
+import resource
 import signal
+import subprocess
 import sys
 import threading
 from collections.abc import Iterator
@@ -26,7 +28,11 @@ from app.domains.documents.services.ocr_service import run_ocr as run_ocr_in_pro
 from app.workers.ingestion.errors import DocumentPipelineTransientError
 from app.workers.ingestion.page_workers import child, codec, entry, run
 from app.workers.ingestion.page_workers.pool import PageLost, PagesCancelled
-from app.workers.ingestion.page_workers.process import OPEN_FAILED, PageWorkersUnavailable
+from app.workers.ingestion.page_workers.process import (
+    OPEN_FAILED,
+    PageWorkersUnavailable,
+    child_env,
+)
 
 FILES = Path(__file__).parent / "fixtures" / "docproc_corpus" / "files"
 SCANS = {
@@ -335,9 +341,29 @@ def test_child_reports_only_the_class_of_an_open_error() -> None:
 
 
 @pytest.mark.parametrize("platform", ["darwin", "linux"])
-def test_peak_memory_units(monkeypatch: pytest.MonkeyPatch, platform: str) -> None:
+def test_peak_memory_units(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, platform: str) -> None:
     monkeypatch.setattr(sys, "platform", platform)
-    assert child.peak_rss_mb() > 0
+    monkeypatch.setattr(child, "_PROC_STATUS", tmp_path / "missing")
+    from_rusage = child.peak_rss_mb()
+    assert from_rusage > 0
+    status = tmp_path / "status"
+    monkeypatch.setattr(child, "_PROC_STATUS", status)
+    status.write_text("Name:\tpython\n")
+    assert child.peak_rss_mb() == pytest.approx(from_rusage, rel=0.5)
+    status.write_text("Name:\tpython\nVmHWM:\t  7168 kB\n")
+    assert child.peak_rss_mb() == 7
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="ru_maxrss is inherited on Linux only")
+def test_a_large_parent_does_not_count_as_memory_of_the_child() -> None:
+    ballast = bytearray(400 * 1024 * 1024)
+    ballast[::4096] = b"x" * len(range(0, len(ballast), 4096))
+    code = "from app.workers.ingestion.page_workers import child; print(child.peak_rss_mb())"
+    done = subprocess.run(
+        [sys.executable, "-c", code], env=child_env(), capture_output=True, text=True, check=True
+    )
+    parent = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    assert float(done.stdout.split()[-1]) < parent - 200
 
 
 @pytest.mark.parametrize("error", [None, BrokenPipeError()])

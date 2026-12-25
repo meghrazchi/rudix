@@ -27,6 +27,7 @@ from app.workers.ingestion.page_workers.codec import encode_ocr_page, encode_pdf
 
 OCR = "ocr"
 PDF = "pdf"
+_PROC_STATUS = Path("/proc/self/status")
 
 PageHandler = Callable[[int], dict[str, Any]]
 
@@ -44,6 +45,15 @@ def open_job(job: dict[str, Any]) -> PageHandler:
 
 
 def peak_rss_mb() -> float:
+    """Peak memory of this process. On Linux ``ru_maxrss`` starts at the peak of the parent
+    that started it, so a large worker would replace its page processes after every batch;
+    ``VmHWM`` counts only this process."""
+    try:
+        for line in _PROC_STATUS.read_text().splitlines():
+            if line.startswith("VmHWM:"):
+                return int(line.split()[1]) / 1024
+    except OSError:
+        pass  # no /proc: not Linux
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return peak / (1024 * 1024) if sys.platform == "darwin" else peak / 1024
 

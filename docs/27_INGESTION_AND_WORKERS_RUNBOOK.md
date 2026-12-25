@@ -232,6 +232,7 @@ candidate pages of a document over child processes, and the Python PDF engine do
   when an incomplete document is better than a failed one. `OCR_PAGE_TIMEOUT_SECONDS` applies to
   the docproc engine only.
 - A child whose peak memory passed `INGEST_MEMORY_CEILING_MB` is replaced after its batch.
+  Only the child's own memory counts (`VmHWM` on Linux), not that of the worker that started it.
 - A cancelled or time-limited stage kills its children at once.
 - When no child can start, the pages run in the task process, one at a time.
 - Off: `INGEST_PAGE_WORKERS=1`. The `rust` engines do not use page workers.
