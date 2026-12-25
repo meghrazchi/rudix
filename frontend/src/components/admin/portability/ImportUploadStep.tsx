@@ -1,9 +1,12 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { Notice } from "@/components/admin/kit/Notice";
 import { ProgressBar } from "@/components/admin/portability/ProgressBar";
 import { PortabilityErrorAlert } from "@/components/admin/portability/errors";
 import { formatByteCount } from "@/components/admin/portability/download";
@@ -61,24 +64,17 @@ export function ImportUploadStep({
     <div className="space-y-4">
       <p className="text-app-ink-muted text-sm">{t("uploadDescription")}</p>
       {resume ? (
-        <p className="border-app-warning bg-app-warning-soft text-app-warning rounded-lg border px-3 py-2 text-sm">
+        <Notice tone="warning">
           {t("resume", { received: formatByteCount(resume.received) })}
-        </p>
+        </Notice>
       ) : null}
-      <label className="text-app-ink block text-sm font-medium">
-        {t("archiveFile")}
-        <input
+      <Field label={t("archiveFile")} error={emptyFile ? t("emptyFile") : null}>
+        <Input
           type="file"
           disabled={uploading}
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          className="mt-1 block w-full text-sm"
         />
-      </label>
-      {emptyFile ? (
-        <p role="alert" className="text-app-danger text-sm">
-          {t("emptyFile")}
-        </p>
-      ) : null}
+      </Field>
       {error ? <PortabilityErrorAlert error={error} /> : null}
       {progress ? (
         <div className="space-y-1">
@@ -87,7 +83,7 @@ export function ImportUploadStep({
             max={progress.total}
             label={t(`phase.${progress.phase}`)}
           />
-          <p className="text-app-ink-subtle text-[13px]">
+          <p className="text-app-ink-subtle text-sm">
             {t(`phase.${progress.phase}`)} - {formatByteCount(progress.done)} /{" "}
             {formatByteCount(progress.total)}
           </p>

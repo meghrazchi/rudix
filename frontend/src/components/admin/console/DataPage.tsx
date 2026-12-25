@@ -1,7 +1,6 @@
 "use client";
 
 import { AdminWorkspacePortabilityPage } from "@/components/admin/AdminWorkspacePortabilityPage";
-import { SectionPage } from "@/components/admin/console/SectionPage";
 import { useOrganizationSection } from "@/components/admin/console/use-organization-section";
 import { DangerZoneSection } from "@/components/settings/organization/DangerZoneSection";
 
@@ -9,13 +8,10 @@ import { DangerZoneSection } from "@/components/settings/organization/DangerZone
 export function DataPage() {
   const { capabilities, isOwner, session } = useOrganizationSection();
   return (
-    <>
-      <AdminWorkspacePortabilityPage />
+    <AdminWorkspacePortabilityPage>
       {isOwner ? (
-        <SectionPage>
-          <DangerZoneSection capabilities={capabilities} session={session} />
-        </SectionPage>
+        <DangerZoneSection capabilities={capabilities} session={session} />
       ) : null}
-    </>
+    </AdminWorkspacePortabilityPage>
   );
 }

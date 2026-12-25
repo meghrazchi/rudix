@@ -1,6 +1,11 @@
 "use client";
 
+import { Notice } from "@/components/admin/kit/Notice";
+import { Disclosure } from "@/components/admin/kit/Section";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useTranslations } from "next-intl";
@@ -21,10 +26,6 @@ const OPTION_FIELDS = [
   "strict",
   "freeze",
 ] as const;
-
-const INPUT =
-  "mt-1 w-full rounded-lg border border-app-border px-3 py-2 text-sm";
-const CHECK = "h-4 w-4 rounded border-app-border text-app-accent";
 
 export function FullExportForm({
   pending,
@@ -56,14 +57,20 @@ export function FullExportForm({
     }
   });
 
-  function fieldError(name: keyof ExportFormValues) {
+  const fieldError = (name: keyof ExportFormValues) => {
     const message = errors[name]?.message;
+    return message
+      ? t(`form.errors.${message}`, { min: MIN_PASSPHRASE_LENGTH })
+      : null;
+  };
+  const looseError = (name: keyof ExportFormValues) => {
+    const message = fieldError(name);
     return message ? (
-      <p role="alert" className="text-app-danger mt-1 text-[13px]">
-        {t(`form.errors.${message}`, { min: MIN_PASSPHRASE_LENGTH })}
+      <p role="alert" className="text-app-danger text-sm">
+        {message}
       </p>
     ) : null;
-  }
+  };
 
   return (
     <form
@@ -72,114 +79,74 @@ export function FullExportForm({
       autoComplete="off"
       noValidate
     >
-      <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <legend className="text-app-ink mb-2 text-sm font-semibold">
-          {t("form.options")}
-        </legend>
-        {OPTION_FIELDS.map((name) => (
-          <label
-            key={name}
-            className="border-app-border text-app-ink hover:border-app-border flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2 text-sm"
-          >
-            <input
-              type="checkbox"
-              className={`${CHECK} mt-0.5`}
-              {...form.register(name)}
-            />
-            <span>
-              {t(`form.option.${name}.label`)}
-              <span className="text-app-ink-subtle block text-[13px]">
-                {t(`form.option.${name}.hint`)}
-              </span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-
-      <fieldset>
-        <legend className="text-app-ink text-sm font-semibold">
-          {t("form.dateRange")}
-        </legend>
-        <p className="text-app-ink-subtle text-[13px]">
-          {t("form.dateRangeHint")}
-        </p>
-        <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="text-app-ink text-sm font-medium">
-            {t("form.dateFrom")}
-            <input
-              type="date"
-              className={INPUT}
-              {...form.register("dateFrom")}
-            />
-          </label>
-          <label className="text-app-ink text-sm font-medium">
-            {t("form.dateTo")}
-            <input type="date" className={INPUT} {...form.register("dateTo")} />
-            {fieldError("dateTo")}
-          </label>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-4">
-          {DATE_SCOPES.map((scope) => (
-            <label
-              key={scope}
-              className="text-app-ink flex items-center gap-2 text-sm"
-            >
-              <input
-                type="checkbox"
-                value={scope}
-                className={CHECK}
-                {...form.register("dateScopes")}
-              />
-              {t(`form.scope.${scope}`)}
-            </label>
-          ))}
-        </div>
-        {fieldError("dateScopes")}
-      </fieldset>
-
-      <div className="space-y-3">
-        <p className="border-app-danger bg-app-danger-soft text-app-danger rounded-lg border px-3 py-2 text-sm">
-          {t("form.passphraseWarning")}
-        </p>
-        <label className="text-app-ink block text-sm font-medium">
-          {t("form.passphrase")}
-          <input
+      <Notice tone="warning">{t("form.passphraseWarning")}</Notice>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label={t("form.passphrase")} error={fieldError("passphrase")}>
+          <Input
             type="password"
             autoComplete="new-password"
-            className={INPUT}
-            aria-invalid={errors.passphrase ? true : undefined}
             {...form.register("passphrase")}
           />
-          {fieldError("passphrase")}
-        </label>
-        <label className="text-app-ink block text-sm font-medium">
-          {t("form.passphraseConfirm")}
-          <input
+        </Field>
+        <Field
+          label={t("form.passphraseConfirm")}
+          error={fieldError("passphraseConfirm")}
+        >
+          <Input
             type="password"
             autoComplete="new-password"
-            className={INPUT}
-            aria-invalid={errors.passphraseConfirm ? true : undefined}
             {...form.register("passphraseConfirm")}
           />
-          {fieldError("passphraseConfirm")}
-        </label>
-        <label className="text-app-ink flex items-start gap-3 text-sm">
-          <input
-            type="checkbox"
-            className={`${CHECK} mt-0.5`}
-            {...form.register("understood")}
-          />
-          {t("form.understood")}
-        </label>
-        {fieldError("understood")}
+        </Field>
+      </div>
+      <Checkbox label={t("form.understood")} {...form.register("understood")} />
+      {looseError("understood")}
+
+      <div className="border-app-border border-b">
+        <Disclosure label={t("form.options")}>
+          <div className="space-y-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {OPTION_FIELDS.map((name) => (
+                <Checkbox
+                  key={name}
+                  label={t(`form.option.${name}.label`)}
+                  description={t(`form.option.${name}.hint`)}
+                  {...form.register(name)}
+                />
+              ))}
+            </div>
+            <fieldset className="space-y-4">
+              <legend className="text-app-ink text-sm font-medium">
+                {t("form.dateRange")}
+              </legend>
+              <p className="text-app-ink-subtle text-sm">
+                {t("form.dateRangeHint")}
+              </p>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field label={t("form.dateFrom")}>
+                  <Input type="date" {...form.register("dateFrom")} />
+                </Field>
+                <Field label={t("form.dateTo")} error={fieldError("dateTo")}>
+                  <Input type="date" {...form.register("dateTo")} />
+                </Field>
+              </div>
+              <div className="flex flex-wrap gap-x-6 gap-y-3">
+                {DATE_SCOPES.map((scope) => (
+                  <Checkbox
+                    key={scope}
+                    label={t(`form.scope.${scope}`)}
+                    value={scope}
+                    {...form.register("dateScopes")}
+                  />
+                ))}
+              </div>
+              {looseError("dateScopes")}
+            </fieldset>
+          </div>
+        </Disclosure>
       </div>
 
-      <Button
-        type="submit"
-        disabled={pending}
-        variant="primary"
-        className="w-full"
-      >
+      <Button type="submit" disabled={pending} variant="primary">
         {pending ? t("form.submitting") : t("form.submit")}
       </Button>
     </form>

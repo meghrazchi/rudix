@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useOrganizationSection } from "@/components/admin/console/use-organization-section";
 import { ChunkingProfilesSection } from "@/components/settings/ChunkingProfilesSection";
-import { DangerZoneSection } from "@/components/settings/organization/DangerZoneSection";
 import { IngestionDefaultsSection } from "@/components/settings/organization/IngestionDefaultsSection";
 import { OrgProfileSection } from "@/components/settings/organization/OrgProfileSection";
 import { WorkspaceDefaultsSection } from "@/components/settings/organization/WorkspaceDefaultsSection";
@@ -319,7 +318,7 @@ const PROMPT_EVAL_RESULTS_FIXTURE = {
 
 /** The sections on one page; the admin console spreads them over several. */
 function Sections() {
-  const { capabilities, isAdmin, isOwner, session } = useOrganizationSection();
+  const { capabilities, isAdmin, session } = useOrganizationSection();
   return (
     <>
       <OrgProfileSection
@@ -332,9 +331,6 @@ function Sections() {
       <IngestionDefaultsSection capabilities={capabilities} isAdmin={isAdmin} />
       <ChunkingProfilesSection />
       <PromptTemplatesSection />
-      {isOwner ? (
-        <DangerZoneSection capabilities={capabilities} session={session} />
-      ) : null}
     </>
   );
 }
@@ -848,89 +844,6 @@ describe("organization settings sections", () => {
     expect(
       await screen.findByText("Ingestion defaults saved."),
     ).toBeInTheDocument();
-  });
-
-  // ── Admin controls ────────────────────────────────────────────────────────
-
-  // ── Danger zone ───────────────────────────────────────────────────────────
-
-  it("does not render danger zone for non-owner roles", async () => {
-    mockAuth.state = { ...ADMIN_SESSION };
-    renderTab();
-
-    await screen.findByText("Organization Profile");
-    expect(
-      screen.queryByRole("region", { name: "Danger zone section" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("does not render danger zone for member", async () => {
-    mockAuth.state = { ...MEMBER_SESSION };
-    renderTab();
-
-    await screen.findByText("Organization Profile");
-    expect(
-      screen.queryByRole("region", { name: "Danger zone section" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("renders danger zone section for owner", async () => {
-    mockAuth.state = { ...OWNER_SESSION };
-    renderTab();
-
-    expect(
-      await screen.findByRole("region", { name: "Danger zone section" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Danger Zone")).toBeInTheDocument();
-  });
-
-  it("shows unavailable state for danger zone actions when not configured", async () => {
-    mockAuth.state = { ...OWNER_SESSION };
-    renderTab();
-
-    await screen.findByRole("region", { name: "Danger zone section" });
-    const unavailables = screen.getAllByText("Unavailable");
-    expect(unavailables.length).toBeGreaterThanOrEqual(4);
-  });
-
-  it("shows danger zone action buttons when capabilities are enabled", async () => {
-    mockAuth.state = { ...OWNER_SESSION };
-    mockOrgApi.capabilities = {
-      profileEnabled: false,
-      settingsEnabled: false,
-      ingestionEnabled: false,
-      transferOwnershipEnabled: true,
-      archiveEnabled: true,
-      exportEnabled: true,
-      deleteEnabled: true,
-    };
-
-    renderTab();
-
-    await screen.findByRole("region", { name: "Danger zone section" });
-    expect(
-      screen.getByRole("button", { name: "Transfer ownership" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Archive" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Export data" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
-  });
-
-  it("disables transfer ownership button when target user ID is empty", async () => {
-    mockAuth.state = { ...OWNER_SESSION };
-    mockOrgApi.capabilities = {
-      ...mockOrgApi.capabilities,
-      transferOwnershipEnabled: true,
-    };
-
-    renderTab();
-
-    await screen.findByRole("region", { name: "Danger zone section" });
-    expect(
-      screen.getByRole("button", { name: "Transfer ownership" }),
-    ).toBeDisabled();
   });
 
   // ── Loading and error states ──────────────────────────────────────────────

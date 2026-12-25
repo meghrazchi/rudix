@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -25,11 +25,15 @@ const { stub } = await vi.hoisted(async () => {
   const { createElement } = await import("react");
   return {
     stub: (name: string) => ({
-      [name]: (props: Record<string, unknown>) =>
-        createElement("div", {
-          "data-testid": name,
-          "data-props": JSON.stringify(props),
-        }),
+      [name]: ({
+        children,
+        ...props
+      }: Record<string, unknown> & { children?: ReactNode }) =>
+        createElement(
+          "div",
+          { "data-testid": name, "data-props": JSON.stringify(props) },
+          children,
+        ),
     }),
   };
 });

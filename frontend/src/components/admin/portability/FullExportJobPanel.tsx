@@ -46,15 +46,15 @@ export function FullExportJobPanel({
   const expired = job.status === "completed" && !job.download_available;
 
   return (
-    <div className="border-app-border rounded-lg border p-4" aria-live="polite">
+    <div className="border-app-border border-t pt-5" aria-live="polite">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-app-ink text-sm font-semibold">{t("job.title")}</p>
-          <p className="text-app-ink-subtle text-[13px]">
+          <h3 className="text-app-ink text-sm font-medium">{t("job.title")}</h3>
+          <p className="text-app-ink-subtle text-sm">
             {t("job.created", { date: formatDateTime(job.created_at, "") })}
           </p>
         </div>
-        <span className="text-app-ink text-[13px] font-semibold">
+        <span className="text-app-ink text-sm">
           {t(`job.status.${job.status}`)}
         </span>
       </div>
@@ -69,7 +69,7 @@ export function FullExportJobPanel({
             max={tablesTotal}
             label={t("job.progress")}
           />
-          <p className="text-app-ink-subtle text-[13px]">
+          <p className="text-app-ink-subtle text-sm">
             {t("job.counters", {
               tables: `${tablesDone}/${tablesTotal}`,
               rows: numberOf(job.progress?.rows),
@@ -97,7 +97,7 @@ export function FullExportJobPanel({
 
       {job.download_available ? (
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button disabled={downloading} onClick={onDownload} variant="primary">
+          <Button disabled={downloading} onClick={onDownload}>
             {downloading ? t("job.downloading") : t("job.download")}
           </Button>
           {downloading ? (
@@ -105,7 +105,7 @@ export function FullExportJobPanel({
               {t("job.cancelDownload")}
             </Button>
           ) : null}
-          <span className="text-app-ink-subtle text-[13px]">
+          <span className="text-app-ink-subtle text-sm">
             {t("job.expires", {
               date: formatDateTime(job.expires_at, t("job.unknown")),
             })}
@@ -122,7 +122,7 @@ export function FullExportJobPanel({
               label={t("job.downloadProgress")}
             />
           ) : null}
-          <p className="text-app-ink-subtle text-[13px]">
+          <p className="text-app-ink-subtle text-sm">
             {progress.total
               ? t("job.downloadedOf", {
                   received: formatByteCount(progress.received),
@@ -136,9 +136,7 @@ export function FullExportJobPanel({
       ) : null}
 
       {job.download_available && !streamingSupported ? (
-        <p className="text-app-ink-subtle mt-3 text-[13px]">
-          {t("job.cliNote")}
-        </p>
+        <p className="text-app-ink-subtle mt-3 text-sm">{t("job.cliNote")}</p>
       ) : null}
 
       {expired ? (

@@ -1,49 +1,17 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import type { useTranslations } from "next-intl";
 import {
   type AuditLogExportFormat,
   type AuditLogListItemResponse,
 } from "@/lib/api/admin-usage";
 
-export const AUDIT_PAGE_LIMIT = 20;
-
-export type AppliedFilters = {
-  organizationId: string | null;
-  actor: string | null;
-  action: string | null;
-  entity: string | null;
-  resourceId: string | null;
-  documentId: string | null;
-  collectionId: string | null;
-  ipAddress: string | null;
-  sessionId: string | null;
-  requestId: string | null;
-  result: "all" | "success" | "failure" | "unknown";
-  severity: string | null;
-  search: string | null;
-};
+export const AUDIT_PAGE_LIMIT = 25;
 
 export type BeforeAfterSummary = {
   before: unknown | null;
   after: unknown | null;
   changedFields: string[];
-};
-
-export const DEFAULT_FILTERS: AppliedFilters = {
-  organizationId: null,
-  actor: null,
-  action: null,
-  entity: null,
-  resourceId: null,
-  documentId: null,
-  collectionId: null,
-  ipAddress: null,
-  sessionId: null,
-  requestId: null,
-  result: "all",
-  severity: null,
-  search: null,
 };
 
 export function trimToNull(value: string | null | undefined): string | null {
@@ -52,14 +20,6 @@ export function trimToNull(value: string | null | undefined): string | null {
   }
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
-}
-
-export function formatTimestamp(value: string): string {
-  const timestamp = Date.parse(value);
-  if (Number.isNaN(timestamp)) {
-    return value;
-  }
-  return new Date(timestamp).toLocaleString();
 }
 
 export function triggerBlobDownload(blob: Blob, filename: string): void {
@@ -135,18 +95,6 @@ export function summarizeBeforeAfter(
   return { before, after, changedFields };
 }
 
-export function resultPillClass(
-  result: AuditLogListItemResponse["result"],
-): string {
-  if (result === "success") {
-    return "bg-app-success-soft text-app-success";
-  }
-  if (result === "failure") {
-    return "bg-app-danger-soft text-app-danger";
-  }
-  return "bg-app-muted text-app-ink";
-}
-
 export function buildRelatedLinks(
   event: AuditLogListItemResponse,
   t: ReturnType<typeof useTranslations>,
@@ -198,4 +146,10 @@ export function getActorLabel(
     return actorEmail;
   }
   return systemLabel;
+}
+
+/** "document.upload.accepted" as "Document upload accepted". */
+export function eventName(action: string): string {
+  const words = action.replace(/[._]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }

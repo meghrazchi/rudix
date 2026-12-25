@@ -1,251 +1,251 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminAuditLogsPage } from "@/components/admin/AdminAuditLogsPage";
-import { ApiClientError } from "@/lib/api/errors";
-import type { SessionState } from "@/lib/auth-session";
+import { apiError } from "@/test/api-error";
+import { renderWithProviders } from "@/test/render";
 
-const mockState = vi.hoisted(() => ({
-  authState: { status: "unauthenticated", session: null } as SessionState,
+const m = vi.hoisted(() => ({
+  session: null as unknown,
+  exports: true,
+  list: vi.fn(),
+  download: vi.fn(),
 }));
-
-const mockApi = vi.hoisted(() => ({
-  listAuditLogs: vi.fn(),
-  exportAuditLogs: vi.fn(),
-}));
-
 vi.mock("@/lib/use-auth-session", () => ({
-  useAuthSession: () => ({
-    state: mockState.authState,
-    setAuthenticatedSession: vi.fn(),
-    signOut: vi.fn(),
-  }),
+  useAuthSession: () => ({ state: { session: m.session } }),
 }));
-
+vi.mock("@/lib/runtime-config", async (original) => ({
+  ...(await original<typeof import("@/lib/runtime-config")>()),
+  getFrontendRuntimeConfig: () => ({ features: { exports: m.exports } }),
+}));
 vi.mock("@/lib/api/admin-usage", () => ({
-  listAuditLogs: (query?: unknown) => mockApi.listAuditLogs(query),
-  exportAuditLogs: (format: unknown, query?: unknown) =>
-    mockApi.exportAuditLogs(format, query),
+  listAuditLogs: (query: unknown) => m.list(query),
+  exportAuditLogs: (...args: unknown[]) => m.download(...args),
 }));
 
-function renderPage() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
-  });
+const event = (over: Record<string, unknown> = {}) => ({
+  audit_log_id: "a1",
+  organization_id: "org-1",
+  user_id: "user-1",
+  action: "chat.query.completed",
+  resource_type: "chat_session",
+  resource_id: "s1",
+  request_id: "req-1",
+  result: "success",
+  severity: null,
+  metadata: { status_code: 200, authorization: "Bearer test-token" },
+  created_at: "2026-05-14T12:00:00Z",
+  ...over,
+});
+const press = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const lastQuery = () => m.list.mock.lastCall?.[0];
 
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <AdminAuditLogsPage />
-    </QueryClientProvider>,
-  );
-}
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.exports = true;
+  m.session = { role: "owner", organizationId: "org-1" };
+  m.list.mockResolvedValue({ items: [event()], total: 60 });
+});
+afterEach(() => vi.unstubAllGlobals());
 
 describe("AdminAuditLogsPage", () => {
-  beforeEach(() => {
-    mockApi.listAuditLogs.mockReset();
-    mockApi.exportAuditLogs.mockReset();
-    mockApi.exportAuditLogs.mockResolvedValue(new Blob(["audit-export"]));
-    mockApi.listAuditLogs.mockResolvedValue({
-      items: [
-        {
-          audit_log_id: "audit-1",
-          organization_id: "org-1",
-          user_id: "user-1",
-          action: "chat.query.completed",
-          resource_type: "chat_session",
-          resource_id: "session-1",
-          request_id: "req-1",
-          result: "success",
-          metadata: { status_code: 200, authorization: "Bearer test-token" },
-          created_at: "2026-05-14T12:00:00Z",
-        },
-        {
-          audit_log_id: "audit-2",
-          organization_id: "org-1",
-          user_id: "user-2",
-          action: "documents.reindex.failed",
-          resource_type: "document",
-          resource_id: "doc-2",
-          request_id: "req-2",
-          result: "failure",
-          metadata: { status_code: 503, detail: "downstream timeout" },
-          created_at: "2026-05-15T12:00:00Z",
-        },
-      ],
-      total: 2,
-      limit: 20,
+  it("is closed to other roles and when the server denies access", async () => {
+    m.session = { role: "member" };
+    const { unmount } = renderWithProviders(<AdminAuditLogsPage />);
+    expect(screen.getByText(/Only owner and admin/)).toBeInTheDocument();
+    expect(m.list).not.toHaveBeenCalled();
+    unmount();
+    m.session = { role: "admin" };
+    m.list.mockRejectedValue(apiError(403, "no", "req_12345678"));
+    renderWithProviders(<AdminAuditLogsPage />);
+    expect(
+      await screen.findByText("Audit logs unavailable"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/req_12345678/)).toBeInTheDocument();
+  });
+
+  it("lists events of the last 30 days and pages through them", async () => {
+    renderWithProviders(<AdminAuditLogsPage />);
+    expect(await screen.findByText("Chat query completed")).toBeVisible();
+    expect(screen.getByText("user-1")).toBeInTheDocument();
+    expect(lastQuery()).toMatchObject({
+      organization_id: "org-1",
+      result: "all",
+      limit: 25,
       offset: 0,
-      range: { from: "2026-05-01", to: "2026-05-30" },
     });
-  });
-
-  it("renders audit table and applies result filtering through API query", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "u-1",
-        email: "admin@example.com",
-        role: "admin",
-        organizationId: "org-1",
-        organizationName: "Org One",
-        accessToken: "token-1",
-      },
-    };
-
-    renderPage();
-    expect(await screen.findByText("Audit logs")).toBeInTheDocument();
-    expect(await screen.findByText("chat.query.completed")).toBeInTheDocument();
-    expect(
-      await screen.findByText("documents.reindex.failed"),
-    ).toBeInTheDocument();
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Advanced filters" }),
+    press(/next/i);
+    await waitFor(() => expect(lastQuery().offset).toBe(25));
+    type("Result", "failure");
+    await waitFor(() =>
+      expect(lastQuery()).toMatchObject({ result: "failure", offset: 0 }),
     );
-    await userEvent.selectOptions(
-      screen.getByRole("combobox", { name: "Result" }),
-      "failure",
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Apply filters" }),
-    );
-
-    await waitFor(() => {
-      expect(mockApi.listAuditLogs).toHaveBeenCalledWith(
-        expect.objectContaining({ result: "failure" }),
-      );
+    const from = lastQuery().from;
+    type("Date range", "90d");
+    await waitFor(() => expect(lastQuery().from < from).toBe(true));
+    type("Date range", "");
+    await waitFor(() => expect(lastQuery().from).toBe(from));
+    fireEvent.change(screen.getByPlaceholderText("Search events"), {
+      target: { value: " req-1 " },
     });
+    await waitFor(() => expect(lastQuery().search).toBe("req-1"));
   });
 
-  it("shows sanitized metadata in event detail drawer", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "u-2",
-        email: "owner@example.com",
-        role: "owner",
-        organizationId: "org-1",
-        organizationName: "Org One",
-        accessToken: "token-2",
-      },
-    };
-
-    renderPage();
-    await screen.findByText("chat.query.completed");
-
-    await userEvent.click(
-      screen.getAllByRole("button", { name: "View details" })[0],
-    );
-    expect(await screen.findByText("Sanitized metadata")).toBeInTheDocument();
-    expect(screen.getByText(/redacted/i)).toBeInTheDocument();
-
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => {
-      expect(screen.queryByText("Sanitized metadata")).not.toBeInTheDocument();
-    });
-  });
-
-  it("renders forbidden state for non-admin role", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "u-3",
-        email: "member@example.com",
-        role: "member",
-        organizationId: "org-1",
-        organizationName: "Org One",
-        accessToken: "token-3",
-      },
-    };
-
-    renderPage();
-    expect(
-      await screen.findByText("Admin audit logs restricted"),
-    ).toBeInTheDocument();
-    expect(mockApi.listAuditLogs).not.toHaveBeenCalled();
-  });
-
-  it("shows implementation-needed state when endpoint is unavailable", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "u-4",
-        email: "admin@example.com",
-        role: "admin",
-        organizationId: "org-1",
-        organizationName: "Org One",
-        accessToken: "token-4",
-      },
-    };
-
-    mockApi.listAuditLogs.mockRejectedValue(
-      new ApiClientError({
-        status: 404,
-        code: "not_found",
-        message: "Not found",
-        details: { detail: "missing" },
-        requestId: null,
-        userMessage: "The requested resource was not found.",
-        actionMessage: "Refresh and verify the selected resource.",
-        retryable: false,
+  it("applies exact filters together and clears them", async () => {
+    renderWithProviders(<AdminAuditLogsPage />);
+    await screen.findByText("Chat query completed");
+    press("More filters");
+    type("Severity", "critical");
+    type("Action type", "auth.login.succeeded");
+    type("Person", " a@x.test ");
+    type("Resource ID", "   ");
+    m.list.mockResolvedValue({ items: [], total: 0 });
+    press("Apply filters");
+    await waitFor(() =>
+      expect(lastQuery()).toMatchObject({
+        severity: "critical",
+        action: "auth.login.succeeded",
+        actor: "a@x.test",
       }),
     );
-
-    renderPage();
-
-    expect(
-      await screen.findByText(
-        "Audit log endpoint is not configured for this deployment.",
-      ),
-    ).toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(mockApi.listAuditLogs).toHaveBeenCalled();
-    });
+    expect(lastQuery()).not.toHaveProperty("resource_id");
+    expect(await screen.findByText("Nothing matches")).toBeInTheDocument();
+    press("More filters (3)");
+    expect(screen.getByLabelText("Person")).toHaveValue("a@x.test");
+    fireEvent.click(screen.getAllByRole("button", { name: "Cancel" })[0]);
+    press("Remove extra filters");
+    await waitFor(() => expect(lastQuery()).not.toHaveProperty("actor"));
   });
 
-  it("exports CSV audit logs", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "u-5",
-        email: "admin@example.com",
-        role: "admin",
-        organizationId: "org-1",
-        organizationName: "Org One",
-        accessToken: "token-5",
-      },
-    };
-
-    const createObjectUrl = vi
-      .spyOn(URL, "createObjectURL")
-      .mockReturnValue("blob:download");
-    const revokeObjectUrl = vi
-      .spyOn(URL, "revokeObjectURL")
-      .mockImplementation(() => {});
-    const clickSpy = vi
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(() => {});
-
-    renderPage();
-    await screen.findByText("chat.query.completed");
-
-    await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
-
-    await waitFor(() => {
-      expect(mockApi.exportAuditLogs).toHaveBeenCalledWith(
-        "csv",
-        expect.any(Object),
-      );
+  it("shows problems, unknown results and an empty period", async () => {
+    m.list.mockResolvedValue({
+      items: [
+        event({ result: "failure" }),
+        event({
+          audit_log_id: "a2",
+          user_id: null,
+          metadata: {},
+          result: null,
+          severity: "info",
+          ip_address: "10.0.0.1",
+        }),
+      ],
+      total: 2,
     });
+    const { unmount } = renderWithProviders(<AdminAuditLogsPage />);
+    const table = within(await screen.findByRole("table"));
+    expect(await table.findByText("Failure")).toBeInTheDocument();
+    expect(table.getByText("Unknown")).toBeInTheDocument();
+    expect(table.getByText("System")).toBeInTheDocument();
+    press("Columns");
+    fireEvent.click(screen.getByLabelText("Severity"));
+    fireEvent.click(screen.getByLabelText("IP address"));
+    expect(table.getByText("10.0.0.1")).toBeInTheDocument();
+    expect(table.getByText("info")).toBeInTheDocument();
+    unmount();
+    m.list.mockResolvedValue({ items: [], total: 0 });
+    renderWithProviders(<AdminAuditLogsPage />);
+    expect(await screen.findByText("Nothing matches")).toBeVisible();
+  });
 
-    createObjectUrl.mockRestore();
-    revokeObjectUrl.mockRestore();
-    clickSpy.mockRestore();
+  it("shows an error with retry, and a missing endpoint in words", async () => {
+    m.list.mockRejectedValue(apiError(500));
+    const { unmount } = renderWithProviders(<AdminAuditLogsPage />);
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    m.list.mockResolvedValue({ items: [event()], total: 1 });
+    fireEvent.click(retry);
+    expect(await screen.findByText("Chat query completed")).toBeVisible();
+    unmount();
+    m.list.mockRejectedValue(apiError(404));
+    renderWithProviders(<AdminAuditLogsPage />);
+    expect(
+      await screen.findByText("This installation does not offer the audit log"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows one event without secrets", async () => {
+    m.list.mockResolvedValue({
+      items: [
+        event({
+          metadata: {
+            authorization: "Bearer test-token",
+            before: { role: "member" },
+            after: { role: "admin" },
+            changed_fields: ["role", "name"],
+          },
+        }),
+        event({
+          audit_log_id: "a2",
+          action: "system.cleanup",
+          user_id: null,
+          resource_type: null,
+          resource_id: null,
+          request_id: null,
+          result: null,
+          severity: "warning",
+          metadata: {},
+        }),
+      ],
+      total: 2,
+    });
+    renderWithProviders(<AdminAuditLogsPage />);
+    fireEvent.click(await screen.findByText("Chat query completed"));
+    const drawer = within(screen.getByRole("dialog"));
+    expect(drawer.getByText("role, name")).toBeInTheDocument();
+    expect(drawer.getByRole("region", { name: "Before" })).toHaveTextContent(
+      "member",
+    );
+    expect(drawer.getByRole("region", { name: "After" })).toHaveTextContent(
+      "admin",
+    );
+    expect(
+      drawer.getByRole("link", { name: "Open chat session" }),
+    ).toHaveAttribute("href", "/chat?session_id=s1");
+    expect(drawer.getByText("chat.query.completed")).toBeInTheDocument();
+    expect(drawer.getByText("chat_session / s1")).toBeInTheDocument();
+    expect(drawer.getByText(/\[redacted\]/)).toBeInTheDocument();
+    expect(screen.queryByText(/test-token/)).toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    fireEvent.click(screen.getByText("System cleanup"));
+    const second = within(screen.getByRole("dialog"));
+    expect(second.queryByRole("link")).toBeNull();
+    expect(second.queryByRole("region")).toBeNull();
+    expect(second.getByText("Unknown")).toBeInTheDocument();
+  });
+
+  it("downloads the filtered events and shows a failure", async () => {
+    const createObjectURL = vi.fn(() => "blob:x");
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }),
+    );
+    m.download.mockRejectedValueOnce(apiError(500, "Too many events"));
+    renderWithProviders(<AdminAuditLogsPage />);
+    await screen.findByText("Chat query completed");
+    press("Export CSV");
+    expect(await screen.findByText("Too many events")).toBeInTheDocument();
+    press("Dismiss");
+    await waitFor(() =>
+      expect(screen.queryByText("Too many events")).toBeNull(),
+    );
+    m.download.mockResolvedValue(new Blob(["x"]));
+    press("Export JSON");
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
+    const [format, filters] = m.download.mock.lastCall ?? [];
+    expect(format).toBe("json");
+    expect(filters).toMatchObject({ organization_id: "org-1" });
+    expect(filters).not.toHaveProperty("limit");
+  });
+
+  it("hides the export when the installation turned it off", async () => {
+    m.exports = false;
+    renderWithProviders(<AdminAuditLogsPage />);
+    await screen.findByText("Chat query completed");
+    expect(screen.queryByRole("button", { name: /Export/ })).toBeNull();
   });
 });

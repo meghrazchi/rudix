@@ -6425,20 +6425,10 @@
     "restrictedDescription": "يمكن للمالكين والمسؤولين فقط الوصول إلى سجلات التدقيق.",
     "unavailable": "سجلات التدقيق غير متاحة",
     "unavailableDescription": "لم يعد دورك يملك صلاحية الوصول إلى سجلات التدقيق.",
-    "eyebrow": "الامتثال والحوكمة",
     "title": "سجلات التدقيق",
-    "description": "تتبّع وافحص أحداث النظام غير القابلة للتغيير في مؤسستك لأغراض تدقيق الأمان والامتثال.",
-    "preparingExport": "جارٍ إعداد التصدير...",
     "exportCsv": "تصدير CSV",
     "exportJson": "تصدير JSON",
-    "totalEvents": "إجمالي الأحداث",
-    "securityAlerts": "تنبيهات الأمان",
-    "uniqueActors": "الجهات الفاعلة الفريدة (الصفحة)",
-    "exportStatus": "حالة التصدير",
-    "ready": "جاهز",
-    "disabled": "معطّل",
-    "searchActor": "البحث عن جهة / معرّف",
-    "searchPlaceholder": "req_9a21b... / جهة / مستند",
+    "searchPlaceholder": "البحث في الأحداث",
     "dateRange": "النطاق الزمني",
     "actionType": "نوع الإجراء",
     "allActions": "كل الإجراءات",
@@ -6451,69 +6441,42 @@
     "info": "معلومات",
     "warning": "تحذير",
     "critical": "حرج",
-    "hideAdvanced": "إخفاء المتقدمة",
-    "advancedFilters": "عوامل تصفية متقدمة",
     "applyFilters": "تطبيق عوامل التصفية",
-    "clearFilters": "مسح عوامل التصفية",
+    "clearFilters": "إزالة المرشحات الإضافية",
     "organization": "المؤسسة",
-    "organizationPlaceholder": "UUID المؤسسة الحالية",
-    "actor": "الجهة الفاعلة",
-    "actorPlaceholder": "UUID أو بريد إلكتروني أو النظام",
+    "actor": "الشخص",
     "result": "النتيجة",
-    "allResults": "كل النتائج",
     "success": "نجاح",
     "failure": "فشل",
     "unknown": "غير معروف",
     "entity": "الكيان",
-    "entityPlaceholder": "مستند، مجموعة...",
     "resourceId": "معرّف المورد",
-    "resourcePlaceholder": "UUID الكيان",
     "documentId": "معرّف المستند",
-    "documentPlaceholder": "UUID المستند",
     "collectionId": "معرّف المجموعة",
-    "collectionPlaceholder": "UUID المجموعة",
     "ipAddress": "عنوان IP",
-    "ipPlaceholder": "جزء IP أو شبكة فرعية",
     "sessionId": "معرّف الجلسة",
-    "sessionPlaceholder": "الجلسة / JTI",
     "requestId": "معرّف الطلب",
-    "requestPlaceholder": "معرّف طلب التتبّع",
-    "auditEvents": "أحداث التدقيق",
-    "showingCompact": "عرض {start}-{end} من {total}",
-    "endpointUnavailable": "نقطة نهاية سجل التدقيق غير مهيأة لهذا النشر.",
-    "endpointUnavailableDescription": "فعّل GET /admin/audit-logs في الخلفية لعرض بيانات هذه الصفحة.",
-    "loading": "جارٍ تحميل أحداث التدقيق...",
-    "empty": "لا توجد أحداث تدقيق تطابق عوامل التصفية الحالية.",
-    "timestampUtc": "الطابع الزمني (UTC)",
+    "endpointUnavailable": "لا يوفر هذا النظام سجل التدقيق",
+    "empty": "لا توجد أحداث في هذه الفترة",
     "action": "الإجراء",
-    "details": "التفاصيل",
     "system": "النظام",
-    "viewDetails": "عرض التفاصيل",
-    "showingEvents": "عرض {start} إلى {end} من {total} أحداث",
-    "previous": "السابق",
-    "next": "التالي",
-    "closeEventDetails": "إغلاق تفاصيل الحدث",
-    "eventDetails": "تفاصيل الحدث",
-    "close": "إغلاق",
-    "verifiedRecord": "سجل ثابت تم التحقق منه",
-    "resultSeverity": "النتيجة / الخطورة",
-    "ipSession": "IP / الجلسة",
-    "timestamp": "الطابع الزمني",
-    "relatedLinks": "روابط ذات صلة",
     "openDocument": "فتح المستند",
     "openCollections": "فتح المجموعات",
     "openChatSession": "فتح جلسة المحادثة",
-    "beforeAfterSummary": "ملخص قبل/بعد",
     "changedFields": "الحقول المتغيرة",
     "before": "قبل",
     "after": "بعد",
-    "sanitizedMetadata": "بيانات وصفية منقّحة",
-    "exportNotice": "تتضمن الصادرات البيانات الوصفية المنقّحة فقط. تُستبعد الأسرار ومحتويات المستندات الخاصة.",
+    "exportNotice": "لا تتضمن هذه البيانات أبدًا الأسرار أو محتوى المستندات.",
     "ranges": {
       "7d": "آخر 7 أيام",
       "30d": "آخر 30 يومًا",
       "90d": "آخر 90 يومًا"
-    }
+    },
+    "event": "الحدث",
+    "time": "الوقت",
+    "moreFilters": "مرشحات إضافية",
+    "moreFiltersCount": "مرشحات إضافية ({count})",
+    "technicalDetails": "التفاصيل التقنية"
   },
   "adminSecurityCenter": {
     "restricted": "مركز الأمان مقيّد",
@@ -8600,29 +8563,26 @@
       "restrictedDescription": "يمكن للمالك والمسؤول فقط طلب مهام استيراد أو تصدير مساحة العمل."
     },
     "header": {
-      "eyebrow": "قابلية نقل مساحة العمل",
-      "title": "استيراد البيانات وتصديرها",
-      "description": "اطلب صادرات منقحة وتحقق من ملفات الاستيراد ونزّل نتائج المهام. تستبعد الصادرات ملفات المستندات والتضمينات وبصمات مفاتيح API وأسرار الويب هوك وبيانات اعتماد الموصلات.",
-      "jobsTracked": "مهمة متتبعة"
+      "title": "الإعدادات والسجل",
+      "description": "انسخ الإعدادات والمجموعات والسجل في ملف واحد. لا يتضمن أبدًا المستندات أو المفاتيح أو كلمات المرور."
     },
     "export": {
-      "title": "طلب تصدير",
-      "description": "اختر أقسام مساحة العمل لتجميعها في ملف JSON.",
-      "sanitized": "منقح",
-      "maxRows": "الحد الأقصى للصفوف في كل قسم"
+      "title": "تصدير الإعدادات",
+      "description": "اختر محتوى الملف.",
+      "maxRows": "أقصى عدد للعناصر في كل جزء"
     },
     "import": {
-      "title": "التحقق من الاستيراد",
-      "description": "الصق ملف تصدير مساحة Rudix بصيغة JSON. يتم التحقق دائمًا قبل إنشاء أي سجلات.",
-      "applyRecords": "تطبيق السجلات المتحقق منها للمجموعات وحقول البيانات الوصفية ومجموعات التقييم"
+      "title": "استيراد الإعدادات",
+      "description": "الصق النص الكامل. يُفحص دائمًا أولًا.",
+      "applyRecords": "إنشاء العناصر أيضًا",
+      "content": "محتوى ملف التصدير",
+      "applyHint": "تُنشأ المجموعات وحقول البيانات الوصفية ومجموعات التقييم إذا نجح الفحص."
     },
     "actions": {
-      "creatingExport": "جارٍ إنشاء التصدير...",
-      "createExport": "إنشاء مهمة تصدير",
-      "validatingImport": "جارٍ التحقق من الاستيراد...",
-      "validateImport": "التحقق من الاستيراد",
-      "refresh": "تحديث",
-      "download": "تنزيل"
+      "createExport": "تصدير",
+      "validateImport": "فحص الملف",
+      "download": "تنزيل",
+      "applyImport": "الفحص والاستيراد"
     },
     "sections": {
       "collections": "المجموعات",
@@ -8636,30 +8596,27 @@
       "webhook_metadata": "بيانات الويب هوك الوصفية"
     },
     "validation": {
-      "selectSection": "حدد قسم تصدير واحدًا على الأقل.",
-      "objectRequired": "يجب أن يكون ملف الاستيراد كائن JSON.",
-      "invalidJson": "JSON غير صالح."
+      "selectSection": "اختر جزءًا واحدًا على الأقل.",
+      "invalidJson": "هذا ليس محتوى ملف تصدير.",
+      "rowLimit": "أدخل عددًا صحيحًا من 1 إلى {max}."
     },
     "jobs": {
-      "title": "حالة المهام",
-      "description": "مهام الاستيراد والتصدير الأخيرة لهذه المؤسسة.",
+      "title": "عمليات التصدير والاستيراد",
       "failedRecords": " / {count} فاشل"
     },
     "states": {
       "loadingTitle": "جارٍ تحميل مهام النقل",
       "loadingDescription": "جارٍ جلب أحدث نشاط للاستيراد والتصدير.",
       "errorTitle": "تعذر تحميل مهام النقل",
-      "emptyTitle": "لا توجد مهام نقل بعد",
-      "emptyDescription": "أنشئ تصديرًا أو تحقق من استيراد لبدء تتبع المهام."
+      "emptyTitle": "لا توجد عمليات تصدير أو استيراد بعد"
     },
     "fields": {
       "type": "النوع",
       "status": "الحالة",
-      "sections": "الأقسام",
-      "records": "السجلات",
-      "artifact": "الملف",
+      "sections": "المحتوى",
+      "records": "العناصر",
       "created": "تاريخ الإنشاء",
-      "actions": "الإجراءات"
+      "size": "الحجم"
     },
     "jobTypes": {
       "export": "تصدير",
@@ -8674,11 +8631,8 @@
       "validation_failed": "فشل التحقق",
       "expired": "منتهي الصلاحية"
     },
-    "values": {
-      "unavailable": "غير متاح"
-    },
     "full": {
-      "title": "التصدير الكامل للمؤسسة",
+      "title": "المؤسسة بالكامل",
       "description": "أنشئ أرشيفاً مشفراً لهذه المؤسسة بأكملها لنقلها إلى نسخة أخرى من Rudix أو للاحتفاظ به كنسخة احتياطية. المالك وحده يستطيع التصدير، ولا يمكن فتح الأرشيف إلا بعبارة المرور التي تختارها.",
       "ownerOnly": "للمالك فقط",
       "reauthDescription": "يتطلب تصدير المؤسسة تأكيداً جديداً لكلمة المرور الخاصة بك.",
@@ -10499,6 +10453,46 @@
       "provider": "طريقة الدخول",
       "expires": "تُجدَّد",
       "organization": "معرّف المؤسسة"
+    }
+  },
+  "adminDangerZone": {
+    "title": "الملكية والإغلاق",
+    "description": "يرى المالك فقط هذه الإجراءات، وهي تؤثر على الجميع.",
+    "notOffered": "لا يوفر هذا النظام هذه الإجراءات.",
+    "fallbackName": "المؤسسة",
+    "export": {
+      "title": "طلب كل البيانات",
+      "description": "تحصل على ملف تنزيل يضم كل المستندات والبيانات الوصفية والإعدادات.",
+      "action": "طلب البيانات",
+      "confirmTitle": "طلب كل بيانات هذه المؤسسة؟",
+      "confirmText": "يحتوي الملف على محتوى خاص. احفظه في مكان آمن.",
+      "done": "أُرسل الطلب. ستصلك رسالة عندما يصبح الملف جاهزًا.",
+      "ready": "الملف جاهز.",
+      "download": "تنزيل"
+    },
+    "transfer": {
+      "title": "نقل الملكية",
+      "description": "يصبح شخص آخر مالكًا وتبقى أنت مشرفًا.",
+      "action": "نقل",
+      "confirmTitle": "نقل {name} إلى {person}؟",
+      "confirmText": "تفقد حقوق المالك فورًا. لا يستطيع إعادتها إلا المالك الجديد.",
+      "done": "نُقلت الملكية."
+    },
+    "archive": {
+      "title": "جعل المؤسسة للقراءة فقط",
+      "description": "تبقى القراءة متاحة ولا يمكن لأحد تغيير شيء.",
+      "action": "أرشفة",
+      "confirmTitle": "أرشفة {name}؟",
+      "confirmText": "تتوقف عمليات الرفع والمحادثات والتغييرات للجميع.",
+      "done": "أُرشفت المؤسسة."
+    },
+    "delete": {
+      "title": "حذف المؤسسة",
+      "description": "تُحذف كل المستندات والمحادثات والتقييمات والسجلات نهائيًا.",
+      "action": "حذف المؤسسة",
+      "confirmTitle": "حذف {name}؟",
+      "confirmText": "يفقد الجميع الوصول ولا يمكن استعادة شيء. صدّر بياناتك أولًا إن كنت تحتاجها.",
+      "done": "بدأ الحذف."
     }
   }
 }

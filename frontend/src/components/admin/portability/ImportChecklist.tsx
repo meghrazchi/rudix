@@ -28,9 +28,9 @@ export function ImportChecklist({
 }) {
   const t = useTranslations("adminPortability.full.import.checklist");
   return (
-    <div className="border-app-border bg-app-accent-soft rounded-lg border px-4 py-3">
-      <h4 className="text-app-accent text-sm font-semibold">{t("title")}</h4>
-      <ul className="text-app-accent mt-2 list-disc space-y-1 ps-5 text-sm">
+    <div>
+      <h3 className="text-app-ink text-sm font-medium">{t("title")}</h3>
+      <ul className="text-app-ink-muted mt-2 list-disc space-y-1 ps-5 text-sm">
         {FIXED.map((item) => (
           <li key={item}>{t(item)}</li>
         ))}

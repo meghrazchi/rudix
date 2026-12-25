@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { Section } from "@/components/admin/kit/Section";
 import { FullExportForm } from "@/components/admin/portability/FullExportForm";
 import { FullExportJobPanel } from "@/components/admin/portability/FullExportJobPanel";
 import { NotTransferredList } from "@/components/admin/portability/NotTransferredList";
@@ -89,26 +90,8 @@ function FullExportBody() {
   });
 
   return (
-    <section
-      aria-labelledby="full-export-title"
-      className="border-app-border bg-app-surface rounded-lg border p-6"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2
-            id="full-export-title"
-            className="text-app-ink text-lg font-semibold"
-          >
-            {t("title")}
-          </h2>
-          <p className="text-app-ink-subtle mt-1 text-sm">{t("description")}</p>
-        </div>
-        <span className="text-app-accent text-[13px] font-semibold">
-          {t("ownerOnly")}
-        </span>
-      </div>
-
-      <div className="mt-5 space-y-5">
+    <Section title={t("title")} description={t("description")}>
+      <div className="space-y-6">
         <NotTransferredList />
         {actionError ? <PortabilityErrorAlert error={actionError} /> : null}
         <FullExportForm
@@ -151,7 +134,7 @@ function FullExportBody() {
         )}
       </div>
       {reauth.reauthDialog}
-    </section>
+    </Section>
   );
 }
 

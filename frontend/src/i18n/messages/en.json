@@ -6304,20 +6304,10 @@
     "restrictedDescription": "Only owner and admin roles can access audit logs.",
     "unavailable": "Audit logs unavailable",
     "unavailableDescription": "Your role no longer has access to audit logs.",
-    "eyebrow": "Compliance & Governance",
     "title": "Audit logs",
-    "description": "Track and inspect immutable system events across your organization for security and compliance audits.",
-    "preparingExport": "Preparing export...",
     "exportCsv": "Export CSV",
     "exportJson": "Export JSON",
-    "totalEvents": "Total events",
-    "securityAlerts": "Security alerts",
-    "uniqueActors": "Unique actors (page)",
-    "exportStatus": "Export status",
-    "ready": "Ready",
-    "disabled": "Disabled",
-    "searchActor": "Search actor / ID",
-    "searchPlaceholder": "req_9a21b... / actor / document",
+    "searchPlaceholder": "Search events",
     "dateRange": "Date range",
     "actionType": "Action type",
     "allActions": "All actions",
@@ -6330,69 +6320,42 @@
     "info": "Info",
     "warning": "Warning",
     "critical": "Critical",
-    "hideAdvanced": "Hide advanced",
-    "advancedFilters": "Advanced filters",
     "applyFilters": "Apply filters",
-    "clearFilters": "Clear filters",
+    "clearFilters": "Remove extra filters",
     "organization": "Organization",
-    "organizationPlaceholder": "Current org UUID",
-    "actor": "Actor",
-    "actorPlaceholder": "UUID, email, or system",
+    "actor": "Person",
     "result": "Result",
-    "allResults": "All results",
     "success": "Success",
     "failure": "Failure",
     "unknown": "Unknown",
     "entity": "Entity",
-    "entityPlaceholder": "document, collection...",
     "resourceId": "Resource ID",
-    "resourcePlaceholder": "Entity UUID",
     "documentId": "Document ID",
-    "documentPlaceholder": "Document UUID",
     "collectionId": "Collection ID",
-    "collectionPlaceholder": "Collection UUID",
     "ipAddress": "IP address",
-    "ipPlaceholder": "IP or subnet fragment",
     "sessionId": "Session ID",
-    "sessionPlaceholder": "Session / JTI",
     "requestId": "Request ID",
-    "requestPlaceholder": "Trace request ID",
-    "auditEvents": "Audit events",
-    "showingCompact": "Showing {start}-{end} of {total}",
-    "endpointUnavailable": "Audit log endpoint is not configured for this deployment.",
-    "endpointUnavailableDescription": "Enable GET /admin/audit-logs in the backend to populate this page.",
-    "loading": "Loading audit events...",
-    "empty": "No audit events match the current filters.",
-    "timestampUtc": "Timestamp (UTC)",
+    "endpointUnavailable": "This installation does not offer the audit log",
+    "empty": "No events in this period",
     "action": "Action",
-    "details": "Details",
     "system": "System",
-    "viewDetails": "View details",
-    "showingEvents": "Showing {start} to {end} of {total} events",
-    "previous": "Previous",
-    "next": "Next",
-    "closeEventDetails": "Close event details",
-    "eventDetails": "Event details",
-    "close": "Close",
-    "verifiedRecord": "Verified immutable record",
-    "resultSeverity": "Result / Severity",
-    "ipSession": "IP / Session",
-    "timestamp": "Timestamp",
-    "relatedLinks": "Related links",
     "openDocument": "Open document",
     "openCollections": "Open collections",
     "openChatSession": "Open chat session",
-    "beforeAfterSummary": "Before/after summary",
     "changedFields": "Changed fields",
     "before": "Before",
     "after": "After",
-    "sanitizedMetadata": "Sanitized metadata",
-    "exportNotice": "Exports include sanitized metadata only. Secrets and raw private document content are excluded.",
+    "exportNotice": "Secrets and document content are never part of this data.",
     "ranges": {
       "7d": "Last 7 days",
       "30d": "Last 30 days",
       "90d": "Last 90 days"
-    }
+    },
+    "event": "Event",
+    "time": "When",
+    "moreFilters": "More filters",
+    "moreFiltersCount": "More filters ({count})",
+    "technicalDetails": "Technical details"
   },
   "adminSecurityCenter": {
     "restricted": "Security center restricted",
@@ -8479,29 +8442,26 @@
       "restrictedDescription": "Only owner and admin roles can request workspace import or export jobs."
     },
     "header": {
-      "eyebrow": "Workspace Portability",
-      "title": "Import and export data",
-      "description": "Request sanitized workspace exports, validate import artifacts, and download job outputs. Exports exclude document files, embeddings, API key hashes, webhook secrets, and connector credentials.",
-      "jobsTracked": "jobs tracked"
+      "title": "Settings and history",
+      "description": "Copy settings, collections and history as one file. Documents, keys and passwords are never in it."
     },
     "export": {
-      "title": "Request export",
-      "description": "Choose the workspace sections to package into a JSON artifact.",
-      "sanitized": "Sanitized",
-      "maxRows": "Max rows per section"
+      "title": "Export settings",
+      "description": "Choose what goes into the file.",
+      "maxRows": "Most entries per part"
     },
     "import": {
-      "title": "Validate import",
-      "description": "Paste a Rudix workspace export JSON. Validation always runs before any records are created.",
-      "applyRecords": "Apply validated records for collections, metadata fields, and evaluation datasets"
+      "title": "Import settings",
+      "description": "Paste the whole text. It is always checked first.",
+      "applyRecords": "Also create the entries",
+      "content": "Content of the export file",
+      "applyHint": "Collections, metadata fields and evaluation datasets are created if the check succeeds."
     },
     "actions": {
-      "creatingExport": "Creating export...",
-      "createExport": "Create export job",
-      "validatingImport": "Validating import...",
-      "validateImport": "Validate import",
-      "refresh": "Refresh",
-      "download": "Download"
+      "createExport": "Export",
+      "validateImport": "Check file",
+      "download": "Download",
+      "applyImport": "Check and import"
     },
     "sections": {
       "collections": "Collections",
@@ -8515,30 +8475,27 @@
       "webhook_metadata": "Webhook metadata"
     },
     "validation": {
-      "selectSection": "Select at least one export section.",
-      "objectRequired": "Import artifact must be a JSON object.",
-      "invalidJson": "Invalid JSON."
+      "selectSection": "Choose at least one part.",
+      "invalidJson": "This is not the content of an export file.",
+      "rowLimit": "Enter a whole number from 1 to {max}."
     },
     "jobs": {
-      "title": "Job status",
-      "description": "Recent export and import jobs for this organization.",
+      "title": "Exports and imports",
       "failedRecords": " / {count} failed"
     },
     "states": {
       "loadingTitle": "Loading portability jobs",
       "loadingDescription": "Fetching the latest import and export activity.",
       "errorTitle": "Unable to load portability jobs",
-      "emptyTitle": "No portability jobs yet",
-      "emptyDescription": "Create an export or validate an import to start tracking jobs here."
+      "emptyTitle": "No exports or imports yet"
     },
     "fields": {
       "type": "Type",
       "status": "Status",
-      "sections": "Sections",
-      "records": "Records",
-      "artifact": "Artifact",
+      "sections": "Content",
+      "records": "Entries",
       "created": "Created",
-      "actions": "Actions"
+      "size": "Size"
     },
     "jobTypes": {
       "export": "Export",
@@ -8553,11 +8510,8 @@
       "validation_failed": "Validation failed",
       "expired": "Expired"
     },
-    "values": {
-      "unavailable": "N/A"
-    },
     "full": {
-      "title": "Full organization export",
+      "title": "Whole organization",
       "description": "Create an encrypted archive of this whole organization to move it to another Rudix instance or keep as a backup. Only the owner can export, and the archive can only be opened with the passphrase you choose.",
       "ownerOnly": "Owner only",
       "reauthDescription": "Exporting the organization needs a fresh confirmation of your password.",
@@ -10378,6 +10332,46 @@
       "provider": "Signed in with",
       "expires": "Renewed",
       "organization": "Organization ID"
+    }
+  },
+  "adminDangerZone": {
+    "title": "Ownership and closing",
+    "description": "Only an owner sees these actions. They affect everyone.",
+    "notOffered": "This installation does not offer these actions.",
+    "fallbackName": "organization",
+    "export": {
+      "title": "Request all data",
+      "description": "You get a download with all documents, metadata and settings.",
+      "action": "Request data",
+      "confirmTitle": "Request all data of this organization?",
+      "confirmText": "The file contains private content. Keep it in a safe place.",
+      "done": "The request was sent. You get a message when the file is ready.",
+      "ready": "The file is ready.",
+      "download": "Download"
+    },
+    "transfer": {
+      "title": "Hand over ownership",
+      "description": "Another person becomes the owner. You stay as an admin.",
+      "action": "Hand over",
+      "confirmTitle": "Hand over {name} to {person}?",
+      "confirmText": "You lose the owner rights at once. Only the new owner can give them back.",
+      "done": "Ownership was handed over."
+    },
+    "archive": {
+      "title": "Make the organization read-only",
+      "description": "People can still read, but nobody can change anything.",
+      "action": "Archive",
+      "confirmTitle": "Archive {name}?",
+      "confirmText": "Uploads, chats and changes stop for everyone.",
+      "done": "The organization is archived."
+    },
+    "delete": {
+      "title": "Delete the organization",
+      "description": "All documents, chats, evaluations and logs are deleted for good.",
+      "action": "Delete organization",
+      "confirmTitle": "Delete {name}?",
+      "confirmText": "Everyone loses access and nothing can be restored. Export your data first if you still need it.",
+      "done": "Deletion has started."
     }
   }
 }

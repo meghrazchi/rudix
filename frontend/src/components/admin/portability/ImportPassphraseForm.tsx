@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -38,21 +39,18 @@ export function ImportPassphraseForm({
       noValidate
     >
       <p className="text-app-ink-muted text-sm">{t("validateDescription")}</p>
-      <label className="text-app-ink block text-sm font-medium">
-        {t("passphrase")}
+      <Field
+        label={t("passphrase")}
+        error={
+          form.formState.errors.passphrase ? t("passphraseRequired") : null
+        }
+      >
         <Input
           type="password"
           autoComplete="off"
-          className="mt-1"
-          aria-invalid={form.formState.errors.passphrase ? true : undefined}
           {...form.register("passphrase")}
         />
-        {form.formState.errors.passphrase ? (
-          <span role="alert" className="text-app-danger mt-1 block text-[13px]">
-            {t("passphraseRequired")}
-          </span>
-        ) : null}
-      </label>
+      </Field>
       <Button type="submit" disabled={pending} variant="primary">
         {pending ? t("validating") : t("validate")}
       </Button>

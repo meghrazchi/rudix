@@ -5,6 +5,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { Notice } from "@/components/admin/kit/Notice";
+import { Section } from "@/components/admin/kit/Section";
 import { ImportApplyForm } from "@/components/admin/portability/ImportApplyForm";
 import { ImportChecklist } from "@/components/admin/portability/ImportChecklist";
 import { ImportPassphraseForm } from "@/components/admin/portability/ImportPassphraseForm";
@@ -208,73 +210,43 @@ function WizardBody() {
               }}
             />
           )}
-          <button
-            type="button"
-            onClick={startOver}
-            className="app-focus text-app-ink-muted rounded text-sm font-semibold underline"
-          >
-            {t("startOver")}
-          </button>
+          <Button onClick={startOver}>{t("startOver")}</Button>
         </div>
       );
     }
     if (step === "done") {
       return (
         <div className="space-y-4">
-          <p className="bg-app-success-soft text-app-success rounded-lg px-3 py-2 text-sm font-semibold">
-            {t("done")}
-          </p>
+          <Notice tone="success">{t("done")}</Notice>
           {job.target_organization_id ? (
             <p className="text-app-ink text-sm">
               {t("targetOrganization", { id: job.target_organization_id })}
             </p>
           ) : null}
           <ImportChecklist followUps={report?.plan?.follow_ups ?? []} />
-          <button
-            type="button"
-            onClick={startOver}
-            className="app-focus text-app-ink-muted rounded text-sm font-semibold underline"
-          >
-            {t("importAnother")}
-          </button>
+          <Button onClick={startOver}>{t("importAnother")}</Button>
         </div>
       );
     }
     return (
       <div className="space-y-3">
-        <p
-          role="alert"
-          className="bg-app-danger-soft text-app-danger rounded-lg px-3 py-2 text-sm"
-        >
+        <Notice tone="danger">
           {job.error_message
             ? ft(`errors.${jobFailureKey(job.error_message)}`)
             : t("failedGeneric")}
-        </p>
-        <button
-          type="button"
-          onClick={startOver}
-          className="app-focus text-app-ink-muted rounded text-sm font-semibold underline"
-        >
-          {t("startOver")}
-        </button>
+        </Notice>
+        <Button onClick={startOver}>{t("startOver")}</Button>
       </div>
     );
   }
 
   return (
-    <section
-      aria-labelledby="org-import-title"
-      className="border-app-border bg-app-surface rounded-lg border p-6"
-    >
-      <h2 id="org-import-title" className="text-app-ink text-lg font-semibold">
-        {t("title")}
-      </h2>
-      <p className="text-app-ink-subtle mt-1 text-sm">{t("description")}</p>
-      <div className="mt-5 space-y-4">
+    <Section title={t("title")} description={t("description")}>
+      <div className="space-y-4">
         {actionError ? <PortabilityErrorAlert error={actionError} /> : null}
         {body()}
       </div>
-    </section>
+    </Section>
   );
 }
 

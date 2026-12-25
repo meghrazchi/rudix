@@ -6431,20 +6431,10 @@
     "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent accéder aux journaux d’audit.",
     "unavailable": "Journaux d’audit indisponibles",
     "unavailableDescription": "Votre rôle n’a plus accès aux journaux d’audit.",
-    "eyebrow": "Conformité et gouvernance",
     "title": "Journaux d’audit",
-    "description": "Suivez et examinez les événements système immuables de votre organisation pour les audits de sécurité et de conformité.",
-    "preparingExport": "Préparation de l’export...",
     "exportCsv": "Exporter en CSV",
     "exportJson": "Exporter en JSON",
-    "totalEvents": "Total des événements",
-    "securityAlerts": "Alertes de sécurité",
-    "uniqueActors": "Acteurs uniques (page)",
-    "exportStatus": "État de l’export",
-    "ready": "Prêt",
-    "disabled": "Désactivé",
-    "searchActor": "Rechercher un acteur / ID",
-    "searchPlaceholder": "req_9a21b... / acteur / document",
+    "searchPlaceholder": "Rechercher des événements",
     "dateRange": "Période",
     "actionType": "Type d’action",
     "allActions": "Toutes les actions",
@@ -6457,69 +6447,42 @@
     "info": "Info",
     "warning": "Avertissement",
     "critical": "Critique",
-    "hideAdvanced": "Masquer les filtres avancés",
-    "advancedFilters": "Filtres avancés",
     "applyFilters": "Appliquer les filtres",
-    "clearFilters": "Effacer les filtres",
+    "clearFilters": "Retirer les filtres ajoutés",
     "organization": "Organisation",
-    "organizationPlaceholder": "UUID de l’organisation actuelle",
-    "actor": "Acteur",
-    "actorPlaceholder": "UUID, e-mail ou système",
+    "actor": "Personne",
     "result": "Résultat",
-    "allResults": "Tous les résultats",
     "success": "Réussite",
     "failure": "Échec",
     "unknown": "Inconnu",
     "entity": "Entité",
-    "entityPlaceholder": "document, collection...",
     "resourceId": "ID de ressource",
-    "resourcePlaceholder": "UUID de l’entité",
     "documentId": "ID du document",
-    "documentPlaceholder": "UUID du document",
     "collectionId": "ID de collection",
-    "collectionPlaceholder": "UUID de la collection",
     "ipAddress": "Adresse IP",
-    "ipPlaceholder": "Fragment IP ou sous-réseau",
     "sessionId": "ID de session",
-    "sessionPlaceholder": "Session / JTI",
     "requestId": "ID de requête",
-    "requestPlaceholder": "ID de requête de traçage",
-    "auditEvents": "Événements d’audit",
-    "showingCompact": "Affichage de {start}-{end} sur {total}",
-    "endpointUnavailable": "Le point de terminaison des journaux d’audit n’est pas configuré pour ce déploiement.",
-    "endpointUnavailableDescription": "Activez GET /admin/audit-logs dans le backend pour alimenter cette page.",
-    "loading": "Chargement des événements d’audit...",
-    "empty": "Aucun événement d’audit ne correspond aux filtres actuels.",
-    "timestampUtc": "Horodatage (UTC)",
+    "endpointUnavailable": "Cette installation ne propose pas de journal d'audit",
+    "empty": "Aucun événement sur cette période",
     "action": "Action",
-    "details": "Détails",
     "system": "Système",
-    "viewDetails": "Voir les détails",
-    "showingEvents": "Affichage de {start} à {end} sur {total} événements",
-    "previous": "Précédent",
-    "next": "Suivant",
-    "closeEventDetails": "Fermer les détails de l’événement",
-    "eventDetails": "Détails de l’événement",
-    "close": "Fermer",
-    "verifiedRecord": "Enregistrement immuable vérifié",
-    "resultSeverity": "Résultat / Sévérité",
-    "ipSession": "IP / Session",
-    "timestamp": "Horodatage",
-    "relatedLinks": "Liens associés",
     "openDocument": "Ouvrir le document",
     "openCollections": "Ouvrir les collections",
     "openChatSession": "Ouvrir la session de chat",
-    "beforeAfterSummary": "Résumé avant/après",
     "changedFields": "Champs modifiés",
     "before": "Avant",
     "after": "Après",
-    "sanitizedMetadata": "Métadonnées nettoyées",
-    "exportNotice": "Les exports contiennent uniquement des métadonnées nettoyées. Les secrets et le contenu privé des documents sont exclus.",
+    "exportNotice": "Les secrets et le contenu des documents ne font jamais partie de ces données.",
     "ranges": {
       "7d": "7 derniers jours",
       "30d": "30 derniers jours",
       "90d": "90 derniers jours"
-    }
+    },
+    "event": "Événement",
+    "time": "Quand",
+    "moreFilters": "Plus de filtres",
+    "moreFiltersCount": "Plus de filtres ({count})",
+    "technicalDetails": "Détails techniques"
   },
   "adminSecurityCenter": {
     "restricted": "Centre de sécurité restreint",
@@ -8606,29 +8569,26 @@
       "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent demander des tâches d’importation ou d’exportation."
     },
     "header": {
-      "eyebrow": "Portabilité de l’espace",
-      "title": "Importer et exporter des données",
-      "description": "Demandez des exports assainis, validez les artefacts d’importation et téléchargez les résultats. Les exports excluent les fichiers, incorporations, empreintes de clés API, secrets de webhooks et identifiants des connecteurs.",
-      "jobsTracked": "tâches suivies"
+      "title": "Réglages et historique",
+      "description": "Copiez réglages, collections et historique dans un fichier. Il ne contient jamais de documents, clés ni mots de passe."
     },
     "export": {
-      "title": "Demander un export",
-      "description": "Choisissez les sections à regrouper dans un artefact JSON.",
-      "sanitized": "Assaini",
-      "maxRows": "Nombre maximal de lignes par section"
+      "title": "Exporter les réglages",
+      "description": "Choisissez le contenu du fichier.",
+      "maxRows": "Nombre maximal d'entrées par partie"
     },
     "import": {
-      "title": "Valider l’importation",
-      "description": "Collez un export JSON d’espace Rudix. La validation est toujours exécutée avant la création des enregistrements.",
-      "applyRecords": "Appliquer les enregistrements validés pour les collections, métadonnées et jeux d’évaluation"
+      "title": "Importer les réglages",
+      "description": "Collez tout le texte. Il est toujours vérifié d'abord.",
+      "applyRecords": "Créer aussi les entrées",
+      "content": "Contenu du fichier exporté",
+      "applyHint": "Si la vérification réussit, les collections, champs de métadonnées et jeux d'évaluation sont créés."
     },
     "actions": {
-      "creatingExport": "Création de l’export...",
-      "createExport": "Créer la tâche d’export",
-      "validatingImport": "Validation de l’importation...",
-      "validateImport": "Valider l’importation",
-      "refresh": "Actualiser",
-      "download": "Télécharger"
+      "createExport": "Exporter",
+      "validateImport": "Vérifier le fichier",
+      "download": "Télécharger",
+      "applyImport": "Vérifier et importer"
     },
     "sections": {
       "collections": "Collections",
@@ -8642,30 +8602,27 @@
       "webhook_metadata": "Métadonnées des webhooks"
     },
     "validation": {
-      "selectSection": "Sélectionnez au moins une section à exporter.",
-      "objectRequired": "L’artefact d’importation doit être un objet JSON.",
-      "invalidJson": "JSON non valide."
+      "selectSection": "Choisissez au moins une partie.",
+      "invalidJson": "Ce n'est pas le contenu d'un fichier exporté.",
+      "rowLimit": "Saisissez un nombre entier de 1 à {max}."
     },
     "jobs": {
-      "title": "État des tâches",
-      "description": "Tâches récentes d’importation et d’exportation de cette organisation.",
+      "title": "Exports et imports",
       "failedRecords": " / {count} en échec"
     },
     "states": {
       "loadingTitle": "Chargement des tâches de portabilité",
       "loadingDescription": "Récupération des dernières activités d’importation et d’exportation.",
       "errorTitle": "Impossible de charger les tâches",
-      "emptyTitle": "Aucune tâche de portabilité",
-      "emptyDescription": "Créez un export ou validez une importation pour commencer le suivi."
+      "emptyTitle": "Aucun export ni import pour l'instant"
     },
     "fields": {
       "type": "Type",
       "status": "État",
-      "sections": "Sections",
-      "records": "Enregistrements",
-      "artifact": "Artefact",
+      "sections": "Contenu",
+      "records": "Entrées",
       "created": "Créé",
-      "actions": "Actions"
+      "size": "Taille"
     },
     "jobTypes": {
       "export": "Exportation",
@@ -8680,11 +8637,8 @@
       "validation_failed": "Validation échouée",
       "expired": "Expiré"
     },
-    "values": {
-      "unavailable": "Indisponible"
-    },
     "full": {
-      "title": "Export complet de l'organisation",
+      "title": "Toute l'organisation",
       "description": "Créez une archive chiffrée de toute cette organisation pour la transférer vers une autre instance Rudix ou la conserver comme sauvegarde. Seul le propriétaire peut exporter, et l'archive ne peut être ouverte qu'avec la phrase secrète que vous choisissez.",
       "ownerOnly": "Propriétaire uniquement",
       "reauthDescription": "L'export de l'organisation nécessite une nouvelle confirmation de votre mot de passe.",
@@ -10505,6 +10459,46 @@
       "provider": "Connecté avec",
       "expires": "Renouvelée",
       "organization": "ID de l'organisation"
+    }
+  },
+  "adminDangerZone": {
+    "title": "Propriété et fermeture",
+    "description": "Seul un propriétaire voit ces actions. Elles concernent tout le monde.",
+    "notOffered": "Cette installation ne propose pas ces actions.",
+    "fallbackName": "organisation",
+    "export": {
+      "title": "Demander toutes les données",
+      "description": "Vous recevez un téléchargement avec tous les documents, métadonnées et réglages.",
+      "action": "Demander les données",
+      "confirmTitle": "Demander toutes les données de cette organisation ?",
+      "confirmText": "Le fichier contient des contenus privés. Conservez-le en lieu sûr.",
+      "done": "La demande est envoyée. Vous recevrez un message quand le fichier sera prêt.",
+      "ready": "Le fichier est prêt.",
+      "download": "Télécharger"
+    },
+    "transfer": {
+      "title": "Transférer la propriété",
+      "description": "Une autre personne devient propriétaire. Vous restez admin.",
+      "action": "Transférer",
+      "confirmTitle": "Transférer {name} à {person} ?",
+      "confirmText": "Vous perdez aussitôt les droits de propriétaire. Seul le nouveau propriétaire peut vous les rendre.",
+      "done": "La propriété a été transférée."
+    },
+    "archive": {
+      "title": "Mettre l'organisation en lecture seule",
+      "description": "On peut encore lire, mais personne ne peut rien modifier.",
+      "action": "Archiver",
+      "confirmTitle": "Archiver {name} ?",
+      "confirmText": "Les envois, chats et modifications s'arrêtent pour tous.",
+      "done": "L'organisation est archivée."
+    },
+    "delete": {
+      "title": "Supprimer l'organisation",
+      "description": "Tous les documents, chats, évaluations et journaux sont supprimés définitivement.",
+      "action": "Supprimer l'organisation",
+      "confirmTitle": "Supprimer {name} ?",
+      "confirmText": "Tout le monde perd son accès et rien ne peut être restauré. Exportez d'abord les données utiles.",
+      "done": "La suppression a commencé."
     }
   }
 }
