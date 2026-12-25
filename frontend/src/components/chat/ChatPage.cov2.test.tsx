@@ -216,7 +216,7 @@ describe("ChatPage overlays", () => {
     h.overlays.saveKnowledgeCardMessageId = "m-2";
     renderPage();
     await userEvent.click(
-      screen.getByRole("button", { name: "close answer m-1" }),
+      await screen.findByRole("button", { name: "close answer m-1" }),
     );
     expect(h.overlays.setAnswerShareMessageId).toHaveBeenCalledWith(null);
     await userEvent.click(

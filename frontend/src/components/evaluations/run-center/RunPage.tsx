@@ -1,12 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { EvaluationsPage } from "@/components/evaluations/EvaluationsPage";
-
+import { SkeletonBlock } from "@/components/states/SkeletonBlock";
 import { exportRun, getRun, runAction } from "@/lib/api/evaluation-runs";
 import { queryKeys } from "@/lib/api/query";
 import {
@@ -27,6 +27,15 @@ import {
   QueryGate,
   useCanManage,
 } from "./ui";
+
+/** The full view of single task runs; loads only when such a run is opened. */
+const EarlierRunView = dynamic(
+  () =>
+    import("@/components/evaluations/EvaluationsPage").then(
+      (module) => module.EvaluationsPage,
+    ),
+  { ssr: false, loading: () => <SkeletonBlock rows={6} /> },
+);
 
 export function RunPage({ runId }: { runId: string }) {
   const t = useTranslations("evaluations.runCenter.run");
@@ -104,7 +113,7 @@ export function RunPage({ runId }: { runId: string }) {
           <div className="flex flex-wrap justify-end gap-2">{actions}</div>
           {failure}
         </div>
-        <EvaluationsPage initialRunId={runId} />
+        <EarlierRunView initialRunId={runId} />
       </>
     );
   }
