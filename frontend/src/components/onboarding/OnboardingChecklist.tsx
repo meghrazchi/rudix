@@ -31,6 +31,8 @@ type OnboardingChecklistProps = {
   session: AuthenticatedSession;
   state: OnboardingState;
   onStateChange: (next: OnboardingState) => void;
+  /** Closes the panel; the sidebar keeps offering it. */
+  onCollapse: () => void;
   onDismiss: () => void;
 };
 
@@ -38,10 +40,10 @@ export function OnboardingChecklist({
   session,
   state,
   onStateChange,
+  onCollapse,
   onDismiss,
 }: OnboardingChecklistProps) {
   const t = useTranslations("onboardingChecklist");
-  const [expanded, setExpanded] = useState(true);
   const [tourRunning, setTourRunning] = useState(false);
 
   const queryClient = useQueryClient();
@@ -233,32 +235,6 @@ export function OnboardingChecklist({
 
   const hasNoDocuments = (documentsQuery.data?.total ?? 0) === 0;
 
-  if (!expanded) {
-    return (
-      <button
-        type="button"
-        data-onboarding="checklist-trigger"
-        onClick={() => setExpanded(true)}
-        aria-label={t("openChecklist")}
-        className="flex w-full items-center gap-3 rounded-2xl border border-[#d7d4e8] bg-white px-4 py-3 shadow-xl transition hover:bg-[#f5f3ff]"
-      >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ece9ff]">
-          <ChecklistSvg />
-        </span>
-        <div className="min-w-0 flex-1 text-left">
-          <p className="text-sm font-bold text-[#2a2640]">{t("title")}</p>
-          <p className="text-xs text-[#68647b]">
-            {t("stepsDone", {
-              completed: completedCount,
-              total: visibleSteps.length,
-            })}
-          </p>
-        </div>
-        <ChevronUpSvg className="h-4 w-4 text-[#3525cd]" />
-      </button>
-    );
-  }
-
   return (
     <div
       role="region"
@@ -280,7 +256,7 @@ export function OnboardingChecklist({
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setExpanded(false)}
+            onClick={onCollapse}
             className="rounded p-1 text-[#c4bcff] transition hover:bg-[#4535e0] hover:text-white"
             aria-label={t("collapseChecklist")}
           >
@@ -410,24 +386,6 @@ export function OnboardingChecklist({
   );
 }
 
-function ChecklistSvg() {
-  return (
-    <svg
-      className="h-4 w-4 text-[#3525cd]"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M9 11l3 3L22 4" />
-      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-    </svg>
-  );
-}
-
 function CheckSvg({ className }: { className?: string }) {
   return (
     <svg
@@ -441,23 +399,6 @@ function CheckSvg({ className }: { className?: string }) {
       aria-hidden
     >
       <path d="M20 6L9 17l-5-5" />
-    </svg>
-  );
-}
-
-function ChevronUpSvg({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M18 15l-6-6-6 6" />
     </svg>
   );
 }

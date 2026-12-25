@@ -5967,7 +5967,6 @@
   },
   "onboardingChecklist": {
     "title": "Erste Schritte",
-    "openChecklist": "Checkliste für erste Schritte öffnen",
     "checklistAriaLabel": "Checkliste für erste Schritte",
     "stepsDone": "{completed} von {total} Schritten erledigt",
     "allComplete": "Alle Schritte abgeschlossen!",
@@ -6125,7 +6124,7 @@
     "startupCheck": "Rudix-Startprüfung",
     "routeBoundary": {
       "title": "Seite kann nicht angezeigt werden",
-      "description": "Ein Laufzeitfehler hat die Darstellung unterbrochen. Sie können es erneut versuchen oder zum Dashboard zurückkehren.",
+      "description": "Ein Laufzeitfehler hat die Darstellung unterbrochen. Sie können es erneut versuchen oder zum Chat zurückkehren.",
       "retry": "Erneut versuchen",
       "backToDashboard": "Zurück zum Chat",
       "backHome": "Zur Startseite",

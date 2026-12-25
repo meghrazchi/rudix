@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleHelp, Plus } from "lucide-react";
+import { CircleHelp, ListChecks, Plus } from "lucide-react";
 import Link from "next/link";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
@@ -23,6 +23,8 @@ export type SidebarProps = {
   collapsed?: boolean;
   onNavigate?: () => void;
   onOpenHelp: () => void;
+  /** Given while the first steps are not finished or dismissed. */
+  onOpenChecklist?: () => void;
 };
 
 /** Order: new chat, chat, connected sources, the other areas, recent chats. */
@@ -32,8 +34,10 @@ export function UserSidebar({
   collapsed = false,
   onNavigate,
   onOpenHelp,
+  onOpenChecklist,
 }: SidebarProps) {
   const t = useTranslations("nav.shell");
+  const tHelp = useTranslations("navigation");
   const canChat = navigation.items.some((item) => item.key === "chat");
   const canManageSources = navigation.items.some(
     (item) => item.key === "manageConnectors",
@@ -59,40 +63,52 @@ export function UserSidebar({
           {collapsed ? null : t("newChat")}
         </Link>
       ) : null}
-      {/* The list scrolls on its own when a window is too low for all of it. */}
-      <nav
-        aria-label={t("primary")}
-        className="max-h-[60%] shrink-0 space-y-0.5 overflow-y-auto"
-      >
-        {navigation.userGroups.map(({ group, items }) => (
-          <div key={group}>
-            <SidebarLink
-              href={items[0].href}
-              label={navigation.groupLabel(group)}
-              icon={items[0].icon}
-              active={
-                navigation.active?.area === "user" &&
-                navigation.active.group === group
-              }
-              collapsed={collapsed}
-              onNavigate={onNavigate}
-              tourId={`nav-${group === "library" ? "documents" : group}`}
-            />
-            {group === "connectors" && !collapsed ? (
-              <ConnectedSources
-                canManage={canManageSources}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <nav aria-label={t("primary")} className="space-y-0.5">
+          {navigation.userGroups.map(({ group, items }) => (
+            <div key={group}>
+              <SidebarLink
+                href={items[0].href}
+                label={navigation.groupLabel(group)}
+                icon={items[0].icon}
+                active={
+                  navigation.active?.area === "user" &&
+                  navigation.active.group === group
+                }
+                collapsed={collapsed}
                 onNavigate={onNavigate}
+                tourId={`nav-${group === "library" ? "documents" : group}`}
               />
-            ) : null}
-          </div>
-        ))}
-      </nav>
-      {canChat && !collapsed ? (
-        <RecentChats onNavigate={onNavigate} />
-      ) : (
-        <div className="flex-1" />
-      )}
+              {group === "connectors" && !collapsed ? (
+                <ConnectedSources
+                  canManage={canManageSources}
+                  onNavigate={onNavigate}
+                />
+              ) : null}
+            </div>
+          ))}
+        </nav>
+        {canChat && !collapsed ? <RecentChats onNavigate={onNavigate} /> : null}
+      </div>
       <div className="border-app-border mt-2 space-y-0.5 border-t pt-2">
+        {onOpenChecklist && !collapsed ? (
+          <button
+            type="button"
+            data-onboarding="checklist-trigger"
+            onClick={() => {
+              onNavigate?.();
+              onOpenChecklist();
+            }}
+            className={sidebarRowClass(false, false)}
+          >
+            <ListChecks
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0"
+              strokeWidth={1.9}
+            />
+            {tHelp("gettingStarted")}
+          </button>
+        ) : null}
         {navigation.hasAdminConsole ? (
           <SidebarLink
             href="/admin"

@@ -38,19 +38,19 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/login` second step (`src/components/auth/MfaLoginStep.tsx`, loaded on demand; the login layout adds the `authMfa` namespace): 6-digit code (`inputmode="numeric"`, `autocomplete="one-time-code"`) or a recovery code, and the enrolment an `mfa_required` organisation asks for (QR, setup key, recovery codes once)
   - Settings → Security: `MfaSection` (status, enrol after a password prompt, QR from `qrcode.react` loaded with `React.lazy` only while enrolling, setup key with copy, recovery codes with copy and `.txt` download, regenerate, turn off), MFA grace days in the login policy, real active sessions
   - step-up: `src/lib/auth/step-up.ts`, `useStepUp()` (`src/lib/auth/use-step-up.tsx`, `StepUpHost` mounted by `ProtectedAppLayout`): on `403 step_up_required` it asks for a code, calls `POST /auth/mfa/step-up`, and retries once with `X-Rudix-Step-Up`; used by API keys, service-account tokens, team role changes, custom roles, the role matrix, SSO, and the login policy
-  - owner-only "Reset MFA" in `/admin/team` (hidden for other roles and on your own row); `MfaEnrolmentBanner` during the grace period
+  - owner-only "Reset MFA" in `/admin/people/members` (hidden for other roles and on your own row); `MfaEnrolmentBanner` during the grace period
   - client `src/lib/api/mfa.ts`; Playwright `e2e/mfa.spec.ts` (mocked, route-gate server) and `e2e-integration/mfa.spec.ts`
 - `/organization-onboarding` authenticated workspace setup flow (workspace, domain allowlist, access defaults, invites)
 - `/onboarding` compatibility redirect to `/organization-onboarding`
 - `/forbidden` unauthorized route destination
 - `/403` alias route for forbidden destination
 - Protected product pages inside the shared shell:
-  - `/dashboard`
+  - `/insights` (was `/dashboard`)
   - `/documents`
   - `/graph`
   - `/graph/entities/[entityId]`
   - `/chat`
-    - module map (`src/components/chat/`): `ChatPage.tsx` is the route shell (and re-exports `toTurnResponseFromHistoryMessage`); `ChatSidebar` (session list, search, rename/delete), `ChatHeader`, `ChatThread` > `ChatTurnItem` (+ `ChatCitationChips`, `ChatTurnActions`) and `StreamingMessage` (in-progress turn), `ChatComposerPane` > `ChatComposer` (+ `ChatComposerCommands` settings popover), `EvidenceAside` (`CitationDetails`, `KnowledgeHub`, `AgentRunTimeline`, `RetrievalDebug`), `ScopeControls` (+ `ScopeConnectorSection`), `TrustPanelModal`, `DeleteSessionModal` and `ChatFeedbackModals`
+    - module map (`src/components/chat/`): `ChatPage.tsx` is the route shell (and re-exports `toTurnResponseFromHistoryMessage`); `ChatHeader`, `ChatThread` > `ChatTurnItem` (+ `ChatCitationChips`, `ChatTurnActions`) and `StreamingMessage` (in-progress turn), `ChatComposerPane` > `ChatComposer` (+ `ChatComposerCommands` settings popover), `EvidenceAside` (`CitationDetails`, `KnowledgeHub`, `AgentRunTimeline`, `RetrievalDebug`), `ScopeControls` (+ `ScopeConnectorSection`), `TrustPanelModal`, `DeleteSessionModal` and `ChatFeedbackModals`
     - hooks (`chat/hooks/`): `useChatSession` (sessions query, selection, `?session_id` URL sync, history, mutations), `useChatSettings` (persisted per organisation and user), `useChatScope` + `useChatSourceQueries` + `useContextModal`, `useChatStream` (one interface over `useChatWebSocket` or the HTTP mutation, chosen by `NEXT_PUBLIC_CHAT_WEBSOCKET_ENABLED`), `useChatSubmit`, `useChatFeedback`, `useChatOverlays`, `useCitationPanel`, `useAgentRunTimeline`
     - pure helpers: `chat-types.ts`, `chat-format.ts`, `chat-citations.ts`, `chat-turns.ts`, `chat-connectors.ts`, `chat-session-utils.ts`
     - `AnswerTrustPanel` keeps its props and composes the sections in `chat/trust-panel/` (confidence, sources, retrieval diagnostics, model, GraphRAG, policy, conflicts, verification, planner/critic, tool orchestration); the answer-explanation dialog loads it with `React.lazy` and a `Suspense` fallback
@@ -62,16 +62,17 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/evaluations`
   - `/reports` with role-aware report navigation and shared global filters
   - `/rag-pipeline` Pipeline Explorer
-  - `/settings`
-  - `/admin` (owner/admin roles only)
-  - `/admin/security-center` (owner/admin roles only)
-  - `/admin/governance` (owner/admin roles only)
-  - `/admin/bots` (owner/admin roles only, 0.9.0 R09-04): Slack and Teams bot administration - Connect Slack (follows only an `https://slack.com` authorize URL), Teams install form with a write-only credential, channel sources (collection picker, document IDs, allowed scope modes, refuse unmapped channels), people mappings, usage for 7/30/90 days, and disconnect; loading, empty, error, forbidden and rate-limit (retry-after) states (`src/lib/api/bots.ts`, `src/components/admin/bots/`)
-  - `/admin/email` (owner/admin roles only, 0.9.0 R09-05): provider status and last-24h counts (no secret values), test send (own address only in production), delivery log with status/type/recipient/date filters and pagination, and template preview in a fully sandboxed `srcDoc` iframe (`src/lib/api/admin-email.ts`, `src/components/admin/email/`)
+  - `/connectors`: connected sources, read only, for everyone who may see documents
+  - `/user/profile`: account, preferences and notifications
+  - `/settings`: redirect to the profile or the admin page that took the tab over
+  - `/admin`: admin console with eight groups; the full list with access rules is
+    `docs/roadmap/V1_6_0_UI_INVENTORY.md`, old addresses are in `config/route-redirects.mjs`
+  - `/admin/ai/bots` (owner/admin roles only, 0.9.0 R09-04): Slack and Teams bot administration - Connect Slack (follows only an `https://slack.com` authorize URL), Teams install form with a write-only credential, channel sources (collection picker, document IDs, allowed scope modes, refuse unmapped channels), people mappings, usage for 7/30/90 days, and disconnect; loading, empty, error, forbidden and rate-limit (retry-after) states (`src/lib/api/bots.ts`, `src/components/admin/bots/`)
+  - `/admin/organization/email` (owner/admin roles only, 0.9.0 R09-05): provider status and last-24h counts (no secret values), test send (own address only in production), delivery log with status/type/recipient/date filters and pagination, and template preview in a fully sandboxed `srcDoc` iframe (`src/lib/api/admin-email.ts`, `src/components/admin/email/`)
   - Notification center preferences (0.9.0, R09-06): per-category email preferences from `GET/PUT /admin/email/preferences/me`; mandatory categories (invitations, security alerts) are locked with an explanation
-  - `/connectors` catalogue (0.9.0, R09-06): the providers the API returns; registered keys get their brand presentation and an unknown key a generic card; no placeholder or "coming soon" entries
-  - `/admin/vector-index` (owner/admin roles only): read-only vector index status - active embedding model, a running rebuild's progress for your organisation (polls only while building), legacy-mode notice; data from `GET /admin/vector-index/status` (`src/lib/api/vector-index.ts`)
-  - `/admin/model-keys` (owner only, R11-11): the organization's own OpenAI, Anthropic, and Gemini keys, one card per provider (status, label, `••••last4`, last verified, last used) with set, rotate, verify, and remove, plus the "Use only our own keys" switch. The key field is write-only: masked, never pre-filled, cleared after every attempt, and never sent to error reporting (`api_key` is redacted by `src/lib/observability/redaction.ts`). Setting, rotating, and removing a key re-authenticate first: the MFA step-up (`useStepUp`) when it applies, otherwise a password check (`POST /auth/reauthenticate`, token sent as `X-Rudix-Reauth`, `components/admin/model-keys/useReauth.tsx`). Non-owners get the forbidden state and no card on `/admin`; `404` shows that organization keys are not enabled. Data from `/model-credentials` (`src/lib/api/model-credentials.ts`, Zod contract in `src/lib/schemas/model-credentials.ts`). `/admin/model-provider` and `/admin/model-profiles` suggest `openai`, `anthropic`, and `gemini` and show owners which key (organization or platform) a provider will use. 1.2.0 (R12-03) adds a fourth card, "Rerank API" (provider `rerank`), for the hosted endpoint of the dedicated reranker, and the "Source ranking" task on `/admin/model-profiles`, which suggests the adapters `llm_listwise`, `api`, and `local`.
+  - `/admin/sources/connectors` catalogue (0.9.0, R09-06): the providers the API returns; registered keys get their brand presentation and an unknown key a generic card; no placeholder or "coming soon" entries
+  - `/admin/system/search-index` (owner/admin roles only): read-only vector index status - active embedding model, a running rebuild's progress for your organisation (polls only while building), legacy-mode notice; data from `GET /admin/vector-index/status` (`src/lib/api/vector-index.ts`)
+  - `/admin/ai/models?tab=keys` (owner only, R11-11): the organization's own OpenAI, Anthropic, and Gemini keys, one card per provider (status, label, `••••last4`, last verified, last used) with set, rotate, verify, and remove, plus the "Use only our own keys" switch. The key field is write-only: masked, never pre-filled, cleared after every attempt, and never sent to error reporting (`api_key` is redacted by `src/lib/observability/redaction.ts`). Setting, rotating, and removing a key re-authenticate first: the MFA step-up (`useStepUp`) when it applies, otherwise a password check (`POST /auth/reauthenticate`, token sent as `X-Rudix-Reauth`, `components/admin/model-keys/useReauth.tsx`). Non-owners get the forbidden state and no card on `/admin`; `404` shows that organization keys are not enabled. Data from `/model-credentials` (`src/lib/api/model-credentials.ts`, Zod contract in `src/lib/schemas/model-credentials.ts`). `/admin/model-provider` and `/admin/model-profiles` suggest `openai`, `anthropic`, and `gemini` and show owners which key (organization or platform) a provider will use. 1.2.0 (R12-03) adds a fourth card, "Rerank API" (provider `rerank`), for the hosted endpoint of the dedicated reranker, and the "Source ranking" task on `/admin/model-profiles`, which suggests the adapters `llm_listwise`, `api`, and `local`.
 
 ### Shared Shell and Protection
 
@@ -83,10 +84,13 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - the session keeps any of the eight organization roles the backend returns
     (owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin);
     unknown roles fall back to `NEXT_PUBLIC_AUTH_DEFAULT_ROLE`
-  - route roles mirror backend permissions (`src/lib/app-routes.ts`): owner, admin, member,
-    viewer, reviewer and developer reach the workspace routes; security_admin and
-    billing_admin reach only their profile; connectors, settings and admin stay
-    owner/admin-only
+  - `src/lib/navigation/definition.ts` is the one description of all pages (sidebars, section
+    tabs, command palette, breadcrumbs, route guard); its roles mirror the backend permissions.
+    security_admin and billing_admin reach their profile and their pages of the admin console
+  - entries a person may not open are hidden, not disabled
+  - the shell is `components/layout/AppShell.tsx` with its parts in `layout/shell/`: user
+    sidebar (connected sources under Connectors, recent chats), admin sidebar, top bar
+  - the first steps are offered as "Getting started" in the sidebar and never open by themselves
 - Protected-route behavior:
   - unauthenticated users are redirected to `/login?next=...`
   - unauthorized users are redirected to `/forbidden`
@@ -95,19 +99,19 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - includes optional support action via environment configuration
   - displays safe trace/request ID values when available from backend responses
 - Top bar behavior:
-  - profile menu shows safe user and organization context with settings + sign-out actions
+  - profile menu shows safe user and organization context with profile and sign-out actions
   - help menu links to configured docs/support/shortcuts/README resources
   - notifications menu consumes optional backend feed and shows loading, empty, and unavailable states
   - global search command menu (`Cmd/Ctrl + K`) provides:
-    - quick page navigation (Dashboard, Documents, Chat, Evaluations, Pipeline Explorer, Settings, Admin when permitted)
+    - page navigation from the navigation definition, with synonyms, limited to what the person may open
     - document search by filename/status from organization-scoped document list data
     - recent chat session shortcuts
     - permission-aware route filtering and helpful empty states
-  - menu actions are permission-aware (e.g., admin links only for owner/admin roles)
+  - menu actions are permission-aware
 - Login behavior:
   - validates credentials using React Hook Form + Zod
   - redirects already authenticated users away from `/login`
-  - redirects successful sign-in to requested protected route (`next`) or `/dashboard`
+  - redirects successful sign-in to requested protected route (`next`) or the start page of the preferences (`/chat`)
   - supports environment-driven SSO and forgot-password links when configured
 - Account access behavior:
   - there is no self-registration; workspace administrators invite users (team invitations, SCIM, or SSO)
@@ -116,10 +120,10 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - public CTAs (hero, plan cards, final CTA bands) lead to the demo/contact form, never to signup
 - Organization onboarding behavior:
   - requires authenticated session and redirects unauthenticated users to `/login?next=/organization-onboarding`
-  - redirects already-onboarded sessions to `/dashboard`
+  - redirects already-onboarded sessions to `/chat`
   - validates workspace name, optional domain allowlist, default access settings, and invite emails/roles
   - supports draft save/resume through backend endpoints when configured, with local fallback
-  - completes onboarding by creating/updating organization context and routing to `/dashboard`
+  - completes onboarding by creating/updating organization context and routing to `/chat`
 - Documents page behavior:
   - upload dropzone for `pdf`, `txt`, and `docx` files with permission-aware controls
   - status-aware document table (filename, type, status, page count, chunk count, created timestamp)
@@ -164,8 +168,7 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - test-case section with dataset search, test-case filters/sort, and permission-aware add-case flow
   - resilient fallback rendering for missing backend fields (for example comparison deltas, cost/owner fields, or citation payloads)
   - explicit loading, empty, unavailable-backend, error, and forbidden states with safe request-id rendering
-- Settings page behavior:
-  - four tabs: Profile, Organization, Security, and Billing - navigated via `?tab=<id>` query param, defaulting to `profile`
+- Former settings page (the sections now live on `/user/profile`, `/admin/organization`, `/admin/security/policy`, `/admin/organization/billing`, `/admin/organization/defaults` and `/admin/sources/processing`):
   - Profile tab: display name and email from `/me`, personal preferences from `/me/preferences`, sign-out-all-devices, and account deletion; each action shows an unavailable state when its endpoint is not configured
   - Profile language setting updates the browser locale and links to multilingual help content
   - Organization tab: org profile and workspace defaults from `/organization` and `/organization/settings`, ingestion config from `/organization/ingestion`, team member management from `/team/members*`, chunking profile catalog (admin-only, preview stats without raw chunk text), and danger-zone actions when endpoint URLs are configured
@@ -186,13 +189,13 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - usage trend table sourced from `/admin/usage` with date-range filters
   - audit explorer sourced from `/admin/audit-logs` with actor/action/entity/organization/document/collection/IP/session/result/severity filters
   - authenticated export from `/admin/audit-logs/export` in CSV and JSON formats with sanitized metadata only
-  - workspace portability page at `/admin/portability` for requesting sanitized export jobs, validating import artifacts before processing, downloading artifacts, and reviewing job warnings/errors
+  - workspace portability page at `/admin/security/data` for requesting sanitized export jobs, validating import artifacts before processing, downloading artifacts, and reviewing job warnings/errors
   - owner/admin-only access with forbidden-state fallback when authorization changes
   - full organization export and import (1.7.0, R17-10), same page, no new route: owners with `organization_data:export` see "Full organization export" only while the `organization_full_export` flag is on (options, passphrase with confirmation and a no-recovery warning, "what is not included" list, password re-authentication through the shared `useReauth` dialog, progress by stage, download with expiry, cancel); owners with `organization_data:import` see the import wizard only when the backend import API is enabled (`ORG_IMPORT_API_ENABLED`; the client probes it, a bare 404 means disabled): resumable chunked upload (chunk size from the server, resume on `upload_offset_mismatch`, SHA-256 computed slice by slice in `src/lib/crypto/sha256.ts`), validation with passphrase, owner validation report, apply (passphrase, optional member mapping JSON, existing accounts to add, set-password emails), result and a post-import checklist (API keys, connectors, model keys, domains, SSO). Passphrases live only in form state, are never sent twice, and are cleared after submit. Code: `src/components/admin/portability/*`, `src/lib/api/org-portability.ts`, `src/lib/api/org-import-upload.ts`, `src/lib/schemas/org-portability.ts`. Downloads are read into memory as a blob, so very large archives are better fetched with the operator CLI.
   - quick links to documents, chat, evaluations, and pipeline explorer
-  - "Cost per stage" section on `/admin/usage` (0.9.0, R09-09): `StageCostSection` reads `GET /admin/usage/stage-costs` for the selected window (at most 90 days) and shows total cost, cost per question, a lazy bar chart of cost per ledger stage, a stage table (tokens, cost, estimated badge), and cost per question by plan, with loading, empty, error, forbidden, and 429 states
-  - plan stage limits on `/admin/quotas` (0.9.0, R09-09): `StageLimitsEditor` saves `stage_limits` through `PATCH /admin/quotas/policy`; "Allow every stage" sends `null`, otherwise one toggle per optional stage; read-only for roles that cannot edit
-  - `/admin/feature-flags` lists every flag the server returns (0.9.0, R09-08), with a translated label or the flag name, and an "Experimental" tag for `chat_tool_orchestration` (`EXPERIMENTAL_FLAGS` in `src/lib/api/feature-flags.ts`)
+  - "Cost per stage" section on `/admin/insights/usage` (0.9.0, R09-09): `StageCostSection` reads `GET /admin/usage/stage-costs` for the selected window (at most 90 days) and shows total cost, cost per question, a lazy bar chart of cost per ledger stage, a stage table (tokens, cost, estimated badge), and cost per question by plan, with loading, empty, error, forbidden, and 429 states
+  - plan stage limits on `/admin/organization/limits` (0.9.0, R09-09): `StageLimitsEditor` saves `stage_limits` through `PATCH /admin/quotas/policy`; "Allow every stage" sends `null`, otherwise one toggle per optional stage; read-only for roles that cannot edit
+  - `/admin/organization/features` lists every flag the server returns (0.9.0, R09-08), with a translated label or the flag name, and an "Experimental" tag for `chat_tool_orchestration` (`EXPERIMENTAL_FLAGS` in `src/lib/api/feature-flags.ts`)
 - Admin security center behavior:
   - consolidated security posture summary for auth/session status, role visibility, domain restrictions, retention posture, and audit health
   - deep links for audit logs, team settings, retention controls, billing/plan controls, and optional API key/webhook controls when configured
@@ -280,7 +283,7 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `src/app/(app)/layout.tsx` (signed-in app): the locale stays in the `NEXT_LOCALE`
     cookie (`src/i18n/request.ts`), pages render per request, and it ships
     `APP_NAMESPACES`.
-  - Navigating between the two groups (for example from `/en/login` to `/dashboard`) is a
+  - Navigating between the two groups (for example from `/en/login` to `/chat`) is a
     full page load, not a client-side transition.
   - Unmatched URLs render `src/app/global-not-found.tsx` (`experimental.globalNotFound`
     in `next.config.ts`) with `NotFoundPage`, status 404 and `noindex`, in the URL-prefix
@@ -851,7 +854,7 @@ from the shared state components). Strings live in `agentWorkspace.progress` and
 
 ![Rudix Dashboard Sample](../docs/screenshots/dashboard_overview.png)
 
-This image remains the visual reference for `/dashboard`.
+This image shows the page before UI-02; it is `/insights` now.
 
 Dashboard behavior and structure:
 
@@ -872,16 +875,17 @@ Implementation notes:
 
 ## Settings Dashboard
 
-The `/settings` page provides four tab-scoped management surfaces with progressive backend rollout. Tabs remain fully navigable while some endpoint groups are still unavailable - each section shows a clear unavailable state for any endpoint that is missing or returns `501`.
+`/settings` redirects since UI-02. Its four tabs are pages now, each with progressive backend
+rollout: a section shows a clear unavailable state for an endpoint that is not live yet.
 
-### Tabs and URL navigation
+| Former `?tab=` value | Page                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `profile`            | `/user/profile`                                                                      |
+| `organization`, none | `/admin/organization`; defaults, processing and answer settings have their own pages |
+| `security`           | `/admin/security/policy`                                                             |
+| `billing`            | `/admin/organization/billing`                                                        |
 
-| Tab          | `?tab=` value  | Default                                         |
-| ------------ | -------------- | ----------------------------------------------- |
-| Profile      | `profile`      | yes (fallback when `?tab` is absent or invalid) |
-| Organization | `organization` | -                                               |
-| Security     | `security`     | -                                               |
-| Billing      | `billing`      | -                                               |
+Who may not open the target page gets their profile instead (`SettingsRedirect`).
 
 ### Backend endpoints
 

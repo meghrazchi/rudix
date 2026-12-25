@@ -61,10 +61,7 @@ export function RecentChats({ onNavigate }: { onNavigate?: () => void }) {
   }
 
   return (
-    <section
-      aria-label={t("label")}
-      className="flex min-h-0 flex-1 flex-col pt-4"
-    >
+    <section aria-label={t("label")} className="pt-4">
       <div className="flex h-8 items-center justify-between gap-1 ps-2.5">
         {searching ? (
           <Input
@@ -97,7 +94,7 @@ export function RecentChats({ onNavigate }: { onNavigate?: () => void }) {
           onClick={() => (searching ? closeSearch() : setSearching(true))}
         />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto text-sm">
+      <div className="text-sm">
         {query.isLoading ? (
           <div role="status" className="space-y-3 px-2.5 py-2">
             <span className="sr-only">{t("loading")}</span>

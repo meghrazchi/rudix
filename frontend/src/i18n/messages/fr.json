@@ -5967,7 +5967,6 @@
   },
   "onboardingChecklist": {
     "title": "Bien démarrer",
-    "openChecklist": "Ouvrir la liste de démarrage",
     "checklistAriaLabel": "Liste de démarrage",
     "stepsDone": "{completed} étapes sur {total} terminées",
     "allComplete": "Toutes les étapes sont terminées !",
@@ -6125,7 +6124,7 @@
     "startupCheck": "Vérification du démarrage de Rudix",
     "routeBoundary": {
       "title": "Impossible d’afficher cette page",
-      "description": "Une erreur d’exécution a interrompu l’affichage. Vous pouvez réessayer ou revenir au tableau de bord.",
+      "description": "Une erreur d’exécution a interrompu l’affichage. Vous pouvez réessayer ou revenir au chat.",
       "retry": "Réessayer",
       "backToDashboard": "Retour au chat",
       "backHome": "Retour à l’accueil",

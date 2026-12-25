@@ -78,13 +78,15 @@ export function AppShell({
   const [onboarding, setOnboarding] = useState<OnboardingState>(
     createDefaultOnboardingState,
   );
-  const [onboardingVisible, setOnboardingVisible] = useState(false);
+  // Offered in the sidebar; the panel itself never opens over the page.
+  const [checklistOffered, setChecklistOffered] = useState(false);
+  const [checklistOpen, setChecklistOpen] = useState(false);
 
   useEffect(() => {
     const stored = readOnboardingState(session.userId);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setOnboarding(stored);
-    if (!stored.dismissed) setOnboardingVisible(true);
+    setChecklistOffered(!stored.dismissed);
   }, [session.userId]);
 
   // Nothing of one organization may stay visible in another.
@@ -151,6 +153,9 @@ export function AppShell({
     navigation,
     session,
     onOpenHelp: () => openHelpCenter(),
+    onOpenChecklist: checklistOffered
+      ? () => setChecklistOpen(true)
+      : undefined,
   };
 
   return (
@@ -190,7 +195,7 @@ export function AppShell({
             onOpenSearch={openSearch}
             onOpenHelpCenter={openHelpCenter}
             onOpenShortcuts={openKeyboardShortcuts}
-            onOpenChecklist={() => setOnboardingVisible(true)}
+            onOpenChecklist={() => setChecklistOpen(true)}
             onSignOut={onSignOut}
           />
           <ServiceStatusBanner />
@@ -217,13 +222,17 @@ export function AppShell({
           onClose={() => setSearchOpen(false)}
         />
       ) : null}
-      {onboardingVisible ? (
+      {checklistOpen ? (
         <div className="fixed end-4 bottom-4 z-40 w-[calc(100vw-2rem)] max-w-[340px] sm:end-5 sm:bottom-5">
           <OnboardingChecklist
             session={session}
             state={onboarding}
             onStateChange={setOnboarding}
-            onDismiss={() => setOnboardingVisible(false)}
+            onCollapse={() => setChecklistOpen(false)}
+            onDismiss={() => {
+              setChecklistOpen(false);
+              setChecklistOffered(false);
+            }}
           />
         </div>
       ) : null}

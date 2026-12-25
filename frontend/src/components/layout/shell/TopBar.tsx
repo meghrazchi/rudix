@@ -61,13 +61,13 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenSearch}
-          className="app-focus border-app-border-control text-app-ink-subtle hover:bg-app-subtle me-1 inline-flex h-9 w-9 items-center justify-center gap-2 rounded-lg border text-sm md:w-64 md:justify-start md:px-3"
+          className="app-focus border-app-border-control text-app-ink-subtle hover:bg-app-subtle me-1 inline-flex h-9 w-9 items-center justify-center gap-2 rounded-lg border text-sm md:w-72 md:justify-start md:px-3"
         >
           <Search aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span className="sr-only">{t("openSearch")}</span>
           <span
             aria-hidden="true"
-            className="hidden flex-1 text-start md:block"
+            className="hidden min-w-0 flex-1 truncate text-start md:block"
           >
             {t("searchKnowledgeBase")}
           </span>

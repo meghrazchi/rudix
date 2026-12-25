@@ -247,7 +247,7 @@ export function RagDefaultsSection({
                 </div>
               </label>
 
-              <label className="group flex cursor-pointer items-start gap-4 opacity-60">
+              <label className="group flex cursor-pointer items-start gap-4">
                 <input
                   type="checkbox"
                   {...ragForm.register("notifications.evaluationCompletion")}

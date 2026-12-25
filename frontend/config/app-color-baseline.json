@@ -283,7 +283,7 @@
   "src/components/layout/NotificationCenter.tsx": 49,
   "src/components/layout/NotificationPreferences.tsx": 15,
   "src/components/layout/SkipLink.tsx": 3,
-  "src/components/onboarding/OnboardingChecklist.tsx": 38,
+  "src/components/onboarding/OnboardingChecklist.tsx": 30,
   "src/components/onboarding/OnboardingCtaBanner.tsx": 9,
   "src/components/pagination/PickerSearchInput.tsx": 6,
   "src/components/pipeline/PipelineFlowCanvas.tsx": 37,

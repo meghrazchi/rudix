@@ -8,42 +8,54 @@ Next.js + React + Tailwind CSS + React Flow + Recharts
 
 ## Main pages
 
-```text
-/login
-/dashboard
-/documents
-/documents/[documentId]
-/chat
-/evaluations
-/rag-pipeline
-/settings
-/admin
-```
+Generated list with access, purpose and component of every route:
+[roadmap/V1_6_0_UI_INVENTORY.md](./roadmap/V1_6_0_UI_INVENTORY.md) (`npm run inventory:routes`).
 
 Rendering note (R07-01): public pages live under `app/[locale]` and are prerendered per
 locale; signed-in pages live under `app/(app)` and keep the locale in the `NEXT_LOCALE`
 cookie. The two groups have separate root layouts, so moving between them (for example
-from `/en/login` to `/dashboard`) is a full page load. See `frontend/README.md`,
+from `/en/login` to `/chat`) is a full page load. See `frontend/README.md`,
 "Rendering and locales".
 
-## Layout
+## Layout and navigation (UI-02)
 
 ```text
-----------------------------------------------------
-Sidebar
-  - Dashboard
-  - Documents
-  - Chat
-  - Evaluations
-  - RAG Pipeline
-  - Settings
-
-Main Content
-  - Page header
-  - Main interaction
-  - Secondary details panel
-----------------------------------------------------
+User area                          Admin console (/admin)
+------------------------------     ------------------------------
+New chat                           Back to chat
+Chat                               Find a setting (with synonyms)
+Connectors                         Overview
+  up to five sources with status   People
+  Show all, Add, Manage            Sources
+Library                            AI and answers
+Saved answers                      Insights
+Agent tasks                        Security
+Insights                           Developers
+Quality                            Organization
+Recent chats (search, rename,      System
+  share, delete)
+Getting started, Admin console,
+Help, organization
 ```
+
+`src/lib/navigation/definition.ts` describes each page once: key, area, group, address, icon,
+access and, when needed, `shownTo`, `flag` or `hidden`. The sidebars, section tabs, command
+palette, breadcrumbs and route guard all read it. Names, one-line purposes and synonyms are the
+messages `nav.items.<key>`; tabs of a page are `nav.tabs.<key>.<tab>`. An entry a person may not
+open is not shown at all, and a narrow role (security or billing administrator) gets the console
+with only its own pages.
+
+To add a page: an entry in the definition, its messages in the six locales, the route file,
+then `npm run inventory:routes`. `definition.test.ts` lists every access change against the
+routes before UI-02; extend that list on purpose, never to silence the test.
+
+A page that moves gets a line in `config/route-redirects.mjs`; the query string is passed on.
+A signed-in person lands on `/chat` unless their `landing_page` preference says otherwise
+(`src/lib/navigation/landing.ts`).
+
+Connected sources come from one query (`src/lib/queries/available-sources.ts`), shared by the
+sidebar, `/connectors` and the chat scope and kept for five minutes without polling. A source
+links to `/chat?connection_id=<id>`, which scopes the chat to it.
 
 ## Application components (UI-01)
 
@@ -113,6 +125,18 @@ export function MembersPage() {
 Pass `columns`, `rowId` and `rowLabel` from module scope or `useMemo`, so the table does not sort
 again on every render.
 
+Rules for pages (UI-03 to UI-08):
+
+- One job per page and one primary button. Put a page in a template; the template draws the only
+  `<h1>`, so remove old hero cards, eyebrows and second headings.
+- In a tabbed admin page (`components/admin/console/*`) the tab shell already has the heading:
+  the content starts with its section, without another title.
+- Name and purpose come from `nav.items.<key>`; do not write them a second time.
+- White surface, borders instead of shadows, no tinted page background, no gradients.
+- Import parts from their file (`@/components/ui/Button`) in code that every page loads.
+- Point links at the new addresses. The redirects are a safety net for one release.
+- Every status is a word plus an icon, never a colour alone.
+
 ## Dashboard page
 
 Purpose:
@@ -173,21 +197,9 @@ Sections:
 Main design:
 
 ```text
-----------------------------------------------------
-Left panel:
-  Document selector
-  Top-k setting
-  Reranking toggle
-  Model selector
-
-Center:
-  Chat messages
-
-Right panel:
-  Citations
-  Retrieved chunks
-  Confidence details
-----------------------------------------------------
+Sidebar (all pages)   recent chats and connected sources
+Center                messages, scope and composer
+Right panel           citations and evidence, when opened
 ```
 
 ## Chat response UI
@@ -380,31 +392,16 @@ Show:
 ## React component structure
 
 ```text
-frontend/
-  app/
-    dashboard/page.tsx
-    documents/page.tsx
-    documents/[id]/page.tsx
-    chat/page.tsx
-    evaluations/page.tsx
-    rag-pipeline/page.tsx
-
+frontend/src/
+  app/(app)/            route files, thin
+  lib/navigation/       the navigation definition, access rules, landing page
   components/
-    layout/AppShell.tsx
-    documents/UploadDropzone.tsx
-    documents/DocumentTable.tsx
-    chat/ChatWindow.tsx
-    chat/CitationPanel.tsx
-    chat/ConfidenceBadge.tsx
-    pipeline/RagPipelineCanvas.tsx
-    pipeline/PipelineNode.tsx
-    pipeline/NodeDetailsPanel.tsx
-    evaluation/EvaluationDashboard.tsx
-
-  lib/
-    api.ts
-    auth.ts
-    types.ts
+    ui/                 parts: buttons, fields, table, dialogs, charts
+    templates/          dashboard, list, detail and form pages
+    states/             loading, empty, error, forbidden, rate limit
+    layout/shell/       sidebars, top bar, palette, recent chats, connected sources
+    admin/console/      admin pages made of tabs
+    <area>/             chat, documents, connectors, evaluations and so on
 ```
 
 ## API client example

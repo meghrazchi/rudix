@@ -5840,7 +5840,6 @@
   },
   "onboardingChecklist": {
     "title": "Getting started",
-    "openChecklist": "Open getting started checklist",
     "checklistAriaLabel": "Getting started checklist",
     "stepsDone": "{completed} of {total} steps done",
     "allComplete": "All steps complete!",
@@ -5998,7 +5997,7 @@
     "startupCheck": "Rudix startup check",
     "routeBoundary": {
       "title": "Unable to render this page",
-      "description": "A runtime error interrupted rendering. You can retry this view or navigate back to the dashboard.",
+      "description": "A runtime error interrupted rendering. You can retry this view or go back to the chat.",
       "retry": "Retry",
       "backToDashboard": "Back to chat",
       "backHome": "Back to homepage",

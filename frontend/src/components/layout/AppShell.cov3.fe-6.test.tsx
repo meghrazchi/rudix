@@ -84,10 +84,21 @@ vi.mock("@/components/layout/NotificationCenter", () => ({
     ) : null,
 }));
 vi.mock("@/components/onboarding/OnboardingChecklist", () => ({
-  OnboardingChecklist: ({ onDismiss }: { onDismiss: () => void }) => (
-    <button type="button" onClick={onDismiss}>
-      dismiss-checklist
-    </button>
+  OnboardingChecklist: ({
+    onCollapse,
+    onDismiss,
+  }: {
+    onCollapse: () => void;
+    onDismiss: () => void;
+  }) => (
+    <>
+      <button type="button" onClick={onCollapse}>
+        close-checklist
+      </button>
+      <button type="button" onClick={onDismiss}>
+        dismiss-checklist
+      </button>
+    </>
   ),
 }));
 vi.mock("@/components/admin/ServiceStatusBanner", () => ({
@@ -528,20 +539,32 @@ describe("AppShell top bar", () => {
     ).toBeNull();
   });
 
-  it("dismisses the onboarding checklist and reopens it from help", () => {
+  it("offers the first steps in the sidebar and never opens them itself", () => {
     renderWithProviders(shell());
+    const offer = () =>
+      screen.queryByRole("button", { name: "Getting started" });
+    expect(screen.queryByText("dismiss-checklist")).toBeNull();
+
+    fireEvent.click(offer() as HTMLElement);
+    fireEvent.click(screen.getByText("close-checklist"));
+    expect(screen.queryByText("dismiss-checklist")).toBeNull();
+
+    fireEvent.click(offer() as HTMLElement);
     fireEvent.click(screen.getByText("dismiss-checklist"));
     expect(screen.queryByText("dismiss-checklist")).toBeNull();
+    expect(offer()).toBeNull();
+  });
+
+  it("opens dismissed first steps again from help", () => {
+    mocks.onboardingDismissed = true;
+    renderWithProviders(shell());
+    expect(
+      screen.queryByRole("button", { name: "Getting started" }),
+    ).toBeNull();
     fireEvent.click(helpButton());
     fireEvent.click(screen.getByRole("menuitem", { name: "Getting started" }));
     expect(screen.getByText("dismiss-checklist")).toBeInTheDocument();
     expect(screen.queryByRole("menu", { name: "Help" })).toBeNull();
-  });
-
-  it("keeps a dismissed checklist hidden", () => {
-    mocks.onboardingDismissed = true;
-    renderWithProviders(shell());
-    expect(screen.queryByText("dismiss-checklist")).toBeNull();
   });
 
   it("closes the help center drawer", () => {

@@ -5967,7 +5967,6 @@
   },
   "onboardingChecklist": {
     "title": "Primeros pasos",
-    "openChecklist": "Abrir lista de primeros pasos",
     "checklistAriaLabel": "Lista de primeros pasos",
     "stepsDone": "{completed} de {total} pasos completados",
     "allComplete": "¡Todos los pasos completados!",
@@ -6125,7 +6124,7 @@
     "startupCheck": "Comprobación de inicio de Rudix",
     "routeBoundary": {
       "title": "No se puede mostrar esta página",
-      "description": "Un error en tiempo de ejecución interrumpió la carga. Puedes reintentar o volver al panel.",
+      "description": "Un error en tiempo de ejecución interrumpió la carga. Puedes reintentar o volver al chat.",
       "retry": "Reintentar",
       "backToDashboard": "Volver al chat",
       "backHome": "Volver al inicio",

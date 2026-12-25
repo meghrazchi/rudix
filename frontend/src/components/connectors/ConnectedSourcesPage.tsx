@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import {
   SOURCE_TONE,
@@ -29,6 +29,7 @@ type Source = ConnectorConnectionSummary;
 /** Every source this person may ask in. Management lives in the admin console. */
 export function ConnectedSourcesPage() {
   const t = useTranslations("nav");
+  const format = useFormatter();
   const locale = useLocale() as SupportedLocale;
   const query = useQuery(availableSourcesQuery);
   const { session } = useAuthSession().state;
@@ -63,7 +64,7 @@ export function ConnectedSourcesPage() {
     {
       id: "documents",
       header: t("shell.sources.column.documents"),
-      cell: (source) => source.indexed_document_count,
+      cell: (source) => format.number(source.indexed_document_count),
       sortValue: (source) => source.indexed_document_count,
       align: "end",
     },
