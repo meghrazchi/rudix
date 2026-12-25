@@ -211,6 +211,10 @@ candidate pages of a document over child processes, and the Python PDF engine do
   process after the same amount for each process of the worker's pool (its real size, also
   when the worker was started without a pool name and has one process per CPU). With the default
   limits (2 CPUs, 4 GiB, concurrency 2) that is 2: raise the CPU limit to gain more.
+- A small memory limit turns page workers off: with 2 GiB and concurrency 4 the budget is 1, so
+  pages are processed one at a time in the task process. The size of a process is checked only
+  after each page, so a dense large page can exceed `INGEST_MEMORY_CEILING_MB`: two processes on
+  A2 pages used 1,197 MB together. Leave headroom when documents have large, dense scans.
 - A task that has used an extra process for one second gives its slot to a waiting task, so a
   second large document gets its share of the budget within a few seconds.
 - A child gets a minimal environment without credentials, reads page numbers from a pipe, and

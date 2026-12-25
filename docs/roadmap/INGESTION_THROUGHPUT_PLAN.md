@@ -33,9 +33,10 @@ Each figure is the median run (by mean latency) of three. "Before" is `develop` 
 with only the harness added.
 
 The figures were taken at `c50271f5`, before the last review fixes (slot handover between tasks,
-retry of a lost page). A rerun of the final code on a busy machine was between equal and 33
-percent slower; two alternating runs of old and new code were too noisy to tell a regression
-from load.
+retry of a lost page). Old and new code were then compared on Linux (2 CPUs, 2 GB, two scans of
+24 pages with 38 small documents, nine alternating pairs): the mean went from 13.86 s to 14.98 s,
+a paired difference of +1.12 s with a 95 percent interval of plus or minus 2.09 s. No slowdown was
+detected, but one of up to about 3 s on the mean is not ruled out.
 
 What these figures do not show: a real provider, a real Qdrant, RabbitMQ, MinIO, Linux, or a
 container CPU limit. The large PDFs repeat pages of the parity corpus. Other work ran on the
