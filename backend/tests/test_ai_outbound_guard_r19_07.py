@@ -5,7 +5,9 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
+from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
@@ -474,3 +476,27 @@ async def test_a_session_of_its_own(world: World) -> None:
     )
     assert verdict is not None and verdict.refused
     assert len(await guard_audit(world.session, world.org_id)) == 1
+
+
+async def test_the_server_gets_the_time_that_is_left() -> None:
+    """The statements sent on PostgreSQL; ``test_ai_outbound_pg_r19_07`` runs them."""
+    sent: list[dict[str, Any]] = []
+
+    class Session:
+        def get_bind(self) -> Any:
+            return SimpleNamespace(dialect=SimpleNamespace(name="postgresql"))
+
+        @asynccontextmanager
+        async def begin_nested(self) -> AsyncIterator[None]:
+            yield
+
+        async def scalar(self, _: Any) -> str:
+            return "17s"
+
+        async def execute(self, statement: Any) -> None:
+            sent.append(statement.compile().params)
+
+    deadline = outbound_content.Deadline()
+    async with outbound_content.bounded_reads(Session(), deadline):  # type: ignore[arg-type]
+        assert 0 < int(sent[0]["set_config_3"]) <= settings.ai_security_inline_timeout_ms
+    assert sent[1]["set_config_3"] == "17s"

@@ -253,8 +253,6 @@ async def _record(
     """The audit row of everything but a plain pass, and the event of a refused action, which
     no emitter will see. Both join the caller's transaction."""
     outcome, event = _outcome(verdict), verdict.event
-    if outcome == "allowed":
-        return
     # The caller's own pending writes first: their errors belong to the caller.
     await session.flush()
     try:
