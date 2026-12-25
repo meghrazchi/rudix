@@ -10469,5 +10469,93 @@
         "description": "Everything you can manage, by task."
       }
     }
+  },
+  "verifiedAnswers": {
+    "newAnswer": "New answer",
+    "search": "Search answers",
+    "filterStatus": "Status",
+    "allStatuses": "All statuses",
+    "listLabel": "Answers",
+    "count": "{n, plural, one {# answer} other {# answers}}",
+    "loading": "Loading answers…",
+    "errorTitle": "Answers could not be loaded",
+    "emptyTitle": "No answers yet",
+    "emptyHint": "Save a good answer from a chat, or write one yourself.",
+    "noMatch": "No answers match your search",
+    "clearSearch": "Clear search",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {total}",
+    "stale": "May be outdated",
+    "status": {
+      "draft": "Draft",
+      "pending_review": "Needs review",
+      "approved": "Approved",
+      "published": "Verified",
+      "archived": "Archived",
+      "deprecated": "Deprecated"
+    },
+    "card": {
+      "label": "Answer: {title}",
+      "sources": "Sources",
+      "document": "Document {id}",
+      "page": "p. {page}",
+      "deprecatedNote": "This answer is deprecated and is no longer suggested. Restore it to use it again.",
+      "staleNote": "This answer is past its review or expiry date and may be outdated.",
+      "expires": "Expires {date}",
+      "reviewDue": "Review due {date}"
+    },
+    "actions": {
+      "more": "More actions for {title}",
+      "submit": "Submit for review",
+      "approve": "Approve",
+      "reject": "Reject",
+      "publish": "Publish",
+      "deprecate": "Deprecate",
+      "restore": "Restore",
+      "duplicate": "Duplicate",
+      "archive": "Archive",
+      "cancel": "Cancel"
+    },
+    "confirm": {
+      "deprecate": "Mark this answer as deprecated? It will no longer be suggested.",
+      "restore": "Restore this answer as a draft?",
+      "archive": "Archive this answer?",
+      "rejectTitle": "Reject answer",
+      "rejectReason": "Reason",
+      "rejectConfirm": "Confirm rejection"
+    },
+    "create": {
+      "titleManual": "New answer",
+      "titleMessage": "Save as verified answer",
+      "titleFeedback": "Save answer from feedback",
+      "noteMessage": "A draft is made from the selected answer, with its sources.",
+      "noteFeedback": "A draft is made from the chat answer this feedback is about.",
+      "title": "Title",
+      "question": "Question",
+      "questionHint": "The question this answers, as people ask it.",
+      "questionOptional": "Question (optional)",
+      "questionOptionalHint": "Left empty, the start of the answer is used.",
+      "answer": "Answer",
+      "tags": "Tags",
+      "tagsHint": "Separate with commas.",
+      "reviewDate": "Review date",
+      "expiryDate": "Expiry date",
+      "submit": "Create draft",
+      "submitting": "Creating…"
+    },
+    "admin": {
+      "tabsLabel": "Answer lists",
+      "all": "All answers",
+      "stale": "Outdated",
+      "staleEmpty": "No verified answer is past its date.",
+      "staleCount": "{n, plural, one {# verified answer is past its review or expiry date.} other {# verified answers are past their review or expiry date.}}"
+    },
+    "suggested": {
+      "heading": "Verified answers",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "sources": "{n, plural, one {# source} other {# sources}}"
+    }
   }
 }

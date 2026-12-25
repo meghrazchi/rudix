@@ -78,8 +78,8 @@ describe("CreateVerifiedAnswerModal — manual mode", () => {
     );
     expect(screen.getByRole("dialog")).toBeDefined();
     expect(screen.getByLabelText(/title/i)).toBeDefined();
-    expect(screen.getByLabelText(/canonical question/i)).toBeDefined();
-    expect(screen.getByLabelText(/answer/i)).toBeDefined();
+    expect(screen.getByLabelText(/^question/i)).toBeDefined();
+    expect(screen.getByLabelText(/^answer/i)).toBeDefined();
   });
 
   it("Create draft button is disabled when fields are empty", () => {
@@ -95,8 +95,8 @@ describe("CreateVerifiedAnswerModal — manual mode", () => {
       <CreateVerifiedAnswerModal mode={{ kind: "manual" }} onClose={onClose} />,
     );
     await userEvent.type(screen.getByLabelText(/title/i), "My card");
-    await userEvent.type(screen.getByLabelText(/canonical question/i), "Why?");
-    await userEvent.type(screen.getByLabelText(/answer/i), "Because.");
+    await userEvent.type(screen.getByLabelText(/^question/i), "Why?");
+    await userEvent.type(screen.getByLabelText(/^answer/i), "Because.");
 
     const btn = screen.getByRole("button", { name: /create draft/i });
     expect(btn).toHaveProperty("disabled", false);
@@ -111,8 +111,8 @@ describe("CreateVerifiedAnswerModal — manual mode", () => {
       />,
     );
     await userEvent.type(screen.getByLabelText(/title/i), "My card");
-    await userEvent.type(screen.getByLabelText(/canonical question/i), "Why?");
-    await userEvent.type(screen.getByLabelText(/answer/i), "Because.");
+    await userEvent.type(screen.getByLabelText(/^question/i), "Why?");
+    await userEvent.type(screen.getByLabelText(/^answer/i), "Because.");
     await userEvent.click(
       screen.getByRole("button", { name: /create draft/i }),
     );
@@ -137,8 +137,8 @@ describe("CreateVerifiedAnswerModal — manual mode", () => {
       />,
     );
     await userEvent.type(screen.getByLabelText(/title/i), "My card");
-    await userEvent.type(screen.getByLabelText(/canonical question/i), "Why?");
-    await userEvent.type(screen.getByLabelText(/answer/i), "Because.");
+    await userEvent.type(screen.getByLabelText(/^question/i), "Why?");
+    await userEvent.type(screen.getByLabelText(/^answer/i), "Because.");
     await userEvent.click(
       screen.getByRole("button", { name: /create draft/i }),
     );
@@ -177,9 +177,9 @@ describe("CreateVerifiedAnswerModal — from-message mode", () => {
         onClose={onClose}
       />,
     );
-    expect(screen.getByText(/promote to knowledge card/i)).toBeDefined();
+    expect(screen.getByText(/save as verified answer/i)).toBeDefined();
     expect(
-      screen.getByText(/draft knowledge card from the selected answer/i),
+      screen.getByText(/draft is made from the selected answer/i),
     ).toBeDefined();
   });
 

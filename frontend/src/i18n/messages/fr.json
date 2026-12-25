@@ -10596,5 +10596,93 @@
         "description": "Tout ce que vous pouvez gérer, par tâche."
       }
     }
+  },
+  "verifiedAnswers": {
+    "newAnswer": "Nouvelle réponse",
+    "search": "Rechercher des réponses",
+    "filterStatus": "Statut",
+    "allStatuses": "Tous les statuts",
+    "listLabel": "Réponses",
+    "count": "{n, plural, one {# réponse} other {# réponses}}",
+    "loading": "Chargement des réponses…",
+    "errorTitle": "Impossible de charger les réponses",
+    "emptyTitle": "Pas encore de réponses",
+    "emptyHint": "Enregistrez une bonne réponse depuis une discussion ou écrivez-en une.",
+    "noMatch": "Aucune réponse ne correspond à votre recherche",
+    "clearSearch": "Effacer la recherche",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "pageOf": "Page {page} sur {total}",
+    "stale": "Peut-être obsolète",
+    "status": {
+      "draft": "Brouillon",
+      "pending_review": "À vérifier",
+      "approved": "Approuvée",
+      "published": "Vérifiée",
+      "archived": "Archivée",
+      "deprecated": "Obsolète"
+    },
+    "card": {
+      "label": "Réponse : {title}",
+      "sources": "Sources",
+      "document": "Document {id}",
+      "page": "p. {page}",
+      "deprecatedNote": "Cette réponse est obsolète et n’est plus proposée. Restaurez-la pour la réutiliser.",
+      "staleNote": "La date de révision ou d’expiration de cette réponse est dépassée ; elle est peut-être obsolète.",
+      "expires": "Expire le {date}",
+      "reviewDue": "Révision prévue le {date}"
+    },
+    "actions": {
+      "more": "Plus d’actions pour {title}",
+      "submit": "Soumettre à vérification",
+      "approve": "Approuver",
+      "reject": "Refuser",
+      "publish": "Publier",
+      "deprecate": "Marquer comme obsolète",
+      "restore": "Restaurer",
+      "duplicate": "Dupliquer",
+      "archive": "Archiver",
+      "cancel": "Annuler"
+    },
+    "confirm": {
+      "deprecate": "Marquer cette réponse comme obsolète ? Elle ne sera plus proposée.",
+      "restore": "Restaurer cette réponse en brouillon ?",
+      "archive": "Archiver cette réponse ?",
+      "rejectTitle": "Refuser la réponse",
+      "rejectReason": "Motif",
+      "rejectConfirm": "Confirmer le refus"
+    },
+    "create": {
+      "titleManual": "Nouvelle réponse",
+      "titleMessage": "Enregistrer comme réponse vérifiée",
+      "titleFeedback": "Enregistrer la réponse issue d’un retour",
+      "noteMessage": "Un brouillon est créé à partir de la réponse choisie, avec ses sources.",
+      "noteFeedback": "Un brouillon est créé à partir de la réponse concernée par ce retour.",
+      "title": "Titre",
+      "question": "Question",
+      "questionHint": "La question telle qu’elle est posée.",
+      "questionOptional": "Question (facultatif)",
+      "questionOptionalHint": "Si vide, le début de la réponse est utilisé.",
+      "answer": "Réponse",
+      "tags": "Étiquettes",
+      "tagsHint": "Séparez par des virgules.",
+      "reviewDate": "Date de révision",
+      "expiryDate": "Date d’expiration",
+      "submit": "Créer le brouillon",
+      "submitting": "Création…"
+    },
+    "admin": {
+      "tabsLabel": "Listes de réponses",
+      "all": "Toutes les réponses",
+      "stale": "Dépassées",
+      "staleEmpty": "Aucune réponse vérifiée n’a dépassé sa date.",
+      "staleCount": "{n, plural, one {# réponse vérifiée a dépassé sa date de révision ou d’expiration.} other {# réponses vérifiées ont dépassé leur date de révision ou d’expiration.}}"
+    },
+    "suggested": {
+      "heading": "Réponses vérifiées",
+      "expand": "Développer",
+      "collapse": "Réduire",
+      "sources": "{n, plural, one {# source} other {# sources}}"
+    }
   }
 }

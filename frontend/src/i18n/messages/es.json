@@ -10596,5 +10596,93 @@
         "description": "Todo lo que puedes gestionar, por tarea."
       }
     }
+  },
+  "verifiedAnswers": {
+    "newAnswer": "Nueva respuesta",
+    "search": "Buscar respuestas",
+    "filterStatus": "Estado",
+    "allStatuses": "Todos los estados",
+    "listLabel": "Respuestas",
+    "count": "{n, plural, one {# respuesta} other {# respuestas}}",
+    "loading": "Cargando respuestas…",
+    "errorTitle": "No se pudieron cargar las respuestas",
+    "emptyTitle": "Aún no hay respuestas",
+    "emptyHint": "Guarda una buena respuesta de un chat o escribe una.",
+    "noMatch": "Ninguna respuesta coincide con tu búsqueda",
+    "clearSearch": "Borrar búsqueda",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "pageOf": "Página {page} de {total}",
+    "stale": "Puede estar desactualizada",
+    "status": {
+      "draft": "Borrador",
+      "pending_review": "Pendiente de revisión",
+      "approved": "Aprobada",
+      "published": "Verificada",
+      "archived": "Archivada",
+      "deprecated": "Obsoleta"
+    },
+    "card": {
+      "label": "Respuesta: {title}",
+      "sources": "Fuentes",
+      "document": "Documento {id}",
+      "page": "p. {page}",
+      "deprecatedNote": "Esta respuesta está obsoleta y ya no se sugiere. Restáurala para volver a usarla.",
+      "staleNote": "Esta respuesta superó su fecha de revisión o caducidad y puede estar desactualizada.",
+      "expires": "Caduca el {date}",
+      "reviewDue": "Revisión prevista {date}"
+    },
+    "actions": {
+      "more": "Más acciones para {title}",
+      "submit": "Enviar a revisión",
+      "approve": "Aprobar",
+      "reject": "Rechazar",
+      "publish": "Publicar",
+      "deprecate": "Marcar como obsoleta",
+      "restore": "Restaurar",
+      "duplicate": "Duplicar",
+      "archive": "Archivar",
+      "cancel": "Cancelar"
+    },
+    "confirm": {
+      "deprecate": "¿Marcar esta respuesta como obsoleta? Ya no se sugerirá.",
+      "restore": "¿Restaurar esta respuesta como borrador?",
+      "archive": "¿Archivar esta respuesta?",
+      "rejectTitle": "Rechazar respuesta",
+      "rejectReason": "Motivo",
+      "rejectConfirm": "Confirmar rechazo"
+    },
+    "create": {
+      "titleManual": "Nueva respuesta",
+      "titleMessage": "Guardar como respuesta verificada",
+      "titleFeedback": "Guardar respuesta de los comentarios",
+      "noteMessage": "Se crea un borrador de la respuesta elegida, con sus fuentes.",
+      "noteFeedback": "Se crea un borrador de la respuesta del chat a la que se refieren los comentarios.",
+      "title": "Título",
+      "question": "Pregunta",
+      "questionHint": "La pregunta tal como la hace la gente.",
+      "questionOptional": "Pregunta (opcional)",
+      "questionOptionalHint": "Si se deja vacía, se usa el inicio de la respuesta.",
+      "answer": "Respuesta",
+      "tags": "Etiquetas",
+      "tagsHint": "Separa con comas.",
+      "reviewDate": "Fecha de revisión",
+      "expiryDate": "Fecha de caducidad",
+      "submit": "Crear borrador",
+      "submitting": "Creando…"
+    },
+    "admin": {
+      "tabsLabel": "Listas de respuestas",
+      "all": "Todas las respuestas",
+      "stale": "Desactualizadas",
+      "staleEmpty": "Ninguna respuesta verificada superó su fecha.",
+      "staleCount": "{n, plural, one {# respuesta verificada superó su fecha de revisión o caducidad.} other {# respuestas verificadas superaron su fecha de revisión o caducidad.}}"
+    },
+    "suggested": {
+      "heading": "Respuestas verificadas",
+      "expand": "Ampliar",
+      "collapse": "Contraer",
+      "sources": "{n, plural, one {# fuente} other {# fuentes}}"
+    }
   }
 }

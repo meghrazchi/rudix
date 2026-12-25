@@ -198,6 +198,15 @@ state in words, a dot only for a problem), `RelativeDate` (full date on hover) a
 - `/graph/entities/[entityId]` shows type, confidence, status and last change, then a tab
   each for relationships, evidence, documents, related entities and aliases.
 
+## Saved answers and verified answers
+
+- `/knowledge` lists published answers: title and question per row, opened in place with the
+  answer, its sources, tags and dates. Viewers read; members and up can write a new answer.
+- `/admin/sources/verified-answers` has the tabs needs review, all answers, outdated and
+  deprecated. The next step (submit, approve, publish) is a button; duplicate, deprecate,
+  restore and archive are in the menu and ask first. Rejecting asks for a reason.
+- What a role may do is in `verified-answers-format.ts` and follows the role checks of the API.
+
 ## Chat page
 
 Main design:

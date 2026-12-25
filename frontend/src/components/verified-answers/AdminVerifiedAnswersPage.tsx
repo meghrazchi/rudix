@@ -1,141 +1,129 @@
 "use client";
 
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 
-import { KnowledgeCardList } from "@/components/verified-answers/KnowledgeCardList";
-import { CreateVerifiedAnswerModal } from "@/components/verified-answers/CreateVerifiedAnswerModal";
-import { VerifiedAnswerBadge } from "@/components/verified-answers/VerifiedAnswerBadge";
-import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { LoadMoreFooter } from "@/components/pagination/LoadMoreFooter";
+import { EmptyState } from "@/components/states/EmptyState";
+import { ErrorState } from "@/components/states/ErrorState";
+import { ForbiddenState } from "@/components/states/ForbiddenState";
+import { LoadingState } from "@/components/states/LoadingState";
+import { ListTemplate } from "@/components/templates/ListTemplate";
+import { Button } from "@/components/ui/Button";
+import { Tabs } from "@/components/ui/Tabs";
+import { CreateVerifiedAnswerModal } from "@/components/verified-answers/CreateVerifiedAnswerModal";
+import { KnowledgeCard } from "@/components/verified-answers/KnowledgeCard";
+import { KnowledgeCardList } from "@/components/verified-answers/KnowledgeCardList";
+import { answerAccess } from "@/components/verified-answers/verified-answers-format";
+import { getApiErrorMessage } from "@/lib/api/errors";
 import {
   listVerifiedAnswers,
   type VerifiedAnswerListResponse,
   type VerifiedAnswerResponse,
+  type VerifiedAnswerStatus,
 } from "@/lib/api/verified-answers";
 import { useInfiniteList } from "@/lib/pagination/useInfiniteList";
 import { usePermissions } from "@/lib/use-permissions";
 
-const PENDING_KEY = ["verified-answers", { status: "pending_review" }];
-const DEPRECATED_KEY = ["verified-answers", { status: "deprecated" }];
-
-type Tab = "pending" | "all" | "stale" | "deprecated";
-
 const PUBLISHED_PAGE_SIZE = 50;
 
+/** The number of answers in a status, for a tab; undefined when there are none. */
+function useStatusCount(status: VerifiedAnswerStatus): number | undefined {
+  const { data } = useQuery({
+    queryKey: ["verified-answers", { status }],
+    queryFn: () => listVerifiedAnswers({ status, limit: 1 }),
+  });
+  return data?.total || undefined;
+}
+
+/** Review queue and upkeep of the verified answers. */
 export function AdminVerifiedAnswersPage() {
-  const { hasPermission } = usePermissions();
-  const [activeTab, setActiveTab] = useState<Tab>("pending");
+  const t = useTranslations("verifiedAnswers");
+  const tNav = useTranslations("nav.items.verifiedAnswers");
+  const { isReviewer } = answerAccess(usePermissions().role);
   const [showCreate, setShowCreate] = useState(false);
+  const pendingCount = useStatusCount("pending_review");
+  const deprecatedCount = useStatusCount("deprecated");
 
-  const { data: pendingData } = useQuery({
-    queryKey: PENDING_KEY,
-    queryFn: () =>
-      listVerifiedAnswers({ status: "pending_review", limit: 100 }),
-  });
-
-  const { data: deprecatedData } = useQuery({
-    queryKey: DEPRECATED_KEY,
-    queryFn: () => listVerifiedAnswers({ status: "deprecated", limit: 100 }),
-  });
-
-  if (!hasPermission("knowledge_card:manage")) {
+  if (!isReviewer) {
     return <ForbiddenState />;
   }
 
-  const pendingCount = pendingData?.total ?? 0;
-  const deprecatedCount = deprecatedData?.total ?? 0;
-
-  const tabs: { id: Tab; label: string; count?: number }[] = [
-    { id: "pending", label: "Needs review", count: pendingCount },
-    { id: "all", label: "All cards" },
-    { id: "stale", label: "Stale / expiring" },
-    {
-      id: "deprecated",
-      label: "Deprecated",
-      count: deprecatedCount > 0 ? deprecatedCount : undefined,
-    },
-  ];
-
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-gray-900">
-            Knowledge cards
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Manage verified answers that are surfaced above generated results.
-          </p>
-        </div>
-        <button
+    <ListTemplate
+      title={tNav("label")}
+      description={tNav("description")}
+      actions={
+        <Button
+          variant="primary"
+          icon={<Plus aria-hidden="true" className="h-4 w-4" />}
           onClick={() => setShowCreate(true)}
-          className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
         >
-          + New card
-        </button>
-      </div>
-
-      <div className="mb-6 border-b border-gray-200">
-        <nav className="-mb-px flex gap-6" role="tablist">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 border-b-2 pb-3 text-sm font-medium transition-colors ${
-                activeTab === tab.id
-                  ? "border-indigo-600 text-indigo-600"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              {tab.label}
-              {tab.count !== undefined && tab.count > 0 && (
-                <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-xs text-amber-700">
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
-      </div>
-
-      {activeTab === "pending" && (
-        <KnowledgeCardList
-          defaultStatus="pending_review"
-          showStatusFilter={false}
-        />
-      )}
-      {activeTab === "all" && <KnowledgeCardList showStatusFilter />}
-      {activeTab === "stale" && <StaleCardsPanel />}
-      {activeTab === "deprecated" && (
-        <KnowledgeCardList
-          defaultStatus="deprecated"
-          showStatusFilter={false}
-        />
-      )}
-
-      {showCreate && (
-        <CreateVerifiedAnswerModal
-          mode={{ kind: "manual" }}
-          onClose={() => setShowCreate(false)}
-          invalidateKey={["verified-answers"]}
-        />
-      )}
-    </div>
+          {t("newAnswer")}
+        </Button>
+      }
+      overlay={
+        showCreate ? (
+          <CreateVerifiedAnswerModal
+            mode={{ kind: "manual" }}
+            onClose={() => setShowCreate(false)}
+            invalidateKey={["verified-answers"]}
+          />
+        ) : null
+      }
+    >
+      <Tabs
+        label={t("admin.tabsLabel")}
+        tabs={[
+          {
+            id: "pending",
+            label: t("status.pending_review"),
+            count: pendingCount,
+            content: (
+              <KnowledgeCardList
+                key="pending"
+                defaultStatus="pending_review"
+                showStatusFilter={false}
+              />
+            ),
+          },
+          {
+            id: "all",
+            label: t("admin.all"),
+            content: <KnowledgeCardList key="all" showStatusFilter />,
+          },
+          { id: "stale", label: t("admin.stale"), content: <StaleAnswers /> },
+          {
+            id: "deprecated",
+            label: t("status.deprecated"),
+            count: deprecatedCount,
+            content: (
+              <KnowledgeCardList
+                key="deprecated"
+                defaultStatus="deprecated"
+                showStatusFilter={false}
+              />
+            ),
+          },
+        ]}
+      />
+    </ListTemplate>
   );
 }
 
-function StaleCardsPanel() {
-  // Published cards in offset pages with `total` and load more (R07-06); the
+const STALE_KEY = ["verified-answers", "published-all", { paged: true }];
+
+function StaleAnswers() {
+  const t = useTranslations("verifiedAnswers");
+  // Published answers in offset pages with `total` and load more (R07-06); the
   // stale filter runs over the loaded pages and the footer says how many.
   const published = useInfiniteList<
     VerifiedAnswerListResponse,
     VerifiedAnswerResponse
   >({
-    queryKey: ["verified-answers", "published-all", { paged: true }],
+    queryKey: STALE_KEY,
     pageSize: PUBLISHED_PAGE_SIZE,
     fetchPage: ({ offset }) =>
       listVerifiedAnswers({
@@ -144,70 +132,49 @@ function StaleCardsPanel() {
         offset,
       }),
   });
-  const isLoading = published.query.isLoading;
-  const staleItems = published.items.filter((a) => a.is_stale);
-  const publishedFooter = (
-    <LoadMoreFooter
-      shown={published.items.length}
-      total={published.total}
-      hasMore={published.hasMore}
-      isLoadingMore={published.isLoadingMore}
-      onLoadMore={published.loadMore}
-    />
-  );
 
-  if (isLoading) {
-    return <p className="text-sm text-gray-400">Loading…</p>;
+  if (published.query.isLoading) {
+    return <LoadingState title={t("loading")} />;
   }
-
-  if (staleItems.length === 0) {
+  if (published.query.error) {
     return (
-      <div className="rounded-lg border border-dashed border-gray-300 py-16 text-center text-sm text-gray-400">
-        No stale or expiring knowledge cards
-        {publishedFooter}
-      </div>
+      <ErrorState
+        title={t("errorTitle")}
+        description={getApiErrorMessage(published.query.error)}
+        error={published.query.error}
+        onRetry={() => void published.query.refetch()}
+      />
     );
   }
-
+  const stale = published.items.filter((answer) => answer.is_stale);
   return (
-    <div>
-      <p className="mb-4 text-sm text-amber-700">
-        {staleItems.length} verified card
-        {staleItems.length !== 1 ? "s are" : " is"} past their review or expiry
-        date.
-      </p>
-      <div className="space-y-4">
-        {staleItems.map((answer) => (
-          <div
-            key={answer.answer_id}
-            className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 p-4"
+    <div className="space-y-4">
+      {stale.length === 0 ? (
+        <EmptyState title={t("admin.staleEmpty")} />
+      ) : (
+        <>
+          <p className="text-app-ink-muted text-sm">
+            {t("admin.staleCount", { n: stale.length })}
+          </p>
+          <ul
+            aria-label={t("listLabel")}
+            className="divide-app-border border-app-border divide-y border-y"
           >
-            <div>
-              <div className="flex items-center gap-2">
-                <VerifiedAnswerBadge status={answer.status} isStale />
-                <span className="text-sm font-medium text-gray-800">
-                  {answer.title}
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs text-gray-500">
-                {answer.expiry_date && (
-                  <span>Expires: {answer.expiry_date} · </span>
-                )}
-                {answer.review_date && (
-                  <span>Review due: {answer.review_date}</span>
-                )}
-              </p>
-            </div>
-            <Link
-              href={`/admin/verified-answers/${answer.answer_id}`}
-              className="text-xs font-medium text-indigo-600 hover:underline"
-            >
-              Review →
-            </Link>
-          </div>
-        ))}
-      </div>
-      {publishedFooter}
+            {stale.map((answer) => (
+              <li key={answer.answer_id}>
+                <KnowledgeCard answer={answer} queryKey={STALE_KEY} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <LoadMoreFooter
+        shown={published.items.length}
+        total={published.total}
+        hasMore={published.hasMore}
+        isLoadingMore={published.isLoadingMore}
+        onLoadMore={published.loadMore}
+      />
     </div>
   );
 }

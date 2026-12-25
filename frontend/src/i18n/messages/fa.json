@@ -10594,5 +10594,93 @@
         "description": "همه آنچه می‌توانید مدیریت کنید، بر اساس کار."
       }
     }
+  },
+  "verifiedAnswers": {
+    "newAnswer": "پاسخ جدید",
+    "search": "جستجوی پاسخ‌ها",
+    "filterStatus": "وضعیت",
+    "allStatuses": "همه وضعیت‌ها",
+    "listLabel": "پاسخ‌ها",
+    "count": "{n, plural, other {# پاسخ}}",
+    "loading": "در حال بارگیری پاسخ‌ها…",
+    "errorTitle": "پاسخ‌ها بارگیری نشدند",
+    "emptyTitle": "هنوز پاسخی نیست",
+    "emptyHint": "یک پاسخ خوب را از گفتگو ذخیره کنید یا خودتان بنویسید.",
+    "noMatch": "هیچ پاسخی با جستجوی شما جور نیست",
+    "clearSearch": "پاک کردن جستجو",
+    "previous": "قبلی",
+    "next": "بعدی",
+    "pageOf": "صفحه {page} از {total}",
+    "stale": "شاید قدیمی باشد",
+    "status": {
+      "draft": "پیش‌نویس",
+      "pending_review": "نیازمند بازبینی",
+      "approved": "تأییدشده",
+      "published": "راستی‌آزمایی‌شده",
+      "archived": "بایگانی‌شده",
+      "deprecated": "منسوخ"
+    },
+    "card": {
+      "label": "پاسخ: {title}",
+      "sources": "منابع",
+      "document": "سند {id}",
+      "page": "ص {page}",
+      "deprecatedNote": "این پاسخ منسوخ شده و دیگر پیشنهاد نمی‌شود. برای استفاده دوباره آن را بازگردانید.",
+      "staleNote": "تاریخ بازبینی یا انقضای این پاسخ گذشته و شاید قدیمی باشد.",
+      "expires": "انقضا {date}",
+      "reviewDue": "موعد بازبینی {date}"
+    },
+    "actions": {
+      "more": "کارهای بیشتر برای {title}",
+      "submit": "ارسال برای بازبینی",
+      "approve": "تأیید",
+      "reject": "رد کردن",
+      "publish": "انتشار",
+      "deprecate": "منسوخ کردن",
+      "restore": "بازگرداندن",
+      "duplicate": "تکثیر",
+      "archive": "بایگانی",
+      "cancel": "لغو"
+    },
+    "confirm": {
+      "deprecate": "این پاسخ منسوخ شود؟ دیگر پیشنهاد نخواهد شد.",
+      "restore": "این پاسخ به‌صورت پیش‌نویس بازگردانده شود؟",
+      "archive": "این پاسخ بایگانی شود؟",
+      "rejectTitle": "رد پاسخ",
+      "rejectReason": "دلیل",
+      "rejectConfirm": "تأیید رد"
+    },
+    "create": {
+      "titleManual": "پاسخ جدید",
+      "titleMessage": "ذخیره به‌عنوان پاسخ راستی‌آزمایی‌شده",
+      "titleFeedback": "ذخیره پاسخ از بازخورد",
+      "noteMessage": "از پاسخ انتخاب‌شده همراه با منابعش پیش‌نویسی ساخته می‌شود.",
+      "noteFeedback": "از پاسخ گفتگویی که این بازخورد درباره آن است پیش‌نویسی ساخته می‌شود.",
+      "title": "عنوان",
+      "question": "پرسش",
+      "questionHint": "پرسش همان‌طور که افراد می‌پرسند.",
+      "questionOptional": "پرسش (اختیاری)",
+      "questionOptionalHint": "اگر خالی بماند، آغاز پاسخ به کار می‌رود.",
+      "answer": "پاسخ",
+      "tags": "برچسب‌ها",
+      "tagsHint": "با ویرگول جدا کنید.",
+      "reviewDate": "تاریخ بازبینی",
+      "expiryDate": "تاریخ انقضا",
+      "submit": "ساخت پیش‌نویس",
+      "submitting": "در حال ساخت…"
+    },
+    "admin": {
+      "tabsLabel": "فهرست‌های پاسخ",
+      "all": "همه پاسخ‌ها",
+      "stale": "قدیمی",
+      "staleEmpty": "تاریخ هیچ پاسخ راستی‌آزمایی‌شده‌ای نگذشته است.",
+      "staleCount": "{n, plural, other {تاریخ بازبینی یا انقضای # پاسخ راستی‌آزمایی‌شده گذشته است.}}"
+    },
+    "suggested": {
+      "heading": "پاسخ‌های راستی‌آزمایی‌شده",
+      "expand": "باز کردن",
+      "collapse": "بستن",
+      "sources": "{n, plural, other {# منبع}}"
+    }
   }
 }

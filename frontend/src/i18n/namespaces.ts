@@ -82,6 +82,7 @@ export const APP_NAMESPACES = [
   "adminApiKeys",
   "agentWorkspace",
   "graphExplorer",
+  "verifiedAnswers",
   "adminRoles",
   "adminPermissions",
   "adminAccessDebugger",

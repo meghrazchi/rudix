@@ -53,18 +53,15 @@ describe("from-message mode", () => {
       },
       { onCreated, invalidateKey: ["verified-answers"] },
     );
-    expect(screen.getByText("Promote to knowledge card")).toBeInTheDocument();
+    expect(screen.getByText("Save as verified answer")).toBeInTheDocument();
     expect(
-      screen.getByText(/Citations will be copied automatically/),
+      screen.getByText(/from the selected answer, with its sources/),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Answer/)).toBeNull();
     const create = screen.getByRole("button", { name: "Create draft" });
     expect(create).toBeDisabled();
     await user.type(screen.getByLabelText(/^Title/), "  Card  ");
-    await user.type(
-      screen.getByLabelText("Question (optional override)"),
-      " Q? ",
-    );
+    await user.type(screen.getByLabelText("Question (optional)"), " Q? ");
     await user.type(screen.getByLabelText("Tags"), " a,b ");
     fireEvent.change(screen.getByLabelText("Review date"), {
       target: { value: "2026-12-01" },
@@ -117,12 +114,12 @@ describe("from-feedback mode", () => {
       kind: "from-feedback",
       reviewId: "rev-1",
     });
+    expect(screen.getByText("Save answer from feedback")).toBeInTheDocument();
     expect(
-      screen.getByText("Save answer as knowledge card"),
+      screen.getByText(/chat answer this feedback is about/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/feedback item/)).toBeInTheDocument();
     await user.type(screen.getByLabelText(/^Title/), "From feedback");
-    await user.type(screen.getByLabelText("Question (optional override)"), "Q");
+    await user.type(screen.getByLabelText("Question (optional)"), "Q");
     await user.type(screen.getByLabelText("Tags"), "t");
     fireEvent.change(screen.getByLabelText("Review date"), {
       target: { value: "2026-12-01" },
@@ -175,7 +172,7 @@ describe("manual mode", () => {
     const create = screen.getByRole("button", { name: "Create draft" });
     await user.type(screen.getByLabelText(/^Title/), "T");
     expect(create).toBeDisabled();
-    await user.type(screen.getByLabelText(/^Canonical question/), "Q?");
+    await user.type(screen.getByLabelText(/^Question/), "Q?");
     expect(create).toBeDisabled();
     await user.type(screen.getByLabelText(/^Answer/), "A.");
     expect(create).toBeEnabled();
@@ -207,7 +204,7 @@ describe("manual mode", () => {
     const user = userEvent.setup();
     const { onClose } = setup({ kind: "manual" });
     await user.type(screen.getByLabelText(/^Title/), "T");
-    await user.type(screen.getByLabelText(/^Canonical question/), "Q?");
+    await user.type(screen.getByLabelText(/^Question/), "Q?");
     await user.type(screen.getByLabelText(/^Answer/), "A.");
     await user.click(screen.getByRole("button", { name: "Create draft" }));
     expect(
@@ -221,7 +218,7 @@ describe("manual mode", () => {
   it("closes from the X and Cancel buttons", async () => {
     const user = userEvent.setup();
     const { onClose } = setup({ kind: "manual" });
-    await user.click(screen.getByRole("button", { name: "Close dialog" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onClose).toHaveBeenCalledTimes(2);
   });

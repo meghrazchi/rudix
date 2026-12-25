@@ -10596,5 +10596,93 @@
         "description": "Alles, was Sie verwalten können, nach Aufgabe."
       }
     }
+  },
+  "verifiedAnswers": {
+    "newAnswer": "Neue Antwort",
+    "search": "Antworten suchen",
+    "filterStatus": "Status",
+    "allStatuses": "Alle Status",
+    "listLabel": "Antworten",
+    "count": "{n, plural, one {# Antwort} other {# Antworten}}",
+    "loading": "Antworten werden geladen…",
+    "errorTitle": "Antworten konnten nicht geladen werden",
+    "emptyTitle": "Noch keine Antworten",
+    "emptyHint": "Speichern Sie eine gute Antwort aus einem Chat oder schreiben Sie selbst eine.",
+    "noMatch": "Keine Antwort passt zu Ihrer Suche",
+    "clearSearch": "Suche löschen",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "pageOf": "Seite {page} von {total}",
+    "stale": "Möglicherweise veraltet",
+    "status": {
+      "draft": "Entwurf",
+      "pending_review": "Zu prüfen",
+      "approved": "Freigegeben",
+      "published": "Verifiziert",
+      "archived": "Archiviert",
+      "deprecated": "Veraltet"
+    },
+    "card": {
+      "label": "Antwort: {title}",
+      "sources": "Quellen",
+      "document": "Dokument {id}",
+      "page": "S. {page}",
+      "deprecatedNote": "Diese Antwort ist veraltet und wird nicht mehr vorgeschlagen. Stellen Sie sie wieder her, um sie zu nutzen.",
+      "staleNote": "Das Prüf- oder Ablaufdatum dieser Antwort ist überschritten, sie kann veraltet sein.",
+      "expires": "Läuft ab am {date}",
+      "reviewDue": "Prüfung fällig am {date}"
+    },
+    "actions": {
+      "more": "Weitere Aktionen für {title}",
+      "submit": "Zur Prüfung einreichen",
+      "approve": "Freigeben",
+      "reject": "Ablehnen",
+      "publish": "Veröffentlichen",
+      "deprecate": "Als veraltet markieren",
+      "restore": "Wiederherstellen",
+      "duplicate": "Duplizieren",
+      "archive": "Archivieren",
+      "cancel": "Abbrechen"
+    },
+    "confirm": {
+      "deprecate": "Diese Antwort als veraltet markieren? Sie wird dann nicht mehr vorgeschlagen.",
+      "restore": "Diese Antwort als Entwurf wiederherstellen?",
+      "archive": "Diese Antwort archivieren?",
+      "rejectTitle": "Antwort ablehnen",
+      "rejectReason": "Grund",
+      "rejectConfirm": "Ablehnung bestätigen"
+    },
+    "create": {
+      "titleManual": "Neue Antwort",
+      "titleMessage": "Als verifizierte Antwort speichern",
+      "titleFeedback": "Antwort aus Feedback speichern",
+      "noteMessage": "Aus der gewählten Antwort entsteht ein Entwurf mit ihren Quellen.",
+      "noteFeedback": "Aus der Chat-Antwort zu diesem Feedback entsteht ein Entwurf.",
+      "title": "Titel",
+      "question": "Frage",
+      "questionHint": "Die Frage, wie sie gestellt wird.",
+      "questionOptional": "Frage (optional)",
+      "questionOptionalHint": "Bleibt sie leer, wird der Anfang der Antwort verwendet.",
+      "answer": "Antwort",
+      "tags": "Schlagwörter",
+      "tagsHint": "Mit Kommas trennen.",
+      "reviewDate": "Prüfdatum",
+      "expiryDate": "Ablaufdatum",
+      "submit": "Entwurf erstellen",
+      "submitting": "Wird erstellt…"
+    },
+    "admin": {
+      "tabsLabel": "Antwortlisten",
+      "all": "Alle Antworten",
+      "stale": "Überfällig",
+      "staleEmpty": "Keine verifizierte Antwort ist überfällig.",
+      "staleCount": "{n, plural, one {Bei # verifizierten Antwort ist das Prüf- oder Ablaufdatum überschritten.} other {Bei # verifizierten Antworten ist das Prüf- oder Ablaufdatum überschritten.}}"
+    },
+    "suggested": {
+      "heading": "Verifizierte Antworten",
+      "expand": "Aufklappen",
+      "collapse": "Zuklappen",
+      "sources": "{n, plural, one {# Quelle} other {# Quellen}}"
+    }
   }
 }

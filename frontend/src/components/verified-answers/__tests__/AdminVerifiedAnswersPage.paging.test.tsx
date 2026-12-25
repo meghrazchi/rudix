@@ -9,8 +9,12 @@ const mockApi = vi.hoisted(() => ({
   listVerifiedAnswers: vi.fn(),
 }));
 
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
+
 vi.mock("@/lib/use-permissions", () => ({
-  usePermissions: () => ({ hasPermission: () => true }),
+  usePermissions: () => ({ role: "admin" }),
 }));
 
 vi.mock("@/lib/api/verified-answers", async (importOriginal) => ({
@@ -55,9 +59,7 @@ describe("AdminVerifiedAnswersPage stale tab (R07-06)", () => {
       queryClient: createTestQueryClient(),
     });
 
-    await userEvent.click(
-      screen.getByRole("tab", { name: "Stale / expiring" }),
-    );
+    await userEvent.click(screen.getByRole("tab", { name: "Outdated" }));
 
     expect(await screen.findByText("Card 50")).toBeInTheDocument();
     expect(screen.getByText("Showing 50 of 70")).toBeInTheDocument();
