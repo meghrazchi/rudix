@@ -3,8 +3,10 @@
 Pairs are questions measured in both runs. The interval is a bootstrap of the weighted mean
 difference; the test is a paired sign-flip permutation test (exact up to 12 non-zero
 differences, seeded Monte Carlo up to 1000, the normal approximation above). A regression is
-flagged only when the interval excludes zero and the mean moved the wrong way by more than
-the tolerance. No correction for testing several metrics at once is applied.
+flagged only when there are at least ``min_pairs`` pairs, the interval excludes zero, the
+test is significant at one minus the confidence level and the mean moved the wrong way by
+more than the tolerance. With few pairs a bootstrap interval is too narrow to be trusted,
+so the block says ``insufficient_data`` instead. No correction for testing several metrics at once is applied.
 """
 
 from __future__ import annotations
@@ -66,6 +68,7 @@ def paired_difference(
     permutations: int,
     key: str,
     higher_is_better: bool = True,
+    min_pairs: int = MIN_UNITS,
 ) -> dict[str, Any]:
     """The comparison block of one metric over its paired questions (same order)."""
     n = len(reference)
@@ -85,6 +88,7 @@ def paired_difference(
         "test": None,
         "regression": False,
         "improvement": False,
+        "insufficient_data": n < max(MIN_UNITS, min_pairs),
     }
     if n < MIN_UNITS:
         return block
@@ -106,8 +110,11 @@ def paired_difference(
         block["ci_skipped"] = result.skipped.get("d")
         return block
     block["ci"] = interval.as_dict()
+    if block["insufficient_data"]:
+        return block
+    significant = p_value < 1.0 - config.level
     excludes_zero = interval.low > 0 or interval.high < 0
     signed = difference if higher_is_better else -difference
-    block["regression"] = excludes_zero and signed < -tolerance
-    block["improvement"] = excludes_zero and signed > tolerance
+    block["regression"] = significant and excludes_zero and signed < -tolerance
+    block["improvement"] = significant and excludes_zero and signed > tolerance
     return block

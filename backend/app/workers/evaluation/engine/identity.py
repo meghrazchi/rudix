@@ -17,6 +17,8 @@ from app.domains.evaluations.fingerprint import (
     build_fingerprint,
     hash_retrieval_settings,
 )
+from app.domains.evaluations.judge import JUDGE_METRICS
+from app.domains.evaluations.judge.rubrics import versions
 from app.domains.evaluations.question_rules import SPLIT_TEST
 from app.workers.evaluation import facade
 from app.workers.evaluation.config import ChunkingComparisonTarget
@@ -71,6 +73,18 @@ def _judge_model(ctx: RunContext) -> str | None:
     return options.judge_model_name or _answer_model(ctx)
 
 
+def _judge_identity(ctx: RunContext) -> dict[str, str | None]:
+    judge = ctx.judge
+    if judge is None:
+        return {}
+    rubrics = versions(JUDGE_METRICS)
+    return {
+        "judge_provider": _text(judge.provider, 64),
+        "judge_rubric_versions": ",".join(f"{name}:{rubrics[name]}" for name in sorted(rubrics)),
+        "judge_limits": f"{judge.max_chunks}/{judge.max_chunk_chars}/{judge.max_answer_chars}",
+    }
+
+
 def build_run_fingerprint(
     ctx: RunContext,
     targets: list[ChunkingComparisonTarget],
@@ -96,6 +110,7 @@ def build_run_fingerprint(
         ),
         judge_model=_text(ctx.judge.model if ctx.judge else _judge_model(ctx), 128),
         judge_prompt_version=ctx.judge.prompt_version if ctx.judge else None,
+        **_judge_identity(ctx),
         embedding_model=_text(getattr(retrieval, "embedding_model", None), 128),
         index_generation=_text(settings.document_index_version, 64),
         retrieval_settings_hash=hash_retrieval_settings(retrieval_settings(ctx)),

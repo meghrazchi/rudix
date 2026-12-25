@@ -46,6 +46,7 @@ def compare_options(tolerance: float | None = None) -> CompareOptions:
         stats=stats_config(settings),
         tolerance=settings.evaluation_regression_tolerance if tolerance is None else tolerance,
         permutations=settings.evaluation_comparison_permutations,
+        min_pairs=settings.evaluation_regression_min_pairs,
     )
 
 
@@ -156,6 +157,16 @@ async def changed_items(
         if after_question_id is None or str(change[0]) > str(after_question_id)
     ]
     page = changes[:limit]
+    answers = await _repo.answers(
+        session,
+        organization_id=organization_id,
+        item_ids=[
+            item_id
+            for question_id, _ in page
+            for data in (reference, candidate)
+            if (item_id := data.questions[question_id].item_id) is not None
+        ],
+    )
     texts = await _repo.question_texts(
         session,
         evaluation_set_id=candidate.evaluation_set_id,
@@ -169,8 +180,12 @@ async def changed_items(
                 "change": change,
                 "reference_item_id": str(reference.questions[question_id].item_id),
                 "candidate_item_id": str(candidate.questions[question_id].item_id),
-                "reference_answer": reference.questions[question_id].answer,
-                "candidate_answer": candidate.questions[question_id].answer,
+                "reference_answer": answers.get(
+                    reference.questions[question_id].item_id or question_id
+                ),
+                "candidate_answer": answers.get(
+                    candidate.questions[question_id].item_id or question_id
+                ),
             }
             for question_id, change in page
         ],

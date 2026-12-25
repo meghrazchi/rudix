@@ -98,6 +98,8 @@ class EvaluationRunSettings(BaseModel):
     # regression, the permutations of the paired test, and what a quality gate accepts from
     # an engine v2 run when the gate sets no limit of its own.
     evaluation_regression_tolerance: float = Field(default=0.02, ge=0.0, le=1.0)
+    # Fewer paired questions than this report insufficient_data, never a regression.
+    evaluation_regression_min_pairs: int = Field(default=10, ge=2, le=100_000)
     evaluation_comparison_permutations: int = Field(default=5000, ge=200, le=20_000)
     evaluation_gate_max_error_rate: float = Field(default=0.2, ge=0.0, le=1.0)
     evaluation_gate_min_scored_items: int = Field(default=1, ge=1, le=100_000)

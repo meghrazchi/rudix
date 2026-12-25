@@ -231,9 +231,12 @@ async def finalize_run(
     }
     if (judge := await judge_summary(ctx, rows)) is not None:
         summary["judge"] = judge
-    async with f.SessionLocal() as session:
-        # R18-07: against the dataset's pinned reference run, when there is one.
-        compared = await reference_comparison(session, organization_id=org, run_id=run_id)
+    compared = None
+    # A cancelled, over budget or failed run is partial: it stores and logs no regression.
+    if status == RunStatus.completed:
+        async with f.SessionLocal() as session:
+            # R18-07: against the dataset's pinned reference run, when there is one.
+            compared = await reference_comparison(session, organization_id=org, run_id=run_id)
     if compared is not None:
         summary["reference_comparison"] = compared
     async with f.SessionLocal() as session:

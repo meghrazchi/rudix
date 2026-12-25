@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.domains.evaluations.comparison.report import (
     CompareOptions,
     QuestionData,
@@ -158,6 +160,7 @@ async def _second_run(db_session: AsyncSession, first: str, org_id: UUID) -> str
 async def test_reference_run_comparison_and_changed_items(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(settings, "evaluation_regression_min_pairs", 2)
     questions = [f"q{index}" for index in range(6)]
     _, first, org_id, _ = await _setup(
         db_session, monkeypatch, questions=questions, config={"metric_options": {}}
@@ -281,3 +284,91 @@ def test_gates_on_judged_metrics_need_judged_items_and_a_calibrated_judge() -> N
         {"metrics": {}},
     ):
         assert refused(good, both, calibration=bad) == dataset_rules.REFUSAL_JUDGE
+
+
+def test_few_pairs_or_no_significance_is_never_a_regression() -> None:
+    def block(before: list[float], after: list[float], **options: Any) -> dict[str, Any]:
+        ids = [uuid4() for _ in before]
+        version = uuid4()
+        report = build_comparison(
+            _data(before, version=version, ids=ids),
+            _data(after, version=version, ids=ids),
+            options=replace(OPTIONS, **options),
+        )
+        return report["metrics"]["answer.correctness"]
+
+    two = block([1.0, 1.0], [0.0, 0.0], min_pairs=10)
+    assert two["insufficient_data"] and not two["regression"]
+    nine = block([1.0] * 9, [0.0] * 9, min_pairs=10)
+    assert nine["insufficient_data"] and not nine["regression"]
+    ten = block([1.0] * 10, [0.0] * 10, min_pairs=10)
+    assert ten["regression"] and not ten["insufficient_data"]
+    # Five drops in ten: the interval excludes zero, the paired test does not (p = 0.0625).
+    weak = block([1.0] * 10, [0.0] * 5 + [1.0] * 5, min_pairs=10)
+    assert weak["ci"]["high"] < 0 and weak["p_value"] > 0.05 and not weak["regression"]
+
+
+def _judged(score: float, heuristic: float, model: str) -> RunData:
+    record = _record(heuristic)
+    record["judge"] = {"correctness": score}
+    return RunData(
+        run_id=uuid4(),
+        evaluation_set_id=UUID(int=1),
+        dataset_version_id=UUID(int=2),
+        fingerprint={"judge_model": model},
+        questions={
+            UUID(int=index + 10): QuestionData(question_hash="h", records=[record])
+            for index in range(12)
+        },
+    )
+
+
+def test_a_different_judge_is_never_a_regression() -> None:
+    before = _judged(1.0, 1.0, "judge-a")
+    after = _judged(0.0, 1.0, "judge-b")
+    report = build_comparison(before, after, options=OPTIONS)
+    assert report["metrics"]["judge.correctness"]["not_comparable_reason"] == "judge_differs"
+    assert report["regressions"] == []
+    # Pass and fail come from the heuristic both sides share, not from two judges.
+    assert changed_questions(before, after) == []
+    same = build_comparison(before, _judged(0.0, 1.0, "judge-a"), options=OPTIONS)
+    assert same["regressions"] == ["judge.correctness"]
+    # One side without a judge score: both sides are compared on the heuristic.
+    unjudged = _judged(0.0, 1.0, "judge-a")
+    for question in unjudged.questions.values():
+        question.records[0] = {**question.records[0], "judge": {}}
+    low = _judged(0.0, 1.0, "judge-a")
+    assert changed_questions(unjudged, low) == []
+
+
+@pytest.mark.asyncio
+async def test_a_partial_run_stores_no_regression(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "evaluation_regression_min_pairs", 2)
+    monkeypatch.setattr(settings, "evaluation_batch_size", 1)
+    _, first, org_id, _ = await _setup(
+        db_session,
+        monkeypatch,
+        questions=[f"q{index}" for index in range(4)],
+        config={"metric_options": {}},
+    )
+    await _publish(db_session, await _run(db_session, first), org_id)
+    assert (await _start(first))["status"] == "completed"
+    set_id = (await _run(db_session, first)).evaluation_set_id
+    await pin_reference_run(
+        db_session,
+        organization_id=org_id,
+        evaluation_set_id=set_id,
+        run_id=UUID(first),
+        user_id=None,
+    )
+    await db_session.commit()
+    second = await _second_run(db_session, first, org_id)
+    monkeypatch.setattr(evaluation_tasks, "LLMService", _Refusing)
+    monkeypatch.setattr(settings, "evaluation_max_run_tokens", 1)
+    await _start(second)
+    run = await _run(db_session, second)
+    await db_session.refresh(run)
+    assert run.outcome == "budget_exceeded"
+    assert "reference_comparison" not in run.config["metrics_summary"]

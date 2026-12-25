@@ -15,8 +15,8 @@ from app.domains.evaluations.comparison.report import (
     QuestionData,
     RunData,
     is_scored,
-    records_of,
 )
+from app.domains.evaluations.metrics.item import RECORD_KEY
 from app.models.enums import EvaluationRunItemStatus as ItemStatus
 from app.models.evaluation import (
     EvaluationQuestion,
@@ -64,8 +64,8 @@ class ComparisonRepository:
                 EvaluationRunItem.question_hash,
                 EvaluationRunItem.status,
                 EvaluationQuestion.weight,
-                EvaluationResult.details,
-                EvaluationResult.generated_answer,
+                # The metric record only: full details and answers are megabytes per run.
+                EvaluationResult.details[RECORD_KEY],
             )
             .outerjoin(EvaluationResult, EvaluationResult.run_item_id == EvaluationRunItem.id)
             .outerjoin(
@@ -79,20 +79,33 @@ class ComparisonRepository:
             )
             .order_by(EvaluationRunItem.trial, EvaluationRunItem.id)
         )
-        for item_id, question_id, question_hash, status, weight, details, answer in rows.all():
+        for item_id, question_id, question_hash, status, weight, record in rows.all():
             question = data.questions.get(question_id)
             if question is None:
                 question = data.questions[question_id] = QuestionData(
                     question_hash=question_hash,
                     weight=float(weight if weight is not None else 1.0),
-                    answer=answer,
                     item_id=item_id,
                 )
             if status == ItemStatus.errored.value:
                 question.errored += 1
-            elif is_scored(status) and (record := records_of(details)) is not None:
+            elif is_scored(status) and isinstance(record, dict):
                 question.records.append(record)
         return data
+
+    async def answers(
+        self, session: AsyncSession, *, organization_id: UUID, item_ids: list[UUID]
+    ) -> dict[UUID, str]:
+        """The answers of one page of items."""
+        if not item_ids:
+            return {}
+        rows = await session.execute(
+            select(EvaluationResult.run_item_id, EvaluationResult.generated_answer).where(
+                EvaluationResult.organization_id == organization_id,
+                EvaluationResult.run_item_id.in_(item_ids),
+            )
+        )
+        return {row[0]: row[1] for row in rows.all()}
 
     async def question_texts(
         self, session: AsyncSession, *, evaluation_set_id: UUID, question_ids: list[UUID]

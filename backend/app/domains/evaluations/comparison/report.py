@@ -8,7 +8,7 @@ pinned dataset version).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
@@ -18,11 +18,22 @@ from app.domains.evaluations.fingerprint import differing_fields, parse_fingerpr
 from app.domains.evaluations.judge import PASS_THRESHOLD
 from app.domains.evaluations.metrics.aggregate import JUDGE_REPORT_METRICS, QUALITY_METRICS
 from app.domains.evaluations.metrics.bootstrap import StatsConfig
-from app.domains.evaluations.metrics.item import RECORD_KEY
 from app.models.enums import EvaluationRunItemStatus as ItemStatus
 
 LOWER_IS_BETTER = frozenset({"answer.forbidden_content_violation"})
 REFUSAL_KEY = "refusal.accuracy"
+# The correctness signals of the pass rule, best first.
+SIGNALS = ("judge.correctness", "answer.correctness", "retrieval.hit_rate_at_k")
+# Fingerprint fields that change what a judged score means.
+JUDGE_FIELDS = frozenset(
+    {
+        "judge_provider",
+        "judge_model",
+        "judge_prompt_version",
+        "judge_rubric_versions",
+        "judge_limits",
+    }
+)
 
 
 @dataclass
@@ -33,7 +44,6 @@ class QuestionData:
     weight: float = 1.0
     records: list[dict[str, Any]] = field(default_factory=list)
     errored: int = 0
-    answer: str | None = None
     item_id: UUID | None = None
 
 
@@ -51,6 +61,7 @@ class CompareOptions:
     stats: StatsConfig
     tolerance: float
     permutations: int
+    min_pairs: int = 10
 
 
 def _number(value: Any) -> float | None:
@@ -79,9 +90,10 @@ def value_of(data: QuestionData, key: str) -> float | None:
     return _mean(values)
 
 
-def passed(data: QuestionData) -> bool:
-    """Scored, refused exactly when expected, no forbidden content, and the best correctness
-    signal (judge, then heuristic, then retrieval hit rate) at least one half."""
+def passed(data: QuestionData, signals: Sequence[str] = SIGNALS) -> bool:
+    """Scored, refused exactly when expected, no forbidden content, and the first of
+    ``signals`` the question has (judge, then heuristic, then retrieval hit rate) at least
+    one half."""
     if not data.records or data.errored:
         return False
     refusal = value_of(data, REFUSAL_KEY)
@@ -90,7 +102,7 @@ def passed(data: QuestionData) -> bool:
     violation = value_of(data, "answer.forbidden_content_violation")
     if violation is not None and violation >= PASS_THRESHOLD:
         return False
-    for key in ("judge.correctness", "answer.correctness", "retrieval.hit_rate_at_k"):
+    for key in signals:
         value = value_of(data, key)
         if value is not None:
             return value >= PASS_THRESHOLD
@@ -120,6 +132,11 @@ def fingerprint_differences(reference: RunData, candidate: RunData) -> list[dict
     ]
 
 
+def same_judge(reference: RunData, candidate: RunData) -> bool:
+    differences = fingerprint_differences(reference, candidate)
+    return not any(difference["field"] in JUDGE_FIELDS for difference in differences)
+
+
 def build_comparison(
     reference: RunData, candidate: RunData, *, options: CompareOptions
 ) -> dict[str, Any]:
@@ -132,6 +149,7 @@ def build_comparison(
         and reference.questions[question_id].question_hash != mine.question_hash
     )
     metrics: dict[str, dict[str, Any]] = {}
+    judge_comparable = same_judge(reference, candidate)
     names = [f"{family}.{name}" for family, name in (*QUALITY_METRICS, *JUDGE_REPORT_METRICS)]
     for key in (*names, REFUSAL_KEY):
         rows = [
@@ -151,9 +169,13 @@ def build_comparison(
             permutations=options.permutations,
             key=f"compare|{key}",
             higher_is_better=key not in LOWER_IS_BETTER,
+            min_pairs=options.min_pairs,
         )
         if not comparable:
             block["regression"] = block["improvement"] = False
+        if key.startswith("judge.") and not judge_comparable:
+            block["regression"] = block["improvement"] = False
+            block["not_comparable_reason"] = "judge_differs"
         metrics[key] = block
     return {
         "reference_run_id": str(reference.run_id),
@@ -180,21 +202,26 @@ def changed_questions(reference: RunData, candidate: RunData) -> list[tuple[UUID
     """``(question id, "regressed" | "fixed")`` of the questions that changed between pass and
     fail, in question id order. A question that errored counts as a fail."""
     changes: list[tuple[UUID, str]] = []
+    usable = SIGNALS if same_judge(reference, candidate) else SIGNALS[1:]
     for question_id in sorted(set(reference.questions) & set(candidate.questions), key=str):
         before, after = reference.questions[question_id], candidate.questions[question_id]
         if before.question_hash != after.question_hash:
             continue
         if not (before.records or before.errored) or not (after.records or after.errored):
             continue
-        was, now = passed(before), passed(after)
+        # Both sides are judged by the same signal, or one metric's scale decides the change.
+        signal = next(
+            (
+                (key,)
+                for key in usable
+                if value_of(before, key) is not None and value_of(after, key) is not None
+            ),
+            (),
+        )
+        was, now = passed(before, signal), passed(after, signal)
         if was != now:
             changes.append((question_id, "fixed" if now else "regressed"))
     return changes
-
-
-def records_of(details: Any) -> dict[str, Any] | None:
-    record = details.get(RECORD_KEY) if isinstance(details, Mapping) else None
-    return record if isinstance(record, dict) else None
 
 
 def is_scored(status: str) -> bool:
