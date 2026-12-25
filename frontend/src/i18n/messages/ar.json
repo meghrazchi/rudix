@@ -10710,5 +10710,195 @@
       "off": "غير مسموح"
     },
     "more": "خيارات أخرى"
+  },
+  "adminSearchSetups": {
+    "explain": "يحدد إعداد البحث مقدار ما يقرؤه Rudix قبل الإجابة ومدى صرامته.",
+    "label": "إعدادات البحث",
+    "add": "إضافة إعداد بحث",
+    "yes": "نعم",
+    "no": "لا",
+    "columns": {
+      "use": "الاستخدام",
+      "passages": "المقاطع",
+      "citations": "المصادر",
+      "updated": "آخر تغيير",
+      "safety": "الأمان",
+      "rerank": "يعيد ترتيب المصادر",
+      "version": "الإصدار"
+    },
+    "use": {
+      "default": "الافتراضي للجميع",
+      "available": "يمكن اختياره",
+      "archived": "مؤرشف",
+      "withArchived": "مع المؤرشفة"
+    },
+    "empty": {
+      "title": "لا توجد إعدادات بحث بعد",
+      "description": "يستخدم Rudix إعداده الافتراضي حتى تضيف واحداً."
+    },
+    "actions": {
+      "edit": "تعديل",
+      "makeDefault": "استخدام للجميع",
+      "archive": "أرشفة",
+      "unarchive": "إخراج من الأرشيف"
+    },
+    "makeDefault": {
+      "title": "استخدام {name} للجميع؟",
+      "description": "تستخدم الأسئلة الجديدة هذا الإعداد فوراً. تحتفظ المجموعات ذات الإعداد الخاص بإعدادها."
+    },
+    "fields": {
+      "name": "الاسم",
+      "description": "الوصف",
+      "top_k": "عدد المقاطع المقروءة",
+      "confidence_threshold": "أدنى مستوى ثقة",
+      "citation_strictness": "مدى صرامة التحقق من المصادر",
+      "safety_mode": "الأمان",
+      "rerank_enabled": "إعادة ترتيب المصادر قبل الإجابة",
+      "isDefault": "استخدام للجميع",
+      "model_provider": "مزوّد نموذج الإجابة",
+      "model_name": "نموذج الإجابة",
+      "max_context_tokens": "أقصى نص مقروء بالرموز",
+      "prompt_template": "تعليمات خاصة للنموذج",
+      "note": "سبب التغيير",
+      "rerank_provider": "المزوّد",
+      "rerank_model": "النموذج",
+      "rerank_timeout_seconds": "أقصى انتظار بالثواني",
+      "rerank_batch_size": "المقاطع لكل طلب",
+      "rerank_input_max_candidates": "المقاطع المقارَنة",
+      "rerank_max_candidate_chars": "الأحرف لكل مقطع",
+      "rerank_fallback_behavior": "إذا فشل الترتيب"
+    },
+    "hints": {
+      "top_k": "مقاطع أكثر تعطي إجابات أشمل لكنها أبطأ وأغلى.",
+      "confidence": "من 0 إلى 1. القيمة 0 بلا حد أدنى.",
+      "rerank": "أفضل المصادر أولاً، وأبطأ قليلاً.",
+      "isDefault": "تستخدم الأسئلة الجديدة هذا الإعداد فوراً.",
+      "empty": "اتركه فارغاً للافتراضي.",
+      "prompt_template": "للخبراء. اتركه فارغاً لاستخدام تعليمات المؤسسة."
+    },
+    "citation": {
+      "strict": "صارم",
+      "moderate": "متوازن",
+      "lenient": "مرن"
+    },
+    "safety": {
+      "strict": "صارم",
+      "standard": "عادي",
+      "permissive": "مرن"
+    },
+    "fallback": {
+      "original": "الإبقاء على الترتيب الأول",
+      "disabled": "عدم فعل شيء"
+    },
+    "form": {
+      "save": "حفظ التغييرات",
+      "create": "إضافة إعداد بحث",
+      "rerank": "كيفية ترتيب المصادر",
+      "more": "النموذج وخيارات الخبراء"
+    },
+    "versions": {
+      "title": "الإصدارات السابقة",
+      "empty": "لا توجد إصدارات سابقة",
+      "version": "الإصدار {version}",
+      "current": "مستخدم",
+      "restore": "استرجاع",
+      "archived": "أخرج الإعداد من الأرشيف لاسترجاع إصدار.",
+      "restoredNote": "العودة إلى الإصدار {version}",
+      "confirmTitle": "استرجاع الإصدار {version}؟",
+      "confirmDescription": "يصبح أحدث إصدار. تبقى الإصدارات بينهما."
+    }
+  },
+  "adminPrompts": {
+    "explain": "التعليمات التي يعطيها Rudix للنماذج. تبدأ التغييرات كمسودة ولا تسري إلا بعد النشر.",
+    "label": "تعليمات النماذج",
+    "empty": "لم يتم العثور على تعليمات",
+    "back": "كل التعليمات",
+    "columns": {
+      "name": "تُستخدم لـ",
+      "active": "الإصدار المستخدم",
+      "none": "لا يوجد",
+      "published": "تاريخ النشر",
+      "never": "أبداً",
+      "tests": "اختبارات الجودة"
+    },
+    "keys": {
+      "answer_generation": "الإجابات",
+      "summarization": "الملخصات",
+      "comparison": "مقارنة المستندات",
+      "citation_validation": "التحقق من المصادر",
+      "agent_planning": "خطط الوكلاء"
+    },
+    "version": "الإصدار",
+    "versionOption": "الإصدار {version}، {state}",
+    "states": {
+      "active": "مستخدم",
+      "draft": "مسودة",
+      "review": "بانتظار المراجعة",
+      "published": "استُخدم سابقاً"
+    },
+    "noVersions": "لا إصدارات بعد",
+    "publishedWhen": "نُشر",
+    "createdWhen": "أُنشئ",
+    "locked": "لا يمكن تغيير إصدار منشور. ابدأ مسودة لتغييره.",
+    "values": "المتغيرات وقيم الاختبار",
+    "fields": {
+      "content": "التعليمات",
+      "variables": "المتغيرات",
+      "schema": "قواعد المتغيرات",
+      "context": "قيم الاختبار",
+      "note": "سبب التغيير"
+    },
+    "hints": {
+      "variables": "قائمة JSON.",
+      "schema": "كائن JSON.",
+      "context": "قيم مختلقة للاختبار ككائن JSON. بلا بيانات حقيقية."
+    },
+    "errors": {
+      "variables": "هذه ليست قائمة متغيرات بصيغة JSON.",
+      "schema": "هذا ليس كائن JSON.",
+      "context": "هذا ليس كائن JSON."
+    },
+    "actions": {
+      "change": "بدء مسودة",
+      "copy": "نسخ كمسودة جديدة",
+      "save": "حفظ المسودة",
+      "send": "إرسال للمراجعة",
+      "publish": "نشر",
+      "restore": "استخدام هذا الإصدار مجدداً",
+      "preview": "اختبار بالقيم"
+    },
+    "saveFirst": "احفظ قبل الإرسال أو النشر.",
+    "previewTitle": "ما يتلقاه النموذج",
+    "previewHint": "بقيم الاختبار. لم يُسأل أي نموذج.",
+    "publishDialog": {
+      "title": "نشر الإصدار {version}؟",
+      "description": "يتلقى الجميع فوراً إجابات بهذه التعليمات. لا يمكن تغييرها بعد ذلك، بل استبدالها فقط."
+    },
+    "restoreDialog": {
+      "title": "استخدام الإصدار {version} مجدداً؟",
+      "description": "يتلقى الجميع فوراً إجابات بهذه التعليمات. تبقى الإصدارات الأخرى."
+    },
+    "restoredNote": "العودة إلى الإصدار {version}",
+    "changes": {
+      "drafted": "المسودة الجديدة جاهزة.",
+      "saved": "تم حفظ المسودة.",
+      "sent": "المسودة بانتظار المراجعة.",
+      "published": "تم النشر. الإجابات الجديدة تستخدمها.",
+      "restored": "هذا الإصدار مستخدم مجدداً."
+    },
+    "tests": {
+      "title": "اختبارات الجودة بهذا الإصدار",
+      "empty": "لا اختبارات بهذا الإصدار بعد",
+      "unnamed": "اختبار بلا اسم",
+      "score": "الدرجة {score}",
+      "noScore": "بلا درجة",
+      "states": {
+        "queued": "قيد الانتظار",
+        "running": "قيد التشغيل",
+        "completed": "مكتمل",
+        "failed": "فشل",
+        "cancelled": "متوقف"
+      }
+    }
   }
 }

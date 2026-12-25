@@ -10589,5 +10589,195 @@
       "off": "Not allowed"
     },
     "more": "More options"
+  },
+  "adminSearchSetups": {
+    "explain": "A search setup decides how much Rudix reads before it answers, and how strict it is.",
+    "label": "Search setups",
+    "add": "Add search setup",
+    "yes": "Yes",
+    "no": "No",
+    "columns": {
+      "use": "Use",
+      "passages": "Passages",
+      "citations": "Sources",
+      "updated": "Last change",
+      "safety": "Safety",
+      "rerank": "Orders sources again",
+      "version": "Version"
+    },
+    "use": {
+      "default": "Default for everyone",
+      "available": "Can be chosen",
+      "archived": "Archived",
+      "withArchived": "Also archived"
+    },
+    "empty": {
+      "title": "No search setups yet",
+      "description": "Rudix uses its own default until you add one."
+    },
+    "actions": {
+      "edit": "Edit",
+      "makeDefault": "Use for everyone",
+      "archive": "Archive",
+      "unarchive": "Take out of the archive"
+    },
+    "makeDefault": {
+      "title": "Use {name} for everyone?",
+      "description": "New questions use this setup at once. Collections with a setup of their own keep it."
+    },
+    "fields": {
+      "name": "Name",
+      "description": "Description",
+      "top_k": "Passages to read",
+      "confidence_threshold": "Lowest confidence",
+      "citation_strictness": "How strictly sources are checked",
+      "safety_mode": "Safety",
+      "rerank_enabled": "Order the sources again before answering",
+      "isDefault": "Use for everyone",
+      "model_provider": "Provider of the answer model",
+      "model_name": "Answer model",
+      "max_context_tokens": "Most text to read, in tokens",
+      "prompt_template": "Own instruction for the model",
+      "note": "Why this change",
+      "rerank_provider": "Provider",
+      "rerank_model": "Model",
+      "rerank_timeout_seconds": "Wait at most, in seconds",
+      "rerank_batch_size": "Passages per request",
+      "rerank_input_max_candidates": "Passages to compare",
+      "rerank_max_candidate_chars": "Characters per passage",
+      "rerank_fallback_behavior": "If ordering fails"
+    },
+    "hints": {
+      "top_k": "More passages give fuller but slower and dearer answers.",
+      "confidence": "From 0 to 1. 0 sets no lower limit.",
+      "rerank": "Better sources first, a little slower.",
+      "isDefault": "New questions use this setup at once.",
+      "empty": "Leave empty for the default.",
+      "prompt_template": "For experts. Leave empty to use the instruction of the organization."
+    },
+    "citation": {
+      "strict": "Strict",
+      "moderate": "Balanced",
+      "lenient": "Relaxed"
+    },
+    "safety": {
+      "strict": "Strict",
+      "standard": "Standard",
+      "permissive": "Relaxed"
+    },
+    "fallback": {
+      "original": "Keep the first order",
+      "disabled": "Do nothing"
+    },
+    "form": {
+      "save": "Save changes",
+      "create": "Add search setup",
+      "rerank": "How sources are ordered",
+      "more": "Model and expert options"
+    },
+    "versions": {
+      "title": "Earlier versions",
+      "empty": "No earlier versions",
+      "version": "Version {version}",
+      "current": "in use",
+      "restore": "Bring back",
+      "archived": "Take the setup out of the archive to bring back a version.",
+      "restoredNote": "Back to version {version}",
+      "confirmTitle": "Bring back version {version}?",
+      "confirmDescription": "It becomes the newest version. The versions in between are kept."
+    }
+  },
+  "adminPrompts": {
+    "explain": "The instructions Rudix gives to the models. Changes start as a draft and count only after publishing.",
+    "label": "Instructions for the models",
+    "empty": "No instructions found",
+    "back": "All instructions",
+    "columns": {
+      "name": "Used for",
+      "active": "Version in use",
+      "none": "None",
+      "published": "Published",
+      "never": "Never",
+      "tests": "Quality tests"
+    },
+    "keys": {
+      "answer_generation": "Answers",
+      "summarization": "Summaries",
+      "comparison": "Comparing documents",
+      "citation_validation": "Checking sources",
+      "agent_planning": "Plans of agents"
+    },
+    "version": "Version",
+    "versionOption": "Version {version}, {state}",
+    "states": {
+      "active": "in use",
+      "draft": "draft",
+      "review": "waiting for review",
+      "published": "used before"
+    },
+    "noVersions": "No versions yet",
+    "publishedWhen": "Published",
+    "createdWhen": "Created",
+    "locked": "A published version cannot be changed. Start a draft to change it.",
+    "values": "Variables and test values",
+    "fields": {
+      "content": "Instruction",
+      "variables": "Variables",
+      "schema": "Rules for the variables",
+      "context": "Test values",
+      "note": "Why this change"
+    },
+    "hints": {
+      "variables": "A JSON list.",
+      "schema": "A JSON object.",
+      "context": "Made-up values for the test, as a JSON object. No real data."
+    },
+    "errors": {
+      "variables": "This is not a list of variables in JSON.",
+      "schema": "This is not a JSON object.",
+      "context": "This is not a JSON object."
+    },
+    "actions": {
+      "change": "Start a draft",
+      "copy": "Copy as a new draft",
+      "save": "Save draft",
+      "send": "Send for review",
+      "publish": "Publish",
+      "restore": "Use this version again",
+      "preview": "Test with values"
+    },
+    "saveFirst": "Save before you send or publish.",
+    "previewTitle": "What the model receives",
+    "previewHint": "With the test values. No model was asked.",
+    "publishDialog": {
+      "title": "Publish version {version}?",
+      "description": "Everyone gets answers with this instruction at once. It cannot be changed afterwards, only replaced."
+    },
+    "restoreDialog": {
+      "title": "Use version {version} again?",
+      "description": "Everyone gets answers with this instruction at once. The other versions are kept."
+    },
+    "restoredNote": "Back to version {version}",
+    "changes": {
+      "drafted": "A new draft is ready.",
+      "saved": "The draft is saved.",
+      "sent": "The draft waits for review.",
+      "published": "Published. New answers use it.",
+      "restored": "This version is in use again."
+    },
+    "tests": {
+      "title": "Quality tests with this version",
+      "empty": "No tests with this version yet",
+      "unnamed": "Test without a name",
+      "score": "score {score}",
+      "noScore": "no score",
+      "states": {
+        "queued": "Waiting",
+        "running": "Running",
+        "completed": "Finished",
+        "failed": "Failed",
+        "cancelled": "Stopped"
+      }
+    }
   }
 }

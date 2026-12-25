@@ -10716,5 +10716,195 @@
       "off": "Non autorisé"
     },
     "more": "Plus d’options"
+  },
+  "adminSearchSetups": {
+    "explain": "Une configuration de recherche définit ce que Rudix lit avant de répondre et son niveau d’exigence.",
+    "label": "Configurations de recherche",
+    "add": "Ajouter une configuration",
+    "yes": "Oui",
+    "no": "Non",
+    "columns": {
+      "use": "Utilisation",
+      "passages": "Passages",
+      "citations": "Sources",
+      "updated": "Dernière modification",
+      "safety": "Sécurité",
+      "rerank": "Reclasse les sources",
+      "version": "Version"
+    },
+    "use": {
+      "default": "Par défaut pour tous",
+      "available": "Peut être choisie",
+      "archived": "Archivée",
+      "withArchived": "Aussi les archivées"
+    },
+    "empty": {
+      "title": "Aucune configuration pour l’instant",
+      "description": "Rudix utilise ses propres réglages tant que vous n’en ajoutez pas."
+    },
+    "actions": {
+      "edit": "Modifier",
+      "makeDefault": "Utiliser pour tous",
+      "archive": "Archiver",
+      "unarchive": "Sortir des archives"
+    },
+    "makeDefault": {
+      "title": "Utiliser {name} pour tous ?",
+      "description": "Les nouvelles questions utilisent aussitôt cette configuration. Les collections qui ont la leur la gardent."
+    },
+    "fields": {
+      "name": "Nom",
+      "description": "Description",
+      "top_k": "Passages à lire",
+      "confidence_threshold": "Confiance minimale",
+      "citation_strictness": "Rigueur de la vérification des sources",
+      "safety_mode": "Sécurité",
+      "rerank_enabled": "Reclasser les sources avant de répondre",
+      "isDefault": "Utiliser pour tous",
+      "model_provider": "Fournisseur du modèle de réponse",
+      "model_name": "Modèle de réponse",
+      "max_context_tokens": "Texte lu au maximum, en jetons",
+      "prompt_template": "Instruction propre au modèle",
+      "note": "Motif du changement",
+      "rerank_provider": "Fournisseur",
+      "rerank_model": "Modèle",
+      "rerank_timeout_seconds": "Attente maximale, en secondes",
+      "rerank_batch_size": "Passages par requête",
+      "rerank_input_max_candidates": "Passages à comparer",
+      "rerank_max_candidate_chars": "Caractères par passage",
+      "rerank_fallback_behavior": "Si le classement échoue"
+    },
+    "hints": {
+      "top_k": "Plus de passages donnent des réponses plus complètes, mais plus lentes et plus chères.",
+      "confidence": "De 0 à 1. 0 ne fixe aucun minimum.",
+      "rerank": "Les meilleures sources d’abord, un peu plus lent.",
+      "isDefault": "Les nouvelles questions utilisent aussitôt cette configuration.",
+      "empty": "Laissez vide pour la valeur par défaut.",
+      "prompt_template": "Pour les experts. Laissez vide pour utiliser l’instruction de l’organisation."
+    },
+    "citation": {
+      "strict": "Strict",
+      "moderate": "Équilibré",
+      "lenient": "Souple"
+    },
+    "safety": {
+      "strict": "Stricte",
+      "standard": "Standard",
+      "permissive": "Souple"
+    },
+    "fallback": {
+      "original": "Garder le premier ordre",
+      "disabled": "Ne rien faire"
+    },
+    "form": {
+      "save": "Enregistrer les modifications",
+      "create": "Ajouter une configuration",
+      "rerank": "Comment les sources sont classées",
+      "more": "Modèle et options avancées"
+    },
+    "versions": {
+      "title": "Versions précédentes",
+      "empty": "Aucune version précédente",
+      "version": "Version {version}",
+      "current": "utilisée",
+      "restore": "Rétablir",
+      "archived": "Sortez la configuration des archives pour rétablir une version.",
+      "restoredNote": "Retour à la version {version}",
+      "confirmTitle": "Rétablir la version {version} ?",
+      "confirmDescription": "Elle devient la version la plus récente. Les versions intermédiaires sont conservées."
+    }
+  },
+  "adminPrompts": {
+    "explain": "Les instructions que Rudix donne aux modèles. Les changements commencent en brouillon et ne comptent qu’une fois publiés.",
+    "label": "Instructions pour les modèles",
+    "empty": "Aucune instruction trouvée",
+    "back": "Toutes les instructions",
+    "columns": {
+      "name": "Utilisée pour",
+      "active": "Version utilisée",
+      "none": "Aucune",
+      "published": "Publiée",
+      "never": "Jamais",
+      "tests": "Tests de qualité"
+    },
+    "keys": {
+      "answer_generation": "Réponses",
+      "summarization": "Résumés",
+      "comparison": "Comparaison de documents",
+      "citation_validation": "Vérification des sources",
+      "agent_planning": "Plans des agents"
+    },
+    "version": "Version",
+    "versionOption": "Version {version}, {state}",
+    "states": {
+      "active": "utilisée",
+      "draft": "brouillon",
+      "review": "en attente de relecture",
+      "published": "utilisée auparavant"
+    },
+    "noVersions": "Aucune version pour l’instant",
+    "publishedWhen": "Publiée",
+    "createdWhen": "Créée",
+    "locked": "Une version publiée ne peut pas être modifiée. Commencez un brouillon.",
+    "values": "Variables et valeurs de test",
+    "fields": {
+      "content": "Instruction",
+      "variables": "Variables",
+      "schema": "Règles des variables",
+      "context": "Valeurs de test",
+      "note": "Motif du changement"
+    },
+    "hints": {
+      "variables": "Une liste JSON.",
+      "schema": "Un objet JSON.",
+      "context": "Valeurs inventées pour le test, en objet JSON. Pas de données réelles."
+    },
+    "errors": {
+      "variables": "Ce n’est pas une liste de variables en JSON.",
+      "schema": "Ce n’est pas un objet JSON.",
+      "context": "Ce n’est pas un objet JSON."
+    },
+    "actions": {
+      "change": "Commencer un brouillon",
+      "copy": "Copier en nouveau brouillon",
+      "save": "Enregistrer le brouillon",
+      "send": "Envoyer en relecture",
+      "publish": "Publier",
+      "restore": "Réutiliser cette version",
+      "preview": "Tester avec des valeurs"
+    },
+    "saveFirst": "Enregistrez avant d’envoyer ou de publier.",
+    "previewTitle": "Ce que reçoit le modèle",
+    "previewHint": "Avec les valeurs de test. Aucun modèle n’a été interrogé.",
+    "publishDialog": {
+      "title": "Publier la version {version} ?",
+      "description": "Tout le monde reçoit aussitôt des réponses avec cette instruction. Ensuite, elle ne peut plus être modifiée, seulement remplacée."
+    },
+    "restoreDialog": {
+      "title": "Réutiliser la version {version} ?",
+      "description": "Tout le monde reçoit aussitôt des réponses avec cette instruction. Les autres versions sont conservées."
+    },
+    "restoredNote": "Retour à la version {version}",
+    "changes": {
+      "drafted": "Un nouveau brouillon est prêt.",
+      "saved": "Le brouillon est enregistré.",
+      "sent": "Le brouillon attend une relecture.",
+      "published": "Publiée. Les nouvelles réponses l’utilisent.",
+      "restored": "Cette version est de nouveau utilisée."
+    },
+    "tests": {
+      "title": "Tests de qualité avec cette version",
+      "empty": "Aucun test avec cette version pour l’instant",
+      "unnamed": "Test sans nom",
+      "score": "score {score}",
+      "noScore": "sans score",
+      "states": {
+        "queued": "En attente",
+        "running": "En cours",
+        "completed": "Terminé",
+        "failed": "Échoué",
+        "cancelled": "Arrêté"
+      }
+    }
   }
 }

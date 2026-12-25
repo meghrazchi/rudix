@@ -10716,5 +10716,195 @@
       "off": "Nicht erlaubt"
     },
     "more": "Weitere Optionen"
+  },
+  "adminSearchSetups": {
+    "explain": "Ein Such-Setup legt fest, wie viel Rudix vor einer Antwort liest und wie streng es ist.",
+    "label": "Such-Setups",
+    "add": "Such-Setup hinzufügen",
+    "yes": "Ja",
+    "no": "Nein",
+    "columns": {
+      "use": "Verwendung",
+      "passages": "Textstellen",
+      "citations": "Quellen",
+      "updated": "Letzte Änderung",
+      "safety": "Sicherheit",
+      "rerank": "Ordnet Quellen neu",
+      "version": "Version"
+    },
+    "use": {
+      "default": "Standard für alle",
+      "available": "Wählbar",
+      "archived": "Archiviert",
+      "withArchived": "Auch archivierte"
+    },
+    "empty": {
+      "title": "Noch keine Such-Setups",
+      "description": "Bis dahin nutzt Rudix seinen eigenen Standard."
+    },
+    "actions": {
+      "edit": "Bearbeiten",
+      "makeDefault": "Für alle nutzen",
+      "archive": "Archivieren",
+      "unarchive": "Aus dem Archiv holen"
+    },
+    "makeDefault": {
+      "title": "{name} für alle nutzen?",
+      "description": "Neue Fragen nutzen dieses Setup sofort. Sammlungen mit eigenem Setup behalten es."
+    },
+    "fields": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "top_k": "Zu lesende Textstellen",
+      "confidence_threshold": "Niedrigste Sicherheit der Antwort",
+      "citation_strictness": "Wie streng Quellen geprüft werden",
+      "safety_mode": "Sicherheit",
+      "rerank_enabled": "Quellen vor der Antwort neu ordnen",
+      "isDefault": "Für alle nutzen",
+      "model_provider": "Anbieter des Antwortmodells",
+      "model_name": "Antwortmodell",
+      "max_context_tokens": "Höchstens zu lesender Text, in Tokens",
+      "prompt_template": "Eigene Anweisung für das Modell",
+      "note": "Grund der Änderung",
+      "rerank_provider": "Anbieter",
+      "rerank_model": "Modell",
+      "rerank_timeout_seconds": "Höchstens warten, in Sekunden",
+      "rerank_batch_size": "Textstellen je Anfrage",
+      "rerank_input_max_candidates": "Zu vergleichende Textstellen",
+      "rerank_max_candidate_chars": "Zeichen je Textstelle",
+      "rerank_fallback_behavior": "Wenn das Ordnen fehlschlägt"
+    },
+    "hints": {
+      "top_k": "Mehr Textstellen geben vollständigere, aber langsamere und teurere Antworten.",
+      "confidence": "Von 0 bis 1. 0 setzt keine Untergrenze.",
+      "rerank": "Bessere Quellen zuerst, etwas langsamer.",
+      "isDefault": "Neue Fragen nutzen dieses Setup sofort.",
+      "empty": "Leer lassen für den Standard.",
+      "prompt_template": "Für Fachleute. Leer lassen, um die Anweisung der Organisation zu nutzen."
+    },
+    "citation": {
+      "strict": "Streng",
+      "moderate": "Ausgewogen",
+      "lenient": "Locker"
+    },
+    "safety": {
+      "strict": "Streng",
+      "standard": "Standard",
+      "permissive": "Locker"
+    },
+    "fallback": {
+      "original": "Erste Reihenfolge behalten",
+      "disabled": "Nichts tun"
+    },
+    "form": {
+      "save": "Änderungen speichern",
+      "create": "Such-Setup hinzufügen",
+      "rerank": "Wie Quellen geordnet werden",
+      "more": "Modell und Optionen für Fachleute"
+    },
+    "versions": {
+      "title": "Frühere Versionen",
+      "empty": "Keine früheren Versionen",
+      "version": "Version {version}",
+      "current": "in Verwendung",
+      "restore": "Wiederherstellen",
+      "archived": "Holen Sie das Setup aus dem Archiv, um eine Version wiederherzustellen.",
+      "restoredNote": "Zurück zu Version {version}",
+      "confirmTitle": "Version {version} wiederherstellen?",
+      "confirmDescription": "Sie wird zur neuesten Version. Die Versionen dazwischen bleiben erhalten."
+    }
+  },
+  "adminPrompts": {
+    "explain": "Die Anweisungen, die Rudix den Modellen gibt. Änderungen beginnen als Entwurf und gelten erst nach dem Veröffentlichen.",
+    "label": "Anweisungen für die Modelle",
+    "empty": "Keine Anweisungen gefunden",
+    "back": "Alle Anweisungen",
+    "columns": {
+      "name": "Genutzt für",
+      "active": "Genutzte Version",
+      "none": "Keine",
+      "published": "Veröffentlicht",
+      "never": "Nie",
+      "tests": "Qualitätstests"
+    },
+    "keys": {
+      "answer_generation": "Antworten",
+      "summarization": "Zusammenfassungen",
+      "comparison": "Dokumente vergleichen",
+      "citation_validation": "Quellen prüfen",
+      "agent_planning": "Pläne der Agenten"
+    },
+    "version": "Version",
+    "versionOption": "Version {version}, {state}",
+    "states": {
+      "active": "in Verwendung",
+      "draft": "Entwurf",
+      "review": "wartet auf Prüfung",
+      "published": "früher genutzt"
+    },
+    "noVersions": "Noch keine Versionen",
+    "publishedWhen": "Veröffentlicht",
+    "createdWhen": "Erstellt",
+    "locked": "Eine veröffentlichte Version kann nicht geändert werden. Beginnen Sie einen Entwurf.",
+    "values": "Variablen und Testwerte",
+    "fields": {
+      "content": "Anweisung",
+      "variables": "Variablen",
+      "schema": "Regeln für die Variablen",
+      "context": "Testwerte",
+      "note": "Grund der Änderung"
+    },
+    "hints": {
+      "variables": "Eine JSON-Liste.",
+      "schema": "Ein JSON-Objekt.",
+      "context": "Erfundene Werte für den Test, als JSON-Objekt. Keine echten Daten."
+    },
+    "errors": {
+      "variables": "Das ist keine Variablenliste in JSON.",
+      "schema": "Das ist kein JSON-Objekt.",
+      "context": "Das ist kein JSON-Objekt."
+    },
+    "actions": {
+      "change": "Entwurf beginnen",
+      "copy": "Als neuen Entwurf kopieren",
+      "save": "Entwurf speichern",
+      "send": "Zur Prüfung senden",
+      "publish": "Veröffentlichen",
+      "restore": "Diese Version wieder nutzen",
+      "preview": "Mit Werten testen"
+    },
+    "saveFirst": "Speichern Sie, bevor Sie senden oder veröffentlichen.",
+    "previewTitle": "Was das Modell erhält",
+    "previewHint": "Mit den Testwerten. Es wurde kein Modell gefragt.",
+    "publishDialog": {
+      "title": "Version {version} veröffentlichen?",
+      "description": "Alle erhalten sofort Antworten mit dieser Anweisung. Danach kann sie nur noch ersetzt, nicht geändert werden."
+    },
+    "restoreDialog": {
+      "title": "Version {version} wieder nutzen?",
+      "description": "Alle erhalten sofort Antworten mit dieser Anweisung. Die anderen Versionen bleiben erhalten."
+    },
+    "restoredNote": "Zurück zu Version {version}",
+    "changes": {
+      "drafted": "Ein neuer Entwurf ist bereit.",
+      "saved": "Der Entwurf ist gespeichert.",
+      "sent": "Der Entwurf wartet auf Prüfung.",
+      "published": "Veröffentlicht. Neue Antworten nutzen sie.",
+      "restored": "Diese Version wird wieder genutzt."
+    },
+    "tests": {
+      "title": "Qualitätstests mit dieser Version",
+      "empty": "Noch keine Tests mit dieser Version",
+      "unnamed": "Test ohne Namen",
+      "score": "Wert {score}",
+      "noScore": "kein Wert",
+      "states": {
+        "queued": "Wartet",
+        "running": "Läuft",
+        "completed": "Fertig",
+        "failed": "Fehlgeschlagen",
+        "cancelled": "Gestoppt"
+      }
+    }
   }
 }

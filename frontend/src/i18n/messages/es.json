@@ -10716,5 +10716,195 @@
       "off": "No permitido"
     },
     "more": "Más opciones"
+  },
+  "adminSearchSetups": {
+    "explain": "Una configuración de búsqueda decide cuánto lee Rudix antes de responder y lo estricto que es.",
+    "label": "Configuraciones de búsqueda",
+    "add": "Añadir configuración",
+    "yes": "Sí",
+    "no": "No",
+    "columns": {
+      "use": "Uso",
+      "passages": "Fragmentos",
+      "citations": "Fuentes",
+      "updated": "Último cambio",
+      "safety": "Seguridad",
+      "rerank": "Reordena las fuentes",
+      "version": "Versión"
+    },
+    "use": {
+      "default": "Predeterminada para todos",
+      "available": "Se puede elegir",
+      "archived": "Archivada",
+      "withArchived": "También archivadas"
+    },
+    "empty": {
+      "title": "Aún no hay configuraciones",
+      "description": "Rudix usa su propio valor predeterminado hasta que añada una."
+    },
+    "actions": {
+      "edit": "Editar",
+      "makeDefault": "Usar para todos",
+      "archive": "Archivar",
+      "unarchive": "Sacar del archivo"
+    },
+    "makeDefault": {
+      "title": "¿Usar {name} para todos?",
+      "description": "Las nuevas preguntas usan esta configuración al instante. Las colecciones con configuración propia la conservan."
+    },
+    "fields": {
+      "name": "Nombre",
+      "description": "Descripción",
+      "top_k": "Fragmentos que se leen",
+      "confidence_threshold": "Confianza mínima",
+      "citation_strictness": "Con qué rigor se comprueban las fuentes",
+      "safety_mode": "Seguridad",
+      "rerank_enabled": "Reordenar las fuentes antes de responder",
+      "isDefault": "Usar para todos",
+      "model_provider": "Proveedor del modelo de respuestas",
+      "model_name": "Modelo de respuestas",
+      "max_context_tokens": "Texto máximo que se lee, en tokens",
+      "prompt_template": "Instrucción propia para el modelo",
+      "note": "Motivo del cambio",
+      "rerank_provider": "Proveedor",
+      "rerank_model": "Modelo",
+      "rerank_timeout_seconds": "Espera máxima, en segundos",
+      "rerank_batch_size": "Fragmentos por solicitud",
+      "rerank_input_max_candidates": "Fragmentos que se comparan",
+      "rerank_max_candidate_chars": "Caracteres por fragmento",
+      "rerank_fallback_behavior": "Si falla la reordenación"
+    },
+    "hints": {
+      "top_k": "Más fragmentos dan respuestas más completas, pero más lentas y caras.",
+      "confidence": "De 0 a 1. 0 no fija ningún mínimo.",
+      "rerank": "Mejores fuentes primero, algo más lento.",
+      "isDefault": "Las nuevas preguntas usan esta configuración al instante.",
+      "empty": "Deje vacío para el valor predeterminado.",
+      "prompt_template": "Para expertos. Deje vacío para usar la instrucción de la organización."
+    },
+    "citation": {
+      "strict": "Estricto",
+      "moderate": "Equilibrado",
+      "lenient": "Flexible"
+    },
+    "safety": {
+      "strict": "Estricta",
+      "standard": "Normal",
+      "permissive": "Flexible"
+    },
+    "fallback": {
+      "original": "Mantener el primer orden",
+      "disabled": "No hacer nada"
+    },
+    "form": {
+      "save": "Guardar cambios",
+      "create": "Añadir configuración",
+      "rerank": "Cómo se ordenan las fuentes",
+      "more": "Modelo y opciones avanzadas"
+    },
+    "versions": {
+      "title": "Versiones anteriores",
+      "empty": "No hay versiones anteriores",
+      "version": "Versión {version}",
+      "current": "en uso",
+      "restore": "Recuperar",
+      "archived": "Saque la configuración del archivo para recuperar una versión.",
+      "restoredNote": "Vuelta a la versión {version}",
+      "confirmTitle": "¿Recuperar la versión {version}?",
+      "confirmDescription": "Pasa a ser la versión más reciente. Las intermedias se conservan."
+    }
+  },
+  "adminPrompts": {
+    "explain": "Las instrucciones que Rudix da a los modelos. Los cambios empiezan como borrador y solo cuentan al publicarlos.",
+    "label": "Instrucciones para los modelos",
+    "empty": "No se encontraron instrucciones",
+    "back": "Todas las instrucciones",
+    "columns": {
+      "name": "Se usa para",
+      "active": "Versión en uso",
+      "none": "Ninguna",
+      "published": "Publicada",
+      "never": "Nunca",
+      "tests": "Pruebas de calidad"
+    },
+    "keys": {
+      "answer_generation": "Respuestas",
+      "summarization": "Resúmenes",
+      "comparison": "Comparar documentos",
+      "citation_validation": "Comprobar fuentes",
+      "agent_planning": "Planes de los agentes"
+    },
+    "version": "Versión",
+    "versionOption": "Versión {version}, {state}",
+    "states": {
+      "active": "en uso",
+      "draft": "borrador",
+      "review": "pendiente de revisión",
+      "published": "usada antes"
+    },
+    "noVersions": "Aún no hay versiones",
+    "publishedWhen": "Publicada",
+    "createdWhen": "Creada",
+    "locked": "Una versión publicada no se puede cambiar. Empiece un borrador para cambiarla.",
+    "values": "Variables y valores de prueba",
+    "fields": {
+      "content": "Instrucción",
+      "variables": "Variables",
+      "schema": "Reglas de las variables",
+      "context": "Valores de prueba",
+      "note": "Motivo del cambio"
+    },
+    "hints": {
+      "variables": "Una lista JSON.",
+      "schema": "Un objeto JSON.",
+      "context": "Valores inventados para la prueba, como objeto JSON. Sin datos reales."
+    },
+    "errors": {
+      "variables": "No es una lista de variables en JSON.",
+      "schema": "No es un objeto JSON.",
+      "context": "No es un objeto JSON."
+    },
+    "actions": {
+      "change": "Empezar un borrador",
+      "copy": "Copiar como borrador nuevo",
+      "save": "Guardar borrador",
+      "send": "Enviar a revisión",
+      "publish": "Publicar",
+      "restore": "Volver a usar esta versión",
+      "preview": "Probar con valores"
+    },
+    "saveFirst": "Guarde antes de enviar o publicar.",
+    "previewTitle": "Lo que recibe el modelo",
+    "previewHint": "Con los valores de prueba. No se consultó ningún modelo.",
+    "publishDialog": {
+      "title": "¿Publicar la versión {version}?",
+      "description": "Todos reciben al instante respuestas con esta instrucción. Después no se puede cambiar, solo sustituir."
+    },
+    "restoreDialog": {
+      "title": "¿Volver a usar la versión {version}?",
+      "description": "Todos reciben al instante respuestas con esta instrucción. Las demás versiones se conservan."
+    },
+    "restoredNote": "Vuelta a la versión {version}",
+    "changes": {
+      "drafted": "Hay un borrador nuevo.",
+      "saved": "El borrador está guardado.",
+      "sent": "El borrador espera revisión.",
+      "published": "Publicada. Las nuevas respuestas la usan.",
+      "restored": "Esta versión vuelve a estar en uso."
+    },
+    "tests": {
+      "title": "Pruebas de calidad con esta versión",
+      "empty": "Aún no hay pruebas con esta versión",
+      "unnamed": "Prueba sin nombre",
+      "score": "puntuación {score}",
+      "noScore": "sin puntuación",
+      "states": {
+        "queued": "En espera",
+        "running": "En curso",
+        "completed": "Terminada",
+        "failed": "Con error",
+        "cancelled": "Detenida"
+      }
+    }
   }
 }

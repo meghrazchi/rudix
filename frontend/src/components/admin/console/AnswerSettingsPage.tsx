@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 
 import { ConsoleLoading } from "@/components/admin/console/ConsoleLoading";
 import { ConsoleTabs } from "@/components/admin/console/ConsoleTabs";
-import { SectionPage } from "@/components/admin/console/SectionPage";
 
 const RagProfilesSection = dynamic(
   () =>
@@ -34,23 +33,9 @@ export function AnswerSettingsPage() {
     <ConsoleTabs
       page="answerSettings"
       tabs={[
-        {
-          id: "retrieval",
-          content: (
-            <SectionPage>
-              <RagProfilesSection />
-            </SectionPage>
-          ),
-        },
+        { id: "retrieval", content: <RagProfilesSection /> },
         { id: "policy", content: <AdminAIResponsePolicyPage /> },
-        {
-          id: "prompts",
-          content: (
-            <SectionPage>
-              <PromptTemplatesSection />
-            </SectionPage>
-          ),
-        },
+        { id: "prompts", content: <PromptTemplatesSection /> },
       ]}
     />
   );
