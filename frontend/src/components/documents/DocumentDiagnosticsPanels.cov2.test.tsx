@@ -92,13 +92,13 @@ describe("DocumentExtractionDiagnosticsPanel", () => {
         snapshot={snapshot({ extraction_confidence: 0.6 })}
       />,
     );
-    expect(container.querySelector(".bg-yellow-500")).not.toBeNull();
+    expect(container.querySelector(".bg-app-warning")).not.toBeNull();
     rerender(
       <DocumentExtractionDiagnosticsPanel
         snapshot={snapshot({ extraction_confidence: 0.2 })}
       />,
     );
-    expect(container.querySelector(".bg-red-500")).not.toBeNull();
+    expect(container.querySelector(".bg-app-danger")).not.toBeNull();
     expect(screen.getByText("20%")).toBeInTheDocument();
   });
 
@@ -108,8 +108,7 @@ describe("DocumentExtractionDiagnosticsPanel", () => {
         snapshot={snapshot({ document_profile: "novel_profile" })}
       />,
     );
-    const badge = screen.getByText("novel_profile");
-    expect(badge).toHaveClass("bg-gray-100");
+    expect(screen.getByText("novel_profile").children).toHaveLength(0);
   });
 });
 
@@ -349,5 +348,14 @@ describe("DocumentChunkingDiagnosticsPanel", () => {
       fireEvent.change(select, { target: { value: "ghost" } });
       expect(select).toHaveValue("system");
     });
+  });
+
+  it("marks files that could not be read", () => {
+    render(
+      <DocumentExtractionDiagnosticsPanel
+        snapshot={snapshot({ document_profile: "encrypted" })}
+      />,
+    );
+    expect(screen.getByText("Encrypted").children).toHaveLength(1);
   });
 });

@@ -7,7 +7,6 @@ import {
   deriveRecommendations,
   extractOcrMetadata,
   isSafeNotFoundError,
-  severityBadgeClass,
   type LifecycleLabels,
   type TimelineStep,
 } from "@/components/documents/detail/detail-lifecycle";
@@ -296,7 +295,7 @@ describe("extractOcrMetadata", () => {
   });
 });
 
-describe("deriveDetailStatus / isSafeNotFoundError / severity", () => {
+describe("deriveDetailStatus / isSafeNotFoundError", () => {
   it("prefers live status", () => {
     expect(
       deriveDetailStatus(detail({ status: "processing" }), {
@@ -319,11 +318,6 @@ describe("deriveDetailStatus / isSafeNotFoundError / severity", () => {
     expect(
       isSafeNotFoundError(normalizeApiError({ status: 500, payload: {} })),
     ).toBe(false);
-  });
-
-  it("maps severity classes", () => {
-    expect(severityBadgeClass("critical")).toContain("rose");
-    expect(severityBadgeClass("warning")).toContain("amber");
   });
 });
 

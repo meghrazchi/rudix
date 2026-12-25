@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { QualityWorkflowCard } from "@/components/documents/detail/QualityWorkflowCard";
+import { DocumentQualityTab } from "@/components/documents/detail/DocumentQualityTab";
 import {
   makeCtl,
   makeDetail,
@@ -37,19 +37,16 @@ function renderCard(
     ...setters,
     ...ctlOver,
   });
-  render(<QualityWorkflowCard ctl={ctl} detail={makeDetail(detailOver)} />);
+  render(<DocumentQualityTab ctl={ctl} detail={makeDetail(detailOver)} />);
   return { setters, saveQualityMetadata };
 }
 
-describe("QualityWorkflowCard warnings", () => {
-  it("shows freshness and quality warnings for flagged states", () => {
+describe("DocumentQualityTab warnings", () => {
+  it("shows a quality warning for flagged states", () => {
     renderCard(
       { capabilities: { canEditQuality: false } },
-      { review_status: "stale", quality_state: "deprecated" },
+      { quality_state: "deprecated" },
     );
-    expect(
-      screen.getByText('freshnessWarning{"status":"freshnessStatuses.stale"}'),
-    ).toBeInTheDocument();
     expect(
       screen.getByText('qualityWarning{"status":"qualityStates.deprecated"}'),
     ).toBeInTheDocument();
@@ -60,18 +57,16 @@ describe("QualityWorkflowCard warnings", () => {
       { capabilities: { canEditQuality: false } },
       { review_status: "current", quality_state: "verified" },
     );
-    expect(screen.queryByText(/freshnessWarning/)).toBeNull();
     expect(screen.queryByText(/qualityWarning/)).toBeNull();
   });
 
   it("does not warn when states are absent", () => {
     renderCard({ capabilities: { canEditQuality: false } });
-    expect(screen.queryByText(/freshnessWarning/)).toBeNull();
     expect(screen.queryByText(/qualityWarning/)).toBeNull();
   });
 });
 
-describe("QualityWorkflowCard editor", () => {
+describe("DocumentQualityTab editor", () => {
   it("hides the editor without the capability", () => {
     renderCard({ capabilities: { canEditQuality: false } });
     expect(screen.queryByText("qualityWorkflow")).toBeNull();
@@ -129,13 +124,10 @@ describe("QualityWorkflowCard editor", () => {
   });
 });
 
-describe("QualityWorkflowCard metrics", () => {
+describe("DocumentQualityTab metrics", () => {
   it("shows dashes for missing values", () => {
-    renderCard(
-      { capabilities: { canEditQuality: false } },
-      { page_count: null, updated_at: null },
-    );
-    expect(screen.getAllByText("-").length).toBeGreaterThanOrEqual(6);
+    renderCard({ capabilities: { canEditQuality: false } }, {});
+    expect(screen.getAllByText("-")).toHaveLength(5);
     expect(screen.getByText("qualityStates.unreviewed")).toBeInTheDocument();
     expect(screen.queryByText("qualityNotes")).toBeNull();
   });
@@ -148,16 +140,17 @@ describe("QualityWorkflowCard metrics", () => {
         review_owner_id: "owner-9",
         trusted_by_id: "rev-9",
         trust_level: "high",
+        review_due_date: "2026-05-04T12:00:00Z",
         quality_notes: "Checked by legal",
       },
     );
     expect(screen.getByText("owner-9")).toBeInTheDocument();
     expect(screen.getByText("rev-9")).toBeInTheDocument();
     expect(screen.getByText("high")).toBeInTheDocument();
-    expect(screen.getByText("PDF")).toBeInTheDocument();
-    expect(screen.getByText("qualityStates.verified")).toHaveClass(
-      "bg-emerald-100",
-    );
+    expect(
+      screen.getByText(new Date("2026-05-04T12:00:00Z").toLocaleDateString()),
+    ).toBeInTheDocument();
+    expect(screen.getByText("qualityStates.verified")).toBeInTheDocument();
     expect(screen.getByText("Checked by legal")).toBeInTheDocument();
   });
 });

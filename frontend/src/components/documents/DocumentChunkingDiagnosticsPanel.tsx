@@ -93,16 +93,14 @@ export function DocumentChunkingDiagnosticsPanel({
       : (selectedProfile?.name ?? t("systemDefault"));
 
   return (
-    <section className="rounded-lg border border-[#e9e6f5] bg-[#faf9ff] p-4">
+    <section className="border-app-border border-t pt-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h4 className="text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-            {t("title")}
-          </h4>
-          <p className="mt-1 text-sm text-[#4d4963]">{t("description")}</p>
+          <h4 className="text-app-ink text-base font-semibold">{t("title")}</h4>
+          <p className="text-app-ink mt-1 text-sm">{t("description")}</p>
         </div>
         {chunkingIssueCount > 0 ? (
-          <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold tracking-wide text-amber-800 uppercase">
+          <span className="bg-app-warning-soft text-app-warning rounded-md px-2.5 py-1 text-xs font-semibold">
             {t("warnings", { count: chunkingIssueCount })}
           </span>
         ) : null}
@@ -159,15 +157,15 @@ export function DocumentChunkingDiagnosticsPanel({
           </div>
 
           {(diagnostics.reason_codes?.length ?? 0) > 0 ? (
-            <div className="rounded-lg border border-[#ddd7f6] bg-white px-4 py-3">
-              <p className="mb-2 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+            <div className="border-app-border border-t pt-5">
+              <p className="text-app-ink-muted mb-2 text-xs font-semibold">
                 {t("reasonCodes")}
               </p>
               <div className="flex flex-wrap gap-2">
                 {diagnostics.reason_codes!.map((reason) => (
                   <span
                     key={reason}
-                    className="rounded-full bg-[#f5f2ff] px-2.5 py-1 font-mono text-[11px] text-[#4f4690]"
+                    className="bg-app-surface text-app-ink-muted rounded-md px-2.5 py-1 font-mono text-xs"
                   >
                     {reason}
                   </span>
@@ -177,8 +175,8 @@ export function DocumentChunkingDiagnosticsPanel({
           ) : null}
 
           {diagnostics.adaptive_signals ? (
-            <div className="rounded-lg border border-[#ddd7f6] bg-white px-4 py-3">
-              <p className="mb-2 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+            <div className="border-app-border border-t pt-5">
+              <p className="text-app-ink-muted mb-2 text-xs font-semibold">
                 {t("adaptiveSignals")}
               </p>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -217,13 +215,13 @@ export function DocumentChunkingDiagnosticsPanel({
       )}
 
       {canReindex ? (
-        <div className="mt-4 rounded-lg border border-[#ddd7f6] bg-white px-4 py-4">
+        <div className="border-app-border mt-4 border-t pt-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-[#1b1b24]">
+              <p className="text-app-ink text-sm font-semibold">
                 {t("reindexTitle")}
               </p>
-              <p className="text-xs text-[#5f5a74]">{t("reindexDesc")}</p>
+              <p className="text-app-ink-muted text-xs">{t("reindexDesc")}</p>
             </div>
           </div>
 
@@ -240,7 +238,7 @@ export function DocumentChunkingDiagnosticsPanel({
             />
           ) : strategiesQuery.data &&
             !strategiesQuery.data.feature_chunking_profiles_enabled ? (
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-700">
+            <div className="border-app-border bg-app-subtle text-app-ink-muted rounded-lg border px-3 py-3 text-sm">
               {t("profilesDisabled")}
             </div>
           ) : profilesQuery.isLoading ? (
@@ -257,13 +255,13 @@ export function DocumentChunkingDiagnosticsPanel({
           ) : (
             <div className="space-y-3">
               <label className="block space-y-1">
-                <span className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase">
+                <span className="text-app-ink text-xs font-semibold">
                   {t("profileLabel")}
                 </span>
                 <select
                   value={resolvedSelectedProfileId}
                   onChange={(event) => setSelectedProfileId(event.target.value)}
-                  className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
+                  className="border-app-border-control bg-app-surface text-app-ink focus:border-app-accent focus:ring-app-accent/10 w-full rounded-lg border px-4 py-2 text-sm outline-none focus:ring-2"
                 >
                   <option value="system">{t("systemDefault")}</option>
                   {(profilesQuery.data?.profiles ?? []).map((profile) => (
@@ -277,8 +275,8 @@ export function DocumentChunkingDiagnosticsPanel({
                 </select>
               </label>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#ece9f8] bg-[#faf9ff] px-3 py-3">
-                <p className="text-sm text-[#4d4963]">
+              <div className="border-app-border flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+                <p className="text-app-ink text-sm">
                   {t("queueingWith", {
                     id: documentId,
                     profile: selectedProfileLabel,
@@ -303,7 +301,7 @@ export function DocumentChunkingDiagnosticsPanel({
                       selectedProfileLabel,
                     );
                   }}
-                  className="rounded-lg border border-[#cbc5e6] bg-white px-4 py-2 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="border-app-border bg-app-surface text-app-ink hover:bg-app-subtle rounded-lg border px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isReindexPending ? t("submitting") : t("submit")}
                 </button>
@@ -327,12 +325,10 @@ function Metric({
 }) {
   return (
     <div
-      className={`rounded-lg border border-[#ece9f8] bg-white ${compact ? "p-3" : "p-3.5"}`}
+      className={`border-app-border bg-app-surface rounded-lg border ${compact ? "p-3" : "p-3.5"}`}
     >
-      <p className="text-[10px] font-semibold tracking-wide text-[#6a6780] uppercase">
-        {label}
-      </p>
-      <p className="mt-1 text-sm font-semibold break-words text-[#1b1b24]">
+      <p className="text-app-ink-muted text-xs font-semibold">{label}</p>
+      <p className="text-app-ink mt-1 text-sm font-semibold break-words">
         {value}
       </p>
     </div>

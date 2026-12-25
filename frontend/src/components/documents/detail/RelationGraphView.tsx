@@ -72,7 +72,7 @@ export function RelationGraphView({ graph }: { graph: RelationGraphResponse }) {
         role="img"
         aria-label={t("graph.aria", { count: graph.edges.length })}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="h-auto w-full max-w-xl rounded-lg border border-[#e9e6f5] bg-[#faf9ff]"
+        className="border-app-border bg-app-surface h-auto w-full max-w-xl rounded-lg border"
       >
         {graph.edges.map((edge) => {
           const from = positions.get(edge.from_document_id);
@@ -107,7 +107,7 @@ export function RelationGraphView({ graph }: { graph: RelationGraphResponse }) {
                 x={point.x}
                 y={point.y + (node.is_seed ? 22 : 18)}
                 textAnchor="middle"
-                className="fill-[#2f2a46] text-[9px]"
+                className="fill-app-accent text-xs"
               >
                 {shortLabel(node.document.filename)}
               </text>
@@ -115,19 +115,19 @@ export function RelationGraphView({ graph }: { graph: RelationGraphResponse }) {
           );
         })}
       </svg>
-      <ul className="space-y-1 text-xs text-[#4f4a66]">
+      <ul className="text-app-ink space-y-1 text-xs">
         {graph.edges.map((edge) => (
           <li key={edge.relation_id}>
             <Link
               href={`/documents/${encodeURIComponent(edge.from_document_id)}`}
-              className="font-semibold text-[#3525cd] hover:underline"
+              className="text-app-accent font-semibold hover:underline"
             >
               {names.get(edge.from_document_id) ?? t("unknownDocument")}
             </Link>{" "}
             <span>{relationReasonLabel(t, edge.reason)}</span>{" "}
             <Link
               href={`/documents/${encodeURIComponent(edge.to_document_id)}`}
-              className="font-semibold text-[#3525cd] hover:underline"
+              className="text-app-accent font-semibold hover:underline"
             >
               {names.get(edge.to_document_id) ?? t("unknownDocument")}
             </Link>

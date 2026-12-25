@@ -49,19 +49,19 @@ export function DeleteConfirmModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <div className="w-full max-w-md rounded-xl bg-white shadow-xl ring-1 ring-[#e5e3f1]">
-        <div className="flex items-start gap-3 border-b border-[#e5e3f1] px-6 py-4">
-          <span className="material-symbols-outlined mt-0.5 text-rose-600">
+      <div className="bg-app-surface ring-app-border w-full max-w-md rounded-lg ring-1">
+        <div className="border-app-border flex items-start gap-3 border-b px-6 py-4">
+          <span className="material-symbols-outlined text-app-danger mt-0.5">
             warning
           </span>
           <h2
             id="delete-modal-title"
-            className="text-base font-semibold text-[#1b1b24]"
+            className="text-app-ink text-base font-semibold"
           >
             {title}
           </h2>
@@ -69,32 +69,32 @@ export function DeleteConfirmModal({
 
         <div className="px-6 py-4">
           {isBulk ? (
-            <p className="text-sm text-[#505f76]">
+            <p className="text-app-ink-muted text-sm">
               {t("bodyPlural", { count: filenames.length })}
             </p>
           ) : (
-            <p className="text-sm text-[#505f76]">
+            <p className="text-app-ink-muted text-sm">
               {t("bodySingle", { filename: filenames[0] })}
             </p>
           )}
-          <p className="mt-3 text-sm font-semibold text-rose-700">
+          <p className="text-app-danger mt-3 text-sm font-semibold">
             {t("warning")}
           </p>
         </div>
 
-        <div className="flex justify-end gap-3 border-t border-[#e5e3f1] px-6 py-4">
+        <div className="border-app-border flex justify-end gap-3 border-t px-6 py-4">
           <button
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="rounded-lg border border-[#d2cee6] px-4 py-2 text-sm font-semibold text-[#2f2c45] hover:bg-[#f1eff9]"
+            className="border-app-border text-app-ink hover:bg-app-subtle rounded-lg border px-4 py-2 text-sm font-semibold"
           >
             {t("cancel")}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700"
+            className="bg-app-danger text-app-on-accent hover:bg-app-danger-hover rounded-lg px-4 py-2 text-sm font-semibold"
           >
             {t("confirm")}
           </button>

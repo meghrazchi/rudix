@@ -159,38 +159,28 @@ Failed Jobs
 
 ## Documents page
 
-Features:
-
-- Upload PDF/TXT/DOCX.
-- Show upload progress.
-- Show processing status.
-- Show document list.
-- Delete/re-index document.
-- Filter by status.
-
-Table columns:
-
-```text
-Filename
-Type
-Status
-Pages
-Chunks
-Uploaded By
-Created At
-Actions
-```
+- One table, name first: name (with collections and tags), status, source, updated, and a
+  row menu. Freshness and quality are named in the status column only when they are a
+  problem. A phone shows name, status and the menu.
+- "Upload document" is the one primary button, and files can be dropped anywhere on the
+  page. An empty library shows a large upload area instead of filters and table.
+- Search and status are in sight; type, freshness, quality and sort are behind "Filters".
+- Selecting rows shows the bulk actions above the table.
+- "Inspect" opens a drawer with facts and chunk previews. "Re-index all" is in the page
+  menu and asks for confirmation.
 
 ## Document detail page
 
-Sections:
+- Facts under the title: status, type, pages, chunks, updated. A document that is not fresh
+  says so in one line.
+- "Ask in Chat" is the primary button (indexed documents only), "Download original file"
+  the second; the menu holds pipeline link, copy id or checksum, re-index and delete.
+- Tabs: overview (file summary, language, diagnostics, lifecycle timeline), chunks, quality,
+  metadata, versions, related documents, errors.
 
-1. Metadata.
-2. Processing status.
-3. Extracted pages preview.
-4. Chunks preview.
-5. Qdrant vector status.
-6. Related chat questions.
+Shared small parts for lists and details are in `components/documents`: `StatusText` (a
+state in words, a dot only for a problem), `RelativeDate` (full date on hover) and
+`MenuItem` (one entry of an actions menu in a `Popover`).
 
 ## Chat page
 

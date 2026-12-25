@@ -351,8 +351,6 @@ describe("DocumentDetailPage MSW", () => {
     expect(screen.getByText("Upserted to Qdrant")).toBeInTheDocument();
     expect(screen.getByText("Ready for chat")).toBeInTheDocument();
     expect(screen.getByText("upserted 80 chunks")).toBeInTheDocument();
-    expect(screen.getByText("Document preview")).toBeInTheDocument();
-    expect(screen.getByText("View Original PDF")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Chunking diagnostics" }),
     ).toBeInTheDocument();

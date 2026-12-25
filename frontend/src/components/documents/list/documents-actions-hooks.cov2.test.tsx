@@ -46,12 +46,14 @@ const tp = ((key: string, values?: Record<string, unknown>) =>
 const pdf = (name = "a.pdf") =>
   new File(["x"], name, { type: "application/pdf" });
 
-function dragEvent(files: File[] = []) {
+function dragEvent(files: File[] = [], insideTarget = false) {
   return {
+    currentTarget: { contains: () => insideTarget },
+    relatedTarget: null,
     preventDefault: vi.fn(),
     stopPropagation: vi.fn(),
     dataTransfer: { files },
-  } as unknown as DragEvent<HTMLButtonElement>;
+  } as unknown as DragEvent<HTMLElement>;
 }
 
 beforeEach(() => {
@@ -430,6 +432,11 @@ describe("useDocumentUploads", () => {
     expect(over.preventDefault).toHaveBeenCalled();
     expect(over.stopPropagation).toHaveBeenCalled();
     expect(hook.result.current.isPageDropActive).toBe(true);
+    // moving over a child keeps the drop zone active
+    act(() =>
+      hook.result.current.handlePageUploadDragLeave(dragEvent([], true)),
+    );
+    expect(hook.result.current.isPageDropActive).toBe(true);
     act(() => hook.result.current.handlePageUploadDragLeave(dragEvent()));
     expect(hook.result.current.isPageDropActive).toBe(false);
   });
@@ -469,7 +476,7 @@ describe("useDocumentUploads", () => {
     const event = {
       ...dragEvent(),
       dataTransfer: {},
-    } as unknown as DragEvent<HTMLButtonElement>;
+    } as unknown as DragEvent<HTMLElement>;
     await act(() => hook.result.current.handlePageUploadDrop(event));
     expect(uploadDocument).not.toHaveBeenCalled();
   });

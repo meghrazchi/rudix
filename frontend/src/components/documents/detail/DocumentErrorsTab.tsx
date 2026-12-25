@@ -1,43 +1,37 @@
 "use client";
 
 import { formatDate } from "@/components/documents/detail/detail-format";
-import { severityBadgeClass } from "@/components/documents/detail/detail-lifecycle";
 import type { DocumentDetailController } from "@/components/documents/detail/useDocumentDetail";
+import { StatusText } from "@/components/documents/StatusText";
 
 /** Errors tab: severity summary, error log table, and recommendations. */
 export function DocumentErrorsTab({ ctl }: { ctl: DocumentDetailController }) {
   const { td, errorRows, errorSummary, recommendations } = ctl;
   return (
     <section className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-[#e9e6f5] bg-[#faf9ff] p-4">
-          <p className="text-2xl font-bold text-[#2a2640]">
-            {errorSummary.critical}
-          </p>
-          <p className="text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-            {td("criticalErrors")}
-          </p>
+      <dl className="flex gap-10 text-sm">
+        <div>
+          <dt className="text-app-ink-subtle">{td("criticalErrors")}</dt>
+          <dd className="text-app-ink mt-0.5">{errorSummary.critical}</dd>
         </div>
-        <div className="rounded-lg border border-[#e9e6f5] bg-[#faf9ff] p-4">
-          <p className="text-2xl font-bold text-[#2a2640]">
-            {errorSummary.warnings}
-          </p>
-          <p className="text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-            {td("warningsLabel")}
-          </p>
+        <div>
+          <dt className="text-app-ink-subtle">{td("warningsLabel")}</dt>
+          <dd className="text-app-ink mt-0.5">{errorSummary.warnings}</dd>
         </div>
-      </div>
+      </dl>
 
-      <div className="overflow-hidden rounded-lg border border-[#e9e6f5]">
-        <div className="border-b border-[#e9e6f5] bg-[#faf9ff] px-3 py-2 text-sm font-semibold text-[#2a2640]">
+      <div className="border-app-border overflow-hidden rounded-lg border">
+        <div className="border-app-border bg-app-surface text-app-ink border-b px-3 py-2 text-sm font-semibold">
           {td("errorLog")}
         </div>
         {errorRows.length === 0 ? (
-          <p className="px-3 py-4 text-sm text-[#69637f]">{td("noErrors")}</p>
+          <p className="text-app-ink-muted px-3 py-4 text-sm">
+            {td("noErrors")}
+          </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="bg-[#f7f5ff] text-xs tracking-wide text-[#69637f] uppercase">
+            <table className="min-w-full text-start text-sm">
+              <thead className="bg-app-surface text-app-ink-muted text-xs">
                 <tr>
                   <th className="px-3 py-2 font-semibold">
                     {td("errorColType")}
@@ -55,24 +49,25 @@ export function DocumentErrorsTab({ ctl }: { ctl: DocumentDetailController }) {
               </thead>
               <tbody>
                 {errorRows.map((row) => (
-                  <tr key={row.key} className="border-t border-[#ece9f8]">
-                    <td className="px-3 py-3 text-[#2a2640]">{row.type}</td>
+                  <tr key={row.key} className="border-app-border border-t">
+                    <td className="text-app-ink px-3 py-3">{row.type}</td>
                     <td className="px-3 py-3">
-                      <span
-                        className={`rounded px-2 py-1 text-[10px] font-bold uppercase ${severityBadgeClass(row.severity)}`}
-                      >
-                        {row.severity}
-                      </span>
+                      <StatusText
+                        label={row.severity}
+                        tone={
+                          row.severity === "critical" ? "danger" : "warning"
+                        }
+                      />
                     </td>
-                    <td className="px-3 py-3 text-[#2a2640]">
+                    <td className="text-app-ink px-3 py-3">
                       {row.message}
                       {row.code ? (
-                        <span className="ml-1 font-mono text-xs text-[#69637f]">
+                        <span className="text-app-ink-muted ms-1 font-mono text-xs">
                           ({row.code})
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-3 py-3 font-mono text-xs text-[#69637f]">
+                    <td className="text-app-ink-muted px-3 py-3 font-mono text-xs">
                       {formatDate(row.timestamp)}
                     </td>
                   </tr>
@@ -83,11 +78,11 @@ export function DocumentErrorsTab({ ctl }: { ctl: DocumentDetailController }) {
         )}
       </div>
 
-      <div className="rounded-lg border border-[#d9d4f1] bg-[#f5f3ff] px-4 py-3">
-        <p className="mb-2 text-sm font-semibold text-[#2a2640]">
+      <div className="border-app-border border-t pt-5">
+        <p className="text-app-ink mb-2 text-sm font-semibold">
           {td("recommendations")}
         </p>
-        <ul className="list-disc space-y-1 pl-4 text-sm text-[#4d4868]">
+        <ul className="text-app-ink list-disc space-y-1 ps-4 text-sm">
           {recommendations.map((item) => (
             <li key={item}>{item}</li>
           ))}

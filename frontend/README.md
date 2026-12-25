@@ -125,11 +125,11 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - supports draft save/resume through backend endpoints when configured, with local fallback
   - completes onboarding by creating/updating organization context and routing to `/chat`
 - Documents page behavior:
-  - upload dropzone for `pdf`, `txt`, and `docx` files with permission-aware controls
-  - status-aware document table (filename, type, status, page count, chunk count, created timestamp)
-  - async delete and re-index actions with role-based enablement
+  - "Upload document" button and drop anywhere on the page for `pdf`, `txt`, and `docx` files, only for roles that may upload; an empty library shows one large upload area instead of filters and table
+  - document table (name with collections and tags, status, source, updated); freshness and quality appear in the status column only when they are a problem; search and status in sight, type, freshness, quality and sort behind "Filters"
+  - row menu for inspect, details, download, collections, re-index and delete with role-based enablement; "Re-index all" in the page menu asks for confirmation
   - polling while documents are in transitional states (`uploaded`, `processing`, `deleting`)
-  - detail and chunk preview inspector with loading/empty/error states
+  - inspect drawer with facts (type, pages, chunks, dates, checksum) and chunk previews, with loading/empty/error states
 - Dashboard page behavior:
   - KPI cards for total documents, indexed documents, total chunks, questions asked, average confidence, average latency, indexing success, and estimated cost (admin/owner only)
   - data sourced from typed document, chat, and admin usage clients with fallback handling where backend metrics are unavailable
@@ -179,6 +179,8 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - role-based access: all roles can view and edit their own Profile; Organization workspace defaults and team management require admin or owner; Security login policy and audit events require owner or admin; Billing requires billing_admin or owner permissions (`billing:view` / `billing:manage`); danger-zone actions (transfer, archive, delete org) require owner
   - sensitive-value redaction: access tokens are never rendered; refresh sessions are backend-managed via HttpOnly cookies and are shown only as a cookie/status indicator; billing card numbers and CVVs are never displayed; raw chunk text, raw prompts, and retrieved document content are never shown in settings views; backend error strings are not rendered verbatim
 - Document detail behavior:
+  - facts under the title, "Ask in Chat" as the primary action, download next to it, everything else in the actions menu; delete asks in a dialog
+  - tabs: overview with lifecycle timeline, chunks, quality, metadata, versions, related documents, errors
   - overview panel shows safe chunk diagnostics including applied strategy, OCR flag, language, token distribution, reason codes, and profile-aware re-index controls
   - chunk preview search matches preview text plus safe metadata (`section_path`, page, language, offsets) and keeps full chunk text permission-gated
   - document language and OCR panels expose admin overrides plus multilingual help links for troubleshooting
