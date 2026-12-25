@@ -30,6 +30,7 @@ from app.domains.evaluations.services.schedule_times import minimum_gap_minutes,
 from app.domains.evaluations.services.source_access import SourceAccess
 from app.domains.quality_gates.schemas.quality_gates import QualityGateThresholds
 from app.domains.quality_gates.services.dataset_rules import REFUSAL_SKIPPED, gate_refusal_reason
+from app.interfaces.http import evaluation_access
 from app.models.enums import EvaluationRunOutcome, EvaluationRunStatus
 from app.models.notification import Notification
 from app.models.organization import Organization
@@ -316,3 +317,41 @@ async def test_a_comparison_reads_the_same_target_of_the_reference(
         reference_run_id=UUID(world.run_id),
     )
     assert loaded == [(UUID(new_id), 0), (UUID(world.run_id), 1)]
+
+
+async def test_target_progress_counts_done_and_errored_items(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def counts(*args: Any, **kwargs: Any) -> list[tuple[int, str, int]]:
+        return [(0, "pending", 2), (0, "errored", 1), (0, "scored", 3)]
+
+    monkeypatch.setattr(evaluation_access._items, "target_counts", counts)
+    progress = await evaluation_access.target_progress(
+        db_session, organization_id=uuid4(), run_id=uuid4()
+    )
+    assert [(t.items_total, t.items_done, t.items_errored) for t in progress] == [(6, 4, 1)]
+
+
+async def test_a_comparison_needs_the_items_of_the_reference_target(
+    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world = await _world(db_session, monkeypatch)
+    await _start(world.run_id)
+    again = await client.post(f"{EV}/runs/{world.run_id}/rerun", headers=world.owner)
+    new_id = again.json()["evaluation_run_id"]
+    await _start(new_id)
+    load = ComparisonRepository.load
+
+    async def gone(self: ComparisonRepository, session: AsyncSession, **kwargs: Any) -> Any:
+        if kwargs["run_id"] == UUID(world.run_id):
+            return None
+        return await load(self, session, **kwargs)
+
+    monkeypatch.setattr(ComparisonRepository, "load", gone)
+    with pytest.raises(run_comparison.ComparisonNotFoundError):
+        await run_comparison.compare_runs(
+            db_session,
+            organization_id=world.org_id,
+            run_id=UUID(new_id),
+            reference_run_id=UUID(world.run_id),
+        )
