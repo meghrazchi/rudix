@@ -10557,5 +10557,109 @@
       "json": "En données (JSON)",
       "failed": "Le téléchargement n’a pas fonctionné. Veuillez réessayer."
     }
+  },
+  "answerQuality": {
+    "trust": {
+      "empty": "Aucune réponse sur cette période",
+      "emptyHint": "Les chiffres apparaissent après la première question dans le chat.",
+      "notMeasured": "Non mesuré sur cette période.",
+      "answered": "Questions répondues",
+      "highTrust": "Confiance élevée",
+      "confidence": "Confiance moyenne",
+      "citations": "Appuyé par des sources",
+      "scores": "Confiance et sources au fil du temps",
+      "scoresHint": "Moyenne de toutes les réponses d’une journée.",
+      "distribution": "Réponses par confiance",
+      "distributionHint": "{count, plural, one {# réponse} other {# réponses}} sur cette période.",
+      "level": "Confiance",
+      "levels": {
+        "high": "Élevée",
+        "medium": "Moyenne",
+        "low": "Faible",
+        "warning": "Avec avertissement",
+        "not_found": "Aucune réponse trouvée"
+      },
+      "answers": "Réponses",
+      "warningsTitle": "Raisons des avertissements",
+      "warningsSummary": "Le plus fréquent : {warning}.",
+      "noWarnings": "Aucune réponse n’a eu d’avertissement.",
+      "warning": "Raison",
+      "warnings": {
+        "stale_source": "Source obsolète",
+        "conflict": "Sources contradictoires",
+        "ocr": "Numérisation peu lisible",
+        "extraction": "Texte lu en partie",
+        "processing": "Document en cours de traitement",
+        "evidence_quality": "Preuves faibles",
+        "citation_validation_failed": "Source non confirmée"
+      },
+      "more": "Autres chiffres",
+      "conflictRate": "Réponses avec sources contradictoires",
+      "claimsRemoved": "Affirmations non prouvées retirées",
+      "verification": "Confirmé par la seconde vérification",
+      "langfuse": "Langfuse",
+      "traces": "{count, plural, one {# trace liée} other {# traces liées}}",
+      "notConnected": "Non connecté"
+    },
+    "gaps": {
+      "restricted": "Réservé aux propriétaires et administrateurs",
+      "restrictedHint": "Demandez à un administrateur si vous avez besoin de ces chiffres.",
+      "disabled": "Les statistiques des questions sont désactivées",
+      "uncertain": "Réponses incertaines",
+      "averageConfidence": "Confiance moyenne",
+      "negative": "Avis négatifs",
+      "negativeCount": "Avis négatifs",
+      "negativeHint": "Apparaît lorsque des réponses sont évaluées.",
+      "title": "Sujets à traiter",
+      "hint": "Ce qui a été demandé sans bonne réponse. Ouvrez un sujet pour agir.",
+      "detect": "Chercher de nouveaux sujets",
+      "detected": "{created, plural, =0 {Aucun nouveau sujet} one {# nouveau sujet} other {# nouveaux sujets}}, {known, plural, =0 {aucun} other {#}} déjà dans la liste.",
+      "topic": "Sujet",
+      "reason": "Raison",
+      "asked": "Nombre de fois demandé",
+      "confidence": "Confiance",
+      "status": "Statut",
+      "foundBy": "Trouvé par",
+      "types": {
+        "no_answer": "Pas de réponse",
+        "low_confidence": "Réponse incertaine",
+        "bad_feedback": "Avis négatif",
+        "stale_citation": "Source obsolète",
+        "missing_source": "Document manquant"
+      },
+      "statuses": {
+        "open": "Ouvert",
+        "in_review": "En cours",
+        "resolved": "Résolu",
+        "dismissed": "Sans suite"
+      },
+      "sources": {
+        "admin": "Une personne",
+        "low_confidence_analysis": "Réponses incertaines",
+        "feedback_analysis": "Avis",
+        "no_answer_analysis": "Réponses manquantes"
+      },
+      "empty": "Aucun sujet trouvé",
+      "emptyHint": "Utilisez « Chercher de nouveaux sujets » pour vérifier les questions de cette période.",
+      "example": "Exemple de question",
+      "nextStep": "Que faut-il faire ?",
+      "convert": {
+        "doc_request": "Demander un document",
+        "eval_case": "Ajouter comme question de test",
+        "review_task": "Créer une tâche"
+      },
+      "converted": {
+        "doc_request": "Un document a été demandé pour ce sujet.",
+        "eval_case": "Ce sujet a été ajouté comme question de test.",
+        "review_task": "Une tâche a été créée pour ce sujet."
+      },
+      "notes": "Notes",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "trend": "Questions et problèmes au fil du temps",
+      "trendSummary": "{count, plural, =0 {Aucune réponse incertaine ni avis négatif} one {# réponse incertaine ou avis négatif} other {# réponses incertaines et avis négatifs}}.",
+      "categories": "Pourquoi des réponses ont été mal notées",
+      "categoriesSummary": "Le plus fréquent : {category}."
+    }
   }
 }

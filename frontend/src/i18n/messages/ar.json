@@ -10551,5 +10551,109 @@
       "json": "كبيانات (JSON)",
       "failed": "لم ينجح التنزيل. يرجى المحاولة مرة أخرى."
     }
+  },
+  "answerQuality": {
+    "trust": {
+      "empty": "لا توجد إجابات في هذه الفترة",
+      "emptyHint": "تظهر الأرقام بعد أول سؤال في المحادثة.",
+      "notMeasured": "لم يُقَس في هذه الفترة.",
+      "answered": "الأسئلة المُجابة",
+      "highTrust": "ثقة عالية",
+      "confidence": "متوسط الثقة",
+      "citations": "مدعوم بالمصادر",
+      "scores": "الثقة والمصادر بمرور الوقت",
+      "scoresHint": "متوسط جميع إجابات اليوم.",
+      "distribution": "الإجابات حسب الثقة",
+      "distributionHint": "{count, plural, zero {لا إجابات} one {إجابة واحدة} two {إجابتان} few {# إجابات} many {# إجابة} other {# إجابة}} في هذه الفترة.",
+      "level": "الثقة",
+      "levels": {
+        "high": "عالية",
+        "medium": "متوسطة",
+        "low": "منخفضة",
+        "warning": "مع تحذير",
+        "not_found": "لم يُعثر على إجابة"
+      },
+      "answers": "الإجابات",
+      "warningsTitle": "أسباب التحذيرات",
+      "warningsSummary": "الأكثر شيوعًا: {warning}.",
+      "noWarnings": "لم يكن لأي إجابة تحذير.",
+      "warning": "السبب",
+      "warnings": {
+        "stale_source": "مصدر قديم",
+        "conflict": "المصادر متعارضة",
+        "ocr": "مسح ضوئي ضعيف القراءة",
+        "extraction": "النص لم يُقرأ بالكامل",
+        "processing": "المستند لا يزال قيد المعالجة",
+        "evidence_quality": "أدلة ضعيفة",
+        "citation_validation_failed": "تعذر تأكيد المصدر"
+      },
+      "more": "أرقام أخرى",
+      "conflictRate": "إجابات بمصادر متعارضة",
+      "claimsRemoved": "عبارات غير مثبتة أُزيلت",
+      "verification": "مؤكد بالفحص الثاني",
+      "langfuse": "Langfuse",
+      "traces": "{count, plural, zero {لا آثار مرتبطة} one {أثر واحد مرتبط} two {أثران مرتبطان} few {# آثار مرتبطة} many {# أثرًا مرتبطًا} other {# أثر مرتبط}}",
+      "notConnected": "غير متصل"
+    },
+    "gaps": {
+      "restricted": "للمالكين والمسؤولين فقط",
+      "restrictedHint": "اطلب من أحد المسؤولين إذا احتجت إلى هذه الأرقام.",
+      "disabled": "إحصاءات الأسئلة متوقفة",
+      "uncertain": "إجابات غير مؤكدة",
+      "averageConfidence": "متوسط الثقة",
+      "negative": "التقييمات السلبية",
+      "negativeCount": "التقييمات السلبية",
+      "negativeHint": "يظهر عندما يقيّم الأشخاص الإجابات.",
+      "title": "مواضيع تحتاج إلى عمل",
+      "hint": "ما سأله الأشخاص دون الحصول على إجابة جيدة. افتح موضوعًا لاتخاذ إجراء.",
+      "detect": "البحث عن مواضيع جديدة",
+      "detected": "{created, plural, =0 {لا مواضيع جديدة} zero {لا مواضيع جديدة} one {موضوع جديد واحد} two {موضوعان جديدان} few {# مواضيع جديدة} many {# موضوعًا جديدًا} other {# موضوع جديد}}، و{known} موجودة مسبقًا.",
+      "topic": "الموضوع",
+      "reason": "السبب",
+      "asked": "عدد مرات السؤال",
+      "confidence": "الثقة",
+      "status": "الحالة",
+      "foundBy": "اكتُشف بواسطة",
+      "types": {
+        "no_answer": "لا إجابة",
+        "low_confidence": "إجابة غير مؤكدة",
+        "bad_feedback": "تقييم سلبي",
+        "stale_citation": "مصدر قديم",
+        "missing_source": "مستند مفقود"
+      },
+      "statuses": {
+        "open": "مفتوح",
+        "in_review": "قيد المراجعة",
+        "resolved": "تم الحل",
+        "dismissed": "غير مهم"
+      },
+      "sources": {
+        "admin": "شخص",
+        "low_confidence_analysis": "إجابات غير مؤكدة",
+        "feedback_analysis": "التقييمات",
+        "no_answer_analysis": "إجابات مفقودة"
+      },
+      "empty": "لم يُعثر على مواضيع",
+      "emptyHint": "استخدم «البحث عن مواضيع جديدة» لفحص أسئلة هذه الفترة.",
+      "example": "سؤال مثال",
+      "nextStep": "ما الذي ينبغي فعله؟",
+      "convert": {
+        "doc_request": "طلب مستند",
+        "eval_case": "إضافة كسؤال اختبار",
+        "review_task": "إنشاء مهمة"
+      },
+      "converted": {
+        "doc_request": "طُلب مستند لهذا الموضوع.",
+        "eval_case": "أُضيف هذا الموضوع كسؤال اختبار.",
+        "review_task": "أُنشئت مهمة لهذا الموضوع."
+      },
+      "notes": "ملاحظات",
+      "cancel": "إلغاء",
+      "save": "حفظ",
+      "trend": "الأسئلة والمشكلات بمرور الوقت",
+      "trendSummary": "{count, plural, =0 {لا إجابات غير مؤكدة أو تقييمات سلبية} other {إجابات غير مؤكدة وتقييمات سلبية: #}}.",
+      "categories": "لماذا قُيّمت الإجابات سلبًا",
+      "categoriesSummary": "الأكثر شيوعًا: {category}."
+    }
   }
 }

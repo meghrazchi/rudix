@@ -10557,5 +10557,109 @@
       "json": "Als Daten (JSON)",
       "failed": "Der Download hat nicht funktioniert. Bitte versuchen Sie es erneut."
     }
+  },
+  "answerQuality": {
+    "trust": {
+      "empty": "Keine Antworten in diesem Zeitraum",
+      "emptyHint": "Die Zahlen erscheinen nach der ersten Frage im Chat.",
+      "notMeasured": "In diesem Zeitraum nicht gemessen.",
+      "answered": "Beantwortete Fragen",
+      "highTrust": "Hohes Vertrauen",
+      "confidence": "Durchschnittliche Konfidenz",
+      "citations": "Durch Quellen belegt",
+      "scores": "Konfidenz und Quellen im Zeitverlauf",
+      "scoresHint": "Durchschnitt aller Antworten eines Tages.",
+      "distribution": "Antworten nach Vertrauen",
+      "distributionHint": "{count, plural, one {# Antwort} other {# Antworten}} in diesem Zeitraum.",
+      "level": "Vertrauen",
+      "levels": {
+        "high": "Hoch",
+        "medium": "Mittel",
+        "low": "Niedrig",
+        "warning": "Mit Warnung",
+        "not_found": "Keine Antwort gefunden"
+      },
+      "answers": "Antworten",
+      "warningsTitle": "Gründe für Warnungen",
+      "warningsSummary": "Am häufigsten: {warning}.",
+      "noWarnings": "Keine Antwort hatte eine Warnung.",
+      "warning": "Grund",
+      "warnings": {
+        "stale_source": "Veraltete Quelle",
+        "conflict": "Quellen widersprechen sich",
+        "ocr": "Schlecht lesbarer Scan",
+        "extraction": "Text nicht vollständig gelesen",
+        "processing": "Dokument noch in Verarbeitung",
+        "evidence_quality": "Schwache Belege",
+        "citation_validation_failed": "Quelle nicht bestätigt"
+      },
+      "more": "Weitere Zahlen",
+      "conflictRate": "Antworten mit widersprüchlichen Quellen",
+      "claimsRemoved": "Unbelegte Aussagen entfernt",
+      "verification": "Durch die zweite Prüfung bestätigt",
+      "langfuse": "Langfuse",
+      "traces": "{count, plural, one {# Trace verknüpft} other {# Traces verknüpft}}",
+      "notConnected": "Nicht verbunden"
+    },
+    "gaps": {
+      "restricted": "Nur für Inhaber und Admins",
+      "restrictedHint": "Fragen Sie eine Administratorin oder einen Administrator, wenn Sie diese Zahlen benötigen.",
+      "disabled": "Fragestatistik ist ausgeschaltet",
+      "uncertain": "Unsichere Antworten",
+      "averageConfidence": "Durchschnittliche Konfidenz",
+      "negative": "Negative Bewertungen",
+      "negativeCount": "Negative Bewertungen",
+      "negativeHint": "Erscheint, wenn Personen Antworten bewerten.",
+      "title": "Themen zum Bearbeiten",
+      "hint": "Was gefragt wurde, ohne eine gute Antwort zu bekommen. Öffnen Sie ein Thema, um es zu bearbeiten.",
+      "detect": "Nach neuen Themen suchen",
+      "detected": "{created, plural, =0 {Kein neues Thema} one {# neues Thema} other {# neue Themen}} gefunden, {known, plural, =0 {keines} other {#}} bereits in der Liste.",
+      "topic": "Thema",
+      "reason": "Grund",
+      "asked": "Wie oft gefragt",
+      "confidence": "Konfidenz",
+      "status": "Status",
+      "foundBy": "Gefunden durch",
+      "types": {
+        "no_answer": "Keine Antwort",
+        "low_confidence": "Unsichere Antwort",
+        "bad_feedback": "Negative Bewertung",
+        "stale_citation": "Veraltete Quelle",
+        "missing_source": "Fehlendes Dokument"
+      },
+      "statuses": {
+        "open": "Offen",
+        "in_review": "In Bearbeitung",
+        "resolved": "Gelöst",
+        "dismissed": "Nicht relevant"
+      },
+      "sources": {
+        "admin": "Eine Person",
+        "low_confidence_analysis": "Unsichere Antworten",
+        "feedback_analysis": "Bewertungen",
+        "no_answer_analysis": "Fehlende Antworten"
+      },
+      "empty": "Keine Themen gefunden",
+      "emptyHint": "Mit „Nach neuen Themen suchen“ prüfen Sie die Fragen dieses Zeitraums.",
+      "example": "Beispielfrage",
+      "nextStep": "Was soll geschehen?",
+      "convert": {
+        "doc_request": "Dokument anfordern",
+        "eval_case": "Als Testfrage hinzufügen",
+        "review_task": "Aufgabe erstellen"
+      },
+      "converted": {
+        "doc_request": "Für dieses Thema wurde ein Dokument angefordert.",
+        "eval_case": "Dieses Thema wurde als Testfrage hinzugefügt.",
+        "review_task": "Für dieses Thema wurde eine Aufgabe erstellt."
+      },
+      "notes": "Notizen",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "trend": "Fragen und Probleme im Zeitverlauf",
+      "trendSummary": "{count, plural, =0 {Keine unsichere Antwort oder negative Bewertung} one {# unsichere Antwort oder negative Bewertung} other {# unsichere Antworten und negative Bewertungen}}.",
+      "categories": "Warum Antworten negativ bewertet wurden",
+      "categoriesSummary": "Am häufigsten: {category}."
+    }
   }
 }

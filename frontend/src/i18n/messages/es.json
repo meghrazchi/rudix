@@ -10557,5 +10557,109 @@
       "json": "Como datos (JSON)",
       "failed": "La descarga no ha funcionado. Inténtalo de nuevo."
     }
+  },
+  "answerQuality": {
+    "trust": {
+      "empty": "No hay respuestas en este periodo",
+      "emptyHint": "Las cifras aparecen tras la primera pregunta en el chat.",
+      "notMeasured": "No medido en este periodo.",
+      "answered": "Preguntas respondidas",
+      "highTrust": "Confianza alta",
+      "confidence": "Confianza media",
+      "citations": "Respaldado por fuentes",
+      "scores": "Confianza y fuentes a lo largo del tiempo",
+      "scoresHint": "Media de todas las respuestas de un día.",
+      "distribution": "Respuestas por confianza",
+      "distributionHint": "{count, plural, one {# respuesta} other {# respuestas}} en este periodo.",
+      "level": "Confianza",
+      "levels": {
+        "high": "Alta",
+        "medium": "Media",
+        "low": "Baja",
+        "warning": "Con advertencia",
+        "not_found": "Sin respuesta"
+      },
+      "answers": "Respuestas",
+      "warningsTitle": "Motivos de las advertencias",
+      "warningsSummary": "Más frecuente: {warning}.",
+      "noWarnings": "Ninguna respuesta tuvo advertencias.",
+      "warning": "Motivo",
+      "warnings": {
+        "stale_source": "Fuente desactualizada",
+        "conflict": "Las fuentes se contradicen",
+        "ocr": "Escaneo poco legible",
+        "extraction": "Texto no leído por completo",
+        "processing": "Documento aún en proceso",
+        "evidence_quality": "Pruebas débiles",
+        "citation_validation_failed": "No se pudo confirmar la fuente"
+      },
+      "more": "Más cifras",
+      "conflictRate": "Respuestas con fuentes contradictorias",
+      "claimsRemoved": "Afirmaciones sin pruebas eliminadas",
+      "verification": "Confirmado por la segunda comprobación",
+      "langfuse": "Langfuse",
+      "traces": "{count, plural, one {# traza vinculada} other {# trazas vinculadas}}",
+      "notConnected": "No conectado"
+    },
+    "gaps": {
+      "restricted": "Solo para propietarios y administradores",
+      "restrictedHint": "Pide estas cifras a un administrador si las necesitas.",
+      "disabled": "Las estadísticas de preguntas están desactivadas",
+      "uncertain": "Respuestas inciertas",
+      "averageConfidence": "Confianza media",
+      "negative": "Valoraciones negativas",
+      "negativeCount": "Valoraciones negativas",
+      "negativeHint": "Aparece cuando se valoran respuestas.",
+      "title": "Temas por trabajar",
+      "hint": "Lo que se preguntó sin obtener una buena respuesta. Abre un tema para actuar.",
+      "detect": "Buscar temas nuevos",
+      "detected": "{created, plural, =0 {Ningún tema nuevo} one {# tema nuevo} other {# temas nuevos}}, {known, plural, =0 {ninguno} other {#}} ya en la lista.",
+      "topic": "Tema",
+      "reason": "Motivo",
+      "asked": "Veces preguntado",
+      "confidence": "Confianza",
+      "status": "Estado",
+      "foundBy": "Detectado por",
+      "types": {
+        "no_answer": "Sin respuesta",
+        "low_confidence": "Respuesta incierta",
+        "bad_feedback": "Valoración negativa",
+        "stale_citation": "Fuente desactualizada",
+        "missing_source": "Falta un documento"
+      },
+      "statuses": {
+        "open": "Abierto",
+        "in_review": "En curso",
+        "resolved": "Resuelto",
+        "dismissed": "No relevante"
+      },
+      "sources": {
+        "admin": "Una persona",
+        "low_confidence_analysis": "Respuestas inciertas",
+        "feedback_analysis": "Valoraciones",
+        "no_answer_analysis": "Respuestas ausentes"
+      },
+      "empty": "No se encontraron temas",
+      "emptyHint": "Usa «Buscar temas nuevos» para revisar las preguntas de este periodo.",
+      "example": "Pregunta de ejemplo",
+      "nextStep": "¿Qué debe ocurrir?",
+      "convert": {
+        "doc_request": "Solicitar un documento",
+        "eval_case": "Añadir como pregunta de prueba",
+        "review_task": "Crear una tarea"
+      },
+      "converted": {
+        "doc_request": "Se solicitó un documento para este tema.",
+        "eval_case": "Este tema se añadió como pregunta de prueba.",
+        "review_task": "Se creó una tarea para este tema."
+      },
+      "notes": "Notas",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "trend": "Preguntas y problemas a lo largo del tiempo",
+      "trendSummary": "{count, plural, =0 {Ninguna respuesta incierta ni valoración negativa} one {# respuesta incierta o valoración negativa} other {# respuestas inciertas y valoraciones negativas}}.",
+      "categories": "Por qué se valoraron mal las respuestas",
+      "categoriesSummary": "Más frecuente: {category}."
+    }
   }
 }

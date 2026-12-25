@@ -72,6 +72,7 @@ export const APP_NAMESPACES = [
   "help",
   "cookieConsent",
   "adminOverview",
+  "answerQuality",
   "adminUsage",
   "adminObservability",
   "adminAuditLogs",

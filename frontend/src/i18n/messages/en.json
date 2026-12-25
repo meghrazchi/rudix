@@ -10430,5 +10430,109 @@
       "json": "As data (JSON)",
       "failed": "The download did not work. Please try again."
     }
+  },
+  "answerQuality": {
+    "trust": {
+      "empty": "No answers in this period",
+      "emptyHint": "The figures appear after the first question in chat.",
+      "notMeasured": "Not measured in this period.",
+      "answered": "Questions answered",
+      "highTrust": "High trust",
+      "confidence": "Average confidence",
+      "citations": "Backed by sources",
+      "scores": "Confidence and sources over time",
+      "scoresHint": "Average of all answers of a day.",
+      "distribution": "Answers by trust",
+      "distributionHint": "{count, plural, one {# answer} other {# answers}} in this period.",
+      "level": "Trust",
+      "levels": {
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low",
+        "warning": "With warning",
+        "not_found": "No answer found"
+      },
+      "answers": "Answers",
+      "warningsTitle": "Reasons for warnings",
+      "warningsSummary": "Most common: {warning}.",
+      "noWarnings": "No answer had a warning.",
+      "warning": "Reason",
+      "warnings": {
+        "stale_source": "Outdated source",
+        "conflict": "Sources disagree",
+        "ocr": "Poorly readable scan",
+        "extraction": "Text not fully read",
+        "processing": "Document still in processing",
+        "evidence_quality": "Weak evidence",
+        "citation_validation_failed": "Source could not be confirmed"
+      },
+      "more": "More figures",
+      "conflictRate": "Answers with disagreeing sources",
+      "claimsRemoved": "Unproven statements removed",
+      "verification": "Confirmed by the second check",
+      "langfuse": "Langfuse",
+      "traces": "{count, plural, one {# trace linked} other {# traces linked}}",
+      "notConnected": "Not connected"
+    },
+    "gaps": {
+      "restricted": "Only for owners and admins",
+      "restrictedHint": "Ask an administrator if you need these figures.",
+      "disabled": "Question statistics are turned off",
+      "uncertain": "Uncertain answers",
+      "averageConfidence": "Average confidence",
+      "negative": "Negative ratings",
+      "negativeCount": "Negative ratings",
+      "negativeHint": "Appears when people rate answers.",
+      "title": "Topics to work on",
+      "hint": "What people asked without getting a good answer. Open a topic to act on it.",
+      "detect": "Look for new topics",
+      "detected": "{created, plural, =0 {No new topic} one {# new topic} other {# new topics}} found, {known, plural, =0 {none} other {#}} already listed.",
+      "topic": "Topic",
+      "reason": "Reason",
+      "asked": "Times asked",
+      "confidence": "Confidence",
+      "status": "Status",
+      "foundBy": "Found by",
+      "types": {
+        "no_answer": "No answer",
+        "low_confidence": "Uncertain answer",
+        "bad_feedback": "Negative rating",
+        "stale_citation": "Outdated source",
+        "missing_source": "Missing document"
+      },
+      "statuses": {
+        "open": "Open",
+        "in_review": "In progress",
+        "resolved": "Solved",
+        "dismissed": "Not relevant"
+      },
+      "sources": {
+        "admin": "A person",
+        "low_confidence_analysis": "Uncertain answers",
+        "feedback_analysis": "Ratings",
+        "no_answer_analysis": "Missing answers"
+      },
+      "empty": "No topics found",
+      "emptyHint": "Use “Look for new topics” to check the questions of this period.",
+      "example": "Example question",
+      "nextStep": "What should happen?",
+      "convert": {
+        "doc_request": "Request a document",
+        "eval_case": "Add as test question",
+        "review_task": "Create a task"
+      },
+      "converted": {
+        "doc_request": "A document was requested for this topic.",
+        "eval_case": "This topic was added as a test question.",
+        "review_task": "A task was created for this topic."
+      },
+      "notes": "Notes",
+      "cancel": "Cancel",
+      "save": "Save",
+      "trend": "Questions and problems over time",
+      "trendSummary": "{count, plural, =0 {No uncertain answer or negative rating} one {# uncertain answer or negative rating} other {# uncertain answers and negative ratings}}.",
+      "categories": "Why answers were rated negatively",
+      "categoriesSummary": "Most common: {category}."
+    }
   }
 }

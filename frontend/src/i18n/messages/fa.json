@@ -10555,5 +10555,109 @@
       "json": "به‌صورت داده (JSON)",
       "failed": "دانلود انجام نشد. لطفاً دوباره تلاش کنید."
     }
+  },
+  "answerQuality": {
+    "trust": {
+      "empty": "در این دوره پاسخی وجود ندارد",
+      "emptyHint": "ارقام پس از نخستین پرسش در گفتگو نمایش داده می‌شوند.",
+      "notMeasured": "در این دوره اندازه‌گیری نشده است.",
+      "answered": "پرسش‌های پاسخ‌داده‌شده",
+      "highTrust": "اعتماد بالا",
+      "confidence": "میانگین اطمینان",
+      "citations": "پشتیبانی‌شده با منابع",
+      "scores": "اطمینان و منابع در طول زمان",
+      "scoresHint": "میانگین همه پاسخ‌های یک روز.",
+      "distribution": "پاسخ‌ها بر اساس اعتماد",
+      "distributionHint": "{count, plural, one {# پاسخ} other {# پاسخ}} در این دوره.",
+      "level": "اعتماد",
+      "levels": {
+        "high": "بالا",
+        "medium": "متوسط",
+        "low": "پایین",
+        "warning": "همراه با هشدار",
+        "not_found": "پاسخی پیدا نشد"
+      },
+      "answers": "پاسخ‌ها",
+      "warningsTitle": "دلیل هشدارها",
+      "warningsSummary": "رایج‌ترین: {warning}.",
+      "noWarnings": "هیچ پاسخی هشدار نداشت.",
+      "warning": "دلیل",
+      "warnings": {
+        "stale_source": "منبع قدیمی",
+        "conflict": "منابع با هم در تضادند",
+        "ocr": "اسکن کم‌خوانا",
+        "extraction": "متن کامل خوانده نشد",
+        "processing": "سند هنوز در حال پردازش است",
+        "evidence_quality": "شواهد ضعیف",
+        "citation_validation_failed": "منبع تأیید نشد"
+      },
+      "more": "ارقام بیشتر",
+      "conflictRate": "پاسخ‌ها با منابع متضاد",
+      "claimsRemoved": "گزاره‌های بدون مدرک حذف‌شده",
+      "verification": "تأییدشده در بررسی دوم",
+      "langfuse": "Langfuse",
+      "traces": "{count, plural, one {# ردیابی متصل} other {# ردیابی متصل}}",
+      "notConnected": "متصل نیست"
+    },
+    "gaps": {
+      "restricted": "فقط برای مالکان و مدیران",
+      "restrictedHint": "اگر به این ارقام نیاز دارید از یک مدیر بخواهید.",
+      "disabled": "آمار پرسش‌ها خاموش است",
+      "uncertain": "پاسخ‌های نامطمئن",
+      "averageConfidence": "میانگین اطمینان",
+      "negative": "امتیازهای منفی",
+      "negativeCount": "امتیازهای منفی",
+      "negativeHint": "وقتی افراد به پاسخ‌ها امتیاز بدهند نمایش داده می‌شود.",
+      "title": "موضوع‌های نیازمند رسیدگی",
+      "hint": "آنچه افراد پرسیدند و پاسخ خوبی نگرفتند. برای اقدام، یک موضوع را باز کنید.",
+      "detect": "جستجوی موضوع‌های تازه",
+      "detected": "{created, plural, =0 {موضوع تازه‌ای پیدا نشد} other {# موضوع تازه پیدا شد}}، {known} مورد از پیش در فهرست بود.",
+      "topic": "موضوع",
+      "reason": "دلیل",
+      "asked": "دفعات پرسش",
+      "confidence": "اطمینان",
+      "status": "وضعیت",
+      "foundBy": "یافته‌شده توسط",
+      "types": {
+        "no_answer": "بدون پاسخ",
+        "low_confidence": "پاسخ نامطمئن",
+        "bad_feedback": "امتیاز منفی",
+        "stale_citation": "منبع قدیمی",
+        "missing_source": "سند ناموجود"
+      },
+      "statuses": {
+        "open": "باز",
+        "in_review": "در حال بررسی",
+        "resolved": "حل‌شده",
+        "dismissed": "نامرتبط"
+      },
+      "sources": {
+        "admin": "یک شخص",
+        "low_confidence_analysis": "پاسخ‌های نامطمئن",
+        "feedback_analysis": "امتیازها",
+        "no_answer_analysis": "پاسخ‌های ناموجود"
+      },
+      "empty": "موضوعی پیدا نشد",
+      "emptyHint": "با «جستجوی موضوع‌های تازه» پرسش‌های این دوره را بررسی کنید.",
+      "example": "نمونه پرسش",
+      "nextStep": "چه کاری انجام شود؟",
+      "convert": {
+        "doc_request": "درخواست سند",
+        "eval_case": "افزودن به پرسش‌های آزمون",
+        "review_task": "ساخت وظیفه"
+      },
+      "converted": {
+        "doc_request": "برای این موضوع سندی درخواست شده است.",
+        "eval_case": "این موضوع به پرسش‌های آزمون افزوده شده است.",
+        "review_task": "برای این موضوع وظیفه‌ای ساخته شده است."
+      },
+      "notes": "یادداشت‌ها",
+      "cancel": "انصراف",
+      "save": "ذخیره",
+      "trend": "پرسش‌ها و مشکلات در طول زمان",
+      "trendSummary": "{count, plural, =0 {بدون پاسخ نامطمئن یا امتیاز منفی} other {# پاسخ نامطمئن و امتیاز منفی}}.",
+      "categories": "چرا پاسخ‌ها امتیاز منفی گرفتند",
+      "categoriesSummary": "رایج‌ترین: {category}."
+    }
   }
 }
