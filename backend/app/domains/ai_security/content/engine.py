@@ -68,6 +68,8 @@ class Detection:
     # (category, count), as in ``Document.dlp_scan_result``.
     categories: tuple[tuple[str, int], ...] = ()
     error: str | None = None
+    # False: only medium topic results that the utility model did not confirm.
+    confirmed: bool = True
 
 
 def at_least(band: ConfidenceBand, minimum: ConfidenceBand) -> bool:

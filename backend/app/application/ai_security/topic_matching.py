@@ -213,6 +213,7 @@ def _detection(
         locations=locate(segments, hits, limit=settings.ai_security_finding_max_locations),
         categories=((spec.kind.value, len(matched)),) if matched else (),
         error="text_too_long" if truncated else None,
+        confirmed=high or (ConfidenceBand.medium, True) in results,
     )
 
 

@@ -59,6 +59,8 @@ PIPELINE_FLAGS: tuple[str, ...] = (
     "graph_rag",
     # 1.9.0 (R19-02): not a stage; read by persist from the overrides loaded here anyway.
     "ai_security_monitoring",
+    # 1.9.0 (R19-05): the restricted topic checks (stages/_topics.py).
+    "ai_security_inline_guard",
 )
 
 # Token-ledger stage label -> optional stage. Tree search records its candidates as

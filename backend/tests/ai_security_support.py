@@ -209,7 +209,12 @@ _chunk_index = count()
 
 
 async def make_chat(
-    session: AsyncSession, org: Organization, user: User, documents: list[Document] | None = None
+    session: AsyncSession,
+    org: Organization,
+    user: User,
+    documents: list[Document] | None = None,
+    *,
+    snippet: str = "snippet",
 ) -> tuple[ChatSession, ChatMessage]:
     """A chat session with one answer that cites ``documents``."""
     chat = ChatSession(organization_id=org.id, user_id=user.id, title="Chat")
@@ -233,7 +238,7 @@ async def make_chat(
                 chat_message_id=message.id,
                 document_id=document.id,
                 chunk_id=chunk.id,
-                text_snippet="snippet",
+                text_snippet=snippet,
             )
         )
     await session.flush()

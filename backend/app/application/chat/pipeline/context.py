@@ -28,6 +28,7 @@ from app.domains.ai_response_policy.services.policy_engine import EffectivePolic
 from app.domains.ai_response_policy.services.policy_engine import (
     PolicyEvaluationResult as AiPolicyEvaluationResult,
 )
+from app.domains.ai_security.content.engine import DetectorSpec
 from app.domains.chat.schemas.chat import ChatCitationResponse, ChatQueryRequest
 from app.domains.chat.schemas.related_sources import RelatedSourcesRecord
 from app.domains.chat.schemas.trust_metadata import (
@@ -132,6 +133,8 @@ class ConfigState:
     stage_gate: StageGate | None = None
     # The organisation's plan key for usage metadata and cost metrics (``plan_lookup``).
     plan_key: str | None = None
+    # 1.9.0 (R19-05): topics that block an answer; empty unless the inline guard is on.
+    answer_topics: tuple[DetectorSpec, ...] = ()
 
     @property
     def blocked(self) -> bool:

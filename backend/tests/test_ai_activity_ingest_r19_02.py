@@ -131,7 +131,9 @@ async def test_one_poisonous_row_does_not_stop_the_organization(
     org, _ = await make_org(db_session)
     await _queue(db_session, org.id, "a", "bad", "c")
 
-    async def enrich(session: Any, *, organization_id: UUID, events: Any) -> list[dict[str, Any]]:
+    async def enrich(
+        session: Any, *, organization_id: UUID, events: Any, topics: Any
+    ) -> list[dict[str, Any]]:
         if any(event.idempotency_key.startswith("bad") for event in events):
             raise ValueError("cannot store")
         return await enrich_events(session, organization_id=organization_id, events=events)

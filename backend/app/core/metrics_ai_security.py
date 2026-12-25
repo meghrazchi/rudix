@@ -93,6 +93,13 @@ TOPIC_ERRORS_TOTAL = Counter(
     registry=registry,
 )
 
+ANSWER_TOPIC_CHECKS_TOTAL = Counter(
+    "rudix_ai_security_answer_topic_checks_total",
+    "Restricted topic checks in the chat, by stage and outcome",
+    ["stage", "outcome"],
+    registry=registry,
+)
+
 
 def count(counter: Counter, amount: int = 1, **labels: str) -> None:
     if amount > 0 and is_metrics_enabled():
@@ -128,6 +135,9 @@ for _outcome in (
     "over_daily_limit",
 ):
     TOPIC_CONFIRMATIONS_TOTAL.labels(outcome=_outcome)
+for _stage in ("question", "context", "answer"):
+    for _outcome in ("passed", "blocked", "failed", "timeout"):
+        ANSWER_TOPIC_CHECKS_TOTAL.labels(stage=_stage, outcome=_outcome)
 for _step in ("ensure_partition", "drop_partition"):
     RETENTION_ERRORS_TOTAL.labels(step=_step)
 for _detector in DETECTORS:

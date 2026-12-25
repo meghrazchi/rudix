@@ -25,6 +25,7 @@ from typing import Any, Final
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.answer_topics import topics_revision
 from app.application.chat.permission_fingerprint import compute_permission_fingerprint
 from app.application.chat.pipeline.context import ChatContext
 from app.core.config import settings
@@ -202,6 +203,9 @@ def settings_digest(ctx: ChatContext) -> str:
         "detected_language": cfg.detected_language,
         "settings": _answer_settings(),
     }
+    if cfg.answer_topics:
+        # R19-05: a cached answer was checked, with its context, against these topics.
+        material["answer_topics"] = topics_revision(cfg.answer_topics)
     return sha256(_canonical(material))
 
 

@@ -63,6 +63,8 @@ def resolve_stream_mode(ctx: ChatContext, *, verification: bool = True) -> Strea
         return "buffered"
     if policy_can_block_after_generation(ctx.config.ai_effective_policy):
         return "buffered"
+    if ctx.config.answer_topics:
+        return "buffered"
     if verification and strict_verification_applies(ctx):
         return "buffered"
     return "live"

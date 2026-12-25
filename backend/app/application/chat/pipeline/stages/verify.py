@@ -19,6 +19,7 @@ from app.application.chat.pipeline.stages._confidence import (
 )
 from app.application.chat.pipeline.stages._final import emit_final_events
 from app.application.chat.pipeline.stages._ledger import record_aux_usage
+from app.application.chat.pipeline.stages._topics import topic_blocks_answer
 from app.application.chat.pipeline.stages.answer_cache import capture_pre_policy_answer
 from app.application.chat.pipeline.stages.policies import ACTION_ANSWER_WITHHELD, run_with_budget
 from app.core.logging import log_query_event
@@ -72,6 +73,7 @@ class VerifyStage:
         # runs again on every cache hit.
         capture_pre_policy_answer(ctx)
         self._policy_post_check(ctx)
+        await topic_blocks_answer(ctx)
         # The answer, citations, and confidence are final from here on.
         # anchor: A1 final event
         await emit_final_events(ctx)
