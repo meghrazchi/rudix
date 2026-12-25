@@ -1,7 +1,7 @@
 """What data scan policies say about one document (R19-06). Pure.
 
-The policies whose scope covers the document replace the installation's ``DLP_*`` settings for
-it. A policy fires when its detectors found at least ``min_findings`` matches with at least
+The policies whose scope covers the document add to the installation's ``DLP_*`` settings: the
+stricter of both actions wins (``stricter``), so a policy never weakens them. A policy fires when its detectors found at least ``min_findings`` matches with at least
 ``min_confidence``; the most severe action of the policies that fire wins.
 
 A finding that an administrator accepted does not count until it grows. When a check under a
@@ -11,8 +11,9 @@ from the assistant until a scan finishes.
 
 from __future__ import annotations
 
+import hashlib
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -21,6 +22,7 @@ from app.domains.documents.services.dlp_service import DlpAction, DlpFinding, Dl
 from app.models.ai_content import ConfidenceBand, ScanAction
 
 _SEVERITY = {action: rank for rank, action in enumerate(ScanAction)}
+_DLP_SEVERITY: dict[DlpAction, int] = {"allow": 0, "warn": 1, "quarantine": 2, "reject": 3}
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,17 @@ class PolicySpec:
 class ScanPlan:
     policies: tuple[PolicySpec, ...]
     detectors: tuple[DetectorSpec, ...]
+
+    def fingerprint(self, accepted: Collection[UUID]) -> str:
+        """Changes with everything a decision depends on besides the text."""
+        parts = [
+            f"{item.id}:{item.action}:{item.min_findings}:{item.min_confidence}:"
+            + ",".join(sorted(map(str, item.detector_ids)))
+            for item in self.policies
+        ]
+        parts += [f"{item.id}:{item.version}" for item in self.detectors]
+        parts += [f"accepted:{item}" for item in accepted]
+        return hashlib.sha256("|".join(sorted(parts)).encode()).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -99,6 +112,21 @@ def dlp_result(decision: ScanDecision, detections: Sequence[Detection]) -> DlpSc
     }
     return DlpScanResult(
         action=actions[decision.action],
+        findings=[DlpFinding(category=name, count=count) for name, count in counts.items()],
+        total_findings=sum(counts.values()),
+    )
+
+
+def stricter(policy: DlpScanResult, installation: DlpScanResult | None) -> DlpScanResult:
+    """The stricter action of both. The same patterns may have run twice, so of a category
+    that both counted the larger count is kept."""
+    if installation is None:
+        return policy
+    counts = {item.category: item.count for item in installation.findings}
+    for item in policy.findings:
+        counts[item.category] = max(item.count, counts.get(item.category, 0))
+    return DlpScanResult(
+        action=max(policy.action, installation.action, key=_DLP_SEVERITY.__getitem__),
         findings=[DlpFinding(category=name, count=count) for name, count in counts.items()],
         total_findings=sum(counts.values()),
     )

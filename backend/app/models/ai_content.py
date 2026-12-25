@@ -222,6 +222,10 @@ class DataScanRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     documents_total: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     documents_scanned: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     documents_failed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # The document being scanned and how often it was tried: one that kills its worker is
+    # passed over after a few tries.
+    attempt_document_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     # The next batch may start at this time; also the lease of a running one.
     next_batch_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

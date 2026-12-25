@@ -9,14 +9,13 @@ run's artifacts plus other runs' rows of the document are deleted.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
 
-from app.application.ai_security.rescan import queue_if_policies_changed
+from app.application.ai_security.rescan import settle_ingestion
 from app.core.logging import get_logger
 from app.models.document import Document
 from app.models.enums import DocumentStatus
@@ -53,7 +52,7 @@ async def _write_document_state(ctx: StageContext, session: Any, embed: dict[str
         embedding_vector_dimension=embed.get("vector_dimension"),
     )
     chunk = ctx.metrics[StageName.chunk]
-    return await repository.update_document_status(
+    updated = await repository.update_document_status(
         session,
         document_id=ctx.document_id,
         status=DocumentStatus.indexed.value,
@@ -65,6 +64,14 @@ async def _write_document_state(ctx: StageContext, session: Any, embed: dict[str
         chunking_config_snapshot=chunking_snapshot(ctx, embed),
         clear_processing_claim=True,
     )
+    if updated is not None:
+        await settle_ingestion(
+            session,
+            organization_id=UUID(ctx.organization_id),
+            document_id=ctx.document_id,
+            scanned=ctx.metrics.get(StageName.dlp, {}),
+        )
+    return updated
 
 
 async def _record_usage(ctx: StageContext, session: Any, document: Any, embed: dict) -> None:
@@ -109,18 +116,9 @@ async def run(ctx: StageContext) -> StageOutcome:
             task_type = options.pipeline_type
             started_at = queued_at(document, task_type) if document is not None else None
             transitioned = False
-            # Read before the claim is cleared.
-            claimed_at = getattr(document, "processing_started_at", None) or datetime.now(UTC)
             if options.persist_document_state:
                 updated = await _write_document_state(ctx, session, embed)
                 transitioned = updated is not None
-                if transitioned:
-                    await queue_if_policies_changed(
-                        session,
-                        organization_id=UUID(ctx.organization_id),
-                        document_id=ctx.document_id,
-                        since=claimed_at,
-                    )
             if options.record_usage_event and document is not None:
                 await _record_usage(ctx, session, document, embed)
             if updated is not None:

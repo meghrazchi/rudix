@@ -18,6 +18,7 @@ from app.domains.ai_security.repositories.findings import FindingFilters, Findin
 from app.models.ai_content import DataScanRun, RescanTrigger
 from app.models.document import Document
 from app.models.organization import Organization
+from app.models.outbox import OutboxMessage
 from tests.ai_content_support import SSN_TEXT
 from tests.ai_scan_support import (  # noqa: F401  (fixture)
     add_chunks,
@@ -124,22 +125,23 @@ async def test_two_scans_of_one_document_leave_one_finding(
         assert len(await findings_of(session, ids[0])) == 1
 
 
-async def test_the_sweep_and_the_change_check(pg_session_factory: Factory, world: Any) -> None:
-    from datetime import UTC, datetime, timedelta
-
+async def test_the_sweep_and_the_end_of_an_ingestion(
+    pg_session_factory: Factory, world: Any
+) -> None:
     org_id, ids = world
     for item in ids:
         await rescan.rescan_document(org_id, item, session_factory=pg_session_factory)
     swept = await rescan.refresh_over_shared(session_factory=pg_session_factory, start=uuid4())
     assert swept["documents"] >= DOCUMENTS
     async with pg_session_factory() as session:
-        for since, expected in ((-60, True), (3600, False)):
-            assert expected is await rescan.queue_if_policies_changed(
-                session,
-                organization_id=org_id,
-                document_id=ids[0],
-                since=datetime.now(UTC) + timedelta(seconds=since),
-            )
+        await rescan.settle_ingestion(
+            session, organization_id=org_id, document_id=ids[0], scanned={"policies": "other"}
+        )
+        queued = select(OutboxMessage.id).where(
+            OutboxMessage.organization_id == org_id,
+            OutboxMessage.task_name == rescan.DOCUMENT_TASK,
+        )
+        assert len(list(await session.scalars(queued))) == 1
         await session.rollback()
         restricted = await session.scalars(
             update(Document)

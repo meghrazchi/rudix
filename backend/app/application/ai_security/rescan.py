@@ -8,22 +8,30 @@ documents are ingested on, and an organization uses at most one worker at a time
 ``cursor_document_id`` and the counters move in one statement per document, together with the
 lease (``next_batch_at``). A worker that is killed loses the one document it was working on; the
 sweep queues the run again when the lease is over. A redelivered or doubled task finds the
-lease taken and stops. A document that fails is counted, logged, and passed over.
+lease taken and stops. A document that fails is counted, logged, and passed over; so is one
+whose scan killed its worker ``_MAX_ATTEMPTS`` times.
 """
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application import outbox
-from app.application.ai_security.data_scan import load_document_plan, record, scan
+from app.application.ai_security.data_scan import (
+    fingerprint,
+    index_state,
+    load_document_plan,
+    record_rescan,
+    scan,
+    set_restriction,
+)
 from app.application.ai_security.gate import data_scan
 from app.application.ai_security.topic_matching import SessionFactory
 from app.core.config import settings
@@ -31,14 +39,19 @@ from app.core.logging import get_logger
 from app.core.metrics_ai_security import RESCAN_DOCUMENT_ERRORS_TOTAL, RESCAN_RUNS_TOTAL, count
 from app.db.session import SessionLocal, maintenance_session
 from app.domains.ai_security.content.engine import Segment
+from app.domains.ai_security.content.scan_policy import ScanPlan
 from app.domains.ai_security.errors import ConflictError
 from app.domains.ai_security.repositories.data_scan import (
-    DataScanPolicyRepository,
     DataScanRunRepository,
     ScanTargetRepository,
 )
 from app.domains.ai_security.repositories.findings import FindingRepository
 from app.domains.ai_security.services.over_sharing import over_shared_documents
+from app.domains.documents.services.dlp_service import (
+    DlpAction,
+    DlpScanResult,
+    scan_text_for_dlp,
+)
 from app.models.ai_content import DataScanRun, RescanStatus, RescanTrigger
 
 RUN_TASK = "ai_security.rescan.run"
@@ -46,10 +59,10 @@ DOCUMENT_TASK = "ai_security.document.rescan"
 # Longest repetition between two neighbouring chunks that is looked for.
 _MAX_OVERLAP = 4_000
 _MAX_CHUNKS = 20_000
+_MAX_ATTEMPTS = 3
 _SWEEP_PAGE = 500
 
 _logger = get_logger("events.ai_security")
-_policies = DataScanPolicyRepository()
 _runs = DataScanRunRepository()
 _targets = ScanTargetRepository()
 _findings = FindingRepository()
@@ -111,39 +124,39 @@ async def start_run(
 
 
 async def queue_document(
-    session: AsyncSession, *, organization_id: UUID, document_id: UUID, reason: str
+    session: AsyncSession, *, organization_id: UUID, document_id: UUID
 ) -> None:
     await outbox.enqueue(
         session,
         organization_id=organization_id,
         task_name=DOCUMENT_TASK,
         kwargs={"organization_id": str(organization_id), "document_id": str(document_id)},
-        dedupe_key=f"rescan-document:{document_id}:{reason}",
     )
 
 
-async def queue_if_policies_changed(
-    session: AsyncSession, *, organization_id: UUID, document_id: UUID, since: datetime
-) -> bool:
-    """For the end of an ingestion that began at ``since``: its scan may have used policies or
-    detectors that changed on the way, and the rescan of that change only saw documents that
-    were indexed already."""
+async def settle_ingestion(
+    session: AsyncSession,
+    *,
+    organization_id: UUID,
+    document_id: UUID,
+    scanned: Mapping[str, Any],
+) -> None:
+    """In the transaction that writes ``indexed``, which is when the new text replaces the
+    old one. ``scanned``: the metrics of the dlp stage.
+
+    When policies, detectors, the places of the document, or accepted findings changed since
+    that stage, the document is scanned again, because the rescan of such a change only sees
+    documents that are indexed. Otherwise a restriction that the new text does not need ends."""
     if not await data_scan.enabled(session, organization_id):
-        return False
-    changed = await _policies.changed_since(
-        # A change may commit a little later than its timestamp.
-        session,
-        organization_id=organization_id,
-        since=since - timedelta(minutes=1),
-    )
-    if changed:
-        await queue_document(
-            session,
-            organization_id=organization_id,
-            document_id=document_id,
-            reason=since.isoformat(),
+        return
+    if await fingerprint(session, organization_id, document_id) != scanned.get("policies"):
+        await queue_document(session, organization_id=organization_id, document_id=document_id)
+    elif not scanned.get("keep_restricted"):
+        document = await _targets.lock_document(
+            session, organization_id=organization_id, document_id=document_id
         )
-    return changed
+        if document is not None:
+            await set_restriction(session, document, False, source="ingestion")
 
 
 # --- one document -----------------------------------------------------------------------
@@ -175,38 +188,71 @@ def _segments(passages: list[tuple[int, int | None, str]]) -> list[Segment]:
     return segments
 
 
+def _installation_rule(segments: list[Segment]) -> DlpScanResult | None:
+    if not settings.dlp_enabled:
+        return None
+    return scan_text_for_dlp(
+        "\n".join(item.text for item in segments),
+        action=cast(DlpAction, settings.dlp_action),
+        min_findings=settings.dlp_min_findings,
+    )
+
+
+async def _read(
+    session: AsyncSession, organization_id: UUID, document_id: UUID
+) -> tuple[ScanPlan | None, list[tuple[int, int | None, str]]]:
+    plan = await load_document_plan(session, organization_id, document_id)
+    if plan is None:
+        return None, []
+    # One more than the cap: a longer document must not pass as scanned.
+    return plan, await _targets.passages(
+        session, organization_id=organization_id, document_id=document_id, limit=_MAX_CHUNKS + 1
+    )
+
+
 async def rescan_document(
     organization_id: UUID, document_id: UUID, *, session_factory: SessionFactory = SessionLocal
 ) -> bool:
-    """Scan one indexed document from its stored chunks. False when it is gone."""
-    async with session_factory() as session:
-        plan = await load_document_plan(session, organization_id, document_id)
-        passages = (
-            await _targets.passages(
-                session,
-                organization_id=organization_id,
-                document_id=document_id,
-                limit=_MAX_CHUNKS,
-            )
-            if plan is not None
-            else []
-        )
+    """Scan one indexed document from its stored chunks. False when nothing was stored: the
+    document is not indexed (its ingestion scans it), has no text here, or changed while it
+    was scanned; then it is queued again."""
+    async with session_factory() as session, session.begin():
+        state = await index_state(session, organization_id, document_id)
+        if state is None:
+            return False
+        plan, passages = await _read(session, organization_id, document_id)
     result = None
     if plan is not None:
-        segments = await asyncio.to_thread(_segments, passages)
+        if not passages:
+            # Nothing was read, which does not mean that nothing is there.
+            return False
+        segments = await asyncio.to_thread(_segments, passages[:_MAX_CHUNKS])
         result = await scan(
             organization_id,
             plan,
             segments,
             document_id=document_id,
+            installation=await asyncio.to_thread(_installation_rule, segments),
+            truncated=len(passages) > _MAX_CHUNKS,
             session_factory=session_factory,
         )
-    return await record(
-        organization_id, document_id, result, source="rescan", session_factory=session_factory
+    stored = await record_rescan(
+        organization_id, document_id, result, state=state, session_factory=session_factory
     )
+    if not stored:
+        async with session_factory() as session, session.begin():
+            if await index_state(session, organization_id, document_id) is not None:
+                await queue_document(
+                    session, organization_id=organization_id, document_id=document_id
+                )
+    return stored
 
 
 # --- one batch --------------------------------------------------------------------------
+
+
+class _TooManyAttemptsError(Exception):
+    """The scan of this document ended its worker each time."""
 
 
 def _lease() -> datetime:
@@ -232,8 +278,16 @@ async def run_batch(
             session, organization_id=organization_id, after=run.cursor_document_id, limit=size
         )
     for document_id in documents:
+        async with session_factory() as session, session.begin():
+            attempt = await _runs.begin_attempt(
+                session, run_id=run_id, lease=lease, document_id=document_id
+            )
+        if not attempt:
+            return False
         failed = False
         try:
+            if attempt > _MAX_ATTEMPTS:
+                raise _TooManyAttemptsError
             await rescan_document(organization_id, document_id, session_factory=session_factory)
         except Exception as exc:
             failed = True

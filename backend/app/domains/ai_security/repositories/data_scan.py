@@ -8,11 +8,11 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, func, or_, select, union_all, update
+from sqlalchemy import case, func, select, union_all, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.ai_content import ContentDetector, DataScanPolicy, DataScanRun, RescanStatus
+from app.models.ai_content import DataScanPolicy, DataScanRun, RescanStatus
 from app.models.collection import Collection, CollectionDocument
 from app.models.connector import ExternalItem, ExternalSource
 from app.models.connector_source import SourceDocument
@@ -55,27 +55,6 @@ class DataScanPolicyRepository:
         )
         return int(await session.scalar(stmt) or 0)
 
-    async def changed_since(
-        self, session: AsyncSession, *, organization_id: UUID, since: datetime
-    ) -> bool:
-        """Did a policy, or a detector while there are policies, change after ``since``?"""
-        policy, detector = DataScanPolicy, ContentDetector
-        own = select(policy.id).where(policy.organization_id == organization_id)
-        stmt = select(
-            or_(
-                own.where(policy.updated_at >= since).exists(),
-                and_(
-                    own.exists(),
-                    select(detector.id)
-                    .where(
-                        detector.organization_id == organization_id, detector.updated_at >= since
-                    )
-                    .exists(),
-                ),
-            )
-        )
-        return bool(await session.scalar(stmt))
-
     async def lock(
         self, session: AsyncSession, *, organization_id: UUID, policy_id: UUID
     ) -> DataScanPolicy | None:
@@ -112,6 +91,30 @@ class DataScanPolicyRepository:
 
 
 class ScanTargetRepository:
+    async def lock_document(
+        self, session: AsyncSession, *, organization_id: UUID, document_id: UUID
+    ) -> Document | None:
+        stmt = (
+            select(Document)
+            .where(Document.id == document_id, Document.organization_id == organization_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def newest_chunk(
+        self, session: AsyncSession, *, document_id: UUID
+    ) -> tuple[str | None, datetime | None]:
+        """``(index version, created at)``; an ingestion writes all its chunks anew."""
+        stmt = (
+            select(DocumentChunk.index_version, DocumentChunk.created_at)
+            .where(DocumentChunk.document_id == document_id)
+            .order_by(DocumentChunk.created_at.desc())
+            .limit(1)
+        )
+        row = (await session.execute(stmt)).first()
+        return (row[0], row[1]) if row is not None else (None, None)
+
     async def places(
         self, session: AsyncSession, *, organization_id: UUID, document_id: UUID
     ) -> Places:
@@ -247,6 +250,33 @@ class DataScanRunRepository:
         )
         return (await session.execute(stmt)).scalar_one_or_none()
 
+    async def begin_attempt(
+        self, session: AsyncSession, *, run_id: UUID, lease: datetime, document_id: UUID
+    ) -> int:
+        """Count a try of the document before it starts, so a try that kills the worker is
+        counted too. 0 when the lease is no longer ours."""
+        again = DataScanRun.attempt_document_id == document_id
+        result = await session.execute(
+            update(DataScanRun)
+            .where(
+                DataScanRun.id == run_id,
+                DataScanRun.status == RescanStatus.running.value,
+                DataScanRun.next_batch_at == lease,
+            )
+            .values(
+                attempts=case((again, DataScanRun.attempts + 1), else_=1),
+                attempt_document_id=document_id,
+            )
+            .execution_options(synchronize_session=False)
+        )
+        assert isinstance(result, CursorResult)
+        if not result.rowcount:
+            return 0
+        attempts = await session.scalar(
+            select(DataScanRun.attempts).where(DataScanRun.id == run_id)
+        )
+        return int(attempts or 0)
+
     async def advance(
         self,
         session: AsyncSession,
@@ -270,6 +300,8 @@ class DataScanRunRepository:
                 documents_scanned=DataScanRun.documents_scanned + 1,
                 documents_failed=DataScanRun.documents_failed + int(failed),
                 next_batch_at=next_batch_at,
+                attempt_document_id=None,
+                attempts=0,
             )
             .execution_options(synchronize_session=False)
         )

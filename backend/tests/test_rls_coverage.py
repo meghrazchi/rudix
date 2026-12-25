@@ -41,6 +41,7 @@ MIGRATIONS_1_9_0 = tuple(
         "20261220_0007_restricted_documents_index.py",
         "20261220_0008_outbound_guard.py",
         "20261220_0009_ai_security_daily_stats.py",
+        "20261220_0010_data_scan_attempts.py",
     )
 )
 MIGRATION_1_4_0_REFERENCES_PATH = MIGRATION_PATH.with_name("20261204_0002_document_references.py")

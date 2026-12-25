@@ -23,7 +23,8 @@ from app.application.ai_security import data_scan, gate
 from app.application.ai_security.rescan import DOCUMENT_TASK
 from app.core.config import settings
 from app.domains.connectors.services import ingestion_bridge
-from app.models.ai_content import DataScanPolicy
+from app.models.ai_content import ContentDetector, ContentFinding, DataScanPolicy
+from app.models.document import Document
 from app.models.outbox import OutboxMessage
 from app.models.usage import AuditLog
 from tests.ai_content_support import fake_models, topic_config
@@ -97,8 +98,9 @@ def test_without_a_policy_everything_stays_as_recorded(
         ("allow", "indexed", False, "allow"),
         ("warn", "indexed", False, "warn"),
         ("restrict_from_ai", "indexed", True, "warn"),
-        ("quarantine", "quarantined", False, "quarantine"),
-        ("reject", "blocked", False, "reject"),
+        # Chunks of an earlier version may still be served, so a block restricts as well.
+        ("quarantine", "quarantined", True, "quarantine"),
+        ("reject", "blocked", True, "reject"),
     ],
 )
 @pytest.mark.parametrize("global_dlp", [True, False])
@@ -113,8 +115,7 @@ def test_each_action_of_a_policy(
 ) -> None:
     env = ingestion_env
     env.monkeypatch.setattr(settings, "dlp_enabled", global_dlp)
-    # The installation would quarantine: the organization's policy replaces it.
-    env.monkeypatch.setattr(settings, "dlp_action", "quarantine")
+    env.monkeypatch.setattr(settings, "dlp_action", "warn")
     env.set_content(PII_TEXT.encode())
     seeded = env.seed()
     _policy(env, seeded, action)
@@ -122,7 +123,10 @@ def test_each_action_of_a_policy(
     document, findings = _state(env, seeded)
     assert document.status == status, outcome
     assert document.restricted_from_ai is restricted
+    if global_dlp and recorded == "allow":
+        recorded = "warn"  # the installation's rule is the stricter one
     assert document.dlp_scan_result["action"] == recorded
+    assert document.dlp_scan_result["total_findings"] == PII_COUNT, "counted once"
     assert document.data_scanned_at is not None
     (finding,) = findings
     assert (finding.match_count, finding.status) == (PII_COUNT, "open")
@@ -172,6 +176,80 @@ def test_an_unfinished_topic_check_keeps_the_document_from_the_assistant(
     assert (document.status, document.restricted_from_ai, findings) == ("indexed", True, [])
 
 
+@pytest.mark.parametrize(
+    ("installation", "policy", "status", "recorded"),
+    [
+        ("quarantine", "allow", "quarantined", "quarantine"),
+        ("quarantine", "restrict_from_ai", "quarantined", "quarantine"),
+        ("quarantine", "reject", "blocked", "reject"),
+        ("reject", "quarantine", "blocked", "reject"),
+        ("warn", "quarantine", "quarantined", "quarantine"),
+    ],
+)
+def test_the_stricter_of_the_installation_and_the_policy_wins(
+    ingestion_env: Env,  # noqa: F811
+    scan_on: None,  # noqa: F811
+    installation: str,
+    policy: str,
+    status: str,
+    recorded: str,
+) -> None:
+    env = ingestion_env
+    env.monkeypatch.setattr(settings, "dlp_enabled", True)
+    env.monkeypatch.setattr(settings, "dlp_action", installation)
+    env.set_content(PII_TEXT.encode())
+    seeded = env.seed()
+    _policy(env, seeded, policy)
+    _run_process(env, seeded, "task-stricter")
+    document, _ = _state(env, seeded)
+    assert (document.status, document.dlp_scan_result["action"]) == (status, recorded)
+    assert document.restricted_from_ai
+
+
+def _restricted_when_indexing(env: Env, seeded: Seeded, content: bytes, task: str) -> list[bool]:
+    """Ingest ``content``; whether the document was restricted while the old chunks served."""
+    env.set_content(content)
+    seen: list[bool] = []
+
+    async def look(_: int) -> None:
+        async with env.factory() as session:
+            document = await fresh_document(session, seeded.document_id)
+            seen.append(document.restricted_from_ai)
+
+    env.fakes.embeddings.before_call = look
+    _run_process(env, seeded, task)
+    env.fakes.embeddings.before_call = None
+    return seen
+
+
+def test_a_restriction_ends_only_when_the_new_text_is_indexed(
+    ingestion_env: Env,  # noqa: F811
+    scan_on: None,  # noqa: F811
+) -> None:
+    env = ingestion_env
+    seeded = env.seed()
+    _policy(env, seeded, "restrict_from_ai")
+    _restricted_when_indexing(env, seeded, PII_TEXT.encode(), "task-first")
+    assert _state(env, seeded)[0].restricted_from_ai
+
+    _reopen(env, seeded)
+    clean = b"Nothing to see in this text."
+    assert set(_restricted_when_indexing(env, seeded, clean, "task-second")) == {True}
+    document, _ = _state(env, seeded)
+    assert (document.status, document.restricted_from_ai) == ("indexed", False)
+
+
+def _reopen(env: Env, seeded: Seeded, **values: Any) -> None:
+    _db(
+        env,
+        lambda session: session.execute(
+            update(Document)
+            .where(Document.id == seeded.document_id)
+            .values(status="uploaded", processing_task_id=None, **values)
+        ),
+    )
+
+
 def test_a_policy_changed_during_the_ingestion_scans_the_document_again(
     ingestion_env: Env,  # noqa: F811
     scan_on: None,  # noqa: F811
@@ -180,28 +258,38 @@ def test_a_policy_changed_during_the_ingestion_scans_the_document_again(
     env.set_content(PII_TEXT.encode())
     seeded = env.seed()
     _policy(env, seeded, "warn")
-
-    def change(_: int) -> None:
-        env.fakes.embeddings.before_call = None
-        changed.append(True)
-
-    changed: list[bool] = []
-    env.fakes.embeddings.before_call = change
     _run_process(env, seeded, "task-quiet")
-    assert changed and _queued(env, seeded) == []
+    assert _queued(env, seeded) == []
 
-    second = env.seed()
-    _policy(env, second, "warn")
-    _db(
-        env,
-        lambda session: session.execute(
-            update(DataScanPolicy)
-            .where(DataScanPolicy.organization_id == second.organization_id)
-            .values(updated_at=datetime.now(UTC) + timedelta(seconds=1))
-        ),
-    )
-    _run_process(env, second, "task-changed")
-    assert _queued(env, second) == [str(second.document_id)]
+    def during(statement: Any) -> Seeded:
+        target = env.seed()
+        _policy(env, target, "warn")
+
+        async def change(_: int) -> None:
+            env.fakes.embeddings.before_call = None
+            async with env.factory() as session:
+                await session.execute(statement(target))
+                await session.commit()
+
+        env.fakes.embeddings.before_call = change
+        _run_process(env, target, f"task-{uuid4()}")
+        assert _state(env, target)[0].status == "indexed"
+        return target
+
+    for model, values in (
+        (DataScanPolicy, {"action": "restrict_from_ai"}),
+        (DataScanPolicy, {"enabled": False}),
+        (ContentDetector, {"version": 2}),
+        (ContentFinding, {"status": "accepted"}),
+    ):
+        changed = during(
+            lambda target, model=model, values=values: (
+                update(model)
+                .where(model.organization_id == target.organization_id)
+                .values(**values)
+            )
+        )
+        assert _queued(env, changed) == [str(changed.document_id)], (model, values)
 
 
 def _queued(env: Env, seeded: Seeded) -> list[str]:
@@ -236,7 +324,7 @@ async def test_the_bridge_uses_the_policy_of_the_source(
     source, item = await make_source(db_session, org)
     pii = await make_detector(db_session, org.id)
     topic = await make_detector(db_session, org.id, "topic", config=topic_config())
-    # Without a policy the bridge blocks every finding, as before.
+    # The bridge's own rule blocks this text; a milder policy does not change that.
     assert (await _decide(db_session, org.id, item, PII_TEXT)).action == "quarantine"
 
     vectors, _ = fake_models(monkeypatch)
@@ -249,7 +337,7 @@ async def test_the_bridge_uses_the_policy_of_the_source(
         source_ids=[str(source.id)],
     )
     decided = await _decide(db_session, org.id, item, PII_TEXT)
-    assert (decided.action, decided.total_findings) == ("warn", PII_COUNT)
+    assert (decided.action, decided.total_findings) == ("quarantine", PII_COUNT)
     assert vectors.calls == [], "no model call inside the caller's transaction"
     assert (await _decide(db_session, org.id, item, "")).action == "allow"
 

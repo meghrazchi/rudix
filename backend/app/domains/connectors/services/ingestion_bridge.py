@@ -1025,16 +1025,16 @@ async def _dlp_decision(
     document_id: UUID | None,
     text: str,
 ) -> DlpScanResult:
-    """The organization's data scan policies when they cover the file (R19-06)."""
-    decided = await scan_connector_text(
+    """The connector's rule, or a stricter data scan policy of the organization (R19-06)."""
+    return await scan_connector_text(
         session,
         organization_id=organization_id,
         collection_id=collection_id,
         external_item_id=external_item_id,
         document_id=document_id,
         text=text,
+        installation=_run_dlp(text),
     )
-    return decided if decided is not None else _run_dlp(text)
 
 
 def _run_dlp(text: str) -> DlpScanResult:

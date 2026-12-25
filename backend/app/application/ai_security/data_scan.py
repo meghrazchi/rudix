@@ -1,22 +1,21 @@
 """Data scan policies applied to one document (R19-06).
 
-``load_plan`` finds the policies that cover it (``None``: the installation's ``DLP_*``
+``load_plan`` finds the policies that cover it (``None``: only the installation's ``DLP_*``
 settings apply, exactly as without this module). ``scan`` runs their detectors with no
-transaction open, and ``record`` writes the result in one short transaction under the
-document's row lock, so a scan during ingestion and a rescan cannot overwrite each other half
-way. ``record`` is idempotent: the same text gives the same rows.
+transaction open. ``record_ingestion`` and ``record_rescan`` write the result in one short
+transaction under the document's row lock; a rescan that read an older text, or older
+policies, writes nothing. Both are idempotent: the same text gives the same rows.
 
 Matched text never leaves ``scan``: findings are counts, pages, and chunk numbers.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ai_security.content_check import detect
@@ -34,6 +33,7 @@ from app.domains.ai_security.content.scan_policy import (
     ScanPlan,
     decide,
     dlp_result,
+    stricter,
 )
 from app.domains.ai_security.repositories.content_detectors import ContentDetectorRepository
 from app.domains.ai_security.repositories.data_scan import (
@@ -55,6 +55,9 @@ from app.models.ai_content import (
     ScanScope,
 )
 from app.models.document import Document
+from app.models.enums import DocumentStatus
+
+TEXT_TOO_LONG = "text_too_long"
 
 _logger = get_logger("events.ai_security")
 _policies = DataScanPolicyRepository()
@@ -69,6 +72,43 @@ class ScanResult:
     plan: ScanPlan
     detections: tuple[Detection, ...]
     decision: ScanDecision
+    # Detector -> match count of the findings that were accepted before this scan.
+    accepted: Mapping[UUID, int] = field(default_factory=dict)
+    installation: DlpScanResult | None = None
+
+    @property
+    def dlp(self) -> DlpScanResult:
+        return stricter(dlp_result(self.decision, self.detections), self.installation)
+
+    @property
+    def blocks(self) -> bool:
+        return self.dlp.action in ("quarantine", "reject")
+
+    @property
+    def keeps_away(self) -> bool:
+        """From the assistant: a document that is to be blocked is not less restricted."""
+        return self.decision.restricts or self.blocks
+
+    @property
+    def fingerprint(self) -> str:
+        """Of the policies and of the accepted findings that this result leaves accepted."""
+        found = {item.detector_id: item for item in self.detections}
+        still = [
+            detector_id
+            for detector_id, accepted in self.accepted.items()
+            if (item := found.get(detector_id)) is None
+            or (item.count <= accepted if item.count else item.error is not None)
+        ]
+        return self.plan.fingerprint(still)
+
+
+@dataclass(frozen=True)
+class IndexState:
+    """Which text of a document is indexed."""
+
+    version_id: UUID | None
+    index_version: str | None
+    chunks_created_at: datetime | None
 
 
 def _covers(policy: DataScanPolicy, places: Places) -> bool:
@@ -125,84 +165,171 @@ async def load_document_plan(
     return await load_plan(session, organization_id, places)
 
 
+async def _accepted(
+    session: AsyncSession, organization_id: UUID, document_id: UUID
+) -> dict[UUID, int]:
+    rows = await _findings.for_document(
+        session, organization_id=organization_id, document_id=document_id
+    )
+    return {
+        row.detector_id: row.match_count
+        for row in rows
+        if row.status == FindingStatus.accepted.value
+    }
+
+
+async def fingerprint(
+    session: AsyncSession, organization_id: UUID, document_id: UUID
+) -> str | None:
+    """Of the policies that cover the document now; ``None``: none do."""
+    plan = await load_document_plan(session, organization_id, document_id)
+    if plan is None:
+        return None
+    return plan.fingerprint(await _accepted(session, organization_id, document_id))
+
+
 async def scan(
     organization_id: UUID,
     plan: ScanPlan,
     segments: Sequence[Segment],
     *,
     document_id: UUID,
+    installation: DlpScanResult | None = None,
+    truncated: bool = False,
     session_factory: SessionFactory = SessionLocal,
 ) -> ScanResult:
+    """``installation``: what the ``DLP_*`` settings say about the same text. ``truncated``:
+    ``segments`` are not the whole text, so no detector proves that it is clean."""
     detections = await detect(
         organization_id, plan.detectors, segments, session_factory=session_factory
     )
+    if truncated:
+        detections = [replace(item, error=item.error or TEXT_TOO_LONG) for item in detections]
     async with session_factory() as session:
-        rows = await _findings.for_document(
+        accepted = await _accepted(session, organization_id, document_id)
+    return ScanResult(
+        plan, tuple(detections), decide(plan, detections, accepted), accepted, installation
+    )
+
+
+async def index_state(
+    session: AsyncSession, organization_id: UUID, document_id: UUID
+) -> IndexState | None:
+    """What is indexed for the document, under its row lock; ``None`` while it is not
+    ``indexed``: an ingestion owns it, or it is gone or blocked."""
+    document = await _targets.lock_document(
+        session, organization_id=organization_id, document_id=document_id
+    )
+    if document is None or document.status != DocumentStatus.indexed.value:
+        return None
+    index_version, created_at = await _targets.newest_chunk(session, document_id=document_id)
+    return IndexState(document.current_version_id, index_version, created_at)
+
+
+async def record_ingestion(
+    organization_id: UUID,
+    document_id: UUID,
+    result: ScanResult,
+    *,
+    session_factory: SessionFactory = SessionLocal,
+) -> bool:
+    """Store the scan of a new text before it is indexed. The chunks of the old text are still
+    served until ``finalize``, so this may restrict the document but never lift a restriction
+    (``rescan.settle_ingestion`` does). Returns False when the document is gone."""
+    async with session_factory() as session, session.begin():
+        document = await _targets.lock_document(
             session, organization_id=organization_id, document_id=document_id
         )
-    accepted = {
-        row.detector_id: row.match_count
-        for row in rows
-        if row.status == FindingStatus.accepted.value
-    }
-    return ScanResult(plan, tuple(detections), decide(plan, detections, accepted))
+        if document is None:
+            return False
+        await _write(session, document, result, source="ingestion")
+        if result.keeps_away:
+            await set_restriction(session, document, True, source="ingestion", result=result)
+    _report(organization_id, document_id, result, source="ingestion")
+    return True
 
 
-async def record(
+async def record_rescan(
     organization_id: UUID,
     document_id: UUID,
     result: ScanResult | None,
     *,
-    source: str,
+    state: IndexState,
     session_factory: SessionFactory = SessionLocal,
 ) -> bool:
-    """Store what ``scan`` found; ``None``: no policy covers the document any more, so a
-    restriction ends. Returns False when the document is gone.
+    """Store the scan of the indexed text ``state``; ``None``: no policy covers the document
+    any more, so a restriction ends. Returns False, and writes nothing, when the document was
+    indexed again, or its policies or accepted findings changed, since it was read.
 
-    ``source`` is ``ingestion`` or ``rescan``. A rescan never quarantines a document that is
-    in use: it keeps it from the assistant instead and leaves the finding for a person."""
-    now = datetime.now(UTC)
-    restrict = result is not None and (
-        result.decision.restricts or (source == "rescan" and result.decision.blocks)
-    )
+    A rescan never quarantines a document that is in use: it keeps it from the assistant
+    instead and leaves the finding for a person."""
+    expected = result.plan.fingerprint(result.accepted) if result is not None else None
     async with session_factory() as session, session.begin():
-        document = (
-            await session.execute(
-                select(Document)
-                .where(Document.id == document_id, Document.organization_id == organization_id)
-                .with_for_update()
-            )
-        ).scalar_one_or_none()
-        if document is None:
+        if await index_state(session, organization_id, document_id) != state:
             return False
-        changed = document.restricted_from_ai != restrict
-        document.restricted_from_ai = restrict
+        if await fingerprint(session, organization_id, document_id) != expected:
+            return False
+        document = await session.get_one(Document, document_id)
         if result is not None:
-            document.data_scanned_at = now
-            document.dlp_scan_result = dlp_result(result.decision, result.detections).to_dict()
-            if restrict and result.decision.blocks:
-                document.dlp_scan_result["action"] = "warn"
-            await _store_findings(session, document, result.detections, now)
-        if changed:
-            await _audit.record(
-                session,
-                organization_id=organization_id,
-                user_id=None,
-                action="ai_security.document.restricted"
-                if restrict
-                else "ai_security.document.unrestricted",
-                resource_type="document",
-                resource_id=document_id,
-                metadata={
-                    "source": source,
-                    "incomplete": bool(result and result.decision.incomplete),
-                    "policy_ids": [str(item) for item in result.decision.policy_ids]
-                    if result
-                    else [],
-                },
-                required=True,
-            )
-    outcome = "restricted" if restrict else (result.decision.action.value if result else "allow")
+            await _write(session, document, result, source="rescan")
+        if result is None or not result.decision.incomplete or result.keeps_away:
+            restrict = result is not None and result.keeps_away
+            await set_restriction(session, document, restrict, source="rescan", result=result)
+    _report(organization_id, document_id, result, source="rescan")
+    return True
+
+
+async def set_restriction(
+    session: AsyncSession,
+    document: Document,
+    restrict: bool,
+    *,
+    source: str,
+    result: ScanResult | None = None,
+) -> None:
+    """Under the document's row lock; every change is audited."""
+    if document.restricted_from_ai == restrict:
+        return
+    document.restricted_from_ai = restrict
+    policy_ids = result.decision.policy_ids if result is not None else ()
+    await _audit.record(
+        session,
+        organization_id=document.organization_id,
+        user_id=None,
+        action="ai_security.document.restricted"
+        if restrict
+        else "ai_security.document.unrestricted",
+        resource_type="document",
+        resource_id=document.id,
+        metadata={
+            "source": source,
+            "incomplete": bool(result and result.decision.incomplete),
+            "policy_ids": [str(item) for item in policy_ids],
+        },
+        required=True,
+    )
+
+
+async def _write(
+    session: AsyncSession, document: Document, result: ScanResult, *, source: str
+) -> None:
+    now = datetime.now(UTC)
+    # A scan that did not finish leaves the document among those not scanned.
+    document.data_scanned_at = None if result.decision.incomplete else now
+    recorded = result.dlp.to_dict()
+    if source == "rescan" and result.blocks:
+        recorded["action"] = "warn"
+    document.dlp_scan_result = recorded
+    await _store_findings(session, document, result.detections, now)
+
+
+def _report(
+    organization_id: UUID, document_id: UUID, result: ScanResult | None, *, source: str
+) -> None:
+    outcome = "allow"
+    if result is not None:
+        restricted = result.keeps_away and (source == "rescan" or not result.blocks)
+        outcome = "restricted" if restricted else result.dlp.action
     count(DATA_SCAN_DOCUMENTS_TOTAL, source=source, outcome=outcome)
     _logger.info(
         "ai_security.document_scanned",
@@ -213,7 +340,6 @@ async def record(
         findings=sum(item.count for item in result.detections) if result else 0,
         incomplete=bool(result and result.decision.incomplete),
     )
-    return True
 
 
 async def _store_findings(
@@ -272,13 +398,15 @@ async def scan_connector_text(
     external_item_id: UUID,
     document_id: UUID | None,
     text: str,
-) -> DlpScanResult | None:
-    """The decision before a synced file is stored; ``None``: the connector's own rule applies.
+    installation: DlpScanResult,
+) -> DlpScanResult:
+    """The decision before a synced file is stored: the connector's own rule
+    (``installation``), or a stricter one of the policies that cover the file.
 
     The caller holds a transaction, so topics, which need a model, are left to the ingestion
     stage, and so are the findings and a restriction. Only a block counts here."""
     if not await data_scan.enabled(session, organization_id):
-        return None
+        return installation
     places = (
         await _targets.places(session, organization_id=organization_id, document_id=document_id)
         if document_id is not None
@@ -291,9 +419,10 @@ async def scan_connector_text(
     places.source_ids.update({source_id} if source_id else ())
     plan = await load_plan(session, organization_id, places)
     if plan is None:
-        return None
+        return installation
     patterns = tuple(item for item in plan.detectors if item.kind is not ContentDetectorKind.topic)
     detections = (
         await detect(organization_id, patterns, [Segment(text)]) if text and patterns else []
     )
-    return dlp_result(decide(plan, detections, {}), detections)
+    decided = dlp_result(decide(plan, detections, {}), detections)
+    return stricter(decided, installation)

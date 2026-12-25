@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -180,10 +179,7 @@ async def review_finding(
     if await data_scan.enabled(session, organization_id):
         # The policies look at the document again: an accepted finding may end a restriction.
         await queue_document(
-            session,
-            organization_id=organization_id,
-            document_id=response.document_id,
-            reason=datetime.now(UTC).isoformat(),
+            session, organization_id=organization_id, document_id=response.document_id
         )
     await session.commit()
     await outbox.publish_after_commit(session)
