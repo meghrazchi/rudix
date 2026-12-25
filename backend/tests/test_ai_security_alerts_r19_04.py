@@ -82,6 +82,7 @@ async def test_reviewers_are_told_once_per_hour_by_email(
     notified = await _all(db_session, Notification)
     assert {row.user_id for row in notified} == {people[1].id, people[2].id}
     assert len(notified) == 4 and notified[0].source_id == str(first.id)
+    assert notified[0].href == f"/protect/issues/{first.id}"
     emails = await _all(db_session, OutboxMessage)
     assert {row.task_name for row in emails} == {email_tasks.send_transactional_email.name}
     assert len(emails) == 2

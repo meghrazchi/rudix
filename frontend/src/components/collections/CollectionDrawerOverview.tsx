@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import type { CollectionDetailResponse } from "@/lib/api/collections";
 
 import { PolicyEditor } from "@/components/collections/PolicyEditor";
@@ -11,7 +13,13 @@ import {
   pickIcon,
   type CollectionCapabilities,
 } from "@/components/collections/collection-format";
+import { useEffectivePermissions } from "@/lib/use-permissions";
 import type { CollectionDrawerController } from "@/components/collections/useCollectionDetailDrawer";
+
+// Only for people who see the Protect area (1.9.0, R19-10).
+const CollectionScopeLabels = dynamic(
+  () => import("@/components/protect/CollectionScopeLabels"),
+);
 
 /** Drawer hero, dynamic rules, indexing health, and access policy. */
 export function CollectionDrawerOverview({
@@ -23,6 +31,7 @@ export function CollectionDrawerOverview({
   detail: CollectionDetailResponse;
   capabilities: CollectionCapabilities;
 }) {
+  const { hasPermission } = useEffectivePermissions();
   const { tc, refreshRulesMutation, progress, collectionId } = ctl;
   return (
     <>
@@ -194,6 +203,13 @@ export function CollectionDrawerOverview({
           </div>
         )}
       </section>
+
+      {hasPermission("ai_security:view") ? (
+        <CollectionScopeLabels
+          collectionId={collectionId}
+          canManage={hasPermission("ai_security:manage")}
+        />
+      ) : null}
     </>
   );
 }

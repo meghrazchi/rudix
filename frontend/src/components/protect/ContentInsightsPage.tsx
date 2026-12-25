@@ -1,0 +1,196 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useFormatter, useTranslations } from "next-intl";
+
+import {
+  Card,
+  MutationError,
+  QueryView,
+  SECONDARY_BUTTON,
+} from "@/components/protect/ui";
+import { EmptyState } from "@/components/states/EmptyState";
+import { getScanInsights, startRescan } from "@/lib/api/content-protection";
+import { queryKeys } from "@/lib/api/query";
+import type { Rescan, ScanInsights } from "@/lib/schemas/content-protection";
+import { useEffectivePermissions } from "@/lib/use-permissions";
+
+const RESCAN_POLL_MS = 5000;
+
+function RescanControl({
+  active,
+  canManage,
+}: {
+  active: Rescan | null;
+  canManage: boolean;
+}) {
+  const t = useTranslations("protect.content");
+  const queryClient = useQueryClient();
+  // One key per attempt: a click that is repeated after a timeout finds the same run.
+  const [key, setKey] = useState(() => crypto.randomUUID());
+  const start = useMutation({
+    mutationFn: (attempt: string) => startRescan(attempt),
+    onSuccess: () => {
+      setKey(crypto.randomUUID());
+      return queryClient.invalidateQueries({
+        queryKey: queryKeys.protect.scanInsights,
+      });
+    },
+  });
+  if (active) {
+    return (
+      <p role="status" className="text-sm">
+        {t("rescanProgress", {
+          done: active.documents_scanned + active.documents_failed,
+          total: active.documents_total,
+        })}
+      </p>
+    );
+  }
+  if (!canManage) return null;
+  return (
+    <div className="space-y-1">
+      <button
+        type="button"
+        className={SECONDARY_BUTTON}
+        disabled={start.isPending}
+        onClick={() => start.mutate(key)}
+      >
+        {t("rescan")}
+      </button>
+      <MutationError error={start.error} />
+    </div>
+  );
+}
+
+function Numbers({ data }: { data: ScanInsights }) {
+  const t = useTranslations("protect.content");
+  const format = useFormatter();
+  const tiles = [
+    ["scanned", data.documents_scanned],
+    ["restricted", data.documents_restricted],
+    ["overShared", data.documents_over_shared],
+  ] as const;
+  return (
+    <dl className="grid gap-4 sm:grid-cols-3">
+      {tiles.map(([key, value]) => (
+        <div key={key} className="rounded-xl bg-[#faf9ff] p-4">
+          <dt className="text-sm text-[#5f5b72]">{t(key)}</dt>
+          <dd className="text-2xl font-bold">
+            {format.number(value)}{" "}
+            <span className="text-sm font-normal text-[#5f5b72]">
+              {t("ofDocuments", { total: data.documents_total })}
+            </span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Name, amount, and a bar that compares the rows with the largest one. */
+function Ranking({
+  rows,
+}: {
+  rows: { id: string; name: string; value: number; note?: string }[];
+}) {
+  const t = useTranslations("protect.content");
+  const format = useFormatter();
+  if (rows.length === 0) return <EmptyState compact title={t("noFindings")} />;
+  const largest = Math.max(1, ...rows.map((row) => row.value));
+  return (
+    <ul className="space-y-3 text-sm">
+      {rows.map((row) => (
+        <li key={row.id}>
+          <div className="flex justify-between gap-4">
+            <span className="min-w-0 break-words">{row.name}</span>
+            <span className="tabular-nums">{format.number(row.value)}</span>
+          </div>
+          <div aria-hidden="true" className="mt-1 h-2 rounded bg-[#ece9f7]">
+            <div
+              className="h-2 rounded bg-[#257de0]"
+              style={{ width: `${(row.value / largest) * 100}%` }}
+            />
+          </div>
+          {row.note ? (
+            <p className="text-xs text-[#5f5b72]">{row.note}</p>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function ContentInsightsPage() {
+  const t = useTranslations("protect.content");
+  const format = useFormatter();
+  const { hasPermission } = useEffectivePermissions();
+  const query = useQuery({
+    queryKey: queryKeys.protect.scanInsights,
+    queryFn: getScanInsights,
+    refetchInterval: ({ state }) =>
+      state.data?.active_rescan ? RESCAN_POLL_MS : false,
+  });
+  return (
+    <QueryView query={query}>
+      {(data) => (
+        <div className="space-y-6">
+          <Card
+            title={t("title")}
+            description={
+              data.last_full_scan_at
+                ? t("lastScan", {
+                    date: format.dateTime(new Date(data.last_full_scan_at), {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }),
+                  })
+                : t("neverScanned")
+            }
+            action={
+              <RescanControl
+                active={data.active_rescan}
+                canManage={hasPermission("ai_security:manage")}
+              />
+            }
+          >
+            <Numbers data={data} />
+          </Card>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card
+              title={t("byDetector")}
+              action={
+                <Link
+                  href="/protect/findings"
+                  className="text-sm font-semibold text-[#3525cd] underline"
+                >
+                  {t("openFindings")}
+                </Link>
+              }
+            >
+              <Ranking
+                rows={data.by_detector.map((row) => ({
+                  id: row.detector_id,
+                  name: row.name,
+                  value: row.findings,
+                  note: t("overSharedCount", { count: row.over_shared }),
+                }))}
+              />
+            </Card>
+            <Card title={t("byCollection")}>
+              <Ranking
+                rows={data.by_collection.map((row) => ({
+                  id: row.collection_id,
+                  name: row.name,
+                  value: row.documents,
+                }))}
+              />
+            </Card>
+          </div>
+        </div>
+      )}
+    </QueryView>
+  );
+}

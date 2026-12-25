@@ -63,7 +63,7 @@ async def _recipients(session: AsyncSession, organization_id: UUID) -> list[tupl
 
 
 def issue_url(issue_id: UUID) -> str:
-    return f"/admin/ai-security/issues/{issue_id}"
+    return f"/protect/issues/{issue_id}"
 
 
 async def _notify(session: AsyncSession, issue: AiSecurityIssue) -> None:

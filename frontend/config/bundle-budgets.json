@@ -52,6 +52,8 @@
         "/graph/*",
         "/knowledge",
         "/knowledge/*",
+        "/protect",
+        "/protect/*",
         "/rag-pipeline",
         "/rag-pipeline/*",
         "/reports",

@@ -22,6 +22,11 @@ const MfaEnrolmentBanner = lazy(
   () => import("@/components/layout/MfaEnrolmentBanner"),
 );
 
+// 1.9.0 (R19-10): AI activity monitoring notice for every member.
+const MonitoringNotice = lazy(
+  () => import("@/components/protect/MonitoringNotice"),
+);
+
 type ProtectedAppLayoutProps = {
   children: React.ReactNode;
 };
@@ -145,6 +150,7 @@ export function ProtectedAppLayout({ children }: ProtectedAppLayoutProps) {
     >
       <Suspense fallback={null}>
         <MfaEnrolmentBanner />
+        <MonitoringNotice organizationId={state.session.organizationId} />
       </Suspense>
       <StepUpHost />
       {children}

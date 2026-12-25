@@ -16,6 +16,7 @@ Next.js + React + Tailwind CSS + shadcn/ui + React Flow
 /chat
 /evaluations
 /rag-pipeline
+/protect
 /settings
 /admin
 ```

@@ -3,8 +3,8 @@
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: In progress (R19-01 to R19-09 implemented, see section 8; the rest is planned)
-- `Last Updated`: 2026-12-24
+- `Status`: In progress (R19-01 to R19-11 implemented, see section 8; R19-12 is in progress)
+- `Last Updated`: 2026-12-26
 - `Baseline`: `develop` at `7b47dcab` (`1.1.0` to `1.6.0` merged, `1.7.0` not merged)
 - `Related Docs`: [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md),
   [V1_3_0_IMPLEMENTATION_PLAN.md](./V1_3_0_IMPLEMENTATION_PLAN.md) (agent tool calls, approvals),
@@ -450,8 +450,8 @@ recommended option unless a point below says otherwise.
 - The webhook event `ai_security.issue_opened` holds identifiers and fixed words. It is delivered
   at least once, and signed since R19-07.
 - Issues are deleted by `last_seen_at`, whatever their status.
-- The realtime event `ai_security.issue` is published; using it in the interface belongs to
-  R19-10.
+- The realtime event `ai_security.issue` is published; the interface refreshes
+  the issue list with it.
 
 ### R19-05 - Detectors and restricted topics
 
@@ -542,6 +542,18 @@ recommended option unless a point below says otherwise.
 - The routes of the table exist. Added: `GET /ai-security/notice`, the `source` filter of the
   issue list, `GET, PUT /ai-security/settings`, and the read routes named under R19-01.
 - The planned issue filter "agent" is the `source` filter, for the reason above.
+
+### R19-10 - Frontend
+
+- The area is `/protect`, not `/admin/...`: the role `security_admin` cannot open `/admin`. The
+  permission `ai_security:view` decides, so custom roles work.
+- Issues have filters but no text search. The API has none, and titles are fixed templates.
+- A scan policy for connector sources cannot be created in the interface, because no route lists
+  external sources by name. Such a policy can be edited and keeps its sources.
+- `security_admin` may lack `collections:view`; the collection picker then shows the forbidden state.
+- `useInfiniteList` passed `retry: undefined`, which replaced the rule of the query client. A refused
+  list waited through three retries. Fixed for every paged list.
+- `frontend/openapi.json` and the generated types do not hold these routes until the next export.
 
 ### R19-11 - Detection quality and performance
 

@@ -40,6 +40,16 @@ describe("RealtimeInvalidator flush edge cases", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it("refreshes the issue list, but never the open issue, on an AI security event", () => {
+    const keys = keysForEvent({
+      type: "ai_security.issue",
+      payload: { issue_id: "i1", status: "open" },
+    } as unknown as RealtimeEvent);
+    expect(keys).toEqual([queryKeys.protect.issueLists]);
+    expect(queryKeys.protect.issue("i1")[1]).not.toBe(keys[0][1]);
+    expect(RESYNC_KEYS).toContainEqual(queryKeys.protect.issueLists);
+  });
+
   it("dedupes resync keys and ignores events of unknown type", () => {
     const queryClient = new QueryClient();
     const spy = vi.spyOn(queryClient, "invalidateQueries");

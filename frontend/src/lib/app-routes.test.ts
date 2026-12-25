@@ -313,6 +313,7 @@ describe("permission-based route access", () => {
       "graph:view",
       "evaluations:view",
       "agents:use",
+      "ai_security:view",
     ]);
     const nav = buildNavigationItems("/dashboard", memberSession, fullPerms);
 
@@ -320,6 +321,21 @@ describe("permission-based route access", () => {
       (item) => item.disabledReason === "insufficient_permission",
     );
     expect(withPermission).toHaveLength(0);
+  });
+
+  it("leaves AI Protect out of the menu without its permission", () => {
+    const protectItem = (perms: string[]) =>
+      buildNavigationItems(
+        "/protect/issues",
+        memberSession,
+        new Set(perms),
+      ).find((item) => item.key === "protect");
+    expect(protectItem([])).toMatchObject({ hidden: true, disabled: true });
+    expect(protectItem(["ai_security:view"])).toMatchObject({
+      hidden: false,
+      disabled: false,
+      isActive: true,
+    });
   });
 
   it("APP_ROUTES document route has requiredPermission documents:view", () => {

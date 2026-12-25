@@ -8,10 +8,10 @@ page and the English message file). Regenerate with `npm run inventory:routes` i
 child components are not followed, so treat an empty gate column as "none at page
 level" and not as "open to everyone".
 
-- App routes (signed-in): 74
+- App routes (signed-in): 83
 - Public routes: 40
 - App routes with no entry in `APP_ROUTES` (no route-level role guard): 1
-- App routes reachable only by typing the URL: 30
+- App routes reachable only by typing the URL: 38
 
 ## 1. Navigation definition (`APP_ROUTES`)
 
@@ -27,6 +27,7 @@ level" and not as "open to everyone".
 | reports | `/reports` | Reports | yes | owner, admin, member, viewer, reviewer | - | Understand quality, health, adoption, and access trends |
 | pipeline | `/rag-pipeline` | Pipeline Explorer | no | owner, admin, member, viewer, reviewer, developer | - | Inspect processing and query pipeline internals |
 | connectors | `/connectors` | Connectors | yes | owner, admin | - | Connect external sources like Confluence and Google Drive |
+| protect | `/protect` | Protect | yes | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | ai_security:view | AI security issues, policies, and sensitive content |
 | user-profile | `/user/profile` | User Profile | no | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | - | Account identity, avatar, preferences, and account actions |
 | settings | `/settings` | Settings | no | owner, admin | - | Organization and account settings |
 | admin | `/admin` | Admin | no | owner, admin | - | Administrative analytics and controls |
@@ -103,6 +104,15 @@ flags found in the page component.
 | `/graph/entities/[entityId]` | GraphEntityDetailPage | graph | none (deep link only) | owner, admin, member, viewer, reviewer, developer | graph:view | ForbiddenState | - | Graph entity detail |
 | `/graph` | GraphExplorerPage | graph | sidebar | owner, admin, member, viewer, reviewer, developer | graph:view | ForbiddenState | - | Search entities, relationships, and evidence-backed provenance |
 | `/knowledge` | KnowledgePage | none | none (deep link only) | - | - | - | - | Knowledge |
+| `/protect/content` | ContentInsightsPage | protect | none (deep link only) | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | ai_security:view | ai_security:manage | - | Content insights |
+| `/protect/detectors` | DetectorsPage | protect | none (deep link only) | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | ai_security:view | ai_security:manage | - | Detectors |
+| `/protect/findings` | FindingsPage | protect | none (deep link only) | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | ai_security:view | ai_security:manage | - | Findings |
+| `/protect/issues/[issueId]` | IssuesPage | protect | none (deep link only) | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | ai_security:view | - | - | Issues |
+| `/protect/issues` | IssuesPage | protect | none (deep link only) | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | ai_security:view | - | - | Issues |
+| `/protect` | AgentInsightsPage | protect | sidebar | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | ai_security:view | - | - | AI security issues, policies, and sensitive content |
+| `/protect/policies` | PoliciesPage | protect | none (deep link only) | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | ai_security:view | ai_security:manage | - | Policies |
+| `/protect/scan-policies` | ScanPoliciesPage | protect | none (deep link only) | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | ai_security:view | ai_security:manage | - | Scan policies |
+| `/protect/settings` | ProtectSettingsPage | protect | none (deep link only) | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | ai_security:view | ai_security:manage | - | Protect settings |
 | `/rag-pipeline` | RagPipelinePage | pipeline (hidden) | none (deep link only) | owner, admin, member, viewer, reviewer, developer | - | ForbiddenState | - | Inspect processing and query pipeline internals |
 | `/reports/[section]` | ReportSectionPage | reports | none (deep link only) | owner, admin, member, viewer, reviewer | - | canViewReportSection, ForbiddenState | - | Report section |
 | `/reports` | ReportSectionPage | reports | sidebar | owner, admin, member, viewer, reviewer | - | canViewReportSection, ForbiddenState | - | Understand quality, health, adoption, and access trends |
@@ -158,6 +168,7 @@ Admin routes without a landing card: `/admin/agent-policy`, `/admin/audit`, `/ad
 - AdminAuditLogsPage: `/admin/audit-logs`, `/admin/audit`
 - ConnectorsPage: `/connectors`, `/settings/connectors`
 - EvaluationsPage: `/evaluations`, `/evaluations/runs/[runId]`
+- IssuesPage: `/protect/issues/[issueId]`, `/protect/issues`
 - ReportSectionPage: `/reports/[section]`, `/reports`
 
 ## 5. Public routes

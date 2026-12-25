@@ -105,7 +105,8 @@ export function useInfiniteList<TPage extends PageLike<TItem>, TItem>(
         ? (current) => refetchInterval(current.state.data)
         : refetchInterval,
     refetchIntervalInBackground: options.refetchIntervalInBackground,
-    retry: options.retry,
+    // An explicit `undefined` would replace the client's own retry rule.
+    ...(options.retry === undefined ? {} : { retry: options.retry }),
     placeholderData: options.keepPreviousPages
       ? (previous) => previous
       : undefined,

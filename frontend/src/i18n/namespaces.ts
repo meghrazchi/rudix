@@ -92,6 +92,7 @@ export const APP_NAMESPACES = [
   "adminFeedbackReview",
   "adminDocumentDeletion",
   "adminFeatureFlags",
+  "protect",
   "adminFailedJobs",
   "adminSourceHealth",
   "adminPermissionsAccess",
