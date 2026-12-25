@@ -8896,499 +8896,6 @@
       }
     }
   },
-  "reports": {
-    "common": {
-      "eyebrow": "التقارير",
-      "openReport": "فتح تقرير {label}",
-      "openDetailedReport": "فتح التقرير المفصّل",
-      "priority": "الأولوية",
-      "related": "ذو صلة:",
-      "partialData": "بيانات جزئية.",
-      "closeDetails": "إغلاق التفاصيل"
-    },
-    "sectionsLabel": "أقسام التقارير",
-    "sections": {
-      "overview": {
-        "label": "نظرة عامة",
-        "description": "راقب جودة الإجابات وحالة المصادر والتبنّي والملاحظات والوصول من عرض واحد."
-      },
-      "answer-quality": {
-        "label": "جودة الإجابات",
-        "description": "تتبّع الثقة ودقة الاستشهاد ومدى استناد الإجابات إلى المصادر."
-      },
-      "source-health": {
-        "label": "حالة المصادر",
-        "description": "راقب استقرار الاسترجاع وحداثة المصادر وسلامة الاستشهادات."
-      },
-      "usage-adoption": {
-        "label": "الاستخدام والتبنّي",
-        "description": "تتبّع النشاط والمستخدمين العائدين وتبنّي مسارات العمل الأساسية."
-      },
-      "permissions-access": {
-        "label": "الأذونات والوصول",
-        "description": "راجع الوصول وتعارضات الأذونات والوضع الأمني العام."
-      },
-      "feedback-issues": {
-        "label": "الملاحظات والمشكلات",
-        "description": "افهم الملاحظات وعالج مشكلات الإجابات وحوّل الإخفاقات المتكررة إلى تقييمات."
-      },
-      "knowledge-gaps": {
-        "label": "فجوات المعرفة",
-        "description": "حدّد الموضوعات المتكررة بلا إجابة وأعطِ الأولوية للمصادر المحسّنة للتغطية."
-      }
-    },
-    "states": {
-      "loadingReports": "جارٍ تحميل التقارير",
-      "loadingReportsDescription": "جارٍ تطبيق صلاحيات التقارير والفلاتر المحفوظة.",
-      "loadingReport": "جارٍ تحميل التقرير",
-      "notFound": "لم يتم العثور على التقرير",
-      "notFoundDescription": "قسم التقرير هذا غير موجود أو غير متاح بعد.",
-      "unavailable": "التقرير غير متاح",
-      "unavailableDescription": "دورك لا يملك إذن عرض هذا القسم.",
-      "back": "العودة إلى التقارير"
-    },
-    "filters": {
-      "ariaLabel": "فلاتر التقارير العامة",
-      "title": "الفلاتر العامة",
-      "reset": "إعادة تعيين",
-      "labels": {
-        "date": "النطاق الزمني",
-        "workspace": "مساحة العمل",
-        "team": "الفريق",
-        "user": "المستخدم",
-        "collection": "المجموعة",
-        "connector": "الموصّل",
-        "language": "اللغة",
-        "model": "النموذج / المزوّد",
-        "confidence": "الثقة"
-      },
-      "options": {
-        "date": {
-          "7d": "آخر 7 أيام",
-          "30d": "آخر 30 يومًا",
-          "90d": "آخر 90 يومًا",
-          "all": "كل الوقت"
-        },
-        "workspace": {
-          "all": "كل مساحات العمل",
-          "current": "مساحة العمل الحالية"
-        },
-        "team": {
-          "all": "كل الفرق",
-          "mine": "فريقي"
-        },
-        "user": {
-          "all": "كل المستخدمين",
-          "me": "أنا"
-        },
-        "collection": {
-          "all": "كل المجموعات"
-        },
-        "connector": {
-          "all": "كل الموصّلات"
-        },
-        "language": {
-          "all": "كل اللغات",
-          "en": "الإنجليزية",
-          "de": "الألمانية",
-          "es": "الإسبانية",
-          "fr": "الفرنسية"
-        },
-        "model": {
-          "all": "كل النماذج / المزوّدين"
-        },
-        "confidence": {
-          "all": "كل مستويات الثقة",
-          "high": "عالية",
-          "medium": "متوسطة",
-          "low": "منخفضة"
-        }
-      }
-    },
-    "overview": {
-      "dataSources": {
-        "usage": "الاستخدام",
-        "answerAnalytics": "تحليلات الإجابات",
-        "trends": "الاتجاهات",
-        "trust": "الثقة",
-        "indexing": "الفهرسة",
-        "permissions": "الأذونات",
-        "knowledgeGaps": "فجوات المعرفة",
-        "feedbackMetrics": "مقاييس الملاحظات",
-        "feedbackQueue": "قائمة الملاحظات",
-        "connectors": "الموصلات",
-        "answerQuality": "جودة الإجابات"
-      },
-      "loading": {
-        "title": "Loading reports overview",
-        "description": "Calculating workspace health and recommendations."
-      },
-      "error": {
-        "title": "Reports overview unavailable",
-        "description": "We could not load workspace health right now."
-      },
-      "partialData": "{sources} data is temporarily unavailable. Available metrics remain exact.",
-      "empty": {
-        "title": "Build your first workspace report",
-        "description": "Upload a source and ask a question to start measuring answer quality, coverage, and adoption.",
-        "uploadSources": "Upload sources",
-        "askQuestion": "Ask a question"
-      },
-      "emptyChart": {
-        "title": "No activity in this period",
-        "description": "Broaden the filters or start using the workspace."
-      },
-      "kpis": {
-        "ariaLabel": "Key performance indicators",
-        "questions": {
-          "label": "Questions asked",
-          "description": "Selected period"
-        },
-        "trusted": {
-          "label": "Trusted answers",
-          "description": "High-confidence answers"
-        },
-        "lowConfidence": {
-          "label": "Low-confidence",
-          "description": "Needs quality review"
-        },
-        "citations": {
-          "label": "Citation issues",
-          "description": "Validation failures"
-        },
-        "sources": {
-          "label": "Sources to review",
-          "description": "Freshness or processing"
-        },
-        "users": {
-          "label": "Active users",
-          "description": "Unique users"
-        },
-        "indexing": {
-          "label": "Failed indexing",
-          "description": "Open failed jobs"
-        },
-        "permissions": {
-          "label": "Permission conflicts",
-          "description": "Open conflicts"
-        }
-      },
-      "charts": {
-        "ariaLabel": "Workspace health charts",
-        "confidence": {
-          "title": "Answer confidence",
-          "description": "Trust distribution"
-        },
-        "questions": {
-          "title": "Questions over time",
-          "description": "Questions by reporting period"
-        },
-        "sources": {
-          "title": "Source health",
-          "description": "Warnings that can affect answers"
-        },
-        "feedback": {
-          "title": "Feedback categories",
-          "description": "Most common feedback themes"
-        },
-        "users": {
-          "title": "Active users",
-          "description": "Unique users by reporting period"
-        },
-        "gaps": {
-          "title": "Top knowledge gaps",
-          "description": "Repeated unanswered topics"
-        },
-        "connectors": {
-          "title": "Connector sync health",
-          "description": "Indexing jobs in this period"
-        },
-        "permissions": {
-          "title": "Permission warnings",
-          "description": "Open access conflicts by severity"
-        }
-      },
-      "levels": {
-        "high": "High",
-        "medium": "Medium",
-        "low": "Low"
-      },
-      "warnings": {
-        "stale": "Stale",
-        "ocr": "OCR",
-        "extraction": "Extraction",
-        "processing": "Processing"
-      },
-      "status": {
-        "healthy": "Healthy",
-        "failed": "Failed"
-      },
-      "severity": {
-        "security_risk": "Security risk",
-        "blocking": "Blocking",
-        "warning": "Warning",
-        "info": "Info"
-      },
-      "actions": {
-        "title": "Recommended actions",
-        "toReview": "{count} to review",
-        "allClear": "All clear",
-        "prioritySuffix": "priority",
-        "relatedPrefix": "Related:",
-        "empty": {
-          "title": "No urgent actions",
-          "description": "No indexing, citation, source, or permission issues need attention in this period."
-        },
-        "items": {
-          "permissions": {
-            "title": "Resolve permission conflicts",
-            "reason": "{count, plural, one {# open conflict may prevent the right people from reaching sources.} other {# open conflicts may prevent the right people from reaching sources.}}",
-            "impact": "Restore safe access",
-            "related": "Permissions & access",
-            "cta": "Review conflicts"
-          },
-          "indexing": {
-            "title": "Retry failed indexing jobs",
-            "reason": "{count, plural, one {# source job failed and may leave answers incomplete.} other {# source jobs failed and may leave answers incomplete.}}",
-            "impact": "Improve source coverage",
-            "related": "Source health",
-            "cta": "Inspect failed jobs"
-          },
-          "citations": {
-            "title": "Review citation issues",
-            "reason": "{count, plural, one {# answer did not pass citation validation.} other {# answers did not pass citation validation.}}",
-            "impact": "Increase answer trust",
-            "related": "Answer quality",
-            "cta": "Review answers"
-          },
-          "sources": {
-            "title": "Refresh unhealthy sources",
-            "reason": "{count, plural, one {# source warning needs review.} other {# source warnings need review.}}",
-            "impact": "Reduce stale answers",
-            "related": "Source health",
-            "cta": "Review sources"
-          }
-        }
-      }
-    },
-    "pages": {
-      "chart": {
-        "score": "النتيجة",
-        "feedback": "الملاحظات"
-      },
-      "backend": {
-        "loading": "Loading report data",
-        "loadingDescription": "Applying your filters to organization-scoped metrics.",
-        "error": "Report data unavailable",
-        "errorDescription": "The report could not be loaded from the backend.",
-        "partial": "{sources} could not be loaded for your current role or filter scope."
-      },
-      "personal": {
-        "answerQuality": "Review confidence, grounding, and citation support.",
-        "usage": "Understand questions, activity, and feature engagement.",
-        "feedback": "Follow feedback themes and reported answer issues.",
-        "available": "Available reports",
-        "open": "Open report"
-      },
-      "usage": {
-        "metrics": "مؤشرات الاستخدام الرئيسية",
-        "questions": "الأسئلة المطروحة",
-        "selectedPeriod": "الفترة المحددة",
-        "activeUsers": "المستخدمون النشطون",
-        "uniqueUsers": "المستخدمون الفريدون",
-        "agentRuns": "تشغيلات الوكيل",
-        "agentAdoption": "تبنّي مسارات عمل الوكيل",
-        "questionsPerUser": "الأسئلة لكل مستخدم",
-        "averageEngagement": "متوسط التفاعل",
-        "charts": "مخططات الاستخدام",
-        "activityTitle": "الأسئلة والمستخدمون النشطون",
-        "activityDescription": "النشاط الأسبوعي خلال الفترة المحددة",
-        "activityAria": "الأسئلة والمستخدمون النشطون من واجهة الاستخدام",
-        "adoptionTitle": "تبنّي الميزات",
-        "adoptionDescription": "نسبة المستخدمين النشطين الذين يستخدمون كل مسار",
-        "adoptionAria": "تبنّي الميزات من واجهة الاستخدام",
-        "adoption": "التبنّي",
-        "tableCaption": "أعلى المستخدمين تبنّيًا",
-        "user": "المستخدم",
-        "identities": "الهويات النشطة",
-        "active": "نشط"
-      },
-      "permissions": {
-        "other": "أخرى",
-        "warning": "تحذير",
-        "critical": "حرج",
-        "metrics": "مؤشرات الوصول الرئيسية",
-        "openConflicts": "التعارضات المفتوحة",
-        "needsReview": "يحتاج إلى مراجعة",
-        "blockingConflicts": "التعارضات المانعة",
-        "immediateAttention": "اهتمام فوري",
-        "warnings": "التحذيرات",
-        "anomalies": "حالات الأذونات الشاذة",
-        "loadedConflicts": "التعارضات المحمّلة",
-        "backendPage": "صفحة الخادم الحالية",
-        "postureTitle": "وضع الوصول",
-        "postureDescription": "حالة الأذونات الحالية لموارد مساحة العمل",
-        "postureAria": "توزيع شدة تعارضات الأذونات من الخادم",
-        "resources": "الموارد",
-        "actionTitle": "حل التعارضات المانعة",
-        "actionDescription": "قد تعرض {count} قاعدة وصول المصادر أو تخفيها بشكل غير صحيح. راجع السماح والمنع قبل المزامنة التالية.",
-        "high": "عالية",
-        "actionImpact": "استعادة الوصول الآمن إلى المصادر",
-        "actionRelated": "أذونات الإدارة",
-        "reviewConflicts": "مراجعة التعارضات",
-        "viewAccessReport": "عرض تقرير الوصول الكامل",
-        "tableCaption": "تعارضات الأذونات",
-        "conflict": "التعارض",
-        "resource": "المورد",
-        "severity": "الشدة",
-        "status": "الحالة",
-        "severityLabels": {
-          "info": "معلومات",
-          "warning": "تحذير",
-          "blocking": "مانع",
-          "security_risk": "خطر أمني"
-        },
-        "statusLabels": {
-          "open": "مفتوح",
-          "investigating": "قيد التحقيق",
-          "resolved": "محلول",
-          "dismissed": "مرفوض"
-        }
-      },
-      "gaps": {
-        "metrics": "مؤشرات فجوات المعرفة الرئيسية",
-        "openGaps": "الفجوات المفتوحة",
-        "allCollections": "عبر جميع المجموعات",
-        "unanswered": "الاستعلامات بلا إجابة",
-        "selectedPeriod": "الفترة المحددة",
-        "lowConfidence": "موضوعات منخفضة الثقة",
-        "strongerEvidence": "تحتاج إلى أدلة أقوى",
-        "loadedTopics": "الموضوعات المحمّلة",
-        "backendResults": "نتائج الخادم ذات الأولوية",
-        "chartTitle": "أهم موضوعات الفجوات",
-        "chartDescription": "التكرارات مجمعة حسب مجال المعرفة",
-        "chartAria": "أهم فجوات المعرفة من الخادم",
-        "actionTitle": "إضافة إرشادات لـ {topic}",
-        "actionDescription": "يمثل {topic} أكبر مجموعة غير محلولة في النتائج المصفاة الحالية.",
-        "leadingGap": "الفجوة الرئيسية",
-        "leadingTopic": "الموضوع الرئيسي",
-        "high": "عالية",
-        "actionImpact": "معالجة {count} استعلامات متكررة",
-        "unassigned": "مجموعة غير معيّنة",
-        "addSource": "إضافة مصدر",
-        "tableCaption": "تفاصيل فجوة المعرفة",
-        "topic": "الموضوع",
-        "example": "مثال استعلام",
-        "occurrences": "مرات الظهور",
-        "status": "الحالة",
-        "noExample": "لم يتم حفظ مثال استعلام",
-        "statusLabels": {
-          "open": "مفتوحة",
-          "in_review": "قيد المراجعة",
-          "resolved": "محلولة",
-          "dismissed": "مرفوضة"
-        }
-      },
-      "quality": {
-        "metrics": "مؤشرات جودة الإجابات الرئيسية",
-        "citationAccuracy": "دقة الاستشهادات",
-        "averageSupport": "متوسط دعم الاستشهادات",
-        "missingCitations": "استشهادات مفقودة",
-        "validationFailures": "إخفاقات التحقق في الخادم",
-        "averageCitation": "متوسط دعم الاستشهاد",
-        "verificationScore": "درجة دعم التحقق",
-        "hallucinationRisk": "مخاطر الهلوسة",
-        "lowConfidenceAnswers": "إجابات منخفضة الثقة",
-        "distributionTitle": "توزيع درجات الثقة",
-        "distributionDescription": "تكرار الاحتمالات لجميع الإجابات المسترجعة",
-        "modelConfidence": "ثقة النموذج",
-        "reliability": "متوسط موثوقية {count} إجابة خلال الفترة المحددة.",
-        "topGaps": "أهم فجوات المعرفة",
-        "dailyTitle": "تحليل الجودة اليومي",
-        "dailyDescription": "جودة الإجابات المجمّعة من واجهة تحليلات الثقة.",
-        "dailyCaption": "تحليل الجودة اليومي",
-        "date": "التاريخ",
-        "answers": "الإجابات",
-        "notFound": "غير موجود",
-        "confidence": "الثقة",
-        "citationSupport": "دعم الاستشهاد"
-      },
-      "sources": {
-        "metrics": "مؤشرات حالة المصادر الرئيسية",
-        "questions": "الأسئلة المطروحة",
-        "selectedPeriod": "الفترة المحددة",
-        "trusted": "الإجابات الموثوقة",
-        "highTrust": "إجابات عالية الثقة",
-        "lowConfidence": "ثقة منخفضة",
-        "lowTrust": "إجابات منخفضة الثقة",
-        "citationIssues": "مشكلات الاستشهاد",
-        "citationFailures": "إخفاقات التحقق من الاستشهاد",
-        "volatilityTitle": "تذبذب الاسترجاع",
-        "volatilityDescription": "تغيرات درجات الثقة كل ساعة عبر المجموعات",
-        "tasks": "المهام المقترحة",
-        "tasksDescription": "رؤى مستخلصة من إخفاقات الاسترجاع",
-        "reviewJobs": "مراجعة {count} مهام فاشلة",
-        "restoreCoverage": "استعادة تغطية المصادر غير المكتملة",
-        "refreshSources": "تحديث {count} مصادر قديمة",
-        "reduceStale": "تقليل تحذيرات الإجابات القديمة",
-        "reviewWarnings": "مراجعة {count} تحذيرات استخراج",
-        "improveEvidence": "تحسين الأدلة المفهرسة",
-        "openJobs": "فتح المهام الفاشلة",
-        "processingTitle": "حالة معالجة المصادر",
-        "processingDescription": "المهام الفاشلة وتحذيرات الثقة ضمن المؤسسة",
-        "tableCaption": "حالة معالجة المصادر",
-        "job": "المهمة",
-        "type": "النوع",
-        "attempts": "المحاولات",
-        "queue": "قائمة الانتظار",
-        "status": "الحالة",
-        "retryable": "قابل لإعادة المحاولة",
-        "yes": "نعم",
-        "no": "لا"
-      },
-      "feedback": {
-        "detailsUnavailable": "تفاصيل الملاحظات غير متاحة",
-        "uncategorized": "بلا تصنيف",
-        "metrics": "مؤشرات الملاحظات الرئيسية",
-        "total": "إجمالي الملاحظات",
-        "periodTotal": "إجمالي الخادم خلال {count} يومًا",
-        "newIssues": "مشكلات جديدة",
-        "highSeverity": "{count} عالية الشدة",
-        "triaged": "تم الفرز",
-        "triagedItems": "عناصر قائمة الانتظار المفروزة",
-        "accepted": "مقبولة",
-        "acceptedItems": "عناصر الملاحظات المقبولة",
-        "byCategory": "الملاحظات حسب الفئة",
-        "insight": "رؤية الخادم:",
-        "frequentCategory": "{category} هي الفئة الأكثر تكرارًا مع {count} بلاغات.",
-        "noCategory": "بلا فئة",
-        "queueTitle": "قائمة الملاحظات",
-        "showing": "عرض {shown} من {total} مشكلات نشطة",
-        "queueCaption": "قائمة الملاحظات",
-        "feedback": "الملاحظات",
-        "category": "الفئة",
-        "status": "الحالة",
-        "query": "الاستعلام",
-        "reviewEnabled": "مراجعة الملاحظات مفعّلة",
-        "organizationQueue": "قائمة الملاحظات ضمن المؤسسة",
-        "openReview": "فتح مراجعة الملاحظات",
-        "statusLabels": {
-          "new": "جديد",
-          "triaged": "تم فرزه",
-          "accepted": "مقبول",
-          "rejected": "مرفوض",
-          "needs_document_update": "يحتاج إلى تحديث المستند",
-          "needs_prompt_retrieval_fix": "يحتاج إلى إصلاح الموجّه/الاسترجاع",
-          "converted_to_evaluation": "تم تحويله إلى تقييم",
-          "resolved": "محلول",
-          "needs_document": "يحتاج إلى مستند",
-          "eval_created": "تم إنشاء التقييم",
-          "fixed": "تم الإصلاح",
-          "duplicate": "مكرر"
-        }
-      }
-    }
-  },
   "adminVectorIndex": {
     "header": {
       "eyebrow": "فهرس البحث",
@@ -10647,6 +10154,150 @@
         "qdrant": "فهرس البحث",
         "minio": "تخزين الملفات",
         "neo4j": "الرسم البياني المعرفي"
+      }
+    }
+  },
+  "reports": {
+    "loading": "جارٍ تحميل التقارير",
+    "sectionsLabel": "التقارير",
+    "sections": {
+      "overview": "نظرة عامة",
+      "answer-quality": "جودة الإجابات",
+      "source-health": "المصادر",
+      "usage-adoption": "الاستخدام",
+      "permissions-access": "الوصول",
+      "feedback-issues": "الملاحظات",
+      "knowledge-gaps": "فجوات المعرفة"
+    },
+    "purposes": {
+      "answer-quality": "مدى ثقة الإجابات وأيها يحتاج إلى مراجعة.",
+      "feedback-issues": "ما يقوله الناس عن الإجابات."
+    },
+    "personal": {
+      "hint": "تعرض التقارير أرقام المؤسسة كلها. نشاطك الخاص موجود في",
+      "own": "نظرة عامة"
+    },
+    "states": {
+      "notFound": "لم يُعثر على التقرير",
+      "notFoundDescription": "لا يوجد تقرير على هذا العنوان.",
+      "unavailable": "لا يمكنك فتح هذا التقرير",
+      "unavailableDescription": "دورك لا يتضمنه. اسأل أحد مشرفي مؤسستك.",
+      "back": "العودة إلى التقارير"
+    },
+    "overview": {
+      "questions": "الأسئلة",
+      "noQuestions": "يظهر مع أول سؤال في المحادثة",
+      "people": "الأشخاص النشطون",
+      "failed": "مهام فاشلة",
+      "todo": "يستحق النظر",
+      "nothing": "لا شيء يحتاج إلى انتباهك في هذه الفترة.",
+      "actions": {
+        "conflicts": "{count, plural, one {قاعدة وصول واحدة تتعارض مع أخرى} two {قاعدتا وصول متعارضتان} few {# قواعد وصول متعارضة} many {# قاعدة وصول متعارضة} other {# قاعدة وصول متعارضة}}",
+        "jobs": "{count, plural, one {فشلت مهمة مستند واحدة} two {فشلت مهمتا مستندات} few {فشلت # مهام مستندات} many {فشلت # مهمة مستندات} other {فشلت # مهمة مستندات}}",
+        "citations": "{count, plural, one {إجابة واحدة بمصدر لم يُؤكَّد} two {إجابتان بمصدر لم يُؤكَّد} few {# إجابات بمصدر لم يُؤكَّد} many {# إجابة بمصدر لم يُؤكَّد} other {# إجابة بمصدر لم يُؤكَّد}}",
+        "sources": "{count, plural, one {إجابة واحدة استخدمت مصدرًا قديمًا أو ضعيف القراءة} two {إجابتان استخدمتا مصادر قديمة أو ضعيفة القراءة} few {# إجابات استخدمت مصادر قديمة أو ضعيفة القراءة} many {# إجابة استخدمت مصادر قديمة أو ضعيفة القراءة} other {# إجابة استخدمت مصادر قديمة أو ضعيفة القراءة}}"
+      }
+    },
+    "usage": {
+      "questions": "الأسئلة",
+      "people": "الأشخاص النشطون",
+      "perPerson": "الأسئلة لكل شخص",
+      "agents": "عمليات الوكلاء",
+      "noQuestions": "يظهر مع أول سؤال في المحادثة",
+      "areas": "النشاط حسب المجال",
+      "areasSummary": "يشكل {area} نسبة {share} من النشاط.",
+      "area": "المجال",
+      "events": "الأحداث",
+      "top": "الأشخاص الأكثر نشاطًا",
+      "all": "الاستخدام والتكلفة",
+      "nobody": "لم ينشط أحد في هذه الفترة",
+      "person": "الشخص"
+    },
+    "sources": {
+      "failed": "مهام فاشلة",
+      "connected": "المصادر المتصلة العاملة",
+      "working": "{working} من {total}",
+      "noConnected": "لا مصدر متصل بعد",
+      "stale": "إجابات بمصادر قديمة",
+      "citations": "إجابات بمصادر غير مؤكدة",
+      "jobs": "أحدث المهام الفاشلة",
+      "openJobs": "كل المهام الفاشلة",
+      "noJobs": "لا مهام فاشلة",
+      "noJobsHint": "تظهر هنا المستندات التي تعذّرت معالجتها.",
+      "job": "المهمة",
+      "type": "النوع",
+      "queue": "قائمة الانتظار",
+      "attempts": "المحاولات",
+      "retry": "يمكن إعادة المحاولة",
+      "yes": "نعم",
+      "no": "لا",
+      "when": "متى"
+    },
+    "access": {
+      "title": "قواعد وصول متعارضة",
+      "empty": "لا قواعد وصول متعارضة",
+      "emptyHint": "تظهر هنا القواعد التي تسمح بالشيء نفسه وتمنعه.",
+      "shown": "{shown} من {total} تعارض مفتوح",
+      "solve": "حل التعارضات",
+      "report": "من يمكنه فتح ماذا",
+      "conflict": "التعارض",
+      "severity": "الخطورة",
+      "resource": "ينطبق على",
+      "found": "اكتُشف",
+      "severities": {
+        "security_risk": "خطر أمني",
+        "blocking": "يمنع أشخاصًا",
+        "warning": "تحذير",
+        "info": "ملاحظة"
+      }
+    },
+    "feedback": {
+      "categories": "{count, plural, =0 {أسباب التقييمات} one {أسباب تقييم واحد} two {أسباب تقييمين} few {أسباب # تقييمات} many {أسباب # تقييمًا} other {أسباب # تقييم}}",
+      "category": "المشكلة",
+      "ratings": "التقييمات",
+      "latest": "أحدث الملاحظات",
+      "open": "معالجة الملاحظات",
+      "empty": "لا ملاحظات بعد",
+      "emptyHint": "تظهر عندما يقيّم أحدهم إجابة في المحادثة.",
+      "answer": "الإجابة أو التعليق",
+      "noText": "النص غير متاح",
+      "status": "الحالة",
+      "given": "التاريخ"
+    },
+    "gaps": {
+      "open": "مواضيع مفتوحة",
+      "unanswered": "أسئلة بلا إجابة",
+      "title": "مواضيع بلا إجابة جيدة",
+      "largest": "أكثر ما يُسأل عنه «{topic}». مستند حوله سيفيد أولًا.",
+      "add": "إضافة مستند",
+      "work": "معالجة المواضيع",
+      "emptyHint": "تظهر المواضيع عندما تبقى أسئلة بلا إجابة جيدة."
+    },
+    "quality": {
+      "answers": "الإجابات",
+      "answersHint": "افتح إجابة لرؤية نصها ومصادرها وما قاله الناس.",
+      "answer": "الإجابة",
+      "question": "السؤال",
+      "person": "الشخص",
+      "source": "المصدر",
+      "sources": "المصادر",
+      "confidence": "الثقة",
+      "support": "مدعومة بالمصادر",
+      "problems": "المشكلات",
+      "reasons": "سبب درجة الثقة",
+      "asked": "وقت السؤال",
+      "feedback": "الملاحظات",
+      "none": "لا يوجد",
+      "page": "صفحة {page}",
+      "collections": "مجموعات بإجابات غير مؤكدة",
+      "ratings": "أسباب التقييمات السلبية",
+      "openFeedback": "فتح الملاحظات",
+      "openEvaluation": "فتح التقييمات",
+      "warnings": {
+        "missing_citations": "تعذّر تأكيد المصدر",
+        "stale_source": "مصدر قديم",
+        "source_conflict": "المصادر متعارضة",
+        "unsupported_claims_removed": "أُزيلت عبارات غير مثبتة"
       }
     }
   }

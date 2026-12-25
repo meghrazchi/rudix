@@ -8900,499 +8900,6 @@
       }
     }
   },
-  "reports": {
-    "common": {
-      "eyebrow": "گزارش‌ها",
-      "openReport": "باز کردن گزارش {label}",
-      "openDetailedReport": "باز کردن گزارش تفصیلی",
-      "priority": "اولویت",
-      "related": "مرتبط:",
-      "partialData": "داده‌های ناقص.",
-      "closeDetails": "بستن جزئیات"
-    },
-    "sectionsLabel": "بخش‌های گزارش",
-    "sections": {
-      "overview": {
-        "label": "نمای کلی",
-        "description": "کیفیت پاسخ، سلامت منابع، پذیرش، بازخورد و دسترسی را یکجا پایش کنید."
-      },
-      "answer-quality": {
-        "label": "کیفیت پاسخ",
-        "description": "اطمینان، دقت ارجاع و استناد پاسخ‌ها را بررسی کنید."
-      },
-      "source-health": {
-        "label": "وضعیت منابع",
-        "description": "پایداری بازیابی، تازگی منابع و صحت ارجاع‌ها را پایش کنید."
-      },
-      "usage-adoption": {
-        "label": "استفاده و پذیرش",
-        "description": "فعالیت، کاربران بازگشتی و استفاده از جریان‌های اصلی را دنبال کنید."
-      },
-      "permissions-access": {
-        "label": "مجوزها و دسترسی",
-        "description": "دسترسی‌ها، تعارض مجوز و وضعیت امنیتی را بررسی کنید."
-      },
-      "feedback-issues": {
-        "label": "بازخورد و مشکلات",
-        "description": "موضوعات بازخورد را تحلیل و مشکلات تکراری پاسخ را ارزیابی کنید."
-      },
-      "knowledge-gaps": {
-        "label": "شکاف‌های دانشی",
-        "description": "موضوعات بی‌پاسخ را شناسایی و منابع مؤثرتر را اولویت‌بندی کنید."
-      }
-    },
-    "states": {
-      "loadingReports": "در حال بارگذاری گزارش‌ها",
-      "loadingReportsDescription": "دسترسی گزارش و فیلترهای ذخیره‌شده اعمال می‌شوند.",
-      "loadingReport": "در حال بارگذاری گزارش",
-      "notFound": "گزارش پیدا نشد",
-      "notFoundDescription": "این بخش گزارش وجود ندارد یا هنوز در دسترس نیست.",
-      "unavailable": "گزارش در دسترس نیست",
-      "unavailableDescription": "نقش شما اجازه مشاهده این بخش را ندارد.",
-      "back": "بازگشت به گزارش‌ها"
-    },
-    "filters": {
-      "ariaLabel": "فیلترهای سراسری گزارش",
-      "title": "فیلترهای سراسری",
-      "reset": "بازنشانی",
-      "labels": {
-        "date": "بازه زمانی",
-        "workspace": "فضای کاری",
-        "team": "تیم",
-        "user": "کاربر",
-        "collection": "مجموعه",
-        "connector": "اتصال‌دهنده",
-        "language": "زبان",
-        "model": "مدل / ارائه‌دهنده",
-        "confidence": "اطمینان"
-      },
-      "options": {
-        "date": {
-          "7d": "۷ روز گذشته",
-          "30d": "۳۰ روز گذشته",
-          "90d": "۹۰ روز گذشته",
-          "all": "همه زمان‌ها"
-        },
-        "workspace": {
-          "all": "همه فضاهای کاری",
-          "current": "فضای کاری فعلی"
-        },
-        "team": {
-          "all": "همه تیم‌ها",
-          "mine": "تیم من"
-        },
-        "user": {
-          "all": "همه کاربران",
-          "me": "من"
-        },
-        "collection": {
-          "all": "همه مجموعه‌ها"
-        },
-        "connector": {
-          "all": "همه اتصال‌دهنده‌ها"
-        },
-        "language": {
-          "all": "همه زبان‌ها",
-          "en": "انگلیسی",
-          "de": "آلمانی",
-          "es": "اسپانیایی",
-          "fr": "فرانسوی"
-        },
-        "model": {
-          "all": "همه مدل‌ها / ارائه‌دهندگان"
-        },
-        "confidence": {
-          "all": "همه سطوح اطمینان",
-          "high": "بالا",
-          "medium": "متوسط",
-          "low": "پایین"
-        }
-      }
-    },
-    "overview": {
-      "dataSources": {
-        "usage": "استفاده",
-        "answerAnalytics": "تحلیل پاسخ",
-        "trends": "روندها",
-        "trust": "اعتماد",
-        "indexing": "نمایه‌سازی",
-        "permissions": "مجوزها",
-        "knowledgeGaps": "شکاف‌های دانشی",
-        "feedbackMetrics": "معیارهای بازخورد",
-        "feedbackQueue": "صف بازخورد",
-        "connectors": "اتصال‌دهنده‌ها",
-        "answerQuality": "کیفیت پاسخ"
-      },
-      "loading": {
-        "title": "در حال بارگذاری نمای کلی گزارش‌ها",
-        "description": "در حال محاسبه وضعیت فضای کاری و پیشنهادها."
-      },
-      "error": {
-        "title": "نمای کلی گزارش‌ها در دسترس نیست",
-        "description": "وضعیت فضای کاری بارگذاری نشد."
-      },
-      "partialData": "داده‌های {sources} موقتاً در دسترس نیست. معیارهای موجود همچنان دقیق هستند.",
-      "empty": {
-        "title": "اولین گزارش فضای کاری را بسازید",
-        "description": "برای آغاز سنجش کیفیت پاسخ، پوشش و میزان استفاده، یک منبع بارگذاری کنید و پرسشی بپرسید.",
-        "uploadSources": "بارگذاری منابع",
-        "askQuestion": "پرسیدن سؤال"
-      },
-      "emptyChart": {
-        "title": "در این بازه فعالیتی نیست",
-        "description": "فیلترها را گسترده‌تر کنید یا استفاده از فضای کاری را آغاز کنید."
-      },
-      "kpis": {
-        "ariaLabel": "شاخص‌های کلیدی عملکرد",
-        "questions": {
-          "label": "پرسش‌های مطرح‌شده",
-          "description": "بازه انتخاب‌شده"
-        },
-        "trusted": {
-          "label": "پاسخ‌های قابل اعتماد",
-          "description": "پاسخ‌های با اطمینان بالا"
-        },
-        "lowConfidence": {
-          "label": "اطمینان پایین",
-          "description": "نیازمند بررسی کیفیت"
-        },
-        "citations": {
-          "label": "مشکلات ارجاع",
-          "description": "خطاهای اعتبارسنجی"
-        },
-        "sources": {
-          "label": "منابع نیازمند بررسی",
-          "description": "تازگی یا پردازش"
-        },
-        "users": {
-          "label": "کاربران فعال",
-          "description": "کاربران یکتا"
-        },
-        "indexing": {
-          "label": "نمایه‌سازی ناموفق",
-          "description": "کارهای ناموفق باز"
-        },
-        "permissions": {
-          "label": "تعارض‌های مجوز",
-          "description": "تعارض‌های باز"
-        }
-      },
-      "charts": {
-        "ariaLabel": "نمودارهای وضعیت فضای کاری",
-        "confidence": {
-          "title": "اطمینان پاسخ",
-          "description": "توزیع اعتماد"
-        },
-        "questions": {
-          "title": "پرسش‌ها در طول زمان",
-          "description": "پرسش‌ها بر اساس دوره گزارش"
-        },
-        "sources": {
-          "title": "وضعیت منابع",
-          "description": "هشدارهای مؤثر بر پاسخ‌ها"
-        },
-        "feedback": {
-          "title": "دسته‌های بازخورد",
-          "description": "رایج‌ترین موضوعات بازخورد"
-        },
-        "users": {
-          "title": "کاربران فعال",
-          "description": "کاربران یکتا بر اساس دوره گزارش"
-        },
-        "gaps": {
-          "title": "مهم‌ترین شکاف‌های دانشی",
-          "description": "موضوعات بی‌پاسخ تکرارشونده"
-        },
-        "connectors": {
-          "title": "وضعیت همگام‌سازی اتصال‌دهنده",
-          "description": "کارهای نمایه‌سازی در این بازه"
-        },
-        "permissions": {
-          "title": "هشدارهای مجوز",
-          "description": "تعارض‌های دسترسی باز بر اساس شدت"
-        }
-      },
-      "levels": {
-        "high": "بالا",
-        "medium": "متوسط",
-        "low": "پایین"
-      },
-      "warnings": {
-        "stale": "قدیمی",
-        "ocr": "OCR",
-        "extraction": "استخراج",
-        "processing": "پردازش"
-      },
-      "status": {
-        "healthy": "سالم",
-        "failed": "ناموفق"
-      },
-      "severity": {
-        "security_risk": "خطر امنیتی",
-        "blocking": "مسدودکننده",
-        "warning": "هشدار",
-        "info": "اطلاعات"
-      },
-      "actions": {
-        "title": "اقدامات پیشنهادی",
-        "toReview": "{count} مورد برای بررسی",
-        "allClear": "همه‌چیز مناسب است",
-        "prioritySuffix": "اولویت",
-        "relatedPrefix": "مرتبط:",
-        "empty": {
-          "title": "اقدام فوری وجود ندارد",
-          "description": "در این بازه هیچ مشکل نمایه‌سازی، ارجاع، منبع یا مجوزی نیازمند رسیدگی نیست."
-        },
-        "items": {
-          "permissions": {
-            "title": "رفع تعارض‌های مجوز",
-            "reason": "{count} تعارض باز ممکن است مانع دسترسی افراد مناسب به منابع شود.",
-            "impact": "بازگرداندن دسترسی امن",
-            "related": "مجوزها و دسترسی",
-            "cta": "بررسی تعارض‌ها"
-          },
-          "indexing": {
-            "title": "تلاش دوباره برای نمایه‌سازی ناموفق",
-            "reason": "{count} کار منبع ناموفق بوده و ممکن است پاسخ‌ها را ناقص کند.",
-            "impact": "بهبود پوشش منابع",
-            "related": "وضعیت منابع",
-            "cta": "بررسی کارهای ناموفق"
-          },
-          "citations": {
-            "title": "بررسی مشکلات ارجاع",
-            "reason": "{count} پاسخ اعتبارسنجی ارجاع را نگذرانده است.",
-            "impact": "افزایش اعتماد به پاسخ",
-            "related": "کیفیت پاسخ",
-            "cta": "بررسی پاسخ‌ها"
-          },
-          "sources": {
-            "title": "به‌روزرسانی منابع ناسالم",
-            "reason": "{count} هشدار منبع نیازمند بررسی است.",
-            "impact": "کاهش پاسخ‌های قدیمی",
-            "related": "وضعیت منابع",
-            "cta": "بررسی منابع"
-          }
-        }
-      }
-    },
-    "pages": {
-      "chart": {
-        "score": "امتیاز",
-        "feedback": "بازخورد"
-      },
-      "backend": {
-        "loading": "Loading report data",
-        "loadingDescription": "Applying your filters to organization-scoped metrics.",
-        "error": "Report data unavailable",
-        "errorDescription": "The report could not be loaded from the backend.",
-        "partial": "{sources} could not be loaded for your current role or filter scope."
-      },
-      "personal": {
-        "answerQuality": "اطمینان، استناد و پشتیبانی ارجاع را بررسی کنید.",
-        "usage": "پرسش‌ها، فعالیت و تعامل با قابلیت‌ها را تحلیل کنید.",
-        "feedback": "موضوعات بازخورد و مشکلات پاسخ را دنبال کنید.",
-        "available": "گزارش‌های در دسترس",
-        "open": "باز کردن گزارش"
-      },
-      "usage": {
-        "metrics": "شاخص‌های کلیدی استفاده",
-        "questions": "پرسش‌های مطرح‌شده",
-        "selectedPeriod": "بازه انتخاب‌شده",
-        "activeUsers": "کاربران فعال",
-        "uniqueUsers": "کاربران یکتا",
-        "agentRuns": "اجرای عامل",
-        "agentAdoption": "میزان استفاده از جریان عامل",
-        "questionsPerUser": "پرسش به‌ازای هر کاربر",
-        "averageEngagement": "میانگین تعامل",
-        "charts": "نمودارهای استفاده",
-        "activityTitle": "پرسش‌ها و کاربران فعال",
-        "activityDescription": "فعالیت هفتگی در بازه انتخاب‌شده",
-        "activityAria": "پرسش‌ها و کاربران فعال دریافت‌شده از رابط استفاده",
-        "adoptionTitle": "پذیرش قابلیت‌ها",
-        "adoptionDescription": "سهم کاربران فعال استفاده‌کننده از هر جریان",
-        "adoptionAria": "پذیرش قابلیت‌ها دریافت‌شده از رابط استفاده",
-        "adoption": "پذیرش",
-        "tableCaption": "بیشترین پذیرش کاربران",
-        "user": "کاربر",
-        "identities": "هویت‌های فعال",
-        "active": "فعال"
-      },
-      "permissions": {
-        "other": "سایر",
-        "warning": "هشدار",
-        "critical": "بحرانی",
-        "metrics": "شاخص‌های کلیدی دسترسی",
-        "openConflicts": "تعارض‌های باز",
-        "needsReview": "نیازمند بررسی",
-        "blockingConflicts": "تعارض‌های مسدودکننده",
-        "immediateAttention": "نیازمند رسیدگی فوری",
-        "warnings": "هشدارها",
-        "anomalies": "ناهنجاری‌های مجوز",
-        "loadedConflicts": "تعارض‌های بارگذاری‌شده",
-        "backendPage": "صفحه فعلی سمت سرور",
-        "postureTitle": "وضعیت دسترسی",
-        "postureDescription": "وضعیت فعلی مجوزهای منابع فضای کاری",
-        "postureAria": "توزیع شدت تعارض مجوز دریافت‌شده از سرور",
-        "resources": "منابع",
-        "actionTitle": "رفع تعارض‌های مسدودکننده",
-        "actionDescription": "{count} قانون دسترسی ممکن است منابع را نادرست نمایش دهد یا پنهان کند. پیش از همگام‌سازی بعدی، مجوزها و ردها را بررسی کنید.",
-        "high": "بالا",
-        "actionImpact": "بازگرداندن دسترسی امن به منابع",
-        "actionRelated": "مجوزهای مدیریت",
-        "reviewConflicts": "بررسی تعارض‌ها",
-        "viewAccessReport": "مشاهده گزارش کامل دسترسی",
-        "tableCaption": "تعارض‌های مجوز",
-        "conflict": "تعارض",
-        "resource": "منبع",
-        "severity": "شدت",
-        "status": "وضعیت",
-        "severityLabels": {
-          "info": "اطلاعات",
-          "warning": "هشدار",
-          "blocking": "مسدودکننده",
-          "security_risk": "خطر امنیتی"
-        },
-        "statusLabels": {
-          "open": "باز",
-          "investigating": "در حال بررسی",
-          "resolved": "حل‌شده",
-          "dismissed": "ردشده"
-        }
-      },
-      "gaps": {
-        "metrics": "شاخص‌های کلیدی شکاف دانشی",
-        "openGaps": "شکاف‌های باز",
-        "allCollections": "در همه مجموعه‌ها",
-        "unanswered": "پرس‌وجوهای بی‌پاسخ",
-        "selectedPeriod": "بازه انتخاب‌شده",
-        "lowConfidence": "موضوعات با اطمینان پایین",
-        "strongerEvidence": "نیازمند شواهد قوی‌تر",
-        "loadedTopics": "موضوعات بارگذاری‌شده",
-        "backendResults": "نتایج اولویت‌بندی‌شده سمت سرور",
-        "chartTitle": "مهم‌ترین موضوعات شکاف‌دار",
-        "chartDescription": "رخدادها بر اساس حوزه دانش گروه‌بندی شده‌اند",
-        "chartAria": "مهم‌ترین شکاف‌های دانشی دریافت‌شده از سرور",
-        "actionTitle": "افزودن راهنما برای {topic}",
-        "actionDescription": "{topic} بزرگ‌ترین خوشه حل‌نشده در نتایج فیلترشده فعلی است.",
-        "leadingGap": "شکاف اصلی",
-        "leadingTopic": "موضوع اصلی",
-        "high": "بالا",
-        "actionImpact": "رسیدگی به {count} پرس‌وجوی تکرارشونده",
-        "unassigned": "مجموعه تخصیص‌نیافته",
-        "addSource": "افزودن منبع",
-        "tableCaption": "جزئیات شکاف دانشی",
-        "topic": "موضوع",
-        "example": "نمونه پرس‌وجو",
-        "occurrences": "تعداد رخداد",
-        "status": "وضعیت",
-        "noExample": "نمونه پرس‌وجویی ذخیره نشده است",
-        "statusLabels": {
-          "open": "باز",
-          "in_review": "در حال بررسی",
-          "resolved": "حل‌شده",
-          "dismissed": "ردشده"
-        }
-      },
-      "quality": {
-        "metrics": "شاخص‌های کلیدی کیفیت پاسخ",
-        "citationAccuracy": "دقت ارجاع‌ها",
-        "averageSupport": "میانگین پشتیبانی ارجاع",
-        "missingCitations": "ارجاع‌های مفقود",
-        "validationFailures": "خطاهای اعتبارسنجی سمت سرور",
-        "averageCitation": "میانگین پشتیبانی ارجاع",
-        "verificationScore": "امتیاز پشتیبانی راستی‌آزمایی",
-        "hallucinationRisk": "خطر توهم",
-        "lowConfidenceAnswers": "پاسخ‌های با اطمینان پایین",
-        "distributionTitle": "توزیع امتیاز اطمینان",
-        "distributionDescription": "فراوانی احتمال برای همه پاسخ‌های بازیابی‌شده",
-        "modelConfidence": "اطمینان مدل",
-        "reliability": "میانگین قابلیت اعتماد {count} پاسخ در بازه انتخاب‌شده.",
-        "topGaps": "مهم‌ترین شکاف‌های دانشی",
-        "dailyTitle": "تحلیل روزانه کیفیت",
-        "dailyDescription": "کیفیت تجمیعی پاسخ از رابط تحلیل اعتماد.",
-        "dailyCaption": "تحلیل روزانه کیفیت",
-        "date": "تاریخ",
-        "answers": "پاسخ‌ها",
-        "notFound": "یافت نشد",
-        "confidence": "اطمینان",
-        "citationSupport": "پشتیبانی ارجاع"
-      },
-      "sources": {
-        "metrics": "شاخص‌های کلیدی وضعیت منابع",
-        "questions": "پرسش‌های مطرح‌شده",
-        "selectedPeriod": "بازه انتخاب‌شده",
-        "trusted": "پاسخ‌های قابل اعتماد",
-        "highTrust": "پاسخ‌های با اعتماد بالا",
-        "lowConfidence": "اطمینان پایین",
-        "lowTrust": "پاسخ‌های با اعتماد پایین",
-        "citationIssues": "مشکلات ارجاع",
-        "citationFailures": "خطاهای اعتبارسنجی ارجاع",
-        "volatilityTitle": "نوسان بازیابی",
-        "volatilityDescription": "نوسان ساعتی امتیاز اطمینان در خوشه‌ها",
-        "tasks": "کارهای پیشنهادی",
-        "tasksDescription": "بینش‌های حاصل از خطاهای بازیابی",
-        "reviewJobs": "بررسی {count} کار ناموفق",
-        "restoreCoverage": "بازگرداندن پوشش ناقص منابع",
-        "refreshSources": "به‌روزرسانی {count} منبع قدیمی",
-        "reduceStale": "کاهش هشدارهای پاسخ قدیمی",
-        "reviewWarnings": "بررسی {count} هشدار استخراج",
-        "improveEvidence": "بهبود شواهد نمایه‌شده",
-        "openJobs": "باز کردن کارهای ناموفق",
-        "processingTitle": "وضعیت پردازش منابع",
-        "processingDescription": "کارهای ناموفق و هشدارهای اعتماد در محدوده سازمان",
-        "tableCaption": "وضعیت پردازش منابع",
-        "job": "کار",
-        "type": "نوع",
-        "attempts": "تلاش‌ها",
-        "queue": "صف",
-        "status": "وضعیت",
-        "retryable": "قابل تلاش مجدد",
-        "yes": "بله",
-        "no": "خیر"
-      },
-      "feedback": {
-        "detailsUnavailable": "جزئیات بازخورد در دسترس نیست",
-        "uncategorized": "بدون دسته‌بندی",
-        "metrics": "شاخص‌های کلیدی بازخورد",
-        "total": "کل بازخوردها",
-        "periodTotal": "مجموع {count} روزه سمت سرور",
-        "newIssues": "مشکلات جدید",
-        "highSeverity": "{count} مورد با شدت بالا",
-        "triaged": "بررسی اولیه‌شده",
-        "triagedItems": "موارد بررسی اولیه‌شده صف",
-        "accepted": "پذیرفته‌شده",
-        "acceptedItems": "بازخوردهای پذیرفته‌شده",
-        "byCategory": "بازخورد بر اساس دسته",
-        "insight": "بینش سمت سرور:",
-        "frequentCategory": "{category} با {count} گزارش پرتکرارترین دسته است.",
-        "noCategory": "بدون دسته",
-        "queueTitle": "صف بازخورد",
-        "showing": "نمایش {shown} مورد از {total} مشکل فعال",
-        "queueCaption": "صف بازخورد",
-        "feedback": "بازخورد",
-        "category": "دسته",
-        "status": "وضعیت",
-        "query": "پرس‌وجو",
-        "reviewEnabled": "بررسی بازخورد فعال است",
-        "organizationQueue": "صف بازخورد در محدوده سازمان",
-        "openReview": "باز کردن بررسی بازخورد",
-        "statusLabels": {
-          "new": "جدید",
-          "triaged": "بررسی اولیه‌شده",
-          "accepted": "پذیرفته‌شده",
-          "rejected": "ردشده",
-          "needs_document_update": "نیازمند به‌روزرسانی سند",
-          "needs_prompt_retrieval_fix": "نیازمند اصلاح پرامپت/بازیابی",
-          "converted_to_evaluation": "تبدیل‌شده به ارزیابی",
-          "resolved": "حل‌شده",
-          "needs_document": "نیازمند سند",
-          "eval_created": "ارزیابی ایجاد شد",
-          "fixed": "اصلاح‌شده",
-          "duplicate": "تکراری"
-        }
-      }
-    }
-  },
   "adminVectorIndex": {
     "header": {
       "eyebrow": "نمایه جستجو",
@@ -10651,6 +10158,150 @@
         "qdrant": "نمایهٔ جستجو",
         "minio": "انبار فایل",
         "neo4j": "گراف دانش"
+      }
+    }
+  },
+  "reports": {
+    "loading": "در حال بارگذاری گزارش‌ها",
+    "sectionsLabel": "گزارش‌ها",
+    "sections": {
+      "overview": "نمای کلی",
+      "answer-quality": "کیفیت پاسخ‌ها",
+      "source-health": "منابع",
+      "usage-adoption": "استفاده",
+      "permissions-access": "دسترسی",
+      "feedback-issues": "بازخورد",
+      "knowledge-gaps": "کمبودهای دانش"
+    },
+    "purposes": {
+      "answer-quality": "پاسخ‌ها چقدر مطمئن‌اند و کدام نیاز به بررسی دارند.",
+      "feedback-issues": "نظر افراد دربارهٔ پاسخ‌ها."
+    },
+    "personal": {
+      "hint": "گزارش‌ها رقم‌های کل سازمان را نشان می‌دهند. فعالیت خودتان اینجاست:",
+      "own": "نمای کلی"
+    },
+    "states": {
+      "notFound": "گزارش پیدا نشد",
+      "notFoundDescription": "در این نشانی گزارشی نیست.",
+      "unavailable": "نمی‌توانید این گزارش را باز کنید",
+      "unavailableDescription": "نقش شما شامل آن نیست. از یکی از مدیران سازمان بپرسید.",
+      "back": "بازگشت به گزارش‌ها"
+    },
+    "overview": {
+      "questions": "پرسش‌ها",
+      "noQuestions": "با نخستین پرسش در گفتگو نمایش داده می‌شود",
+      "people": "افراد فعال",
+      "failed": "کارهای ناموفق",
+      "todo": "بهتر است ببینید",
+      "nothing": "در این بازه چیزی نیاز به توجه شما ندارد.",
+      "actions": {
+        "conflicts": "{count, plural, one {# قاعدهٔ دسترسی با قاعدهٔ دیگری ناسازگار است} other {# قاعدهٔ دسترسی با هم ناسازگارند}}",
+        "jobs": "{count, plural, one {# کار پردازش سند ناموفق بود} other {# کار پردازش سند ناموفق بود}}",
+        "citations": "{count, plural, one {# پاسخ منبع تأییدنشده دارد} other {# پاسخ منبع تأییدنشده دارند}}",
+        "sources": "{count, plural, one {# پاسخ از منبع قدیمی یا بدخوان استفاده کرد} other {# پاسخ از منابع قدیمی یا بدخوان استفاده کردند}}"
+      }
+    },
+    "usage": {
+      "questions": "پرسش‌ها",
+      "people": "افراد فعال",
+      "perPerson": "پرسش برای هر نفر",
+      "agents": "اجراهای عامل",
+      "noQuestions": "با نخستین پرسش در گفتگو نمایش داده می‌شود",
+      "areas": "فعالیت به تفکیک بخش",
+      "areasSummary": "{area} {share} از فعالیت را تشکیل می‌دهد.",
+      "area": "بخش",
+      "events": "رویدادها",
+      "top": "فعال‌ترین افراد",
+      "all": "استفاده و هزینه",
+      "nobody": "در این بازه کسی فعال نبود",
+      "person": "فرد"
+    },
+    "sources": {
+      "failed": "کارهای ناموفق",
+      "connected": "منابع متصل که کار می‌کنند",
+      "working": "{working} از {total}",
+      "noConnected": "هنوز منبعی متصل نیست",
+      "stale": "پاسخ‌های با منبع قدیمی",
+      "citations": "پاسخ‌های با منبع تأییدنشده",
+      "jobs": "تازه‌ترین کارهای ناموفق",
+      "openJobs": "همهٔ کارهای ناموفق",
+      "noJobs": "کار ناموفقی نیست",
+      "noJobsHint": "سندهایی که پردازش نشدند اینجا نمایش داده می‌شوند.",
+      "job": "کار",
+      "type": "نوع",
+      "queue": "صف",
+      "attempts": "تلاش‌ها",
+      "retry": "قابل تلاش دوباره",
+      "yes": "بله",
+      "no": "خیر",
+      "when": "زمان"
+    },
+    "access": {
+      "title": "قاعده‌های دسترسی ناسازگار",
+      "empty": "قاعدهٔ دسترسی ناسازگاری نیست",
+      "emptyHint": "قاعده‌هایی که یک چیز را هم مجاز و هم ممنوع می‌کنند اینجا می‌آیند.",
+      "shown": "{shown} از {total} ناسازگاری باز",
+      "solve": "رفع ناسازگاری‌ها",
+      "report": "چه کسی چه چیزی را باز می‌کند",
+      "conflict": "ناسازگاری",
+      "severity": "شدت",
+      "resource": "مربوط به",
+      "found": "پیدا شده",
+      "severities": {
+        "security_risk": "خطر امنیتی",
+        "blocking": "جلوی افراد را می‌گیرد",
+        "warning": "هشدار",
+        "info": "نکته"
+      }
+    },
+    "feedback": {
+      "categories": "{count, plural, =0 {دلیل‌های ارزیابی} one {دلیل‌های # ارزیابی} other {دلیل‌های # ارزیابی}}",
+      "category": "مشکل",
+      "ratings": "ارزیابی‌ها",
+      "latest": "تازه‌ترین بازخوردها",
+      "open": "رسیدگی به بازخوردها",
+      "empty": "هنوز بازخوردی نیست",
+      "emptyHint": "وقتی کسی پاسخی را در گفتگو ارزیابی کند نمایش داده می‌شود.",
+      "answer": "پاسخ یا نظر",
+      "noText": "متن در دسترس نیست",
+      "status": "وضعیت",
+      "given": "زمان"
+    },
+    "gaps": {
+      "open": "موضوع‌های باز",
+      "unanswered": "پرسش‌های بی‌پاسخ",
+      "title": "موضوع‌های بدون پاسخ خوب",
+      "largest": "بیشترین پرسش دربارهٔ «{topic}» است. یک سند در این باره بیش از همه کمک می‌کند.",
+      "add": "افزودن سند",
+      "work": "رسیدگی به موضوع‌ها",
+      "emptyHint": "وقتی پرسش‌هایی بدون پاسخ خوب بمانند موضوع‌ها نمایش داده می‌شوند."
+    },
+    "quality": {
+      "answers": "پاسخ‌ها",
+      "answersHint": "برای دیدن متن، منابع و بازخورد، یک پاسخ را باز کنید.",
+      "answer": "پاسخ",
+      "question": "پرسش",
+      "person": "فرد",
+      "source": "منبع",
+      "sources": "منابع",
+      "confidence": "اطمینان",
+      "support": "پشتیبانی منابع",
+      "problems": "مشکل‌ها",
+      "reasons": "دلیل این اطمینان",
+      "asked": "زمان پرسش",
+      "feedback": "بازخورد",
+      "none": "هیچ",
+      "page": "صفحهٔ {page}",
+      "collections": "مجموعه‌های با پاسخ نامطمئن",
+      "ratings": "دلیل‌های ارزیابی منفی",
+      "openFeedback": "باز کردن بازخورد",
+      "openEvaluation": "باز کردن ارزیابی‌ها",
+      "warnings": {
+        "missing_citations": "منبع تأیید نشد",
+        "stale_source": "منبع قدیمی",
+        "source_conflict": "منابع ناسازگارند",
+        "unsupported_claims_removed": "گفته‌های بی‌سند حذف شد"
       }
     }
   }

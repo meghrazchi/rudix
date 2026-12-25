@@ -60,7 +60,7 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
     - reconnect (R05-13): after an unexpected close during a run, `ChatWSClient` reconnects with exponential backoff and full jitter (500 ms base, 15 s cap, 8 attempts; `reconnect` option), a fresh ticket per attempt, and sends `chat.resume` with the `message_id` and last `stream_sequence`; the hook discards events whose `(message_id, stream_sequence)` it already applied and any second terminal event. Close codes `4401`, `4403`, `4503` and `1008` are not retried. The composer shows "Reconnecting..." meanwhile; `resume_unavailable`, `provider_busy` and `connection_lost` have translated messages (`chat-ws-errors.ts`)
     - `useChatSettings` stores under `rudix.chat.settings.v1:<organizationId>:<userId>` from the auth session; the old global `rudix.chat.settings.v1` key is never read and is deleted on first read (it may belong to another user of the browser)
   - `/evaluations`
-  - `/reports` with role-aware report navigation and shared global filters
+  - `/reports` with one period for all reports and only the reports a role may open
   - `/rag-pipeline` Pipeline Explorer
   - `/connectors`: connected sources, read only, for everyone who may see documents
   - `/user/profile`: account, preferences and notifications
@@ -139,18 +139,14 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - five figures with the change against the previous period, four charts, open questions, then task links; one period (`?period=7d|30d|90d`) for all of it, passed on to the pages behind the figures
   - figures without data say "No data yet"; charts are hidden for a new organization
 - Reports area behavior:
-  - `/reports/answer-quality` is reviewer/admin/owner-only and provides confidence/citation trends,
-    warning and feedback patterns, a detailed answer table, and a permission-safe inspection drawer
-    linked to existing feedback review and evaluation-case workflows
-  - `/reports` provides the shared report shell; section routes include Answer Quality, Source Health, Usage & Adoption, Permissions & Access, Feedback & Issues, and Knowledge Gaps
-  - every report route resolves to a dedicated responsive dashboard: personal/workspace Overview, Answer Quality, Source Health, Usage & Adoption, Permissions & Access, Feedback & Issues, and Knowledge Gaps
-  - detailed report dashboards use the typed organization-scoped usage, query/trust analytics, failed-job, permission-conflict, feedback-review, and knowledge-gap API clients; URL-backed date/model filters are applied to backend requests and unavailable role-restricted sources render an explicit partial-data state
-  - owners/admins receive a workspace health overview with eight linked KPIs, answer/adoption/source/feedback/access charts, and prioritized recommended actions; empty workspaces guide users to upload a source or ask a question
-  - members/viewers receive personal sections; reviewers also receive Source Health and Knowledge Gaps; owners/admins receive every section
-  - date, workspace, team, user, collection, connector, language, model/provider, and confidence filters are URL-backed and preserved while navigating between sections
-  - overview KPI, chart, and recommended-action links preserve the active global filter context when opening detailed reports
-  - reusable primitives live in `src/components/reports/report-ui.tsx`: `ReportHeader`, `KpiCard`, `ChartCard`, `ReportDataTable`, `DetailDrawer`, `StatusBadge`, `RecommendedActionCard`, and `PartialDataState`
-  - report screens reuse the shared loading, empty, error, and forbidden state components under `src/components/states`; report data must remain role- and organization-scoped when endpoints are connected
+  - `ReportsShell` holds the heading, the period (`?period=7d|30d|90d`) and the tabs; the sections are
+    Overview, Answer quality, Sources, Usage, Access, Feedback and Knowledge gaps
+  - `src/lib/reports.ts` offers a report only to the roles its endpoints accept: owners and admins see
+    all, reviewers see Answer quality and Feedback, members and viewers a link to their own `/insights`
+  - each report loads only the data it shows (`report-queries.ts`) and links to the admin page where the
+    work is done; a failed part shows its own retry and never a zero
+  - Answer quality filters by confidence and problem on the backend and opens an answer with its
+    permission-safe sources in a drawer
 - Product analytics behavior:
   - privacy-aware consent-gated tracking for activation and feature usage
   - optional Matomo script loading when `NEXT_PUBLIC_ANALYTICS_ENABLED=true` and Matomo env vars are configured
@@ -454,8 +450,7 @@ other packages or not in scope for `0.7.0`):
 - Other components: `collections/CollectionsPage`, `workspace/AgentWorkspacePage`,
   `workspace/AgentTraceReplayPage`, `dashboard/DashboardPage`, `layout/AppShell`,
   `chat/DocumentPreviewModal`, `chat/SourceScopeSelector`, `pipeline/RagPipelinePage`,
-  `graph/GraphExplorerPage`, `graph/GraphEntityDetailPage`,
-  `reports/ReportReferenceDashboards`.
+  `graph/GraphExplorerPage`, `graph/GraphEntityDetailPage`.
 - Non-component modules: `lib/api/request.ts`, `lib/api/documents.ts`,
   `lib/api/query.ts`, `lib/api/evaluations.ts`, `lib/public-site/solutions.ts`,
   `test/msw/fixtures.ts`, `app/[locale]/(public)/organization-onboarding/page.tsx`.

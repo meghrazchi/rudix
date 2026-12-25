@@ -1,89 +1,65 @@
 "use client";
 
+import type { ComponentType } from "react";
 import { useTranslations } from "next-intl";
-import { useAuthSession } from "@/lib/use-auth-session";
-import { canViewReportSection, findReportSection } from "@/lib/reports";
+
+import { AccessReport } from "@/components/reports/AccessReport";
+import { FeedbackReport } from "@/components/reports/FeedbackReport";
+import { GapsReport } from "@/components/reports/GapsReport";
+import { OverviewReport } from "@/components/reports/OverviewReport";
+import { PersonalReports } from "@/components/reports/PersonalReports";
+import { QualityReport } from "@/components/reports/QualityReport";
+import { SourcesReport } from "@/components/reports/SourcesReport";
+import { UsageReport } from "@/components/reports/UsageReport";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
-import { LoadingState } from "@/components/states/LoadingState";
-import { ReportsOverviewDashboard } from "@/components/reports/ReportsOverviewDashboard";
-import { ReportBackendDataProvider } from "@/components/reports/ReportBackendData";
+import { SkeletonBlock } from "@/components/states/SkeletonBlock";
+import { canViewAdminUsage } from "@/lib/dashboard";
 import {
-  FeedbackIssuesDashboard,
-  SourceHealthDashboard,
-} from "@/components/reports/ReportReferenceDashboards";
-import { AnswerQualityReportDashboard } from "@/components/reports/AnswerQualityReportDashboard";
-import {
-  KnowledgeGapsDashboard,
-  PermissionsAccessDashboard,
-  PersonalReportsOverview,
-  UsageAdoptionDashboard,
-} from "@/components/reports/ReportOperationalDashboards";
+  canViewReportSection,
+  findReportSection,
+  type ReportSectionId,
+} from "@/lib/reports";
+import { useAuthSession } from "@/lib/use-auth-session";
 
+const REPORTS: Record<ReportSectionId, ComponentType> = {
+  overview: OverviewReport,
+  "answer-quality": QualityReport,
+  "source-health": SourcesReport,
+  "usage-adoption": UsageReport,
+  "permissions-access": AccessReport,
+  "feedback-issues": FeedbackReport,
+  "knowledge-gaps": GapsReport,
+};
+
+/** One report, or why there is none. */
 export function ReportSectionPage({ slug }: { slug?: string }) {
-  const t = useTranslations("reports");
+  const t = useTranslations("reports.states");
   const { state } = useAuthSession();
   const section = findReportSection(slug);
-  if (state.status === "loading")
-    return <LoadingState title={t("states.loadingReport")} />;
-  if (!section)
+  if (state.status === "loading") return <SkeletonBlock rows={5} />;
+  if (!section) {
     return (
       <EmptyState
-        title={t("states.notFound")}
-        description={t("states.notFoundDescription")}
+        title={t("notFound")}
+        description={t("notFoundDescription")}
       />
     );
-  if (!state.session || !canViewReportSection(state.session.role, section)) {
+  }
+  const role = state.session?.role;
+  if (!role || !canViewReportSection(role, section)) {
     return (
       <ForbiddenState
-        title={t("states.unavailable")}
-        description={t("states.unavailableDescription")}
+        title={t("unavailable")}
+        description={t("unavailableDescription")}
         backHref="/reports"
-        backLabel={t("states.back")}
+        backLabel={t("back")}
       />
     );
   }
-  if (
-    section.id === "overview" &&
-    (state.session.role === "admin" || state.session.role === "owner")
-  ) {
-    return <ReportsOverviewDashboard />;
+  if (section.id === "overview" && !canViewAdminUsage(role)) {
+    return <PersonalReports role={role} />;
   }
-  if (section.id === "answer-quality")
-    return (
-      <ReportBackendDataProvider>
-        <AnswerQualityReportDashboard />
-      </ReportBackendDataProvider>
-    );
-  if (section.id === "source-health")
-    return (
-      <ReportBackendDataProvider>
-        <SourceHealthDashboard />
-      </ReportBackendDataProvider>
-    );
-  if (section.id === "usage-adoption")
-    return (
-      <ReportBackendDataProvider>
-        <UsageAdoptionDashboard />
-      </ReportBackendDataProvider>
-    );
-  if (section.id === "permissions-access")
-    return (
-      <ReportBackendDataProvider>
-        <PermissionsAccessDashboard />
-      </ReportBackendDataProvider>
-    );
-  if (section.id === "feedback-issues")
-    return (
-      <ReportBackendDataProvider>
-        <FeedbackIssuesDashboard />
-      </ReportBackendDataProvider>
-    );
-  if (section.id === "knowledge-gaps")
-    return (
-      <ReportBackendDataProvider>
-        <KnowledgeGapsDashboard />
-      </ReportBackendDataProvider>
-    );
-  return <PersonalReportsOverview />;
+  const Report = REPORTS[section.id];
+  return <Report />;
 }

@@ -8902,499 +8902,6 @@
       }
     }
   },
-  "reports": {
-    "common": {
-      "eyebrow": "Rapports",
-      "openReport": "Ouvrir le rapport {label}",
-      "openDetailedReport": "Ouvrir le rapport détaillé",
-      "priority": "priorité",
-      "related": "Associé :",
-      "partialData": "Données partielles.",
-      "closeDetails": "Fermer les détails"
-    },
-    "sectionsLabel": "Sections des rapports",
-    "sections": {
-      "overview": {
-        "label": "Vue d’ensemble",
-        "description": "Suivez la qualité, les sources, l’adoption, les avis et les accès dans une vue unique."
-      },
-      "answer-quality": {
-        "label": "Qualité des réponses",
-        "description": "Analysez la confiance, la précision des citations et l’ancrage des réponses."
-      },
-      "source-health": {
-        "label": "État des sources",
-        "description": "Surveillez la stabilité, la fraîcheur et l’intégrité des citations des sources."
-      },
-      "usage-adoption": {
-        "label": "Usage et adoption",
-        "description": "Suivez l’activité, les utilisateurs récurrents et l’adoption des parcours clés."
-      },
-      "permissions-access": {
-        "label": "Autorisations et accès",
-        "description": "Examinez les accès, les conflits d’autorisation et la sécurité globale."
-      },
-      "feedback-issues": {
-        "label": "Avis et problèmes",
-        "description": "Analysez les avis, traitez les problèmes et transformez les échecs récurrents en évaluations."
-      },
-      "knowledge-gaps": {
-        "label": "Lacunes de connaissances",
-        "description": "Repérez les sujets sans réponse et priorisez les sources améliorant la couverture."
-      }
-    },
-    "states": {
-      "loadingReports": "Chargement des rapports",
-      "loadingReportsDescription": "Application de vos accès et filtres enregistrés.",
-      "loadingReport": "Chargement du rapport",
-      "notFound": "Rapport introuvable",
-      "notFoundDescription": "Cette section n’existe pas ou n’est pas encore disponible.",
-      "unavailable": "Rapport indisponible",
-      "unavailableDescription": "Votre rôle ne permet pas d’afficher cette section.",
-      "back": "Retour aux rapports"
-    },
-    "filters": {
-      "ariaLabel": "Filtres globaux des rapports",
-      "title": "Filtres globaux",
-      "reset": "Réinitialiser",
-      "labels": {
-        "date": "Période",
-        "workspace": "Espace de travail",
-        "team": "Équipe",
-        "user": "Utilisateur",
-        "collection": "Collection",
-        "connector": "Connecteur",
-        "language": "Langue",
-        "model": "Modèle / fournisseur",
-        "confidence": "Confiance"
-      },
-      "options": {
-        "date": {
-          "7d": "7 derniers jours",
-          "30d": "30 derniers jours",
-          "90d": "90 derniers jours",
-          "all": "Toute la période"
-        },
-        "workspace": {
-          "all": "Tous les espaces",
-          "current": "Espace actuel"
-        },
-        "team": {
-          "all": "Toutes les équipes",
-          "mine": "Mon équipe"
-        },
-        "user": {
-          "all": "Tous les utilisateurs",
-          "me": "Moi"
-        },
-        "collection": {
-          "all": "Toutes les collections"
-        },
-        "connector": {
-          "all": "Tous les connecteurs"
-        },
-        "language": {
-          "all": "Toutes les langues",
-          "en": "Anglais",
-          "de": "Allemand",
-          "es": "Espagnol",
-          "fr": "Français"
-        },
-        "model": {
-          "all": "Tous les modèles / fournisseurs"
-        },
-        "confidence": {
-          "all": "Tous les niveaux",
-          "high": "Élevée",
-          "medium": "Moyenne",
-          "low": "Faible"
-        }
-      }
-    },
-    "overview": {
-      "dataSources": {
-        "usage": "usage",
-        "answerAnalytics": "analyse des réponses",
-        "trends": "tendances",
-        "trust": "confiance",
-        "indexing": "indexation",
-        "permissions": "autorisations",
-        "knowledgeGaps": "lacunes de connaissances",
-        "feedbackMetrics": "indicateurs d’avis",
-        "feedbackQueue": "file des avis",
-        "connectors": "connecteurs",
-        "answerQuality": "qualité des réponses"
-      },
-      "loading": {
-        "title": "Loading reports overview",
-        "description": "Calculating workspace health and recommendations."
-      },
-      "error": {
-        "title": "Reports overview unavailable",
-        "description": "We could not load workspace health right now."
-      },
-      "partialData": "{sources} data is temporarily unavailable. Available metrics remain exact.",
-      "empty": {
-        "title": "Build your first workspace report",
-        "description": "Upload a source and ask a question to start measuring answer quality, coverage, and adoption.",
-        "uploadSources": "Upload sources",
-        "askQuestion": "Ask a question"
-      },
-      "emptyChart": {
-        "title": "No activity in this period",
-        "description": "Broaden the filters or start using the workspace."
-      },
-      "kpis": {
-        "ariaLabel": "Key performance indicators",
-        "questions": {
-          "label": "Questions asked",
-          "description": "Selected period"
-        },
-        "trusted": {
-          "label": "Trusted answers",
-          "description": "High-confidence answers"
-        },
-        "lowConfidence": {
-          "label": "Low-confidence",
-          "description": "Needs quality review"
-        },
-        "citations": {
-          "label": "Citation issues",
-          "description": "Validation failures"
-        },
-        "sources": {
-          "label": "Sources to review",
-          "description": "Freshness or processing"
-        },
-        "users": {
-          "label": "Active users",
-          "description": "Unique users"
-        },
-        "indexing": {
-          "label": "Failed indexing",
-          "description": "Open failed jobs"
-        },
-        "permissions": {
-          "label": "Permission conflicts",
-          "description": "Open conflicts"
-        }
-      },
-      "charts": {
-        "ariaLabel": "Workspace health charts",
-        "confidence": {
-          "title": "Answer confidence",
-          "description": "Trust distribution"
-        },
-        "questions": {
-          "title": "Questions over time",
-          "description": "Questions by reporting period"
-        },
-        "sources": {
-          "title": "Source health",
-          "description": "Warnings that can affect answers"
-        },
-        "feedback": {
-          "title": "Feedback categories",
-          "description": "Most common feedback themes"
-        },
-        "users": {
-          "title": "Active users",
-          "description": "Unique users by reporting period"
-        },
-        "gaps": {
-          "title": "Top knowledge gaps",
-          "description": "Repeated unanswered topics"
-        },
-        "connectors": {
-          "title": "Connector sync health",
-          "description": "Indexing jobs in this period"
-        },
-        "permissions": {
-          "title": "Permission warnings",
-          "description": "Open access conflicts by severity"
-        }
-      },
-      "levels": {
-        "high": "High",
-        "medium": "Medium",
-        "low": "Low"
-      },
-      "warnings": {
-        "stale": "Stale",
-        "ocr": "OCR",
-        "extraction": "Extraction",
-        "processing": "Processing"
-      },
-      "status": {
-        "healthy": "Healthy",
-        "failed": "Failed"
-      },
-      "severity": {
-        "security_risk": "Security risk",
-        "blocking": "Blocking",
-        "warning": "Warning",
-        "info": "Info"
-      },
-      "actions": {
-        "title": "Recommended actions",
-        "toReview": "{count} to review",
-        "allClear": "All clear",
-        "prioritySuffix": "priority",
-        "relatedPrefix": "Related:",
-        "empty": {
-          "title": "No urgent actions",
-          "description": "No indexing, citation, source, or permission issues need attention in this period."
-        },
-        "items": {
-          "permissions": {
-            "title": "Resolve permission conflicts",
-            "reason": "{count, plural, one {# open conflict may prevent the right people from reaching sources.} other {# open conflicts may prevent the right people from reaching sources.}}",
-            "impact": "Restore safe access",
-            "related": "Permissions & access",
-            "cta": "Review conflicts"
-          },
-          "indexing": {
-            "title": "Retry failed indexing jobs",
-            "reason": "{count, plural, one {# source job failed and may leave answers incomplete.} other {# source jobs failed and may leave answers incomplete.}}",
-            "impact": "Improve source coverage",
-            "related": "Source health",
-            "cta": "Inspect failed jobs"
-          },
-          "citations": {
-            "title": "Review citation issues",
-            "reason": "{count, plural, one {# answer did not pass citation validation.} other {# answers did not pass citation validation.}}",
-            "impact": "Increase answer trust",
-            "related": "Answer quality",
-            "cta": "Review answers"
-          },
-          "sources": {
-            "title": "Refresh unhealthy sources",
-            "reason": "{count, plural, one {# source warning needs review.} other {# source warnings need review.}}",
-            "impact": "Reduce stale answers",
-            "related": "Source health",
-            "cta": "Review sources"
-          }
-        }
-      }
-    },
-    "pages": {
-      "chart": {
-        "score": "Score",
-        "feedback": "Avis"
-      },
-      "backend": {
-        "loading": "Loading report data",
-        "loadingDescription": "Applying your filters to organization-scoped metrics.",
-        "error": "Report data unavailable",
-        "errorDescription": "The report could not be loaded from the backend.",
-        "partial": "{sources} could not be loaded for your current role or filter scope."
-      },
-      "personal": {
-        "answerQuality": "Review confidence, grounding, and citation support.",
-        "usage": "Understand questions, activity, and feature engagement.",
-        "feedback": "Follow feedback themes and reported answer issues.",
-        "available": "Available reports",
-        "open": "Open report"
-      },
-      "usage": {
-        "metrics": "Indicateurs clés d’utilisation",
-        "questions": "Questions posées",
-        "selectedPeriod": "Période sélectionnée",
-        "activeUsers": "Utilisateurs actifs",
-        "uniqueUsers": "Utilisateurs uniques",
-        "agentRuns": "Exécutions de l’agent",
-        "agentAdoption": "Adoption des parcours de l’agent",
-        "questionsPerUser": "Questions par utilisateur",
-        "averageEngagement": "Engagement moyen",
-        "charts": "Graphiques d’utilisation",
-        "activityTitle": "Questions et utilisateurs actifs",
-        "activityDescription": "Activité hebdomadaire sur la période sélectionnée",
-        "activityAria": "Questions et utilisateurs actifs renvoyés par l’API d’utilisation",
-        "adoptionTitle": "Adoption des fonctionnalités",
-        "adoptionDescription": "Part des utilisateurs actifs utilisant chaque parcours",
-        "adoptionAria": "Adoption des fonctionnalités renvoyée par l’API d’utilisation",
-        "adoption": "Adoption",
-        "tableCaption": "Principaux utilisateurs par adoption",
-        "user": "Utilisateur",
-        "identities": "Identités actives",
-        "active": "Actif"
-      },
-      "permissions": {
-        "other": "Autres",
-        "warning": "Avertissement",
-        "critical": "Critique",
-        "metrics": "Indicateurs clés d’accès",
-        "openConflicts": "Conflits ouverts",
-        "needsReview": "À examiner",
-        "blockingConflicts": "Conflits bloquants",
-        "immediateAttention": "Attention immédiate",
-        "warnings": "Avertissements",
-        "anomalies": "Anomalies d’autorisation",
-        "loadedConflicts": "Conflits chargés",
-        "backendPage": "Page backend actuelle",
-        "postureTitle": "État des accès",
-        "postureDescription": "État actuel des autorisations sur les ressources",
-        "postureAria": "Répartition de la gravité des conflits renvoyée par le backend",
-        "resources": "Ressources",
-        "actionTitle": "Résoudre les conflits bloquants",
-        "actionDescription": "{count, plural, one {# règle d’accès peut afficher ou masquer des sources à tort. Vérifiez les autorisations et refus avant la prochaine synchronisation.} other {# règles d’accès peuvent afficher ou masquer des sources à tort. Vérifiez les autorisations et refus avant la prochaine synchronisation.}}",
-        "high": "Élevée",
-        "actionImpact": "Rétablir un accès sécurisé aux sources",
-        "actionRelated": "Autorisations d’administration",
-        "reviewConflicts": "Examiner les conflits",
-        "viewAccessReport": "Voir le rapport d'accès complet",
-        "tableCaption": "Conflits d’autorisation",
-        "conflict": "Conflit",
-        "resource": "Ressource",
-        "severity": "Gravité",
-        "status": "Statut",
-        "severityLabels": {
-          "info": "Information",
-          "warning": "Avertissement",
-          "blocking": "Bloquant",
-          "security_risk": "Risque de sécurité"
-        },
-        "statusLabels": {
-          "open": "Ouvert",
-          "investigating": "En cours d’examen",
-          "resolved": "Résolu",
-          "dismissed": "Rejeté"
-        }
-      },
-      "gaps": {
-        "metrics": "Indicateurs clés des lacunes de connaissances",
-        "openGaps": "Lacunes ouvertes",
-        "allCollections": "Toutes collections confondues",
-        "unanswered": "Requêtes sans réponse",
-        "selectedPeriod": "Période sélectionnée",
-        "lowConfidence": "Sujets à faible confiance",
-        "strongerEvidence": "Éléments plus solides requis",
-        "loadedTopics": "Sujets chargés",
-        "backendResults": "Résultats backend prioritaires",
-        "chartTitle": "Principaux sujets lacunaires",
-        "chartDescription": "Occurrences regroupées par domaine de connaissances",
-        "chartAria": "Principales lacunes renvoyées par le backend",
-        "actionTitle": "Ajouter des indications pour {topic}",
-        "actionDescription": "{topic} est le plus grand groupe non résolu des résultats filtrés.",
-        "leadingGap": "la principale lacune",
-        "leadingTopic": "Le sujet principal",
-        "high": "Élevée",
-        "actionImpact": "Traiter {count} requêtes récurrentes",
-        "unassigned": "Collection non attribuée",
-        "addSource": "Ajouter une source",
-        "tableCaption": "Détails des lacunes de connaissances",
-        "topic": "Sujet",
-        "example": "Exemple de requête",
-        "occurrences": "Occurrences",
-        "status": "Statut",
-        "noExample": "Aucun exemple de requête enregistré",
-        "statusLabels": {
-          "open": "Ouverte",
-          "in_review": "En cours d’examen",
-          "resolved": "Résolue",
-          "dismissed": "Rejetée"
-        }
-      },
-      "quality": {
-        "metrics": "Indicateurs clés de qualité des réponses",
-        "citationAccuracy": "Précision des citations",
-        "averageSupport": "Prise en charge moyenne des citations",
-        "missingCitations": "Citations manquantes",
-        "validationFailures": "Échecs de validation du backend",
-        "averageCitation": "Prise en charge moy. des citations",
-        "verificationScore": "Score de prise en charge de la vérification",
-        "hallucinationRisk": "Risque d’hallucination",
-        "lowConfidenceAnswers": "Réponses à faible confiance",
-        "distributionTitle": "Répartition des scores de confiance",
-        "distributionDescription": "Fréquence de probabilité de toutes les réponses récupérées",
-        "modelConfidence": "Confiance du modèle",
-        "reliability": "Fiabilité moyenne de {count} réponses sur la période sélectionnée.",
-        "topGaps": "Principales lacunes de connaissances",
-        "dailyTitle": "Analyse quotidienne de la qualité",
-        "dailyDescription": "Qualité agrégée renvoyée par l’API d’analyse de confiance.",
-        "dailyCaption": "Analyse quotidienne de la qualité",
-        "date": "Date",
-        "answers": "Réponses",
-        "notFound": "Introuvable",
-        "confidence": "Confiance",
-        "citationSupport": "Prise en charge des citations"
-      },
-      "sources": {
-        "metrics": "Indicateurs clés de l’état des sources",
-        "questions": "Questions posées",
-        "selectedPeriod": "Période sélectionnée",
-        "trusted": "Réponses fiables",
-        "highTrust": "Réponses à forte confiance",
-        "lowConfidence": "Faible confiance",
-        "lowTrust": "Réponses à faible confiance",
-        "citationIssues": "Problèmes de citation",
-        "citationFailures": "Échecs de validation des citations",
-        "volatilityTitle": "Volatilité de la récupération",
-        "volatilityDescription": "Variations horaires des scores de confiance entre groupes",
-        "tasks": "Tâches recommandées",
-        "tasksDescription": "Enseignements tirés des échecs de récupération",
-        "reviewJobs": "Examiner {count} tâches en échec",
-        "restoreCoverage": "Restaurer la couverture incomplète des sources",
-        "refreshSources": "Actualiser {count} sources obsolètes",
-        "reduceStale": "Réduire les alertes de réponses obsolètes",
-        "reviewWarnings": "Examiner {count} alertes d’extraction",
-        "improveEvidence": "Améliorer les éléments indexés",
-        "openJobs": "Ouvrir les tâches en échec",
-        "processingTitle": "État du traitement des sources",
-        "processingDescription": "Tâches en échec et alertes de confiance propres à l’organisation",
-        "tableCaption": "État du traitement des sources",
-        "job": "Tâche",
-        "type": "Type",
-        "attempts": "Tentatives",
-        "queue": "File",
-        "status": "Statut",
-        "retryable": "Réexécutable",
-        "yes": "Oui",
-        "no": "Non"
-      },
-      "feedback": {
-        "detailsUnavailable": "Détails de l’avis indisponibles",
-        "uncategorized": "Sans catégorie",
-        "metrics": "Indicateurs clés des avis",
-        "total": "Total des avis",
-        "periodTotal": "Total backend sur {count} jours",
-        "newIssues": "Nouveaux problèmes",
-        "highSeverity": "{count} de gravité élevée",
-        "triaged": "Triés",
-        "triagedItems": "Éléments triés de la file",
-        "accepted": "Acceptés",
-        "acceptedItems": "Avis acceptés",
-        "byCategory": "Avis par catégorie",
-        "insight": "Analyse du backend :",
-        "frequentCategory": "{category} est la catégorie la plus fréquente avec {count} signalements.",
-        "noCategory": "Aucune catégorie",
-        "queueTitle": "File des avis",
-        "showing": "Affichage de {shown} problèmes actifs sur {total}",
-        "queueCaption": "File des avis",
-        "feedback": "Avis",
-        "category": "Catégorie",
-        "status": "Statut",
-        "query": "Requête",
-        "reviewEnabled": "Examen des avis activé",
-        "organizationQueue": "File d’avis propre à l’organisation",
-        "openReview": "Ouvrir l’examen des avis",
-        "statusLabels": {
-          "new": "Nouveau",
-          "triaged": "Trié",
-          "accepted": "Accepté",
-          "rejected": "Rejeté",
-          "needs_document_update": "Mise à jour du document requise",
-          "needs_prompt_retrieval_fix": "Correction du prompt/de la récupération requise",
-          "converted_to_evaluation": "Converti en évaluation",
-          "resolved": "Résolu",
-          "needs_document": "Document requis",
-          "eval_created": "Évaluation créée",
-          "fixed": "Corrigé",
-          "duplicate": "Doublon"
-        }
-      }
-    }
-  },
   "adminVectorIndex": {
     "header": {
       "eyebrow": "Index de recherche",
@@ -10653,6 +10160,150 @@
         "qdrant": "Index de recherche",
         "minio": "Stockage des fichiers",
         "neo4j": "Graphe de connaissances"
+      }
+    }
+  },
+  "reports": {
+    "loading": "Chargement des rapports",
+    "sectionsLabel": "Rapports",
+    "sections": {
+      "overview": "Vue d’ensemble",
+      "answer-quality": "Qualité des réponses",
+      "source-health": "Sources",
+      "usage-adoption": "Utilisation",
+      "permissions-access": "Accès",
+      "feedback-issues": "Retours",
+      "knowledge-gaps": "Lacunes"
+    },
+    "purposes": {
+      "answer-quality": "La fiabilité des réponses et celles à vérifier.",
+      "feedback-issues": "Ce que les gens disent des réponses."
+    },
+    "personal": {
+      "hint": "Les rapports montrent les chiffres de toute l’organisation. Votre propre activité se trouve dans",
+      "own": "Vue d’ensemble"
+    },
+    "states": {
+      "notFound": "Rapport introuvable",
+      "notFoundDescription": "Il n’y a pas de rapport à cette adresse.",
+      "unavailable": "Vous ne pouvez pas ouvrir ce rapport",
+      "unavailableDescription": "Votre rôle ne le permet pas. Demandez à un administrateur de votre organisation.",
+      "back": "Retour aux rapports"
+    },
+    "overview": {
+      "questions": "Questions",
+      "noQuestions": "Apparaît avec la première question dans le chat",
+      "people": "Personnes actives",
+      "failed": "Traitements en échec",
+      "todo": "À regarder",
+      "nothing": "Rien ne demande votre attention sur cette période.",
+      "actions": {
+        "conflicts": "{count, plural, one {# règle d’accès en contredit une autre} other {# règles d’accès se contredisent}}",
+        "jobs": "{count, plural, one {# traitement de document a échoué} other {# traitements de documents ont échoué}}",
+        "citations": "{count, plural, one {# réponse a une source non confirmée} other {# réponses ont une source non confirmée}}",
+        "sources": "{count, plural, one {# réponse a utilisé une source ancienne ou mal lue} other {# réponses ont utilisé des sources anciennes ou mal lues}}"
+      }
+    },
+    "usage": {
+      "questions": "Questions",
+      "people": "Personnes actives",
+      "perPerson": "Questions par personne",
+      "agents": "Exécutions d’agents",
+      "noQuestions": "Apparaît avec la première question dans le chat",
+      "areas": "Activité par domaine",
+      "areasSummary": "{area} représente {share} de l’activité.",
+      "area": "Domaine",
+      "events": "Événements",
+      "top": "Personnes les plus actives",
+      "all": "Utilisation et coûts",
+      "nobody": "Personne n’a été actif sur cette période",
+      "person": "Personne"
+    },
+    "sources": {
+      "failed": "Traitements en échec",
+      "connected": "Sources connectées qui fonctionnent",
+      "working": "{working} sur {total}",
+      "noConnected": "Aucune source connectée",
+      "stale": "Réponses avec sources anciennes",
+      "citations": "Réponses avec sources non confirmées",
+      "jobs": "Derniers traitements en échec",
+      "openJobs": "Tous les échecs",
+      "noJobs": "Aucun échec",
+      "noJobsHint": "Les documents qui n’ont pas pu être traités apparaissent ici.",
+      "job": "Traitement",
+      "type": "Type",
+      "queue": "File",
+      "attempts": "Essais",
+      "retry": "Peut être relancé",
+      "yes": "Oui",
+      "no": "Non",
+      "when": "Quand"
+    },
+    "access": {
+      "title": "Règles d’accès contradictoires",
+      "empty": "Aucune règle d’accès contradictoire",
+      "emptyHint": "Les règles qui autorisent et interdisent la même chose apparaissent ici.",
+      "shown": "{shown} conflits ouverts sur {total}",
+      "solve": "Résoudre les conflits",
+      "report": "Qui peut ouvrir quoi",
+      "conflict": "Conflit",
+      "severity": "Gravité",
+      "resource": "S’applique à",
+      "found": "Détecté",
+      "severities": {
+        "security_risk": "Risque de sécurité",
+        "blocking": "Bloque des personnes",
+        "warning": "Avertissement",
+        "info": "Note"
+      }
+    },
+    "feedback": {
+      "categories": "{count, plural, =0 {Raisons des évaluations} one {Raisons de # évaluation} other {Raisons de # évaluations}}",
+      "category": "Problème",
+      "ratings": "Évaluations",
+      "latest": "Derniers retours",
+      "open": "Traiter les retours",
+      "empty": "Aucun retour",
+      "emptyHint": "Ils apparaissent quand quelqu’un évalue une réponse dans le chat.",
+      "answer": "Réponse ou commentaire",
+      "noText": "Texte indisponible",
+      "status": "État",
+      "given": "Donné"
+    },
+    "gaps": {
+      "open": "Sujets ouverts",
+      "unanswered": "Questions sans réponse",
+      "title": "Sujets sans bonne réponse",
+      "largest": "« {topic} » revient le plus souvent. Un document à ce sujet aiderait en premier.",
+      "add": "Ajouter un document",
+      "work": "Traiter les sujets",
+      "emptyHint": "Les sujets apparaissent quand des questions restent sans bonne réponse."
+    },
+    "quality": {
+      "answers": "Réponses",
+      "answersHint": "Ouvrez une réponse pour voir son texte, ses sources et les retours.",
+      "answer": "Réponse",
+      "question": "Question",
+      "person": "Personne",
+      "source": "Source",
+      "sources": "Sources",
+      "confidence": "Confiance",
+      "support": "Appuyée par des sources",
+      "problems": "Problèmes",
+      "reasons": "Pourquoi cette confiance",
+      "asked": "Posée",
+      "feedback": "Retour",
+      "none": "Aucun",
+      "page": "page {page}",
+      "collections": "Collections aux réponses incertaines",
+      "ratings": "Raisons des avis négatifs",
+      "openFeedback": "Ouvrir le retour",
+      "openEvaluation": "Ouvrir les évaluations",
+      "warnings": {
+        "missing_citations": "Source non confirmée",
+        "stale_source": "Source ancienne",
+        "source_conflict": "Sources en désaccord",
+        "unsupported_claims_removed": "Affirmations non prouvées retirées"
       }
     }
   }
