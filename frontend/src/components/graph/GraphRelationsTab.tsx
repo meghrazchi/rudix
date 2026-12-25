@@ -3,6 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import {
+  FROM_SM,
+  PlainCell,
+  PlainTable,
+} from "@/components/documents/PlainTable";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { LoadingState } from "@/components/states/LoadingState";
@@ -14,7 +19,7 @@ import { queryKeys } from "@/lib/api/query";
 
 import { formatConfidence, parseConfidence } from "./graph-format";
 import { GraphPager } from "./GraphPager";
-import { EntityLink, FROM_SM, GraphCell, GraphTable } from "./GraphTable";
+import { EntityLink } from "./EntityLink";
 import { GRAPH_PAGE_SIZE, useGraphFilters } from "./useGraphFilters";
 
 const NO_FILTERS = { relType: "", minConfidence: "" };
@@ -89,7 +94,7 @@ export function GraphRelationsTab() {
           }
         />
       ) : (
-        <GraphTable
+        <PlainTable
           columns={[
             { label: t("columns.fromEntity") },
             { label: t("columns.relation") },
@@ -117,20 +122,20 @@ export function GraphRelationsTab() {
               }
               className="hover:bg-app-subtle"
             >
-              <GraphCell>
+              <PlainCell>
                 <EntityLink entityId={item.from_entity_id} />
-              </GraphCell>
-              <GraphCell>{item.rel_type}</GraphCell>
-              <GraphCell>
+              </PlainCell>
+              <PlainCell>{item.rel_type}</PlainCell>
+              <PlainCell>
                 <EntityLink entityId={item.to_entity_id} />
-              </GraphCell>
-              <GraphCell className={FROM_SM}>
+              </PlainCell>
+              <PlainCell className={FROM_SM}>
                 {formatConfidence(item.confidence)}
-              </GraphCell>
-              <GraphCell className={FROM_SM}>{item.status ?? "-"}</GraphCell>
+              </PlainCell>
+              <PlainCell className={FROM_SM}>{item.status ?? "-"}</PlainCell>
             </tr>
           ))}
-        </GraphTable>
+        </PlainTable>
       )}
     </div>
   );

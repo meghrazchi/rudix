@@ -36,12 +36,6 @@ vi.mock("@/lib/api/connectors", async (importOriginal) => {
   };
 });
 
-const routerPush = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: routerPush }),
-}));
-
 function makeProvider(
   overrides: Partial<ProviderSummary> = {},
 ): ProviderSummary {
@@ -121,10 +115,14 @@ function renderPage() {
   );
 }
 
+/** The catalog row that holds a description. */
+async function catalogRow(description: string): Promise<HTMLElement> {
+  return (await screen.findByText(description)).closest("li") as HTMLElement;
+}
+
 describe("ConnectorsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     mockApi.listProviders.mockResolvedValue({
       items: REGISTERED_PROVIDERS.map((provider) => makeProvider(provider)),
       total: REGISTERED_PROVIDERS.length,
@@ -137,107 +135,46 @@ describe("ConnectorsPage", () => {
 
   it("renders the connector catalog and connection table", async () => {
     renderPage();
-
-    await waitFor(() => {
-      expect(screen.getByText("Confluence")).toBeInTheDocument();
-      expect(screen.getByText("Engineering Confluence")).toBeInTheDocument();
-      expect(
-        screen.getByRole("heading", { name: /connected sources/i }),
-      ).toBeInTheDocument();
+    const table = await screen.findByRole("table", {
+      name: "Connected sources",
     });
+    expect(
+      within(table).getByRole("link", { name: "Engineering Confluence" }),
+    ).toHaveAttribute("href", "/connectors/conn-1");
+    expect(
+      screen.getByRole("heading", { name: "Add a source" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /^Confluence/ }),
+    ).toBeInTheDocument();
   });
 
-  it("shows Confluence as connectable in the catalog", async () => {
+  it.each([
+    [
+      "Confluence",
+      "Import wiki pages, team spaces, and technical documents.",
+      "confluence",
+    ],
+    [
+      "Google Drive",
+      "Index Docs, Sheets, and shared corporate drive folders.",
+      "google_drive",
+    ],
+    [
+      "Microsoft SharePoint / OneDrive",
+      "Connect Microsoft 365 sites, document libraries, and OneDrive files.",
+      "microsoft-sharepoint-onedrive",
+    ],
+  ])("links %s in the catalog to its setup", async (name, text, key) => {
     mockApi.listConnectorConnections.mockResolvedValue(
       makeConnectionsResponse([]),
     );
     renderPage();
-
-    await waitFor(() => {
-      expect(screen.getByText("Confluence")).toBeInTheDocument();
-      const confluenceDescription = screen.getByText(
-        "Import wiki pages, team spaces, and technical documents.",
-      );
-      const card = confluenceDescription.closest("div");
-      expect(card).not.toBeNull();
-      expect(
-        within(card as HTMLElement).getByRole("button", { name: "Connect" }),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("shows Google Drive as connectable in the catalog", async () => {
-    renderPage();
-
-    await waitFor(() => {
-      expect(screen.getByText("Google Drive")).toBeInTheDocument();
-      const description = screen.getByText(
-        "Index Docs, Sheets, and shared corporate drive folders.",
-      );
-      const card = description.closest("div");
-      expect(card).not.toBeNull();
-      expect(
-        within(card as HTMLElement).getByRole("button", { name: "Connect" }),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("shows Microsoft SharePoint / OneDrive as connectable in the catalog", async () => {
-    renderPage();
-
-    await waitFor(() => {
-      expect(
-        screen.getByText("Microsoft SharePoint / OneDrive"),
-      ).toBeInTheDocument();
-      const description = screen.getByText(
-        "Connect Microsoft 365 sites, document libraries, and OneDrive files.",
-      );
-      const card = description.closest("div");
-      expect(card).not.toBeNull();
-      expect(
-        within(card as HTMLElement).getByRole("button", { name: "Connect" }),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("links the Google Drive catalog button to the setup wizard", async () => {
-    renderPage();
-
-    const user = userEvent.setup();
-    const description = await screen.findByText(
-      "Index Docs, Sheets, and shared corporate drive folders.",
-    );
-    const card = description.closest("div");
-    expect(card).not.toBeNull();
-
-    await user.click(
-      within(card as HTMLElement).getByRole("button", { name: "Connect" }),
-    );
-
-    await waitFor(() => {
-      expect(routerPush).toHaveBeenCalledWith("/connectors/new/google_drive");
-    });
-  });
-
-  it("links the Microsoft catalog button to the setup wizard", async () => {
-    renderPage();
-
-    const user = userEvent.setup();
-    const description = await screen.findByText(
-      "Connect Microsoft 365 sites, document libraries, and OneDrive files.",
-    );
-    const card = description.closest("div");
-    expect(card).not.toBeNull();
-
-    await user.click(
-      within(card as HTMLElement).getByRole("button", { name: "Connect" }),
-    );
-
-    await waitFor(() => {
-      expect(routerPush).toHaveBeenCalledWith(
-        "/connectors/new/microsoft-sharepoint-onedrive",
-      );
-    });
+    const row = await catalogRow(text);
+    expect(within(row).getByText(name)).toBeInTheDocument();
+    expect(
+      within(row).getByRole("link", { name: `Connect ${name}` }),
+    ).toHaveAttribute("href", `/connectors/new/${key}`);
   });
 
   it("deletes an active connected source", async () => {
@@ -248,10 +185,18 @@ describe("ConnectorsPage", () => {
     renderPage();
 
     const user = userEvent.setup();
-    const deleteButton = await screen.findByRole("button", {
-      name: "Delete connected source Engineering Confluence",
-    });
-    await user.click(deleteButton);
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Actions for Engineering Confluence",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Delete source" }));
+    expect(mockApi.deleteConnectorConnection).not.toHaveBeenCalled();
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Delete source",
+      }),
+    );
 
     await waitFor(() => {
       expect(mockApi.deleteConnectorConnection).toHaveBeenCalledWith("conn-1");
@@ -276,7 +221,7 @@ describe("ConnectorsPage", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Paused Confluence")).toBeInTheDocument();
-      expect(screen.getByText("PAUSED")).toBeInTheDocument();
+      expect(screen.getAllByText("Paused").length).toBeGreaterThan(0);
     });
   });
 
@@ -296,7 +241,8 @@ describe("ConnectorsPage", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Broken Confluence")).toBeInTheDocument();
-      expect(screen.getByText("ERROR")).toBeInTheDocument();
+      expect(screen.getAllByText("Needs attention").length).toBeGreaterThan(0);
+      expect(screen.getByText("Token expired")).toBeInTheDocument();
     });
   });
 
@@ -330,7 +276,7 @@ describe("ConnectorsPage", () => {
     });
   });
 
-  it("reflects failed count in the Failed syncs stat card", async () => {
+  it("says how many sources need attention", async () => {
     mockApi.listConnectorConnections.mockResolvedValue(
       makeConnectionsResponse([
         makeConnection({ id: "conn-ok", status: "active" }),
@@ -342,43 +288,50 @@ describe("ConnectorsPage", () => {
         }),
       ]),
     );
-
     renderPage();
-
-    await waitFor(() => {
-      // 1 failed connection — stat card shows "01"
-      const failedLabel = screen.getByText("Failed syncs");
-      const statCard = failedLabel.closest("div")?.parentElement;
-      expect(statCard).toBeTruthy();
-      expect(
-        within(statCard as HTMLElement).getByText("01"),
-      ).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText("1 source needs attention"),
+    ).toBeInTheDocument();
   });
 
-  it("shows the empty catalog browse link when no connections exist", async () => {
+  it("does not mention attention when every source works", async () => {
+    renderPage();
+    await screen.findByText("Engineering Confluence");
+    expect(screen.queryByText(/needs? attention/i)).not.toBeInTheDocument();
+  });
+
+  it("offers uploads and the catalog when no connections exist", async () => {
     mockApi.listConnectorConnections.mockResolvedValue(
       makeConnectionsResponse([]),
     );
-
     renderPage();
+    expect(
+      await screen.findByText("No sources connected yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Upload documents instead" }),
+    ).toHaveAttribute("href", "/documents");
+  });
 
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: /browse the catalog/i }),
-      ).toBeInTheDocument();
-    });
+  it("offers a retry when the connections fail to load", async () => {
+    mockApi.listConnectorConnections.mockRejectedValueOnce(new Error("down"));
+    renderPage();
+    expect(await screen.findByText("down")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(
+      await screen.findByText("Engineering Confluence"),
+    ).toBeInTheDocument();
   });
 
   it("offers another connection for a provider that is already connected", async () => {
     renderPage();
-    const description = await screen.findByText(
+    const row = await catalogRow(
       "Import wiki pages, team spaces, and technical documents.",
     );
-    const card = description.closest("div") as HTMLElement;
     expect(
-      await within(card).findByRole("button", { name: "Add another" }),
-    ).toBeInTheDocument();
+      await within(row).findByRole("link", { name: "Add another Confluence" }),
+    ).toHaveAttribute("href", "/connectors/new/confluence");
+    expect(within(row).getByText("Connected")).toBeInTheDocument();
   });
 
   it("lists only API providers, with no placeholder or 'Soon' entries", async () => {
@@ -400,18 +353,13 @@ describe("ConnectorsPage", () => {
     mockApi.listConnectorConnections.mockResolvedValue(
       makeConnectionsResponse([]),
     );
-    const user = userEvent.setup();
     renderPage();
 
-    const description = await screen.findByText(
-      "Sync content from Box into Rudix.",
-    );
-    const card = description.closest("div") as HTMLElement;
-    expect(within(card).getByText("B")).toBeInTheDocument();
-    await user.click(within(card).getByRole("button", { name: "Connect" }));
-    await waitFor(() => {
-      expect(routerPush).toHaveBeenCalledWith("/connectors/new/box");
-    });
+    const row = await catalogRow("Sync content from Box into Rudix.");
+    expect(within(row).getByText("B")).toBeInTheDocument();
+    expect(
+      within(row).getByRole("link", { name: "Connect Box" }),
+    ).toHaveAttribute("href", "/connectors/new/box");
   });
 
   it("shows the empty state copy without Jira", async () => {
@@ -420,7 +368,7 @@ describe("ConnectorsPage", () => {
     );
     renderPage();
     expect(
-      await screen.findByText("Connectors are optional"),
+      await screen.findByText(/You can also upload documents directly/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/jira/i)).not.toBeInTheDocument();
   });
@@ -445,10 +393,8 @@ describe("ConnectorsPage", () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(
-      await screen.findByText("The connector catalog could not be loaded."),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("down")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /retry/i }));
     expect(await screen.findByText("Notion")).toBeInTheDocument();
   });
 });

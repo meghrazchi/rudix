@@ -2,23 +2,18 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import {
   SOURCE_TONE,
   SourceMark,
   sourceStatus,
 } from "@/components/connectors/source-status";
+import { RelativeDate } from "@/components/documents/RelativeDate";
+import { StatusText } from "@/components/documents/StatusText";
 import { ListTemplate } from "@/components/templates";
-import {
-  Button,
-  DataTable,
-  StatusBadge,
-  type TableColumn,
-} from "@/components/ui";
-import type { SupportedLocale } from "@/i18n/routing";
+import { Button, DataTable, type TableColumn } from "@/components/ui";
 import type { ConnectorConnectionSummary } from "@/lib/api/connectors";
-import { formatRelativeTime } from "@/lib/i18n-format";
 import { denyReason } from "@/lib/navigation/access";
 import { navItem } from "@/lib/navigation/definition";
 import { availableSourcesQuery } from "@/lib/queries/available-sources";
@@ -30,7 +25,6 @@ type Source = ConnectorConnectionSummary;
 export function ConnectedSourcesPage() {
   const t = useTranslations("nav");
   const format = useFormatter();
-  const locale = useLocale() as SupportedLocale;
   const query = useQuery(availableSourcesQuery);
   const { session } = useAuthSession().state;
   const canManage = denyReason(navItem("manageConnectors"), session) === null;
@@ -53,7 +47,7 @@ export function ConnectedSourcesPage() {
       cell: (source) => {
         const status = sourceStatus(source);
         return (
-          <StatusBadge
+          <StatusText
             tone={SOURCE_TONE[status]}
             label={t(`shell.sources.status.${status}`)}
           />
@@ -72,9 +66,11 @@ export function ConnectedSourcesPage() {
       id: "lastSync",
       header: t("shell.sources.column.lastSync"),
       cell: (source) =>
-        source.last_sync_at
-          ? formatRelativeTime(source.last_sync_at, locale)
-          : t("shell.sources.neverSynced"),
+        source.last_sync_at ? (
+          <RelativeDate value={source.last_sync_at} />
+        ) : (
+          t("shell.sources.neverSynced")
+        ),
       sortValue: (source) => source.last_sync_at,
     },
     {

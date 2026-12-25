@@ -4758,58 +4758,31 @@
     "addConnector": "افزودن اتصال‌دهنده",
     "noConnectors": "هیچ اتصال‌دهنده‌ای پیکربندی نشده است",
     "page": {
-      "pageDescription": "منابع دانش خارجی را متصل کنید و Rudix را همگام نگه دارید.",
-      "stats": {
-        "connectedSources": "منابع متصل",
-        "noneYet": "هنوز هیچ‌کدام",
-        "total": "در مجموع {count}",
-        "syncsActive": "همگام‌سازی‌های فعال",
-        "active": "فعال",
-        "noneActive": "هیچ مورد فعالی وجود ندارد",
-        "failedSyncs": "همگام‌سازی‌های ناموفق",
-        "needsAttention": "نیازمند توجه",
-        "allClear": "همه‌چیز مرتب است",
-        "reauthRequired": "احراز هویت مجدد لازم است",
-        "actionRequired": "نیازمند اقدام",
-        "allHealthy": "همه سالم هستند"
-      },
       "table": {
         "sectionTitle": "منابع متصل",
-        "addNewSource": "افزودن منبع جدید",
         "headerSource": "منبع",
         "headerStatus": "وضعیت",
         "headerLastSync": "آخرین همگام‌سازی",
-        "headerItemsIndexed": "موارد نمایه‌شده",
-        "headerActions": "اقدامات",
+        "headerItemsIndexed": "سندها",
         "noSourcesYet": "هنوز منبعی متصل نشده است.",
-        "browseCatalog": "فهرست زیر را مرور کنید",
-        "accountLabel": "حساب: {id}",
-        "providerLabel": "ارائه‌دهنده: {key}",
         "lastSyncNever": "هرگز",
-        "syncStatusSuccess": "موفقیت",
-        "syncStatusPaused": "متوقف‌شده",
-        "syncStatusNeedsAttention": "نیازمند توجه",
-        "syncStatusUnknown": "نامشخص",
-        "ariaViewDetails": "مشاهده جزئیات {name}",
-        "ariaSyncNow": "همگام‌سازی فوری {name}",
-        "ariaSettings": "تنظیمات {name}",
-        "ariaDelete": "حذف منبع متصل {name}",
         "titleViewDetails": "مشاهده جزئیات",
-        "titleSyncNow": "همگام‌سازی اکنون",
-        "titleSettings": "تنظیمات",
         "deleteConfirm": "منبع متصل «{name}» حذف شود؟ اتصال آن از Rudix قطع خواهد شد.",
-        "optionalTitle": "اتصال‌دهنده‌ها اختیاری هستند",
         "optionalDescription": "می‌توانید سندها را مستقیم بارگذاری کنید. اتصال‌دهنده‌ها محتوای Confluence، Google Drive، SharePoint و Notion را خودکار همگام نگه می‌دارند.",
-        "optionalAction": "به‌جای آن سند بارگذاری کنید"
+        "optionalAction": "به‌جای آن سند بارگذاری کنید",
+        "menu": "کارها برای {name}",
+        "deleteAction": "حذف منبع",
+        "account": "حساب {id}",
+        "headerActions": "کارها"
       },
       "status": {
-        "active": "فعال",
-        "error": "خطا",
+        "active": "متصل",
+        "error": "نیازمند توجه",
         "paused": "متوقف‌شده"
       },
       "catalog": {
-        "sectionTitle": "فهرست اتصال‌دهنده‌ها",
-        "sectionDescription": "از کتابخانه رو‌به‌رشد یکپارچه‌سازی‌های بومی ما انتخاب کنید.",
+        "sectionTitle": "افزودن منبع",
+        "sectionDescription": "جای محتوای خود را انتخاب کنید. Rudix فقط آن را می‌خواند.",
         "confluenceDesc": "صفحات ویکی، فضاهای تیمی و اسناد فنی را وارد کنید.",
         "googleDriveDesc": "فایل‌های Docs، Sheets و پوشه‌های مشترک درایو سازمانی را نمایه‌سازی کنید.",
         "sharepointDesc": "سایت‌های Microsoft 365، کتابخانه‌های اسناد و فایل‌های OneDrive را متصل کنید.",
@@ -4818,16 +4791,15 @@
         "addAnother": "افزودن مورد دیگر",
         "connect": "اتصال",
         "genericDesc": "محتوای {name} را با Rudix همگام کنید.",
-        "loading": "در حال بارگیری اتصال‌دهنده‌ها…",
-        "loadError": "فهرست اتصال‌دهنده‌ها بارگیری نشد.",
-        "retry": "تلاش دوباره",
-        "empty": "در این محیط اتصال‌دهنده‌ای در دسترس نیست."
-      }
+        "empty": "در این محیط اتصال‌دهنده‌ای در دسترس نیست.",
+        "connectTo": "اتصال {name}",
+        "addAnotherOf": "افزودن {name} دیگر"
+      },
+      "attention": "{count, plural, other {# منبع نیاز به توجه دارد}}"
     },
     "detail": {
       "loading": "در حال بارگذاری جزئیات اتصال…",
       "back": "بازگشت به اتصال‌دهنده‌ها",
-      "eyebrow": "جزئیات اتصال‌دهنده",
       "statuses": {
         "connected": "متصل",
         "active": "فعال",
@@ -4857,53 +4829,38 @@
       },
       "time": {
         "never": "هرگز",
-        "justNow": "همین حالا",
         "notScheduled": "زمان‌بندی نشده",
         "dueNow": "اکنون موعد اجراست"
       },
       "currentJob": {
-        "title": "کار همگام‌سازی فعلی",
-        "inProgress": "همگام‌سازی {trigger} در حال انجام است",
-        "progress": "پیشرفت",
-        "processing": "در حال پردازش موارد…"
+        "inProgress": "{trigger, select, scheduled {همگام‌سازی زمان‌بندی‌شده} other {همگام‌سازی دستی}} در حال انجام",
+        "counts": "{done} از {seen} مورد"
       },
       "credentials": {
-        "title": "عیب‌یابی اعتبارنامه",
-        "status": "وضعیت اعتبارنامه",
-        "scopes": "دامنه‌های دسترسی اعطاشده",
+        "title": "اعتبارنامه",
+        "status": "وضعیت",
+        "scopes": "دسترسی‌های داده‌شده",
         "noScopes": "دامنه‌ای ذخیره نشده است.",
-        "trustState": "وضعیت اعتماد",
-        "badge": "اعتبارنامه: {status}",
-        "expires": "انقضا: {date}"
+        "expiresLabel": "انقضا"
       },
       "schedule": {
-        "title": "زمان‌بندی همگام‌سازی",
         "everyMinutes": "هر {count} دقیقه",
         "manualOnly": "فقط دستی",
         "pause": "توقف زمان‌بندی",
         "resume": "ازسرگیری زمان‌بندی",
-        "none": "زمان‌بندی همگام‌سازی تنظیم نشده است."
-      },
-      "errors": {
-        "title": "خطاهای اخیر",
-        "none": "خطای اخیری وجود ندارد",
-        "healthy": "اتصال شما سالم است."
+        "none": "ندارد"
       },
       "log": {
-        "title": "گزارش زنده استخراج",
+        "title": "گزارش همگام‌سازی",
         "download": "دریافت گزارش",
-        "expand": "باز کردن",
-        "collapse": "جمع کردن",
-        "initializing": "در حال آماده‌سازی…",
-        "empty": "هنوز فعالیتی ثبت نشده است. برای مشاهده گزارش، همگام‌سازی را آغاز کنید.",
         "processing": "در حال پردازش…",
-        "starting": "شروع همگام‌سازی {trigger} (نسخه {version})…",
+        "starting": "{trigger, select, scheduled {همگام‌سازی زمان‌بندی‌شده} other {همگام‌سازی دستی}} شروع شد (v{version})",
         "discovered": "{count} مورد پیدا شد؛ در حال نمایه‌سازی…",
-        "complete": "همگام‌سازی کامل شد - {upserted} مورد به‌روزرسانی و {deleted} مورد حذف شد.",
+        "complete": "همگام‌سازی کامل شد: {upserted} ذخیره، {deleted} حذف.",
         "unknownError": "همگام‌سازی با خطایی نامشخص ناموفق بود.",
         "cancelled": "همگام‌سازی لغو شد.",
-        "scanned": "+{delta} مورد بررسی شد - تاکنون {indexed} مورد نمایه‌سازی شده است…",
-        "seen": "{seen} مورد دیده شد - {indexed} مورد نمایه‌سازی شد…"
+        "scanned": "{delta} مورد دیگر خوانده شد، تاکنون {indexed} ذخیره شده",
+        "seen": "{seen} مورد خوانده شد، {indexed} ذخیره شد"
       },
       "actions": {
         "more": "اقدامات بیشتر",
@@ -4921,32 +4878,27 @@
       },
       "stats": {
         "syncStatus": "وضعیت همگام‌سازی",
-        "indexedItems": "موارد نمایه‌شده",
+        "indexedItems": "سندها",
         "lastSync": "آخرین همگام‌سازی",
-        "nextSync": "همگام‌سازی بعدی"
+        "nextSync": "همگام‌سازی بعدی",
+        "schedule": "زمان‌بندی"
       },
       "runs": {
-        "title": "اجراهای اخیر همگام‌سازی",
-        "description": "تاریخچه اجرای همگام‌سازی همراه با تعداد موارد و جزئیات خطا.",
-        "loading": "در حال بارگذاری اجراها…",
-        "emptyTitle": "هنوز همگام‌سازی اجرا نشده است",
-        "emptyDescription": "برای مشاهده تاریخچه، یک همگام‌سازی اجرا کنید."
+        "title": "همگام‌سازی‌های اخیر",
+        "emptyTitle": "هنوز همگام‌سازی نشده",
+        "emptyDescription": "با «همگام‌سازی اکنون» یکی را شروع کنید."
       },
       "table": {
         "status": "وضعیت",
         "trigger": "آغازگر",
-        "seen": "دیده‌شده",
-        "upserted": "به‌روزشده",
-        "deleted": "حذف‌شده",
         "duration": "مدت",
-        "started": "زمان شروع"
+        "started": "زمان شروع",
+        "items": "موردها",
+        "itemCounts": "{seen} دیده‌شده، {upserted} ذخیره‌شده، {deleted} حذف‌شده",
+        "actions": "کارها"
       },
       "permissions": {
-        "loading": "در حال بارگذاری بررسی مجوزها…",
-        "loadError": "بارگذاری بررسی مجوزها ممکن نیست.",
         "title": "بررسی مجوزها",
-        "description": "پیش از آغاز نمایه‌سازی، مدیر باید دامنه دسترسی را تأیید کند",
-        "confirmed": "تأییدشده",
         "pending": "در انتظار بررسی",
         "broadTitle": "دامنه گسترده مجوز شناسایی شد",
         "broadDescription": "یک یا چند دامنه دسترسی فراتر از حداقل موردنیاز است. هشدارهای زیر را بررسی کنید و پیش از تأیید، دامنه را محدودتر کنید.",
@@ -4959,8 +4911,6 @@
         "restrictedAccess": "محدود به مجموعه تعیین‌شده",
         "allMembers": "همه اعضای سازمان",
         "permissionsConfirmed": "مجوزها تأیید شدند",
-        "confirmedAt": "تأییدشده در {date}",
-        "confirming": "در حال تأیید…",
         "confirmAction": "تأیید مجوزها و اجازه همگام‌سازی",
         "blockedDescription": "تا زمانی که مدیر دامنه مجوز بالا را صریحاً تأیید نکند، همگام‌سازی مسدود است.",
         "warningTypes": {
@@ -4968,26 +4918,22 @@
           "admin_scope": "دامنه مدیریتی",
           "org_wide_access": "دسترسی کل سازمان",
           "broad_read": "دسترسی خواندن گسترده"
+        },
+        "blockedNotice": "همگام‌سازی تا تأیید مجوزها توسط مدیر منتظر می‌ماند.",
+        "reviewAction": "بازبینی مجوزها",
+        "values": {
+          "read_only": "فقط خواندن",
+          "indexed_until_connector_removed": "تا زمان حذف اتصال نگه داشته می‌شود"
         }
       },
       "conflicts": {
-        "title": "تعارض‌های همگام‌سازی",
-        "openCount": "{count} باز",
         "refresh": "تازه‌سازی تعارض‌ها",
         "all": "همه",
-        "loading": "در حال بارگذاری تعارض‌ها…",
-        "loadError": "بارگذاری تعارض‌ها ناموفق بود.",
-        "noOpen": "تعارض بازی وجود ندارد",
-        "none": "تعارضی یافت نشد",
-        "clean": "همگام‌سازی بدون مشکل در حال اجراست.",
-        "nothingForFilter": "موردی برای این فیلتر وجود ندارد.",
         "showing": "نمایش {shown} از {total}",
-        "collapse": "جمع کردن جزئیات",
-        "expand": "باز کردن جزئیات",
         "resolve": "رفع",
         "dismiss": "نادیده‌گرفتن",
         "noDetail": "جزئیاتی موجود نیست.",
-        "resolvedAt": "رفع‌شده در {date}",
+        "resolvedAt": "رفع‌شده در <date></date>",
         "statuses": {
           "open": "باز",
           "resolved": "رفع‌شده",
@@ -4998,7 +4944,26 @@
           "renamed": "تغییر نام",
           "moved": "جابه‌جا شده",
           "permission_revoked": "مجوز لغو شده"
-        }
+        },
+        "label": "وضعیت تعارض",
+        "strategy": "راه حل",
+        "empty": "تعارضی نیست"
+      },
+      "tabsLabel": "بخش‌های اتصال",
+      "tabs": {
+        "sync": "همگام‌سازی",
+        "conflicts": "تعارض‌ها",
+        "access": "مجوزها"
+      },
+      "triggers": {
+        "manual": "دستی",
+        "scheduled": "زمان‌بندی‌شده"
+      },
+      "confirm": {
+        "fullResyncTitle": "همه چیز دوباره خوانده شود؟",
+        "fullResync": "همه موردهای این منبع دوباره خوانده و نمایه می‌شوند. برای منبع‌های بزرگ ممکن است زمان ببرد.",
+        "disconnectTitle": "اتصال {name} قطع شود؟",
+        "disconnect": "همگام‌سازی متوقف و دسترسی ذخیره‌شده لغو می‌شود. منبع در فهرست می‌ماند."
       }
     },
     "setup": {

@@ -207,6 +207,18 @@ state in words, a dot only for a problem), `RelativeDate` (full date on hover) a
   restore and archive are in the menu and ask first. Rejecting asks for a reason.
 - What a role may do is in `verified-answers-format.ts` and follows the role checks of the API.
 
+## Connector pages
+
+- `/connectors` lists the sources a person may ask in. `/admin/sources/connectors` manages them:
+  one table (name with provider and account, status, documents, last sync, menu) and below it
+  "Add a source", the providers of this server. Deleting asks first.
+- `/connectors/[connectionId]` shows sync status, documents, last and next sync and the schedule
+  under the title. "Sync now" is the primary button; pausing the schedule, reconnecting,
+  reading everything again and disconnecting are in the menu, the last two ask first.
+- Its tabs: sync (progress, log of the sync that runs, recent syncs with their errors), conflicts
+  (count of open ones) and permissions (review and credentials). While the permissions are not
+  confirmed, one line above the tabs says so and links to the review.
+
 ## Chat page
 
 Main design:

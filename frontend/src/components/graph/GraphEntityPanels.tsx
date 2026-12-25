@@ -17,7 +17,7 @@ import {
 import { queryKeys } from "@/lib/api/query";
 
 import { entityTypeLabel, formatConfidence } from "./graph-format";
-import { EntityLink } from "./GraphTable";
+import { EntityLink } from "./EntityLink";
 
 const LINK_CLASS =
   "app-focus text-app-accent shrink-0 rounded font-medium hover:underline";

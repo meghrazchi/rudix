@@ -18,6 +18,7 @@ vi.mock("@/lib/api/connectors", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/connectors")>();
   return {
     ...actual,
+    getPermissionReview: async () => ({ is_confirmed: true }),
     getConnectorConnection: (...a: unknown[]) =>
       api.getConnectorConnection(...a),
     refreshConnectorCredential: vi.fn(),
@@ -26,6 +27,7 @@ vi.mock("@/lib/api/connectors", async (importOriginal) => {
 });
 
 vi.mock("@/lib/api/connector-sync", () => ({
+  listSyncConflicts: async () => ({ items: [], total: 0 }),
   listSyncJobs: (...a: unknown[]) => api.listSyncJobs(...a),
   listSyncRuns: (...a: unknown[]) => api.listSyncRuns(...a),
   getSyncRun: (...a: unknown[]) => api.getSyncRun(...a),
@@ -42,9 +44,9 @@ vi.mock("@/components/connectors/ConnectorPermissionReviewPanel", () => ({
   ConnectorPermissionReviewPanel: () => null,
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
-}));
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
 
 const MINUTE = 60_000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -167,12 +169,12 @@ function renderPage() {
 }
 
 function statValue(label: string): string {
-  const row = screen.getByText(label).nextElementSibling as HTMLElement;
-  return row.querySelector("p")?.textContent ?? "";
+  return screen.getByText(label).nextElementSibling?.textContent ?? "";
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.history.replaceState(null, "", "/connectors/conn-1");
   api.getConnectorConnection.mockResolvedValue(makeDetail());
   setData([], []);
 });
@@ -191,7 +193,7 @@ describe("ConnectorConnectionDetailPage load states", () => {
     expect(await screen.findByText("gone")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /back to connectors/i }),
-    ).toHaveAttribute("href", "/connectors");
+    ).toHaveAttribute("href", "/admin/sources/connectors");
 
     await userEvent.click(screen.getByRole("button", { name: /retry/i }));
     expect(await screen.findByText("Engineering Docs")).toBeInTheDocument();
@@ -207,21 +209,26 @@ describe("ConnectorConnectionDetailPage load states", () => {
     );
     renderPage();
 
-    expect(await screen.findByText("Loading runs…")).toBeInTheDocument();
+    await screen.findByText("Engineering Docs");
+    expect(screen.queryByText("No syncs yet")).not.toBeInTheDocument();
     resolveRuns({ items: [], total: 0 });
-    expect(await screen.findByText("No sync runs yet")).toBeInTheDocument();
-    expect(screen.getByText("No recent errors")).toBeInTheDocument();
-    expect(
-      screen.getByText("No sync schedule configured."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("No sync activity yet. Start a sync to see logs here."),
-    ).toBeInTheDocument();
-    expect(screen.getByTitle("Download log")).toBeDisabled();
+    expect(await screen.findByText("No syncs yet")).toBeInTheDocument();
+    expect(screen.queryByText("Sync log")).not.toBeInTheDocument();
+    expect(statValue("Schedule")).toBe("None");
     expect(statValue("Next sync")).toBe("Not scheduled");
     expect(statValue("Last sync")).toBe("Never");
     expect(statValue("Sync status")).toBe("No schedule");
-    expect(statValue("Indexed items")).toBe((1234).toLocaleString());
+    expect(statValue("Documents")).toBe((1234).toLocaleString());
+  });
+});
+
+describe("ConnectorConnectionDetailPage runs", () => {
+  it("offers a retry when the runs fail to load", async () => {
+    api.listSyncRuns.mockRejectedValueOnce(new Error("runs offline"));
+    renderPage();
+    expect(await screen.findByText("runs offline")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(await screen.findByText("No syncs yet")).toBeInTheDocument();
   });
 });
 
@@ -253,6 +260,11 @@ describe("ConnectorConnectionDetailPage sync status", () => {
       name: "a disabled connection",
       connection: { status: "disabled" },
       expected: "Disconnected",
+    },
+    {
+      name: "a connection with an error",
+      connection: { status: "error" },
+      expected: "Needs attention",
     },
     {
       name: "an expired credential",
@@ -290,7 +302,7 @@ describe("ConnectorConnectionDetailPage sync status", () => {
 
 describe("ConnectorConnectionDetailPage time labels", () => {
   it.each([
-    [10_000, "Just now"],
+    [10_000, "10 seconds ago"],
     [5 * MINUTE, "5 minutes ago"],
     [3 * 60 * MINUTE, "3 hours ago"],
     [2 * 24 * 60 * MINUTE, "2 days ago"],
@@ -310,51 +322,38 @@ describe("ConnectorConnectionDetailPage time labels", () => {
     await waitFor(() => expect(statValue("Last sync")).toBe("5 minutes ago"));
   });
 
-  it("schedules the next sync one default interval after creation", async () => {
-    setData([makeJob({ schedule: { type: "interval" } })], []);
+  it("schedules the next sync one default interval after the last one", async () => {
+    setData(
+      [
+        makeJob({
+          schedule: { type: "interval" },
+          last_run_at: ago(20 * MINUTE + 5000),
+        }),
+      ],
+      [],
+    );
     renderPage();
     expect(await screen.findByText("Every 60 min")).toBeInTheDocument();
-    expect(statValue("Next sync")).toBe(
-      new Date("2026-11-01T11:00:00Z").toLocaleString("en"),
-    );
+    expect(statValue("Next sync")).toBe("in 40 minutes");
+  });
+
+  it("calls an overdue sync due now, counted from the creation", async () => {
+    setData([makeJob()], []);
+    renderPage();
+    await screen.findByText("Every 30 min");
+    expect(statValue("Next sync")).toBe("Due now");
   });
 
   it("shows manual-only schedules without a next date", async () => {
     setData([makeJob({ schedule: { type: "manual_only" } })], []);
     renderPage();
     await screen.findByText("Hourly sync");
-    expect(statValue("Next sync")).toBe("Manual only");
-    expect(screen.getAllByText("Manual only")).toHaveLength(2);
+    expect(statValue("Next sync")).toBe("Not scheduled");
+    expect(statValue("Schedule")).toBe("Manual onlyHourly sync");
   });
 });
 
 describe("ConnectorConnectionDetailPage panels", () => {
-  it.each([
-    ["paused", "Paused"],
-    ["needs_reauth", "needs reauth"],
-    ["error", "Error"],
-  ])("labels a %s connection as %s", async (status, label) => {
-    api.getConnectorConnection.mockResolvedValue(
-      makeDetail({ status, provider_key: "acme" }),
-    );
-    renderPage();
-    await screen.findByText("Engineering Docs");
-    expect(screen.getByText(label)).toBeInTheDocument();
-    // unknown providers get the placeholder avatar
-    expect(screen.getByText("?")).toBeInTheDocument();
-  });
-
-  it("marks the trust state of a revoked connection", async () => {
-    api.getConnectorConnection.mockResolvedValue(
-      makeDetail({ status: "revoked" }, "weird_status"),
-    );
-    renderPage();
-    await screen.findByText("Engineering Docs");
-    // header badge plus trust state
-    expect(screen.getAllByText("Revoked")).toHaveLength(2);
-    expect(screen.getByText("weird_status")).toBeInTheDocument();
-  });
-
   it("flags an errored connection as needing attention", async () => {
     api.getConnectorConnection.mockResolvedValue(
       makeDetail({ status: "error", error_message: "Token rejected" }),
@@ -362,10 +361,20 @@ describe("ConnectorConnectionDetailPage panels", () => {
     renderPage();
     await screen.findByText("Engineering Docs");
     expect(screen.getByText("Token rejected")).toBeInTheDocument();
-    expect(screen.getAllByText("Needs attention").length).toBeGreaterThan(0);
+    expect(statValue("Sync status")).toBe("Needs attention");
+  });
+
+  it("shows an unknown credential status as received", async () => {
+    window.history.replaceState(null, "", "/connectors/conn-1?tab=access");
+    api.getConnectorConnection.mockResolvedValue(
+      makeDetail({}, "weird_status"),
+    );
+    renderPage();
+    expect(await screen.findByText("weird_status")).toBeInTheDocument();
   });
 
   it("handles missing diagnostics and account id", async () => {
+    window.history.replaceState(null, "", "/connectors/conn-1?tab=access");
     api.getConnectorConnection.mockResolvedValue(
       makeDetail({
         external_account_id: null,
@@ -377,30 +386,29 @@ describe("ConnectorConnectionDetailPage panels", () => {
     expect(screen.getByText("Unknown")).toBeInTheDocument();
     expect(screen.getByText("No scopes cached.")).toBeInTheDocument();
     expect(screen.getByText("Confluence")).toBeInTheDocument();
-    expect(screen.queryByText(/^Credential (active|Unknown)/)).toBeNull();
+    expect(screen.queryByText("Expires")).toBeNull();
   });
 
-  it("shows the credential badge and expiry date", async () => {
+  it("shows the state and expiry of the credential", async () => {
+    window.history.replaceState(null, "", "/connectors/conn-1?tab=access");
     const detail = makeDetail();
-    detail.diagnostics.expires_at = "2027-01-02T03:04:05Z";
+    detail.diagnostics.expires_at = ago(-2 * 24 * 60 * MINUTE - 5000);
     api.getConnectorConnection.mockResolvedValue(detail);
     renderPage();
     await screen.findByText("Engineering Docs");
-    expect(screen.getByText("Credential active")).toBeInTheDocument();
-    const expires = new Date("2027-01-02T03:04:05Z").toLocaleString("en");
-    // the default text normalizer collapses the narrow space before AM/PM
-    expect(
-      screen.getByText(`Expires ${expires}`.replace(/\s+/g, " ")),
-    ).toBeInTheDocument();
+    expect(statValue("Status")).toBe("Active");
+    expect(statValue("Expires")).toBe("in 2 days");
   });
 
-  it("offers to resume a disabled schedule", async () => {
+  it("names a disabled schedule and offers to resume it", async () => {
     setData([makeJob({ status: "disabled" })], []);
     renderPage();
+    await screen.findByText("Every 30 min");
+    expect(statValue("Schedule")).toBe("Every 30 minHourly sync, Disabled");
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     expect(
-      await screen.findByRole("button", { name: "Resume schedule" }),
+      screen.getByRole("button", { name: "Resume schedule" }),
     ).toBeEnabled();
-    expect(screen.getByText("Disabled")).toBeInTheDocument();
   });
 
   it("renders durations, unknown statuses and recent errors in the table", async () => {
@@ -423,9 +431,9 @@ describe("ConnectorConnectionDetailPage panels", () => {
     expect(await screen.findByText("2m 5s")).toBeInTheDocument();
     expect(screen.getByText("30s")).toBeInTheDocument();
     expect(screen.getByText("weird")).toBeInTheDocument();
-    expect(screen.getByTitle("Quota exceeded")).toHaveTextContent("⚠");
-    // duration and start of the never-started run, plus the errors panel date
-    expect(screen.getAllByText("—")).toHaveLength(3);
+    expect(screen.getByText("Quota exceeded")).toBeInTheDocument();
+    // duration and start of the run that never started
+    expect(screen.getAllByText("-")).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
   });
 
@@ -446,9 +454,11 @@ describe("ConnectorConnectionDetailPage panels", () => {
     renderPage();
 
     expect(
-      await screen.findByText("scheduled sync in progress"),
+      await screen.findByText("Scheduled sync in progress"),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).not.toHaveAttribute(
+      "aria-valuenow",
+    );
     expect(screen.getByRole("button", { name: /syncing/i })).toBeDisabled();
   });
 
@@ -465,7 +475,10 @@ describe("ConnectorConnectionDetailPage panels", () => {
       ],
     );
     renderPage();
-    expect(await screen.findByText("99%")).toBeInTheDocument();
-    expect(screen.getByText("Processing items…")).toBeInTheDocument();
+    expect(await screen.findByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "99",
+    );
+    expect(screen.getByText("10 of 10 items")).toBeInTheDocument();
   });
 });

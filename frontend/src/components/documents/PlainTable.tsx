@@ -1,24 +1,33 @@
 import type { ReactNode } from "react";
 import clsx from "clsx";
-import Link from "next/link";
-
-import { entityHref } from "./graph-format";
 
 /** Classes of the columns that leave the table on narrow screens. */
 export const FROM_SM = "hidden sm:table-cell";
 export const FROM_LG = "hidden lg:table-cell";
 
-type GraphTableProps = {
-  columns: readonly { label: string; className?: string }[];
+type PlainTableProps = {
+  /** Accessible name, when no heading names the table. */
+  label?: string;
+  columns: readonly {
+    label: string;
+    className?: string;
+    /** Names the column for screen readers only (row menus). */
+    srOnly?: boolean;
+  }[];
   children: ReactNode;
   footer?: ReactNode;
 };
 
-/** Plain table of the graph pages: the first column takes the space. */
-export function GraphTable({ columns, children, footer }: GraphTableProps) {
+/** Plain bordered table: name first, columns leave it on narrow screens. */
+export function PlainTable({
+  label,
+  columns,
+  children,
+  footer,
+}: PlainTableProps) {
   return (
     <div className="border-app-border rounded-lg border">
-      <table className="w-full border-collapse text-sm">
+      <table aria-label={label} className="w-full border-collapse text-sm">
         <thead className="border-app-border border-b">
           <tr className="text-app-ink-muted">
             {columns.map((column) => (
@@ -30,7 +39,11 @@ export function GraphTable({ columns, children, footer }: GraphTableProps) {
                   column.className,
                 )}
               >
-                {column.label}
+                {column.srOnly ? (
+                  <span className="sr-only">{column.label}</span>
+                ) : (
+                  column.label
+                )}
               </th>
             ))}
           </tr>
@@ -42,7 +55,7 @@ export function GraphTable({ columns, children, footer }: GraphTableProps) {
   );
 }
 
-export function GraphCell({
+export function PlainCell({
   children,
   className,
 }: {
@@ -53,25 +66,5 @@ export function GraphCell({
     <td className={clsx("text-app-ink-muted px-4 py-3 align-top", className)}>
       {children}
     </td>
-  );
-}
-
-/** Name of an entity that opens its page. */
-export function EntityLink({
-  entityId,
-  name,
-}: {
-  entityId: string;
-  name?: string | null;
-}) {
-  return (
-    <Link
-      href={entityHref(entityId)}
-      dir="auto"
-      title={entityId}
-      className="app-focus text-app-ink rounded font-medium break-words hover:underline"
-    >
-      {name ?? entityId}
-    </Link>
   );
 }

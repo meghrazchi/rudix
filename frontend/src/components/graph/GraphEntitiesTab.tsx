@@ -5,6 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { RelativeDate } from "@/components/documents/RelativeDate";
+import {
+  FROM_LG,
+  FROM_SM,
+  PlainCell,
+  PlainTable,
+} from "@/components/documents/PlainTable";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
@@ -30,13 +36,7 @@ import {
   type GraphDirection,
 } from "./graph-format";
 import { GraphPager } from "./GraphPager";
-import {
-  EntityLink,
-  FROM_LG,
-  FROM_SM,
-  GraphCell,
-  GraphTable,
-} from "./GraphTable";
+import { EntityLink } from "./EntityLink";
 import { GRAPH_PAGE_SIZE, useGraphFilters } from "./useGraphFilters";
 
 const NO_FILTERS = {
@@ -161,29 +161,29 @@ function EntityRow({ item }: { item: GraphEntitySearchItem }) {
   const t = useTranslations("graphExplorer");
   return (
     <tr className="hover:bg-app-subtle">
-      <GraphCell className="w-full">
+      <PlainCell className="w-full">
         <EntityLink entityId={item.entity_id} name={item.canonical_name} />
         {item.aliases.length > 0 ? (
           <p className="mt-0.5 text-xs">
             <bdi>{item.aliases.slice(0, 3).join(", ")}</bdi>
           </p>
         ) : null}
-      </GraphCell>
-      <GraphCell className="whitespace-nowrap">
+      </PlainCell>
+      <PlainCell className="whitespace-nowrap">
         {entityTypeLabel(item.entity_type, t)}
-      </GraphCell>
-      <GraphCell className={FROM_SM}>
+      </PlainCell>
+      <PlainCell className={FROM_SM}>
         {formatConfidence(item.confidence)}
-      </GraphCell>
-      <GraphCell className={FROM_LG}>{item.evidence_count}</GraphCell>
-      <GraphCell className={FROM_LG}>{item.related_document_count}</GraphCell>
-      <GraphCell className={FROM_SM}>
+      </PlainCell>
+      <PlainCell className={FROM_LG}>{item.evidence_count}</PlainCell>
+      <PlainCell className={FROM_LG}>{item.related_document_count}</PlainCell>
+      <PlainCell className={FROM_SM}>
         {item.last_updated_at ? (
           <RelativeDate value={item.last_updated_at} />
         ) : (
           "-"
         )}
-      </GraphCell>
+      </PlainCell>
     </tr>
   );
 }
@@ -251,7 +251,7 @@ export function GraphEntitiesTab({
           }
         />
       ) : (
-        <GraphTable
+        <PlainTable
           columns={[
             { label: t("columns.entity") },
             { label: t("columns.type") },
@@ -275,7 +275,7 @@ export function GraphEntitiesTab({
           {query.data.items.map((item) => (
             <EntityRow key={item.entity_id} item={item} />
           ))}
-        </GraphTable>
+        </PlainTable>
       )}
     </div>
   );

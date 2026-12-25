@@ -3,6 +3,11 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import {
+  FROM_SM,
+  PlainCell,
+  PlainTable,
+} from "@/components/documents/PlainTable";
 import { EmptyState } from "@/components/states/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { Input, Select } from "@/components/ui/Input";
@@ -12,7 +17,7 @@ import type {
 } from "@/lib/api/graph";
 
 import { formatConfidence, type GraphDirection } from "./graph-format";
-import { EntityLink, FROM_SM, GraphCell, GraphTable } from "./GraphTable";
+import { EntityLink } from "./EntityLink";
 
 export type RelationFilters = { relType: string; direction: GraphDirection };
 
@@ -78,7 +83,7 @@ export function GraphEntityRelations({
           description={t("entity.empty.relationshipsHint")}
         />
       ) : (
-        <GraphTable
+        <PlainTable
           columns={[
             { label: t("columns.relation") },
             { label: t("columns.entity") },
@@ -101,7 +106,7 @@ export function GraphEntityRelations({
                   `${relation.from_entity_id}-${relation.rel_type}-${relation.to_entity_id}`
                 }
               >
-                <GraphCell>
+                <PlainCell>
                   <span className="text-app-ink flex items-center gap-2">
                     <Arrow
                       role="img"
@@ -112,25 +117,25 @@ export function GraphEntityRelations({
                     />
                     {relation.rel_type}
                   </span>
-                </GraphCell>
-                <GraphCell className="w-full">
+                </PlainCell>
+                <PlainCell className="w-full">
                   <EntityLink entityId={otherId} name={names.get(otherId)} />
                   {evidence ? (
                     <p className="mt-0.5 text-xs">
                       <bdi>{evidence}</bdi>
                     </p>
                   ) : null}
-                </GraphCell>
-                <GraphCell className={FROM_SM}>
+                </PlainCell>
+                <PlainCell className={FROM_SM}>
                   {formatConfidence(relation.confidence)}
-                </GraphCell>
-                <GraphCell className={FROM_SM}>
+                </PlainCell>
+                <PlainCell className={FROM_SM}>
                   {relation.status ?? "-"}
-                </GraphCell>
+                </PlainCell>
               </tr>
             );
           })}
-        </GraphTable>
+        </PlainTable>
       )}
     </div>
   );

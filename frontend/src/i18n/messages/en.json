@@ -4633,76 +4633,48 @@
     "addConnector": "Add connector",
     "noConnectors": "No connectors configured",
     "page": {
-      "pageDescription": "Connect external knowledge sources and keep Rudix in sync.",
-      "stats": {
-        "connectedSources": "Connected sources",
-        "noneYet": "None yet",
-        "total": "{count} total",
-        "syncsActive": "Syncs active",
-        "active": "Active",
-        "noneActive": "None active",
-        "failedSyncs": "Failed syncs",
-        "needsAttention": "Needs attention",
-        "allClear": "All clear",
-        "reauthRequired": "Reauth required",
-        "actionRequired": "Action required",
-        "allHealthy": "All healthy"
-      },
       "table": {
         "sectionTitle": "Connected sources",
-        "addNewSource": "Add new source",
         "headerSource": "Source",
         "headerStatus": "Status",
-        "headerLastSync": "Last Sync",
-        "headerItemsIndexed": "Items Indexed",
-        "headerActions": "Actions",
+        "headerLastSync": "Last sync",
+        "headerItemsIndexed": "Documents",
         "noSourcesYet": "No sources connected yet.",
-        "browseCatalog": "Browse the catalog below",
-        "accountLabel": "Account: {id}",
-        "providerLabel": "Provider: {key}",
         "lastSyncNever": "Never",
-        "syncStatusSuccess": "Success",
-        "syncStatusPaused": "Paused",
-        "syncStatusNeedsAttention": "Needs attention",
-        "syncStatusUnknown": "Unknown",
-        "ariaViewDetails": "View details for {name}",
-        "ariaSyncNow": "Sync now for {name}",
-        "ariaSettings": "Settings for {name}",
-        "ariaDelete": "Delete connected source {name}",
         "titleViewDetails": "View details",
-        "titleSyncNow": "Sync now",
-        "titleSettings": "Settings",
         "deleteConfirm": "Delete connected source \"{name}\"? This will disconnect it from Rudix.",
-        "optionalTitle": "Connectors are optional",
         "optionalDescription": "You can also upload documents directly. Connectors keep content from Confluence, Google Drive, SharePoint, and Notion in sync automatically.",
-        "optionalAction": "Upload documents instead"
+        "optionalAction": "Upload documents instead",
+        "menu": "Actions for {name}",
+        "deleteAction": "Delete source",
+        "account": "Account {id}",
+        "headerActions": "Actions"
       },
       "status": {
-        "active": "ACTIVE",
-        "error": "ERROR",
-        "paused": "PAUSED"
+        "active": "Connected",
+        "error": "Needs attention",
+        "paused": "Paused"
       },
       "catalog": {
-        "sectionTitle": "Connector catalog",
-        "sectionDescription": "Choose from our growing library of native integrations.",
+        "sectionTitle": "Add a source",
+        "sectionDescription": "Choose where your content lives. Rudix only reads it.",
         "confluenceDesc": "Import wiki pages, team spaces, and technical documents.",
         "googleDriveDesc": "Index Docs, Sheets, and shared corporate drive folders.",
         "sharepointDesc": "Connect Microsoft 365 sites, document libraries, and OneDrive files.",
         "notionDesc": "Access workspace databases, project docs, and notes.",
-        "connected": "CONNECTED",
+        "connected": "Connected",
         "addAnother": "Add another",
         "connect": "Connect",
         "genericDesc": "Sync content from {name} into Rudix.",
-        "loading": "Loading connectors…",
-        "loadError": "The connector catalog could not be loaded.",
-        "retry": "Retry",
-        "empty": "No connectors are available in this environment."
-      }
+        "empty": "No connectors are available in this environment.",
+        "connectTo": "Connect {name}",
+        "addAnotherOf": "Add another {name}"
+      },
+      "attention": "{count, plural, one {# source needs attention} other {# sources need attention}}"
     },
     "detail": {
       "loading": "Loading connector details…",
       "back": "Back to connectors",
-      "eyebrow": "Connector details",
       "statuses": {
         "connected": "Connected",
         "active": "Active",
@@ -4732,60 +4704,45 @@
       },
       "time": {
         "never": "Never",
-        "justNow": "Just now",
         "notScheduled": "Not scheduled",
         "dueNow": "Due now"
       },
       "currentJob": {
-        "title": "Current sync job",
-        "inProgress": "{trigger} sync in progress",
-        "progress": "Progress",
-        "processing": "Processing items…"
+        "inProgress": "{trigger, select, scheduled {Scheduled sync} other {Manual sync}} in progress",
+        "counts": "{done} of {seen} items"
       },
       "credentials": {
-        "title": "Credential Diagnostics",
-        "status": "Credential Status",
-        "scopes": "Granted Scopes",
+        "title": "Credentials",
+        "status": "Status",
+        "scopes": "Granted scopes",
         "noScopes": "No scopes cached.",
-        "trustState": "Trust State",
-        "badge": "Credential {status}",
-        "expires": "Expires {date}"
+        "expiresLabel": "Expires"
       },
       "schedule": {
-        "title": "Sync Schedule",
         "everyMinutes": "Every {count} min",
         "manualOnly": "Manual only",
         "pause": "Pause schedule",
         "resume": "Resume schedule",
-        "none": "No sync schedule configured."
-      },
-      "errors": {
-        "title": "Recent Errors",
-        "none": "No recent errors",
-        "healthy": "Your connection is healthy."
+        "none": "None"
       },
       "log": {
-        "title": "Live Extraction Log",
+        "title": "Sync log",
         "download": "Download log",
-        "expand": "Expand",
-        "collapse": "Collapse",
-        "initializing": "Initializing…",
-        "empty": "No sync activity yet. Start a sync to see logs here.",
         "processing": "Processing…",
-        "starting": "Starting {trigger} sync (v{version})…",
+        "starting": "{trigger, select, scheduled {Scheduled sync} other {Manual sync}} started (v{version})",
         "discovered": "{count} items discovered, indexing…",
-        "complete": "Sync complete - {upserted} upserted, {deleted} deleted.",
+        "complete": "Sync complete: {upserted} saved, {deleted} deleted.",
         "unknownError": "Sync failed with an unknown error.",
         "cancelled": "Sync was cancelled.",
-        "scanned": "+{delta} items scanned - {indexed} indexed so far…",
-        "seen": "{seen} items seen - {indexed} indexed…"
+        "scanned": "{delta} more items read, {indexed} saved so far",
+        "seen": "{seen} items read, {indexed} saved"
       },
       "actions": {
         "more": "More actions",
         "reconnecting": "Reconnecting…",
         "reconnect": "Reconnect",
         "queuing": "Queuing…",
-        "fullResync": "Force full resync",
+        "fullResync": "Read everything again",
         "disconnecting": "Disconnecting…",
         "disconnect": "Disconnect",
         "askInChat": "Ask in chat",
@@ -4796,46 +4753,39 @@
       },
       "stats": {
         "syncStatus": "Sync status",
-        "indexedItems": "Indexed items",
+        "indexedItems": "Documents",
         "lastSync": "Last sync",
-        "nextSync": "Next sync"
+        "nextSync": "Next sync",
+        "schedule": "Schedule"
       },
       "runs": {
-        "title": "Recent sync runs",
-        "description": "History of sync executions with item counts and error details.",
-        "loading": "Loading runs…",
-        "emptyTitle": "No sync runs yet",
-        "emptyDescription": "Trigger a sync to see run history here."
+        "title": "Recent syncs",
+        "emptyTitle": "No syncs yet",
+        "emptyDescription": "Start one with \"Sync now\"."
       },
       "table": {
         "status": "Status",
         "trigger": "Trigger",
-        "seen": "Seen",
-        "upserted": "Upserted",
-        "deleted": "Deleted",
         "duration": "Duration",
-        "started": "Started"
+        "started": "Started",
+        "items": "Items",
+        "itemCounts": "{seen} seen, {upserted} saved, {deleted} deleted",
+        "actions": "Actions"
       },
       "permissions": {
-        "loading": "Loading permission review…",
-        "loadError": "Unable to load permission review.",
         "title": "Permission review",
-        "description": "Admin must confirm scope before indexing can begin",
-        "confirmed": "Confirmed",
-        "pending": "Pending review",
+        "pending": "Not confirmed yet",
         "broadTitle": "Broad permission scope detected",
         "broadDescription": "One or more granted scopes provide access beyond the minimum required. Review the warnings below and consider narrowing the scope before confirming.",
         "scopeWarnings": "Scope warnings",
         "grantedScopes": "Granted scopes",
         "sourceFilters": "Selected source filters",
-        "syncDirection": "Sync direction",
+        "syncDirection": "Direction",
         "retention": "Retention",
         "access": "Access",
         "restrictedAccess": "Restricted to assigned collection",
         "allMembers": "All organisation members",
         "permissionsConfirmed": "Permissions confirmed",
-        "confirmedAt": "Confirmed {date}",
-        "confirming": "Confirming…",
         "confirmAction": "Confirm permissions and allow sync",
         "blockedDescription": "Syncing is blocked until an admin explicitly confirms the permission scope above.",
         "warningTypes": {
@@ -4843,37 +4793,52 @@
           "admin_scope": "Admin scope",
           "org_wide_access": "Org-wide access",
           "broad_read": "Broad read"
+        },
+        "blockedNotice": "Syncing waits until an admin confirms the permissions.",
+        "reviewAction": "Review permissions",
+        "values": {
+          "read_only": "Read only",
+          "indexed_until_connector_removed": "Kept until the connector is removed"
         }
       },
       "conflicts": {
-        "title": "Sync Conflicts",
-        "openCount": "{count} open",
         "refresh": "Refresh conflicts",
         "all": "All",
-        "loading": "Loading conflicts…",
-        "loadError": "Failed to load conflicts.",
-        "noOpen": "No open conflicts",
-        "none": "No conflicts found",
-        "clean": "Your sync is running cleanly.",
-        "nothingForFilter": "Nothing to show for this filter.",
         "showing": "Showing {shown} of {total}",
-        "collapse": "Collapse detail",
-        "expand": "Expand detail",
         "resolve": "Resolve",
         "dismiss": "Dismiss",
         "noDetail": "No detail available.",
-        "resolvedAt": "Resolved {date}",
+        "resolvedAt": "Resolved <date></date>",
         "statuses": {
           "open": "Open",
           "resolved": "Resolved",
           "dismissed": "Dismissed"
         },
         "types": {
-          "acl_changed": "ACL changed",
+          "acl_changed": "Access changed",
           "renamed": "Renamed",
           "moved": "Moved",
           "permission_revoked": "Permission revoked"
-        }
+        },
+        "label": "Conflict status",
+        "strategy": "Resolution",
+        "empty": "No conflicts"
+      },
+      "tabsLabel": "Connector areas",
+      "tabs": {
+        "sync": "Sync",
+        "conflicts": "Conflicts",
+        "access": "Permissions"
+      },
+      "triggers": {
+        "manual": "Manual",
+        "scheduled": "Scheduled"
+      },
+      "confirm": {
+        "fullResyncTitle": "Read everything again?",
+        "fullResync": "All items of this source are read and indexed again. This can take a while for large sources.",
+        "disconnectTitle": "Disconnect {name}?",
+        "disconnect": "Syncing stops and the stored access is revoked. The source stays in the list."
       }
     },
     "setup": {
