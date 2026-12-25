@@ -7,9 +7,11 @@ and cannot be used by a gate. Runs recorded before R18-04 carry no marker and ar
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from app.core.config import settings
+from app.domains.evaluations.judge import METRIC_FAITHFULNESS, METRIC_RELEVANCE
 from app.domains.evaluations.services.calibration import meets_agreement
 from app.domains.quality_gates.schemas.quality_gates import QualityGateThresholds
 
@@ -24,18 +26,88 @@ REFUSAL_JUDGE = "The run's judge is not calibrated to the agreement this gate re
 _UNFINISHED = ("cancelled", "budget_exceeded", "failed")
 
 
-def _usability_reason(
-    summary: dict[str, Any], thresholds: QualityGateThresholds | None
+# Gate thresholds that read a judged metric, with the judge's name for it.
+_JUDGED_THRESHOLDS = (
+    ("faithfulness_score_min", METRIC_FAITHFULNESS),
+    ("answer_relevance_score_min", METRIC_RELEVANCE),
+)
+
+
+def judged_metrics_of(thresholds: QualityGateThresholds | None) -> tuple[str, ...]:
+    if thresholds is None:
+        return ()
+    return tuple(
+        metric for name, metric in _JUDGED_THRESHOLDS if getattr(thresholds, name) is not None
+    )
+
+
+def _sets_a_limit(thresholds: QualityGateThresholds | None) -> bool:
+    return thresholds is not None and any(
+        value is not None
+        for value in (
+            thresholds.max_error_rate,
+            thresholds.min_scored_items,
+            thresholds.judge_agreement_min,
+        )
+    )
+
+
+def _count_reason(scored: int, errored: int, rate: float | None, minimum: int | None) -> str | None:
+    finished = scored + errored
+    if rate is not None and finished and errored / finished > rate:
+        return REFUSAL_ERROR_RATE
+    if minimum is not None and scored < minimum:
+        return REFUSAL_TOO_FEW
+    return None
+
+
+def _judged_reason(
+    judge: dict[str, Any], used: tuple[str, ...], rate: float, minimum: int
 ) -> str | None:
-    """R18-07: a run that measured too little, or with a judge the gate cannot trust."""
-    run = summary.get("run")
-    engine_v2 = run if isinstance(run, dict) and run.get("engine") == "v2" else None
+    """A gate on a judged metric needs enough items the judge actually scored."""
+    per_metric = judge.get("metrics")
+    errors = judge.get("items_with_judge_error", 0)
+    fallback = {"scored": judge.get("items_judged", 0) - errors, "errored": errors}
+    for metric in used:
+        counts = per_metric.get(metric, {}) if isinstance(per_metric, dict) else fallback
+        reason = _count_reason(counts.get("scored", 0), counts.get("errored", 0), rate, minimum)
+        if reason is not None:
+            return reason
+    return None
+
+
+def gate_refusal_reason(
+    run_config: dict[str, Any],
+    thresholds: QualityGateThresholds | None = None,
+    *,
+    status: str,
+    outcome: str | None = None,
+    calibration: Mapping[str, Any] | None = None,
+) -> str | None:
+    """A safe message when the run cannot be used by a gate, else None.
+
+    ``calibration`` is the judge's calibration status read now; without it no judge counts
+    as calibrated."""
+    if run_config.get("dataset_draft") is True:
+        return REFUSAL_DRAFT
+    if run_config.get("dataset_split") in ("dev", "all"):
+        return REFUSAL_SPLIT
+    summary = run_config.get("metrics_summary")
+    summary = summary if isinstance(summary, dict) else None
+    run = (summary or {}).get("run")
+    run = run if isinstance(run, dict) else {}
+    engine_v2 = run_config.get("run_engine") == "v2" or run.get("engine") == "v2"
+    finished = status == "completed" and summary is not None
+    if not finished:
+        # An older run without limits is judged as before (its thresholds fail on no data).
+        return REFUSAL_OUTCOME if engine_v2 or _sets_a_limit(thresholds) else None
+    assert summary is not None
+    if (outcome or run.get("outcome")) in _UNFINISHED:
+        return REFUSAL_OUTCOME
     limit_rate = thresholds.max_error_rate if thresholds else None
     limit_scored = thresholds.min_scored_items if thresholds else None
-    if engine_v2 is not None:
-        if engine_v2.get("outcome") in _UNFINISHED:
-            return REFUSAL_OUTCOME
-        items = engine_v2.get("items") or {}
+    if engine_v2:
+        items = run.get("items") or {}
         scored, errored = items.get("scored", 0), items.get("errored", 0)
         if limit_rate is None:
             limit_rate = settings.evaluation_gate_max_error_rate
@@ -44,26 +116,17 @@ def _usability_reason(
     else:
         scored = summary.get("question_success_count") or 0
         errored = summary.get("question_failure_count") or 0
-    finished = scored + errored
-    if limit_rate is not None and finished and errored / finished > limit_rate:
-        return REFUSAL_ERROR_RATE
-    if limit_scored is not None and scored < limit_scored:
-        return REFUSAL_TOO_FEW
+    reason = _count_reason(scored, errored, limit_rate, limit_scored)
+    if reason is not None:
+        return reason
+    judge = summary.get("judge")
+    used = judged_metrics_of(thresholds)
+    if engine_v2 and used and isinstance(judge, dict):
+        assert limit_rate is not None and limit_scored is not None
+        reason = _judged_reason(judge, used, limit_rate, limit_scored)
+        if reason is not None:
+            return reason
     if thresholds is not None and thresholds.judge_agreement_min is not None:
-        judge = summary.get("judge")
-        status = judge.get("calibration") if isinstance(judge, dict) else None
-        if not meets_agreement(status or {}, thresholds.judge_agreement_min):
+        if not meets_agreement(calibration or {}, thresholds.judge_agreement_min, used):
             return REFUSAL_JUDGE
     return None
-
-
-def gate_refusal_reason(
-    run_config: dict[str, Any], thresholds: QualityGateThresholds | None = None
-) -> str | None:
-    """A safe message when the run cannot be used by a gate, else None."""
-    if run_config.get("dataset_draft") is True:
-        return REFUSAL_DRAFT
-    if run_config.get("dataset_split") in ("dev", "all"):
-        return REFUSAL_SPLIT
-    summary = run_config.get("metrics_summary")
-    return _usability_reason(summary, thresholds) if isinstance(summary, dict) else None

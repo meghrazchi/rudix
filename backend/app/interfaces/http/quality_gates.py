@@ -23,6 +23,7 @@ from app.domains.api_keys.services.api_keys_service import (
     QUALITY_GATES_RUN_PERMISSION,
 )
 from app.domains.evaluations.repositories.evaluations import EvaluationRepository
+from app.domains.evaluations.services.calibration import calibration_status
 from app.domains.quality_gates.repositories.quality_gates import QualityGateRepository
 from app.domains.quality_gates.schemas.quality_gates import (
     BaselineMetricDelta,
@@ -141,6 +142,18 @@ def _gate_run_to_response(gate_run: QualityGateRun) -> QualityGateRunResponse:
 # ---------------------------------------------------------------------------
 # CRUD endpoints
 # ---------------------------------------------------------------------------
+
+
+async def _judge_calibration(
+    db_session: AsyncSession, organization_id: UUID, run_config: dict
+) -> dict | None:
+    """The run's judge as calibrated now, not as it was when the run finished."""
+    judge = (run_config.get("metrics_summary") or {}).get("judge")
+    if not isinstance(judge, dict):
+        return None
+    return await calibration_status(
+        db_session, organization_id=organization_id, config_digest=judge.get("config_digest")
+    )
 
 
 @router.post("", response_model=QualityGateResponse, status_code=status.HTTP_201_CREATED)
@@ -434,7 +447,13 @@ async def trigger_quality_gate_run(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Evaluation run not found"
             )
         raw_config = dict(eval_run.config or {})
-        refusal = gate_refusal_reason(raw_config, thresholds)
+        refusal = gate_refusal_reason(
+            raw_config,
+            thresholds,
+            status=eval_run.status,
+            outcome=eval_run.outcome,
+            calibration=await _judge_calibration(db_session, organization_id, raw_config),
+        )
         if refusal is not None:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=refusal)
         summary_raw = raw_config.get("metrics_summary")

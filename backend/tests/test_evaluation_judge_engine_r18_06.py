@@ -19,6 +19,7 @@ from app.domains.evaluations.services.item_review import (
     ReviewNotFoundError,
     record_review,
 )
+from app.interfaces.http.quality_gates import _judge_calibration
 from app.models.evaluation import EvaluationResult
 from app.models.evaluation_judge import EvaluationJudgeCache
 from app.models.usage import UsageEvent
@@ -229,6 +230,12 @@ async def test_calibration_set_agreement_and_usage_once(
     status = await calibration.calibration_status(
         db_session, organization_id=org_id, config_digest=config.digest
     )
+    # Three labels are too few to have calibrated anything.
+    assert not status["verified"] and not calibration.meets_agreement(status, 0.6)
+    monkeypatch.setattr(settings, "evaluation_judge_min_calibration_examples", 3)
+    status = await calibration.calibration_status(
+        db_session, organization_id=org_id, config_digest=config.digest
+    )
     assert status["verified"] and not status["stale"]
     assert status["metrics"]["relevance"]["agreement_rate"] == pytest.approx(0.6667)
     assert calibration.meets_agreement(status, 0.6)
@@ -242,6 +249,12 @@ async def test_calibration_set_agreement_and_usage_once(
         db_session, organization_id=org_id, config_digest=config.digest
     )
     assert stale["stale"] and not calibration.meets_agreement(stale, 0.1)
+    # A gate reads the labels as they are now, not as the run saw them when it finished.
+    finished = {"config_digest": config.digest, "calibration": status}
+    at_gate_time = await _judge_calibration(
+        db_session, org_id, {"metrics_summary": {"judge": finished}}
+    )
+    assert at_gate_time is not None and at_gate_time["stale"]
     other = await calibration.calibration_status(
         db_session, organization_id=uuid4(), config_digest=config.digest
     )

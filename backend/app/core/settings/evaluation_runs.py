@@ -92,6 +92,8 @@ class EvaluationRunSettings(BaseModel):
     evaluation_judge_max_output_tokens: int = Field(default=1200, ge=100, le=16_000)
     evaluation_judge_cache_retention_days: int = Field(default=90, ge=1, le=3650)
     evaluation_calibration_max_examples: int = Field(default=200, ge=1, le=2000)
+    # A judged metric counts as calibrated only with at least this many labelled examples.
+    evaluation_judge_min_calibration_examples: int = Field(default=10, ge=1, le=2000)
     # R18-07: how far a metric must drop (with an interval excluding zero) to be a
     # regression, the permutations of the paired test, and what a quality gate accepts from
     # an engine v2 run when the gate sets no limit of its own.

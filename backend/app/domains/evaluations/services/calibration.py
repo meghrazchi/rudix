@@ -142,26 +142,43 @@ async def calibration_status(
     if row is None or not (row.agreement or {}).get("metrics"):
         return {"verified": False, "example_count": 0, "metrics": {}, "stale": False}
     agreement = dict(row.agreement or {})
+    metrics = {
+        name: {**block, "verified": _enough(block)}
+        for name, block in (agreement.get("metrics") or {}).items()
+    }
+    errors = agreement.get("judge_errors", 0)
+    measured = sum(block.get("n", 0) for block in metrics.values())
+    too_many_errors = errors > settings.evaluation_gate_max_error_rate * (measured + errors)
     return {
-        "verified": True,
+        "verified": not too_many_errors and all(block["verified"] for block in metrics.values()),
         "example_count": row.example_count,
-        "metrics": agreement.get("metrics") or {},
-        "judge_errors": agreement.get("judge_errors", 0),
+        "metrics": metrics,
+        "judge_errors": errors,
+        "too_many_judge_errors": too_many_errors,
         "computed_at": row.computed_at.isoformat(),
         "stale": agreement.get("labels_digest") != await labels_digest(session, organization_id),
     }
 
 
-def meets_agreement(status: Mapping[str, Any], minimum: float) -> bool:
-    """Every measured metric reaches ``minimum``, on current labels."""
-    if not status.get("verified") or status.get("stale"):
+def _enough(block: Mapping[str, Any]) -> bool:
+    return int(block.get("n", 0)) >= settings.evaluation_judge_min_calibration_examples
+
+
+def meets_agreement(status: Mapping[str, Any], minimum: float, needed: Sequence[str] = ()) -> bool:
+    """On current labels, with few judge errors, every metric in ``needed`` (all measured
+    ones when the gate names none) has enough labels and reaches ``minimum``."""
+    if status.get("stale") or status.get("too_many_judge_errors"):
         return False
-    rates = [
-        block.get("agreement_rate")
-        for block in (status.get("metrics") or {}).values()
-        if block.get("n")
-    ]
-    return bool(rates) and all(rate is not None and rate >= minimum for rate in rates)
+    metrics = status.get("metrics") or {}
+    names = list(needed) or list(metrics)
+    for name in names:
+        block = metrics.get(name)
+        if block is None or not _enough(block):
+            return False
+        rate = block.get("agreement_rate")
+        if rate is None or rate < minimum:
+            return False
+    return bool(names)
 
 
 async def current_judge(session: AsyncSession, organization_id: UUID) -> JudgeConfig:

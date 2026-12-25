@@ -227,20 +227,57 @@ def _v2(scored: int, errored: int, outcome: str = "passed", **extra: Any) -> dic
 
 
 def test_gates_refuse_unusable_runs(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert gate_refusal_reason(_v2(10, 0)) is None
-    assert gate_refusal_reason(_v2(10, 0, "cancelled")) == dataset_rules.REFUSAL_OUTCOME
-    assert gate_refusal_reason(_v2(7, 3)) == dataset_rules.REFUSAL_ERROR_RATE
-    assert gate_refusal_reason(_v2(0, 0)) == dataset_rules.REFUSAL_TOO_FEW
+    def refused(config: dict[str, Any], limits: Any = None, **kwargs: Any) -> str | None:
+        kwargs.setdefault("status", "completed")
+        return gate_refusal_reason(config, limits, **kwargs)
+
+    assert refused(_v2(10, 0)) is None
+    assert refused(_v2(10, 0, "cancelled")) == dataset_rules.REFUSAL_OUTCOME
+    assert refused(_v2(10, 0), outcome="budget_exceeded") == dataset_rules.REFUSAL_OUTCOME
+    assert refused(_v2(7, 3)) == dataset_rules.REFUSAL_ERROR_RATE
+    assert refused(_v2(0, 0)) == dataset_rules.REFUSAL_TOO_FEW
     lenient = QualityGateThresholds(max_error_rate=0.5, min_scored_items=20)
-    assert gate_refusal_reason(_v2(7, 3), lenient) == dataset_rules.REFUSAL_TOO_FEW
+    assert refused(_v2(7, 3), lenient) == dataset_rules.REFUSAL_TOO_FEW
     # Older runs keep working unless the gate sets a limit.
     old = _config(question_success_count=1, question_failure_count=9)
-    assert gate_refusal_reason(old) is None
-    assert gate_refusal_reason(old, lenient) == dataset_rules.REFUSAL_ERROR_RATE
-    assert gate_refusal_reason({}) is None
+    assert refused(old) is None
+    assert refused(old, lenient) == dataset_rules.REFUSAL_ERROR_RATE
+    assert refused({}) is None
+    # A run that did not finish measures nothing, whatever the gate's limits are.
+    for status in ("queued", "running", "failed", "cancelling"):
+        assert refused({"run_engine": "v2"}, status=status) == dataset_rules.REFUSAL_OUTCOME
+        assert refused({}, lenient, status=status) == dataset_rules.REFUSAL_OUTCOME
+    assert refused({"run_engine": "v2"}) == dataset_rules.REFUSAL_OUTCOME
 
-    judged = QualityGateThresholds(judge_agreement_min=0.8)
-    assert gate_refusal_reason(_v2(10, 0), judged) == dataset_rules.REFUSAL_JUDGE
-    calibration = {"verified": True, "metrics": {"relevance": {"n": 3, "agreement_rate": 0.9}}}
-    trusted = _v2(10, 0, judge={"calibration": calibration})
-    assert gate_refusal_reason(trusted, judged) is None
+
+def test_gates_on_judged_metrics_need_judged_items_and_a_calibrated_judge() -> None:
+    def refused(config: dict[str, Any], limits: Any, **kwargs: Any) -> str | None:
+        return gate_refusal_reason(config, limits, status="completed", **kwargs)
+
+    faithful = QualityGateThresholds(faithfulness_score_min=0.8)
+    # 99 judge errors and one score of 1.0 must not pass a faithfulness gate.
+    broken = _v2(100, 0, judge={"items_judged": 100, "items_with_judge_error": 99})
+    assert refused(broken, faithful) == dataset_rules.REFUSAL_ERROR_RATE
+    per_metric = {"faithfulness": {"scored": 1, "errored": 99}}
+    assert (
+        refused(_v2(100, 0, judge={"metrics": per_metric}), faithful)
+        == dataset_rules.REFUSAL_ERROR_RATE
+    )
+    none_judged = _v2(100, 0, judge={"metrics": {}})
+    assert refused(none_judged, faithful) == dataset_rules.REFUSAL_TOO_FEW
+    good = _v2(10, 0, judge={"metrics": {"faithfulness": {"scored": 10, "errored": 0}}})
+    assert refused(good, faithful) is None
+
+    both = QualityGateThresholds(faithfulness_score_min=0.8, judge_agreement_min=0.8)
+    assert refused(good, both) == dataset_rules.REFUSAL_JUDGE
+    calibrated = {"metrics": {"faithfulness": {"n": 10, "agreement_rate": 0.9}}}
+    assert refused(good, both, calibration=calibrated) is None
+    for bad in (
+        {"metrics": {"faithfulness": {"n": 1, "agreement_rate": 1.0}}},
+        {"metrics": {"relevance": {"n": 10, "agreement_rate": 1.0}}},
+        {**calibrated, "stale": True},
+        {**calibrated, "too_many_judge_errors": True},
+        {"metrics": {"faithfulness": {"n": 10, "agreement_rate": 0.5}}},
+        {"metrics": {}},
+    ):
+        assert refused(good, both, calibration=bad) == dataset_rules.REFUSAL_JUDGE

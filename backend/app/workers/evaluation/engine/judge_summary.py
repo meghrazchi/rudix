@@ -16,12 +16,17 @@ async def judge_summary(ctx: RunContext, rows: list[Row]) -> dict[str, Any] | No
     if config is None:
         return None
     judged = failed = 0
+    per_metric: dict[str, dict[str, int]] = {}
     for _target, _question, _status, details in rows:
         block = details.get("judge") if isinstance(details, dict) else None
         if not isinstance(block, dict):
             continue
         judged += 1
-        if any(metric.get("error") for metric in (block.get("metrics") or {}).values()):
+        verdicts = block.get("metrics") or {}
+        for name, verdict in verdicts.items():
+            counts = per_metric.setdefault(name, {"scored": 0, "errored": 0})
+            counts["scored" if verdict.get("score") is not None else "errored"] += 1
+        if any(verdict.get("error") for verdict in verdicts.values()):
             failed += 1
     async with facade().SessionLocal() as session:
         calibration = await calibration_status(
@@ -35,5 +40,6 @@ async def judge_summary(ctx: RunContext, rows: list[Row]) -> dict[str, Any] | No
         "same_model_as_answer": config.same_model_as_answer,
         "items_judged": judged,
         "items_with_judge_error": failed,
+        "metrics": per_metric,
         "calibration": calibration,
     }
