@@ -2,14 +2,11 @@
 
 import { apiRequest, apiRequestVoid } from "@/lib/api/request";
 import type { components } from "@/lib/api/generated/schema";
-import type {
-  EvaluationRunDetailResponse,
-  EvaluationRunListResponse,
-} from "@/lib/api/evaluations";
+import type { EvaluationRunListResponse } from "@/lib/api/evaluations";
 
 type Schemas = components["schemas"];
 
-export type RunDetail = EvaluationRunDetailResponse;
+export type RunDetail = Schemas["EvaluationRunDetailResponse"];
 export type RunList = EvaluationRunListResponse;
 export type RunSummaryRow = RunList["items"][number];
 export type RunItem = Schemas["RunItemResponse"];
