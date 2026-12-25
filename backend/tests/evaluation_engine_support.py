@@ -13,12 +13,17 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
 from app.domains.chat.services.query_retrieval_service import RetrievedCandidate
+from app.domains.chat.services.rerank_service import RerankService
 from app.models.evaluation import EvaluationRun
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
 from app.workers import evaluation_tasks
 from app.workers.evaluation.engine import dispatch as engine_dispatch
-from tests.test_evaluation_worker import FakeLLMService, _seed_evaluation_run
+from tests.test_evaluation_worker import (
+    FakeLLMService,
+    _FakeRerankProviderFactory,
+    _seed_evaluation_run,
+)
 
 __all__ = ["Env", "add_launcher", "make_env", "seed"]
 
@@ -106,6 +111,12 @@ def make_env(
         )
     )
     monkeypatch.setattr(evaluation_tasks, "_query_retrieval_service", retrieval)
+    # No provider call leaves the process: rerank and judge fail as with no real key.
+    providers = _FakeRerankProviderFactory()
+    monkeypatch.setattr(
+        evaluation_tasks, "_rerank_service", RerankService(provider_factory=providers)
+    )
+    monkeypatch.setattr(evaluation_tasks, "default_provider_factory", providers)
     env = Env(session=db_session, retrieval=retrieval)
 
     async def fake_enqueue(run_id: str, **kwargs: Any) -> None:
