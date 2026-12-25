@@ -9,6 +9,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ai_activity import AiActivityEvent, AiSecurityEngineState, OrgAiSecuritySettings
+from app.models.ai_content import ContentFinding
 from app.models.ai_security import AiSecurityIssue
 from app.models.organization import Organization
 from app.models.outbox import OutboxMessage
@@ -114,6 +115,33 @@ class RetentionRepository:
             await session.execute(
                 delete(issue)
                 .where(issue.organization_id == organization_id, issue.id.in_(ids))
+                .execution_options(synchronize_session=False)
+            )
+        return len(ids)
+
+    async def delete_findings(
+        self, session: AsyncSession, *, organization_id: UUID, cutoff: datetime, limit: int
+    ) -> int:
+        """Delete up to ``limit`` findings that no scan has seen since ``cutoff``."""
+        finding = ContentFinding
+        ids = (
+            (
+                await session.execute(
+                    select(finding.id)
+                    .where(
+                        finding.organization_id == organization_id, finding.last_seen_at < cutoff
+                    )
+                    .order_by(finding.last_seen_at)
+                    .limit(limit)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if ids:
+            await session.execute(
+                delete(finding)
+                .where(finding.organization_id == organization_id, finding.id.in_(ids))
                 .execution_options(synchronize_session=False)
             )
         return len(ids)

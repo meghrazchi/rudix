@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application import outbox
 from app.application.ai_security.content_check import detect
 from app.auth.dependencies import require_permission
 from app.auth.models import AuthenticatedPrincipal
@@ -22,16 +23,20 @@ from app.domains.ai_security.schemas.content import (
     DetectorUpdateRequest,
 )
 from app.domains.ai_security.services.content_detector_service import ContentDetectorService
+from app.domains.ai_security.services.data_scan_policy_service import DataScanPolicyService
 from app.interfaces.http.ai_security_common import (
     http_errors,
     organization_uuid,
     request_id,
     user_uuid,
 )
+from app.interfaces.http.data_scan import rescan_after_change
+from app.models.ai_content import RescanTrigger
 from app.models.permissions import PermissionType
 
 router = APIRouter(prefix="/content-detectors", tags=["ai-security"])
 _service = ContentDetectorService()
+_policies = DataScanPolicyService()
 
 _Manager = Annotated[
     AuthenticatedPrincipal, Depends(require_permission(PermissionType.ai_security_manage))
@@ -86,7 +91,18 @@ async def update_detector(
             payload=payload,
             request_id=request_id(request),
         )
+    organization_id = organization_uuid(principal)
+    if await _policies.uses_detector(
+        session, organization_id=organization_id, detector_id=detector_id
+    ):
+        await rescan_after_change(
+            session,
+            organization_id=organization_id,
+            user_id=user_uuid(principal),
+            trigger=RescanTrigger.detector_changed,
+        )
     await session.commit()
+    await outbox.publish_after_commit(session)
     return response
 
 

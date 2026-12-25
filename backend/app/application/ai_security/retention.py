@@ -137,7 +137,7 @@ async def _purge_organizations(
     budget: _Budget, session_factory: SessionFactory, current: datetime
 ) -> dict[str, int]:
     """Every organization gets its turn before one of them gets a second."""
-    removed = {"event": 0, "issue": 0}
+    removed = {"event": 0, "issue": 0, "finding": 0}
     unfinished: list[tuple[UUID, datetime, datetime]] = []
     while budget.left > 0:
         async with session_factory() as session, session.begin():
@@ -183,6 +183,13 @@ async def _purge_turn(
         (
             "issue",
             lambda session, size: _repository.delete_issues(
+                session, organization_id=organization_id, cutoff=issue_cutoff, limit=size
+            ),
+        ),
+        (
+            # D29: kept as long as issues, counted from the last scan that still found it.
+            "finding",
+            lambda session, size: _repository.delete_findings(
                 session, organization_id=organization_id, cutoff=issue_cutoff, limit=size
             ),
         ),
@@ -255,6 +262,7 @@ async def purge_expired(
     result = {
         "events": removed["event"] + orphans,
         "issues": removed["issue"],
+        "findings": removed["finding"],
         "rejected_payloads": rejected,
         "complete": budget.left > 0,
         "partitions_dropped": await _drop_partitions(

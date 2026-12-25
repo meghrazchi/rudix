@@ -100,6 +100,24 @@ ANSWER_TOPIC_CHECKS_TOTAL = Counter(
     registry=registry,
 )
 
+DATA_SCAN_DOCUMENTS_TOTAL = Counter(
+    "rudix_ai_security_data_scan_documents_total",
+    "Documents checked against data scan policies, by source and outcome",
+    ["source", "outcome"],
+    registry=registry,
+)
+RESCAN_DOCUMENT_ERRORS_TOTAL = Counter(
+    "rudix_ai_security_rescan_document_errors_total",
+    "Documents a rescan passed over because their scan failed",
+    registry=registry,
+)
+RESCAN_RUNS_TOTAL = Counter(
+    "rudix_ai_security_rescan_runs_total",
+    "Finished rescans, by outcome",
+    ["outcome"],
+    registry=registry,
+)
+
 
 def count(counter: Counter, amount: int = 1, **labels: str) -> None:
     if amount > 0 and is_metrics_enabled():
@@ -135,6 +153,11 @@ for _outcome in (
     "over_daily_limit",
 ):
     TOPIC_CONFIRMATIONS_TOTAL.labels(outcome=_outcome)
+for _source in ("ingestion", "rescan"):
+    for _outcome in ("allow", "warn", "restricted", "quarantine", "reject"):
+        DATA_SCAN_DOCUMENTS_TOTAL.labels(source=_source, outcome=_outcome)
+for _outcome in ("completed", "failed"):
+    RESCAN_RUNS_TOTAL.labels(outcome=_outcome)
 for _stage in ("question", "context", "answer"):
     for _outcome in ("passed", "blocked", "failed", "timeout"):
         ANSWER_TOPIC_CHECKS_TOTAL.labels(stage=_stage, outcome=_outcome)

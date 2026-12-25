@@ -39,6 +39,14 @@ class AiContentSettings(BaseModel):
     # R19-06: restricted documents that vector search leaves out up front (the check on the
     # result holds for all of them).
     ai_security_search_exclude_max: int = Field(default=2000, ge=0, le=10_000)
+    ai_security_max_data_scan_policies: int = Field(default=50, ge=1, le=500)
+    # Rescans: documents per task, the pause between two tasks, and how long a worker may
+    # hold one document before another takes over.
+    ai_security_rescan_batch_size: int = Field(default=20, ge=1, le=500)
+    ai_security_rescan_pause_seconds: int = Field(default=5, ge=0, le=3600)
+    ai_security_rescan_lease_seconds: int = Field(default=900, ge=60, le=86_400)
+    ai_security_over_shared_interval_seconds: int = Field(default=3600, ge=60, le=86_400)
+    ai_security_over_shared_max_documents: int = Field(default=100_000, ge=500, le=10_000_000)
 
     @model_validator(mode="after")
     def _topic_bands_in_order(self) -> AiContentSettings:

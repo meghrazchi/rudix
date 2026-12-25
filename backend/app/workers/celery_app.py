@@ -81,6 +81,7 @@ INCLUDE: list[str] = [
     "app.workers.portability_import_tasks",
     # 1.9.0 (AI Protect).
     "app.workers.ai_security_tasks",
+    "app.workers.data_scan_tasks",
     "app.workers.webhook_tasks",
 ]
 
@@ -166,6 +167,10 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "webhooks.deliver_event": _route(settings.celery_task_default_queue),
     "ai_security.partitions.ensure": _route(settings.celery_task_default_queue),
     "ai_security.retention.purge": _route(settings.celery_task_default_queue),
+    "ai_security.rescan.run": _route(settings.celery_task_default_queue),
+    "ai_security.document.rescan": _route(settings.celery_task_default_queue),
+    "ai_security.rescan.resume": _route(settings.celery_task_default_queue),
+    "ai_security.over_shared.refresh": _route(settings.celery_task_default_queue),
 }
 
 BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
@@ -263,6 +268,16 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
         "task": "ai_security.activity.dispatch",
         "schedule": settings.ai_security_dispatch_interval_seconds,
         "options": {"expires": settings.ai_security_dispatch_interval_seconds * 6},
+    },
+    "ai-security-rescan-resume": {
+        "task": "ai_security.rescan.resume",
+        "schedule": 300,
+        "options": {"expires": 300},
+    },
+    "ai-security-over-shared-refresh": {
+        "task": "ai_security.over_shared.refresh",
+        "schedule": settings.ai_security_over_shared_interval_seconds,
+        "options": {"expires": settings.ai_security_over_shared_interval_seconds},
     },
     "ai-security-partitions-ensure": {
         "task": "ai_security.partitions.ensure",
