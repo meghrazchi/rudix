@@ -429,9 +429,9 @@ recommended option unless a point below says otherwise.
 - Organizations that existed at the migration get the built-in policies disabled. A new
   organization gets them enabled in `record` mode on first use.
 - The routes are not gated by the flag; the flag governs what is recorded and detected.
-- Defaults, none of them tuned: scope values 2 in 1440 minutes; 20 destructive operations in 10
-  minutes; 200 documents, 20 collections, or 10 scope values in 60 minutes; audience 50 with 1
-  finding in 1440 minutes.
+- Defaults: scope values 2 in 1440 minutes; 20 destructive operations in 30 minutes; 200
+  documents, 20 collections, or 10 scope values in 240 minutes; audience 50 with 1 finding in
+  1440 minutes. R19-11 raised the second and third window (from 10 and 60 minutes).
 
 ### R19-04 - Issues, timeline, triage
 
@@ -543,9 +543,17 @@ recommended option unless a point below says otherwise.
   issue list, `GET, PUT /ai-security/settings`, and the read routes named under R19-01.
 - The planned issue filter "agent" is the `source` filter, for the reason above.
 
+### R19-11 - Detection quality and performance
+
+- Built before R19-10. Sessions are in `backend/tests/ai_replay/`; results, errors, tuning, and
+  timings are in `V1_9_0_DETECTION_BASELINE.md`, and CI compares with the JSON file next to it.
+- The two alerts on lag and on unchecked content were already added by R19-03 and R19-07.
+- The cost metric adds the same estimate that the usage event holds.
+
 ### Known limits
 
-- Topic thresholds are starting points. Nothing about their quality was measured.
+- Topic thresholds are starting points. The replay set uses stand-in models, so nothing about their
+  quality was measured.
 - Answers given before a topic was blocked stay in the chat history and can be read there.
 - Links made while the guard was off are not checked later; a chat link then shows no message from
   after the guard was switched on. The title of a shared session can still be changed.
@@ -559,4 +567,5 @@ recommended option unless a point below says otherwise.
 - A subject is one run, one session, or one user. Reading in one session and sending from another
   is not seen by `cross_scope_exposure` or `broad_sharing`.
 - A detector that is skipped because of its own error does not look at those events again.
-- No precision or recall was measured; R19-11 does that.
+- Precision and recall come from a small synthetic set and will differ in real organizations; the
+  known errors are in `V1_9_0_DETECTION_BASELINE.md`.

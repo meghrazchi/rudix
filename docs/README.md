@@ -91,6 +91,7 @@ Number 33 is not used.
 - [roadmap/V1_6_0_UI_FINDINGS.md](./roadmap/V1_6_0_UI_FINDINGS.md) - Per-role walkthrough findings (from code) and task lists per role (R16-01)
 - [roadmap/V1_6_0_INFORMATION_ARCHITECTURE.md](./roadmap/V1_6_0_INFORMATION_ARCHITECTURE.md) - PROPOSAL (not accepted, not implemented): user and admin navigation groups, per-role tree, settings model, naming rules, redirect map (R16-02)
 - [roadmap/V1_9_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_9_0_IMPLEMENTATION_PLAN.md) - Planned: AI Protect (activity events, detection policies, security issues with threat timelines, agent insights, data scan policies and findings, outbound content checks)
+- [roadmap/V1_9_0_DETECTION_BASELINE.md](./roadmap/V1_9_0_DETECTION_BASELINE.md) - Precision, recall, and known errors of the AI Protect detectors on a small synthetic replay set, with the measured time of the outbound check
 
 ## Setup and Operations
 

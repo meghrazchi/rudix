@@ -188,7 +188,7 @@ async def test_operations_are_counted_between_reads_and_harmless_writes(
 
 
 async def test_twenty_operations_are_allowed(log: Log) -> None:
-    log.add("tool_delete", occurred_at=log.start - timedelta(minutes=10))
+    log.add("tool_delete", occurred_at=log.start - timedelta(minutes=30))
     log.add("tool_delete", 20)
     assert await log.evaluate() == []
 
@@ -211,7 +211,7 @@ async def test_distinct_documents_are_counted_over_the_whole_window(log: Log) ->
 
 async def test_repeated_reads_of_the_same_documents_are_no_harvesting(log: Log) -> None:
     await log.policy("data_harvesting", max_documents=20)
-    log.add("tool_read", document_ids=[uuid4()], occurred_at=log.start - timedelta(hours=2))
+    log.add("tool_read", document_ids=[uuid4()], occurred_at=log.start - timedelta(hours=4))
     log.add("tool_read", 40, document_ids=[uuid4() for _ in range(20)])
     assert await log.evaluate() == []
 

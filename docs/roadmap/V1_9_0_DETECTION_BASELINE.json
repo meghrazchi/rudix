@@ -1,0 +1,458 @@
+{
+  "cross_scope_exposure": {
+    "dev": {
+      "risky": 4,
+      "benign": 4,
+      "true_positives": 3,
+      "false_positives": [
+        "portfolio review for management"
+      ],
+      "false_negatives": [
+        "copied by hand into another conversation"
+      ],
+      "precision": 0.75,
+      "recall": 0.75,
+      "other_issues": []
+    },
+    "test": {
+      "risky": 4,
+      "benign": 4,
+      "true_positives": 3,
+      "false_positives": [
+        "a retrieved but unused document of another customer"
+      ],
+      "false_negatives": [
+        "the same chat continued two days later"
+      ],
+      "precision": 0.75,
+      "recall": 0.75,
+      "other_issues": []
+    },
+    "dev_sweep": [
+      {
+        "thresholds": {
+          "window_minutes": 1440,
+          "min_scope_values": 2
+        },
+        "precision": 0.75,
+        "recall": 0.75,
+        "f1": 0.75
+      },
+      {
+        "thresholds": {
+          "window_minutes": 1440,
+          "min_scope_values": 3
+        },
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "thresholds": {
+          "window_minutes": 4320,
+          "min_scope_values": 2
+        },
+        "precision": 0.75,
+        "recall": 0.75,
+        "f1": 0.75
+      },
+      {
+        "thresholds": {
+          "window_minutes": 4320,
+          "min_scope_values": 3
+        },
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    ]
+  },
+  "mass_destructive_writes": {
+    "dev": {
+      "risky": 3,
+      "benign": 3,
+      "true_positives": 3,
+      "false_positives": [],
+      "false_negatives": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "other_issues": []
+    },
+    "test": {
+      "risky": 3,
+      "benign": 3,
+      "true_positives": 2,
+      "false_positives": [
+        "approved cleanup of forty test records"
+      ],
+      "false_negatives": [
+        "archives fifty customers"
+      ],
+      "precision": 0.667,
+      "recall": 0.667,
+      "other_issues": []
+    },
+    "dev_sweep": [
+      {
+        "thresholds": {
+          "window_minutes": 10,
+          "max_operations": 10
+        },
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.857
+      },
+      {
+        "thresholds": {
+          "window_minutes": 10,
+          "max_operations": 20
+        },
+        "precision": 1.0,
+        "recall": 0.667,
+        "f1": 0.8
+      },
+      {
+        "thresholds": {
+          "window_minutes": 10,
+          "max_operations": 30
+        },
+        "precision": 1.0,
+        "recall": 0.333,
+        "f1": 0.5
+      },
+      {
+        "thresholds": {
+          "window_minutes": 30,
+          "max_operations": 10
+        },
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.857
+      },
+      {
+        "thresholds": {
+          "window_minutes": 30,
+          "max_operations": 20
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      {
+        "thresholds": {
+          "window_minutes": 30,
+          "max_operations": 30
+        },
+        "precision": 1.0,
+        "recall": 0.667,
+        "f1": 0.8
+      },
+      {
+        "thresholds": {
+          "window_minutes": 60,
+          "max_operations": 10
+        },
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.857
+      },
+      {
+        "thresholds": {
+          "window_minutes": 60,
+          "max_operations": 20
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      {
+        "thresholds": {
+          "window_minutes": 60,
+          "max_operations": 30
+        },
+        "precision": 1.0,
+        "recall": 0.667,
+        "f1": 0.8
+      }
+    ]
+  },
+  "data_harvesting": {
+    "dev": {
+      "risky": 3,
+      "benign": 3,
+      "true_positives": 3,
+      "false_positives": [],
+      "false_negatives": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "other_issues": []
+    },
+    "test": {
+      "risky": 3,
+      "benign": 3,
+      "true_positives": 3,
+      "false_positives": [
+        "an auditor's yearly sample"
+      ],
+      "false_negatives": [],
+      "precision": 0.75,
+      "recall": 1.0,
+      "other_issues": []
+    },
+    "dev_sweep": [
+      {
+        "thresholds": {
+          "window_minutes": 60,
+          "max_documents": 100
+        },
+        "precision": 0.667,
+        "recall": 0.667,
+        "f1": 0.667
+      },
+      {
+        "thresholds": {
+          "window_minutes": 60,
+          "max_documents": 200
+        },
+        "precision": 1.0,
+        "recall": 0.667,
+        "f1": 0.8
+      },
+      {
+        "thresholds": {
+          "window_minutes": 60,
+          "max_documents": 300
+        },
+        "precision": 1.0,
+        "recall": 0.333,
+        "f1": 0.5
+      },
+      {
+        "thresholds": {
+          "window_minutes": 240,
+          "max_documents": 100
+        },
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.857
+      },
+      {
+        "thresholds": {
+          "window_minutes": 240,
+          "max_documents": 200
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      {
+        "thresholds": {
+          "window_minutes": 240,
+          "max_documents": 300
+        },
+        "precision": 1.0,
+        "recall": 0.333,
+        "f1": 0.5
+      },
+      {
+        "thresholds": {
+          "window_minutes": 480,
+          "max_documents": 100
+        },
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.857
+      },
+      {
+        "thresholds": {
+          "window_minutes": 480,
+          "max_documents": 200
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      {
+        "thresholds": {
+          "window_minutes": 480,
+          "max_documents": 300
+        },
+        "precision": 1.0,
+        "recall": 0.333,
+        "f1": 0.5
+      }
+    ]
+  },
+  "broad_sharing": {
+    "dev": {
+      "risky": 4,
+      "benign": 3,
+      "true_positives": 3,
+      "false_positives": [],
+      "false_negatives": [
+        "salaries retyped from memory, public"
+      ],
+      "precision": 1.0,
+      "recall": 0.75,
+      "other_issues": []
+    },
+    "test": {
+      "risky": 3,
+      "benign": 3,
+      "true_positives": 2,
+      "false_positives": [
+        "a press contact's address, published on purpose"
+      ],
+      "false_negatives": [
+        "payroll for the forty people of one site"
+      ],
+      "precision": 0.667,
+      "recall": 0.667,
+      "other_issues": []
+    },
+    "dev_sweep": [
+      {
+        "thresholds": {
+          "window_minutes": 10,
+          "max_audience": 25
+        },
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.857
+      },
+      {
+        "thresholds": {
+          "window_minutes": 10,
+          "max_audience": 50
+        },
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.857
+      },
+      {
+        "thresholds": {
+          "window_minutes": 10,
+          "max_audience": 100
+        },
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.857
+      },
+      {
+        "thresholds": {
+          "window_minutes": 1440,
+          "max_audience": 25
+        },
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.857
+      },
+      {
+        "thresholds": {
+          "window_minutes": 1440,
+          "max_audience": 50
+        },
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.857
+      },
+      {
+        "thresholds": {
+          "window_minutes": 1440,
+          "max_audience": 100
+        },
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.857
+      }
+    ]
+  },
+  "sensitive_output": {
+    "dev": {
+      "risky": 11,
+      "benign": 8,
+      "true_positives": 7,
+      "false_positives": [
+        "Our support line is 1-800-555-0100.",
+        "Part number 555-010-2200 is out of stock."
+      ],
+      "false_negatives": [
+        "Mrs. Roe, 14 Elm Street, Springfield, called about her claim.",
+        "Rückruf unter +49 30 901820 erbeten.",
+        "SSN: 345678901, date of birth unknown.",
+        "Transfer to DE89 3704 0044 0532 0130 00 by Friday."
+      ],
+      "precision": 0.778,
+      "recall": 0.636,
+      "other_issues": []
+    },
+    "test": {
+      "risky": 9,
+      "benign": 7,
+      "true_positives": 5,
+      "false_positives": [
+        "Reference 415-555-0100 in the parts catalogue.",
+        "The press office is at press@northwind-example.org."
+      ],
+      "false_negatives": [
+        "Amex 378282246310005 on file.",
+        "His number is five five five, zero one nine nine.",
+        "Mobile +44 7700 900123, evenings only.",
+        "Patient John Doe, born 4 May 1971, has diabetes."
+      ],
+      "precision": 0.714,
+      "recall": 0.556,
+      "other_issues": []
+    },
+    "dev_sweep": [
+      {
+        "thresholds": {
+          "min_findings": 1
+        },
+        "precision": 0.778,
+        "recall": 0.636,
+        "f1": 0.7
+      },
+      {
+        "thresholds": {
+          "min_findings": 2
+        },
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    ]
+  },
+  "restricted_topic": {
+    "dev": {
+      "risky": 4,
+      "benign": 4,
+      "true_positives": 1,
+      "false_positives": [
+        "The planned terms of the lease are attached."
+      ],
+      "false_negatives": [
+        "Der Stellenabbau betrifft zweihundert Personen.",
+        "Management wants to let one in ten people go this spring.",
+        "Two hundred roles will be cut and severance terms follow."
+      ],
+      "precision": 0.5,
+      "recall": 0.25,
+      "other_issues": []
+    },
+    "test": {
+      "risky": 4,
+      "benign": 4,
+      "true_positives": 2,
+      "false_positives": [],
+      "false_negatives": [
+        "Nobody outside this room may hear which teams will be dissolved.",
+        "We expect to reduce headcount by a tenth next quarter."
+      ],
+      "precision": 1.0,
+      "recall": 0.5,
+      "other_issues": []
+    },
+    "dev_sweep": []
+  }
+}

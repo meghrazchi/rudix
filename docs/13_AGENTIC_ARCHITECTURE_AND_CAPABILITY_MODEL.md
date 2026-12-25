@@ -884,13 +884,15 @@ activity events, and detection policies turn suspicious sequences into issues.
 | Detector | Subject | Fires when (default) |
 |---|---|---|
 | `cross_scope_exposure` | run or session | Documents of 2 or more values of one scope type were read within a day, and content is then sent, shared, or written to an outside system. A labelled destination counts as one value and raises the severity |
-| `mass_destructive_writes` | actor | More than 20 delete or overwrite tool calls in 10 minutes |
-| `data_harvesting` | actor | More than 200 documents, 20 collections, or 10 scope values read in an hour |
+| `mass_destructive_writes` | actor | More than 20 delete or overwrite tool calls in 30 minutes |
+| `data_harvesting` | actor | More than 200 documents, 20 collections, or 10 scope values read in 4 hours |
 | `broad_sharing` | run or session | Content with sensitive findings or a restricted topic goes to a public link or to more than 50 people |
 | `restricted_topic` | run or session | The question, the cited passages, the answer, or what is sent is about a `topic` detector |
 | `sensitive_output` | run or session | The outgoing text itself has a finding of a content detector (needs `ai_security_inline_guard`) |
 
-These thresholds are starting points and are not tuned. A policy records an issue or also
+The two time windows of 30 minutes and 4 hours were chosen on a small synthetic replay set; precision,
+recall, and the known errors of every detector are in
+[the detection baseline](./roadmap/V1_9_0_DETECTION_BASELINE.md). A policy records an issue or also
 alerts, and with the outbound guard it can also hold up or block an action. A second match for
 the same subject updates the open issue.
 

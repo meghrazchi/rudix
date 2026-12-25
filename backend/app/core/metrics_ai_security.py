@@ -103,6 +103,12 @@ TOPIC_CONFIRMATIONS_TOTAL = Counter(
     ["outcome"],
     registry=registry,
 )
+TOPIC_COST_USD_TOTAL = Counter(
+    "rudix_ai_security_topic_cost_usd_total",
+    "Estimated cost in USD of finding topics, by stage",
+    ["stage"],
+    registry=registry,
+)
 TOPIC_ERRORS_TOTAL = Counter(
     "rudix_ai_security_topic_errors_total",
     "Topic checks that did not finish, by reason",
@@ -160,7 +166,7 @@ RESCAN_RUNS_TOTAL = Counter(
 )
 
 
-def count(counter: Counter, amount: int = 1, **labels: str) -> None:
+def count(counter: Counter, amount: float = 1, **labels: str) -> None:
     if amount > 0 and is_metrics_enabled():
         (counter.labels(**labels) if labels else counter).inc(amount)
 
@@ -209,6 +215,8 @@ for _outcome in (
     TOPIC_CONFIRMATIONS_TOTAL.labels(outcome=_outcome)
 for _outcome in ("tagged", "given_up"):
     TOPIC_EVENTS_TOTAL.labels(outcome=_outcome)
+for _stage in ("embedding", "confirmation"):
+    TOPIC_COST_USD_TOTAL.labels(stage=_stage)
 for _reason in ("failed", "timeout"):
     TOPIC_ERRORS_TOTAL.labels(reason=_reason)
 for _source in ("ingestion", "rescan"):

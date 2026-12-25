@@ -32,6 +32,7 @@ from app.domains.agents.schemas import (
     ToolSurface,
 )
 from app.domains.ai_security.schemas.activity import (
+    MAX_EVENTS_PER_BATCH,
     ActivityEventPayload,
     as_uuid,
     bounded_documents,
@@ -201,6 +202,29 @@ async def test_the_event_shares_the_fate_of_the_action(
     await db_session.commit()
     assert await queued_events(db_session, org_id) == [event]
     assert not await emit.emit(db_session, organization_id=org_id, source="chat", build=list)
+
+
+async def test_recording_adds_one_insert_to_the_action(
+    db_session: AsyncSession, monitoring: None
+) -> None:
+    """R19-11: whatever an action did, the request writes one outbox row for it."""
+    org, _ = await make_org(db_session)
+    await db_session.commit()
+    writes: list[str] = []
+
+    def note(_: Any, __: Any, statement: str, *___: Any) -> None:
+        if not statement.lstrip().upper().startswith(("SELECT", "SAVEPOINT", "RELEASE")):
+            writes.append(statement)
+
+    engine = (await db_session.connection()).sync_connection.engine
+    sa.event.listen(engine, "before_cursor_execute", note)
+    events = [activity(f"a:{number}") for number in range(MAX_EVENTS_PER_BATCH)]
+    assert await emit.emit(db_session, organization_id=org.id, source="chat", build=lambda: events)
+    await db_session.commit()
+    sa.event.remove(engine, "before_cursor_execute", note)
+    [statement] = writes
+    assert statement.startswith("INSERT INTO outbox_messages")
+    assert await db_session.scalar(select(func.count()).select_from(AiActivityEvent)) == 0
 
 
 async def test_the_relay_never_publishes_activity_rows(

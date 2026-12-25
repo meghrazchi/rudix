@@ -26,7 +26,12 @@ from app.application.ai_security import topic_cache
 from app.core.config import settings
 from app.core.llm_call_context import llm_task, llm_usage_ledger
 from app.core.logging import get_logger
-from app.core.metrics_ai_security import TOPIC_CONFIRMATIONS_TOTAL, TOPIC_ERRORS_TOTAL, count
+from app.core.metrics_ai_security import (
+    TOPIC_CONFIRMATIONS_TOTAL,
+    TOPIC_COST_USD_TOTAL,
+    TOPIC_ERRORS_TOTAL,
+    count,
+)
 from app.db.session import SessionLocal
 from app.db.tenant_context import tenant_context_scope
 from app.domains.admin.repositories.usage import UsageRepository
@@ -335,6 +340,15 @@ async def _record_usage(session_factory: SessionFactory, run: _Run) -> None:
         return
     repository = UsageRepository()
     try:
+        embedding_cost = estimate_cost(
+            settings.embedding_default_provider,
+            run.embedding_model,
+            input_tokens=run.embedding_tokens,
+            kind="embedding",
+        )
+        confirmation_cost = sum((call.cost_usd or Decimal(0) for call in run.calls), Decimal(0))
+        count(TOPIC_COST_USD_TOTAL, float(embedding_cost), stage="embedding")
+        count(TOPIC_COST_USD_TOTAL, float(confirmation_cost), stage="confirmation")
         async with session_factory() as session:
             if run.embedding_tokens:
                 await repository.create_usage_event(
@@ -345,12 +359,7 @@ async def _record_usage(session_factory: SessionFactory, run: _Run) -> None:
                     model_name=run.embedding_model,
                     input_tokens=run.embedding_tokens,
                     output_tokens=0,
-                    cost_usd=estimate_cost(
-                        settings.embedding_default_provider,
-                        run.embedding_model,
-                        input_tokens=run.embedding_tokens,
-                        kind="embedding",
-                    ),
+                    cost_usd=embedding_cost,
                     cached_input_tokens=0,
                     task_type=USAGE_TASK,
                     metadata={"feature": USAGE_TASK, "stage": "embedding"},
@@ -365,7 +374,7 @@ async def _record_usage(session_factory: SessionFactory, run: _Run) -> None:
                     model_name=run.route.model_name,
                     input_tokens=sum(call.prompt_tokens for call in run.calls),
                     output_tokens=sum(call.completion_tokens for call in run.calls),
-                    cost_usd=sum((call.cost_usd or Decimal(0) for call in run.calls), Decimal(0)),
+                    cost_usd=confirmation_cost,
                     cached_input_tokens=sum(call.cached_tokens for call in run.calls),
                     task_type=USAGE_TASK,
                     metadata={

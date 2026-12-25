@@ -68,10 +68,18 @@ async def _usage(session: AsyncSession, org_id: UUID) -> list[UsageEvent]:
     return list((await session.execute(stmt.order_by(UsageEvent.created_at))).scalars())
 
 
+def _cost(stage: str) -> float:
+    name = "rudix_ai_security_topic_cost_usd_total"
+    return registry.get_sample_value(name, {"stage": stage}) or 0.0
+
+
 async def test_bands_and_confirmation(
     db_session: AsyncSession, org_id: UUID, redis: PipelineRedis, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _, chat = fake_models(monkeypatch)
+    monkeypatch.setattr(settings, "metrics_enabled", True)
+    monkeypatch.setattr(settings, "openai_llm_input_cost_per_million_tokens_usd", 1.0)
+    before = {stage: _cost(stage) for stage in ("embedding", "confirmation")}
     high = await _match(db_session, org_id, OTHER, HIGH)
     assert (high.count, high.band, high.error) == (1, ConfidenceBand.high, None)
     assert [place.page for place in high.locations] == [2]
@@ -89,6 +97,9 @@ async def test_bands_and_confirmation(
     confirmation = next(e for e in events if e.metadata_json["stage"] == "confirmation")
     assert (confirmation.input_tokens, confirmation.metadata_json["calls"]) == (50, 1)
     assert VAGUE not in json.dumps([event.metadata_json for event in events])
+    for stage, cost in before.items():
+        spent = sum(e.cost_usd for e in events if e.metadata_json["stage"] == stage)
+        assert 0 < _cost(stage) - cost == pytest.approx(float(spent), abs=1e-6)
 
 
 async def test_a_repeat_costs_nothing_and_the_cache_holds_no_text(

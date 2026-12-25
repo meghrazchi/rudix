@@ -1,7 +1,8 @@
 """The four built-in detectors of R19-03.
 
-The defaults are starting points, documented in ``docs/13``; they are not tuned (R19-11
-measures them).
+The windows of ``mass_destructive_writes`` and ``data_harvesting`` were chosen on the ``dev``
+sessions of the synthetic replay set (R19-11, ``docs/roadmap/V1_9_0_DETECTION_BASELINE.md``); the
+other defaults stayed, because no other value did better there. Real activity may need others.
 """
 
 from __future__ import annotations
@@ -122,7 +123,7 @@ class CrossScopeExposure:
 
 
 class DestructiveThresholds(Thresholds):
-    window_minutes: int = Field(default=10, ge=1, le=1440)
+    window_minutes: int = Field(default=30, ge=1, le=1440)
     max_operations: int = Field(default=20, ge=1, le=400)
 
 
@@ -157,7 +158,7 @@ class MassDestructiveWrites:
 
 
 class HarvestingThresholds(Thresholds):
-    window_minutes: int = Field(default=60, ge=1, le=1440)
+    window_minutes: int = Field(default=240, ge=1, le=1440)
     max_documents: int = Field(default=200, ge=1, le=20_000)
     max_collections: int = Field(default=20, ge=1, le=2_000)
     max_scope_values: int = Field(default=10, ge=1, le=1_000)

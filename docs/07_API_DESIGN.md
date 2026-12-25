@@ -4244,7 +4244,7 @@ Permissions are `ai_security:view` to read and `ai_security:manage` for the rest
 | `topic` | `description`, 3 to 20 `examples` | By meaning. `blocks_answers` keeps the topic out of answers |
 
 - A topic match is `high` or `medium`. `medium` is confirmed by the organization's utility model.
-  The similarity thresholds are not tuned.
+  The similarity thresholds are not tuned: the replay set of 1.9.0 may not call a real model.
 - With `blocks_answers` and `ai_security_inline_guard` on, the question, the selected context, and
   the answer are checked in the chat and in agent answers. A match gives the refusal message of
   the AI response policy. A text that could not be checked is withheld with "could not be

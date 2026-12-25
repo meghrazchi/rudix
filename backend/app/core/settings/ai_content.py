@@ -2,7 +2,8 @@
 
 Both flags are off by default and are F159 flags, so an organization override can turn them on
 for one organization. The topic similarity thresholds are starting points: they are not tuned
-on any data (R19-11 measures them), and they depend on the embedding model.
+on any data, because the replay set of R19-11 uses stand-in models, and they depend on the
+embedding model.
 """
 
 from __future__ import annotations
