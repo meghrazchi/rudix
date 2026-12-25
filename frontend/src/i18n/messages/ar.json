@@ -7469,35 +7469,16 @@
     }
   },
   "graphExplorer": {
-    "eyebrow": "رسم المؤسسة البياني",
-    "title": "مستكشف الرسم البياني",
-    "description": "ابحث عن الكيانات المدعومة بالأدلة وافحص العلاقات وافتح أدلة المصدر من الواجهة نفسها.",
     "entities": "الكيانات",
     "relationships": "العلاقات",
-    "id": "المعرّف",
-    "filter": "تصفية",
-    "reset": "إعادة تعيين",
     "clearFilters": "مسح عوامل التصفية",
     "previous": "السابق",
     "next": "التالي",
     "backToDashboard": "العودة إلى لوحة المعلومات",
     "search": "بحث",
-    "results": "النتائج",
-    "matchingEntities": "{count} كيان مطابق",
     "loading": "جارٍ تحميل مستكشف الرسم…",
-    "entityResults": "نتائج الكيانات",
     "showingEntities": "عرض {shown} من {total} كيان",
-    "pageOf": "الصفحة {page} من {pages}",
-    "filterHint": "استخدم عوامل التصفية لحصر الرسم في السجلات المدعومة بالأدلة.",
-    "overview": {
-      "title": "نظرة عامة على الرسم",
-      "avgConfidence": "متوسط الثقة {value}",
-      "lowConfidence": "ثقة منخفضة",
-      "belowThreshold": "كيانات دون الحد",
-      "entityTypes": "أنواع الكيانات"
-    },
     "relationship": {
-      "description": "تصفح علاقات الكيانات الخاصة بالمؤسسة.",
       "loading": "جارٍ تحميل العلاقات…",
       "emptyTitle": "لم يتم العثور على علاقات",
       "emptyDescription": "وسّع عوامل التصفية أو انتظر اكتمال استخراج الكيانات.",
@@ -7505,7 +7486,6 @@
     },
     "filters": {
       "relationshipType": "نوع العلاقة",
-      "minConfidence": "الحد الأدنى للثقة",
       "searchPlaceholder": "اسم الكيان أو الاسم البديل أو المصدر الخارجي",
       "entityType": "نوع الكيان",
       "allEntityTypes": "جميع أنواع الكيانات",
@@ -7525,17 +7505,18 @@
       "relation": "العلاقة",
       "toEntity": "الكيان الهدف",
       "confidence": "الثقة",
-      "status": "الحالة",
       "entity": "الكيان",
-      "aliases": "الأسماء البديلة",
       "evidence": "الأدلة",
       "documents": "المستندات",
-      "updated": "تم التحديث"
+      "updated": "تم التحديث",
+      "type": "النوع",
+      "status": "الحالة"
     },
     "errors": {
       "restrictedTitle": "مستكشف الرسم مقيّد",
       "restrictedDescription": "ليست لديك صلاحية عرض بيانات الرسم لهذه المؤسسة.",
-      "unavailable": "مستكشف الرسم غير متاح"
+      "unavailable": "مستكشف الرسم غير متاح",
+      "relationsUnavailable": "العلاقات غير متاحة"
     },
     "empty": {
       "title": "لم يتم العثور على كيانات",
@@ -7558,6 +7539,55 @@
       "system": "نظام",
       "process": "عملية",
       "obligation": "التزام"
+    },
+    "tabsLabel": "طرق عرض الرسم",
+    "filtersButton": "عوامل التصفية",
+    "summary": {
+      "entities": "{n, plural, one {كيان واحد} two {كيانان} few {# كيانات} many {# كيانًا} other {# كيان}}",
+      "relations": "{n, plural, one {علاقة واحدة} two {علاقتان} few {# علاقات} many {# علاقة} other {# علاقة}}",
+      "avgConfidence": "متوسط الثقة {value}",
+      "lowConfidence": "{n} بثقة منخفضة"
+    },
+    "entity": {
+      "back": "العودة إلى الرسم المعرفي",
+      "loading": "جارٍ تحميل الكيان…",
+      "restrictedTitle": "الكيان مقيّد",
+      "restrictedDescription": "ليس لديك إذن لعرض بيانات الرسم لهذه المؤسسة.",
+      "unavailable": "الكيان غير متاح",
+      "notFoundTitle": "الكيان غير موجود",
+      "notFoundDescription": "ربما أُزيل، أو ليس لديك وصول إليه.",
+      "id": "المعرّف",
+      "openDocument": "فتح المستند",
+      "openEvidence": "فتح الدليل",
+      "document": "المستند {id}",
+      "page": "الصفحة {page}",
+      "pages": "الصفحات {pages}",
+      "confidence": "الثقة {value}",
+      "evidenceCount": "{n, plural, one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}}",
+      "noExcerpt": "لا يوجد مقتطف",
+      "tabs": {
+        "relationships": "العلاقات",
+        "evidence": "الأدلة",
+        "documents": "المستندات",
+        "related": "كيانات مرتبطة",
+        "aliases": "الأسماء البديلة"
+      },
+      "related": {
+        "direct": "متصلة مباشرة",
+        "nearby": "ضمن النطاق",
+        "depth": "الخطوات",
+        "depthOption": "{n, plural, one {حتى خطوة واحدة} two {حتى خطوتين} few {حتى # خطوات} many {حتى # خطوة} other {حتى # خطوة}}",
+        "loading": "جارٍ تحميل الكيانات المرتبطة…"
+      },
+      "empty": {
+        "relationships": "لا توجد علاقات",
+        "relationshipsHint": "لم يُعثر على أي منها أو تخفيها عوامل التصفية.",
+        "evidence": "لا توجد أدلة من المصدر",
+        "documents": "لا توجد مستندات متصلة",
+        "direct": "لا توجد كيانات متصلة",
+        "nearby": "لم يُعثر على جيران",
+        "aliases": "لا توجد أسماء بديلة"
+      }
     }
   },
   "adminRoles": {

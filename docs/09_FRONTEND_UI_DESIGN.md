@@ -191,6 +191,13 @@ state in words, a dot only for a problem), `RelativeDate` (full date on hover) a
   removing one and deleting a collection open a dialog; the last two ask first.
 - The rule builder and the policy editor use the shared form parts and `collections.rules`.
 
+## Knowledge graph pages
+
+- `/graph` has two tabs, entities and relationships. Lists follow the filters shortly after
+  the last change; there is no apply button. The type filter shows the number per type.
+- `/graph/entities/[entityId]` shows type, confidence, status and last change, then a tab
+  each for relationships, evidence, documents, related entities and aliases.
+
 ## Chat page
 
 Main design:

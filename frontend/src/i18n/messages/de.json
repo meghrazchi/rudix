@@ -7475,35 +7475,16 @@
     }
   },
   "graphExplorer": {
-    "eyebrow": "Unternehmensgraph",
-    "title": "Graph-Explorer",
-    "description": "Durchsuchen Sie belegte Entitäten, prüfen Sie Beziehungen und öffnen Sie Quelldaten in derselben Oberfläche.",
     "entities": "Entitäten",
     "relationships": "Beziehungen",
-    "id": "ID",
-    "filter": "Filtern",
-    "reset": "Zurücksetzen",
     "clearFilters": "Filter löschen",
     "previous": "Zurück",
     "next": "Weiter",
     "backToDashboard": "Zurück zum Dashboard",
     "search": "Suchen",
-    "results": "Ergebnisse",
-    "matchingEntities": "{count} passende Entitäten",
     "loading": "Graph-Explorer wird geladen…",
-    "entityResults": "Entitätsergebnisse",
     "showingEntities": "{shown} von {total} Entitäten",
-    "pageOf": "Seite {page} von {pages}",
-    "filterHint": "Verwenden Sie Filter, um den Graphen auf belegte Datensätze einzugrenzen.",
-    "overview": {
-      "title": "Graphübersicht",
-      "avgConfidence": "Durchschn. Konfidenz {value}",
-      "lowConfidence": "Niedrige Konfidenz",
-      "belowThreshold": "Entitäten unter dem Schwellenwert",
-      "entityTypes": "Entitätstypen"
-    },
     "relationship": {
-      "description": "Organisationsbezogene Entitätsbeziehungen durchsuchen.",
       "loading": "Beziehungen werden geladen…",
       "emptyTitle": "Keine Beziehungen gefunden",
       "emptyDescription": "Erweitern Sie die Filter oder warten Sie auf den Abschluss der Extraktion.",
@@ -7511,7 +7492,6 @@
     },
     "filters": {
       "relationshipType": "Beziehungstyp",
-      "minConfidence": "Min. Konfidenz",
       "searchPlaceholder": "Entitätsname, Alias oder externe Quelle",
       "entityType": "Entitätstyp",
       "allEntityTypes": "Alle Entitätstypen",
@@ -7531,17 +7511,18 @@
       "relation": "Beziehung",
       "toEntity": "Zu Entität",
       "confidence": "Konfidenz",
-      "status": "Status",
       "entity": "Entität",
-      "aliases": "Aliasse",
       "evidence": "Nachweise",
       "documents": "Dokumente",
-      "updated": "Aktualisiert"
+      "updated": "Aktualisiert",
+      "type": "Typ",
+      "status": "Status"
     },
     "errors": {
       "restrictedTitle": "Graph-Explorer eingeschränkt",
       "restrictedDescription": "Sie dürfen die Graphdaten dieser Organisation nicht anzeigen.",
-      "unavailable": "Graph-Explorer nicht verfügbar"
+      "unavailable": "Graph-Explorer nicht verfügbar",
+      "relationsUnavailable": "Beziehungen nicht verfügbar"
     },
     "empty": {
       "title": "Keine Graphentitäten gefunden",
@@ -7564,6 +7545,55 @@
       "system": "System",
       "process": "Prozess",
       "obligation": "Verpflichtung"
+    },
+    "tabsLabel": "Graph-Ansichten",
+    "filtersButton": "Filter",
+    "summary": {
+      "entities": "{n, plural, one {# Entität} other {# Entitäten}}",
+      "relations": "{n, plural, one {# Beziehung} other {# Beziehungen}}",
+      "avgConfidence": "Mittlere Konfidenz {value}",
+      "lowConfidence": "{n} mit niedriger Konfidenz"
+    },
+    "entity": {
+      "back": "Zurück zum Wissensgraphen",
+      "loading": "Entität wird geladen…",
+      "restrictedTitle": "Zugriff auf Entität eingeschränkt",
+      "restrictedDescription": "Sie dürfen die Graphdaten dieser Organisation nicht sehen.",
+      "unavailable": "Entität nicht verfügbar",
+      "notFoundTitle": "Entität nicht gefunden",
+      "notFoundDescription": "Sie wurde möglicherweise entfernt oder Sie haben keinen Zugriff.",
+      "id": "ID",
+      "openDocument": "Dokument öffnen",
+      "openEvidence": "Beleg öffnen",
+      "document": "Dokument {id}",
+      "page": "Seite {page}",
+      "pages": "Seiten {pages}",
+      "confidence": "Konfidenz {value}",
+      "evidenceCount": "{n, plural, one {# Beleg} other {# Belege}}",
+      "noExcerpt": "Kein Auszug",
+      "tabs": {
+        "relationships": "Beziehungen",
+        "evidence": "Belege",
+        "documents": "Dokumente",
+        "related": "Verwandte Entitäten",
+        "aliases": "Aliasse"
+      },
+      "related": {
+        "direct": "Direkt verbunden",
+        "nearby": "In Reichweite",
+        "depth": "Schritte",
+        "depthOption": "{n, plural, one {Bis zu # Schritt} other {Bis zu # Schritte}}",
+        "loading": "Verwandte Entitäten werden geladen…"
+      },
+      "empty": {
+        "relationships": "Keine Beziehungen",
+        "relationshipsHint": "Es wurden keine gefunden oder die Filter blenden sie aus.",
+        "evidence": "Keine Quellenbelege",
+        "documents": "Keine verbundenen Dokumente",
+        "direct": "Keine verbundenen Entitäten",
+        "nearby": "Keine Nachbarn gefunden",
+        "aliases": "Keine Aliasse"
+      }
     }
   },
   "adminRoles": {

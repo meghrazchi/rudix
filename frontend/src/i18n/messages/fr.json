@@ -7475,35 +7475,16 @@
     }
   },
   "graphExplorer": {
-    "eyebrow": "Graphe d’entreprise",
-    "title": "Explorateur de graphe",
-    "description": "Recherchez des entités étayées, inspectez les relations et ouvrez les preuves sources depuis la même interface.",
     "entities": "Entités",
     "relationships": "Relations",
-    "id": "ID",
-    "filter": "Filtrer",
-    "reset": "Réinitialiser",
     "clearFilters": "Effacer les filtres",
     "previous": "Précédent",
     "next": "Suivant",
     "backToDashboard": "Retour au tableau de bord",
     "search": "Rechercher",
-    "results": "Résultats",
-    "matchingEntities": "{count} entités correspondantes",
     "loading": "Chargement de l’explorateur…",
-    "entityResults": "Résultats des entités",
     "showingEntities": "Affichage de {shown} sur {total} entités",
-    "pageOf": "Page {page} sur {pages}",
-    "filterHint": "Utilisez les filtres pour limiter le graphe aux enregistrements étayés.",
-    "overview": {
-      "title": "Aperçu du graphe",
-      "avgConfidence": "Confiance moyenne {value}",
-      "lowConfidence": "Faible confiance",
-      "belowThreshold": "Entités sous le seuil",
-      "entityTypes": "Types d’entité"
-    },
     "relationship": {
-      "description": "Parcourez les relations d’entités de l’organisation.",
       "loading": "Chargement des relations…",
       "emptyTitle": "Aucune relation trouvée",
       "emptyDescription": "Élargissez les filtres ou attendez la fin de l’extraction.",
@@ -7511,7 +7492,6 @@
     },
     "filters": {
       "relationshipType": "Type de relation",
-      "minConfidence": "Confiance min.",
       "searchPlaceholder": "Nom, alias ou source externe",
       "entityType": "Type d’entité",
       "allEntityTypes": "Tous les types",
@@ -7531,17 +7511,18 @@
       "relation": "Relation",
       "toEntity": "Entité cible",
       "confidence": "Confiance",
-      "status": "Statut",
       "entity": "Entité",
-      "aliases": "Alias",
       "evidence": "Preuves",
       "documents": "Documents",
-      "updated": "Mis à jour"
+      "updated": "Mis à jour",
+      "type": "Type",
+      "status": "Statut"
     },
     "errors": {
       "restrictedTitle": "Explorateur restreint",
       "restrictedDescription": "Vous n’êtes pas autorisé à consulter les données du graphe de cette organisation.",
-      "unavailable": "Explorateur indisponible"
+      "unavailable": "Explorateur indisponible",
+      "relationsUnavailable": "Relations indisponibles"
     },
     "empty": {
       "title": "Aucune entité trouvée",
@@ -7564,6 +7545,55 @@
       "system": "Système",
       "process": "Processus",
       "obligation": "Obligation"
+    },
+    "tabsLabel": "Vues du graphe",
+    "filtersButton": "Filtres",
+    "summary": {
+      "entities": "{n, plural, one {# entité} other {# entités}}",
+      "relations": "{n, plural, one {# relation} other {# relations}}",
+      "avgConfidence": "Confiance moyenne {value}",
+      "lowConfidence": "{n} avec une confiance faible"
+    },
+    "entity": {
+      "back": "Retour au graphe de connaissances",
+      "loading": "Chargement de l’entité…",
+      "restrictedTitle": "Entité restreinte",
+      "restrictedDescription": "Vous n’êtes pas autorisé à voir les données du graphe de cette organisation.",
+      "unavailable": "Entité indisponible",
+      "notFoundTitle": "Entité introuvable",
+      "notFoundDescription": "Elle a peut-être été supprimée ou vous n’y avez pas accès.",
+      "id": "ID",
+      "openDocument": "Ouvrir le document",
+      "openEvidence": "Ouvrir la preuve",
+      "document": "Document {id}",
+      "page": "Page {page}",
+      "pages": "Pages {pages}",
+      "confidence": "Confiance {value}",
+      "evidenceCount": "{n, plural, one {# preuve} other {# preuves}}",
+      "noExcerpt": "Aucun extrait",
+      "tabs": {
+        "relationships": "Relations",
+        "evidence": "Preuves",
+        "documents": "Documents",
+        "related": "Entités liées",
+        "aliases": "Alias"
+      },
+      "related": {
+        "direct": "Directement liées",
+        "nearby": "À portée",
+        "depth": "Étapes",
+        "depthOption": "{n, plural, one {Jusqu’à # étape} other {Jusqu’à # étapes}}",
+        "loading": "Chargement des entités liées…"
+      },
+      "empty": {
+        "relationships": "Aucune relation",
+        "relationshipsHint": "Aucune n’a été trouvée ou les filtres les masquent.",
+        "evidence": "Aucune preuve source",
+        "documents": "Aucun document lié",
+        "direct": "Aucune entité liée",
+        "nearby": "Aucun voisin trouvé",
+        "aliases": "Aucun alias"
+      }
     }
   },
   "adminRoles": {

@@ -7348,35 +7348,16 @@
     }
   },
   "graphExplorer": {
-    "eyebrow": "Enterprise Graph",
-    "title": "Graph explorer",
-    "description": "Search evidence-backed entities, inspect relationships, and open source evidence from the same interface.",
     "entities": "Entities",
     "relationships": "Relationships",
-    "id": "ID",
-    "filter": "Filter",
-    "reset": "Reset",
     "clearFilters": "Clear filters",
     "previous": "Previous",
     "next": "Next",
     "backToDashboard": "Back to dashboard",
     "search": "Search",
-    "results": "Results",
-    "matchingEntities": "{count} matching entities",
     "loading": "Loading graph explorer…",
-    "entityResults": "Entity results",
     "showingEntities": "Showing {shown} of {total} entities",
-    "pageOf": "Page {page} of {pages}",
-    "filterHint": "Use the filters to narrow the graph to evidence-backed records.",
-    "overview": {
-      "title": "Graph overview",
-      "avgConfidence": "Avg confidence {value}",
-      "lowConfidence": "Low confidence",
-      "belowThreshold": "Entities below threshold",
-      "entityTypes": "Entity types"
-    },
     "relationship": {
-      "description": "Browse organization-scoped entity relationships.",
       "loading": "Loading relationships…",
       "emptyTitle": "No relationships found",
       "emptyDescription": "Try broadening filters or waiting for entity extraction to complete.",
@@ -7384,7 +7365,6 @@
     },
     "filters": {
       "relationshipType": "Relationship type",
-      "minConfidence": "Min confidence",
       "searchPlaceholder": "Entity name, alias, or external source",
       "entityType": "Entity type",
       "allEntityTypes": "All entity types",
@@ -7404,17 +7384,18 @@
       "relation": "Relation",
       "toEntity": "To entity",
       "confidence": "Confidence",
-      "status": "Status",
       "entity": "Entity",
-      "aliases": "Aliases",
       "evidence": "Evidence",
       "documents": "Documents",
-      "updated": "Updated"
+      "updated": "Updated",
+      "type": "Type",
+      "status": "Status"
     },
     "errors": {
       "restrictedTitle": "Graph explorer restricted",
       "restrictedDescription": "You do not have permission to view graph data for this organization.",
-      "unavailable": "Graph explorer unavailable"
+      "unavailable": "Graph explorer unavailable",
+      "relationsUnavailable": "Relationships unavailable"
     },
     "empty": {
       "title": "No graph entities found",
@@ -7437,6 +7418,55 @@
       "system": "System",
       "process": "Process",
       "obligation": "Obligation"
+    },
+    "tabsLabel": "Graph views",
+    "filtersButton": "Filters",
+    "summary": {
+      "entities": "{n, plural, one {# entity} other {# entities}}",
+      "relations": "{n, plural, one {# relationship} other {# relationships}}",
+      "avgConfidence": "Average confidence {value}",
+      "lowConfidence": "{n} with low confidence"
+    },
+    "entity": {
+      "back": "Back to the knowledge graph",
+      "loading": "Loading entity…",
+      "restrictedTitle": "Graph entity restricted",
+      "restrictedDescription": "You do not have permission to see graph data of this organization.",
+      "unavailable": "Graph entity unavailable",
+      "notFoundTitle": "Entity not found",
+      "notFoundDescription": "It may have been removed, or you may not have access to it.",
+      "id": "ID",
+      "openDocument": "Open document",
+      "openEvidence": "Open evidence",
+      "document": "Document {id}",
+      "page": "Page {page}",
+      "pages": "Pages {pages}",
+      "confidence": "Confidence {value}",
+      "evidenceCount": "{n, plural, one {# piece of evidence} other {# pieces of evidence}}",
+      "noExcerpt": "No excerpt",
+      "tabs": {
+        "relationships": "Relationships",
+        "evidence": "Evidence",
+        "documents": "Documents",
+        "related": "Related entities",
+        "aliases": "Aliases"
+      },
+      "related": {
+        "direct": "Directly connected",
+        "nearby": "Within reach",
+        "depth": "Steps",
+        "depthOption": "{n, plural, one {Up to # step} other {Up to # steps}}",
+        "loading": "Loading related entities…"
+      },
+      "empty": {
+        "relationships": "No relationships",
+        "relationshipsHint": "None were found, or the filters hide them.",
+        "evidence": "No source evidence",
+        "documents": "No connected documents",
+        "direct": "No connected entities",
+        "nearby": "No neighbors found",
+        "aliases": "No aliases"
+      }
     }
   },
   "adminRoles": {

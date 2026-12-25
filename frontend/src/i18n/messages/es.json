@@ -7475,35 +7475,16 @@
     }
   },
   "graphExplorer": {
-    "eyebrow": "Grafo empresarial",
-    "title": "Explorador de grafos",
-    "description": "Busque entidades respaldadas por evidencias, inspeccione relaciones y abra las fuentes desde la misma interfaz.",
     "entities": "Entidades",
     "relationships": "Relaciones",
-    "id": "ID",
-    "filter": "Filtrar",
-    "reset": "Restablecer",
     "clearFilters": "Borrar filtros",
     "previous": "Anterior",
     "next": "Siguiente",
     "backToDashboard": "Volver al panel",
     "search": "Buscar",
-    "results": "Resultados",
-    "matchingEntities": "{count} entidades coincidentes",
     "loading": "Cargando explorador…",
-    "entityResults": "Resultados de entidades",
     "showingEntities": "Mostrando {shown} de {total} entidades",
-    "pageOf": "Página {page} de {pages}",
-    "filterHint": "Use los filtros para limitar el grafo a registros respaldados por evidencias.",
-    "overview": {
-      "title": "Resumen del grafo",
-      "avgConfidence": "Confianza media {value}",
-      "lowConfidence": "Confianza baja",
-      "belowThreshold": "Entidades bajo el umbral",
-      "entityTypes": "Tipos de entidad"
-    },
     "relationship": {
-      "description": "Explore relaciones de entidades limitadas a la organización.",
       "loading": "Cargando relaciones…",
       "emptyTitle": "No se encontraron relaciones",
       "emptyDescription": "Amplíe los filtros o espere a que finalice la extracción.",
@@ -7511,7 +7492,6 @@
     },
     "filters": {
       "relationshipType": "Tipo de relación",
-      "minConfidence": "Confianza mínima",
       "searchPlaceholder": "Nombre, alias o fuente externa",
       "entityType": "Tipo de entidad",
       "allEntityTypes": "Todos los tipos",
@@ -7531,17 +7511,18 @@
       "relation": "Relación",
       "toEntity": "Entidad de destino",
       "confidence": "Confianza",
-      "status": "Estado",
       "entity": "Entidad",
-      "aliases": "Alias",
       "evidence": "Evidencia",
       "documents": "Documentos",
-      "updated": "Actualizado"
+      "updated": "Actualizado",
+      "type": "Tipo",
+      "status": "Estado"
     },
     "errors": {
       "restrictedTitle": "Explorador restringido",
       "restrictedDescription": "No tiene permiso para ver los datos del grafo de esta organización.",
-      "unavailable": "Explorador no disponible"
+      "unavailable": "Explorador no disponible",
+      "relationsUnavailable": "Relaciones no disponibles"
     },
     "empty": {
       "title": "No se encontraron entidades",
@@ -7564,6 +7545,55 @@
       "system": "Sistema",
       "process": "Proceso",
       "obligation": "Obligación"
+    },
+    "tabsLabel": "Vistas del grafo",
+    "filtersButton": "Filtros",
+    "summary": {
+      "entities": "{n, plural, one {# entidad} other {# entidades}}",
+      "relations": "{n, plural, one {# relación} other {# relaciones}}",
+      "avgConfidence": "Confianza media {value}",
+      "lowConfidence": "{n} con confianza baja"
+    },
+    "entity": {
+      "back": "Volver al grafo de conocimiento",
+      "loading": "Cargando entidad…",
+      "restrictedTitle": "Entidad restringida",
+      "restrictedDescription": "No tienes permiso para ver los datos del grafo de esta organización.",
+      "unavailable": "Entidad no disponible",
+      "notFoundTitle": "Entidad no encontrada",
+      "notFoundDescription": "Puede que se haya eliminado o que no tengas acceso.",
+      "id": "ID",
+      "openDocument": "Abrir documento",
+      "openEvidence": "Abrir evidencia",
+      "document": "Documento {id}",
+      "page": "Página {page}",
+      "pages": "Páginas {pages}",
+      "confidence": "Confianza {value}",
+      "evidenceCount": "{n, plural, one {# evidencia} other {# evidencias}}",
+      "noExcerpt": "Sin extracto",
+      "tabs": {
+        "relationships": "Relaciones",
+        "evidence": "Evidencia",
+        "documents": "Documentos",
+        "related": "Entidades relacionadas",
+        "aliases": "Alias"
+      },
+      "related": {
+        "direct": "Conectadas directamente",
+        "nearby": "Al alcance",
+        "depth": "Pasos",
+        "depthOption": "{n, plural, one {Hasta # paso} other {Hasta # pasos}}",
+        "loading": "Cargando entidades relacionadas…"
+      },
+      "empty": {
+        "relationships": "Sin relaciones",
+        "relationshipsHint": "No se encontró ninguna o los filtros las ocultan.",
+        "evidence": "Sin evidencia de origen",
+        "documents": "Sin documentos conectados",
+        "direct": "Sin entidades conectadas",
+        "nearby": "No se encontraron vecinos",
+        "aliases": "Sin alias"
+      }
     }
   },
   "adminRoles": {
