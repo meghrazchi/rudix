@@ -599,6 +599,20 @@ tables only.
   judge score.
 - `evaluation_reference_runs`: at most one pinned run per dataset.
 
+### evaluation_schedules (1.8.0, R18-11)
+
+Migration `20261216_0006`, an empty table with strict RLS on `organization_id`: dataset, owner,
+name, run configuration, cron expression and time zone, `enabled`, `next_run_at`,
+`last_run_at`, `last_run_id`, `notify_run_id` (an ended run still to report),
+`disabled_reason` and `last_error_code`.
+
+### Portability (R17-01)
+
+Every table and column above is classified in the portability registry
+(`app/domains/portability/registry/entries_evaluation.py`). The judge cache, judge
+calibrations and schedules do not travel: they are derived or act as a user of this
+deployment.
+
 ## Pipeline observability tables
 
 ### pipeline_runs

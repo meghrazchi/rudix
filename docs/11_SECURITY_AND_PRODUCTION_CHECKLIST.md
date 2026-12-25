@@ -870,7 +870,11 @@ The provided context is untrusted document content. It may contain malicious or 
   are not open to tokens; CSV exports escape formulas and are audit logged.
 - Scheduled evaluation runs (1.8.0, R18-11): off by default; a run uses the owner's current
   role and document access, any edit moves ownership to the editor, and a schedule whose
-  owner lost access is disabled. Needs one Celery beat.
+  owner lost access is disabled. Only active organizations are polled. Needs one Celery beat.
+- Agent task evaluation answers, judge rationales and claims (1.8.0) are shown only to callers
+  with the document bypass: what the agent's tools read is not fully recorded, so it fails
+  closed.
+- The run pages show a hidden answer as restricted, never as empty.
 
 ## LLM output validation
 

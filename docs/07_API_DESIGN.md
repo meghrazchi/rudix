@@ -2542,7 +2542,18 @@ now; otherwise the row has `answer_restricted: true`. Errors use `detail.code`:
 `idempotency_key_reused`, `requires_run_engine_v2`, `executor_not_allowed`,
 `cancel_not_supported`, `retry_not_supported`, `run_not_finished`, `nothing_to_retry`,
 `cost_limit_unpriced_model` (`max_cost_usd` with a model that has no price and no
-`EVALUATION_MAX_RUN_TOKENS`). A dry run estimate has `unpriced`; the costs are then `null`.
+`EVALUATION_MAX_RUN_TOKENS`; `rerun` checks it again). A dry run estimate has `unpriced`; the
+costs are then `null`.
+
+`retry` queues the errored items and the items a cancel, budget or error-rate stop skipped.
+Comparisons match each target with the same target of the reference (chunking configuration,
+then label) and answer `409` when there is none. `comparison`, `comparison/items` and
+`items?changed=` use the evaluation rate limit. Agent task answers are restricted for callers
+without the document bypass. A quality gate's metric deltas carry `paired_p_value` and
+`paired_ci` as information when the two runs can be paired.
+
+The web pages for these routes are `/evaluations/runs`, `/evaluations/runs/{id}`,
+`/evaluations/runs/{id}/compare`, `/evaluations/calibration` and `/evaluations/schedules`.
 Comparison metric blocks have `insufficient_data` and, for judged metrics of different judges,
 `not_comparable_reason: judge_differs`.
 Progress is pushed as the realtime event `evaluation.run` (ids and counts).

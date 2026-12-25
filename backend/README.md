@@ -1635,3 +1635,11 @@ backend/
   scripts/
   tests/
 ```
+
+## Evaluation run engine v2 (1.8.0)
+
+Off by default (`evaluation_run_engine_v2`; schedules need `evaluation_schedules` and one
+Celery beat). The settings are in `app/core/settings/evaluation_runs.py` and `.env.example`,
+the routes in `docs/07_API_DESIGN.md`, gates, comparisons and the scale baseline in
+`docs/12_EVALUATION_AND_MONITORING.md`. Scale measurement on demand:
+`EVALUATION_SCALE_BASELINE=1 pytest -s -m "" tests/test_evaluation_scale_baseline_r18_12.py`.

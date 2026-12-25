@@ -819,3 +819,23 @@ Decisions:
   previous run or a broker failure skip the tick (`last_error_code`).
 - After a scheduled run ends, the owner gets an in-app notification when it failed, or when a
   metric regressed against the pinned reference run (metric count only, no text).
+
+### R18-10 - Frontend
+
+Built: typed client `frontend/src/lib/api/evaluation-runs.ts`, pages under
+`src/components/evaluations/run-center/` (runs and start dialog, run page, items, comparison,
+calibration, schedules), realtime event `evaluation.run` with polling as fallback, and server
+run history on the datasets page.
+
+Decisions: the older browser-storage history is still written and merged under the server rows
+(rollback safety); it can be removed with the old engine. The pages are plain (theme colours
+only) so the later UI redesign restyles them in `ui.tsx`. The only navigation change is one
+link on the datasets page. The schedule form sets name, dataset, cron and time zone; run
+options of a schedule are set through the API.
+
+### R18-12 - Tests, documentation, rollout
+
+Built: `test_evaluation_end_to_end_r18_12.py` (recorded replies, connections refused),
+`e2e/evaluation-runs.spec.ts` (start, progress, results, cancel, compare against a mocked
+API) and the scale baseline (`docs/12`). The run engine tests no longer let rerank or judge
+reach a real provider. `evaluation_run_engine_v2` and `evaluation_schedules` stay off.

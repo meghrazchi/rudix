@@ -2381,3 +2381,21 @@ owner or admin re-enables it, which makes them the owner.
 - Schedules start and report only for active organizations. A full quota or an unavailable
   queue skips the tick; the owner is notified when a tick is skipped (once per reason) and
   when the schedule is disabled.
+
+## Run engine scale baseline (1.8.0, R18-12)
+
+Measured once with `tests/test_evaluation_scale_baseline_r18_12.py`
+(`EVALUATION_SCALE_BASELINE=1`): 1600 questions against 3 comparison targets (4800 items),
+batch size 10, one item at a time, one delivery, all items scored.
+
+| Figure | Value |
+| --- | --- |
+| Duration | 83.8 s |
+| Peak resident memory of the process | 330 MB before the run, 457 MB after |
+
+Conditions: Apple M4 (10 cores, 16 GB), Python 3.13.5, SQLite test database, load average
+about 5 from other work. Retrieval, answering, rerank, judge and corpus re-ingest were fakes
+and no judged metrics were on, so this is the cost of the engine's own orchestration and
+storage, not of a real run, where provider latency dominates. It is not a PostgreSQL or
+worker-container figure. A 200 item run took 1.4 s, so the time per item grew with the run
+size (about 7 ms to 17 ms); the cause was not profiled. The flag stays off by default.

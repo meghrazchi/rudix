@@ -847,6 +847,15 @@ from the shared state components). Strings live in `agentWorkspace.progress` and
 - **Packages that add a page add it to `PUBLIC_PAGES` or `APP_PAGES` in `e2e/a11y.spec.ts`**
   and fix or allowlist (with a reason) what axe reports.
 
+### Evaluation runs (1.8.0, R18-10)
+
+`/evaluations/runs` (list and start dialog), `/evaluations/runs/[runId]` (progress, cancel,
+retry, rerun, export, metrics, items and review), `.../compare`, `/evaluations/calibration`
+and `/evaluations/schedules`. Code is in `src/components/evaluations/run-center/`; layout and
+colours live in `ui.tsx`. Progress follows the `evaluation.run` realtime event and polls when
+the stream is not connected. Owners and admins see the actions; others read. A hidden answer
+is shown as restricted. Browser flows: `e2e/evaluation-runs.spec.ts`.
+
 ## Dashboard Design Sample
 
 ![Rudix Dashboard Sample](../docs/screenshots/dashboard_overview.png)
