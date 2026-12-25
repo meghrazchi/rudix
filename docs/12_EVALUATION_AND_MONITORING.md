@@ -2363,3 +2363,11 @@ owner or admin re-enables it, which makes them the owner.
   `EVALUATION_GATE_MAX_ERROR_RATE` and `EVALUATION_GATE_MIN_SCORED_ITEMS` to judged items.
 - `judge_agreement_min` needs `EVALUATION_JUDGE_MIN_CALIBRATION_EXAMPLES` (10) current labels
   for each judged metric the gate uses.
+- `regression_delta_max` uses the paired result when both runs are engine v2 runs of one
+  dataset version. Where the paired test cannot decide (too few pairs, a different judge, a
+  metric without a paired equivalent) it compares the means as before, so a small dataset is
+  not waved through.
+- A cost limit cannot trigger for a model without a price. When `EVALUATION_MAX_RUN_COST_USD`
+  (or a run's `max_cost_usd`) is set for such a run, the worker logs
+  `evaluation.run.cost_limit_unenforced` and the run shows `totals.cost_limit_enforced: false`.
+  Set `EVALUATION_MAX_RUN_TOKENS` or add the model to `MODEL_PRICE_CATALOG`.

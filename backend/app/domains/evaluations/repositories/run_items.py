@@ -325,6 +325,25 @@ class RunItemRepository:
         ).all()
         return {str(status): int(count) for status, count in rows}
 
+    async def target_counts(
+        self, session: AsyncSession, *, organization_id: UUID, run_id: UUID
+    ) -> list[tuple[int, str, int]]:
+        """``(target index, status, items)`` of one run."""
+        rows = await session.execute(
+            select(
+                EvaluationRunItem.target_index,
+                EvaluationRunItem.status,
+                func.count(EvaluationRunItem.id),
+            )
+            .where(
+                EvaluationRunItem.evaluation_run_id == run_id,
+                EvaluationRunItem.organization_id == organization_id,
+            )
+            .group_by(EvaluationRunItem.target_index, EvaluationRunItem.status)
+            .order_by(EvaluationRunItem.target_index)
+        )
+        return [(int(target), str(status), int(count)) for target, status, count in rows.all()]
+
     async def pending_targets(
         self, session: AsyncSession, *, organization_id: UUID, run_id: UUID
     ) -> list[int]:

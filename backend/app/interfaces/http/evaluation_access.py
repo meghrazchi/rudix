@@ -15,8 +15,14 @@ from app.auth.role_or_scope import require_roles_or_token_permissions
 from app.db.session import get_db_session
 from app.domains.api_keys.services.api_keys_service import EVALUATIONS_RUN_PERMISSION
 from app.domains.evaluations.repositories.evaluations import EvaluationRepository
-from app.domains.evaluations.repositories.run_control import run_engine_of
-from app.domains.evaluations.schemas.evaluations import RunProgress, RunTotals
+from app.domains.evaluations.repositories.run_control import engine_state_of, run_engine_of
+from app.domains.evaluations.repositories.run_items import RunItemRepository
+from app.domains.evaluations.schemas.evaluations import (
+    RunProgress,
+    RunTargetProgress,
+    RunTotals,
+)
+from app.models.enums import EvaluationRunItemStatus as ItemStatus
 from app.models.enums import OrganizationRole
 from app.models.evaluation import EvaluationRun
 from app.models.permissions import PermissionType
@@ -25,6 +31,7 @@ from app.rate_limit import RateLimitScope, enforce_rate_limit
 _ADMINS = (OrganizationRole.owner.value, OrganizationRole.admin.value)
 _EVERYONE = (*_ADMINS, OrganizationRole.member.value, OrganizationRole.viewer.value)
 _repository = EvaluationRepository()
+_items = RunItemRepository()
 
 ViewPrincipal = Annotated[
     AuthenticatedPrincipal,
@@ -104,8 +111,25 @@ async def load_run(
     return run
 
 
+async def target_progress(
+    session: AsyncSession, *, organization_id: UUID, run_id: UUID
+) -> list[RunTargetProgress]:
+    """Items per comparison target; empty for a run of the single task engine."""
+    targets: dict[int, RunTargetProgress] = {}
+    rows = await _items.target_counts(session, organization_id=organization_id, run_id=run_id)
+    for index, item_status, count in rows:
+        entry = targets.setdefault(index, RunTargetProgress(target_index=index))
+        entry.items_total += count
+        if item_status == ItemStatus.errored.value:
+            entry.items_errored += count
+        if item_status in (ItemStatus.scored.value, ItemStatus.errored.value):
+            entry.items_done += count
+    return list(targets.values())
+
+
 def run_state_fields(run: EvaluationRun) -> dict[str, object]:
     """The 1.8.0 fields of a run that list and detail share."""
+    state = engine_state_of(run)
     return {
         "engine": run_engine_of(run) or "v1",
         "outcome": run.outcome,
@@ -120,5 +144,6 @@ def run_state_fields(run: EvaluationRun) -> dict[str, object]:
             input_tokens=run.total_input_tokens or 0,
             output_tokens=run.total_output_tokens or 0,
             cost_usd=float(run.total_cost_usd or 0),
+            cost_limit_enforced=not state.get("unenforced_cost_limit"),
         ),
     }

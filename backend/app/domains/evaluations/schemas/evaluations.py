@@ -575,16 +575,28 @@ class EvaluationStatusResponse(BaseModel):
     updated_at: datetime | None = None
 
 
+class RunTargetProgress(BaseModel):
+    target_index: int
+    items_total: int = 0
+    items_done: int = 0
+    items_errored: int = 0
+
+
 class RunProgress(BaseModel):
     items_total: int = 0
     items_done: int = 0
     items_errored: int = 0
+    # Run detail only: the same counts per comparison target.
+    targets: list[RunTargetProgress] = Field(default_factory=list)
 
 
 class RunTotals(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float = 0.0
+    # False: a cost limit is configured but a model of the run has no price, so the limit
+    # cannot trigger.
+    cost_limit_enforced: bool = True
 
 
 class EvaluationRunResultResponse(BaseModel):

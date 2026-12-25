@@ -31,6 +31,7 @@ from app.domains.evaluations.services.run_estimate import estimate_run
 from app.domains.evaluations.services.schedule_times import ScheduleTimeError, next_run_after
 from app.domains.quality_gates.schemas.quality_gates import QualityGateThresholds
 from app.domains.quality_gates.services.quality_gate_service import evaluate_regression
+from app.interfaces.http.evaluation_access import run_state_fields, target_progress
 from app.interfaces.http.quality_gates import _paired_metrics
 from app.models.evaluation import EvaluationRunItem
 from tests.evaluation_pinned_support import _publish, _run, _setup, _start
@@ -335,3 +336,25 @@ def test_a_cron_that_never_fires_is_an_error() -> None:
     with pytest.raises(ScheduleTimeError):
         # 29 February on a Monday: the next one is in 2044, past the search horizon.
         next_run_after("0 0 29 2 1", "UTC", datetime(2026, 1, 1, tzinfo=UTC))
+
+
+@pytest.mark.asyncio
+async def test_a_cost_limit_that_cannot_trigger_is_recorded_and_progress_is_per_target(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "model_price_catalog", "")
+    monkeypatch.setattr(settings, "openai_llm_input_cost_per_million_tokens_usd", 0.0)
+    monkeypatch.setattr(settings, "openai_llm_output_cost_per_million_tokens_usd", 0.0)
+    monkeypatch.setattr(settings, "evaluation_max_run_cost_usd", 5.0)
+    _, first, org_id, _ = await _setup(db_session, monkeypatch, config={"metric_options": {}})
+    await _publish(db_session, await _run(db_session, first), org_id)
+    await _start(first)
+    run = await _run(db_session, first)
+    await db_session.refresh(run)
+    totals = run_state_fields(run)["totals"]
+    assert totals.cost_limit_enforced is False  # type: ignore[attr-defined]
+    targets = await target_progress(db_session, organization_id=org_id, run_id=run.id)
+    assert [(t.target_index, t.items_total, t.items_done, t.items_errored) for t in targets] == [
+        (0, run.items_total, run.items_done, 0)
+    ]
+    assert await target_progress(db_session, organization_id=uuid4(), run_id=run.id) == []

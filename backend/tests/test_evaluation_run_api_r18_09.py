@@ -146,6 +146,8 @@ async def test_detail_items_and_export_apply_current_document_access(
     detail = (await client.get(base, headers=world.owner)).json()
     assert detail["outcome"] == "passed" and detail["progress"]["items_done"] == 3
     assert detail["engine"] == "v2" and detail["fingerprint"]
+    assert [t["items_done"] for t in detail["progress"]["targets"]] == [3]
+    assert detail["totals"]["cost_limit_enforced"] is True
     assert detail["results"]["items"][0]["answer_restricted"] is False
 
     page = await client.get(f"{base}/items?limit=2", headers=world.owner)

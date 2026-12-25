@@ -16,6 +16,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 
 from app.core.config import settings
+from app.core.logging import get_logger
 from app.domains.evaluations.executors.registry import run_executor_name
 from app.domains.evaluations.question_rules import effective_sources, legacy_source
 from app.domains.evaluations.repositories.run_control import RunControlRepository, engine_state_of
@@ -38,6 +39,7 @@ from app.workers.evaluation.target import RunContext
 
 _control = RunControlRepository()
 _items = RunItemRepository()
+logger = get_logger("evaluation.plan")
 
 
 class RunRejectedError(Exception):
@@ -199,6 +201,7 @@ async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> 
         except IntegrityError:
             # Another delivery planned at the same moment: its items are the plan.
             created = 0
+        estimate = await _estimate(session, ctx, run.evaluation_set_id, total)
         fingerprint = build_run_fingerprint(ctx, targets, dataset_version=version_number)
         await _control.set_identity(
             session,
@@ -240,7 +243,8 @@ async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> 
                     "matches_version": matches,
                 },
                 "trials": trials,
-                "estimate": await _estimate(session, ctx, run.evaluation_set_id, total),
+                "estimate": estimate,
+                "unenforced_cost_limit": _cost_limit_unenforced(ctx, estimate),
                 "targets": {},
                 # R18-06: one judge for the whole run, whatever the profiles say later.
                 "judge": ctx.judge.to_state() if ctx.judge else None,
@@ -269,6 +273,20 @@ async def _estimate(session: Any, ctx: RunContext, set_id: UUID, items: int) -> 
         judge_model=judge,
         judge_correctness=ctx.run_config.judge_correctness,
     )
+
+
+def _cost_limit_unenforced(ctx: RunContext, estimate: dict[str, Any]) -> bool:
+    """A cost limit that can never trigger is said out loud, not silently ignored."""
+    limits = (settings.evaluation_max_run_cost_usd, ctx.run_config.max_cost_usd)
+    if not estimate.get("unpriced") or all(limit is None for limit in limits):
+        return False
+    logger.warning(
+        "evaluation.run.cost_limit_unenforced",
+        organization_id=str(ctx.owner_organization_id),
+        run_id=str(ctx.parsed_run_id),
+        reason="unpriced_model",
+    )
+    return True
 
 
 def _dataset_config_patch(ctx: RunContext) -> dict[str, Any]:

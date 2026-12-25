@@ -2,7 +2,7 @@ import csv
 import io
 import re
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
@@ -47,6 +47,7 @@ from app.domains.evaluations.schemas.evaluations import (
     RunComparisonResponse,
     RunEvaluationRequest,
     RunEvaluationResponse,
+    RunProgress,
     TriggerBenchmarkRunRequest,
     TriggerBenchmarkRunResponse,
     _build_release_gate_recommendation,
@@ -55,7 +56,7 @@ from app.domains.evaluations.schemas.run_api import RunDryRunResponse
 from app.domains.evaluations.services.evaluation_metrics_service import score_language_adherence
 from app.domains.evaluations.services.source_access import SourceAccess
 from app.domains.quota.services.plan_enforcement_service import plan_enforcement_service
-from app.interfaces.http.evaluation_access import run_state_fields
+from app.interfaces.http.evaluation_access import run_state_fields, target_progress
 from app.models.enums import EvaluationRunStatus, OrganizationRole
 from app.models.evaluation import EvaluationQuestion, EvaluationResult, EvaluationRun
 from app.models.permissions import PermissionType
@@ -298,6 +299,11 @@ async def get_evaluation_run_detail(
         total=total,
         returned=len(items),
     )
+    state_fields = run_state_fields(evaluation_run)
+    progress = cast(RunProgress, state_fields["progress"])
+    progress.targets = await target_progress(
+        db_session, organization_id=organization_id, run_id=evaluation_run.id
+    )
     return EvaluationRunDetailResponse(
         evaluation_run_id=str(evaluation_run.id),
         evaluation_set_id=str(evaluation_run.evaluation_set_id),
@@ -326,7 +332,7 @@ async def get_evaluation_run_detail(
             str(evaluation_run.dataset_version_id) if evaluation_run.dataset_version_id else None
         ),
         cancel_requested_at=evaluation_run.cancel_requested_at,
-        **run_state_fields(evaluation_run),
+        **state_fields,
     )
 
 

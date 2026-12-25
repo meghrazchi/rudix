@@ -72120,10 +72120,43 @@
             "type": "integer",
             "title": "Items Errored",
             "default": 0
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/RunTargetProgress"
+            },
+            "type": "array",
+            "title": "Targets"
           }
         },
         "type": "object",
         "title": "RunProgress"
+      },
+      "RunTargetProgress": {
+        "properties": {
+          "target_index": {
+            "type": "integer",
+            "title": "Target Index"
+          },
+          "items_total": {
+            "type": "integer",
+            "title": "Items Total",
+            "default": 0
+          },
+          "items_done": {
+            "type": "integer",
+            "title": "Items Done",
+            "default": 0
+          },
+          "items_errored": {
+            "type": "integer",
+            "title": "Items Errored",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": ["target_index"],
+        "title": "RunTargetProgress"
       },
       "RunTotals": {
         "properties": {
@@ -72141,6 +72174,11 @@
             "type": "number",
             "title": "Cost Usd",
             "default": 0.0
+          },
+          "cost_limit_enforced": {
+            "type": "boolean",
+            "title": "Cost Limit Enforced",
+            "default": true
           }
         },
         "type": "object",

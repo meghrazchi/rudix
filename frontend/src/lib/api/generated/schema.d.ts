@@ -23703,6 +23703,28 @@ export interface components {
              * @default 0
              */
             items_errored: number;
+            /** Targets */
+            targets?: components["schemas"]["RunTargetProgress"][];
+        };
+        /** RunTargetProgress */
+        RunTargetProgress: {
+            /** Target Index */
+            target_index: number;
+            /**
+             * Items Total
+             * @default 0
+             */
+            items_total: number;
+            /**
+             * Items Done
+             * @default 0
+             */
+            items_done: number;
+            /**
+             * Items Errored
+             * @default 0
+             */
+            items_errored: number;
         };
         /** RunTotals */
         RunTotals: {
@@ -23721,6 +23743,11 @@ export interface components {
              * @default 0
              */
             cost_usd: number;
+            /**
+             * Cost Limit Enforced
+             * @default true
+             */
+            cost_limit_enforced: boolean;
         };
         /** SCIM2Email */
         SCIM2Email: {
