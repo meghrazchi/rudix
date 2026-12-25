@@ -8,47 +8,69 @@ import {
 } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ConnectorWizard } from "@/components/connectors/wizard/ConnectorWizard";
-import type { ConnectorWizardConfig } from "@/components/connectors/wizard/types";
-import type { WizardStepProps } from "@/components/connectors/wizard/types";
-import { ProviderCapabilityBadges } from "@/components/connectors/ProviderCapabilityBadges";
-import { getApiErrorMessage, type ApiClientError } from "@/lib/api/errors";
-import {
-  beginConnectorOAuthConnect,
-  createConnectorConnection,
-} from "@/lib/api/connectors";
-import {
-  getProvider,
-  type ProviderSummary,
-} from "@/lib/api/connector-providers";
-import { queryKeys } from "@/lib/api/query";
-import { getFrontendRuntimeConfig } from "@/lib/runtime-config";
-import { ConnectorSetupState } from "@/components/connectors/setup/types";
+
+import { ProviderCapabilities } from "@/components/connectors/setup/ProviderCapabilities";
 import {
   buildConfigFieldState,
   buildProviderConfig,
   validateConfigField,
 } from "@/components/connectors/setup/configHelpers";
+import { ConfluenceSetupGuide } from "@/components/connectors/setup/ConfluenceSetupGuide";
 import {
   BasicStep,
   ReviewStep,
   ScopeStep,
 } from "@/components/connectors/setup/ConnectorSetupSteps";
-import { PermissionReviewStep } from "@/components/connectors/setup/PermissionReviewStep";
-import { ConfluenceSetupGuide } from "@/components/connectors/setup/ConfluenceSetupGuide";
 import { GoogleDriveSetupGuide } from "@/components/connectors/setup/GoogleDriveSetupGuide";
-import { NotionSetupGuide } from "@/components/connectors/setup/NotionSetupGuide";
 import { MicrosoftSharePointOneDriveSetupGuide } from "@/components/connectors/setup/MicrosoftSetupGuide";
+import { NotionSetupGuide } from "@/components/connectors/setup/NotionSetupGuide";
+import { PermissionReviewStep } from "@/components/connectors/setup/PermissionReviewStep";
+import type { ConnectorSetupState } from "@/components/connectors/setup/types";
+import { ConnectorWizard } from "@/components/connectors/wizard/ConnectorWizard";
+import type { ConnectorWizardConfig } from "@/components/connectors/wizard/types";
+import { PageContainer } from "@/components/templates/PageContainer";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionState } from "@/components/ui/SectionState";
+import {
+  getProvider,
+  type ProviderSummary,
+} from "@/lib/api/connector-providers";
+import {
+  beginConnectorOAuthConnect,
+  createConnectorConnection,
+} from "@/lib/api/connectors";
+import { getApiErrorMessage } from "@/lib/api/errors";
+import { queryKeys } from "@/lib/api/query";
+import { getFrontendRuntimeConfig } from "@/lib/runtime-config";
 
-type Props = {
-  providerKey: string;
+const SOURCES_PATH = "/admin/sources/connectors";
+
+const GUIDES: Record<string, () => React.JSX.Element> = {
+  confluence: ConfluenceSetupGuide,
+  google_drive: GoogleDriveSetupGuide,
+  "microsoft-sharepoint-onedrive": MicrosoftSharePointOneDriveSetupGuide,
+  notion: NotionSetupGuide,
 };
 
-function WizardShell({ provider }: { provider: ProviderSummary }) {
-  const t = useTranslations("connectors.setup");
+/** The fields of the provider's schema are filled in as required. */
+function scopeIsValid(provider: ProviderSummary, state: ConnectorSetupState) {
+  const { properties = {}, required = [] } = provider.config_schema;
+  return Object.entries(properties).every(
+    ([name, field]) =>
+      !validateConfigField(
+        field,
+        state.config_values[name] ?? "",
+        required.includes(name),
+      ),
+  );
+}
+
+type Steps = ConnectorWizardConfig<ConnectorSetupState>["steps"];
+
+function SetupWizard({ provider }: { provider: ProviderSummary }) {
+  const t = useTranslations("connectors.setup.steps");
   const router = useRouter();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
 
   const initialState = useMemo<ConnectorSetupState>(
     () => ({
@@ -60,99 +82,72 @@ function WizardShell({ provider }: { provider: ProviderSummary }) {
     [provider],
   );
 
+  // Stable components: a new function per render would remount the step, and
+  // a field would lose its focus.
+  const steps = useMemo<Steps>(
+    () => [
+      {
+        key: "basics",
+        label: t("basics"),
+        component: function Basics(props) {
+          return <BasicStep {...props} provider={provider} />;
+        },
+        canProceed: (state) => state.display_name.trim().length > 0,
+      },
+      {
+        key: "scope",
+        label: t("scope"),
+        component: function Scope(props) {
+          return <ScopeStep {...props} provider={provider} />;
+        },
+        canProceed: (state) => scopeIsValid(provider, state),
+      },
+      {
+        key: "permissions",
+        label: t("permissions"),
+        component: function Permissions(props) {
+          return <PermissionReviewStep {...props} provider={provider} />;
+        },
+        canProceed: (state) => state.confirmed,
+      },
+      {
+        key: "review",
+        label: t("review"),
+        component: function Review(props) {
+          return <ReviewStep {...props} provider={provider} />;
+        },
+      },
+    ],
+    [provider, t],
+  );
+
   async function handleComplete(state: ConnectorSetupState): Promise<void> {
-    setSubmitting(true);
     setErrorMessage(null);
-    const config = buildProviderConfig(
-      provider.config_schema,
-      state.config_values,
-    );
+    const connection = {
+      provider_key: provider.key,
+      display_name: state.display_name.trim(),
+      external_account_id: state.external_account_id.trim() || null,
+      config: buildProviderConfig(provider.config_schema, state.config_values),
+    };
     try {
       if (provider.capabilities.auth_type === "oauth2") {
         const apiUrl = getFrontendRuntimeConfig().apiUrl.replace(/\/$/, "");
         const result = await beginConnectorOAuthConnect({
-          provider_key: provider.key,
+          ...connection,
           redirect_uri: `${apiUrl}/connectors/oauth/callback`,
-          display_name: state.display_name.trim(),
-          external_account_id: state.external_account_id.trim() || null,
-          config,
         });
         window.location.assign(result.authorization_url);
         return;
       }
-
-      const created = await createConnectorConnection({
-        provider_key: provider.key,
-        display_name: state.display_name.trim(),
-        external_account_id: state.external_account_id.trim() || null,
-        config,
-      });
+      const created = await createConnectorConnection(connection);
       router.push(`/connectors/${created.id}`);
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error));
-    } finally {
-      setSubmitting(false);
     }
   }
 
-  const steps: ConnectorWizardConfig<ConnectorSetupState>["steps"] = [
-    {
-      key: "basics",
-      label: t("steps.basics"),
-      component: (props: WizardStepProps<ConnectorSetupState>) => (
-        <BasicStep {...props} provider={provider} />
-      ),
-      canProceed: (state: ConnectorSetupState) =>
-        state.display_name.trim().length > 0,
-    },
-    {
-      key: "scope",
-      label: t("steps.scope"),
-      component: (props: WizardStepProps<ConnectorSetupState>) => (
-        <ScopeStep {...props} provider={provider} />
-      ),
-      canProceed: (state: ConnectorSetupState) =>
-        Object.entries(provider.config_schema.properties ?? {}).every(
-          ([name, field]) => {
-            const required = (provider.config_schema.required ?? []).includes(
-              name,
-            );
-            return !validateConfigField(
-              field,
-              state.config_values[name] ?? "",
-              required,
-            );
-          },
-        ),
-    },
-    {
-      key: "permissions",
-      label: t("steps.permissions"),
-      component: (props: WizardStepProps<ConnectorSetupState>) => (
-        <PermissionReviewStep
-          {...props}
-          provider={provider}
-          scopeValues={props.state.config_values}
-        />
-      ),
-      canProceed: (state: ConnectorSetupState) => state.confirmed === true,
-    },
-    {
-      key: "review",
-      label: t("steps.review"),
-      component: (props: WizardStepProps<ConnectorSetupState>) => (
-        <ReviewStep {...props} provider={provider} />
-      ),
-    },
-  ];
-
   return (
-    <div className="space-y-4">
-      {errorMessage && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
-          {errorMessage}
-        </div>
-      )}
+    <div>
       <ConnectorWizard
         config={{
           providerKey: provider.key,
@@ -160,107 +155,84 @@ function WizardShell({ provider }: { provider: ProviderSummary }) {
           initialState,
           steps,
           onComplete: handleComplete,
-          onCancel: () => router.push("/connectors"),
+          onCancel: () => router.push(SOURCES_PATH),
         }}
       />
-      {submitting && (
-        <div className="text-sm text-[#6a6780]">{t("submitting")}</div>
-      )}
+      {errorMessage ? (
+        <p role="alert" className="text-app-danger mt-3 text-end text-sm">
+          {errorMessage}
+        </p>
+      ) : null}
     </div>
   );
 }
 
-function ProviderLoader({ providerKey }: Props) {
+function ProviderSetup({ providerKey }: { providerKey: string }) {
   const t = useTranslations("connectors.setup");
-  const router = useRouter();
-  const providerQuery = useQuery({
+  const query = useQuery({
     queryKey: queryKeys.connectorProvider(providerKey),
     queryFn: () => getProvider(providerKey),
   });
+  const back = { href: SOURCES_PATH, label: t("backToConnectors") };
+  const provider = query.data;
 
-  if (providerQuery.isLoading) {
+  if (!provider) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#d7d4e8] bg-white p-6 text-sm text-[#68647b]">
-        {t("loading")}
-      </div>
-    );
-  }
-
-  if (providerQuery.isError || !providerQuery.data) {
-    const error = providerQuery.error as ApiClientError | null;
-    return (
-      <div className="space-y-4">
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900">
-          <div className="font-semibold">{t("loadErrorTitle")}</div>
-          <p className="mt-1">
-            {error ? getApiErrorMessage(error) : t("loadErrorDescription")}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => router.push("/connectors")}
-          className="rounded-xl border border-[#d7d4e8] px-4 py-2 text-sm font-semibold text-[#3525cd]"
+      <PageContainer width="narrow">
+        <PageHeader
+          title={t(query.isLoading ? "loading" : "loadErrorTitle")}
+          back={back}
+        />
+        <SectionState
+          isLoading={query.isLoading}
+          error={query.error}
+          onRetry={() => void query.refetch()}
+          isEmpty
+          emptyTitle={t("loadErrorDescription")}
         >
-          {t("backToConnectors")}
-        </button>
-      </div>
+          {null}
+        </SectionState>
+      </PageContainer>
     );
   }
 
-  const provider = providerQuery.data;
-  const authLabel = provider.capabilities.auth_type.replace(/_/g, " ");
-  const description =
-    (t.has(`providers.${provider.key}.description`)
-      ? t(`providers.${provider.key}.description`)
-      : provider.capabilities.notes) ?? t("providerDescriptionFallback");
-
+  const { auth_type: authType, notes } = provider.capabilities;
+  const descriptionKey = `providers.${provider.key}.description`;
+  const Guide = GUIDES[provider.key];
   return (
-    <section className="space-y-6 px-4 py-5 lg:px-8 lg:py-8">
-      <header className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-        <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
-          {t("eyebrow")}
-        </p>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="mb-2 text-2xl font-extrabold text-[#2a2640] lg:text-3xl">
-              {t("connectTitle", { provider: provider.display_name })}
-            </h1>
-            <p className="max-w-3xl text-sm text-[#68647b]">{description}</p>
-          </div>
-          <div className="rounded-xl bg-[#faf9fe] px-4 py-3 text-sm text-[#4b4860]">
-            <div className="font-semibold text-[#2a2640]">{t("authType")}</div>
-            <div className="capitalize">{authLabel}</div>
-          </div>
+    <PageContainer width="narrow">
+      <PageHeader
+        title={t("connectTitle", { provider: provider.display_name })}
+        description={
+          t.has(descriptionKey)
+            ? t(descriptionKey)
+            : (notes ?? t("providerDescriptionFallback"))
+        }
+        back={back}
+      />
+      <dl className="mb-6 space-y-3 text-sm">
+        <div>
+          <dt className="text-app-ink-subtle">{t("authType")}</dt>
+          <dd className="text-app-ink mt-0.5">{t(`authTypes.${authType}`)}</dd>
         </div>
-        <div className="mt-4">
-          <ProviderCapabilityBadges provider={provider} />
-        </div>
-      </header>
-
-      {provider.key === "confluence" && <ConfluenceSetupGuide />}
-      {provider.key === "google_drive" && <GoogleDriveSetupGuide />}
-      {provider.key === "microsoft-sharepoint-onedrive" && (
-        <MicrosoftSharePointOneDriveSetupGuide />
-      )}
-      {provider.key === "notion" && <NotionSetupGuide />}
-
-      <WizardShell provider={provider} />
-    </section>
+        <ProviderCapabilities provider={provider} />
+      </dl>
+      {Guide ? <Guide /> : null}
+      <div className="mt-8">
+        <SetupWizard provider={provider} />
+      </div>
+    </PageContainer>
   );
 }
 
-export function ConnectorSetupPage({ providerKey }: Props) {
+export function ConnectorSetupPage({ providerKey }: { providerKey: string }) {
   const client = useMemo(
-    () =>
-      new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-      }),
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
     [],
   );
-
   return (
     <QueryClientProvider client={client}>
-      <ProviderLoader providerKey={providerKey} />
+      <ProviderSetup providerKey={providerKey} />
     </QueryClientProvider>
   );
 }

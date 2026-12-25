@@ -1,4 +1,4 @@
-// ── Scope-risk analysis (mirrors backend logic for instant feedback) ──────────
+// Scope risk analysis (mirrors backend logic for instant feedback).
 
 export const WRITE_SCOPE_KEYWORDS = [
   "write",
@@ -47,7 +47,7 @@ export function detectScopeRisks(
     if (WRITE_SCOPE_KEYWORDS.some((kw) => lower.includes(kw))) {
       warnings.push({
         code: "write_permission",
-        message: `'${scope}' grants write or delete access — Rudix only needs read-only scopes.`,
+        message: `'${scope}' grants write or delete access - Rudix only needs read-only scopes.`,
         scope,
       });
       continue;
@@ -72,7 +72,7 @@ export function detectScopeRisks(
     if (ORG_WIDE_SCOPE_SUFFIXES.some((sfx) => lower.endsWith(sfx))) {
       warnings.push({
         code: "broad_read",
-        message: `'${scope}' appears to grant broad read access — confirm this is the minimum required scope.`,
+        message: `'${scope}' appears to grant broad read access - confirm this is the minimum required scope.`,
         scope,
       });
     }

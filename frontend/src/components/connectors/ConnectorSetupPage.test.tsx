@@ -197,6 +197,11 @@ describe("ConnectorSetupPage", () => {
     await waitFor(() => {
       expect(screen.getByText("Connect Linear")).toBeInTheDocument();
     });
+    expect(screen.getByText("API token")).toBeInTheDocument();
+    expect(screen.getByText("Incremental sync")).toHaveAttribute(
+      "title",
+      "Only changed items are fetched after the first full sync",
+    );
 
     await user.clear(screen.getByLabelText(/Connection name/i));
     await user.type(screen.getByLabelText(/Connection name/i), "Linear Cloud");

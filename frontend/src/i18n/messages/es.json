@@ -4755,10 +4755,6 @@
     }
   },
   "connectors": {
-    "title": "Conectores",
-    "description": "Conectan external datos fuentes",
-    "addConnector": "Add conector",
-    "noConnectors": "No connectors configurado",
     "page": {
       "table": {
         "sectionTitle": "Fuentes conectadas",
@@ -4969,319 +4965,316 @@
       }
     },
     "setup": {
-      "loading": "Loading provider metadata…",
-      "loadErrorTitle": "Unable to load provider",
-      "loadErrorDescription": "Provider metadata is unavailable.",
-      "backToConnectors": "Back to connectors",
-      "eyebrow": "Connector setup wizard",
-      "connectTitle": "Connect {provider}",
-      "authType": "Auth type",
-      "providerDescriptionFallback": "Use the guided setup to connect the provider and capture source scope metadata.",
-      "submitting": "Submitting connection details…",
+      "loading": "Cargando la fuente…",
+      "loadErrorTitle": "No se pudo cargar esta fuente",
+      "loadErrorDescription": "No hay información de configuración disponible.",
+      "backToConnectors": "Volver a las fuentes",
+      "connectTitle": "Conectar {provider}",
+      "authType": "Inicio de sesión",
+      "providerDescriptionFallback": "Conecte esta fuente y elija qué sincronizar.",
       "common": {
-        "enabled": "enabled"
+        "enabled": "activado"
       },
       "wizard": {
-        "back": "Back",
-        "cancel": "Cancel",
-        "connecting": "Connecting…",
-        "complete": "Complete Connection",
-        "next": "Next"
+        "back": "Atrás",
+        "cancel": "Cancelar",
+        "connecting": "Conectando…",
+        "complete": "Conectar",
+        "next": "Siguiente"
       },
       "steps": {
-        "basics": "Basics",
-        "scope": "Scope",
-        "permissions": "Permissions",
-        "review": "Review"
+        "basics": "Nombre",
+        "scope": "Alcance",
+        "permissions": "Permisos",
+        "review": "Revisión"
       },
       "validation": {
-        "required": "This field is required.",
-        "url": "Use an absolute http(s) URL."
+        "required": "Este campo es obligatorio.",
+        "url": "Use una URL http(s) completa."
       },
       "basics": {
-        "connectionName": "Connection name",
-        "namePlaceholder": "{provider} for Engineering",
-        "tenantAccountId": "Tenant / account ID",
-        "externalAccountId": "External account ID",
-        "tenantHelper": "Optional metadata used to distinguish multiple Microsoft 365 tenants or accounts.",
-        "accountHelper": "Optional metadata used to distinguish multiple accounts from the same provider.",
-        "providerOverview": "Provider overview",
-        "providerFallback": "This provider is managed through the shared connector wizard.",
-        "authModel": "Auth model"
+        "connectionName": "Nombre de la conexión",
+        "namePlaceholder": "{provider} para Ingeniería",
+        "tenantAccountId": "ID de inquilino o cuenta",
+        "externalAccountId": "ID de cuenta externa",
+        "tenantHelper": "Opcional. Ayuda a distinguir varios inquilinos o cuentas de Microsoft 365.",
+        "accountHelper": "Opcional. Ayuda a distinguir varias cuentas de la misma fuente."
       },
       "scope": {
-        "noFields": "This provider does not require additional setup fields.",
-        "title": "Selected sync scope",
-        "noneSelected": "No explicit source scope selected.",
-        "savedDescription": "Source selection is saved as connector metadata and reused by sync jobs.",
-        "aclSummary": "ACL metadata will be captured for trust-aware citations.",
-        "enableField": "Enable {field}"
+        "noFields": "Esta fuente no tiene más ajustes.",
+        "aclSummary": "Los permisos de acceso se leen junto con el contenido."
       },
       "review": {
-        "untitled": "Untitled connection",
-        "sourceScope": "Source scope",
-        "noFilter": "No explicit source filter selected.",
-        "nextTitle": "What happens next",
-        "oauthNext": "We’ll start OAuth, then save the connection once the provider redirects back.",
-        "directNext": "We’ll save the connection directly using the configured provider fields.",
-        "selectedAuthModel": "Selected auth model"
+        "sourceScope": "Qué se sincroniza",
+        "noFilter": "Sin filtro: todo lo que la cuenta puede abrir.",
+        "nextTitle": "Qué ocurre después",
+        "oauthNext": "Inicie sesión en el proveedor y conceda acceso. La conexión se guarda cuando regrese.",
+        "directNext": "La conexión se guarda con estos ajustes."
       },
       "permissions": {
-        "broadTitle": "Broad permission scope detected",
-        "broadDescription": "The selected configuration grants broad access. Review each warning below and narrow the scope where possible before confirming.",
-        "requestedScopes": "Requested OAuth scopes",
-        "noOAuthScopes": "This provider uses API token authentication - no OAuth scopes are requested.",
-        "syncDirection": "Sync direction",
-        "syncDescription": "Read-only. Rudix never writes, edits, or deletes content in the connected source.",
-        "retention": "Retention",
-        "retentionDescription": "Indexed content is stored until the connector is removed or a document is deleted at the source.",
-        "access": "Access",
-        "accessDescription": "Indexed results are available to all members of your organisation via the assigned collection.",
-        "confirmTitle": "I confirm I have reviewed the requested permissions",
-        "confirmBroad": "I understand this connector requests broad access and accept responsibility for the scope configured above.",
-        "confirmNormal": "I understand what data this connector will access and confirm it is appropriate for indexing.",
+        "broadTitle": "Acceso muy amplio",
+        "broadDescription": "La configuración elegida concede un acceso amplio. Revise las advertencias y reduzca el alcance cuando sea posible antes de confirmar.",
+        "requestedScopes": "Permisos de OAuth solicitados",
+        "noOAuthScopes": "Este proveedor usa un token de API; no se solicitan permisos de OAuth.",
+        "syncDirection": "Dirección de la sincronización",
+        "syncDescription": "Solo lectura. Rudix nunca escribe, edita ni elimina contenido en la fuente conectada.",
+        "retention": "Conservación",
+        "retentionDescription": "El contenido indexado se guarda hasta que se quite la conexión o se elimine un documento en la fuente.",
+        "access": "Acceso",
+        "accessDescription": "El contenido indexado está disponible para todos los miembros de su organización a través de la colección asignada.",
+        "confirmTitle": "Confirmo que he revisado los permisos solicitados",
+        "confirmBroad": "Entiendo que este conector solicita un acceso amplio y acepto la responsabilidad del alcance configurado.",
+        "confirmNormal": "Entiendo a qué datos accederá este conector y confirmo que es adecuado indexarlos.",
         "risks": {
-          "write_permission": "'{scope}' grants write or delete access - Rudix only needs read-only scopes.",
-          "admin_scope": "'{scope}' grants admin-level access beyond what indexing requires.",
-          "org_wide_access": "'{scope}' grants access to your entire organisation with no source filter. Consider restricting to specific folders or sites.",
-          "broad_read": "'{scope}' appears to grant broad read access - confirm this is the minimum required scope."
+          "write_permission": "«{scope}» permite escribir o eliminar. Rudix solo necesita permisos de lectura.",
+          "admin_scope": "«{scope}» concede acceso de administrador, más de lo que requiere la indexación.",
+          "org_wide_access": "«{scope}» da acceso a toda su organización sin filtro. Considere limitarlo a carpetas o sitios concretos.",
+          "broad_read": "«{scope}» parece conceder un acceso de lectura amplio. Confirme que es el permiso mínimo necesario."
         }
       },
       "fields": {
         "google_drive": {
           "folder_ids": {
-            "label": "Folder IDs",
-            "description": "Limit sync to specific Google Drive folders.",
+            "label": "ID de carpetas",
+            "description": "Limita la sincronización a carpetas concretas de Google Drive.",
             "placeholder": "folder-id-1, folder-id-2"
           },
           "drive_ids": {
-            "label": "Shared drive IDs",
-            "description": "Limit sync to specific shared drives.",
+            "label": "ID de unidades compartidas",
+            "description": "Limita la sincronización a unidades compartidas concretas.",
             "placeholder": "drive-id-1, drive-id-2"
           },
           "include_shared_drives": {
-            "label": "Include shared drives",
-            "description": "Include content from shared drives."
+            "label": "Incluir unidades compartidas",
+            "description": "Incluye el contenido de las unidades compartidas."
           }
         },
         "notion": {
           "page_ids": {
-            "label": "Page IDs",
-            "description": "Limit sync to specific Notion page UUIDs. Leave blank for all accessible pages.",
+            "label": "ID de páginas",
+            "description": "Limita la sincronización a páginas concretas de Notion (UUID). Déjelo vacío para todas las páginas accesibles.",
             "placeholder": "page-id-1, page-id-2"
           },
           "database_ids": {
-            "label": "Database IDs",
-            "description": "Limit sync to specific Notion database UUIDs.",
+            "label": "ID de bases de datos",
+            "description": "Limita la sincronización a bases de datos concretas de Notion (UUID).",
             "placeholder": "database-id-1, database-id-2"
           },
           "include_child_pages": {
-            "label": "Include child pages",
-            "description": "Recursively include child pages."
+            "label": "Incluir subpáginas",
+            "description": "Incluye las subpáginas de todos los niveles."
           },
           "include_comments": {
-            "label": "Include page comments",
-            "description": "Import page comments as searchable items."
+            "label": "Incluir comentarios de página",
+            "description": "Importa los comentarios como elementos que se pueden buscar."
           },
           "include_attachments": {
-            "label": "Include file attachments",
-            "description": "Download and ingest attached file, image, and PDF blocks."
+            "label": "Incluir archivos adjuntos",
+            "description": "Descarga e indexa los archivos, imágenes y PDF adjuntos."
           },
           "max_page_depth": {
-            "label": "Maximum block depth",
-            "description": "Maximum nested-block depth to traverse."
+            "label": "Profundidad máxima de bloques",
+            "description": "Cuántos niveles de bloques anidados se leen."
           },
           "import_property_metadata": {
-            "label": "Import database properties",
-            "description": "Include database property values in searchable metadata."
+            "label": "Importar propiedades de la base de datos",
+            "description": "Permite buscar por los valores de las propiedades."
           }
         },
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
-            "label": "SharePoint site IDs",
-            "description": "Use site:SITE_ID values. Leave blank to discover sources first."
+            "label": "ID de sitios de SharePoint",
+            "description": "Use valores site:SITE_ID. Déjelo vacío para descubrir primero las fuentes."
           },
           "drive_ids": {
-            "label": "Drive IDs",
-            "description": "Use drive:DRIVE_ID values for libraries or OneDrive drives."
+            "label": "ID de unidades",
+            "description": "Use valores drive:DRIVE_ID para bibliotecas o unidades de OneDrive."
           },
           "folder_ids": {
-            "label": "Folder IDs",
-            "description": "Use folder:DRIVE_ID:FOLDER_ID values to limit sync."
+            "label": "ID de carpetas",
+            "description": "Use valores folder:DRIVE_ID:FOLDER_ID para limitar la sincronización."
           },
           "allowed_file_types": {
-            "label": "Allowed file types",
-            "description": "MIME types or export formats allowed for ingestion."
+            "label": "Tipos de archivo permitidos",
+            "description": "Tipos MIME o formatos de exportación que se pueden leer."
           },
           "max_file_size_mb": {
-            "label": "Maximum file size (MB)",
-            "description": "Skip downloaded files larger than this limit."
+            "label": "Tamaño máximo de archivo (MB)",
+            "description": "Se omiten los archivos más grandes."
           },
           "include_folder_paths": {
-            "label": "Included folder paths",
-            "description": "Only sync paths matching these prefixes."
+            "label": "Rutas de carpetas incluidas",
+            "description": "Solo sincroniza rutas que empiecen así."
           },
           "exclude_folder_paths": {
-            "label": "Excluded folder paths",
-            "description": "Skip paths matching these prefixes."
+            "label": "Rutas de carpetas excluidas",
+            "description": "Omite las rutas que empiecen así."
           },
           "sync_frequency_minutes": {
-            "label": "Sync frequency (minutes)",
-            "description": "Suggested sync interval for this source."
+            "label": "Frecuencia de sincronización (minutos)",
+            "description": "Intervalo sugerido para esta fuente."
           },
           "max_downloads_per_sync": {
-            "label": "Maximum downloads per sync",
-            "description": "Safety limit for files downloaded in one run."
+            "label": "Máximo de descargas por sincronización",
+            "description": "Límite de archivos descargados en una ejecución."
           },
           "permission_import_behavior": {
-            "label": "Permission import behavior",
-            "description": "Choose whether direct permissions are imported for ACL-aware citations."
+            "label": "Importación de permisos",
+            "description": "Define si se importan los permisos directos para las citas."
           }
         }
       },
       "confluenceGuide": {
-        "title": "Atlassian app setup required",
-        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
-        "introduction": "Rudix connects to Confluence through an OAuth 2.0 (3LO) app that you own in the Atlassian Developer Console. Complete these steps once, then return here to connect.",
-        "open": "open",
-        "step1Title": "Create an app",
-        "step1Instruction": "click Create → OAuth 2.0 integration and give it a name, such as Rudix.",
-        "step2Title": "Enable Confluence API",
-        "step2Instruction": "under APIs and features, click Add next to Confluence API.",
-        "step3Title": "Add the callback URL",
-        "step3Instruction": "under Authorization, paste this exact URL:",
-        "copyCallback": "Copy callback URL",
-        "step4Title": "Grant permissions",
-        "step4Instruction": "under Confluence API → Permissions, add these OAuth scopes:",
-        "scopeDescription1": "Read pages, blog posts, and attachments",
-        "scopeDescription2": "List accessible spaces",
-        "scopeDescription3": "Refresh access tokens without re-authentication",
-        "required": "Required",
-        "recommended": "Recommended",
-        "step5Title": "Add credentials to your deployment",
-        "step5Instruction": "copy the Client ID and Client Secret from the app settings page, then set the backend environment variable:",
-        "credentialsNote": "The same Atlassian app credentials can be reused for other compatible providers by adding another entry to the array.",
-        "readOnlyNote": "Rudix requests read-only scopes only. It cannot create, edit, or delete any Confluence content."
+        "title": "Configuración necesaria de la app de Atlassian",
+        "subtitle": "Paso previo único: cree una app de OAuth antes de conectar",
+        "introduction": "Rudix se conecta a Confluence mediante una app de OAuth 2.0 (3LO) propia en la consola de desarrolladores de Atlassian. Complete estos pasos una vez y vuelva aquí para conectar.",
+        "open": "abra",
+        "step1Title": "Crear una app",
+        "step1Instruction": "haga clic en Create → OAuth 2.0 integration y asigne un nombre, como Rudix.",
+        "step2Title": "Activar la API de Confluence",
+        "step2Instruction": "en APIs and features, haga clic en Add junto a Confluence API.",
+        "step3Title": "Añadir la URL de retorno",
+        "step3Instruction": "en Authorization, pegue esta URL exacta:",
+        "copyCallback": "Copiar la URL de retorno",
+        "step4Title": "Conceder permisos",
+        "step4Instruction": "en Confluence API → Permissions, añada estos permisos de OAuth:",
+        "scopeDescription1": "Leer páginas, entradas de blog y adjuntos",
+        "scopeDescription2": "Listar los espacios accesibles",
+        "scopeDescription3": "Renovar el acceso sin volver a iniciar sesión",
+        "required": "obligatorio",
+        "recommended": "recomendado",
+        "step5Title": "Añadir las credenciales a su instalación",
+        "step5Instruction": "copie el Client ID y el Client Secret de los ajustes de la app y defina la variable de entorno del backend:",
+        "credentialsNote": "Puede reutilizar las mismas credenciales de Atlassian con otros proveedores compatibles añadiendo otra entrada al array.",
+        "readOnlyNote": "Rudix solo solicita permisos de lectura. No puede crear, editar ni eliminar contenido de Confluence."
       },
       "capabilities": {
         "delta_sync": {
-          "label": "Incremental sync",
-          "description": "Only changed items are fetched after the first full sync"
+          "label": "Solo cambios",
+          "description": "Tras la primera sincronización completa solo se leen los cambios"
         },
         "webhooks": {
-          "label": "Real-time updates",
-          "description": "Provider can push change notifications via webhooks"
+          "label": "Actualizaciones en tiempo real",
+          "description": "El proveedor puede avisar de los cambios mediante webhooks"
         },
         "acls": {
-          "label": "Permission-aware",
-          "description": "Access control lists are synced alongside content"
+          "label": "Permisos de acceso",
+          "description": "Las listas de acceso se sincronizan junto con el contenido"
         },
         "attachments": {
-          "label": "Attachments",
-          "description": "File attachments on items are included in sync"
+          "label": "Adjuntos",
+          "description": "Los archivos adjuntos se incluyen en la sincronización"
         },
         "comments": {
-          "label": "Comments",
-          "description": "Comments on items are included in sync"
+          "label": "Comentarios",
+          "description": "Los comentarios se incluyen en la sincronización"
         },
         "folders": {
-          "label": "Folder hierarchy",
-          "description": "Folder and space structure is preserved during sync"
+          "label": "Estructura de carpetas",
+          "description": "Se conserva la estructura de carpetas y espacios"
         },
         "export_formats": {
-          "label": "Export formats",
-          "description": "Multiple content export formats are available for this provider"
+          "label": "Formatos de exportación",
+          "description": "Este proveedor ofrece varios formatos de exportación"
         },
         "files": {
-          "label": "Files",
-          "description": "File objects are indexed through the shared document pipeline"
+          "label": "Archivos",
+          "description": "Los archivos se indexan igual que los documentos subidos"
         },
         "deletions": {
-          "label": "Deletions",
-          "description": "Deleted source items are propagated as tombstones"
+          "label": "Eliminaciones",
+          "description": "Los elementos eliminados en la fuente también se eliminan aquí"
         },
         "deep_links": {
-          "label": "Deep links",
-          "description": "Citations can open the original source item directly"
+          "label": "Enlaces al original",
+          "description": "Las citas pueden abrir directamente el elemento original"
         },
         "rate_limits": {
-          "label": "Rate-limit aware",
-          "description": "Sync respects the provider API rate limits and retries automatically"
+          "label": "Respeta los límites del proveedor",
+          "description": "La sincronización respeta los límites de la API y reintenta automáticamente"
         }
       },
       "googleDriveGuide": {
-        "title": "Google Cloud project setup required",
-        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
-        "introduction": "Rudix connects to Google Drive through an OAuth 2.0 app you own in Google Cloud Console. Complete these steps once, then return here to connect.",
-        "open": "open",
-        "step1Title": "Create a project",
-        "step1Instruction": "click the project selector and choose New Project.",
-        "step2Title": "Enable the Google Drive API",
-        "step2Instruction": "go to APIs & Services → Library, find Google Drive API, and click Enable.",
-        "step3Title": "Configure the OAuth consent screen",
-        "step3Instruction": "under APIs & Services → OAuth consent screen, choose Internal or External, enter the app details, and save.",
-        "step4Title": "Create OAuth credentials",
-        "step4Instruction": "under APIs & Services → Credentials, create an OAuth client ID for a web application and add this authorized redirect URI:",
-        "copyCallback": "Copy callback URL",
-        "step5Title": "Add required OAuth scopes",
-        "step5Instruction": "on the OAuth consent screen, add these scopes:",
-        "scopeDescription1": "Read files, folders, and metadata",
-        "scopeDescription2": "Read file metadata without downloading content",
-        "required": "Required",
-        "recommended": "Recommended",
-        "step6Title": "Add credentials to your deployment",
-        "step6Instruction": "copy the Client ID and Client Secret, then set the backend environment variable:",
-        "readOnlyNote": "Rudix requests read-only scopes only. It cannot create, edit, or delete Drive files."
+        "title": "Configuración necesaria del proyecto de Google Cloud",
+        "subtitle": "Paso previo único: cree una app de OAuth antes de conectar",
+        "introduction": "Rudix se conecta a Google Drive mediante una app de OAuth 2.0 propia en Google Cloud Console. Complete estos pasos una vez y vuelva aquí para conectar.",
+        "open": "abra",
+        "step1Title": "Crear un proyecto",
+        "step1Instruction": "abra el selector de proyectos y elija New Project.",
+        "step2Title": "Activar la API de Google Drive",
+        "step2Instruction": "vaya a APIs & Services → Library, busque Google Drive API y haga clic en Enable.",
+        "step3Title": "Configurar la pantalla de consentimiento de OAuth",
+        "step3Instruction": "en APIs & Services → OAuth consent screen, elija Internal o External, introduzca los datos de la app y guarde.",
+        "step4Title": "Crear credenciales de OAuth",
+        "step4Instruction": "en APIs & Services → Credentials, cree un OAuth client ID para una aplicación web y añada esta URI de redirección:",
+        "copyCallback": "Copiar la URL de retorno",
+        "step5Title": "Añadir los permisos de OAuth necesarios",
+        "step5Instruction": "en la pantalla de consentimiento de OAuth, añada estos permisos:",
+        "scopeDescription1": "Leer archivos, carpetas y metadatos",
+        "scopeDescription2": "Leer metadatos sin descargar el contenido",
+        "required": "obligatorio",
+        "recommended": "recomendado",
+        "step6Title": "Añadir las credenciales a su instalación",
+        "step6Instruction": "copie el Client ID y el Client Secret y defina la variable de entorno del backend:",
+        "readOnlyNote": "Rudix solo solicita permisos de lectura. No puede crear, editar ni eliminar archivos de Drive."
       },
       "notionGuide": {
-        "title": "Notion integration setup required",
-        "subtitle": "One-time prerequisite - create a public OAuth integration before connecting",
-        "introduction": "Rudix connects to Notion through a public OAuth 2.0 integration you own in the Notion developer portal. Complete these steps once, then return here to connect.",
-        "open": "open",
-        "step1Title": "Create an integration",
-        "step1Instruction": "create a new integration, name it, select your workspace, and set the integration type to Public.",
-        "step2Title": "Add the redirect URI",
-        "step2Instruction": "under OAuth Domain & URIs, add this exact URL to Redirect URIs:",
-        "copyCallback": "Copy callback URL",
-        "step3Title": "Add credentials to your deployment",
-        "step3Instruction": "copy the OAuth client ID and secret, then set the backend environment variable:",
-        "step4Title": "Choose scope in the wizard",
-        "step4Instruction": "optionally limit sync to specific pages or databases. Leave blank to index all accessible content.",
-        "readOnlyNote": "Rudix requests read-only access only. It cannot create, edit, or delete Notion pages, databases, or comments."
+        "title": "Configuración necesaria de la integración de Notion",
+        "subtitle": "Paso previo único: cree una integración pública de OAuth antes de conectar",
+        "introduction": "Rudix se conecta a Notion mediante una integración pública de OAuth 2.0 propia en el portal de desarrolladores de Notion. Complete estos pasos una vez y vuelva aquí para conectar.",
+        "open": "abra",
+        "step1Title": "Crear una integración",
+        "step1Instruction": "cree una integración, asígnele un nombre, elija su espacio de trabajo y ponga el tipo en Public.",
+        "step2Title": "Añadir la URI de redirección",
+        "step2Instruction": "en OAuth Domain & URIs, añada esta URL exacta a Redirect URIs:",
+        "copyCallback": "Copiar la URL de retorno",
+        "step3Title": "Añadir las credenciales a su instalación",
+        "step3Instruction": "copie el OAuth client ID y el secret y defina la variable de entorno del backend:",
+        "step4Title": "Elegir el alcance en el asistente",
+        "step4Instruction": "si lo desea, limite la sincronización a páginas o bases de datos concretas. Déjelo vacío para indexar todo el contenido accesible.",
+        "readOnlyNote": "Rudix solo solicita acceso de lectura. No puede crear, editar ni eliminar páginas, bases de datos o comentarios de Notion."
       },
       "microsoftGuide": {
-        "title": "Microsoft 365 tenant setup required",
-        "subtitle": "One-time prerequisite - create an Azure app registration before connecting",
-        "introduction": "Rudix connects to SharePoint and OneDrive through Microsoft Graph. Configure OAuth, then choose the sites, libraries, drives, folders, file types, and sync frequency to use.",
-        "open": "open the",
-        "azurePortal": "Azure portal",
-        "step1Title": "Register an app",
-        "step1Instruction": "create an app registration and record the tenant, client ID, and client secret.",
-        "step2Title": "Add the redirect URI",
-        "step2Instruction": "under Authentication, add this exact callback URL:",
-        "step3Title": "Grant Microsoft Graph permissions",
-        "step3Instruction": "add the read-only scopes below so Rudix can validate the tenant, discover sources, and read documents.",
-        "copyCallback": "Copy callback URL",
-        "scopeDescription1": "Refresh access without reauthorizing the app",
-        "scopeDescription2": "Read OneDrive files and document library content",
-        "scopeDescription3": "Discover SharePoint sites and libraries",
-        "scopeDescription4": "Validate the signed-in Microsoft account",
-        "required": "Required",
-        "recommended": "Recommended",
-        "step4Title": "Choose source scope in the wizard",
-        "step4Instruction": "select SharePoint sites, libraries, OneDrive drives, and folders, then configure file types and sync frequency.",
-        "readOnlyNote": "Rudix requests read-only Graph scopes only. It does not modify or delete Microsoft 365 content."
+        "title": "Configuración necesaria del inquilino de Microsoft 365",
+        "subtitle": "Paso previo único: registre una app en Azure antes de conectar",
+        "introduction": "Rudix se conecta a SharePoint y OneDrive mediante Microsoft Graph. Configure OAuth y elija después los sitios, bibliotecas, unidades, carpetas, tipos de archivo y la frecuencia de sincronización.",
+        "open": "abra el",
+        "azurePortal": "portal de Azure",
+        "step1Title": "Registrar una app",
+        "step1Instruction": "registre una app y anote el inquilino, el Client ID y el Client Secret.",
+        "step2Title": "Añadir la URI de redirección",
+        "step2Instruction": "en Authentication, añada esta URL de retorno exacta:",
+        "step3Title": "Conceder permisos de Microsoft Graph",
+        "step3Instruction": "añada los permisos de lectura siguientes para que Rudix pueda validar el inquilino, descubrir fuentes y leer documentos.",
+        "copyCallback": "Copiar la URL de retorno",
+        "scopeDescription1": "Renovar el acceso sin volver a autorizar la app",
+        "scopeDescription2": "Leer archivos de OneDrive y bibliotecas de documentos",
+        "scopeDescription3": "Descubrir sitios y bibliotecas de SharePoint",
+        "scopeDescription4": "Validar la cuenta de Microsoft con sesión iniciada",
+        "required": "obligatorio",
+        "recommended": "recomendado",
+        "step4Title": "Elegir el alcance en el asistente",
+        "step4Instruction": "elija sitios de SharePoint, bibliotecas, unidades de OneDrive y carpetas, y defina después los tipos de archivo y la frecuencia.",
+        "readOnlyNote": "Rudix solo solicita permisos de lectura de Graph. No modifica ni elimina contenido de Microsoft 365."
       },
       "providers": {
         "google_drive": {
-          "description": "Connect Google Drive folders and shared drives while preserving permissions and source metadata."
+          "description": "Conecte carpetas y unidades compartidas de Google Drive conservando los permisos y los datos de la fuente."
         },
         "notion": {
-          "description": "Connect a Notion workspace and index pages, databases, and searchable metadata."
+          "description": "Conecte un espacio de trabajo de Notion e indexe páginas, bases de datos y metadatos."
         },
         "microsoft-sharepoint-onedrive": {
-          "description": "Connect Microsoft 365 sites, libraries, folders, and OneDrive content with provenance and ACL metadata."
+          "description": "Conecte sitios, bibliotecas, carpetas y contenido de OneDrive de Microsoft 365 con su origen y permisos."
         }
+      },
+      "capabilitiesTitle": "Qué incluye",
+      "authTypes": {
+        "oauth2": "Con su cuenta del proveedor (OAuth)",
+        "api_token": "Token de API",
+        "service_account": "Cuenta de servicio",
+        "basic": "Usuario y contraseña",
+        "none": "No requiere inicio de sesión"
       }
     }
   },

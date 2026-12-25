@@ -4628,10 +4628,6 @@
     }
   },
   "connectors": {
-    "title": "Connectors",
-    "description": "Connect external data sources",
-    "addConnector": "Add connector",
-    "noConnectors": "No connectors configured",
     "page": {
       "table": {
         "sectionTitle": "Connected sources",
@@ -4842,15 +4838,13 @@
       }
     },
     "setup": {
-      "loading": "Loading provider metadata…",
-      "loadErrorTitle": "Unable to load provider",
-      "loadErrorDescription": "Provider metadata is unavailable.",
+      "loading": "Loading source…",
+      "loadErrorTitle": "This source could not be loaded",
+      "loadErrorDescription": "No setup information is available for it.",
       "backToConnectors": "Back to connectors",
-      "eyebrow": "Connector setup wizard",
       "connectTitle": "Connect {provider}",
-      "authType": "Auth type",
-      "providerDescriptionFallback": "Use the guided setup to connect the provider and capture source scope metadata.",
-      "submitting": "Submitting connection details…",
+      "authType": "Sign-in",
+      "providerDescriptionFallback": "Connect this source and choose what to sync.",
       "common": {
         "enabled": "enabled"
       },
@@ -4876,28 +4870,19 @@
         "namePlaceholder": "{provider} for Engineering",
         "tenantAccountId": "Tenant / account ID",
         "externalAccountId": "External account ID",
-        "tenantHelper": "Optional metadata used to distinguish multiple Microsoft 365 tenants or accounts.",
-        "accountHelper": "Optional metadata used to distinguish multiple accounts from the same provider.",
-        "providerOverview": "Provider overview",
-        "providerFallback": "This provider is managed through the shared connector wizard.",
-        "authModel": "Auth model"
+        "tenantHelper": "Optional. Helps to tell several Microsoft 365 tenants or accounts apart.",
+        "accountHelper": "Optional. Helps to tell several accounts of the same source apart."
       },
       "scope": {
-        "noFields": "This provider does not require additional setup fields.",
-        "title": "Selected sync scope",
-        "noneSelected": "No explicit source scope selected.",
-        "savedDescription": "Source selection is saved as connector metadata and reused by sync jobs.",
-        "aclSummary": "ACL metadata will be captured for trust-aware citations.",
-        "enableField": "Enable {field}"
+        "noFields": "This source has no further settings.",
+        "aclSummary": "Access rights are read along with the content."
       },
       "review": {
-        "untitled": "Untitled connection",
-        "sourceScope": "Source scope",
-        "noFilter": "No explicit source filter selected.",
+        "sourceScope": "What is synced",
+        "noFilter": "No filter: everything the account can open.",
         "nextTitle": "What happens next",
-        "oauthNext": "We’ll start OAuth, then save the connection once the provider redirects back.",
-        "directNext": "We’ll save the connection directly using the configured provider fields.",
-        "selectedAuthModel": "Selected auth model"
+        "oauthNext": "You sign in at the provider and give access. The connection is saved when you come back.",
+        "directNext": "The connection is saved with these settings."
       },
       "permissions": {
         "broadTitle": "Broad permission scope detected",
@@ -4914,10 +4899,10 @@
         "confirmBroad": "I understand this connector requests broad access and accept responsibility for the scope configured above.",
         "confirmNormal": "I understand what data this connector will access and confirm it is appropriate for indexing.",
         "risks": {
-          "write_permission": "'{scope}' grants write or delete access - Rudix only needs read-only scopes.",
-          "admin_scope": "'{scope}' grants admin-level access beyond what indexing requires.",
-          "org_wide_access": "'{scope}' grants access to your entire organisation with no source filter. Consider restricting to specific folders or sites.",
-          "broad_read": "'{scope}' appears to grant broad read access - confirm this is the minimum required scope."
+          "write_permission": "“{scope}” grants write or delete access - Rudix only needs read-only scopes.",
+          "admin_scope": "“{scope}” grants admin-level access beyond what indexing requires.",
+          "org_wide_access": "“{scope}” grants access to your entire organisation with no source filter. Consider restricting to specific folders or sites.",
+          "broad_read": "“{scope}” appears to grant broad read access - confirm this is the minimum required scope."
         }
       },
       "fields": {
@@ -5155,6 +5140,14 @@
         "microsoft-sharepoint-onedrive": {
           "description": "Connect Microsoft 365 sites, libraries, folders, and OneDrive content with provenance and ACL metadata."
         }
+      },
+      "capabilitiesTitle": "What it brings along",
+      "authTypes": {
+        "oauth2": "With your account at the provider (OAuth)",
+        "api_token": "API token",
+        "service_account": "Service account",
+        "basic": "User name and password",
+        "none": "No sign-in needed"
       }
     }
   },

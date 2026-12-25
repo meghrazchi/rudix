@@ -218,6 +218,8 @@ state in words, a dot only for a problem), `RelativeDate` (full date on hover) a
 - Its tabs: sync (progress, log of the sync that runs, recent syncs with their errors), conflicts
   (count of open ones) and permissions (review and credentials). While the permissions are not
   confirmed, one line above the tabs says so and links to the review.
+- `/connectors/new/[providerKey]` connects a source in four steps (basics, scope, permissions,
+  review). The one-time preparation at the provider is a closed guide above the steps.
 
 ## Chat page
 
