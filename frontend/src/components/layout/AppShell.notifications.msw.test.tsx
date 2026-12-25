@@ -16,7 +16,6 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 
 import { AppShell } from "@/components/layout/AppShell";
-import { APP_ROUTES, type AppNavigationItem } from "@/lib/app-routes";
 import type { AuthenticatedSession } from "@/lib/auth-session";
 
 vi.mock("next/navigation", () => ({
@@ -42,16 +41,6 @@ const server = setupServer(
   ),
 );
 
-function buildNavItems(activeKey: string): AppNavigationItem[] {
-  return APP_ROUTES.map((route) => ({
-    ...route,
-    isActive: route.key === activeKey,
-    hidden: false,
-    disabled: false,
-    disabledReason: null,
-  }));
-}
-
 function renderShell(session: AuthenticatedSession) {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -60,18 +49,9 @@ function renderShell(session: AuthenticatedSession) {
     },
   });
 
-  const activeRoute =
-    APP_ROUTES.find((route) => route.key === "dashboard") ?? APP_ROUTES[0];
-  const navItems = buildNavItems(activeRoute.key);
-
   return render(
     <QueryClientProvider client={queryClient}>
-      <AppShell
-        activeRoute={activeRoute}
-        navItems={navItems}
-        session={session}
-        onSignOut={() => undefined}
-      >
+      <AppShell session={session} onSignOut={() => undefined}>
         <div>Page content</div>
       </AppShell>
     </QueryClientProvider>,
@@ -124,6 +104,11 @@ describe("AppShell notifications menu states", () => {
       screen.getByRole("button", { name: "Notifications" }),
     );
     expect(await screen.findByText(/all caught up/)).toBeInTheDocument();
+
+    const bell = screen.getByRole("button", { name: "Notifications" });
+    expect(bell).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(bell);
+    expect(bell).toHaveAttribute("aria-expanded", "false");
   });
 
   it("shows error state when notification endpoint fails", async () => {

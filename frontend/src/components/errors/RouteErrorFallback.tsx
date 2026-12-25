@@ -52,7 +52,7 @@ export default function RouteErrorFallback({
           {t("routeBoundary.retry")}
         </button>
         {variant === "segment" ? (
-          <Link href="/dashboard" className={LINK_CLASS}>
+          <Link href="/chat" className={LINK_CLASS}>
             {t("routeBoundary.backToDashboard")}
           </Link>
         ) : (

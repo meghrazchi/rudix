@@ -3,6 +3,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 import { validateBuildEnvironment } from "./config/build-env-validation.mjs";
 import { resolveRuntimeConfigSource } from "./config/public-runtime-keys.mjs";
+import { buildRouteRedirects } from "./config/route-redirects.mjs";
 import {
   buildSecurityHeaders,
   isContentSecurityPolicyHeader,
@@ -111,6 +112,9 @@ const nextConfig: NextConfig = {
       "next/dist/build/polyfills/polyfill-module":
         "./src/lib/empty-polyfill.js",
     },
+  },
+  async redirects() {
+    return buildRouteRedirects();
   },
   async headers() {
     return buildHeaderRules();

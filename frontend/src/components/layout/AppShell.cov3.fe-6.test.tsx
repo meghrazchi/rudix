@@ -1,9 +1,15 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { AnchorHTMLAttributes } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  pathname: "/dashboard" as string | null,
+  pathname: "/documents",
   unread: 0,
   onboardingDismissed: false,
   trackPageView: vi.fn(),
@@ -90,17 +96,20 @@ vi.mock("@/components/admin/ServiceStatusBanner", () => ({
 vi.mock("@/components/workspace/WorkspaceSwitcherCard", () => ({
   WorkspaceSwitcherCard: () => <p>workspace-card</p>,
 }));
+// Both have their own tests and queries.
+vi.mock("@/components/layout/shell/RecentChats", () => ({
+  RecentChats: () => <section aria-label="Recent chats" />,
+}));
+vi.mock("@/components/layout/shell/ConnectedSources", () => ({
+  ConnectedSources: () => null,
+}));
 vi.mock("@/lib/realtime/RealtimeProvider", () => ({
   RealtimeProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 import { AppShell } from "@/components/layout/AppShell";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { getApiErrorMessage, normalizeApiError } from "@/lib/api/errors";
-import {
-  APP_ROUTES,
-  type AppNavigationItem,
-  type AppRouteMeta,
-} from "@/lib/app-routes";
 import type { AuthenticatedSession } from "@/lib/auth-session";
 import { renderWithProviders } from "@/test/render";
 
@@ -113,52 +122,9 @@ const SESSION: AuthenticatedSession = {
   accessToken: "token",
 };
 
-function navItem(
-  key: AppNavigationItem["key"],
-  over: Partial<AppNavigationItem> = {},
-): AppNavigationItem {
-  const route = APP_ROUTES.find((item) => item.key === key) ?? APP_ROUTES[0];
-  return {
-    ...route,
-    key,
-    isActive: false,
-    hidden: false,
-    disabled: false,
-    disabledReason: null,
-    ...over,
-  };
-}
-
-const NAV = [
-  navItem("dashboard", { isActive: true }),
-  navItem("documents"),
-  navItem("chat"),
-];
-
-const UNKNOWN_ROUTE: AppRouteMeta = {
-  ...APP_ROUTES[0],
-  key: "mystery" as never,
-  label: "Mystery Page",
-};
-
-function routeFor(key: string): AppRouteMeta {
-  return APP_ROUTES.find((route) => route.key === key) ?? UNKNOWN_ROUTE;
-}
-
-function shell(
-  over: {
-    activeRoute?: AppRouteMeta;
-    navItems?: AppNavigationItem[];
-    session?: AuthenticatedSession;
-  } = {},
-) {
+function shell(session: AuthenticatedSession = SESSION) {
   return (
-    <AppShell
-      activeRoute={over.activeRoute ?? routeFor("dashboard")}
-      navItems={over.navItems ?? NAV}
-      session={over.session ?? SESSION}
-      onSignOut={vi.fn()}
-    >
+    <AppShell session={session} onSignOut={vi.fn()}>
       <textarea aria-label="page notes" />
     </AppShell>
   );
@@ -197,12 +163,15 @@ function search(value: string) {
   );
 }
 
+const helpButton = () =>
+  within(screen.getByRole("banner")).getByRole("button", { name: "Help" });
+
 const searchDialog = () =>
   screen.queryByRole("dialog", { name: "Global search and quick navigation" });
 
 beforeEach(() => {
   localStorage.clear();
-  mocks.pathname = "/dashboard";
+  mocks.pathname = "/documents";
   mocks.unread = 0;
   mocks.onboardingDismissed = false;
   mocks.trackPageView.mockReset();
@@ -212,51 +181,17 @@ beforeEach(() => {
 });
 
 describe("AppShell navigation", () => {
-  it.each([
-    ["insufficient_role", "Insufficient role"],
-    ["insufficient_permission", "Insufficient permission"],
-    ["unauthenticated", "Authentication required"],
-    [null, "Unavailable"],
-  ] as const)("explains a disabled item (%s)", (reason, text) => {
-    renderWithProviders(
-      shell({
-        navItems: [
-          navItem("documents", { disabled: true, disabledReason: reason }),
-          navItem("chat", { hidden: true }),
-        ],
-      }),
-    );
-    const item = screen.getByRole("link", { name: `Documents — ${text}` });
-    expect(item).toHaveAttribute("aria-disabled", "true");
-    expect(item).toHaveAttribute("title", text);
-    expect(screen.queryByRole("link", { name: "Chat" })).toBeNull();
-  });
-
   it("collapses the sidebar, persists it and expands again", () => {
-    renderWithProviders(
-      shell({
-        navItems: [
-          ...NAV,
-          navItem("settings", {
-            disabled: true,
-            disabledReason: "insufficient_role",
-          }),
-        ],
-      }),
-    );
+    renderWithProviders(shell());
     expect(screen.getByText("workspace-card")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
     expect(localStorage.getItem("sidebar_collapsed")).toBe("true");
     expect(screen.queryByText("workspace-card")).toBeNull();
-    expect(screen.getByTitle("Documents").textContent).toBe("");
-    expect(screen.getByTitle("Dashboard")).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    expect(
-      screen.getByRole("link", { name: "Settings — Insufficient role" })
-        .textContent,
-    ).toBe("");
+    expect(screen.queryByRole("region", { name: "Recent chats" })).toBeNull();
+    const library = screen.getByRole("link", { name: "Library" });
+    expect(library).toHaveTextContent("");
+    expect(library).toHaveAttribute("title", "Library");
+    expect(library).toHaveAttribute("aria-current", "page");
 
     fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
     expect(localStorage.getItem("sidebar_collapsed")).toBe("false");
@@ -271,71 +206,45 @@ describe("AppShell navigation", () => {
     ).toBeInTheDocument();
   });
 
-  it("falls back to route labels for an unknown route key", async () => {
-    renderWithProviders(
-      shell({
-        activeRoute: UNKNOWN_ROUTE,
-        navItems: [
-          navItem("mystery" as never, {
-            label: "Mystery Page",
-            description: "Mystery description",
-          }),
-        ],
-      }),
-    );
-    expect(
-      screen.getByRole("heading", { name: "Mystery Page" }),
-    ).toBeInTheDocument();
+  it("names an unknown page after the product and does not track it", async () => {
+    mocks.pathname = "/not-an-app-route";
+    renderWithProviders(shell());
+    expect(screen.getByRole("heading", { name: "Rudix" })).toBeInTheDocument();
     await waitFor(() =>
       expect(document.getElementById("a11y-announcer")).toHaveTextContent(
-        "Navigated to Mystery Page",
+        "Navigated to Rudix",
       ),
     );
-    expect(mocks.trackPageView).toHaveBeenCalledWith(
-      expect.objectContaining({ featureArea: "dashboard" }),
-    );
-    const dialog = openSearch();
-    search("mystery description");
-    expect(
-      await within(dialog).findByRole("link", { name: /Mystery Page/ }),
-    ).toHaveTextContent("Mystery description");
+    expect(mocks.trackPageView).not.toHaveBeenCalled();
   });
 
   it.each([
-    ["chat", "chat"],
-    ["agent-workspace", "chat"],
-    ["evaluations", "evaluations"],
-    ["connectors", "connectors"],
-    ["settings", "settings"],
-    ["user-profile", "settings"],
-    ["admin", "settings"],
-    ["documents", "documents"],
-    ["collections", "documents"],
-    ["graph", "documents"],
-    ["pipeline", "dashboard"],
-  ])("tracks %s page views under %s", (key, area) => {
-    renderWithProviders(shell({ activeRoute: routeFor(key) }));
+    ["/chat", "chat", "chat"],
+    ["/workspace/agent", "agentTasks", "chat"],
+    ["/evaluations", "evaluations", "evaluations"],
+    ["/connectors", "connectors", "connectors"],
+    ["/admin/sources/connectors", "manageConnectors", "connectors"],
+    ["/user/profile", "profile", "settings"],
+    ["/admin", "adminOverview", "settings"],
+    ["/documents/doc-1", "documents", "documents"],
+    ["/knowledge", "savedAnswers", "documents"],
+    ["/insights", "insights", "dashboard"],
+  ])("tracks %s as %s in %s", (pathname, pageKey, featureArea) => {
+    mocks.pathname = pathname;
+    renderWithProviders(shell());
     expect(mocks.trackPageView).toHaveBeenCalledWith({
-      pageKey: key,
-      route: "/dashboard",
+      pageKey,
+      route: pathname,
       surface: "app",
-      featureArea: area,
+      featureArea,
     });
-  });
-
-  it("uses the route href when there is no pathname", () => {
-    mocks.pathname = null;
-    renderWithProviders(shell({ activeRoute: routeFor("documents") }));
-    expect(mocks.trackPageView).toHaveBeenCalledWith(
-      expect.objectContaining({ route: routeFor("documents").href }),
-    );
   });
 
   it("clears cached data only when the organization changes", () => {
     const view = renderWithProviders(shell());
-    view.rerender(shell({ session: { ...SESSION, email: "x@example.com" } }));
+    view.rerender(shell({ ...SESSION, email: "x@example.com" }));
     expect(mocks.clearAuthSensitiveQueryState).not.toHaveBeenCalled();
-    view.rerender(shell({ session: { ...SESSION, organizationId: "org-2" } }));
+    view.rerender(shell({ ...SESSION, organizationId: "org-2" }));
     expect(mocks.clearAuthSensitiveQueryState).toHaveBeenCalledTimes(1);
   });
 
@@ -352,13 +261,47 @@ describe("AppShell navigation", () => {
     fireEvent.click(drawer() as HTMLElement);
     expect(drawer()).not.toBeNull();
     fireEvent.click(
-      within(drawer() as HTMLElement).getByRole("link", { name: "Documents" }),
+      within(drawer() as HTMLElement).getByRole("link", { name: "Library" }),
     );
     expect(drawer()).toBeNull();
 
     open();
-    fireEvent.click((drawer() as HTMLElement).parentElement as HTMLElement);
+    fireEvent.click(
+      within(drawer() as HTMLElement).getByRole("button", { name: "Help" }),
+    );
     expect(drawer()).toBeNull();
+    expect(
+      screen.getByRole("dialog", { name: "Help Center" }),
+    ).toBeInTheDocument();
+
+    open();
+    fireEvent.click(screen.getByTestId("sidebar-backdrop"));
+    expect(drawer()).toBeNull();
+  });
+
+  it("lets a page header take over the page heading", () => {
+    renderWithProviders(
+      <AppShell session={SESSION} onSignOut={vi.fn()}>
+        <PageHeader title="All documents" />
+      </AppShell>,
+    );
+    expect(
+      screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent),
+    ).toEqual(["All documents"]);
+  });
+
+  it("does not let the chat page scroll as a whole", () => {
+    mocks.pathname = "/chat";
+    renderWithProviders(shell());
+    expect(screen.getByRole("main")).toHaveClass("overflow-hidden");
+  });
+
+  it("skips the route announcement when the live region is not in the document", async () => {
+    const detached = document.createElement("div");
+    const view = renderWithProviders(shell(), { container: detached });
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    expect(detached.querySelector("#a11y-announcer")?.textContent).toBe("");
+    view.unmount();
   });
 });
 
@@ -394,44 +337,75 @@ describe("AppShell command menu", () => {
     },
   );
 
-  it("labels sections by query and styles document statuses", async () => {
+  it("groups results and matches every word of the query", async () => {
     mocks.listDocuments.mockResolvedValue({
       items: [
         doc("d1", "zeta-ok.pdf", "indexed"),
         doc("d2", "zeta-bad.pdf", "failed"),
-        doc("d3", "zeta-gone.pdf", "deleted"),
-        doc("d4", "zeta-going.pdf", "deleting"),
-        doc("d5", "zeta-wait.pdf", "processing"),
       ],
     });
     mocks.listChatSessions.mockResolvedValue({
-      items: [
-        chat("s1", "zeta questions"),
-        chat("s2", null),
-        chat("s3", "   "),
-      ],
+      items: [chat("s1", "zeta questions"), chat("s2", null)],
     });
     renderWithProviders(shell());
     const dialog = openSearch();
-    expect(await within(dialog).findByText("Recent documents")).toBeVisible();
-    expect(within(dialog).getByText("indexed")).toHaveClass("bg-emerald-100");
-    expect(within(dialog).getByText("failed")).toHaveClass("bg-rose-100");
-    expect(within(dialog).getByText("deleted")).toHaveClass("bg-rose-100");
-    expect(within(dialog).getByText("deleting")).toHaveClass("bg-fuchsia-100");
-    expect(within(dialog).getByText("processing")).toHaveClass("bg-amber-100");
-    expect(within(dialog).getAllByText("Untitled session")).toHaveLength(2);
+    const recent = await within(dialog).findByRole("region", {
+      name: "Recent documents",
+    });
+    expect(within(recent).getAllByRole("link")).toHaveLength(2);
+    expect(within(dialog).getByText("Untitled session")).toBeInTheDocument();
 
     search("zeta");
-    expect(document.getElementById("cmd-section-nav")).toBeNull();
-    expect(document.getElementById("cmd-section-docs")).toHaveTextContent(
-      "Documents",
+    expect(within(dialog).queryByRole("region", { name: "Pages" })).toBeNull();
+    expect(
+      within(dialog).getByRole("link", { name: /zeta-ok\.pdf.*PDF, indexed/ }),
+    ).toHaveAttribute("href", "/documents/d1");
+    expect(
+      within(dialog).getByRole("link", { name: /zeta questions/ }),
+    ).toHaveAttribute("href", "/chat?session_id=s1");
+    expect(within(dialog).queryByText("Untitled session")).toBeNull();
+  });
+
+  it("finds admin pages by synonym for those who can open them", async () => {
+    renderWithProviders(shell({ ...SESSION, role: "admin" }));
+    let dialog = openSearch();
+    expect(
+      within(dialog).queryByRole("link", { name: /Admin console/ }),
+    ).toBeNull();
+    search("scim");
+    expect(
+      within(dialog).getByRole("link", { name: /Single sign-on/ }),
+    ).toHaveTextContent("Admin console / People");
+    search("attention");
+    expect(
+      await within(dialog).findByRole("link", { name: /^Overview/ }),
+    ).toHaveAttribute("href", "/admin");
+    cleanup();
+
+    renderWithProviders(shell());
+    dialog = openSearch();
+    search("scim");
+    expect(
+      await within(dialog).findByText(/^No matching results/),
+    ).toBeInTheDocument();
+  });
+
+  it("moves through the results with the arrow keys", async () => {
+    renderWithProviders(shell());
+    const dialog = openSearch();
+    const input = screen.getByLabelText(
+      "Search across pages, documents, and chats",
     );
-    expect(document.getElementById("cmd-section-chat")).toHaveTextContent(
-      "Recent chats",
-    );
-    search("untitled");
-    expect(within(dialog).getAllByText("Untitled session")).toHaveLength(2);
-    expect(within(dialog).queryByText("zeta questions")).toBeNull();
+    await waitFor(() => expect(input).toHaveFocus());
+    const links = within(dialog).getAllByRole("link");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(links[0]).toHaveFocus();
+    fireEvent.keyDown(links[0], { key: "a" });
+    expect(links[0]).toHaveFocus();
+    fireEvent.keyDown(links[0], { key: "ArrowUp" });
+    expect(input).toHaveFocus();
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    expect(links.at(-1)).toHaveFocus();
   });
 
   it("filters by status only for a single status-like token", async () => {
@@ -451,16 +425,12 @@ describe("AppShell command menu", () => {
     );
   });
 
-  it("distinguishes an empty workspace from an unmatched query", async () => {
-    renderWithProviders(shell({ navItems: [] }));
-    const dialog = openSearch();
-    expect(
-      await within(dialog).findByText(/^No recent documents or chats yet/),
-    ).toBeInTheDocument();
-    search("nothing");
-    expect(
-      await within(dialog).findByText(/^No matching results/),
-    ).toBeInTheDocument();
+  it("asks for nothing a narrow role may not read", async () => {
+    renderWithProviders(shell({ ...SESSION, role: "billing_admin" }));
+    openSearch();
+    await Promise.resolve();
+    expect(mocks.listDocuments).not.toHaveBeenCalled();
+    expect(mocks.listChatSessions).not.toHaveBeenCalled();
   });
 
   it("closes from inside controls, results and the backdrop", async () => {
@@ -478,14 +448,14 @@ describe("AppShell command menu", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Esc" }));
     expect(searchDialog()).toBeNull();
 
-    for (const name of [/^Dashboard/, /plan\.pdf/, /Planning/]) {
+    for (const name of [/^Documents/, /plan\.pdf/, /Planning/]) {
       dialog = openSearch();
       fireEvent.click(await within(dialog).findByRole("link", { name }));
       expect(searchDialog()).toBeNull();
     }
 
     dialog = openSearch();
-    fireEvent.click(dialog.parentElement as HTMLElement);
+    fireEvent.click(screen.getByTestId("command-backdrop"));
     expect(searchDialog()).toBeNull();
   });
 
@@ -541,7 +511,7 @@ describe("AppShell top bar", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(panel()).toBeNull();
 
-    const help = screen.getByRole("button", { name: "Help" });
+    const help = helpButton();
     fireEvent.click(help);
     fireEvent.pointerDown(screen.getByRole("menu", { name: "Help" }));
     expect(screen.getByRole("menu", { name: "Help" })).toBeInTheDocument();
@@ -562,7 +532,7 @@ describe("AppShell top bar", () => {
     renderWithProviders(shell());
     fireEvent.click(screen.getByText("dismiss-checklist"));
     expect(screen.queryByText("dismiss-checklist")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    fireEvent.click(helpButton());
     fireEvent.click(screen.getByRole("menuitem", { name: "Getting started" }));
     expect(screen.getByText("dismiss-checklist")).toBeInTheDocument();
     expect(screen.queryByRole("menu", { name: "Help" })).toBeNull();
@@ -576,7 +546,7 @@ describe("AppShell top bar", () => {
 
   it("closes the help center drawer", () => {
     renderWithProviders(shell());
-    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    fireEvent.click(helpButton());
     fireEvent.click(screen.getByRole("menuitem", { name: "Help Center" }));
     const drawer = screen.getByRole("dialog", { name: "Help Center" });
     fireEvent.click(within(drawer).getByRole("button", { name: "Close" }));

@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { resolveCollectionCapabilities } from "@/components/collections/collection-format";
-import { APP_ROUTES, evaluateRouteAccess } from "@/lib/app-routes";
 import {
   APP_ROLES,
   type AppRole,
   type AuthenticatedSession,
 } from "@/lib/auth-session";
 import { resolveDocumentCapabilities } from "@/lib/documents-ui";
+import { denyReason } from "@/lib/navigation/access";
+import { NAVIGATION, navItem } from "@/lib/navigation/definition";
 import { ROLE_PERMISSIONS } from "@/lib/use-permissions";
 
 // Every role now survives login unchanged, so each consumer must map a role
@@ -24,25 +25,30 @@ function session(role: AppRole): AuthenticatedSession {
   };
 }
 
-function allowedRouteKeys(role: AppRole): string[] {
-  return APP_ROUTES.filter(
-    (route) =>
-      evaluateRouteAccess(route, session(role), ROLE_PERMISSIONS[role]).allowed,
+/** User area pages and admin pages this role can open, sorted by key. */
+function openPages(role: AppRole): string[] {
+  return NAVIGATION.filter(
+    (item) =>
+      !item.hidden &&
+      denyReason(item, session(role), ROLE_PERMISSIONS[role]) === null,
   )
-    .map((route) => route.key)
+    .map((item) => item.key)
     .sort();
 }
 
 const WORKSPACE = [
-  "agent-workspace",
+  "abTests",
+  "agentTasks",
   "chat",
   "collections",
-  "dashboard",
+  "connectors",
   "documents",
   "evaluations",
   "graph",
+  "insights",
   "pipeline",
-  "user-profile",
+  "profile",
+  "savedAnswers",
 ];
 
 describe("role to route mapping", () => {
@@ -61,41 +67,51 @@ describe("role to route mapping", () => {
     );
   });
 
-  it("allows a permission-gated route only to roles holding that permission", () => {
-    for (const route of APP_ROUTES) {
-      if (!route.requiredPermission) continue;
-      for (const role of APP_ROLES) {
-        if (route.allowedRoles.includes(role)) {
-          expect(
-            ROLE_PERMISSIONS[role].has(route.requiredPermission),
-            `${role} on ${route.key}`,
-          ).toBe(true);
-        }
+  it("allows a permission-gated page only to roles holding that permission", () => {
+    for (const { key, access } of NAVIGATION) {
+      if (!access.permission) continue;
+      for (const role of access.roles ?? []) {
+        expect(
+          ROLE_PERMISSIONS[role].has(access.permission),
+          `${role} on ${key}`,
+        ).toBe(true);
       }
     }
   });
 
-  it("keeps owner/admin-only routes closed to every other role", () => {
-    for (const key of ["admin", "settings", "connectors"]) {
-      const route = APP_ROUTES.find((r) => r.key === key)!;
-      expect([...route.allowedRoles].sort()).toEqual(["admin", "owner"]);
+  it("keeps organization, security and source management to owners and admins", () => {
+    for (const key of [
+      "organizationProfile",
+      "securityPolicy",
+      "manageConnectors",
+      "adminFallback",
+    ] as const) {
+      expect(navItem(key).access.roles, key).toEqual(["owner", "admin"]);
     }
   });
 
-  it("gives each role exactly the routes its backend permissions cover", () => {
-    expect(allowedRouteKeys("viewer")).toEqual(
-      [...WORKSPACE, "reports"].sort(),
+  it("gives each role exactly the pages its backend permissions cover", () => {
+    expect(openPages("viewer")).toEqual([...WORKSPACE, "reports"].sort());
+    expect(openPages("member")).toEqual([...WORKSPACE, "reports"].sort());
+    expect(openPages("reviewer")).toEqual(
+      [...WORKSPACE, "reports", "adminOverview", "feedbackReview"].sort(),
     );
-    expect(allowedRouteKeys("member")).toEqual(
-      [...WORKSPACE, "reports"].sort(),
+    expect(openPages("developer")).toEqual(
+      [
+        ...WORKSPACE,
+        "adminOverview",
+        "apiKeys",
+        "serviceAccounts",
+        "webhooks",
+      ].sort(),
     );
-    expect(allowedRouteKeys("reviewer")).toEqual(
-      [...WORKSPACE, "reports"].sort(),
+    // No workspace permission at all: their own admin pages and profile.
+    expect(openPages("security_admin")).toEqual(
+      ["accessChecker", "adminOverview", "members", "profile"].sort(),
     );
-    expect(allowedRouteKeys("developer")).toEqual(WORKSPACE);
-    // No workspace permission at all: only their own profile.
-    expect(allowedRouteKeys("security_admin")).toEqual(["user-profile"]);
-    expect(allowedRouteKeys("billing_admin")).toEqual(["user-profile"]);
+    expect(openPages("billing_admin")).toEqual(
+      ["adminOverview", "billing", "profile"].sort(),
+    );
   });
 });
 

@@ -246,9 +246,9 @@ export const DATE_FORMAT_OPTIONS = [
 ] as const satisfies { value: string; label: string }[];
 
 export const LANDING_PAGE_OPTIONS = [
-  { value: "/dashboard", label: "Dashboard" },
-  { value: "/documents", label: "Documents" },
   { value: "/chat", label: "Chat" },
+  { value: "/documents", label: "Documents" },
+  { value: "/insights", label: "Insights" },
   { value: "/evaluations", label: "Evaluations" },
 ] as const satisfies { value: string; label: string }[];
 
@@ -272,7 +272,7 @@ export function createDefaultProfileUiPreferences(): ProfileUiPreferences {
     timezone: "",
     dateFormat: "MMM D, YYYY",
     theme: "light",
-    landingPage: "/dashboard",
+    landingPage: "/chat",
     keyboardShortcutHints: true,
   };
 }

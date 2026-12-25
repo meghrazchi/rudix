@@ -118,8 +118,8 @@ describe("WorkspaceSwitcherCard", () => {
     renderCard();
 
     for (const [name, href] of [
-      ["Organization settings", "/settings?tab=organization"],
-      ["Security settings", "/settings?tab=security"],
+      ["Organization settings", "/admin/organization"],
+      ["Security settings", "/admin/security/policy"],
       [
         "Sign in to another workspace",
         "/login?reason=workspace_switch&next=%2Fdocuments",
@@ -141,7 +141,7 @@ describe("WorkspaceSwitcherCard", () => {
 
     expect(
       screen.getByRole("menu", { name: "Workspace menu" }),
-    ).toHaveTextContent("org-1");
+    ).toHaveTextContent("Acme Labs");
     expect(screen.getAllByRole("menuitem")).toHaveLength(1);
   });
 

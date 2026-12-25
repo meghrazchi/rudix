@@ -1,5 +1,5 @@
-import { SettingsPage } from "@/components/settings/SettingsPage";
+import { SettingsRedirect } from "@/components/settings/SettingsRedirect";
 
-export default function SettingsRoutePage() {
-  return <SettingsPage />;
+export default function Page() {
+  return <SettingsRedirect />;
 }

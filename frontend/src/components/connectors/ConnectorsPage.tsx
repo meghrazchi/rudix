@@ -568,7 +568,7 @@ export function ConnectorsPage() {
       </section>
 
       {/* Connector catalog */}
-      <section ref={catalogRef}>
+      <section id="catalog" ref={catalogRef}>
         <div className="mb-5">
           <h2 className="mb-1 text-2xl font-semibold text-[#1b1b24]">
             {t("catalog.sectionTitle")}

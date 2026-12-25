@@ -4,7 +4,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dashboard",
+  usePathname: () => "/insights",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -23,7 +23,6 @@ vi.mock("@/lib/realtime/RealtimeProvider", () => ({
 }));
 
 import { AppShell } from "@/components/layout/AppShell";
-import { APP_ROUTES } from "@/lib/app-routes";
 
 describe("AppShell server render", () => {
   it("renders the sidebar expanded without reading browser storage", () => {
@@ -31,8 +30,6 @@ describe("AppShell server render", () => {
     const html = renderToString(
       <QueryClientProvider client={new QueryClient()}>
         <AppShell
-          activeRoute={APP_ROUTES[0]}
-          navItems={[]}
           session={{
             userId: "user-ssr",
             email: "member@example.com",

@@ -120,7 +120,7 @@ export function resolvePublicSiteLinks(): PublicSiteLinks {
     ) ?? contact;
   const status =
     resolveEnv("NEXT_PUBLIC_PUBLIC_STATUS_URL") ?? PUBLIC_ROUTE_PATHS.status;
-  const app = resolveEnv("NEXT_PUBLIC_PUBLIC_APP_URL") ?? "/dashboard";
+  const app = resolveEnv("NEXT_PUBLIC_PUBLIC_APP_URL") ?? "/chat";
 
   const privacy =
     resolveEnv("NEXT_PUBLIC_PUBLIC_PRIVACY_URL") ?? PUBLIC_ROUTE_PATHS.privacy;
