@@ -14,11 +14,13 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security import gate
 from app.core.config import settings
 from app.domains.ai_security.detectors import registry
 from app.models.ai_security import AiSecurityIssue, AiSecurityIssueEvent, AiSecurityPolicy
 from app.models.enums import OrganizationRole
 from app.models.usage import AuditLog
+from app.models.webhook import Webhook
 from tests.ai_security_support import FakePostgresOp, load_migration
 
 pytest_plugins = ["tests.cov_http3_support"]
@@ -129,6 +131,53 @@ async def test_refused_policies(
     assert blank.status_code == 422
 
 
+async def test_blocking_needs_the_guard_and_a_detector_that_can(
+    cov_client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate.forget_all()
+    monkeypatch.setattr(settings, "feature_enable_ai_security_inline_guard", True)
+    org = await seed_org(db_session)
+    _, headers = await seed_user(db_session, org, OrganizationRole.owner)
+    body = (await cov_client.get(BASE, headers=headers)).json()
+    actions = {item["key"]: item["actions"] for item in body["detectors"]}
+    everything = ["record", "alert", "require_approval", "block"]
+    assert body["inline_guard_enabled"] is True and actions["sensitive_output"] == everything
+    assert actions["data_harvesting"] == ["record", "alert"]
+    refused = await cov_client.post(BASE, headers=headers, json={**MINE, "action": "block"})
+    assert refused.json()["detail"]["code"] == "action_unavailable"
+    wanted = {**MINE, "detector": "sensitive_output", "thresholds": {}, "action": "block"}
+    created = await cov_client.post(BASE, headers=headers, json=wanted)
+    assert created.status_code == 201 and created.json()["action"] == "block"
+    # With the guard off again the policy can be changed, but not towards another held action.
+    monkeypatch.setattr(settings, "feature_enable_ai_security_inline_guard", False)
+    gate.forget_all()
+    change = {key: value for key, value in wanted.items() if key != "detector"}
+    url = f"{BASE}/{created.json()['id']}"
+    other = {**change, "version": 1, "action": "require_approval"}
+    assert (await cov_client.put(url, headers=headers, json=other)).status_code == 422
+    disabled = await cov_client.put(
+        url, headers=headers, json={**change, "version": 1, "enabled": False}
+    )
+    assert disabled.status_code == 200 and disabled.json()["enabled"] is False
+    gate.forget_all()
+
+
+async def test_a_detector_that_is_not_built_is_refused(
+    cov_client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    kept = {k: v for k, v in registry._detectors.items() if k != "sensitive_output"}
+    monkeypatch.setattr(registry, "_detectors", kept)
+    org = await seed_org(db_session)
+    _, headers = await seed_user(db_session, org, OrganizationRole.owner)
+    refused = await cov_client.post(
+        BASE, headers=headers, json={**MINE, "detector": "sensitive_output"}
+    )
+    assert refused.json()["detail"]["code"] == "detector_unavailable"
+    catalogue = (await cov_client.get(BASE, headers=headers)).json()["detectors"]
+    (missing,) = [item for item in catalogue if not item["available"]]
+    assert missing["key"] == "sensitive_output" and missing["actions"] == []
+
+
 async def test_the_number_of_policies_is_limited(
     cov_client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -159,6 +208,62 @@ async def test_roles_and_other_organizations(
     for policy_id in (policy["id"], uuid4()):
         response = await cov_client.put(f"{BASE}/{policy_id}", headers=stranger, json=change)
         assert response.status_code == 404
+
+
+def test_the_outbound_migration(monkeypatch: pytest.MonkeyPatch) -> None:
+    migration = load_migration("20261220_0008_outbound_guard")
+    engine = sa.create_engine("sqlite://")
+    with engine.begin() as connection:
+        for table in ("chat_shares", "webhooks"):
+            connection.execute(sa.text(f"CREATE TABLE {table} (id CHAR(32) PRIMARY KEY)"))
+        columns = "id, organization_id, name, detector, is_builtin, enabled, severity, thresholds"
+        connection.execute(
+            sa.text(
+                f"CREATE TABLE ai_security_policies ({columns}, applies_to, agent_ids, action, "
+                "version)"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO ai_security_policies (organization_id, name, is_builtin) VALUES "
+                "('a', 'Broad sharing', 1), ('a', 'x', 1), ('b', 'mine', 0), "
+                "('c', 'Broad sharing', 1), ('c', 'Sensitive data in output', 0)"
+            )
+        )
+        monkeypatch.setattr(migration, "op", Operations(MigrationContext.configure(connection)))
+        migration.upgrade()
+        seeded = connection.execute(
+            sa.text(
+                "SELECT organization_id, name, enabled, severity, action FROM ai_security_policies "
+                "WHERE detector = 'sensitive_output'"
+            )
+        ).all()
+        detector = registry.get("sensitive_output")
+        assert detector is not None
+        assert [tuple(row) for row in seeded] == [
+            ("a", detector.default_name, 0, detector.default_severity.value, "record")
+        ]
+        names = {
+            table: {item["name"] for item in sa.inspect(connection).get_columns(table)}
+            for table in ("chat_shares", "webhooks")
+        }
+        assert names["chat_shares"] == {"id", "content_until"}
+        assert names["webhooks"] - {"id"} == {
+            "encrypted_secret",
+            "encryption_key_id",
+            "encryption_algorithm",
+            "secret_fingerprint",
+        } and names["webhooks"] <= set(Webhook.__table__.columns.keys())
+        migration.downgrade()
+        inspector = sa.inspect(connection)
+        assert [len(inspector.get_columns(t)) for t in ("chat_shares", "webhooks")] == [1, 1]
+        left = connection.execute(sa.text("SELECT count(*) FROM ai_security_policies"))
+        assert left.scalar_one() == 5
+    recorder = FakePostgresOp()
+    monkeypatch.setattr(migration, "op", recorder)
+    migration.upgrade()
+    migration.downgrade()
+    assert recorder.statements.count("SET LOCAL lock_timeout = '5s'") == 2
 
 
 def test_migration_on_sqlite_seeds_disabled_policies(monkeypatch: pytest.MonkeyPatch) -> None:

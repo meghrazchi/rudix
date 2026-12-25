@@ -145,7 +145,7 @@ async def check_tool_call(
     request_id: str | None,
 ) -> Verdict | None:
     """The arguments of a tool with side effects. The executor records the outcome."""
-    from app.domains.agents.schemas import ToolEffectPolicy, ToolResult, ToolSurface
+    from app.domains.agents.schemas import ToolEffectPolicy, ToolResult
 
     organization_id = as_uuid(principal.organization_id)
     if spec.effect_policy == ToolEffectPolicy.read_only or organization_id is None:
@@ -160,8 +160,8 @@ async def check_tool_call(
         ready(leaves(call.arguments)),
         point="external_tool" if outside else "tool",
         delivery=outside,
-        # An approval belongs to a stored run; an MCP call has none.
-        can_wait=session is not None and call.surface != ToolSurface.mcp,
+        # An approval belongs to a stored run. (No tool with side effects is on MCP.)
+        can_wait=session is not None,
         emit_refusal=False,
         request_id=request_id,
     )

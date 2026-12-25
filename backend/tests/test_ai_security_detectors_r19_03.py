@@ -247,3 +247,14 @@ def test_stored_thresholds_that_became_invalid_fall_back() -> None:
     detector = DataHarvesting()
     assert registry.parse_thresholds(detector, {"max_documents": 7}).max_documents == 7  # type: ignore[attr-defined]
     assert registry.parse_thresholds(detector, {"gone": 1}) == HarvestingThresholds()
+
+
+def test_sensitive_output_counts_findings_of_the_text() -> None:
+    detector = registry.get("sensitive_output")
+    assert detector is not None
+    limits = detector.thresholds.model_validate({"min_findings": 2})
+    for findings, matches in ((1, False), (2, True)):
+        event = _event(1, "share", output_finding_count=findings, audience_kind="public")
+        assert detector.concerns(event, limits) is matches
+        match = detector.evaluate(Window.of([event]), limits, {})
+        assert (match is not None) is matches and (match is None or match.aggravated)

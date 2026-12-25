@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ai_security import gate
 from app.application.ai_security.detection import ActivePolicy, detect
-from app.application.ai_security.emit import emit
+from app.application.ai_security.emit import emit, report_failure
 from app.application.ai_security.outbound_content import (
     BY_TOPIC,
     Deadline,
@@ -255,25 +255,32 @@ async def _record(
     outcome, event = _outcome(verdict), verdict.event
     if outcome == "allowed":
         return
-    await _audit.record(
-        session,
-        organization_id=organization_id,
-        user_id=event.actor_user_id,
-        action=f"ai_security.outbound.{outcome}",
-        resource_type="ai_activity_event",
-        resource_id=event.idempotency_key,
-        request_id=request_id,
-        metadata={
-            "point": point,
-            "destination_type": event.destination_type,
-            "tool_name": event.tool_name,
-            "agent_run_id": str(event.agent_run_id) if event.agent_run_id else None,
-            "policy_ids": [str(item) for item in verdict.policy_ids],
-            "finding_count": event.output_finding_count,
-            "topic_ids": [str(item) for item in event.restricted_topic_ids],
-        },
-        required=False,
-    )
+    # The caller's own pending writes first: their errors belong to the caller.
+    await session.flush()
+    try:
+        async with session.begin_nested():
+            await _audit.record(
+                session,
+                organization_id=organization_id,
+                user_id=event.actor_user_id,
+                action=f"ai_security.outbound.{outcome}",
+                resource_type="ai_activity_event",
+                resource_id=event.idempotency_key,
+                request_id=request_id,
+                metadata={
+                    "point": point,
+                    "destination_type": event.destination_type,
+                    "tool_name": event.tool_name,
+                    "agent_run_id": str(event.agent_run_id) if event.agent_run_id else None,
+                    "policy_ids": [str(item) for item in verdict.policy_ids],
+                    "finding_count": event.output_finding_count,
+                    "topic_ids": [str(item) for item in event.restricted_topic_ids],
+                },
+                required=False,
+            )
+    except Exception as exc:
+        # The decision stands without its audit row; the log line above it has the same ids.
+        report_failure("guard", organization_id, exc)
     if verdict.refused and emit_refusal:
         denied = event.model_copy(update={"outcome": ActivityOutcome.denied})
         await emit(session, organization_id=organization_id, source="guard", build=lambda: [denied])

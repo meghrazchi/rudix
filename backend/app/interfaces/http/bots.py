@@ -678,6 +678,9 @@ async def _process_and_deliver_event(
             request_id=request_id,
         )
         await db_session.commit()
+    elif response.message_id is not None and inline_guard.any_enabled():
+        # Removed while the question was answered; a reply address may still work.
+        response = refused_answer(response, UNCHECKED_CODE, UNCHECKED)
     delivery = await _delivery_service.deliver_response(
         installation=installation,
         event=event,
