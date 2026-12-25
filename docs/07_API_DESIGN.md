@@ -2540,7 +2540,11 @@ id is `404`.
 Answers, snippets and judge rationales are returned only for documents the caller can open
 now; otherwise the row has `answer_restricted: true`. Errors use `detail.code`:
 `idempotency_key_reused`, `requires_run_engine_v2`, `executor_not_allowed`,
-`cancel_not_supported`, `retry_not_supported`, `run_not_finished`, `nothing_to_retry`.
+`cancel_not_supported`, `retry_not_supported`, `run_not_finished`, `nothing_to_retry`,
+`cost_limit_unpriced_model` (`max_cost_usd` with a model that has no price and no
+`EVALUATION_MAX_RUN_TOKENS`). A dry run estimate has `unpriced`; the costs are then `null`.
+Comparison metric blocks have `insufficient_data` and, for judged metrics of different judges,
+`not_comparable_reason: judge_differs`.
 Progress is pushed as the realtime event `evaluation.run` (ids and counts).
 
 ### Machine access for the CI evaluation bootstrap

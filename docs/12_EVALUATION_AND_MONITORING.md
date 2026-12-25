@@ -2353,3 +2353,13 @@ run of a kind ended `failed` within 30 minutes. A failed import leaves its organ
 events `evaluation.schedule.started`, `.not_started` and `.failed` carry ids and codes. A
 rise of `disabled` means an owner lost access: the schedule shows `disabled_reason`, and an
 owner or admin re-enables it, which makes them the owner.
+
+## Evaluation gates and regressions (1.8.0)
+
+- A regression is flagged on a metric only with at least `EVALUATION_REGRESSION_MIN_PAIRS`
+  (10) paired questions, a confidence interval without zero, a significant paired test and a
+  drop above `EVALUATION_REGRESSION_TOLERANCE`. No correction for testing several metrics.
+- A quality gate refuses runs that did not complete, and for judged thresholds applies
+  `EVALUATION_GATE_MAX_ERROR_RATE` and `EVALUATION_GATE_MIN_SCORED_ITEMS` to judged items.
+- `judge_agreement_min` needs `EVALUATION_JUDGE_MIN_CALIBRATION_EXAMPLES` (10) current labels
+  for each judged metric the gate uses.

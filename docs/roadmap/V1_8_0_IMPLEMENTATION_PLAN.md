@@ -686,14 +686,19 @@ Decisions:
 - Judge profile: organization `evaluation_judge` profile, else `EVALUATION_JUDGE_PROVIDER` and
   `EVALUATION_JUDGE_MODEL`, else the run's evaluation profile. The organization's provider
   policy is checked first. The config is stored in `engine_state.judge` at plan time.
-- Cache key: organization, rubric version, provider, model, reply budget, question, answer,
+- A run's `metric_options.judge_model_name` comes before the judge profile (evaluation
+  profile's provider, provider policy checked).
+- Cache key: organization, rubric version, prompt version, provider, model, reply budget, question, answer,
   expected answer, required facts and, for faithfulness only, the passages. Cache rows and the
   item's usage events are written in the transaction that finishes the item.
 - Overrides live in `evaluation_item_reviews` (one per item and metric, with the judge score at
   the time). `summary.reviewed_metrics` is the aggregate with overrides
   (`method: judge_with_review`); the other keys and the quality gates stay unreviewed.
 - Calibration runs as a Celery task, counts one against the evaluation quota, and is reported
-  per judge configuration digest (`stale` when the labels changed since).
+  per judge configuration digest (`stale` when the labels changed since). A metric is
+  calibrated only with `EVALUATION_JUDGE_MIN_CALIBRATION_EXAMPLES` labels and few judge errors;
+  gates read this at gate time. A run with its own judge model has its own digest, so
+  `judge_agreement_min` refuses it unless that configuration was calibrated.
 - For R18-09: `record_review`, `calibration.add_example` / `list_examples` /
   `delete_example` / `calibration_status` and `request_calibration` are the service calls behind
   the routes. Judge rationales and claims can quote document text: run detail and item routes
@@ -716,16 +721,24 @@ Decisions:
   refused; F148 comparison still serves those.
 - Test: paired sign-flip permutation (exact up to 12 non-zero differences, seeded Monte Carlo
   up to 1000, normal approximation above), standard library only. Regression = interval of the
-  weighted mean difference excludes zero and the drop exceeds
-  `EVALUATION_REGRESSION_TOLERANCE`. No multiple-comparison correction.
+  weighted mean difference excludes zero, p is below one minus the confidence level, and the
+  drop exceeds `EVALUATION_REGRESSION_TOLERANCE`; below `EVALUATION_REGRESSION_MIN_PAIRS`
+  pairs the block says `insufficient_data`. No multiple-comparison correction. `judge.*` is
+  not flagged when the judge (provider, model, prompt, rubrics, limits) differs. Only
+  completed runs store a reference comparison.
 - Latency, tokens and cost are not part of the paired test; they stay in the run summaries.
 - A question passes when it was refused exactly when expected, has no forbidden content, and
-  its correctness (judge, else heuristic, else retrieval hit rate) is at least 0.5.
+  its correctness (judge, else heuristic, else retrieval hit rate; the first signal both sides
+  have, the judge only when it is the same judge) is at least 0.5.
 - A new table instead of a column on `evaluation_sets` avoids a circular foreign key.
-- Gate refusals are `422`, like the draft refusal. For engine v2 runs an unfinished outcome,
+- Gate refusals are `422`, like the draft refusal. A run that did not complete or has no
+  summary is refused for engine v2 (and for older runs when the gate sets a limit). A gate on a
+  judged metric applies the error rate and minimum count to the judged items. For engine v2 runs an unfinished outcome,
   an error rate above `EVALUATION_GATE_MAX_ERROR_RATE` and fewer than
   `EVALUATION_GATE_MIN_SCORED_ITEMS` scored items are refused; older runs only when the gate
-  sets the limit. The gate's `regression_delta_max` on means is unchanged.
+  sets the limit. `regression_delta_max` uses the paired result for two engine v2 runs of one
+  dataset version (hit rate, faithfulness, relevance, refusal accuracy, language); with too few
+  pairs, a different judge, other metrics or other runs it compares means as before.
 - For R18-09: `compare_runs`, `changed_items` (keyset by question id) and `pin_reference_run`
   are the service calls; `ComparisonNotFoundError` maps to `404`, `ComparisonInvalidError` to
   `409` or `422`. `changed_items` returns question text and both answers.
@@ -747,8 +760,10 @@ Decisions:
   not measured) with a range of half to double. Embedding cost is not included in the
   heuristic. It is stored in `engine_state.estimate` and in `summary.run.estimate`.
 - `max_cost_usd` only lowers `EVALUATION_MAX_RUN_COST_USD`. It is checked before each item, so
-  a run can pass it by the items already in flight. Unpriced models add no cost: use
-  `EVALUATION_MAX_RUN_TOKENS` for them.
+  a run can pass it by the items already in flight. A model without a price (no catalogue or
+  profile-independent rate) is estimated as `cost_usd: null` with `unpriced: true`, and
+  `max_cost_usd` is refused (`cost_limit_unpriced_model`) unless
+  `EVALUATION_MAX_RUN_TOKENS` is set.
 - Metrics carry no organization, user or run labels. Items skipped in bulk after a stop are
   not counted in `rudix_evaluation_items_total`.
 - For R18-09: `estimate_run(...)` serves `dry_run`; the route adds `max_cost_usd` (greater
