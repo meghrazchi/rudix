@@ -33,7 +33,6 @@ from app.domains.chat.services.untrusted_context import (
     new_context_boundary,
     wrap_context,
 )
-from app.domains.graph.services import extraction_cache
 from app.domains.graph.services.bounded_batches import gather_in_order
 from app.domains.graph.services.combined_extraction import (
     COMBINED_SYSTEM_PROMPT,
@@ -316,15 +315,9 @@ class EntityExtractionService:
             boundary = new_context_boundary()
             prompt = _build_user_prompt(valid_pairs, boundary)
             valid_indices = {idx for idx, _ in valid_pairs}
-            slot, raw_response = await extraction_cache.lookup(
-                organization_id,
-                route=route,
-                instructions=instructions,
-                chunks=valid_pairs,
-            )
-            cached = raw_response is not None
+            raw_response: str | None = None
 
-            for attempt in range(0 if cached else self._max_retries + 1):
+            for attempt in range(self._max_retries + 1):
                 try:
                     with llm_task(route.task_type):
                         response = await asyncio.wait_for(
@@ -367,8 +360,6 @@ class EntityExtractionService:
                 logger.warning("entity_extraction.validation_error", error=err.split(":", 1)[0])
                 partial.validation_errors += 1
                 return partial
-            if not cached:
-                await extraction_cache.store(slot, raw_response)
 
             if with_relations:
                 partial.combined_relations = [

@@ -86,7 +86,7 @@ def test_the_organization_choice_wins_over_the_deployment_profile(
         assert active_profile() == "economy"
         set_organization_profile("balanced")
         assert active.organization_profile == "balanced"
-        assert token_int("chat_aux_max_output_tokens") == 4096
+        assert token_int("chat_answer_max_output_tokens") == 4096
 
 
 def test_an_unknown_stored_profile_falls_back_to_the_deployment(
@@ -140,7 +140,7 @@ def test_concurrent_runs_never_share_a_profile() -> None:
 
 
 def test_an_evaluation_override_wins_over_everything(monkeypatch: pytest.MonkeyPatch) -> None:
-    _explicit(monkeypatch, "chat_aux_max_output_tokens")
+    _explicit(monkeypatch, "chat_answer_max_output_tokens")
     overrides = validate_setting_overrides(
         {"token_profile": "balanced", "chat_lean_prompt_enabled": False}
     )
@@ -150,7 +150,7 @@ def test_an_evaluation_override_wins_over_everything(monkeypatch: pytest.MonkeyP
             assert token_flag("chat_lean_prompt_enabled") is False
             assert token_flag("chat_adaptive_rewrite_enabled") is True
             # Explicit in the deployment, not overridden: the deployment's value.
-            assert token_int("chat_aux_max_output_tokens") == 0
+            assert token_int("chat_answer_max_output_tokens") == 0
         assert active_profile() == "economy"
         assert token_flag("chat_lean_prompt_enabled") is True
 

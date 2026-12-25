@@ -66,7 +66,6 @@ OVERRIDABLE_SETTINGS: Final[frozenset[str]] = frozenset(
         "rerank_compact_prompt_enabled",
         "rerank_default_candidate_chars",
         "chat_parent_context_dedupe_enabled",
-        "chat_aux_max_output_tokens",
         "agent_lean_tool_results_enabled",
         "agent_history_keep_recent_results",
     }

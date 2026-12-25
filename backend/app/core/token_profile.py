@@ -41,15 +41,12 @@ _BALANCED: Final[dict[str, SettingValue]] = {
     "chat_adaptive_conflict_enabled": True,
     # docs/roadmap/TOKEN_EFFICIENCY_PLAN.md.
     "chat_parent_context_dedupe_enabled": True,
-    "chat_aux_max_output_tokens": 4096,
     "agent_lean_tool_results_enabled": True,
     "graph_extraction_skip_unlinkable_chunks": True,
-    "graph_extraction_cache_enabled": True,
 }
 _ECONOMY: Final[dict[str, SettingValue]] = {
     **_BALANCED,
     "chat_answer_max_output_tokens": 2048,
-    "chat_aux_max_output_tokens": 2048,
     "rerank_default_candidate_chars": 800,
     "agent_history_keep_recent_results": 2,
     "graph_extraction_combined_enabled": True,

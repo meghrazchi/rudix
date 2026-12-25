@@ -44,12 +44,6 @@ CHAT_SINGLE_FLIGHT_TOTAL = Counter(
     ["result"],
     registry=registry,
 )
-GRAPH_EXTRACTION_CACHE_TOTAL = Counter(
-    "rudix_graph_extraction_cache_total",
-    "Graph extraction batches looked up in the extraction cache, by result (hit, miss)",
-    ["result"],
-    registry=registry,
-)
 
 
 def record_question_tokens(profile: str, entries: Iterable[tuple[str, int, int]]) -> None:
@@ -71,8 +65,3 @@ def record_question_tokens(profile: str, entries: Iterable[tuple[str, int, int]]
 def record_single_flight(result: str) -> None:
     if is_metrics_enabled():
         CHAT_SINGLE_FLIGHT_TOTAL.labels(result=result).inc()
-
-
-def record_graph_extraction_cache(result: str) -> None:
-    if is_metrics_enabled():
-        GRAPH_EXTRACTION_CACHE_TOTAL.labels(result=result).inc()

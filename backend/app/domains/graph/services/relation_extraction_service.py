@@ -34,7 +34,6 @@ from app.domains.chat.services.untrusted_context import (
     new_context_boundary,
     wrap_context,
 )
-from app.domains.graph.services import extraction_cache
 from app.domains.graph.services.bounded_batches import gather_in_order
 from app.domains.graph.services.combined_extraction import CombinedRelationBatch
 from app.domains.graph.services.extraction_routing import (
@@ -373,16 +372,9 @@ class RelationExtractionService:
 
             boundary = new_context_boundary()
             prompt = _build_user_prompt(valid_pairs, entity_names_by_chunk, boundary)
-            slot, raw_response = await extraction_cache.lookup(
-                organization_id,
-                route=route,
-                instructions=_SYSTEM_PROMPT,
-                chunks=valid_pairs,
-                names=[entity_names_by_chunk.get(idx, []) for idx, _ in valid_pairs],
-            )
-            cached = raw_response is not None
+            raw_response: str | None = None
 
-            for attempt in range(0 if cached else self._max_retries + 1):
+            for attempt in range(self._max_retries + 1):
                 try:
                     with llm_task(route.task_type):
                         response = await asyncio.wait_for(
@@ -425,8 +417,6 @@ class RelationExtractionService:
                 logger.warning("relation_extraction.validation_error", error=err.split(":", 1)[0])
                 partial.validation_errors += 1
                 return partial
-            if not cached:
-                await extraction_cache.store(slot, raw_response)
 
             _add_relations(
                 partial,

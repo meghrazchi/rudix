@@ -1,4 +1,4 @@
-"""Token switches of graph extraction: the batch cache, unlinkable chunks, one combined call."""
+"""Token switches of graph extraction: unlinkable chunks and one combined call."""
 
 from __future__ import annotations
 
@@ -10,9 +10,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from chat_b2_support import install_fake_redis
 
-from app.clients import redis_client as redis_module
 from app.core import token_profile
 from app.core.config import settings
 from app.domains.ai.providers.protocols import ChatCompletionRequest, ChatCompletionResponse
@@ -21,7 +19,6 @@ from app.domains.graph.services.entity_extraction_service import EntityExtractio
 from app.domains.graph.services.extraction_routing import ExtractionRoute
 from app.domains.graph.services.relation_extraction_service import RelationExtractionService
 from app.workers.ingestion import graph as graph_worker
-from tests.redis_fakes import BrokenRedis
 
 pytestmark = pytest.mark.asyncio
 
@@ -30,9 +27,8 @@ CHUNKS = [(0, "Acme owns Beta."), (1, "Gamma audits."), (2, "Nothing here.")]
 
 
 class _Provider:
-    def __init__(self, *, relations: Any = None, raw: str | None = None) -> None:
+    def __init__(self, *, relations: Any = None) -> None:
         self.relations = relations
-        self.raw = raw
         self.requests: list[ChatCompletionRequest] = []
 
     async def complete(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
@@ -56,7 +52,7 @@ class _Provider:
             "relations": self.relations if self.relations is not None else [_relation()],
         }
         return ChatCompletionResponse(
-            content=self.raw if self.raw is not None else json.dumps(body),
+            content=json.dumps(body),
             model="m",
             prompt_tokens=10,
             completion_tokens=5,
@@ -96,65 +92,6 @@ async def _relations(provider: _Provider, names: dict[int, list[str]], **kwargs:
     return await RelationExtractionService(batch_size=2).extract_from_chunks(
         entity_name_to_id=ids, entity_names_by_chunk=names, **options
     )
-
-
-async def test_an_unchanged_batch_is_not_sent_again(monkeypatch: pytest.MonkeyPatch) -> None:
-    redis = install_fake_redis(monkeypatch)
-    monkeypatch.setattr(settings, "graph_extraction_cache_enabled", True)
-    provider = _Provider()
-    first = await _entities(provider)
-    assert (len(provider.requests), first.usage.calls) == (2, 2)
-    again = await _entities(provider)
-    assert again.entities == first.entities
-    assert (len(provider.requests), again.usage.calls) == (2, 0)
-    # One changed chunk sends its own batch only.
-    await _entities(provider, chunks=[*CHUNKS[:2], (2, "Something new.")])
-    assert len(provider.requests) == 3
-    # Another model or another list of known names is another request.
-    await _entities(provider, route=_route(provider, model="other"))
-    assert len(provider.requests) == 5
-    await _relations(provider, {0: ["Acme", "Beta"]})
-    await _relations(provider, {0: ["Acme", "Beta"]})
-    assert len(provider.requests) == 7
-    await _relations(provider, {0: ["Acme", "Beta", "Delta"]})
-    assert len(provider.requests) == 8
-    # Keys carry no document text.
-    assert not [key for key in redis.keyspace.strings if "Acme" in key]
-
-
-@pytest.mark.isolation
-async def test_another_organization_never_reads_the_cached_output(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    install_fake_redis(monkeypatch)
-    monkeypatch.setattr(settings, "graph_extraction_cache_enabled", True)
-    provider = _Provider()
-    await _entities(provider)
-    await _entities(provider, organization_id=str(uuid4()))
-    assert len(provider.requests) == 4
-
-
-async def test_the_cache_is_off_by_default_and_optional(monkeypatch: pytest.MonkeyPatch) -> None:
-    redis = install_fake_redis(monkeypatch)
-    provider = _Provider()
-    await _entities(provider)
-    assert not [key for key in redis.keyspace.strings if ":graph_extraction:" in key]
-    monkeypatch.setattr(settings, "graph_extraction_cache_enabled", True)
-    # Without an organization, or with Redis failing, every batch is sent.
-    await _entities(provider, organization_id="")
-    monkeypatch.setattr(redis_module, "redis_client", BrokenRedis())
-    await _entities(provider)
-    assert len(provider.requests) == 6
-
-
-async def test_an_invalid_output_is_not_kept(monkeypatch: pytest.MonkeyPatch) -> None:
-    install_fake_redis(monkeypatch)
-    monkeypatch.setattr(settings, "graph_extraction_cache_enabled", True)
-    provider = _Provider(raw="not json")
-    for _ in range(2):
-        result = await _entities(provider)
-        assert result.validation_errors == 2
-    assert len(provider.requests) == 4
 
 
 async def test_chunks_without_a_pair_of_entities_skip_the_relation_pass(

@@ -17,7 +17,6 @@ from app.core.metrics import registry
 from app.domains.agents.services.tool_loop_context import history_cache_hint, model_view
 from app.domains.ai.providers.protocols import ChatCompletionRequest, ChatCompletionResponse
 from app.domains.ai.providers.request_parts import ChatMessage
-from app.domains.chat.services.aux_llm import aux_max_output_tokens
 from app.domains.chat.services.parent_context_expansion_service import (
     ParentContextExpansionService,
 )
@@ -133,16 +132,6 @@ def test_the_candidate_length_is_read_per_call(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(settings, "rerank_default_candidate_chars", 300)
     assert service.default_candidate_chars == 300
     assert RerankService(default_candidate_chars=150).default_candidate_chars == 150
-
-
-# --- helper calls ----------------------------------------------------------------------
-
-
-def test_the_helper_output_cap_is_off_at_zero(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "chat_aux_max_output_tokens", 0)
-    assert aux_max_output_tokens() is None
-    monkeypatch.setattr(settings, "chat_aux_max_output_tokens", 512)
-    assert aux_max_output_tokens() == 512
 
 
 # --- parent sections -------------------------------------------------------------------
@@ -268,7 +257,6 @@ def test_question_metrics(monkeypatch: pytest.MonkeyPatch) -> None:
         "calls": ("rudix_chat_question_model_calls_sum", {"profile": "economy"}),
         "rerank": ("rudix_chat_model_calls_total", {"stage": "rerank"}),
         "shared": ("rudix_chat_single_flight_total", {"result": "shared"}),
-        "cache": ("rudix_graph_extraction_cache_total", {"result": "hit"}),
     }
 
     def read() -> dict[str, float]:
@@ -277,7 +265,6 @@ def test_question_metrics(monkeypatch: pytest.MonkeyPatch) -> None:
     def record() -> None:
         metrics_tokens.record_question_tokens("economy", [("rerank", 3, 900), ("answer", 1, 100)])
         metrics_tokens.record_single_flight("shared")
-        metrics_tokens.record_graph_extraction_cache("hit")
 
     before = read()
     record()
@@ -288,7 +275,6 @@ def test_question_metrics(monkeypatch: pytest.MonkeyPatch) -> None:
         "calls": 4,
         "rerank": 3,
         "shared": 1,
-        "cache": 1,
     }
     monkeypatch.setattr(metrics_tokens, "is_metrics_enabled", lambda: False)
     record()
