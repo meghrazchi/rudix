@@ -20,11 +20,11 @@ export function PolicyTogglesSection({
   onSideEffectAckChange: (checked: boolean) => void;
 }) {
   return (
-    <article className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-      <h2 className="text-lg font-bold text-[#2a2640]">Policy toggles</h2>
+    <article className="border-app-border bg-app-surface rounded-lg border p-5">
+      <h2 className="text-app-ink text-lg font-semibold">Policy toggles</h2>
       <div className="mt-3 space-y-3">
-        <label className="flex items-center justify-between rounded-lg border border-[#e1dff0] p-3">
-          <span className="text-sm font-medium text-[#3d3953]">
+        <label className="border-app-border flex items-center justify-between rounded-lg border p-3">
+          <span className="text-app-ink text-sm font-medium">
             Enable agentic mode
           </span>
           <input
@@ -38,8 +38,8 @@ export function PolicyTogglesSection({
             }
           />
         </label>
-        <label className="flex items-center justify-between rounded-lg border border-[#e1dff0] p-3">
-          <span className="text-sm font-medium text-[#3d3953]">
+        <label className="border-app-border flex items-center justify-between rounded-lg border p-3">
+          <span className="text-app-ink text-sm font-medium">
             Allow MCP exposure for this organization
           </span>
           <input
@@ -53,8 +53,8 @@ export function PolicyTogglesSection({
             }
           />
         </label>
-        <label className="flex items-center justify-between rounded-lg border border-[#e1dff0] p-3">
-          <span className="text-sm font-medium text-[#3d3953]">
+        <label className="border-app-border flex items-center justify-between rounded-lg border p-3">
+          <span className="text-app-ink text-sm font-medium">
             Allow side-effect tools
           </span>
           <input
@@ -69,7 +69,7 @@ export function PolicyTogglesSection({
           />
         </label>
         {selectedSideEffectTools.length > 0 ? (
-          <label className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <label className="border-app-warning bg-app-warning-soft text-app-warning flex items-start gap-2 rounded-lg border p-3 text-sm">
             <input
               type="checkbox"
               checked={sideEffectAck}

@@ -1,5 +1,7 @@
 "use client";
 
+import { Input, Textarea } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 import {
   Eye,
   FileText,
@@ -56,18 +58,18 @@ function isAdminLike(role: string | null | undefined): boolean {
 
 function feedbackClass(tone: "success" | "error"): string {
   return tone === "success"
-    ? "rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
-    : "rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800";
+    ? "rounded-lg border border-app-success bg-app-success-soft px-3 py-2 text-sm text-app-success"
+    : "rounded-lg border border-app-danger bg-app-danger-soft px-3 py-2 text-sm text-app-danger";
 }
 
 function stateClass(state: string): string {
   if (state === "published") {
-    return "border-emerald-200 bg-emerald-50 text-emerald-700";
+    return "border-app-success bg-app-success-soft text-app-success";
   }
   if (state === "review") {
-    return "border-amber-200 bg-amber-50 text-amber-700";
+    return "border-app-warning bg-app-warning-soft text-app-warning";
   }
-  return "border-slate-200 bg-slate-50 text-slate-700";
+  return "border-app-border bg-app-subtle text-app-ink";
 }
 
 function formatJson(value: unknown): string {
@@ -124,26 +126,26 @@ function TemplateListItem({
       type="button"
       onClick={onSelect}
       className={[
-        "w-full rounded-xl border px-4 py-3 text-left transition-colors",
+        "w-full rounded-lg border px-4 py-3 text-start transition-colors",
         selected
-          ? "border-[#3525cd] bg-[#f4f2ff]"
-          : "border-[#e1ddea] bg-white hover:bg-[#faf9ff]",
+          ? "border-app-accent bg-app-subtle"
+          : "border-app-border bg-app-surface hover:bg-app-subtle",
       ].join(" ")}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#1b1b24]">
+          <p className="text-app-ink text-sm font-semibold">
             {TEMPLATE_LABELS[template.template_key]}
           </p>
-          <p className="mt-1 line-clamp-2 text-xs text-[#5f5a74]">
+          <p className="text-app-ink-muted mt-1 line-clamp-2 text-[13px]">
             {template.description}
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-[#d8d2f1] px-2 py-0.5 text-[10px] font-semibold text-[#4d3fc0] uppercase">
+        <span className="text-app-ink shrink-0 text-[13px] font-semibold">
           v{template.active_version_number ?? "-"}
         </span>
       </div>
-      <p className="mt-2 text-xs text-[#6a6780]">
+      <p className="text-app-ink-muted mt-2 text-[13px]">
         {template.eval_run_count} eval runs on active version
       </p>
     </button>
@@ -173,23 +175,23 @@ function VersionTimeline({
         <div
           key={version.version_id}
           className={[
-            "rounded-xl border px-3 py-3",
+            "rounded-lg border px-3 py-3",
             selectedVersionNumber === version.version_number
-              ? "border-[#3525cd] bg-[#f7f5ff]"
-              : "border-[#e6e1f2] bg-white",
+              ? "border-app-accent bg-app-subtle"
+              : "border-app-border bg-app-surface",
           ].join(" ")}
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <button
               type="button"
               onClick={() => onSelect(version.version_number)}
-              className="text-left"
+              className="app-focus rounded text-start"
             >
-              <span className="text-sm font-semibold text-[#1b1b24]">
+              <span className="text-app-ink text-sm font-semibold">
                 Version {version.version_number}
               </span>
               {version.is_active ? (
-                <span className="ml-2 rounded-full bg-[#3525cd] px-2 py-0.5 text-[10px] font-bold text-white uppercase">
+                <span className="text-app-on-accent ms-2 text-[13px] font-semibold">
                   Active
                 </span>
               ) : null}
@@ -202,20 +204,20 @@ function VersionTimeline({
               {version.state}
             </span>
           </div>
-          <p className="mt-1 text-xs text-[#6a6780]">
+          <p className="text-app-ink-muted mt-1 text-[13px]">
             {formatDate(version.published_at ?? version.created_at)}
             {version.change_note ? ` · ${version.change_note}` : ""}
           </p>
           {version.state === "published" && !version.is_active ? (
-            <button
-              type="button"
+            <Button
               disabled={isRollingBack}
               onClick={() => onRollback(version.version_number)}
-              className="mt-2 inline-flex items-center gap-1 rounded-lg border border-[#cbc5e6] px-2.5 py-1.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
+              size="sm"
+              className="mt-2"
             >
               <RotateCcw size={12} aria-hidden="true" />
               Rollback
-            </button>
+            </Button>
           ) : null}
         </div>
       ))}
@@ -450,7 +452,7 @@ export function PromptTemplatesSection() {
   if (!isAdmin) {
     return (
       <section
-        className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
+        className="border-app-border bg-app-surface rounded-lg border p-6"
         aria-label="Prompt templates section"
       >
         <ForbiddenState
@@ -466,21 +468,21 @@ export function PromptTemplatesSection() {
 
   return (
     <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
       aria-label="Prompt templates section"
     >
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <FileText
             size={20}
-            className="mt-1 text-[#3525cd]"
+            className="text-app-accent mt-1"
             aria-hidden="true"
           />
           <div>
-            <h2 className="text-lg font-semibold text-[#1b1b24]">
+            <h2 className="text-app-ink text-lg font-semibold">
               Prompt Templates
             </h2>
-            <p className="max-w-3xl text-sm text-[#5f5a74]">
+            <p className="text-app-ink-muted max-w-3xl text-sm">
               Manage reviewed prompt versions for generation, summarization,
               comparison, citation validation, and agent planning.
             </p>
@@ -541,16 +543,16 @@ export function PromptTemplatesSection() {
               />
             ) : selectedVersion ? (
               <>
-                <div className="rounded-xl border border-[#e1ddea] bg-[#faf9ff] p-4">
+                <div className="border-app-border bg-app-surface rounded-lg border p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-base font-semibold text-[#1b1b24]">
+                      <p className="text-app-ink text-base font-semibold">
                         {detailQuery.data?.template.name}
                       </p>
-                      <p className="mt-1 text-sm text-[#5f5a74]">
+                      <p className="text-app-ink-muted mt-1 text-sm">
                         {detailQuery.data?.template.description}
                       </p>
-                      <p className="mt-2 text-xs text-[#6a6780]">
+                      <p className="text-app-ink-muted mt-2 text-[13px]">
                         Active version: v
                         {detailQuery.data?.template.active_version_number ??
                           "-"}{" "}
@@ -558,28 +560,24 @@ export function PromptTemplatesSection() {
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
+                      <Button
                         disabled={createDraftMutation.isPending}
                         onClick={() =>
                           createDraftMutation.mutate(
                             actionTarget(selectedVersion),
                           )
                         }
-                        className="inline-flex items-center gap-2 rounded-xl border border-[#cbc5e6] px-3 py-2 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <GitBranch size={14} aria-hidden="true" />
                         New draft
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
                         disabled={previewMutation.isPending}
                         onClick={() => previewMutation.mutate()}
-                        className="inline-flex items-center gap-2 rounded-xl border border-[#cbc5e6] px-3 py-2 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <Eye size={14} aria-hidden="true" />
                         Preview
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   {feedback ? (
@@ -594,20 +592,20 @@ export function PromptTemplatesSection() {
                     <div className="space-y-2">
                       <label
                         htmlFor="prompt-content"
-                        className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                        className="text-app-ink text-[13px] font-semibold"
                       >
                         Prompt Content
                       </label>
-                      <textarea
+                      <Textarea
                         id="prompt-content"
                         rows={18}
                         value={content}
                         onChange={(event) => setContent(event.target.value)}
                         disabled={selectedVersion.state === "published"}
-                        className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-3 font-mono text-xs leading-5 text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10 disabled:bg-slate-50 disabled:text-slate-500"
+                        className="font-mono"
                       />
                       {selectedVersion.state === "published" ? (
-                        <p className="text-xs text-[#6a6780]">
+                        <p className="text-app-ink-muted text-[13px]">
                           Published prompt versions are immutable. Create a
                           draft to make changes.
                         </p>
@@ -618,11 +616,11 @@ export function PromptTemplatesSection() {
                       <div className="space-y-2">
                         <label
                           htmlFor="prompt-variables"
-                          className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                          className="text-app-ink text-[13px] font-semibold"
                         >
                           Variables
                         </label>
-                        <textarea
+                        <Textarea
                           id="prompt-variables"
                           rows={9}
                           value={variablesJson}
@@ -630,17 +628,17 @@ export function PromptTemplatesSection() {
                             setVariablesJson(event.target.value)
                           }
                           disabled={selectedVersion.state === "published"}
-                          className="w-full rounded-xl border border-[#c7c4d8] bg-white px-3 py-2 font-mono text-xs text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10 disabled:bg-slate-50 disabled:text-slate-500"
+                          className="font-mono"
                         />
                       </div>
                       <div className="space-y-2">
                         <label
                           htmlFor="prompt-schema"
-                          className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                          className="text-app-ink text-[13px] font-semibold"
                         >
                           Schema
                         </label>
-                        <textarea
+                        <Textarea
                           id="prompt-schema"
                           rows={9}
                           value={schemaJson}
@@ -648,24 +646,24 @@ export function PromptTemplatesSection() {
                             setSchemaJson(event.target.value)
                           }
                           disabled={selectedVersion.state === "published"}
-                          className="w-full rounded-xl border border-[#c7c4d8] bg-white px-3 py-2 font-mono text-xs text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10 disabled:bg-slate-50 disabled:text-slate-500"
+                          className="font-mono"
                         />
                       </div>
                       <div className="space-y-2">
                         <label
                           htmlFor="prompt-context"
-                          className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                          className="text-app-ink text-[13px] font-semibold"
                         >
                           Fake Context
                         </label>
-                        <textarea
+                        <Textarea
                           id="prompt-context"
                           rows={9}
                           value={contextJson}
                           onChange={(event) =>
                             setContextJson(event.target.value)
                           }
-                          className="w-full rounded-xl border border-[#c7c4d8] bg-white px-3 py-2 font-mono text-xs text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
+                          className="font-mono"
                         />
                       </div>
                     </div>
@@ -674,23 +672,21 @@ export function PromptTemplatesSection() {
                       <div className="min-w-[220px] flex-1 space-y-1">
                         <label
                           htmlFor="prompt-change-note"
-                          className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                          className="text-app-ink text-[13px] font-semibold"
                         >
                           Change Note
                         </label>
-                        <input
+                        <Input
                           id="prompt-change-note"
                           value={changeNote}
                           onChange={(event) =>
                             setChangeNote(event.target.value)
                           }
-                          className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
                         />
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {selectedVersion.state !== "published" ? (
-                          <button
-                            type="button"
+                          <Button
                             disabled={updateMutation.isPending}
                             onClick={() =>
                               updateMutation.mutate({
@@ -701,51 +697,47 @@ export function PromptTemplatesSection() {
                                 contextJson,
                               })
                             }
-                            className="inline-flex items-center gap-2 rounded-xl bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8] disabled:cursor-not-allowed disabled:opacity-60"
+                            variant="primary"
                           >
                             <Save size={14} aria-hidden="true" />
                             Save
-                          </button>
+                          </Button>
                         ) : null}
                         {selectedVersion.state === "draft" ? (
-                          <button
-                            type="button"
+                          <Button
                             disabled={reviewMutation.isPending}
                             onClick={() =>
                               reviewMutation.mutate(
                                 actionTarget(selectedVersion),
                               )
                             }
-                            className="inline-flex items-center gap-2 rounded-xl border border-[#cbc5e6] px-4 py-2 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             <Send size={14} aria-hidden="true" />
                             Submit review
-                          </button>
+                          </Button>
                         ) : null}
                         {selectedVersion.state !== "published" ? (
-                          <button
-                            type="button"
+                          <Button
                             disabled={publishMutation.isPending}
                             onClick={() =>
                               publishMutation.mutate(
                                 actionTarget(selectedVersion),
                               )
                             }
-                            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             <Play size={14} aria-hidden="true" />
                             Publish
-                          </button>
+                          </Button>
                         ) : null}
                       </div>
                     </div>
 
                     {preview ? (
-                      <div className="space-y-2 rounded-xl border border-[#e1ddea] bg-white p-4">
-                        <p className="text-sm font-semibold text-[#1b1b24]">
+                      <div className="border-app-border bg-app-surface space-y-2 rounded-lg border p-4">
+                        <p className="text-app-ink text-sm font-semibold">
                           Rendered preview
                         </p>
-                        <pre className="max-h-[360px] overflow-auto rounded-lg bg-[#15141f] p-3 text-xs whitespace-pre-wrap text-white">
+                        <pre className="bg-app-accent text-app-on-accent max-h-[360px] overflow-auto rounded-lg p-3 text-[13px] whitespace-pre-wrap">
                           {preview.rendered_prompt}
                         </pre>
                       </div>
@@ -753,14 +745,14 @@ export function PromptTemplatesSection() {
                   </div>
 
                   <aside className="space-y-4">
-                    <div className="rounded-xl border border-[#e1ddea] bg-[#faf9ff] p-4">
+                    <div className="border-app-border bg-app-surface rounded-lg border p-4">
                       <div className="mb-3 flex items-center gap-2">
                         <History
                           size={16}
-                          className="text-[#3525cd]"
+                          className="text-app-accent"
                           aria-hidden="true"
                         />
-                        <p className="text-sm font-semibold text-[#1b1b24]">
+                        <p className="text-app-ink text-sm font-semibold">
                           Version history
                         </p>
                       </div>
@@ -781,8 +773,8 @@ export function PromptTemplatesSection() {
                       />
                     </div>
 
-                    <div className="rounded-xl border border-[#e1ddea] bg-white p-4">
-                      <p className="mb-3 text-sm font-semibold text-[#1b1b24]">
+                    <div className="border-app-border bg-app-surface rounded-lg border p-4">
+                      <p className="text-app-ink mb-3 text-sm font-semibold">
                         Eval impact
                       </p>
                       {evalResultsQuery.isLoading ? (
@@ -808,12 +800,12 @@ export function PromptTemplatesSection() {
                           {evalResultsQuery.data.items.map((run) => (
                             <div
                               key={run.evaluation_run_id}
-                              className="rounded-lg border border-[#ece9f8] px-3 py-2"
+                              className="border-app-border rounded-lg border px-3 py-2"
                             >
-                              <p className="text-xs font-semibold text-[#1b1b24]">
+                              <p className="text-app-ink text-[13px] font-semibold">
                                 {run.run_name ?? "Untitled run"}
                               </p>
-                              <p className="mt-1 text-xs text-[#6a6780]">
+                              <p className="text-app-ink-muted mt-1 text-[13px]">
                                 {run.status} · {metricValue(run.summary)}
                               </p>
                             </div>

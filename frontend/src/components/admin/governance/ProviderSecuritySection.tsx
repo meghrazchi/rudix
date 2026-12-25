@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/Input";
 import type { ProviderSecurityPolicy } from "@/lib/api/admin-governance";
 import { useTranslations } from "next-intl";
 
@@ -40,42 +41,42 @@ export function ProviderSecuritySection({
     policy.local_only_mode === false || policy.cloud_fallback_allowed === true;
 
   return (
-    <article className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-      <h2 className="text-lg font-bold text-[#2a2640]">{t("title")}</h2>
-      <p className="mt-1 text-xs text-[#68647b]">{t("description")}</p>
+    <article className="border-app-border bg-app-surface rounded-lg border p-5">
+      <h2 className="text-app-ink text-lg font-semibold">{t("title")}</h2>
+      <p className="text-app-ink-muted mt-1 text-[13px]">{t("description")}</p>
 
       <div className="mt-4 space-y-3">
         {/* Local-only mode */}
-        <label className="flex items-start justify-between gap-4 rounded-lg border border-[#e1dff0] p-3">
+        <label className="border-app-border flex items-start justify-between gap-4 rounded-lg border p-3">
           <span className="flex-1 text-sm">
-            <span className="block font-medium text-[#3d3953]">
+            <span className="text-app-ink block font-medium">
               {t("localOnly")}
             </span>
-            <span className="block text-xs text-[#68647b]">
+            <span className="text-app-ink-muted block text-[13px]">
               {t("localOnlyDescription")}
             </span>
           </span>
           <input
             type="checkbox"
-            className="mt-0.5 shrink-0"
+            className="app-focus accent-app-accent mt-0.5 h-4 w-4 shrink-0"
             checked={policy.local_only_mode}
             onChange={(e) => update({ local_only_mode: e.target.checked })}
           />
         </label>
 
         {/* Cloud fallback allowed */}
-        <label className="flex items-start justify-between gap-4 rounded-lg border border-[#e1dff0] p-3">
+        <label className="border-app-border flex items-start justify-between gap-4 rounded-lg border p-3">
           <span className="flex-1 text-sm">
-            <span className="block font-medium text-[#3d3953]">
+            <span className="text-app-ink block font-medium">
               {t("cloudFallback")}
             </span>
-            <span className="block text-xs text-[#68647b]">
+            <span className="text-app-ink-muted block text-[13px]">
               {t("cloudFallbackDescription")}
             </span>
           </span>
           <input
             type="checkbox"
-            className="mt-0.5 shrink-0"
+            className="app-focus accent-app-accent mt-0.5 h-4 w-4 shrink-0"
             checked={policy.cloud_fallback_allowed}
             onChange={(e) =>
               update({ cloud_fallback_allowed: e.target.checked })
@@ -84,18 +85,18 @@ export function ProviderSecuritySection({
         </label>
 
         {/* Admin-only model selection */}
-        <label className="flex items-start justify-between gap-4 rounded-lg border border-[#e1dff0] p-3">
+        <label className="border-app-border flex items-start justify-between gap-4 rounded-lg border p-3">
           <span className="flex-1 text-sm">
-            <span className="block font-medium text-[#3d3953]">
+            <span className="text-app-ink block font-medium">
               {t("adminOnly")}
             </span>
-            <span className="block text-xs text-[#68647b]">
+            <span className="text-app-ink-muted block text-[13px]">
               {t("adminOnlyDescription")}
             </span>
           </span>
           <input
             type="checkbox"
-            className="mt-0.5 shrink-0"
+            className="app-focus accent-app-accent mt-0.5 h-4 w-4 shrink-0"
             checked={policy.admin_only_model_selection}
             onChange={(e) =>
               update({ admin_only_model_selection: e.target.checked })
@@ -104,17 +105,16 @@ export function ProviderSecuritySection({
         </label>
 
         {/* Allowed provider profiles */}
-        <div className="rounded-lg border border-[#e1dff0] p-3">
-          <label className="mb-1 block text-sm font-medium text-[#3d3953]">
+        <div className="border-app-border rounded-lg border p-3">
+          <label className="text-app-ink mb-1 block text-sm font-medium">
             {t("allowedProfiles")}
           </label>
-          <p className="mb-2 text-xs text-[#68647b]">
+          <p className="text-app-ink-muted mb-2 text-[13px]">
             {t("allowedProfilesDescription")}{" "}
-            <code className="rounded bg-[#f3f2f9] px-1">local, openai</code>).
+            <code className="bg-app-subtle rounded px-1">local, openai</code>).
           </p>
-          <input
+          <Input
             type="text"
-            className="w-full rounded-lg border border-[#d7d4e8] bg-white px-3 py-2 text-sm text-[#2a2640] placeholder-[#a09dbb] focus:ring-2 focus:ring-[#5d58a8]/40 focus:outline-none"
             placeholder={t("profilesPlaceholder")}
             value={policy.allowed_provider_profiles.join(", ")}
             onChange={(e) => {
@@ -129,10 +129,10 @@ export function ProviderSecuritySection({
 
         {/* Retention warning acknowledgment */}
         {policy.local_only_mode ? (
-          <label className="flex items-start gap-2 rounded-lg border border-[#d7d4e8] bg-[#f7f6fc] p-3 text-sm text-[#3d3953]">
+          <label className="border-app-border bg-app-subtle text-app-ink flex items-start gap-2 rounded-lg border p-3 text-sm">
             <input
               type="checkbox"
-              className="mt-0.5 shrink-0"
+              className="app-focus accent-app-accent mt-0.5 h-4 w-4 shrink-0"
               checked={policy.retention_warning_acknowledged}
               onChange={(e) =>
                 update({ retention_warning_acknowledged: e.target.checked })
@@ -145,10 +145,10 @@ export function ProviderSecuritySection({
         {/* Cloud fallback warning acknowledgment */}
         {needsCloudAck &&
         (policy.local_only_mode === false || policy.cloud_fallback_allowed) ? (
-          <label className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <label className="border-app-warning bg-app-warning-soft text-app-warning flex items-start gap-2 rounded-lg border p-3 text-sm">
             <input
               type="checkbox"
-              className="mt-0.5 shrink-0"
+              className="app-focus accent-app-accent mt-0.5 h-4 w-4 shrink-0"
               checked={cloudFallbackAck}
               onChange={(e) => onCloudFallbackAckChange(e.target.checked)}
             />

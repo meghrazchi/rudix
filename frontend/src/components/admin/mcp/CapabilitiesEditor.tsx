@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/Input";
 import { useState } from "react";
 import { MCP_DOC_CAPABILITIES } from "@/components/admin/mcp/mcpShared";
 
@@ -39,13 +40,13 @@ export function CapabilitiesEditor({
   }
 
   return (
-    <div className="rounded-lg border border-[#d7d4e8] p-4">
+    <div className="border-app-border rounded-lg border p-4">
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm font-medium text-[#2a2640] capitalize">{role}</p>
-        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[#68647b]">
+        <p className="text-app-ink text-sm font-medium capitalize">{role}</p>
+        <label className="text-app-ink-muted flex cursor-pointer items-center gap-1.5 text-[13px]">
           <input
             type="checkbox"
-            className="h-3.5 w-3.5 accent-[#3525cd]"
+            className="app-focus accent-app-accent h-4 w-4 shrink-0"
             checked={useDefault}
             onChange={(e) => toggleDefault(e.target.checked)}
           />
@@ -59,13 +60,13 @@ export function CapabilitiesEditor({
             {caps.map((cap) => (
               <span
                 key={cap}
-                className="flex items-center gap-1 rounded-full bg-[#f5f3ff] px-2.5 py-0.5 text-xs text-[#4d4880]"
+                className="text-app-ink flex items-center gap-1 text-[13px]"
               >
                 {cap}
                 <button
                   type="button"
                   onClick={() => removeCap(cap)}
-                  className="ml-0.5 text-[#68647b] hover:text-red-600"
+                  className="app-focus text-app-ink-muted hover:text-app-danger ms-0.5 rounded"
                   aria-label={`Remove ${cap}`}
                 >
                   ×
@@ -73,13 +74,13 @@ export function CapabilitiesEditor({
               </span>
             ))}
             {caps.length === 0 && (
-              <span className="text-xs text-[#68647b]">
+              <span className="text-app-ink-muted text-[13px]">
                 No capabilities — this role cannot use MCP tools.
               </span>
             )}
           </div>
           <div className="flex gap-2">
-            <input
+            <Input
               type="text"
               value={newCap}
               onChange={(e) => setNewCap(e.target.value)}
@@ -87,12 +88,12 @@ export function CapabilitiesEditor({
                 e.key === "Enter" && (e.preventDefault(), addCap())
               }
               placeholder="e.g. chat.answer"
-              className="flex-1 rounded border border-[#d7d4e8] px-2 py-1 text-xs focus:border-[#3525cd] focus:outline-none"
+              className="flex-1"
             />
             <button
               type="button"
               onClick={addCap}
-              className="rounded bg-[#f5f3ff] px-3 py-1 text-xs font-medium text-[#3525cd] hover:bg-[#ebe8ff]"
+              className="app-focus bg-app-subtle text-app-accent hover:bg-app-subtle rounded px-3 py-1 text-[13px] font-medium"
             >
               Add
             </button>
@@ -108,7 +109,7 @@ export function CapabilitiesEditor({
                   onChange(next);
                 }}
                 disabled={caps.includes(cap)}
-                className="rounded bg-[#f9f8ff] px-2 py-0.5 text-xs text-[#68647b] hover:bg-[#f0eeff] disabled:opacity-40"
+                className="app-focus bg-app-surface text-app-ink-muted hover:bg-app-subtle rounded px-2 py-0.5 text-[13px] disabled:opacity-40"
               >
                 {cap}
               </button>

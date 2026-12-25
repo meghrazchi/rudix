@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -14,7 +15,7 @@ import {
 import type { ImportApplyRequest } from "@/lib/api/org-portability";
 
 const INPUT =
-  "mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm";
+  "mt-1 w-full rounded-lg border border-app-border px-3 py-2 text-sm";
 
 async function readMapping(
   file: File,
@@ -75,8 +76,8 @@ export function ImportApplyForm({
       className="space-y-4"
       noValidate
     >
-      <p className="text-sm text-slate-600">{t("description")}</p>
-      <label className="block text-sm font-medium text-slate-700">
+      <p className="text-app-ink-muted text-sm">{t("description")}</p>
+      <label className="text-app-ink block text-sm font-medium">
         {t("passphrase")}
         <input
           type="password"
@@ -86,12 +87,12 @@ export function ImportApplyForm({
           {...form.register("passphrase")}
         />
         {errors.passphrase ? (
-          <span role="alert" className="mt-1 block text-xs text-rose-700">
+          <span role="alert" className="text-app-danger mt-1 block text-[13px]">
             {t("passphraseRequired")}
           </span>
         ) : null}
       </label>
-      <label className="block text-sm font-medium text-slate-700">
+      <label className="text-app-ink block text-sm font-medium">
         {t("mappingFile")}
         <input
           type="file"
@@ -99,16 +100,16 @@ export function ImportApplyForm({
           onChange={(event) => setMappingFile(event.target.files?.[0] ?? null)}
           className="mt-1 block w-full text-sm"
         />
-        <span className="mt-1 block text-xs font-normal text-slate-500">
+        <span className="text-app-ink-subtle mt-1 block text-[13px] font-normal">
           {t("mappingHint")}
         </span>
       </label>
       {mappingInvalid ? (
-        <p role="alert" className="text-sm text-rose-700">
+        <p role="alert" className="text-app-danger text-sm">
           {t("mappingInvalid")}
         </p>
       ) : null}
-      <label className="block text-sm font-medium text-slate-700">
+      <label className="text-app-ink block text-sm font-medium">
         {t("allowExisting")}
         <textarea
           rows={3}
@@ -116,30 +117,26 @@ export function ImportApplyForm({
           className={INPUT}
           {...form.register("allowExisting")}
         />
-        <span className="mt-1 block text-xs font-normal text-slate-500">
+        <span className="text-app-ink-subtle mt-1 block text-[13px] font-normal">
           {t("allowExistingHint")}
         </span>
         {errors.allowExisting ? (
-          <span role="alert" className="mt-1 block text-xs text-rose-700">
+          <span role="alert" className="text-app-danger mt-1 block text-[13px]">
             {t("emailsInvalid")}
           </span>
         ) : null}
       </label>
-      <label className="flex items-start gap-3 text-sm text-slate-700">
+      <label className="text-app-ink flex items-start gap-3 text-sm">
         <input
           type="checkbox"
-          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600"
+          className="app-focus accent-app-accent mt-0.5 h-4 w-4 shrink-0"
           {...form.register("sendSetPasswordEmails")}
         />
         {t("sendEmails")}
       </label>
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:bg-indigo-300"
-      >
+      <Button type="submit" disabled={pending} variant="primary">
         {pending ? t("applying") : t("apply")}
-      </button>
+      </Button>
     </form>
   );
 }

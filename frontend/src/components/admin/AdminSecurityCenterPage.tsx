@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import {
   AlertCircle,
   AlertTriangle,
@@ -377,10 +378,10 @@ function ActionLink({
 }) {
   const cls =
     variant === "primary"
-      ? "inline-flex rounded-lg bg-[#2a2640] px-4 py-2 text-xs font-bold text-white hover:opacity-90"
+      ? "inline-flex rounded-lg bg-app-accent px-4 py-2 text-[13px] font-semibold text-app-on-accent hover:opacity-90"
       : variant === "link"
-        ? "inline-flex px-2 py-1 text-sm font-bold text-[#3525cd] hover:underline"
-        : "inline-flex rounded-lg border border-[#d2cee6] px-3 py-1.5 text-xs font-semibold text-[#3525cd] hover:bg-[#f8f6ff]";
+        ? "inline-flex px-2 py-1 text-sm font-semibold text-app-accent hover:underline"
+        : "inline-flex rounded-lg border border-app-border px-3 py-1.5 text-[13px] font-semibold text-app-accent hover:bg-app-subtle";
 
   return (
     <Link href={href} className={cls}>
@@ -403,8 +404,8 @@ function getRecommendationStyle(
   if (severity === "high") {
     return {
       borderClass: "border-l-rose-600",
-      iconBgClass: "bg-rose-100 text-rose-800",
-      badgeClass: "bg-rose-100 text-rose-800",
+      iconBgClass: "bg-app-danger-soft text-app-danger",
+      badgeClass: "bg-app-danger-soft text-app-danger",
       badgeLabel: t("severity.high"),
       actionLabel: t("actions.fixNow"),
       actionVariant: "primary",
@@ -413,8 +414,8 @@ function getRecommendationStyle(
   if (severity === "medium") {
     return {
       borderClass: "border-l-amber-500",
-      iconBgClass: "bg-amber-100 text-amber-800",
-      badgeClass: "bg-amber-100 text-amber-800",
+      iconBgClass: "bg-app-warning-soft text-app-warning",
+      badgeClass: "bg-app-warning-soft text-app-warning",
       badgeLabel: t("severity.medium"),
       actionLabel: t("actions.review"),
       actionVariant: "outline",
@@ -422,8 +423,8 @@ function getRecommendationStyle(
   }
   return {
     borderClass: "border-l-[#3525cd]",
-    iconBgClass: "bg-[#e2dfff] text-[#0f0069]",
-    badgeClass: "bg-[#e2dfff] text-[#0f0069]",
+    iconBgClass: "bg-app-subtle text-app-ink",
+    badgeClass: "bg-app-subtle text-app-ink",
     badgeLabel: t("severity.info"),
     actionLabel: t("actions.learnMore"),
     actionVariant: "link",
@@ -806,151 +807,157 @@ export function AdminSecurityCenterPage() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="mb-1 flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-extrabold text-[#2a2640] lg:text-3xl">
+            <h1 className="text-app-ink text-2xl font-semibold lg:text-3xl">
               {t("title")}
             </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3525cd]/20 bg-[#e2dfff]/40 px-3 py-1 text-xs font-semibold text-[#3525cd]">
+            <span className="text-app-accent inline-flex items-center gap-1.5 text-[13px] font-semibold">
               <ShieldCheck className="h-3 w-3" aria-hidden />
               {t("organizationAdmin")}
             </span>
           </div>
-          <p className="max-w-2xl text-sm text-[#68647b]">{t("description")}</p>
+          <p className="text-app-ink-muted max-w-2xl text-sm">
+            {t("description")}
+          </p>
         </div>
         <div className="flex gap-2">
-          <Link
-            href="/admin/audit-logs"
-            className="inline-flex items-center gap-2 rounded-lg border border-[#d7d4e8] bg-white px-4 py-2 text-sm font-medium text-[#2a2640] transition-colors hover:bg-[#f5f2ff]"
-          >
+          <Button href="/admin/audit-logs">
             <Download className="h-4 w-4" aria-hidden />
             {t("exportLogs")}
-          </Link>
+          </Button>
         </div>
       </header>
 
       {/* Posture Summary Bento Grid */}
       <section>
         <div className="mb-4 flex items-center gap-2">
-          <BarChart3 className="h-5 w-5 text-[#3525cd]" aria-hidden />
-          <h2 className="text-lg font-bold text-[#2a2640]">
+          <BarChart3 className="text-app-accent h-5 w-5" aria-hidden />
+          <h2 className="text-app-ink text-lg font-semibold">
             {t("postureSummary")}
           </h2>
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-          <article className="rounded-xl border border-[#e4e1f2] bg-white p-4 transition-colors hover:border-[#3525cd]">
-            <p className="mb-2 text-[10px] font-semibold tracking-wider text-[#6a6780] uppercase">
+          <article className="border-app-border bg-app-surface hover:border-app-accent rounded-lg border p-4 transition-colors">
+            <p className="text-app-ink-muted mb-2 text-[13px] font-semibold">
               {t("authentication")}
             </p>
             <div className="flex items-center justify-between gap-1">
-              <p className="truncate text-sm font-bold text-[#2a2640]">
+              <p className="text-app-ink truncate text-sm font-semibold">
                 {runtimeConfig.authProviderRaw || t("configured")}
               </p>
-              <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-black tracking-wide text-emerald-800 uppercase">
+              <span className="bg-app-success-soft text-app-success shrink-0 rounded px-1.5 py-0.5 text-[13px] font-semibold">
                 {t("active")}
               </span>
             </div>
-            <p className="mt-2 text-[10px] text-[#6a6780]">{sessionSummary}</p>
+            <p className="text-app-ink-muted mt-2 text-[13px]">
+              {sessionSummary}
+            </p>
           </article>
 
-          <article className="rounded-xl border border-[#e4e1f2] bg-white p-4 transition-colors hover:border-[#3525cd]">
-            <p className="mb-2 text-[10px] font-semibold tracking-wider text-[#6a6780] uppercase">
+          <article className="border-app-border bg-app-surface hover:border-app-accent rounded-lg border p-4 transition-colors">
+            <p className="text-app-ink-muted mb-2 text-[13px] font-semibold">
               {t("rolesAccess")}
             </p>
-            <p className="text-sm font-bold text-[#2a2640]">
+            <p className="text-app-ink text-sm font-semibold">
               {teamCapabilities.listMembersEnabled
                 ? t("elevated", { count: elevatedCount })
                 : t("unavailableShort")}
             </p>
-            <p className="text-[10px] text-[#6a6780]">
+            <p className="text-app-ink-muted text-[13px]">
               {teamCapabilities.listMembersEnabled
                 ? t("adminOwner", { admins: adminCount, owners: ownerCount })
                 : t("teamListingDisabled")}
             </p>
             {teamCapabilities.listMembersEnabled && totalMembers > 0 && (
-              <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#f0ecf9]">
+              <div className="bg-app-subtle mt-2 h-1 overflow-hidden rounded-full">
                 <div
-                  className="h-full rounded-full bg-[#3525cd]"
+                  className="bg-app-accent h-full rounded-full"
                   style={{ width: `${Math.min(elevatedRatio * 100, 100)}%` }}
                 />
               </div>
             )}
           </article>
 
-          <article className="rounded-xl border border-[#e4e1f2] bg-white p-4 transition-colors hover:border-[#3525cd]">
-            <p className="mb-2 text-[10px] font-semibold tracking-wider text-[#6a6780] uppercase">
+          <article className="border-app-border bg-app-surface hover:border-app-accent rounded-lg border p-4 transition-colors">
+            <p className="text-app-ink-muted mb-2 text-[13px] font-semibold">
               {t("domainRestrictions")}
             </p>
             <div className="flex items-center gap-1.5">
               <Globe
-                className="h-3.5 w-3.5 shrink-0 text-[#3525cd]"
+                className="text-app-accent h-3.5 w-3.5 shrink-0"
                 aria-hidden
               />
-              <p className="text-sm font-bold text-[#2a2640]">
+              <p className="text-app-ink text-sm font-semibold">
                 {allowedDomainList.length > 0
                   ? t("domainCount", { count: allowedDomainList.length })
                   : t("open")}
               </p>
             </div>
-            <p className="mt-2 text-[10px] text-[#6a6780]">
+            <p className="text-app-ink-muted mt-2 text-[13px]">
               {allowedDomainList.length > 0
                 ? t("allowlistActive")
                 : t("noRestriction")}
             </p>
           </article>
 
-          <article className="rounded-xl border border-[#e4e1f2] bg-white p-4 transition-colors hover:border-[#3525cd]">
-            <p className="mb-2 text-[10px] font-semibold tracking-wider text-[#6a6780] uppercase">
+          <article className="border-app-border bg-app-surface hover:border-app-accent rounded-lg border p-4 transition-colors">
+            <p className="text-app-ink-muted mb-2 text-[13px] font-semibold">
               {t("apiWebhooks")}
             </p>
-            <p className="text-sm font-bold text-[#2a2640]">
+            <p className="text-app-ink text-sm font-semibold">
               {apiKeysHref ? t("keysConfigured") : t("notConfigured")}
             </p>
             <div className="mt-2 flex gap-1">
               <span
-                className={`h-2 w-2 rounded-full ${apiKeysHref ? "bg-emerald-500" : "bg-[#d7d4e8]"}`}
+                className={`h-2 w-2 rounded-full ${apiKeysHref ? "bg-app-success" : "bg-app-subtle"}`}
               />
               <span
-                className={`h-2 w-2 rounded-full ${webhooksHref ? "bg-emerald-500" : "bg-[#d7d4e8]"}`}
+                className={`h-2 w-2 rounded-full ${webhooksHref ? "bg-app-success" : "bg-app-subtle"}`}
               />
               <span
-                className={`h-2 w-2 rounded-full ${securityCapabilities.auditExportEnabled ? "bg-emerald-500" : "bg-[#d7d4e8]"}`}
+                className={`h-2 w-2 rounded-full ${securityCapabilities.auditExportEnabled ? "bg-app-success" : "bg-app-subtle"}`}
               />
             </div>
           </article>
 
-          <article className="rounded-xl border border-[#e4e1f2] bg-white p-4 transition-colors hover:border-[#3525cd]">
-            <p className="mb-2 text-[10px] font-semibold tracking-wider text-[#6a6780] uppercase">
+          <article className="border-app-border bg-app-surface hover:border-app-accent rounded-lg border p-4 transition-colors">
+            <p className="text-app-ink-muted mb-2 text-[13px] font-semibold">
               {t("dataRetention")}
             </p>
-            <p className="text-sm font-bold text-[#2a2640]">
+            <p className="text-app-ink text-sm font-semibold">
               {organizationSettingsQuery.data?.retention_days != null
                 ? `${organizationSettingsQuery.data.retention_days}d`
                 : t("defaultPolicy")}
             </p>
-            <p className="mt-2 text-[10px] text-[#6a6780]">
+            <p className="text-app-ink-muted mt-2 text-[13px]">
               {retentionSummary}
             </p>
           </article>
 
-          <article className="rounded-xl border border-[#e4e1f2] bg-white p-4 transition-colors hover:border-[#3525cd]">
-            <p className="mb-2 text-[10px] font-semibold tracking-wider text-[#6a6780] uppercase">
+          <article className="border-app-border bg-app-surface hover:border-app-accent rounded-lg border p-4 transition-colors">
+            <p className="text-app-ink-muted mb-2 text-[13px] font-semibold">
               {t("auditHealth")}
             </p>
             <div className="flex items-center gap-1.5">
               {isAuditHealthy ? (
                 <CheckCircle2
-                  className="h-4 w-4 text-emerald-600"
+                  className="text-app-success h-4 w-4"
                   aria-hidden
                 />
               ) : (
-                <AlertTriangle className="h-4 w-4 text-amber-500" aria-hidden />
+                <AlertTriangle
+                  className="text-app-warning h-4 w-4"
+                  aria-hidden
+                />
               )}
               <p
-                className={`text-sm font-bold ${isAuditHealthy ? "text-emerald-700" : "text-amber-700"}`}
+                className={`text-sm font-bold ${isAuditHealthy ? "text-app-success" : "text-app-warning"}`}
               >
                 {isAuditHealthy ? t("healthy") : t("warning")}
               </p>
             </div>
-            <p className="mt-2 text-[10px] text-[#6a6780]">{auditSummary}</p>
+            <p className="text-app-ink-muted mt-2 text-[13px]">
+              {auditSummary}
+            </p>
           </article>
         </div>
       </section>
@@ -961,14 +968,14 @@ export function AdminSecurityCenterPage() {
         <div>
           <div className="mb-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-rose-600" aria-hidden />
-              <h2 className="text-lg font-bold text-[#2a2640]">
+              <AlertTriangle className="text-app-danger h-5 w-5" aria-hidden />
+              <h2 className="text-app-ink text-lg font-semibold">
                 {t("securityRecommendations")}
               </h2>
             </div>
             <Link
               href="/admin/audit-logs"
-              className="text-sm font-bold text-[#3525cd] hover:underline"
+              className="app-focus text-app-accent rounded text-sm font-semibold hover:underline"
             >
               {t("viewAll")}
             </Link>
@@ -1062,7 +1069,7 @@ export function AdminSecurityCenterPage() {
             !organizationSettingsQuery.isLoading &&
             !postureQuery.isLoading &&
             warnings.length === 0 && (
-              <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+              <p className="border-app-success bg-app-success-soft text-app-success rounded-lg border px-4 py-3 text-sm">
                 {t("noWarnings")}
               </p>
             )}
@@ -1074,7 +1081,7 @@ export function AdminSecurityCenterPage() {
               return (
                 <article
                   key={item.id}
-                  className={`flex items-center gap-4 rounded-r-xl border border-l-4 border-[#e4e1f2] bg-white p-5 ${style.borderClass}`}
+                  className={`border-app-border bg-app-surface flex items-center gap-4 rounded-r-xl border border-s-4 p-5 ${style.borderClass}`}
                 >
                   <div
                     className={`shrink-0 rounded-lg p-2.5 ${style.iconBgClass}`}
@@ -1094,14 +1101,14 @@ export function AdminSecurityCenterPage() {
                       >
                         {style.badgeLabel}
                       </span>
-                      <span className="text-[11px] text-[#6a6780]">
+                      <span className="text-app-ink-muted text-[13px]">
                         {category}
                       </span>
                     </div>
-                    <h3 className="text-sm font-bold text-[#2a2640]">
+                    <h3 className="text-app-ink text-sm font-semibold">
                       {item.title}
                     </h3>
-                    <p className="mt-1 text-xs text-[#68647b]">
+                    <p className="text-app-ink-muted mt-1 text-[13px]">
                       {item.description}
                     </p>
                   </div>
@@ -1123,8 +1130,8 @@ export function AdminSecurityCenterPage() {
         {/* Right: Security Controls */}
         <div>
           <div className="mb-4 flex items-center gap-2">
-            <Settings2 className="h-5 w-5 text-[#6a6780]" aria-hidden />
-            <h2 className="text-lg font-bold text-[#2a2640]">
+            <Settings2 className="text-app-ink-muted h-5 w-5" aria-hidden />
+            <h2 className="text-app-ink text-lg font-semibold">
               {t("securityControls")}
             </h2>
           </div>
@@ -1132,27 +1139,27 @@ export function AdminSecurityCenterPage() {
             {controls.map((control) => {
               const ControlIcon = getControlIcon(control.id);
               const sharedClass =
-                "group flex items-center gap-3 rounded-xl border border-[#e4e1f2] bg-white p-4 transition-all hover:border-[#3525cd]";
+                "group flex items-center gap-3 rounded-lg border border-app-border bg-app-surface p-4 transition-all hover:border-app-accent";
               const inner = (
                 <>
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#f5f2ff] text-[#6a6780] transition-colors group-hover:text-[#3525cd]">
+                  <div className="bg-app-subtle text-app-ink-muted group-hover:text-app-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors">
                     <ControlIcon className="h-5 w-5" aria-hidden />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-[#2a2640]">
+                    <p className="text-app-ink text-sm font-semibold">
                       {control.label}
                     </p>
-                    <p className="text-[11px] text-[#6a6780]">
+                    <p className="text-app-ink-muted text-[13px]">
                       {control.description}
                     </p>
                   </div>
                   {control.href ? (
                     <ChevronRight
-                      className="ml-auto h-4 w-4 shrink-0 text-[#c7c4d8] transition-colors group-hover:text-[#3525cd]"
+                      className="text-app-ink-subtle group-hover:text-app-accent ms-auto h-4 w-4 shrink-0 transition-colors"
                       aria-hidden
                     />
                   ) : (
-                    <span className="ml-auto shrink-0 rounded-lg bg-[#f0ecf9] px-2 py-1 text-[10px] font-semibold text-[#6a6780]">
+                    <span className="bg-app-subtle text-app-ink-muted ms-auto shrink-0 rounded-lg px-2 py-1 text-[13px] font-semibold">
                       {t("notApplicable")}
                     </span>
                   )}
@@ -1193,24 +1200,24 @@ export function AdminSecurityCenterPage() {
       </div>
 
       {/* Footer Status Bar */}
-      <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-[#d7d4e8] pt-4 text-xs text-[#6a6780]">
+      <footer className="border-app-border text-app-ink-muted flex flex-wrap items-center justify-between gap-4 border-t pt-4 text-[13px]">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-1.5">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+            <span className="bg-app-success h-2 w-2 animate-pulse rounded-full" />
             {t("operational")}
           </div>
           <div>{t("compliance")}</div>
           {organizationProfileQuery.data?.plan && (
             <div className="flex items-center gap-1">
-              <Link2 className="h-3.5 w-3.5 text-[#5d58a8]" aria-hidden />
-              <span className="font-semibold text-[#2a2640]">{t("plan")}:</span>
+              <Link2 className="text-app-ink-muted h-3.5 w-3.5" aria-hidden />
+              <span className="text-app-ink font-semibold">{t("plan")}:</span>
               <span>{organizationProfileQuery.data.plan}</span>
             </div>
           )}
         </div>
         <div>
           {t("lastPostureAudit")}:{" "}
-          <span className="font-mono text-xs text-[#3525cd]">
+          <span className="text-app-accent font-mono text-[13px]">
             {formatTimestamp(
               postureQuery.data?.last_audit_at,
               t("notAvailable"),

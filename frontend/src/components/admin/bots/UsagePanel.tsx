@@ -91,19 +91,19 @@ export function UsagePanel({ installationId }: { installationId: string }) {
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <dt className={LABEL_CLASS}>{t("requests")}</dt>
-              <dd className="text-xl font-bold text-[#2a2640]">
+              <dd className="text-app-ink text-xl font-semibold">
                 {data.total_requests}
               </dd>
             </div>
             <div>
               <dt className={LABEL_CLASS}>{t("distinctUsers")}</dt>
-              <dd className="text-xl font-bold text-[#2a2640]">
+              <dd className="text-app-ink text-xl font-semibold">
                 {data.distinct_users}
               </dd>
             </div>
             <div>
               <dt className={LABEL_CLASS}>{t("lastActivity")}</dt>
-              <dd className="text-sm font-semibold text-[#2a2640]">
+              <dd className="text-app-ink text-sm font-semibold">
                 {lastActivity ?? t("never")}
               </dd>
             </div>

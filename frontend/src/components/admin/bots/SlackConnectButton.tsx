@@ -46,9 +46,9 @@ export function SlackConnectButton({
       >
         {mutation.isPending ? t("connecting") : t("connect")}
       </button>
-      <p className="text-xs text-[#68647b]">{t("help")}</p>
+      <p className="text-app-ink-muted text-[13px]">{t("help")}</p>
       {unsafeUrl ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-app-danger text-sm">
           {t("unsafeUrl")}
         </p>
       ) : null}

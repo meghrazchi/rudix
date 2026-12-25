@@ -6232,7 +6232,8 @@
       "emailPlaceholder": "collegue@entreprise.fr",
       "roleLabel": "Rôle",
       "nameLabel": "Nom complet",
-      "namePlaceholder": "Jane Smith"
+      "namePlaceholder": "Jane Smith",
+      "description": "La personne reçoit un e-mail avec un lien pour rejoindre l'organisation."
     },
     "confirmRemove": {
       "title": "Retirer {name}?",
@@ -6249,7 +6250,9 @@
     "empty": {
       "members": "Aucun membre trouvé",
       "membersFiltered": "Aucun membre ne correspond à \"{search}\"",
-      "invitations": "Aucune invitation en attente"
+      "invitations": "Aucune invitation en attente",
+      "invitationsHint": "Les personnes invitées apparaissent ici jusqu'à leur arrivée.",
+      "membersUnavailable": "La liste des membres n'est pas configurée sur cette installation"
     },
     "toasts": {
       "inviteSent": "Invitation envoyée.",
@@ -6312,6 +6315,15 @@
       "emailInvalid": "Saisissez une adresse e-mail valide",
       "passwordLength": "Le mot de passe doit contenir au moins 8 caractères",
       "passwordMismatch": "Les mots de passe ne correspondent pas"
+    },
+    "tabsLabel": "Personnes et invitations",
+    "invitations": "Invitations",
+    "timesSent": "{count, plural, one {Une fois} other {# fois}}",
+    "changeRole": {
+      "action": "Changer le rôle",
+      "title": "Changer le rôle de {name}",
+      "description": "Le rôle décide de ce que cette personne peut voir et faire. Il s'applique immédiatement.",
+      "adminWarning": "Les administrateurs gèrent les personnes, les sources et la sécurité."
     }
   },
   "help": {
@@ -7540,25 +7552,14 @@
     }
   },
   "adminRoles": {
-    "adminEyebrow": "Administration",
     "title": "Rôles et autorisations",
     "description": "Gérez les rôles intégrés et créez des rôles personnalisés pour votre organisation.",
     "createRole": "Créer un rôle",
-    "createRoleWithPlus": "+ Créer un rôle",
-    "builtInRoles": "Rôles intégrés",
-    "customRoles": "Rôles personnalisés",
     "builtInBadge": "Intégré",
-    "basedOn": "Basé sur {role}",
-    "morePermissions": "+{count} autres",
-    "viewPermissions": "Voir les autorisations",
     "edit": "Modifier",
     "delete": "Supprimer",
     "permissions": "Autorisations",
-    "close": "Fermer",
     "cancel": "Annuler",
-    "empty": "Aucun rôle personnalisé.",
-    "createOne": "Créez-en un",
-    "emptySuffix": "pour compléter les rôles intégrés.",
     "form": {
       "createTitle": "Créer un rôle personnalisé",
       "editTitle": "Modifier le rôle personnalisé",
@@ -7575,40 +7576,31 @@
     "deleteDialog": {
       "title": "Supprimer « {name} » ?",
       "description": "Les membres affectés à ce rôle reprendront leur rôle intégré de base. Cette action est irréversible.",
-      "deleting": "Suppression…",
       "confirm": "Supprimer le rôle"
     },
     "errors": {
       "permissionRequired": "L’autorisation roles:view est nécessaire pour accéder à cette page.",
       "accessDenied": "Vous n’avez pas accès à la gestion des rôles."
-    }
+    },
+    "type": "Type",
+    "custom": "Personnalisé",
+    "customBasedOn": "Personnalisé, basé sur {role}",
+    "emptyList": "Aucun rôle"
   },
   "adminPermissions": {
-    "adminEyebrow": "Administration",
     "title": "Gestion des accès",
     "description": "Gérez la matrice des autorisations des rôles ainsi que les autorisations et refus explicites par ressource.",
-    "securityNoteLabel": "Note de sécurité :",
-    "securityNote": "L’autorisation du backend fait foi. Les contrôles du frontend servent uniquement à l’expérience utilisateur et ne remplacent jamais l’application côté backend. Les modifications dangereuses sont bloquées automatiquement.",
     "cancel": "Annuler",
-    "saving": "Enregistrement…",
     "saveChanges": "Enregistrer",
     "confirmChange": "Confirmer",
     "permission": "Autorisation",
     "select": "Sélectionner…",
-    "all": "tous",
-    "never": "jamais",
-    "revoke": "Révoquer",
-    "revoking": "Révocation…",
     "view": "Voir",
-    "optional": "(facultatif)",
     "showing": "{count} sur {total} affichés",
     "tabs": {
       "roleMatrix": "Matrice des rôles",
-      "resourceGrants": "Autorisations de ressources",
-      "resourceDenies": "Refus de ressources",
       "conflicts": "Conflits",
-      "accessDebugger": "Débogueur d’accès",
-      "ariaLabel": "Onglets des autorisations"
+      "conflict": "Conflit"
     },
     "statuses": {
       "active": "Actif",
@@ -7627,122 +7619,131 @@
       "blocking": "Bloquant",
       "security_risk": "Risque de sécurité"
     },
-    "outcomes": {
-      "allow": "Autoriser",
-      "deny": "Refuser",
-      "neutral": "Neutre",
-      "pass": "Réussi",
-      "skip": "Ignoré"
-    },
     "columns": {
-      "principal": "Principal",
-      "principalType": "Type de principal",
-      "principalValue": "Valeur du principal",
       "resource": "Ressource",
-      "resourceType": "Type de ressource",
       "resourceId": "ID de ressource",
       "action": "Action",
       "reason": "Motif",
       "status": "Statut",
       "expires": "Expiration",
-      "subject": "Sujet",
       "detected": "Détecté",
       "grantId": "ID d’autorisation",
       "denyId": "ID de refus",
-      "type": "Type",
       "severity": "Gravité"
-    },
-    "filters": {
-      "allResourceTypes": "Tous les types de ressources",
-      "allStatuses": "Tous les statuts",
-      "allSeverities": "Toutes les gravités"
     },
     "matrix": {
       "notGranted": "Non accordé",
       "granted": "Accordé",
       "grantedOverridden": "Accordé (valeur par défaut remplacée)",
-      "descriptionBefore": "La matrice indique les autorisations de chaque rôle intégré. Les cellules marquées par",
-      "descriptionAfter": "diffèrent des valeurs par défaut de Rudix.",
-      "editing": "Modification : {role}",
-      "editRolePermissions": "Modifier les autorisations des rôles",
       "editRole": "Modifier {role}",
       "confirmOwnerTitle": "Confirmer la modification du rôle propriétaire",
-      "confirmOwnerDescription": "Vous modifiez le rôle Propriétaire. Cela affecte tous les propriétaires de l’organisation. Continuer ?"
+      "confirmOwnerDescription": "Vous modifiez le rôle Propriétaire. Cela affecte tous les propriétaires de l’organisation. Continuer ?",
+      "empty": "Aucun rôle à comparer",
+      "legend": "Une coche signifie que le rôle a la permission. Une coche avec * diffère de la valeur par défaut de Rudix."
     },
     "access": {
-      "grant": "Autorisation",
-      "deny": "Refus",
-      "grantAction": "Autorisation",
-      "denyAction": "Refus",
-      "add": "+ Ajouter : {kind}",
-      "new": "Nouvelle entrée : {kind}",
-      "create": "Créer : {kind}",
-      "empty": "Aucune entrée « {kind} » ne correspond aux filtres.",
-      "emptyGrants": "Aucune autorisation ne correspond aux filtres.",
-      "emptyDenies": "Aucun refus ne correspond aux filtres.",
       "principalPlaceholder": "p. ex. UUID utilisateur ou nom d’équipe",
-      "blankAll": "(vide = tous)",
-      "resourceIdPlaceholder": "Laisser vide pour appliquer à tous",
-      "reasonPlaceholder": "Note d’audit facultative",
-      "revokeTitle": "Révoquer : {kind} ?",
-      "allParenthetical": "(tous)"
+      "reasonPlaceholder": "Note d’audit facultative"
     },
     "conflicts": {
       "detailTitle": "Détail du conflit",
       "noSummary": "Aucun résumé disponible",
       "suggestedRemediation": "Correction suggérée",
-      "updateStatus": "Mettre à jour le statut",
-      "resolutionPlaceholder": "Note de résolution (facultatif)",
       "markInvestigating": "Marquer en cours d’analyse",
       "markResolved": "Marquer comme résolu",
       "dismiss": "Rejeter",
-      "scanning": "Analyse…",
       "runScan": "Lancer l’analyse",
       "scanComplete": "Analyse terminée - {detected} conflits détectés, {created} nouveaux.",
-      "empty": "Aucun conflit ne correspond aux filtres actuels.",
-      "runAScan": "Lancer une analyse",
-      "emptySuffix": "pour détecter de nouveaux conflits."
+      "description": "Règles qui se contredisent. Une analyse en cherche de nouvelles.",
+      "none": "Aucun conflit trouvé",
+      "noneHint": "Lancez une analyse après avoir modifié des règles ou des rôles.",
+      "note": "Note (facultatif)"
     },
     "debugger": {
-      "description": "Simulez le moteur de règles pour comprendre pourquoi l’accès est autorisé ou refusé. Seules les métadonnées structurelles sont renvoyées ; aucun contenu n’est exposé.",
-      "checkAccess": "Vérifier l’accès",
-      "subjectUserId": "ID de l’utilisateur sujet",
-      "subjectPlaceholder": "UUID de l’utilisateur à vérifier",
-      "resourcePlaceholder": "Laisser vide pour vérifier l’accès générique",
-      "checking": "Vérification…",
-      "subjectRequired": "L’ID de l’utilisateur sujet est obligatoire.",
-      "rule": "Règle",
-      "policyTrace": "Trace de la règle",
-      "howToGrant": "Comment accorder l’accès",
-      "requestId": "ID de requête"
+      "description": "Simulez le moteur de règles pour comprendre pourquoi l’accès est autorisé ou refusé. Seules les métadonnées structurelles sont renvoyées ; aucun contenu n’est exposé."
     },
     "errors": {
       "rolesViewRequired": "L’autorisation roles:view est nécessaire.",
       "securityViewRequired": "L’autorisation security_center:view est nécessaire.",
       "pagePermissionRequired": "L’autorisation roles:view est nécessaire pour accéder à cette page."
+    },
+    "edit": "Modifier",
+    "rules": {
+      "who": "Qui",
+      "whoValue": "ID utilisateur ou nom",
+      "what": "Quoi",
+      "idHint": "Laissez vide pour couvrir tous ceux de ce type.",
+      "allOfThem": "Tous",
+      "remove": "Retirer la règle",
+      "grant": {
+        "title": "Règles d'autorisation",
+        "description": "Donnez à une personne, une équipe ou un rôle l'accès à un élément que son rôle ne comprend pas.",
+        "add": "Ajouter une règle",
+        "formTitle": "Nouvelle règle d'autorisation",
+        "empty": "Aucune règle d'autorisation",
+        "removeTitle": "Retirer cette règle d'autorisation ?",
+        "removeDescription": "{who} perd cet accès immédiatement : {action}, {resource}."
+      },
+      "deny": {
+        "title": "Règles de blocage",
+        "description": "Bloquez une personne, une équipe ou un rôle, même si son rôle l'autorise. Un blocage l'emporte toujours.",
+        "add": "Ajouter un blocage",
+        "formTitle": "Nouvelle règle de blocage",
+        "empty": "Aucune règle de blocage",
+        "removeTitle": "Retirer ce blocage ?",
+        "removeDescription": "Cela rétablit l'accès : {who} pourra de nouveau faire ce que son rôle autorise ({action}, {resource})."
+      }
+    },
+    "principals": {
+      "user": "Personne",
+      "team": "Équipe",
+      "group": "Groupe",
+      "role": "Rôle"
+    },
+    "resources": {
+      "document": "Document",
+      "collection": "Collection",
+      "connector": "Source connectée",
+      "connector_source_item": "Élément d'une source",
+      "citation": "Citation",
+      "graph_entity": "Entrée du graphe de connaissances",
+      "graph_evidence": "Preuve du graphe de connaissances",
+      "evaluation": "Évaluation",
+      "saved_answer": "Réponse enregistrée",
+      "knowledge_card": "Fiche de connaissance",
+      "api_key": "Clé d'API"
+    },
+    "actionNames": {
+      "read_only": "Lecture seule",
+      "list": "Voir dans les listes",
+      "view": "Ouvrir et lire",
+      "search": "Rechercher",
+      "chat": "Utiliser dans le chat",
+      "cite": "Citer",
+      "create": "Créer",
+      "manage": "Gérer",
+      "sync": "Synchroniser",
+      "export": "Exporter",
+      "evaluate": "Évaluer",
+      "delete": "Supprimer"
     }
   },
   "adminAccessDebugger": {
-    "eyebrow": "Administration · Sécurité",
-    "title": "Débogueur d’accès",
-    "description": "Simulez le moteur de règles d’autorisation pour comprendre précisément pourquoi un utilisateur peut ou non accéder à une ressource. Seules les métadonnées structurelles sont renvoyées et chaque simulation est auditée.",
-    "securityNoteLabel": "Note de sécurité :",
-    "securityNote": "Cet outil simule l’autorisation de production avec de vraies métadonnées de base de données : autorisations, refus, ACL et appartenances aux collections. Les résultats correspondent à l’application du backend. Toutes les simulations sont isolées par organisation et auditées.",
-    "showLess": "Afficher moins",
-    "more": "+{count} autres",
+    "title": "Vérificateur d'accès",
+    "description": "Choisissez une personne et un élément pour voir si l'accès existe et pourquoi. Aucun contenu n'est affiché et chaque vérification est inscrite au journal d'audit.",
     "statuses": {
-      "allowed": "Autorisé",
-      "inherited": "Autorisé (via la collection)",
-      "denied": "Refusé",
-      "restricted": "Restreint (ACL du connecteur)",
-      "unavailable": "Indisponible",
-      "staleAcl": "ACL obsolète",
-      "unknown": "Inconnu"
+      "allowed": "A accès",
+      "inherited": "A accès par une collection",
+      "denied": "Pas d'accès",
+      "restricted": "Pas d'accès : limité par la source connectée",
+      "unavailable": "Pas d'accès : l'élément n'est pas disponible",
+      "staleAcl": "Incertain : les autorisations de la source sont obsolètes",
+      "unknown": "Impossible à déterminer"
     },
     "outcomes": {
-      "allow": "Autoriser",
-      "deny": "Refuser",
-      "pass": "Validé",
+      "allow": "Autorise",
+      "deny": "Bloque",
+      "pass": "Sans effet",
       "skip": "Ignoré",
       "neutral": "Neutre"
     },
@@ -7759,12 +7760,11 @@
       "systemPolicy": "Règle système"
     },
     "links": {
-      "auditLogs": "Voir les journaux d’audit",
-      "accessManagement": "Voir la gestion des accès"
+      "auditLogs": "Ouvrir le journal d'audit",
+      "accessManagement": "Ouvrir les règles d'accès"
     },
     "userSearch": {
       "placeholder": "Rechercher par nom ou e-mail…",
-      "ariaLabel": "Rechercher un utilisateur",
       "clear": "Effacer la sélection",
       "searching": "Recherche…",
       "empty": "Aucun utilisateur trouvé"
@@ -7772,35 +7772,26 @@
     "result": {
       "rule": "Règle",
       "reason": "Motif",
-      "subject": "Sujet",
-      "resource": "Ressource",
-      "reasonChain": "Chaîne de décision",
-      "howToGrant": "Comment accorder l’accès",
-      "troubleshoot": "Dépannage",
-      "effectivePermissions": "Autorisations effectives ({count})",
+      "reasonChain": "Pourquoi",
+      "howToGrant": "Comment donner l'accès",
+      "effectivePermissions": "Toutes les autorisations de cette personne ({count})",
       "policyTrace": "Trace de la règle ({count} règles)",
-      "requestId": "ID de requête"
+      "requestId": "ID de requête",
+      "technical": "Détails techniques"
     },
     "empty": {
-      "title": "Aucune simulation",
-      "description": "Sélectionnez un utilisateur, un type de ressource et une action, puis cliquez sur Simuler pour afficher la décision complète."
+      "description": "La réponse s'affiche ici."
     },
     "form": {
-      "title": "Paramètres de simulation",
-      "subjectUser": "Utilisateur sujet",
-      "resourceType": "Type de ressource",
+      "subjectUser": "Personne",
+      "resourceType": "Élément",
       "action": "Action",
-      "resourceId": "ID de ressource",
-      "resourceIdOptional": "(facultatif - charge l’ACL réelle)",
-      "resourceIdPlaceholder": "UUID de la ressource",
-      "resourceIdHelp": "Lorsqu’il est fourni, le simulateur charge les autorisations, refus et appartenances réels de cette ressource.",
-      "simulate": "Simuler",
-      "simulating": "Simulation…",
-      "simulatingAccess": "Simulation de l’accès"
+      "resourceId": "ID de l'élément (facultatif)",
+      "resourceIdHelp": "Avec un ID, les règles de cet élément sont aussi vérifiées.",
+      "simulate": "Vérifier l'accès"
     },
     "errors": {
-      "permissionRequired": "L’autorisation security_center:view est nécessaire pour utiliser le débogueur d’accès.",
-      "selectUser": "Sélectionnez d’abord un utilisateur sujet."
+      "permissionRequired": "Il vous faut l'autorisation security_center:view pour vérifier les accès."
     }
   },
   "adminSso": {
@@ -8460,18 +8451,14 @@
   },
   "adminPermissionsAccess": {
     "header": {
-      "eyebrow": "Rudix Admin",
-      "title": "Autorisations et accès",
-      "description": "Découvrez qui peut accéder à quelles ressources, repérez les utilisateurs trop privilégiés et résolvez les conflits d'accès sur les fichiers, collections, connecteurs, citations et preuves de graphe."
+      "title": "Qui a accès",
+      "description": "Chaque personne et ce à quoi elle accède. Ouvrez le menu d'une ligne pour vérifier ou modifier."
     },
     "access": {
       "restrictedTitle": "Accès administrateur restreint",
       "restrictedDescription": "Seuls les utilisateurs ayant accès au centre de sécurité peuvent consulter le rapport des autorisations et accès."
     },
     "states": {
-      "loadingSummary": "Chargement du résumé…",
-      "loadingCharts": "Chargement des graphiques…",
-      "loadingRows": "Chargement des lignes d'accès…",
       "empty": "Aucune ligne d'accès ne correspond aux filtres actuels."
     },
     "metrics": {
@@ -8481,9 +8468,9 @@
       "externalUsersHeuristic": "Utilisateurs externes (estimation)",
       "broadAccessUsers": "Utilisateurs à accès étendu",
       "permissionConflicts": "Conflits d'autorisation",
-      "orphanedGrants": "Autorisations orphelines",
-      "expiredGrants": "Autorisations expirées",
-      "connectorAclMismatches": "Incohérences d'ACL de connecteur",
+      "orphanedGrants": "Règles sans destinataire",
+      "expiredGrants": "Règles expirées",
+      "connectorAclMismatches": "Écarts avec les droits de la source",
       "resourcesWithoutOwner": "Ressources sans propriétaire",
       "unauthorizedAttempts": "Tentatives d'accès non autorisées"
     },
@@ -8496,52 +8483,49 @@
       "empty": "Pas encore de données."
     },
     "accessSource": {
-      "explicit_grant": "Autorisation explicite",
-      "explicit_deny": "Refus explicite",
-      "connector_acl": "ACL du connecteur",
+      "explicit_grant": "Règle d'autorisation",
+      "explicit_deny": "Règle de blocage",
+      "connector_acl": "Source connectée",
       "conflict": "Conflit",
-      "inherited_org_wide": "Hérité (organisation entière)",
-      "inherited_restricted": "Hérité (restreint)"
+      "inherited_org_wide": "Ouvert à tous",
+      "inherited_restricted": "Limité"
     },
     "filters": {
-      "all": "Tous",
       "role": "Rôle",
       "accessSource": "Source d'accès",
       "resourceType": "Type de ressource",
-      "resourceTypePlaceholder": "ex. document",
       "conflictStatus": "Statut du conflit",
-      "search": "Rechercher",
       "searchPlaceholder": "Rechercher par utilisateur, e-mail ou ressource"
     },
     "table": {
       "user": "Utilisateur",
-      "role": "Rôle",
       "team": "Équipe",
       "resource": "Ressource",
       "accessLevel": "Niveau d'accès",
       "accessSource": "Source d'accès",
-      "conflictStatus": "Statut du conflit",
       "lastAccess": "Dernier accès",
-      "actions": "Actions",
       "unknownUser": "Utilisateur inconnu"
     },
     "actions": {
-      "manageConflicts": "Gérer les conflits",
-      "export": "Exporter",
+      "export": "Exporter en CSV",
       "refresh": "Actualiser",
-      "refreshing": "Actualisation…",
-      "openDebugger": "Ouvrir le diagnostic des accès",
-      "reviewUser": "Vérifier les autorisations de l'utilisateur",
-      "reviewResource": "Vérifier les autorisations de la ressource",
-      "removeBroadAccess": "Supprimer l'accès étendu",
-      "removing": "Suppression…",
-      "fixConflict": "Résoudre le conflit",
-      "fixing": "Résolution…",
-      "previous": "Préc.",
-      "next": "Suiv."
+      "openDebugger": "Vérifier cet accès",
+      "removeBroadAccess": "Retirer l'accès",
+      "fixConflict": "Examiner le conflit",
+      "reviewRules": "Ouvrir les règles d'accès"
     },
-    "pagination": {
-      "summary": "{total} au total - page {page} sur {totalPages}"
+    "toCheck": "À vérifier",
+    "nothingToCheck": "Rien à signaler.",
+    "allNumbers": "Tous les chiffres",
+    "conflictStatus": {
+      "open": "Conflit : ouvert",
+      "investigating": "Conflit : en cours d'examen",
+      "resolved": "Conflit : résolu",
+      "dismissed": "Conflit : ignoré"
+    },
+    "removeDialog": {
+      "title": "Retirer cet accès ?",
+      "description": "{person} perd immédiatement l'accès supplémentaire à {resource}."
     }
   },
   "adminUsageAdoption": {
@@ -10422,7 +10406,10 @@
     "tabs": {
       "roles": {
         "roles": "Rôles",
-        "access": "Règles d’accès"
+        "access": "Autoriser",
+        "matrix": "Comparer les rôles",
+        "denies": "Bloquer",
+        "conflicts": "Conflits"
       },
       "accessChecker": {
         "check": "Vérifier un accès",
@@ -10539,5 +10526,24 @@
         "description": "Tout ce que vous pouvez gérer, par tâche."
       }
     }
+  },
+  "adminKit": {
+    "actions": "Actions",
+    "actionsFor": "Actions pour {name}",
+    "filters": "Filtres",
+    "filtersActive": "{count, plural, one {# autre filtre} other {# autres filtres}}",
+    "any": "Tous",
+    "noMatches": "Aucun résultat",
+    "dismiss": "Masquer",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyNamed": "Copier : {name}",
+    "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le.",
+    "secretOnce": "Copiez-le maintenant et gardez-le en lieu sûr. Il ne s'affiche qu'une fois.",
+    "secretSaved": "Je l'ai enregistré",
+    "never": "Jamais",
+    "saving": "Enregistrement…",
+    "details": "Détails",
+    "advanced": "Avancé"
   }
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input, Select } from "@/components/ui/Input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FileStack } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -122,13 +124,13 @@ export function IngestionDefaultsSection({
 
   return (
     <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
       aria-label="Document and ingestion defaults section"
     >
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <FileStack size={20} className="text-[#3525cd]" aria-hidden="true" />
-          <h2 className="text-lg font-semibold text-[#1b1b24]">
+          <FileStack size={20} className="text-app-accent" aria-hidden="true" />
+          <h2 className="text-app-ink text-lg font-semibold">
             {t("ingestion.title")}
           </h2>
         </div>
@@ -139,7 +141,9 @@ export function IngestionDefaultsSection({
 
       {!capabilities.ingestionEnabled ||
       isOrganizationEndpointUnavailableError(ingestionQuery.error) ? (
-        <p className="text-sm text-[#777587]">{t("ingestion.unavailable")}</p>
+        <p className="text-app-ink-muted text-sm">
+          {t("ingestion.unavailable")}
+        </p>
       ) : !isAdmin ? (
         <ForbiddenState
           compact
@@ -166,26 +170,26 @@ export function IngestionDefaultsSection({
               <FieldLabel htmlFor="ing-file-types">
                 {t("ingestion.allowedFileTypes")}
               </FieldLabel>
-              <input
+              <Input
                 id="ing-file-types"
                 {...ingestionForm.register("allowedFileTypes")}
                 placeholder="pdf, docx, txt"
-                className="w-full rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               />
-              <p className="text-xs text-[#777587]">{t("commaSeparated")}</p>
+              <p className="text-app-ink-muted text-[13px]">
+                {t("commaSeparated")}
+              </p>
             </div>
 
             <div className="space-y-1">
               <FieldLabel htmlFor="ing-max-size">
                 {t("ingestion.maxUploadSizeMb")}
               </FieldLabel>
-              <input
+              <Input
                 id="ing-max-size"
                 type="number"
                 min={1}
                 {...ingestionForm.register("maxUploadSizeMb")}
                 placeholder="50"
-                className="w-full rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               />
             </div>
 
@@ -193,13 +197,12 @@ export function IngestionDefaultsSection({
               <FieldLabel htmlFor="ing-max-pages">
                 {t("ingestion.maxPageCount")}
               </FieldLabel>
-              <input
+              <Input
                 id="ing-max-pages"
                 type="number"
                 min={1}
                 {...ingestionForm.register("maxPageCount")}
                 placeholder="500"
-                className="w-full rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               />
             </div>
 
@@ -207,46 +210,40 @@ export function IngestionDefaultsSection({
               <FieldLabel htmlFor="ing-duplicate">
                 {t("ingestion.duplicateHandling")}
               </FieldLabel>
-              <select
+              <Select
                 id="ing-duplicate"
                 {...ingestionForm.register("duplicateHandling")}
-                className="w-full appearance-none rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               >
                 <option value="skip">{t("ingestion.dupSkip")}</option>
                 <option value="replace">{t("ingestion.dupReplace")}</option>
                 <option value="allow">{t("ingestion.dupAllow")}</option>
-              </select>
+              </Select>
             </div>
 
             <div className="space-y-1">
               <FieldLabel htmlFor="ing-reindex">
                 {t("ingestion.reindexPolicy")}
               </FieldLabel>
-              <select
+              <Select
                 id="ing-reindex"
                 {...ingestionForm.register("reindexPolicy")}
-                className="w-full appearance-none rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               >
                 <option value="on_update">
                   {t("ingestion.reindexOnUpdate")}
                 </option>
                 <option value="manual">{t("ingestion.reindexManual")}</option>
-              </select>
+              </Select>
             </div>
 
             <div className="space-y-1">
               <FieldLabel htmlFor="ing-retry">
                 {t("ingestion.retryPolicy")}
               </FieldLabel>
-              <select
-                id="ing-retry"
-                {...ingestionForm.register("retryPolicy")}
-                className="w-full appearance-none rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
-              >
+              <Select id="ing-retry" {...ingestionForm.register("retryPolicy")}>
                 <option value="never">{t("ingestion.retryNever")}</option>
                 <option value="once">{t("ingestion.retryOnce")}</option>
                 <option value="three_times">{t("ingestion.retryThree")}</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -254,24 +251,25 @@ export function IngestionDefaultsSection({
             <FieldLabel htmlFor="ing-metadata-tags">
               {t("ingestion.defaultMetadataTags")}
             </FieldLabel>
-            <input
+            <Input
               id="ing-metadata-tags"
               {...ingestionForm.register("defaultMetadataTags")}
               placeholder="internal, knowledge-base"
-              className="w-full rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
             />
-            <p className="text-xs text-[#777587]">{t("commaSeparated")}</p>
+            <p className="text-app-ink-muted text-[13px]">
+              {t("commaSeparated")}
+            </p>
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] p-4">
+          <div className="border-app-border bg-app-surface flex items-center justify-between rounded-lg border p-4">
             <div>
               <label
                 htmlFor="ing-auto-index"
-                className="text-sm font-semibold text-[#1b1b24]"
+                className="text-app-ink text-sm font-semibold"
               >
                 {t("ingestion.autoIndex")}
               </label>
-              <p className="text-xs text-[#464555]">
+              <p className="text-app-ink text-[13px]">
                 {t("ingestion.autoIndexDesc")}
               </p>
             </div>
@@ -288,27 +286,24 @@ export function IngestionDefaultsSection({
 
           <div className="flex items-center justify-end gap-3">
             <SaveFeedback state={ingestionSaveState} />
-            <button
-              type="button"
+            <Button
               onClick={handleDiscardIngestion}
               disabled={ingestionSaveMutation.isPending}
-              className="rounded-xl border border-[#c7c4d8] px-4 py-2 text-sm font-semibold text-[#464555] transition-colors hover:bg-[#eae6f4] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {t("discard")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               onClick={() => {
                 void handleSaveIngestion();
               }}
               disabled={ingestionSaveMutation.isPending}
               aria-label={t("ingestion.saveAriaLabel")}
-              className="rounded-xl bg-[#3525cd] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2b1fa8] disabled:cursor-not-allowed disabled:opacity-60"
+              variant="primary"
             >
               {ingestionSaveMutation.isPending
                 ? t("saving")
                 : t("ingestion.save")}
-            </button>
+            </Button>
           </div>
         </div>
       )}

@@ -6105,7 +6105,8 @@
       "emailPlaceholder": "colleague@company.com",
       "roleLabel": "Role",
       "nameLabel": "Full name",
-      "namePlaceholder": "Jane Smith"
+      "namePlaceholder": "Jane Smith",
+      "description": "They get an email with a link to join."
     },
     "confirmRemove": {
       "title": "Remove {name}?",
@@ -6122,7 +6123,9 @@
     "empty": {
       "members": "No members found",
       "membersFiltered": "No members match “{search}”",
-      "invitations": "No pending invitations"
+      "invitations": "No pending invitations",
+      "invitationsHint": "People you invite appear here until they join.",
+      "membersUnavailable": "The member list is not set up on this installation"
     },
     "toasts": {
       "inviteSent": "Invitation sent.",
@@ -6185,6 +6188,15 @@
       "emailInvalid": "Enter a valid email address",
       "passwordLength": "Password must be at least 8 characters",
       "passwordMismatch": "Passwords do not match"
+    },
+    "tabsLabel": "People and invitations",
+    "invitations": "Invitations",
+    "timesSent": "{count, plural, one {Once} other {# times}}",
+    "changeRole": {
+      "action": "Change role",
+      "title": "Change the role of {name}",
+      "description": "The role decides what this person can see and do. It applies at once.",
+      "adminWarning": "Admins can manage people, sources and security settings."
     }
   },
   "help": {
@@ -7413,25 +7425,14 @@
     }
   },
   "adminRoles": {
-    "adminEyebrow": "Admin",
     "title": "Roles & Permissions",
     "description": "Manage built-in roles and create custom roles for your organization.",
     "createRole": "Create role",
-    "createRoleWithPlus": "+ Create role",
-    "builtInRoles": "Built-in roles",
-    "customRoles": "Custom roles",
     "builtInBadge": "Built-in",
-    "basedOn": "Based on {role}",
-    "morePermissions": "+{count} more",
-    "viewPermissions": "View permissions",
     "edit": "Edit",
     "delete": "Delete",
     "permissions": "Permissions",
-    "close": "Close",
     "cancel": "Cancel",
-    "empty": "No custom roles yet.",
-    "createOne": "Create one",
-    "emptySuffix": "to extend the built-in role set.",
     "form": {
       "createTitle": "Create Custom Role",
       "editTitle": "Edit Custom Role",
@@ -7448,40 +7449,31 @@
     "deleteDialog": {
       "title": "Delete “{name}”?",
       "description": "Members assigned this role will fall back to their base built-in role. This cannot be undone.",
-      "deleting": "Deleting…",
       "confirm": "Delete role"
     },
     "errors": {
       "permissionRequired": "You need the roles:view permission to access this page.",
       "accessDenied": "You do not have access to role management."
-    }
+    },
+    "type": "Type",
+    "custom": "Custom",
+    "customBasedOn": "Custom, based on {role}",
+    "emptyList": "No roles"
   },
   "adminPermissions": {
-    "adminEyebrow": "Admin",
     "title": "Access Management",
     "description": "Manage the role permission matrix and explicit resource-level grants and denies for your organization.",
-    "securityNoteLabel": "Security note:",
-    "securityNote": "Backend authorization is the source of truth. Frontend permission checks are for UX only and never replace backend enforcement. Unsafe changes are blocked automatically.",
     "cancel": "Cancel",
-    "saving": "Saving…",
     "saveChanges": "Save changes",
     "confirmChange": "Confirm change",
     "permission": "Permission",
     "select": "Select…",
-    "all": "all",
-    "never": "never",
-    "revoke": "Revoke",
-    "revoking": "Revoking…",
     "view": "View",
-    "optional": "(optional)",
     "showing": "Showing {count} of {total}",
     "tabs": {
       "roleMatrix": "Role Matrix",
-      "resourceGrants": "Resource Grants",
-      "resourceDenies": "Resource Denies",
       "conflicts": "Conflicts",
-      "accessDebugger": "Access Debugger",
-      "ariaLabel": "Permissions tabs"
+      "conflict": "Conflict"
     },
     "statuses": {
       "active": "Active",
@@ -7500,122 +7492,131 @@
       "blocking": "Blocking",
       "security_risk": "Security risk"
     },
-    "outcomes": {
-      "allow": "Allow",
-      "deny": "Deny",
-      "neutral": "Neutral",
-      "pass": "Passed",
-      "skip": "Skipped"
-    },
     "columns": {
-      "principal": "Principal",
-      "principalType": "Principal type",
-      "principalValue": "Principal value",
       "resource": "Resource",
-      "resourceType": "Resource type",
       "resourceId": "Resource ID",
       "action": "Action",
       "reason": "Reason",
       "status": "Status",
       "expires": "Expires",
-      "subject": "Subject",
       "detected": "Detected",
       "grantId": "Grant ID",
       "denyId": "Deny ID",
-      "type": "Type",
       "severity": "Severity"
-    },
-    "filters": {
-      "allResourceTypes": "All resource types",
-      "allStatuses": "All statuses",
-      "allSeverities": "All severities"
     },
     "matrix": {
       "notGranted": "Not granted",
       "granted": "Granted",
       "grantedOverridden": "Granted (overridden from default)",
-      "descriptionBefore": "The role matrix shows which permissions each built-in role holds. Cells marked with",
-      "descriptionAfter": "differ from the canonical defaults shipped with Rudix.",
-      "editing": "Editing: {role}",
-      "editRolePermissions": "Edit role permissions",
       "editRole": "Edit {role}",
       "confirmOwnerTitle": "Confirm owner role change",
-      "confirmOwnerDescription": "You are modifying the Owner role. This affects all organization owners. Are you sure?"
+      "confirmOwnerDescription": "You are modifying the Owner role. This affects all organization owners. Are you sure?",
+      "empty": "No roles to compare",
+      "legend": "A tick means the role has the permission. A tick with * differs from the default that ships with Rudix."
     },
     "access": {
-      "grant": "grant",
-      "deny": "deny",
-      "grantAction": "Grant",
-      "denyAction": "Deny",
-      "add": "+ Add {kind}",
-      "new": "New resource {kind}",
-      "create": "Create {kind}",
-      "empty": "No {kind} entries match the selected filters.",
-      "emptyGrants": "No grants match the selected filters.",
-      "emptyDenies": "No deny entries match the selected filters.",
       "principalPlaceholder": "e.g. user-uuid or team-name",
-      "blankAll": "(blank = all)",
-      "resourceIdPlaceholder": "Leave blank to apply to all",
-      "reasonPlaceholder": "Optional audit note",
-      "revokeTitle": "Revoke {kind}?",
-      "allParenthetical": "(all)"
+      "reasonPlaceholder": "Optional audit note"
     },
     "conflicts": {
       "detailTitle": "Conflict Detail",
       "noSummary": "No summary available",
       "suggestedRemediation": "Suggested remediation",
-      "updateStatus": "Update status",
-      "resolutionPlaceholder": "Resolution note (optional)",
       "markInvestigating": "Mark investigating",
       "markResolved": "Mark resolved",
       "dismiss": "Dismiss",
-      "scanning": "Scanning…",
       "runScan": "Run scan",
       "scanComplete": "Scan complete - {detected} conflicts detected, {created} new.",
-      "empty": "No conflicts match the current filters.",
-      "runAScan": "Run a scan",
-      "emptySuffix": "to detect new conflicts."
+      "description": "Allow and block rules that contradict each other. A scan looks for new ones.",
+      "none": "No conflicts found",
+      "noneHint": "Run a scan after you change rules or roles.",
+      "note": "Note (optional)"
     },
     "debugger": {
-      "description": "Simulate the policy engine for any user in your organization to see exactly why access is allowed or denied. Only structural access metadata is returned - no resource content is exposed.",
-      "checkAccess": "Check access",
-      "subjectUserId": "Subject user ID",
-      "subjectPlaceholder": "UUID of the user to check",
-      "resourcePlaceholder": "Leave blank to check generic resource access",
-      "checking": "Checking…",
-      "subjectRequired": "Subject user ID is required.",
-      "rule": "Rule",
-      "policyTrace": "Policy trace",
-      "howToGrant": "How to grant access",
-      "requestId": "Request ID"
+      "description": "Simulate the policy engine for any user in your organization to see exactly why access is allowed or denied. Only structural access metadata is returned - no resource content is exposed."
     },
     "errors": {
       "rolesViewRequired": "You need roles:view permission.",
       "securityViewRequired": "You need security_center:view permission.",
       "pagePermissionRequired": "You need the roles:view permission to access this page."
+    },
+    "edit": "Edit",
+    "rules": {
+      "who": "Who",
+      "whoValue": "User ID or name",
+      "what": "What",
+      "idHint": "Leave empty to cover all of this kind.",
+      "allOfThem": "All",
+      "remove": "Remove rule",
+      "grant": {
+        "title": "Allow rules",
+        "description": "Give a person, team or role access to something their role does not include.",
+        "add": "Add allow rule",
+        "formTitle": "New allow rule",
+        "empty": "No allow rules",
+        "removeTitle": "Remove this allow rule?",
+        "removeDescription": "{who} loses this access at once: {action}, {resource}."
+      },
+      "deny": {
+        "title": "Block rules",
+        "description": "Block a person, team or role, even if their role would allow it. A block always wins.",
+        "add": "Add block rule",
+        "formTitle": "New block rule",
+        "empty": "No block rules",
+        "removeTitle": "Remove this block rule?",
+        "removeDescription": "This gives access back: {who} may do what their role allows again ({action}, {resource})."
+      }
+    },
+    "principals": {
+      "user": "Person",
+      "team": "Team",
+      "group": "Group",
+      "role": "Role"
+    },
+    "resources": {
+      "document": "Document",
+      "collection": "Collection",
+      "connector": "Connected source",
+      "connector_source_item": "Item from a source",
+      "citation": "Citation",
+      "graph_entity": "Knowledge graph entry",
+      "graph_evidence": "Knowledge graph evidence",
+      "evaluation": "Evaluation",
+      "saved_answer": "Saved answer",
+      "knowledge_card": "Knowledge card",
+      "api_key": "API key"
+    },
+    "actionNames": {
+      "read_only": "Read only",
+      "list": "See in lists",
+      "view": "Open and read",
+      "search": "Search",
+      "chat": "Use in chat",
+      "cite": "Cite",
+      "create": "Create",
+      "manage": "Manage",
+      "sync": "Sync",
+      "export": "Export",
+      "evaluate": "Evaluate",
+      "delete": "Delete"
     }
   },
   "adminAccessDebugger": {
-    "eyebrow": "Admin · Security",
-    "title": "Access Debugger",
-    "description": "Simulate the authorization policy engine to see exactly why a user can or cannot access a resource. Only structural access metadata is returned - no resource content is exposed. Every simulation is audit-logged.",
-    "securityNoteLabel": "Security note:",
-    "securityNote": "This tool simulates production authorization logic using real database metadata, including grants, denies, ACLs, and collection memberships. Results match backend enforcement. All simulations are tenant-scoped and audit-logged.",
-    "showLess": "Show less",
-    "more": "+{count} more",
+    "title": "Access checker",
+    "description": "Pick a person and an item to see if they have access, and why. No content is shown, and every check is written to the audit log.",
     "statuses": {
-      "allowed": "Allowed",
-      "inherited": "Allowed (via collection)",
-      "denied": "Denied",
-      "restricted": "Restricted (connector ACL)",
-      "unavailable": "Unavailable",
-      "staleAcl": "Stale ACL",
-      "unknown": "Unknown"
+      "allowed": "Has access",
+      "inherited": "Has access through a collection",
+      "denied": "No access",
+      "restricted": "No access: limited by the connected source",
+      "unavailable": "No access: the item is not available",
+      "staleAcl": "Uncertain: source permissions are out of date",
+      "unknown": "Could not be decided"
     },
     "outcomes": {
-      "allow": "Allow",
-      "deny": "Deny",
-      "pass": "Pass",
+      "allow": "Allows",
+      "deny": "Blocks",
+      "pass": "No effect",
       "skip": "Skipped",
       "neutral": "Neutral"
     },
@@ -7632,12 +7633,11 @@
       "systemPolicy": "System Policy"
     },
     "links": {
-      "auditLogs": "View audit logs",
-      "accessManagement": "View access management"
+      "auditLogs": "Open the audit log",
+      "accessManagement": "Open access rules"
     },
     "userSearch": {
       "placeholder": "Search by name or email…",
-      "ariaLabel": "Search user",
       "clear": "Clear user selection",
       "searching": "Searching…",
       "empty": "No users found"
@@ -7645,35 +7645,26 @@
     "result": {
       "rule": "Rule",
       "reason": "Reason",
-      "subject": "Subject",
-      "resource": "Resource",
-      "reasonChain": "Reason Chain",
-      "howToGrant": "How to grant access",
-      "troubleshoot": "Troubleshoot",
-      "effectivePermissions": "Effective permissions ({count})",
+      "reasonChain": "Why",
+      "howToGrant": "How to give access",
+      "effectivePermissions": "All permissions of this person ({count})",
       "policyTrace": "Policy trace ({count} rules)",
-      "requestId": "Request ID"
+      "requestId": "Request ID",
+      "technical": "Technical details"
     },
     "empty": {
-      "title": "No simulation yet",
-      "description": "Select a user, resource type, and action, then click Simulate to see the full access decision."
+      "description": "The answer appears here."
     },
     "form": {
-      "title": "Simulation parameters",
-      "subjectUser": "Subject user",
-      "resourceType": "Resource type",
+      "subjectUser": "Person",
+      "resourceType": "Item",
       "action": "Action",
-      "resourceId": "Resource ID",
-      "resourceIdOptional": "(optional - loads real ACL)",
-      "resourceIdPlaceholder": "UUID of the specific resource",
-      "resourceIdHelp": "When provided, the simulator loads the real grants, denies, and collection memberships for this resource.",
-      "simulate": "Simulate",
-      "simulating": "Simulating…",
-      "simulatingAccess": "Simulating access"
+      "resourceId": "Item ID (optional)",
+      "resourceIdHelp": "With an ID, the rules of that one item are checked too.",
+      "simulate": "Check access"
     },
     "errors": {
-      "permissionRequired": "You need the security_center:view permission to use the Access Debugger.",
-      "selectUser": "Select a subject user first."
+      "permissionRequired": "You need the security_center:view permission to check access."
     }
   },
   "adminSso": {
@@ -8333,18 +8324,14 @@
   },
   "adminPermissionsAccess": {
     "header": {
-      "eyebrow": "Rudix Admin",
-      "title": "Permissions & access",
-      "description": "See who can access which resources, spot over-permissioned users, and resolve access conflicts across files, collections, connectors, citations, and graph evidence."
+      "title": "Who has access",
+      "description": "Every person and what they can reach. Open a row's menu to check or change it."
     },
     "access": {
       "restrictedTitle": "Admin access restricted",
       "restrictedDescription": "Only users with security center access can view the permissions & access report."
     },
     "states": {
-      "loadingSummary": "Loading summary…",
-      "loadingCharts": "Loading charts…",
-      "loadingRows": "Loading access rows…",
       "empty": "No access rows match the current filters."
     },
     "metrics": {
@@ -8354,9 +8341,9 @@
       "externalUsersHeuristic": "External users (estimated)",
       "broadAccessUsers": "Broad access users",
       "permissionConflicts": "Permission conflicts",
-      "orphanedGrants": "Orphaned grants",
-      "expiredGrants": "Expired grants",
-      "connectorAclMismatches": "Connector ACL mismatches",
+      "orphanedGrants": "Allow rules without an owner",
+      "expiredGrants": "Expired allow rules",
+      "connectorAclMismatches": "Differences to source permissions",
       "resourcesWithoutOwner": "Resources with no owner",
       "unauthorizedAttempts": "Unauthorized access attempts"
     },
@@ -8369,52 +8356,49 @@
       "empty": "No data yet."
     },
     "accessSource": {
-      "explicit_grant": "Explicit grant",
-      "explicit_deny": "Explicit deny",
-      "connector_acl": "Connector ACL",
+      "explicit_grant": "Allow rule",
+      "explicit_deny": "Block rule",
+      "connector_acl": "Connected source",
       "conflict": "Conflict",
-      "inherited_org_wide": "Inherited (org-wide)",
-      "inherited_restricted": "Inherited (restricted)"
+      "inherited_org_wide": "Open to everyone",
+      "inherited_restricted": "Limited"
     },
     "filters": {
-      "all": "All",
       "role": "Role",
       "accessSource": "Access source",
       "resourceType": "Resource type",
-      "resourceTypePlaceholder": "e.g. document",
       "conflictStatus": "Conflict status",
-      "search": "Search",
       "searchPlaceholder": "Search by user, email, or resource"
     },
     "table": {
       "user": "User",
-      "role": "Role",
       "team": "Team",
       "resource": "Resource",
       "accessLevel": "Access level",
       "accessSource": "Access source",
-      "conflictStatus": "Conflict status",
       "lastAccess": "Last access",
-      "actions": "Actions",
       "unknownUser": "Unknown user"
     },
     "actions": {
-      "manageConflicts": "Manage conflicts",
-      "export": "Export",
+      "export": "Export CSV",
       "refresh": "Refresh",
-      "refreshing": "Refreshing…",
-      "openDebugger": "Open access debugger",
-      "reviewUser": "Review user permissions",
-      "reviewResource": "Review resource permissions",
-      "removeBroadAccess": "Remove broad access",
-      "removing": "Removing…",
-      "fixConflict": "Fix conflict",
-      "fixing": "Fixing…",
-      "previous": "Prev",
-      "next": "Next"
+      "openDebugger": "Check this access",
+      "removeBroadAccess": "Remove access",
+      "fixConflict": "Look into the conflict",
+      "reviewRules": "Open access rules"
     },
-    "pagination": {
-      "summary": "{total} total - page {page} of {totalPages}"
+    "toCheck": "Worth a look",
+    "nothingToCheck": "Nothing stands out.",
+    "allNumbers": "All numbers",
+    "conflictStatus": {
+      "open": "Conflict: open",
+      "investigating": "Conflict: being looked at",
+      "resolved": "Conflict: resolved",
+      "dismissed": "Conflict: dismissed"
+    },
+    "removeDialog": {
+      "title": "Remove this access?",
+      "description": "{person} loses the extra access to {resource} at once."
     }
   },
   "adminUsageAdoption": {
@@ -10295,7 +10279,10 @@
     "tabs": {
       "roles": {
         "roles": "Roles",
-        "access": "Access rules"
+        "access": "Allow rules",
+        "matrix": "Compare roles",
+        "denies": "Block rules",
+        "conflicts": "Conflicts"
       },
       "accessChecker": {
         "check": "Check access",
@@ -10412,5 +10399,24 @@
         "description": "Everything you can manage, by task."
       }
     }
+  },
+  "adminKit": {
+    "actions": "Actions",
+    "actionsFor": "Actions for {name}",
+    "filters": "Filters",
+    "filtersActive": "{count, plural, one {# more filter} other {# more filters}}",
+    "any": "Any",
+    "noMatches": "Nothing matches",
+    "dismiss": "Dismiss",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyNamed": "Copy: {name}",
+    "copyFailed": "Could not copy. Select the text and copy it yourself.",
+    "secretOnce": "Copy it now and keep it somewhere safe. It is shown only once.",
+    "secretSaved": "I have saved it",
+    "never": "Never",
+    "saving": "Saving…",
+    "details": "Details",
+    "advanced": "Advanced"
   }
 }

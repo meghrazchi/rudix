@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input, Textarea } from "@/components/ui/Input";
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -55,15 +57,15 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 function statusClass(status: WorkspacePortabilityStatus): string {
   if (status === "completed" || status === "validated") {
-    return "bg-emerald-100 text-emerald-800";
+    return "bg-app-success-soft text-app-success";
   }
   if (status === "failed" || status === "validation_failed") {
-    return "bg-rose-100 text-rose-800";
+    return "bg-app-danger-soft text-app-danger";
   }
   if (status === "expired") {
-    return "bg-slate-200 text-slate-700";
+    return "bg-app-muted text-app-ink";
   }
-  return "bg-amber-100 text-amber-800";
+  return "bg-app-warning-soft text-app-warning";
 }
 
 function parseImportArtifact(
@@ -186,22 +188,22 @@ export function AdminWorkspacePortabilityPage() {
   const jobs = jobsQuery.data?.items ?? [];
 
   return (
-    <div className="flex-1 overflow-y-auto bg-slate-50/60">
+    <div className="bg-app-subtle flex-1 overflow-y-auto">
       <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 lg:px-8">
-        <header className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 lg:flex-row lg:items-end">
+        <header className="border-app-border flex flex-col justify-between gap-4 border-b pb-6 lg:flex-row lg:items-end">
           <div>
-            <p className="text-xs font-bold tracking-[0.18em] text-indigo-600 uppercase">
+            <p className="text-app-accent text-[13px] font-semibold">
               {t("header.eyebrow")}
             </p>
-            <h1 className="mt-2 text-3xl font-extrabold text-slate-950">
+            <h1 className="text-app-ink mt-2 text-3xl font-semibold">
               {t("header.title")}
             </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+            <p className="text-app-ink-muted mt-2 max-w-3xl text-sm leading-6">
               {t("header.description")}
             </p>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-sm">
-            <span className="font-semibold text-slate-900">
+          <div className="border-app-border bg-app-surface text-app-ink-muted rounded-lg border px-4 py-3 text-sm">
+            <span className="text-app-ink font-semibold">
               {formatInteger(jobsQuery.data?.total ?? 0)}
             </span>{" "}
             {t("header.jobsTracked")}
@@ -209,7 +211,7 @@ export function AdminWorkspacePortabilityPage() {
         </header>
 
         {formError ? (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <div className="border-app-danger bg-app-danger-soft text-app-danger rounded-lg border px-4 py-3 text-sm">
             {formError}
           </div>
         ) : null}
@@ -217,18 +219,18 @@ export function AdminWorkspacePortabilityPage() {
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1fr]">
           <form
             onSubmit={handleExport}
-            className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+            className="border-app-border bg-app-surface rounded-lg border p-6"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-slate-950">
+                <h2 className="text-app-ink text-lg font-semibold">
                   {t("export.title")}
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="text-app-ink-subtle mt-1 text-sm">
                   {t("export.description")}
                 </p>
               </div>
-              <span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 uppercase">
+              <span className="text-app-ink-muted text-[13px] font-semibold">
                 {t("export.sanitized")}
               </span>
             </div>
@@ -237,22 +239,22 @@ export function AdminWorkspacePortabilityPage() {
               {DEFAULT_WORKSPACE_EXPORT_SECTIONS.map((section) => (
                 <label
                   key={section}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:border-indigo-300"
+                  className="border-app-border text-app-ink hover:border-app-border flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm"
                 >
                   <input
                     type="checkbox"
                     checked={selectedSections.includes(section)}
                     onChange={() => toggleSection(section)}
-                    className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                    className="app-focus accent-app-accent h-4 w-4 shrink-0"
                   />
                   {t(`sections.${section}`)}
                 </label>
               ))}
             </div>
 
-            <label className="mt-5 block text-sm font-medium text-slate-700">
+            <label className="text-app-ink mt-5 block text-sm font-medium">
               {t("export.maxRows")}
-              <input
+              <Input
                 type="number"
                 min={1}
                 max={10000}
@@ -260,80 +262,79 @@ export function AdminWorkspacePortabilityPage() {
                 onChange={(event) =>
                   setMaxRows(Number.parseInt(event.target.value, 10) || 1)
                 }
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1"
               />
             </label>
 
-            <button
+            <Button
               type="submit"
               disabled={exportMutation.isPending}
-              className="mt-6 inline-flex w-full items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-300"
+              variant="primary"
+              className="mt-6 w-full"
             >
               {exportMutation.isPending
                 ? t("actions.creatingExport")
                 : t("actions.createExport")}
-            </button>
+            </Button>
           </form>
 
           <form
             onSubmit={handleImport}
-            className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+            className="border-app-border bg-app-surface rounded-lg border p-6"
           >
-            <h2 className="text-lg font-bold text-slate-950">
+            <h2 className="text-app-ink text-lg font-semibold">
               {t("import.title")}
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="text-app-ink-subtle mt-1 text-sm">
               {t("import.description")}
             </p>
-            <textarea
+            <Textarea
               value={importText}
               onChange={(event) => setImportText(event.target.value)}
               rows={10}
               spellCheck={false}
-              className="mt-5 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs text-slate-800"
+              className="mt-5 font-mono"
               placeholder='{"schema_version":"rudix.workspace_export.v1","sections":{...}}'
             />
-            <label className="mt-4 flex items-start gap-3 text-sm text-slate-700">
+            <label className="text-app-ink mt-4 flex items-start gap-3 text-sm">
               <input
                 type="checkbox"
                 checked={applyImport}
                 onChange={(event) => setApplyImport(event.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600"
+                className="app-focus accent-app-accent mt-0.5 h-4 w-4 shrink-0"
               />
               {t("import.applyRecords")}
             </label>
-            <button
+            <Button
               type="submit"
               disabled={
                 importMutation.isPending || importText.trim().length === 0
               }
-              className="mt-6 inline-flex w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400"
+              className="mt-6 w-full"
             >
               {importMutation.isPending
                 ? t("actions.validatingImport")
                 : t("actions.validateImport")}
-            </button>
+            </Button>
           </form>
         </section>
 
         <FullExportSection />
         <OrgImportWizard />
 
-        <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <section className="border-app-border bg-app-surface rounded-lg border">
+          <div className="border-app-border flex items-center justify-between border-b px-6 py-4">
             <div>
-              <h2 className="text-lg font-bold text-slate-950">
+              <h2 className="text-app-ink text-lg font-semibold">
                 {t("jobs.title")}
               </h2>
-              <p className="text-sm text-slate-500">{t("jobs.description")}</p>
+              <p className="text-app-ink-subtle text-sm">
+                {t("jobs.description")}
+              </p>
             </div>
-            <button
-              type="button"
-              onClick={() => void jobsQuery.refetch()}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
+            <Button onClick={() => void jobsQuery.refetch()} size="sm">
               {t("actions.refresh")}
-            </button>
+            </Button>
           </div>
 
           <div className="p-6">
@@ -355,8 +356,8 @@ export function AdminWorkspacePortabilityPage() {
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-sm">
-                  <thead className="text-start text-xs font-bold tracking-wide text-slate-500 uppercase">
+                <table className="divide-app-border min-w-full divide-y text-sm">
+                  <thead className="text-app-ink-subtle text-start text-[13px] font-semibold">
                     <tr>
                       <th className="px-3 py-2">{t("fields.type")}</th>
                       <th className="px-3 py-2">{t("fields.status")}</th>
@@ -367,10 +368,10 @@ export function AdminWorkspacePortabilityPage() {
                       <th className="px-3 py-2">{t("fields.actions")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-app-border divide-y">
                     {jobs.map((job) => (
                       <tr key={job.job_id} className="align-top">
-                        <td className="px-3 py-3 font-medium text-slate-900">
+                        <td className="text-app-ink px-3 py-3 font-medium">
                           {t(`jobTypes.${job.job_type}`)}
                         </td>
                         <td className="px-3 py-3">
@@ -380,17 +381,17 @@ export function AdminWorkspacePortabilityPage() {
                             {t(`statuses.${job.status}`)}
                           </span>
                           {job.validation_errors.length > 0 ? (
-                            <p className="mt-2 text-xs text-rose-700">
+                            <p className="text-app-danger mt-2 text-[13px]">
                               {job.validation_errors[0]?.message}
                             </p>
                           ) : null}
                           {job.warnings.length > 0 ? (
-                            <p className="mt-2 text-xs text-amber-700">
+                            <p className="text-app-warning mt-2 text-[13px]">
                               {job.warnings[0]?.message}
                             </p>
                           ) : null}
                         </td>
-                        <td className="max-w-xs px-3 py-3 text-slate-600">
+                        <td className="text-app-ink-muted max-w-xs px-3 py-3">
                           {job.requested_sections
                             .map((section) =>
                               t.has(`sections.${section}`)
@@ -399,7 +400,7 @@ export function AdminWorkspacePortabilityPage() {
                             )
                             .join(", ") || t("values.unavailable")}
                         </td>
-                        <td className="px-3 py-3 text-slate-600">
+                        <td className="text-app-ink-muted px-3 py-3">
                           {formatInteger(job.records_processed)}
                           {job.records_failed > 0
                             ? t("jobs.failedRecords", {
@@ -407,35 +408,34 @@ export function AdminWorkspacePortabilityPage() {
                               })
                             : ""}
                         </td>
-                        <td className="px-3 py-3 text-slate-600">
+                        <td className="text-app-ink-muted px-3 py-3">
                           <span className="block">
                             {job.artifact_filename ?? t("values.unavailable")}
                           </span>
-                          <span className="text-xs text-slate-400">
+                          <span className="text-app-ink-subtle text-[13px]">
                             {formatBytes(
                               job.artifact_size_bytes,
                               t("values.unavailable"),
                             )}
                           </span>
                         </td>
-                        <td className="px-3 py-3 text-slate-600">
+                        <td className="text-app-ink-muted px-3 py-3">
                           {formatTimestamp(
                             job.created_at,
                             t("values.unavailable"),
                           )}
                         </td>
                         <td className="px-3 py-3">
-                          <button
-                            type="button"
+                          <Button
                             disabled={
                               !job.download_available ||
                               downloadMutation.isPending
                             }
                             onClick={() => downloadMutation.mutate(job)}
-                            className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400"
+                            size="sm"
                           >
                             {t("actions.download")}
-                          </button>
+                          </Button>
                         </td>
                       </tr>
                     ))}

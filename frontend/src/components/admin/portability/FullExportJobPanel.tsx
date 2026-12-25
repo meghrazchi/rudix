@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useTranslations } from "next-intl";
 
 import { jobFailureKey, stageKey } from "@/components/admin/portability/errors";
@@ -45,24 +46,22 @@ export function FullExportJobPanel({
   const expired = job.status === "completed" && !job.download_available;
 
   return (
-    <div className="rounded-lg border border-slate-200 p-4" aria-live="polite">
+    <div className="border-app-border rounded-lg border p-4" aria-live="polite">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-slate-900">
-            {t("job.title")}
-          </p>
-          <p className="text-xs text-slate-500">
+          <p className="text-app-ink text-sm font-semibold">{t("job.title")}</p>
+          <p className="text-app-ink-subtle text-[13px]">
             {t("job.created", { date: formatDateTime(job.created_at, "") })}
           </p>
         </div>
-        <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">
+        <span className="text-app-ink text-[13px] font-semibold">
           {t(`job.status.${job.status}`)}
         </span>
       </div>
 
       {active ? (
         <div className="mt-4 space-y-2">
-          <p className="text-sm text-slate-700">
+          <p className="text-app-ink text-sm">
             {t("job.stage", { stage: stageLabel })}
           </p>
           <ProgressBar
@@ -70,7 +69,7 @@ export function FullExportJobPanel({
             max={tablesTotal}
             label={t("job.progress")}
           />
-          <p className="text-xs text-slate-500">
+          <p className="text-app-ink-subtle text-[13px]">
             {t("job.counters", {
               tables: `${tablesDone}/${tablesTotal}`,
               rows: numberOf(job.progress?.rows),
@@ -78,45 +77,35 @@ export function FullExportJobPanel({
               bytes: formatByteCount(numberOf(job.progress?.bytes)),
             })}
           </p>
-          <button
-            type="button"
+          <Button
             disabled={cancelling || job.cancel_requested_at !== null}
             onClick={onCancel}
-            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400"
+            size="sm"
           >
             {job.cancel_requested_at !== null
               ? t("job.cancelling")
               : t("job.cancel")}
-          </button>
+          </Button>
         </div>
       ) : null}
 
       {job.status === "failed" ? (
-        <p role="alert" className="mt-3 text-sm text-rose-700">
+        <p role="alert" className="text-app-danger mt-3 text-sm">
           {t(`errors.${jobFailureKey(job.error_message)}`)}
         </p>
       ) : null}
 
       {job.download_available ? (
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={downloading}
-            onClick={onDownload}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:bg-indigo-300"
-          >
+          <Button disabled={downloading} onClick={onDownload} variant="primary">
             {downloading ? t("job.downloading") : t("job.download")}
-          </button>
+          </Button>
           {downloading ? (
-            <button
-              type="button"
-              onClick={onCancelDownload}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
+            <Button onClick={onCancelDownload} size="sm">
               {t("job.cancelDownload")}
-            </button>
+            </Button>
           ) : null}
-          <span className="text-xs text-slate-500">
+          <span className="text-app-ink-subtle text-[13px]">
             {t("job.expires", {
               date: formatDateTime(job.expires_at, t("job.unknown")),
             })}
@@ -133,7 +122,7 @@ export function FullExportJobPanel({
               label={t("job.downloadProgress")}
             />
           ) : null}
-          <p className="text-xs text-slate-500">
+          <p className="text-app-ink-subtle text-[13px]">
             {progress.total
               ? t("job.downloadedOf", {
                   received: formatByteCount(progress.received),
@@ -147,11 +136,13 @@ export function FullExportJobPanel({
       ) : null}
 
       {job.download_available && !streamingSupported ? (
-        <p className="mt-3 text-xs text-slate-500">{t("job.cliNote")}</p>
+        <p className="text-app-ink-subtle mt-3 text-[13px]">
+          {t("job.cliNote")}
+        </p>
       ) : null}
 
       {expired ? (
-        <p className="mt-3 text-sm text-slate-600">{t("job.expired")}</p>
+        <p className="text-app-ink-muted mt-3 text-sm">{t("job.expired")}</p>
       ) : null}
     </div>
   );

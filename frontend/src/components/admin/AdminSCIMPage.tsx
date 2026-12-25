@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -189,41 +191,41 @@ export function AdminSCIMPage() {
   return (
     <div className="space-y-8 p-6">
       <div>
-        <h1 className="text-2xl font-bold text-[#2a2640]">{t("title")}</h1>
-        <p className="mt-1 text-sm text-[#68647b]">{t("description")}</p>
+        <h1 className="text-app-ink text-2xl font-semibold">{t("title")}</h1>
+        <p className="text-app-ink-muted mt-1 text-sm">{t("description")}</p>
       </div>
 
       <div
         data-testid="scim-support-note"
-        className="rounded-lg border border-[#d7d4e8] bg-[#f8f7fd] px-4 py-3 text-sm text-[#3d3a52]"
+        className="border-app-border bg-app-surface text-app-ink rounded-lg border px-4 py-3 text-sm"
       >
         <p className="font-semibold">{t("support.title")}</p>
         <p className="mt-1">{t("support.body")}</p>
       </div>
 
       {actionError ? (
-        <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <p className="border-app-danger bg-app-danger-soft text-app-danger rounded-lg border px-3 py-2 text-sm">
           {actionError}
         </p>
       ) : null}
 
       {/* ── SCIM configuration panel ── */}
-      <section className="space-y-5 rounded-xl border border-[#d7d4e8] bg-white p-6">
+      <section className="border-app-border bg-app-surface space-y-5 rounded-lg border p-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-[#2a2640]">
+            <h2 className="text-app-ink text-base font-semibold">
               {t("provisioning.title")}
             </h2>
-            <p className="mt-0.5 text-xs text-[#68647b]">
+            <p className="text-app-ink-muted mt-0.5 text-[13px]">
               {t("provisioning.description")}
             </p>
           </div>
           {config ? (
-            <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+            <span className="text-app-ink-muted inline-flex items-center text-[13px] font-semibold">
               {t("statuses.active")}
             </span>
           ) : (
-            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+            <span className="text-app-ink-muted inline-flex items-center text-[13px] font-semibold">
               {t("statuses.notConfigured")}
             </span>
           )}
@@ -254,13 +256,13 @@ export function AdminSCIMPage() {
             </div>
 
             {config.last_sync_at ? (
-              <p className="text-xs text-[#68647b]">
+              <p className="text-app-ink-muted text-[13px]">
                 {t("sync.lastSync")}{" "}
                 <span className="font-medium">
                   {new Date(config.last_sync_at).toLocaleString()}
                 </span>
                 {config.last_sync_error ? (
-                  <span className="ml-2 text-rose-600">
+                  <span className="text-app-danger ms-2">
                     {t("sync.error")}: {config.last_sync_error}
                   </span>
                 ) : null}
@@ -269,53 +271,53 @@ export function AdminSCIMPage() {
 
             {isOwner ? (
               <div className="flex flex-wrap gap-2 pt-1">
-                <button
-                  type="button"
+                <Button
                   onClick={() => setShowRotateConfirm(true)}
                   disabled={isBusy}
-                  className="rounded-lg border border-[#d2cee6] px-3 py-1.5 text-sm font-semibold text-[#5d58a8] transition hover:bg-[#f5f3ff] disabled:opacity-60"
+                  size="sm"
                 >
                   {t("actions.rotateToken")}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
                   onClick={() => setShowDisableConfirm(true)}
                   disabled={isBusy}
-                  className="rounded-lg border border-rose-200 px-3 py-1.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-60"
+                  size="sm"
+                  className="text-app-danger"
                 >
                   {t("actions.disableScim")}
-                </button>
+                </Button>
               </div>
             ) : null}
           </div>
         ) : isOwner ? (
-          <button
-            type="button"
+          <Button
             onClick={() => enableMutation.mutate()}
             disabled={isBusy}
-            className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8] disabled:opacity-60"
+            variant="primary"
           >
             {enableMutation.isPending
               ? t("actions.enabling")
               : t("actions.enableScim")}
-          </button>
+          </Button>
         ) : (
-          <p className="text-sm text-[#68647b]">{t("errors.ownerOnly")}</p>
+          <p className="text-app-ink-muted text-sm">{t("errors.ownerOnly")}</p>
         )}
       </section>
 
       {/* ── New token reveal ── */}
       {newToken ? (
-        <section className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-5">
-          <p className="text-sm font-semibold text-emerald-800">
+        <section className="border-app-success bg-app-success-soft space-y-3 rounded-lg border p-5">
+          <p className="text-app-success text-sm font-semibold">
             {t("token.saveWarning")}
           </p>
           <CopyField value={newToken} />
-          <p className="text-xs text-emerald-700">{t("token.instructions")}</p>
+          <p className="text-app-success text-[13px]">
+            {t("token.instructions")}
+          </p>
           <button
             type="button"
             onClick={() => setNewToken(null)}
-            className="text-xs font-semibold text-emerald-700 underline"
+            className="app-focus text-app-success rounded text-sm font-semibold underline"
           >
             {t("token.dismiss")}
           </button>
@@ -323,49 +325,48 @@ export function AdminSCIMPage() {
       ) : null}
 
       {/* ── Domain verification panel ── */}
-      <section className="space-y-5 rounded-xl border border-[#d7d4e8] bg-white p-6">
+      <section className="border-app-border bg-app-surface space-y-5 rounded-lg border p-6">
         <div>
-          <h2 className="text-base font-semibold text-[#2a2640]">
+          <h2 className="text-app-ink text-base font-semibold">
             {t("domains.title")}
           </h2>
-          <p className="mt-0.5 text-xs text-[#68647b]">
+          <p className="text-app-ink-muted mt-0.5 text-[13px]">
             {t("domains.description")}
           </p>
         </div>
 
         {isOwner ? (
           <div className="flex gap-2">
-            <input
+            <Input
               type="text"
               value={newDomain}
               onChange={(e) => setNewDomain(e.target.value)}
               placeholder="company.com"
-              className="h-9 flex-1 rounded-lg border border-[#d2cee6] px-3 text-sm"
+              className="flex-1"
             />
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 setDomainError(null);
                 initiateMutation.mutate(newDomain);
               }}
               disabled={!newDomain.trim() || initiateMutation.isPending}
-              className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8] disabled:opacity-60"
+              variant="primary"
             >
               {initiateMutation.isPending
                 ? t("actions.adding")
                 : t("actions.addDomain")}
-            </button>
+            </Button>
           </div>
         ) : null}
 
         {domainError ? (
-          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <p className="border-app-danger bg-app-danger-soft text-app-danger rounded-lg border px-3 py-2 text-sm">
             {domainError}
           </p>
         ) : null}
 
         {domains.length === 0 ? (
-          <p className="text-sm text-[#a09cb8]">{t("domains.empty")}</p>
+          <p className="text-app-ink-subtle text-sm">{t("domains.empty")}</p>
         ) : (
           <div className="space-y-3">
             {domains.map((d) => (
@@ -438,20 +439,16 @@ function ReadField({ label, value }: { label: string; value: string }) {
 
   return (
     <div>
-      <p className="mb-0.5 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+      <p className="text-app-ink-muted mb-0.5 text-[13px] font-semibold">
         {label}
       </p>
       <div className="flex items-center gap-2">
-        <p className="flex-1 rounded border border-[#e4e1f2] bg-[#f9f8ff] px-3 py-1.5 font-mono text-sm text-xs break-all text-[#2a2640]">
+        <p className="border-app-border bg-app-surface text-app-ink flex-1 rounded border px-3 py-1.5 font-mono text-sm text-[13px] break-all">
           {value}
         </p>
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="shrink-0 rounded border border-[#d2cee6] px-2 py-1 text-xs text-[#5d58a8] transition hover:bg-[#f5f3ff]"
-        >
+        <Button onClick={handleCopy} size="sm">
           {copied ? t("actions.copied") : t("actions.copy")}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -470,16 +467,12 @@ function CopyField({ value }: { value: string }) {
 
   return (
     <div className="flex items-center gap-2">
-      <code className="flex-1 rounded border border-emerald-200 bg-white px-3 py-2 font-mono text-xs break-all text-emerald-900">
+      <code className="border-app-success bg-app-surface text-app-success flex-1 rounded border px-3 py-2 font-mono text-[13px] break-all">
         {value}
       </code>
-      <button
-        type="button"
-        onClick={handleCopy}
-        className="shrink-0 rounded border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-      >
+      <Button onClick={handleCopy} size="sm">
         {copied ? t("actions.copied") : t("actions.copy")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -495,15 +488,13 @@ function StatCard({
 }) {
   const colorClasses =
     color === "emerald"
-      ? "bg-emerald-50 border-emerald-100 text-emerald-800"
-      : "bg-amber-50 border-amber-100 text-amber-800";
+      ? "bg-app-success-soft border-app-success text-app-success"
+      : "bg-app-warning-soft border-app-warning text-app-warning";
 
   return (
     <div className={`rounded-lg border px-4 py-3 ${colorClasses}`}>
-      <p className="text-xs font-semibold tracking-wide uppercase opacity-70">
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-bold">{value}</p>
+      <p className="text-[13px] font-semibold opacity-70">{label}</p>
+      <p className="mt-1 text-2xl font-semibold">{value}</p>
     </div>
   );
 }
@@ -527,13 +518,13 @@ function DomainVerificationCard({
   const [showInstructions, setShowInstructions] = useState(false);
 
   const statusColors = {
-    pending: "bg-amber-100 text-amber-800",
-    verified: "bg-emerald-100 text-emerald-800",
-    failed: "bg-rose-100 text-rose-700",
+    pending: "bg-app-warning-soft text-app-warning",
+    verified: "bg-app-success-soft text-app-success",
+    failed: "bg-app-danger-soft text-app-danger",
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-[#e4e1f2] bg-[#fafaff] p-4">
+    <div className="border-app-border bg-app-surface space-y-3 rounded-lg border p-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span
@@ -543,47 +534,38 @@ function DomainVerificationCard({
           >
             {t(`domainStatuses.${record.status}`)}
           </span>
-          <span className="text-sm font-medium text-[#2a2640]">
+          <span className="text-app-ink text-sm font-medium">
             {record.domain}
           </span>
         </div>
         {isOwner ? (
           <div className="flex gap-1.5">
-            <button
-              type="button"
-              onClick={() => setShowInstructions((p) => !p)}
-              className="rounded border border-[#d2cee6] px-2 py-1 text-xs text-[#5d58a8] transition hover:bg-[#f5f3ff]"
-            >
+            <Button onClick={() => setShowInstructions((p) => !p)} size="sm">
               {showInstructions ? t("actions.hide") : t("actions.instructions")}
-            </button>
+            </Button>
             {record.status !== "verified" ? (
-              <button
-                type="button"
-                onClick={onCheck}
-                disabled={isChecking}
-                className="rounded border border-[#d2cee6] px-2 py-1 text-xs text-[#5d58a8] transition hover:bg-[#f5f3ff] disabled:opacity-60"
-              >
+              <Button onClick={onCheck} disabled={isChecking} size="sm">
                 {isChecking ? t("actions.checking") : t("actions.checkDns")}
-              </button>
+              </Button>
             ) : null}
-            <button
-              type="button"
+            <Button
               onClick={onDelete}
               disabled={isDeleting}
-              className="rounded border border-rose-200 px-2 py-1 text-xs text-rose-600 transition hover:bg-rose-50 disabled:opacity-60"
+              size="sm"
+              className="text-app-danger"
             >
               {isDeleting ? "…" : t("actions.remove")}
-            </button>
+            </Button>
           </div>
         ) : null}
       </div>
 
       {record.failure_reason ? (
-        <p className="text-xs text-rose-600">{record.failure_reason}</p>
+        <p className="text-app-danger text-[13px]">{record.failure_reason}</p>
       ) : null}
 
       {record.last_checked_at ? (
-        <p className="text-xs text-[#a09cb8]">
+        <p className="text-app-ink-subtle text-[13px]">
           {t("domains.lastChecked", {
             date: new Date(record.last_checked_at).toLocaleString(),
           })}
@@ -591,29 +573,29 @@ function DomainVerificationCard({
       ) : null}
 
       {showInstructions ? (
-        <div className="space-y-2 rounded-lg border border-[#d7d4e8] bg-white p-3 text-xs">
-          <p className="font-semibold text-[#2a2640]">
+        <div className="border-app-border bg-app-surface space-y-2 rounded-lg border p-3 text-[13px]">
+          <p className="text-app-ink font-semibold">
             {t("domains.dnsInstructions")}
           </p>
           <div className="space-y-1">
             <div className="flex gap-2">
-              <span className="w-20 shrink-0 font-semibold text-[#6a6780] uppercase">
+              <span className="text-app-ink-muted w-20 shrink-0 font-semibold">
                 {t("domains.name")}
               </span>
-              <code className="break-all text-[#2a2640]">
+              <code className="text-app-ink break-all">
                 {record.txt_record_name}
               </code>
             </div>
             <div className="flex gap-2">
-              <span className="w-20 shrink-0 font-semibold text-[#6a6780] uppercase">
+              <span className="text-app-ink-muted w-20 shrink-0 font-semibold">
                 {t("domains.value")}
               </span>
-              <code className="break-all text-[#2a2640]">
+              <code className="text-app-ink break-all">
                 {record.txt_record_value}
               </code>
             </div>
           </div>
-          <p className="text-[#a09cb8]">{t("domains.propagationHelp")}</p>
+          <p className="text-app-ink-subtle">{t("domains.propagationHelp")}</p>
         </div>
       ) : null}
     </div>
@@ -640,20 +622,20 @@ function ConfirmModal({
   const t = useTranslations("adminScim");
   const btnColor =
     confirmVariant === "danger"
-      ? "bg-rose-600 hover:bg-rose-700"
-      : "bg-amber-500 hover:bg-amber-600";
+      ? "bg-app-danger hover:bg-app-danger-hover"
+      : "bg-app-warning hover:bg-app-warning";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-[#d7d4e8] bg-white p-6 shadow-xl">
-        <h2 className="mb-2 text-lg font-bold text-[#2a2640]">{title}</h2>
-        <p className="mb-5 text-sm text-[#68647b]">{body}</p>
+    <div className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center px-4">
+      <div className="border-app-border bg-app-surface w-full max-w-sm rounded-lg border p-6">
+        <h2 className="text-app-ink mb-2 text-lg font-semibold">{title}</h2>
+        <p className="text-app-ink-muted mb-5 text-sm">{body}</p>
         <div className="flex gap-3">
           <button
             type="button"
             onClick={onConfirm}
             disabled={isBusy}
-            className={`flex-1 rounded-lg py-2 text-sm font-semibold text-white transition disabled:opacity-60 ${btnColor}`}
+            className={`text-app-on-accent flex-1 rounded-lg py-2 text-sm font-semibold disabled:opacity-60 ${btnColor}`}
           >
             {confirmLabel}
           </button>
@@ -661,7 +643,7 @@ function ConfirmModal({
             type="button"
             onClick={onCancel}
             disabled={isBusy}
-            className="flex-1 rounded-lg border border-[#d2cee6] py-2 text-sm font-semibold text-[#5d58a8] transition hover:bg-[#f5f3ff] disabled:opacity-60"
+            className="app-focus border-app-border text-app-ink-muted hover:bg-app-subtle flex-1 rounded rounded-lg border py-2 text-sm font-semibold disabled:opacity-60"
           >
             {t("actions.cancel")}
           </button>

@@ -35,8 +35,8 @@ const { stub } = await vi.hoisted(async () => {
 });
 
 vi.mock("@/components/admin/AdminRolesPage", () => stub("AdminRolesPage"));
-vi.mock("@/components/admin/AdminPermissionsPage", () =>
-  stub("AdminPermissionsPage"),
+vi.mock("@/components/admin/permissions/AccessSection", () =>
+  stub("AccessSection"),
 );
 vi.mock("@/components/admin/AdminAccessDebuggerPage", () =>
   stub("AdminAccessDebuggerPage"),
@@ -176,7 +176,10 @@ const TABBED: [string, () => ReactElement, [string, string][]][] = [
     RolesConsolePage,
     [
       ["roles", "AdminRolesPage"],
-      ["access", "AdminPermissionsPage"],
+      ["matrix", "AccessSection"],
+      ["access", "AccessSection"],
+      ["denies", "AccessSection"],
+      ["conflicts", "AccessSection"],
     ],
   ],
   [

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { Users } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -89,7 +90,7 @@ export function ActiveSessionsSection({
 
   return (
     <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
       aria-label="Active sessions section"
     >
       <SectionHeader
@@ -103,7 +104,9 @@ export function ActiveSessionsSection({
       />
 
       {!capabilities.sessionsEnabled ? (
-        <p className="text-sm text-[#777587]">{t("sessions.unavailable")}</p>
+        <p className="text-app-ink-muted text-sm">
+          {t("sessions.unavailable")}
+        </p>
       ) : sessionsQuery.isLoading ? (
         <LoadingState compact title={t("sessions.loading")} />
       ) : sessionsQuery.isError ? (
@@ -136,24 +139,22 @@ export function ActiveSessionsSection({
         )
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border border-[#e4e1ee]">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-[#f5f2ff] text-[10px] font-semibold tracking-widest text-[#464555] uppercase">
+          <div className="border-app-border overflow-x-auto rounded-lg border">
+            <table className="w-full text-start text-sm">
+              <thead className="bg-app-subtle text-app-ink text-[13px] font-semibold">
                 <tr>
                   <th className="px-4 py-3">{t("sessions.device")}</th>
                   <th className="px-4 py-3">{t("sessions.location")}</th>
                   <th className="px-4 py-3">{t("sessions.lastActive")}</th>
-                  <th className="px-4 py-3 text-right">
-                    {t("sessions.action")}
-                  </th>
+                  <th className="px-4 py-3 text-end">{t("sessions.action")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e4e1ee]">
+              <tbody className="divide-app-border divide-y">
                 {(sessionsQuery.data ?? []).length === 0 && (
                   <tr>
                     <td
                       colSpan={4}
-                      className="px-4 py-4 text-center text-sm text-[#777587]"
+                      className="text-app-ink-muted px-4 py-4 text-center text-sm"
                     >
                       {t("sessions.noSessions")}
                     </td>
@@ -162,27 +163,27 @@ export function ActiveSessionsSection({
                 {(sessionsQuery.data ?? []).map((s) => (
                   <tr
                     key={s.id}
-                    className="transition-colors hover:bg-[#f5f2ff]/40"
+                    className="hover:bg-app-subtle transition-colors"
                   >
                     <td className="px-4 py-3">
-                      <span className="font-semibold text-[#1b1b24]">
+                      <span className="text-app-ink font-semibold">
                         {s.device}
                       </span>
                       {s.is_current && (
-                        <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                        <span className="text-app-ink-muted ms-2 text-[13px] font-semibold">
                           {t("sessions.current")}
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-[#464555]">
+                    <td className="text-app-ink px-4 py-3">
                       {s.location ?? t("sessions.unknown")}
                     </td>
-                    <td className="px-4 py-3 text-[#464555]">
+                    <td className="text-app-ink px-4 py-3">
                       {formatTimestamp(s.last_active_at)}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-end">
                       {s.is_current ? (
-                        <span className="text-xs text-[#777587]">
+                        <span className="text-app-ink-muted text-[13px]">
                           {t("sessions.thisDevice")}
                         </span>
                       ) : capabilities.revokeSessionEnabled ? (
@@ -193,14 +194,16 @@ export function ActiveSessionsSection({
                             revokeSessionMutation.isPending
                           }
                           onClick={() => handleRevokeSession(s.id, s.device)}
-                          className="text-sm font-semibold text-[#777587] transition-colors hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-60"
+                          className="app-focus text-app-ink-muted hover:text-app-danger rounded text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {revokingId === s.id
                             ? t("sessions.revoking")
                             : t("sessions.revoke")}
                         </button>
                       ) : (
-                        <span className="text-xs text-[#777587]">—</span>
+                        <span className="text-app-ink-muted text-[13px]">
+                          —
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -213,19 +216,18 @@ export function ActiveSessionsSection({
             (sessionsQuery.data?.length ?? 0) > 1 && (
               <div className="mt-4 flex items-center justify-between gap-4">
                 <SaveFeedback state={revokeState} />
-                <button
-                  type="button"
+                <Button
                   disabled={
                     revokeAllMutation.isPending ||
                     revokeSessionMutation.isPending
                   }
                   onClick={handleRevokeAll}
-                  className="ml-auto rounded-xl border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="text-app-danger ms-auto"
                 >
                   {revokeAllMutation.isPending
                     ? t("sessions.revokingAll")
                     : t("sessions.revokeAll")}
-                </button>
+                </Button>
               </div>
             )}
 

@@ -167,7 +167,7 @@ export function AdminModelKeysPage() {
     body = (
       <>
         {loaded.items.length === 0 ? (
-          <p role="note" className="text-sm text-[#68647b]">
+          <p role="note" className="text-app-ink-muted text-sm">
             {t("states.empty")}
           </p>
         ) : null}
@@ -186,23 +186,23 @@ export function AdminModelKeysPage() {
             />
           ))}
         </div>
-        <article className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
+        <article className="border-app-border bg-app-surface rounded-lg border p-5">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2
                 id="own-keys-only-label"
-                className="text-lg font-bold text-[#2a2640]"
+                className="text-app-ink text-lg font-semibold"
               >
                 {t("policy.title")}
               </h2>
               <p
                 id="own-keys-only-help"
-                className="mt-1 max-w-2xl text-sm text-[#68647b]"
+                className="text-app-ink-muted mt-1 max-w-2xl text-sm"
               >
                 {t("policy.description")}
               </p>
               {!loaded.platform_key_fallback_enabled ? (
-                <p role="note" className="mt-2 text-xs text-[#68647b]">
+                <p role="note" className="text-app-ink-muted mt-2 text-[13px]">
                   {t("policy.noPlatformKeys")}
                 </p>
               ) : null}
@@ -216,19 +216,19 @@ export function AdminModelKeysPage() {
               disabled={!canManage || policyMutation.isPending}
               onClick={() => policyMutation.mutate(!loaded.own_keys_only)}
               className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
-                loaded.own_keys_only ? "bg-[#3525cd]" : "bg-slate-300"
+                loaded.own_keys_only ? "bg-app-accent" : "bg-app-border-control"
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
+                className={`bg-app-surface absolute top-0.5 h-5 w-5 rounded-full transition-all ${
                   loaded.own_keys_only ? "start-5" : "start-0.5"
                 }`}
               />
             </button>
           </div>
           {policyMutation.isError ? (
-            <p role="alert" className="mt-3 text-sm text-rose-700">
+            <p role="alert" className="text-app-danger mt-3 text-sm">
               {t(`errors.${modelKeyErrorKey(policyMutation.error)}`)}
             </p>
           ) : null}
@@ -241,14 +241,14 @@ export function AdminModelKeysPage() {
   const existing = dialog ? byProvider.get(dialog.provider) : undefined;
   return (
     <section className="space-y-6 px-4 py-5 lg:px-8 lg:py-8">
-      <header className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-        <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
+      <header className="border-app-border bg-app-surface rounded-lg border p-5">
+        <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
           {t("header.eyebrow")}
         </p>
-        <h1 className="mb-2 text-2xl font-extrabold text-[#2a2640] lg:text-3xl">
+        <h1 className="text-app-ink mb-2 text-2xl font-semibold lg:text-3xl">
           {t("header.title")}
         </h1>
-        <p className="max-w-3xl text-sm text-[#68647b]">
+        <p className="text-app-ink-muted max-w-3xl text-sm">
           {t("header.description")}
         </p>
       </header>

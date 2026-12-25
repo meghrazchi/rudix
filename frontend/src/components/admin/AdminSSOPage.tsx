@@ -1,5 +1,7 @@
 "use client";
 
+import { Input, Select, Textarea } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 import { useState } from "react";
 import { isStepUpCancelledError } from "@/lib/auth/step-up";
 import { useStepUp } from "@/lib/auth/use-step-up";
@@ -225,8 +227,8 @@ export function AdminSSOPage() {
   return (
     <div className="space-y-6 p-6">
       <div>
-        <h1 className="text-2xl font-bold text-[#2a2640]">{t("title")}</h1>
-        <p className="mt-1 text-sm text-[#68647b]">{t("description")}</p>
+        <h1 className="text-app-ink text-2xl font-semibold">{t("title")}</h1>
+        <p className="text-app-ink-muted mt-1 text-sm">{t("description")}</p>
       </div>
 
       {config && !isEditing ? (
@@ -276,41 +278,37 @@ function SSOConfigReadView({
 }) {
   const t = useTranslations("adminSso");
   return (
-    <div className="space-y-4 rounded-xl border border-[#d7d4e8] bg-white p-6">
+    <div className="border-app-border bg-app-surface space-y-4 rounded-lg border p-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <span
             className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
               config.enabled
-                ? "bg-emerald-100 text-emerald-800"
-                : "bg-slate-100 text-slate-600"
+                ? "bg-app-success-soft text-app-success"
+                : "bg-app-muted text-app-ink-muted"
             }`}
           >
             {config.enabled ? t("statuses.enabled") : t("statuses.disabled")}
           </span>
-          <span className="text-sm font-medium text-[#2a2640]">
+          <span className="text-app-ink text-sm font-medium">
             {config.domain}
           </span>
-          <span className="text-xs tracking-wide text-[#a09cb8] uppercase">
+          <span className="text-app-ink-subtle text-[13px]">
             {config.sso_type}
           </span>
         </div>
         {isOwner ? (
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onEdit}
-              className="rounded-lg border border-[#d2cee6] px-3 py-1.5 text-sm font-semibold text-[#3525cd] transition hover:bg-[#f5f3ff]"
-            >
+            <Button onClick={onEdit} size="sm">
               {t("actions.edit")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               onClick={onDeleteClick}
-              className="rounded-lg border border-rose-200 px-3 py-1.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50"
+              size="sm"
+              className="text-app-danger"
             >
               {t("actions.remove")}
-            </button>
+            </Button>
           </div>
         ) : null}
       </div>
@@ -336,13 +334,13 @@ function SSOConfigReadView({
       ) : null}
 
       {config.last_test_at ? (
-        <div className="flex items-center gap-2 text-xs text-[#68647b]">
+        <div className="text-app-ink-muted flex items-center gap-2 text-[13px]">
           <span>{t("lastTest.label")}</span>
           <span
             className={
               config.last_test_result === "success"
-                ? "font-semibold text-emerald-700"
-                : "font-semibold text-rose-700"
+                ? "text-app-success font-semibold"
+                : "text-app-danger font-semibold"
             }
           >
             {config.last_test_result === "success"
@@ -373,20 +371,16 @@ function ReadField({ label, value }: { label: string; value: string }) {
 
   return (
     <div>
-      <p className="mb-0.5 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+      <p className="text-app-ink-muted mb-0.5 text-[13px] font-semibold">
         {label}
       </p>
       <div className="flex items-center gap-2">
-        <p className="flex-1 rounded border border-[#e4e1f2] bg-[#f9f8ff] px-3 py-1.5 font-mono text-sm text-xs break-all text-[#2a2640]">
+        <p className="border-app-border bg-app-surface text-app-ink flex-1 rounded border px-3 py-1.5 font-mono text-sm text-[13px] break-all">
           {value}
         </p>
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="shrink-0 rounded border border-[#d2cee6] px-2 py-1 text-xs text-[#5d58a8] transition hover:bg-[#f5f3ff]"
-        >
+        <Button onClick={handleCopy} size="sm">
           {copied ? t("actions.copied") : t("actions.copy")}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -415,35 +409,33 @@ function SSOConfigForm({
 }) {
   const t = useTranslations("adminSso");
   return (
-    <div className="space-y-5 rounded-xl border border-[#d7d4e8] bg-white p-6">
+    <div className="border-app-border bg-app-surface space-y-5 rounded-lg border p-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField
           label={t("fields.emailDomain")}
           required
           hint={t("hints.emailDomain")}
         >
-          <input
+          <Input
             type="text"
             disabled={!isOwner || isBusy}
             value={draft.domain}
             onChange={(e) => onFieldChange("domain", e.target.value)}
             placeholder="company.com"
-            className="h-9 w-full rounded-lg border border-[#d2cee6] px-3 text-sm disabled:opacity-50"
           />
         </FormField>
 
         <FormField label={t("fields.ssoType")}>
-          <select
+          <Select
             disabled={!isOwner || isBusy}
             value={draft.sso_type}
             onChange={(e) =>
               onFieldChange("sso_type", e.target.value as "saml" | "oidc")
             }
-            className="h-9 w-full rounded-lg border border-[#d2cee6] px-3 text-sm disabled:opacity-50"
           >
             <option value="saml">SAML 2.0</option>
             <option value="oidc">OIDC</option>
-          </select>
+          </Select>
         </FormField>
       </div>
 
@@ -454,15 +446,15 @@ function SSOConfigForm({
           disabled={!isOwner || isBusy}
           checked={draft.enabled}
           onChange={(e) => onFieldChange("enabled", e.target.checked)}
-          className="h-4 w-4 rounded border-[#d2cee6]"
+          className="app-focus accent-app-accent h-4 w-4 shrink-0"
         />
-        <label htmlFor="sso-enabled" className="text-sm text-[#2a2640]">
+        <label htmlFor="sso-enabled" className="text-app-ink text-sm">
           {t("form.enableSso")}
         </label>
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+        <p className="text-app-ink-muted mb-2 text-[13px] font-semibold">
           {t("form.metadataInput")}
         </p>
         <div className="mb-3 flex gap-3 text-sm">
@@ -491,7 +483,7 @@ function SSOConfigForm({
             label={t("fields.idpMetadataUrl")}
             hint={t("hints.metadataUrl")}
           >
-            <input
+            <Input
               type="url"
               disabled={!isOwner || isBusy}
               value={draft.idp_metadata_url}
@@ -499,7 +491,7 @@ function SSOConfigForm({
                 onFieldChange("idp_metadata_url", e.target.value)
               }
               placeholder="https://idp.company.com/metadata"
-              className="h-9 w-full rounded-lg border border-[#d2cee6] px-3 font-mono text-sm disabled:opacity-50"
+              className="font-mono"
             />
           </FormField>
         ) : (
@@ -507,7 +499,7 @@ function SSOConfigForm({
             label={t("fields.idpMetadataXml")}
             hint={t("hints.metadataXml")}
           >
-            <textarea
+            <Textarea
               disabled={!isOwner || isBusy}
               value={draft.idp_metadata_xml}
               onChange={(e) =>
@@ -515,7 +507,7 @@ function SSOConfigForm({
               }
               rows={6}
               placeholder={'<?xml version="1.0"?>\n<EntityDescriptor ...>'}
-              className="w-full resize-y rounded-lg border border-[#d2cee6] px-3 py-2 font-mono text-xs disabled:opacity-50"
+              className="resize-y font-mono"
             />
           </FormField>
         )}
@@ -526,13 +518,13 @@ function SSOConfigForm({
           label={t("fields.idpSsoUrlOptional")}
           hint={t("hints.overrideMetadata")}
         >
-          <input
+          <Input
             type="url"
             disabled={!isOwner || isBusy}
             value={draft.idp_sso_url}
             onChange={(e) => onFieldChange("idp_sso_url", e.target.value)}
             placeholder="https://idp.company.com/sso"
-            className="h-9 w-full rounded-lg border border-[#d2cee6] px-3 font-mono text-sm disabled:opacity-50"
+            className="font-mono"
           />
         </FormField>
 
@@ -540,13 +532,13 @@ function SSOConfigForm({
           label={t("fields.idpEntityIdOptional")}
           hint={t("hints.overrideMetadata")}
         >
-          <input
+          <Input
             type="text"
             disabled={!isOwner || isBusy}
             value={draft.idp_entity_id}
             onChange={(e) => onFieldChange("idp_entity_id", e.target.value)}
             placeholder="https://idp.company.com"
-            className="h-9 w-full rounded-lg border border-[#d2cee6] px-3 font-mono text-sm disabled:opacity-50"
+            className="font-mono"
           />
         </FormField>
       </div>
@@ -555,24 +547,23 @@ function SSOConfigForm({
         label={t("fields.idpCertificateOptional")}
         hint={t("hints.idpCertificate")}
       >
-        <textarea
+        <Textarea
           disabled={!isOwner || isBusy}
           value={draft.idp_certificate}
           onChange={(e) => onFieldChange("idp_certificate", e.target.value)}
           rows={4}
           placeholder={"-----BEGIN CERTIFICATE-----"}
-          className="w-full resize-y rounded-lg border border-[#d2cee6] px-3 py-2 font-mono text-xs disabled:opacity-50"
+          className="resize-y font-mono"
         />
       </FormField>
 
       <FormField label={t("fields.changeNoteOptional")}>
-        <input
+        <Input
           type="text"
           disabled={!isOwner || isBusy}
           value={draft.change_note}
           onChange={(e) => onFieldChange("change_note", e.target.value)}
           placeholder={t("form.changeNotePlaceholder")}
-          className="h-9 w-full rounded-lg border border-[#d2cee6] px-3 text-sm disabled:opacity-50"
         />
       </FormField>
 
@@ -580,8 +571,8 @@ function SSOConfigForm({
         <div
           className={`rounded-lg border px-3 py-2 text-sm ${
             testResult.success
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-rose-200 bg-rose-50 text-rose-700"
+              ? "border-app-success bg-app-success-soft text-app-success"
+              : "border-app-danger bg-app-danger-soft text-app-danger"
           }`}
         >
           <span className="font-semibold">
@@ -595,35 +586,29 @@ function SSOConfigForm({
       ) : null}
 
       {submitError ? (
-        <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <p className="border-app-danger bg-app-danger-soft text-app-danger rounded-lg border px-3 py-2 text-sm">
           {submitError}
         </p>
       ) : null}
 
       {isOwner ? (
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          <button
-            type="button"
-            onClick={onTest}
-            disabled={isBusy}
-            className="rounded-lg border border-[#d2cee6] px-4 py-2 text-sm font-semibold text-[#5d58a8] transition hover:bg-[#f5f3ff] disabled:opacity-60"
-          >
+          <Button onClick={onTest} disabled={isBusy}>
             {isBusy ? t("actions.testing") : t("actions.testConnection")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             onClick={onSave}
             disabled={isBusy || !draft.domain.trim()}
-            className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8] disabled:opacity-60"
+            variant="primary"
           >
             {isBusy ? t("actions.saving") : t("actions.saveConfiguration")}
-          </button>
+          </Button>
           {onCancel ? (
             <button
               type="button"
               onClick={onCancel}
               disabled={isBusy}
-              className="text-sm text-[#68647b] underline decoration-[#bdb7e5] disabled:opacity-60"
+              className="app-focus text-app-ink-muted decoration-app-border rounded text-sm underline disabled:opacity-60"
             >
               {t("actions.cancel")}
             </button>
@@ -647,12 +632,14 @@ function FormField({
 }) {
   return (
     <div>
-      <label className="mb-1 block text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+      <label className="text-app-ink-muted mb-1 block text-[13px] font-semibold">
         {label}
-        {required ? <span className="ms-1 text-rose-500">*</span> : null}
+        {required ? <span className="text-app-danger ms-1">*</span> : null}
       </label>
       {children}
-      {hint ? <p className="mt-0.5 text-xs text-[#a09cb8]">{hint}</p> : null}
+      {hint ? (
+        <p className="text-app-ink-subtle mt-0.5 text-[13px]">{hint}</p>
+      ) : null}
     </div>
   );
 }
@@ -668,26 +655,28 @@ function DeleteConfirmModal({
 }) {
   const t = useTranslations("adminSso");
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-[#d7d4e8] bg-white p-6 shadow-xl">
-        <h2 className="mb-2 text-lg font-bold text-[#2a2640]">
+    <div className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center px-4">
+      <div className="border-app-border bg-app-surface w-full max-w-sm rounded-lg border p-6">
+        <h2 className="text-app-ink mb-2 text-lg font-semibold">
           {t("delete.title")}
         </h2>
-        <p className="mb-5 text-sm text-[#68647b]">{t("delete.description")}</p>
+        <p className="text-app-ink-muted mb-5 text-sm">
+          {t("delete.description")}
+        </p>
         <div className="flex gap-3">
-          <button
-            type="button"
+          <Button
             onClick={onConfirm}
             disabled={isBusy}
-            className="flex-1 rounded-lg bg-rose-600 py-2 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:opacity-60"
+            variant="danger"
+            className="flex-1"
           >
             {isBusy ? t("delete.removing") : t("delete.confirm")}
-          </button>
+          </Button>
           <button
             type="button"
             onClick={onCancel}
             disabled={isBusy}
-            className="flex-1 rounded-lg border border-[#d2cee6] py-2 text-sm font-semibold text-[#5d58a8] transition hover:bg-[#f5f3ff] disabled:opacity-60"
+            className="app-focus border-app-border text-app-ink-muted hover:bg-app-subtle flex-1 rounded rounded-lg border py-2 text-sm font-semibold disabled:opacity-60"
           >
             {t("actions.cancel")}
           </button>

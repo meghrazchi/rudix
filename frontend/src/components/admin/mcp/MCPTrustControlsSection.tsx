@@ -52,11 +52,11 @@ export function MCPTrustControlsSection({
   const rolesAreRestricted = allowedRoles !== null;
 
   return (
-    <section className="rounded-xl border border-[#d7d4e8] bg-white p-5">
-      <h2 className="mb-1 text-base font-semibold text-[#2a2640]">
+    <section className="border-app-border bg-app-surface rounded-lg border p-5">
+      <h2 className="text-app-ink mb-1 text-base font-semibold">
         Trust and exposure controls
       </h2>
-      <p className="mb-5 text-sm text-[#68647b]">
+      <p className="text-app-ink-muted mb-5 text-sm">
         Restrict which MCP surfaces can be accessed and how much raw document
         content is allowed to flow through MCP responses.
       </p>
@@ -65,10 +65,10 @@ export function MCPTrustControlsSection({
         {/* Document redaction */}
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-[#2a2640]">
+            <p className="text-app-ink text-sm font-medium">
               Redact document text
             </p>
-            <p className="text-xs text-[#68647b]">
+            <p className="text-app-ink-muted text-[13px]">
               When enabled, raw document content is replaced with a placeholder
               or truncated to the chunk char limit. Disable only for trusted
               internal clients.
@@ -83,7 +83,7 @@ export function MCPTrustControlsSection({
         </div>
 
         {!redactDocumentText && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+          <div className="border-app-danger bg-app-danger-soft text-app-danger rounded-lg border p-3 text-[13px]">
             Raw document text may be returned in MCP responses. Ensure this is
             intentional and clients are fully trusted.
           </div>
@@ -93,18 +93,16 @@ export function MCPTrustControlsSection({
         <div>
           <div className="mb-2 flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-[#2a2640]">
-                Allowed roles
-              </p>
-              <p className="text-xs text-[#68647b]">
+              <p className="text-app-ink text-sm font-medium">Allowed roles</p>
+              <p className="text-app-ink-muted text-[13px]">
                 Restrict MCP access to specific org roles. Leave unrestricted to
                 allow all roles.
               </p>
             </div>
-            <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[#68647b]">
+            <label className="text-app-ink-muted flex cursor-pointer items-center gap-1.5 text-[13px]">
               <input
                 type="checkbox"
-                className="h-3.5 w-3.5 accent-[#3525cd]"
+                className="app-focus accent-app-accent h-4 w-4 shrink-0"
                 checked={!rolesAreRestricted}
                 onChange={(e) =>
                   onChangeAllowedRoles(e.target.checked ? null : [...MCP_ROLES])
@@ -120,11 +118,11 @@ export function MCPTrustControlsSection({
                 return (
                   <label
                     key={role}
-                    className="flex cursor-pointer items-center gap-1.5 text-sm text-[#2a2640]"
+                    className="text-app-ink flex cursor-pointer items-center gap-1.5 text-sm"
                   >
                     <input
                       type="checkbox"
-                      className="h-4 w-4 accent-[#3525cd]"
+                      className="app-focus accent-app-accent h-4 w-4 shrink-0"
                       checked={checked}
                       onChange={(e) =>
                         toggleRole(allowedRoles!, role, e.target.checked)

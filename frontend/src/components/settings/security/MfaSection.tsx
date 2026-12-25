@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/Input";
 import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -107,7 +108,7 @@ export function MfaSection() {
 
   const status = statusQuery.data;
   const button =
-    "rounded-xl border border-[#c7c4d8] px-4 py-2 text-sm font-semibold text-[#3525cd] hover:bg-[#f5f3ff] disabled:opacity-60";
+    "rounded-lg border border-app-border px-4 py-2 text-sm font-semibold text-app-accent hover:bg-app-subtle disabled:opacity-60";
 
   let body: React.ReactNode;
   if (statusQuery.isLoading) {
@@ -123,7 +124,7 @@ export function MfaSection() {
     );
   } else if (!status.enabled) {
     body = (
-      <p className="text-sm text-[#777587]">{t("settings.unavailable")}</p>
+      <p className="text-app-ink-muted text-sm">{t("settings.unavailable")}</p>
     );
   } else if (stage.kind === "codes") {
     body = (
@@ -153,21 +154,20 @@ export function MfaSection() {
           enroll.mutate(values);
         })}
       >
-        <p className="text-sm text-[#464555]">{t("settings.passwordPrompt")}</p>
+        <p className="text-app-ink text-sm">{t("settings.passwordPrompt")}</p>
         <label className="block" htmlFor="mfa-password">
-          <span className="mb-1 block text-xs font-medium text-[#464555]">
+          <span className="text-app-ink mb-1 block text-[13px] font-medium">
             {t("settings.passwordLabel")}
           </span>
-          <input
+          <Input
             id="mfa-password"
             type="password"
             autoComplete="current-password"
             {...form.register("password")}
-            className="h-10 w-full rounded-xl border border-[#c7c4d8] px-3 text-sm"
           />
         </label>
         {error ? (
-          <p role="alert" className="text-sm text-rose-700">
+          <p role="alert" className="text-app-danger text-sm">
             {error}
           </p>
         ) : null}
@@ -188,11 +188,11 @@ export function MfaSection() {
   } else if (status.enrolled) {
     body = (
       <div className="space-y-3">
-        <p className="text-sm text-[#464555]">
+        <p className="text-app-ink text-sm">
           {t("settings.remaining", { count: status.recovery_codes_remaining })}
         </p>
         {error ? (
-          <p role="alert" className="text-sm text-rose-700">
+          <p role="alert" className="text-app-danger text-sm">
             {error}
           </p>
         ) : null}
@@ -228,7 +228,7 @@ export function MfaSection() {
     body = (
       <div className="space-y-3">
         {notice ? (
-          <p role="status" className="text-sm text-[#464555]">
+          <p role="status" className="text-app-ink text-sm">
             {notice}
           </p>
         ) : null}
@@ -249,7 +249,7 @@ export function MfaSection() {
 
   return (
     <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
       aria-label={t("settings.title")}
     >
       <SectionHeader
@@ -259,7 +259,7 @@ export function MfaSection() {
           status?.enabled ? (
             <span
               data-testid="mfa-status"
-              className="rounded-full border border-[#c7c4d8] px-2 py-0.5 text-xs font-semibold"
+              className="text-[13px] font-semibold"
             >
               {status.enrolled
                 ? t("settings.statusOn")
@@ -268,7 +268,7 @@ export function MfaSection() {
           ) : null
         }
       />
-      <p className="mb-4 text-sm text-[#464555]">{t("settings.description")}</p>
+      <p className="text-app-ink mb-4 text-sm">{t("settings.description")}</p>
       {body}
       {stepUpDialog}
     </section>

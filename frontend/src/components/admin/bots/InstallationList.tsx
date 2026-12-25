@@ -32,7 +32,7 @@ export function InstallationList({
           description={t("emptyDescription")}
         />
       ) : (
-        <ul className="divide-y divide-[#ece9f8]">
+        <ul className="divide-app-border divide-y">
           {installations.map((installation) => {
             const selected = installation.id === selectedId;
             const name =
@@ -43,10 +43,10 @@ export function InstallationList({
                 className="flex flex-wrap items-center gap-3 py-3"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-[#2a2640]">
+                  <p className="text-app-ink truncate text-sm font-semibold">
                     {name}
                   </p>
-                  <p className="text-xs text-[#68647b]">
+                  <p className="text-app-ink-muted text-[13px]">
                     {t(`provider.${installation.provider}`)} ·{" "}
                     {installation.external_workspace_id}
                   </p>
@@ -54,13 +54,13 @@ export function InstallationList({
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                     installation.status === "enabled"
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-slate-100 text-slate-600"
+                      ? "bg-app-success-soft text-app-success"
+                      : "bg-app-muted text-app-ink-muted"
                   }`}
                 >
                   {t(`status.${installation.status}`)}
                 </span>
-                <span className="text-xs text-[#68647b]">
+                <span className="text-app-ink-muted text-[13px]">
                   {installation.credential.configured
                     ? t("credentialConfigured")
                     : t("credentialMissing")}
@@ -71,8 +71,8 @@ export function InstallationList({
                   onClick={() => onSelect(installation.id)}
                   className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
                     selected
-                      ? "bg-[#3525cd] text-white"
-                      : "border border-[#d2cee6] text-[#2a2640] hover:bg-[#f5f3ff]"
+                      ? "bg-app-accent text-app-on-accent"
+                      : "border-app-border text-app-ink hover:bg-app-subtle border"
                   }`}
                 >
                   {selected ? t("selected") : t("manage", { name })}

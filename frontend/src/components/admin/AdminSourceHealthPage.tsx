@@ -1,10 +1,11 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input, Select } from "@/components/ui/Input";
 import { useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { HorizontalBarChart } from "@/components/admin/AdminBarChartsLazy";
 
 import { ErrorState } from "@/components/states/ErrorState";
@@ -71,13 +72,13 @@ const ACTION_PERMISSION: Record<SourceType, string> = {
 function toneClass(tone: "good" | "warn" | "bad" | "neutral"): string {
   switch (tone) {
     case "good":
-      return "bg-emerald-100 text-emerald-800";
+      return "bg-app-success-soft text-app-success";
     case "warn":
-      return "bg-amber-100 text-amber-800";
+      return "bg-app-warning-soft text-app-warning";
     case "bad":
-      return "bg-rose-100 text-rose-800";
+      return "bg-app-danger-soft text-app-danger";
     default:
-      return "bg-slate-100 text-slate-600";
+      return "bg-app-muted text-app-ink-muted";
   }
 }
 
@@ -137,11 +138,9 @@ function formatDateTime(iso: string | null | undefined): string {
 
 function MetricCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl border border-[#e4e1f2] bg-white p-3 shadow-sm">
-      <p className="text-[11px] font-semibold tracking-wide text-[#6d6985] uppercase">
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-extrabold text-[#2a2640]">{value}</p>
+    <div className="border-app-border bg-app-surface rounded-lg border p-3">
+      <p className="text-app-ink-muted text-[13px] font-semibold">{label}</p>
+      <p className="text-app-ink mt-1 text-2xl font-semibold">{value}</p>
     </div>
   );
 }
@@ -156,10 +155,10 @@ function ChartCard({
   const t = useTranslations("adminSourceHealth");
   const hasData = data.some((item) => item.value > 0);
   return (
-    <div className="rounded-2xl border border-[#d7d4e8] bg-white p-4 shadow-sm">
-      <h3 className="mb-2 text-sm font-bold text-[#2a2640]">{title}</h3>
+    <div className="border-app-border bg-app-surface rounded-lg border p-4">
+      <h3 className="text-app-ink mb-2 text-sm font-semibold">{title}</h3>
       {!hasData ? (
-        <p className="py-8 text-center text-xs text-[#8d8aa3]">
+        <p className="text-app-ink-subtle py-8 text-center text-[13px]">
           {t("charts.empty")}
         </p>
       ) : (
@@ -194,19 +193,19 @@ function ErrorDetailDrawer({
     >
       <button
         type="button"
-        className="absolute inset-0 bg-black/30"
+        className="app-focus bg-app-overlay absolute inset-0 rounded"
         onClick={onClose}
         aria-label={t("actions.close")}
       />
-      <aside className="relative z-50 flex h-full w-full max-w-lg flex-col overflow-y-auto bg-white shadow-2xl">
-        <header className="flex items-center justify-between border-b border-[#e4e1f2] px-5 py-4">
-          <h2 className="text-lg font-bold text-[#2a2640]">
+      <aside className="bg-app-surface relative z-50 flex h-full w-full max-w-lg flex-col overflow-y-auto">
+        <header className="border-app-border flex items-center justify-between border-b px-5 py-4">
+          <h2 className="text-app-ink text-lg font-semibold">
             {t("drawer.errorTitle")}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-[#6d6985] hover:bg-[#f5f3ff] hover:text-[#2a2640]"
+            className="app-focus text-app-ink-muted hover:bg-app-subtle hover:text-app-ink rounded p-1"
             aria-label={t("actions.close")}
           >
             ✕
@@ -224,25 +223,25 @@ function ErrorDetailDrawer({
             />
           ) : detail ? (
             <>
-              <p className="text-sm font-semibold text-[#2f2a46]">
+              <p className="text-app-ink text-sm font-semibold">
                 {detail.source_name}
               </p>
               {detail.error_message ? (
                 <section>
-                  <p className="mb-1 text-xs font-semibold tracking-wide text-[#5d58a8] uppercase">
+                  <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
                     {t("drawer.errorMessage")}
                   </p>
-                  <pre className="max-h-32 overflow-auto rounded-lg border border-[#e4e1f2] bg-[#faf9ff] p-3 text-xs whitespace-pre-wrap text-[#4f4b68]">
+                  <pre className="border-app-border bg-app-surface text-app-ink max-h-32 overflow-auto rounded-lg border p-3 text-[13px] whitespace-pre-wrap">
                     {detail.error_message}
                   </pre>
                 </section>
               ) : null}
               {detail.extraction_warnings.length > 0 ? (
                 <section>
-                  <p className="mb-1 text-xs font-semibold tracking-wide text-[#5d58a8] uppercase">
+                  <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
                     {t("drawer.extractionWarnings")}
                   </p>
-                  <ul className="list-disc space-y-1 ps-5 text-xs text-[#4f4b68]">
+                  <ul className="text-app-ink list-disc space-y-1 ps-5 text-[13px]">
                     {detail.extraction_warnings.map((warning, index) => (
                       <li key={index}>{warning}</li>
                     ))}
@@ -251,14 +250,14 @@ function ErrorDetailDrawer({
               ) : null}
               {detail.table_warnings.length > 0 ? (
                 <section>
-                  <p className="mb-1 text-xs font-semibold tracking-wide text-[#5d58a8] uppercase">
+                  <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
                     {t("drawer.tableWarnings")}
                   </p>
                   <ul className="space-y-1">
                     {detail.table_warnings.map((warning) => (
                       <li
                         key={warning.chunk_id}
-                        className="rounded-lg border border-[#e4e1f2] bg-[#faf9ff] px-3 py-2 text-xs text-[#4f4b68]"
+                        className="border-app-border bg-app-surface text-app-ink rounded-lg border px-3 py-2 text-[13px]"
                       >
                         {t("drawer.tableWarningLine", {
                           page: warning.page_number ?? "—",
@@ -275,7 +274,9 @@ function ErrorDetailDrawer({
               {!detail.error_message &&
               detail.extraction_warnings.length === 0 &&
               detail.table_warnings.length === 0 ? (
-                <p className="text-sm text-[#6d6985]">{t("drawer.noIssues")}</p>
+                <p className="text-app-ink-muted text-sm">
+                  {t("drawer.noIssues")}
+                </p>
               ) : null}
             </>
           ) : null}
@@ -317,56 +318,50 @@ function AssignReviewerDialog({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4"
+      className="bg-app-overlay fixed inset-0 z-40 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label={t("dialog.assignReviewerTitle")}
     >
-      <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
-        <h2 className="mb-3 text-lg font-bold text-[#2a2640]">
+      <div className="bg-app-surface w-full max-w-sm rounded-lg p-5">
+        <h2 className="text-app-ink mb-3 text-lg font-semibold">
           {t("dialog.assignReviewerTitle")}
         </h2>
-        <p className="mb-3 text-sm text-[#6d6985]">{row.source_name}</p>
-        <label className="mb-3 flex flex-col gap-1 text-xs font-semibold text-[#4f4b68]">
+        <p className="text-app-ink-muted mb-3 text-sm">{row.source_name}</p>
+        <label className="text-app-ink mb-3 flex flex-col gap-1 text-[13px] font-semibold">
           {t("dialog.reviewerId")}
-          <input
+          <Input
             type="text"
             value={reviewerId}
             onChange={(e) => setReviewerId(e.target.value)}
             placeholder={t("dialog.reviewerIdPlaceholder")}
-            className="rounded-lg border border-[#cbc5e6] px-2 py-1.5 text-sm text-[#2f2a46] focus:border-[#3525cd] focus:outline-none"
           />
         </label>
-        <label className="mb-4 flex flex-col gap-1 text-xs font-semibold text-[#4f4b68]">
+        <label className="text-app-ink mb-4 flex flex-col gap-1 text-[13px] font-semibold">
           {t("dialog.dueDate")}
-          <input
+          <Input
             type="date"
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
-            className="rounded-lg border border-[#cbc5e6] px-2 py-1.5 text-sm text-[#2f2a46] focus:border-[#3525cd] focus:outline-none"
           />
         </label>
         {mutation.isError ? (
-          <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+          <p className="border-app-danger bg-app-danger-soft text-app-danger mb-3 rounded-lg border px-3 py-2 text-[13px]">
             {getApiErrorMessage(mutation.error)}
           </p>
         ) : null}
         <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-[#cbc5e6] px-3 py-1.5 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff]"
-          >
+          <Button onClick={onClose} size="sm">
             {t("actions.close")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             onClick={() => mutation.mutate()}
             disabled={mutation.isPending}
-            className="rounded-lg bg-[#3525cd] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#2a1db0] disabled:cursor-not-allowed disabled:opacity-60"
+            variant="primary"
+            size="sm"
           >
             {mutation.isPending ? t("actions.saving") : t("actions.save")}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -429,25 +424,25 @@ function SourceRow({
       : `/documents/${row.source_id}`;
 
   return (
-    <tr className="border-b border-[#e4e1f2] align-top hover:bg-[#faf9ff]">
+    <tr className="border-app-border hover:bg-app-subtle border-b align-top">
       <td className="px-3 py-2">
-        <p className="text-sm font-semibold text-[#2f2a46]">
-          {row.source_name}
-        </p>
+        <p className="text-app-ink text-sm font-semibold">{row.source_name}</p>
         {row.connector_name ? (
-          <p className="text-xs text-[#8d8aa3]">{row.connector_name}</p>
+          <p className="text-app-ink-subtle text-[13px]">
+            {row.connector_name}
+          </p>
         ) : null}
         {actionError ? (
-          <p className="mt-1 text-xs text-rose-700">{actionError}</p>
+          <p className="text-app-danger mt-1 text-[13px]">{actionError}</p>
         ) : null}
       </td>
-      <td className="px-3 py-2 text-sm text-[#4f4b68]">
+      <td className="text-app-ink px-3 py-2 text-sm">
         {t(`sourceTypes.${row.source_type}`)}
       </td>
-      <td className="px-3 py-2 text-sm text-[#4f4b68]">
+      <td className="text-app-ink px-3 py-2 text-sm">
         {row.collection_name ?? "—"}
       </td>
-      <td className="px-3 py-2 text-sm text-[#4f4b68]">
+      <td className="text-app-ink px-3 py-2 text-sm">
         {row.owner_name ?? "—"}
       </td>
       <td className="px-3 py-2">
@@ -458,10 +453,10 @@ function SourceRow({
           </span>
         ) : null}
       </td>
-      <td className="px-3 py-2 text-xs text-[#6d6985]">
+      <td className="text-app-ink-muted px-3 py-2 text-[13px]">
         {formatDateTime(row.last_indexed_at)}
       </td>
-      <td className="px-3 py-2 text-xs text-[#6d6985]">
+      <td className="text-app-ink-muted px-3 py-2 text-[13px]">
         {formatDateTime(row.last_updated_at)}
       </td>
       <td className="px-3 py-2">
@@ -471,81 +466,66 @@ function SourceRow({
         {row.ocr_quality ? (
           <Badge label={row.ocr_quality} tone={ocrTone(row.ocr_quality)} />
         ) : (
-          <span className="text-xs text-[#8d8aa3]">—</span>
+          <span className="text-app-ink-subtle text-[13px]">—</span>
         )}
       </td>
-      <td className="px-3 py-2 text-sm text-[#4f4b68]">
+      <td className="text-app-ink px-3 py-2 text-sm">
         {row.review_status ?? "—"}
       </td>
       <td className="px-3 py-2">
         <AnyPermissionGate anyOf={[permission]}>
           <div className="flex flex-wrap gap-1.5">
             {actions.has("reindex") ? (
-              <button
-                type="button"
+              <Button
                 onClick={() => reindexMutation.mutate()}
                 disabled={reindexMutation.isPending}
-                className="rounded border border-[#cbc5e6] px-2 py-0.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:opacity-60"
+                size="sm"
               >
                 {t("actions.reindex")}
-              </button>
+              </Button>
             ) : null}
             {actions.has("ocr_retry") ? (
-              <button
-                type="button"
+              <Button
                 onClick={() => ocrRetryMutation.mutate()}
                 disabled={ocrRetryMutation.isPending}
-                className="rounded border border-[#cbc5e6] px-2 py-0.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:opacity-60"
+                size="sm"
               >
                 {t("actions.ocrRetry")}
-              </button>
+              </Button>
             ) : null}
             {actions.has("assign_reviewer") ? (
-              <button
-                type="button"
-                onClick={onAssignReviewer}
-                className="rounded border border-[#cbc5e6] px-2 py-0.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff]"
-              >
+              <Button onClick={onAssignReviewer} size="sm">
                 {t("actions.assignReviewer")}
-              </button>
+              </Button>
             ) : null}
             {actions.has("mark_verified") ? (
-              <button
-                type="button"
+              <Button
                 onClick={() => markMutation.mutate("verified")}
                 disabled={markMutation.isPending}
-                className="rounded border border-emerald-300 px-2 py-0.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
+                size="sm"
               >
                 {t("actions.markVerified")}
-              </button>
+              </Button>
             ) : null}
             {actions.has("mark_deprecated") ? (
-              <button
-                type="button"
+              <Button
                 onClick={() => markMutation.mutate("deprecated")}
                 disabled={markMutation.isPending}
-                className="rounded border border-amber-300 px-2 py-0.5 text-xs font-semibold text-amber-800 hover:bg-amber-50 disabled:opacity-60"
+                size="sm"
               >
                 {t("actions.markDeprecated")}
-              </button>
+              </Button>
             ) : null}
           </div>
         </AnyPermissionGate>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
-          <Link
-            href={openHref}
-            className="rounded border border-[#cbc5e6] px-2 py-0.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff]"
-          >
+          <Button href={openHref} size="sm">
             {t("actions.open")}
-          </Link>
+          </Button>
           {actions.has("view_error") ? (
-            <button
-              type="button"
-              onClick={onViewError}
-              className="rounded border border-rose-300 px-2 py-0.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-            >
+            <Button onClick={onViewError} size="sm" className="text-app-danger">
               {t("actions.viewError")}
-            </button>
+            </Button>
           ) : null}
         </div>
       </td>
@@ -684,41 +664,36 @@ export function AdminSourceHealthPage() {
         />
       ) : null}
 
-      <header className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
+      <header className="border-app-border bg-app-surface rounded-lg border p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
+            <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
               {t("header.eyebrow")}
             </p>
-            <h1 className="mb-2 text-2xl font-extrabold text-[#2a2640] lg:text-3xl">
+            <h1 className="text-app-ink mb-2 text-2xl font-semibold lg:text-3xl">
               {t("header.title")}
             </h1>
-            <p className="max-w-3xl text-sm text-[#68647b]">
+            <p className="text-app-ink-muted max-w-3xl text-sm">
               {t("header.description")}
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void handleExport()}
-              className="rounded-lg border border-[#cbc5e6] px-3 py-1.5 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff]"
-            >
+            <Button onClick={() => void handleExport()} size="sm">
               {t("actions.export")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               onClick={() => void listQuery.refetch()}
               disabled={listQuery.isFetching}
-              className="rounded-lg border border-[#cbc5e6] px-3 py-1.5 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
+              size="sm"
             >
               {listQuery.isFetching
                 ? t("actions.refreshing")
                 : t("actions.refresh")}
-            </button>
+            </Button>
           </div>
         </div>
         {exportError ? (
-          <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+          <p className="border-app-danger bg-app-danger-soft text-app-danger mt-3 rounded-lg border px-3 py-2 text-[13px]">
             {exportError}
           </p>
         ) : null}
@@ -820,28 +795,27 @@ export function AdminSourceHealthPage() {
         </div>
       ) : null}
 
-      <div className="rounded-2xl border border-[#d7d4e8] bg-white shadow-sm">
-        <div className="flex flex-wrap items-end gap-3 border-b border-[#e4e1f2] px-5 py-4">
-          <label className="flex flex-col gap-1 text-xs font-semibold text-[#4f4b68]">
+      <div className="border-app-border bg-app-surface rounded-lg border">
+        <div className="border-app-border flex flex-wrap items-end gap-3 border-b px-5 py-4">
+          <label className="text-app-ink flex flex-col gap-1 text-[13px] font-semibold">
             {t("filters.sourceType")}
-            <select
+            <Select
               value={sourceType}
               onChange={(e) => {
                 setSourceType(e.target.value as SourceType | "");
                 resetPage();
               }}
-              className="rounded-lg border border-[#cbc5e6] px-2 py-1.5 text-sm text-[#2f2a46] focus:border-[#3525cd] focus:outline-none"
             >
               {SOURCE_TYPE_OPTIONS.map((value) => (
                 <option key={value} value={value}>
                   {value ? t(`sourceTypes.${value}`) : t("filters.all")}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-[#4f4b68]">
+          <label className="text-app-ink flex flex-col gap-1 text-[13px] font-semibold">
             {t("filters.freshness")}
-            <select
+            <Select
               value={freshness}
               onChange={(e) => {
                 setFreshness(
@@ -849,18 +823,17 @@ export function AdminSourceHealthPage() {
                 );
                 resetPage();
               }}
-              className="rounded-lg border border-[#cbc5e6] px-2 py-1.5 text-sm text-[#2f2a46] focus:border-[#3525cd] focus:outline-none"
             >
               {FRESHNESS_OPTIONS.map((value) => (
                 <option key={value} value={value}>
                   {value ? value : t("filters.all")}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-[#4f4b68]">
+          <label className="text-app-ink flex flex-col gap-1 text-[13px] font-semibold">
             {t("filters.ocrQuality")}
-            <select
+            <Select
               value={ocrQuality}
               onChange={(e) => {
                 setOcrQuality(
@@ -868,18 +841,17 @@ export function AdminSourceHealthPage() {
                 );
                 resetPage();
               }}
-              className="rounded-lg border border-[#cbc5e6] px-2 py-1.5 text-sm text-[#2f2a46] focus:border-[#3525cd] focus:outline-none"
             >
               {OCR_QUALITY_OPTIONS.map((value) => (
                 <option key={value} value={value}>
                   {value ? value : t("filters.all")}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-[#4f4b68]">
+          <label className="text-app-ink flex flex-col gap-1 text-[13px] font-semibold">
             {t("filters.reviewStatus")}
-            <select
+            <Select
               value={reviewStatus}
               onChange={(e) => {
                 setReviewStatus(
@@ -887,18 +859,17 @@ export function AdminSourceHealthPage() {
                 );
                 resetPage();
               }}
-              className="rounded-lg border border-[#cbc5e6] px-2 py-1.5 text-sm text-[#2f2a46] focus:border-[#3525cd] focus:outline-none"
             >
               {REVIEW_STATUS_OPTIONS.map((value) => (
                 <option key={value} value={value}>
                   {value ? value : t("filters.all")}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-[#4f4b68]">
+          <label className="text-app-ink flex flex-col gap-1 text-[13px] font-semibold">
             {t("filters.graphIndexed")}
-            <select
+            <Select
               value={graphIndexed}
               onChange={(e) => {
                 setGraphIndexed(
@@ -906,16 +877,15 @@ export function AdminSourceHealthPage() {
                 );
                 resetPage();
               }}
-              className="rounded-lg border border-[#cbc5e6] px-2 py-1.5 text-sm text-[#2f2a46] focus:border-[#3525cd] focus:outline-none"
             >
               {GRAPH_OPTIONS.map((value) => (
                 <option key={value} value={value}>
                   {value ? value : t("filters.all")}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
-          <label className="flex items-center gap-2 text-sm font-semibold text-[#4f4b68]">
+          <label className="text-app-ink flex items-center gap-2 text-sm font-semibold">
             <input
               type="checkbox"
               checked={missingMetadataOnly}
@@ -923,13 +893,13 @@ export function AdminSourceHealthPage() {
                 setMissingMetadataOnly(e.target.checked);
                 resetPage();
               }}
-              className="accent-[#3525cd]"
+              className="app-focus accent-app-accent h-4 w-4 shrink-0"
             />
             {t("filters.missingMetadataOnly")}
           </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-[#4f4b68]">
+          <label className="text-app-ink flex flex-col gap-1 text-[13px] font-semibold">
             {t("filters.search")}
-            <input
+            <Input
               type="text"
               value={search}
               onChange={(e) => {
@@ -937,12 +907,11 @@ export function AdminSourceHealthPage() {
                 resetPage();
               }}
               placeholder={t("filters.searchPlaceholder")}
-              className="rounded-lg border border-[#cbc5e6] px-2 py-1.5 text-sm text-[#2f2a46] focus:border-[#3525cd] focus:outline-none"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-[#4f4b68]">
+          <label className="text-app-ink flex flex-col gap-1 text-[13px] font-semibold">
             {t("filters.status")}
-            <input
+            <Input
               type="text"
               value={status}
               onChange={(e) => {
@@ -950,7 +919,6 @@ export function AdminSourceHealthPage() {
                 resetPage();
               }}
               placeholder={t("filters.statusPlaceholder")}
-              className="rounded-lg border border-[#cbc5e6] px-2 py-1.5 text-sm text-[#2f2a46] focus:border-[#3525cd] focus:outline-none"
             />
           </label>
         </div>
@@ -971,13 +939,13 @@ export function AdminSourceHealthPage() {
             />
           </div>
         ) : rows.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-[#6d6985]">
+          <p className="text-app-ink-muted px-5 py-8 text-center text-sm">
             {t("states.empty")}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-sm">
-              <thead className="border-b border-[#e4e1f2] bg-[#faf9ff] text-xs font-semibold tracking-wide text-[#5d58a8] uppercase">
+              <thead className="border-app-border bg-app-surface text-app-ink-muted border-b text-[13px] font-semibold">
                 <tr>
                   <th className="px-3 py-2">{t("table.sourceName")}</th>
                   <th className="px-3 py-2">{t("table.sourceType")}</th>
@@ -1013,27 +981,25 @@ export function AdminSourceHealthPage() {
         )}
 
         {total > PAGE_SIZE ? (
-          <div className="flex items-center justify-between border-t border-[#e4e1f2] px-5 py-3">
-            <p className="text-xs text-[#6d6985]">
+          <div className="border-app-border flex items-center justify-between border-t px-5 py-3">
+            <p className="text-app-ink-muted text-[13px]">
               {t("pagination.summary", { total, page, totalPages })}
             </p>
             <div className="flex gap-2">
-              <button
-                type="button"
+              <Button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className="rounded border border-[#cbc5e6] px-2 py-0.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-50"
+                size="sm"
               >
                 {t("actions.previous")}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
-                className="rounded border border-[#cbc5e6] px-2 py-0.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-50"
+                size="sm"
               >
                 {t("actions.next")}
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}

@@ -56,9 +56,9 @@ export const STALE_LABELS: Record<StaleSourceBehavior, string> = {
 };
 
 export const OUTCOME_COLORS: Record<PolicyOutcome, string> = {
-  allowed: "bg-green-100 text-green-800",
-  blocked: "bg-red-100 text-red-800",
-  warned: "bg-yellow-100 text-yellow-800",
+  allowed: "bg-app-success-soft text-app-success",
+  blocked: "bg-app-danger-soft text-app-danger",
+  warned: "bg-app-warning-soft text-app-warning",
 };
 
 export function topicsFromRaw(raw: string): string[] {
@@ -153,7 +153,9 @@ export function PolicyStatusBadge({ isActive }: { isActive: boolean }) {
   return (
     <span
       className={`rounded px-2 py-0.5 text-xs font-medium ${
-        isActive ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600"
+        isActive
+          ? "bg-app-success-soft text-app-success"
+          : "bg-app-muted text-app-ink-muted"
       }`}
     >
       {isActive ? "Active" : "Inactive"}

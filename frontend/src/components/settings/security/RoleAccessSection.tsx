@@ -105,16 +105,16 @@ export function RoleAccessSection({ role }: { role: AppRole | null }) {
 
   return (
     <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
       aria-label="Role and access policy section"
     >
       <SectionHeader icon={ShieldCheck} title={t("rolePolicy.title")} />
 
       <div className="mb-4 flex items-center gap-3">
-        <span className="text-sm text-[#464555]">
+        <span className="text-app-ink text-sm">
           {t("rolePolicy.currentRole")}
         </span>
-        <span className="rounded-full bg-[#e2dfff] px-3 py-1 text-sm font-bold text-[#3525cd] capitalize">
+        <span className="text-app-accent text-sm font-semibold capitalize">
           {role ?? t("unknown")}
         </span>
       </div>
@@ -124,19 +124,21 @@ export function RoleAccessSection({ role }: { role: AppRole | null }) {
           {ROLE_CAP_KEYS.map((capKey) => (
             <div
               key={capKey}
-              className="flex flex-col rounded-lg border border-[#ebe8f7] bg-[#f5f2ff]/40 px-4 py-3"
+              className="border-app-border bg-app-subtle flex flex-col rounded-lg border px-4 py-3"
             >
-              <dt className="text-xs font-semibold tracking-widest text-[#464555] uppercase">
+              <dt className="text-app-ink text-[13px] font-semibold">
                 {t(`rolePolicy.${ROLE_CAP_LABEL_KEYS[capKey]}`)}
               </dt>
-              <dd className="mt-1 text-sm text-[#1b1b24]">
+              <dd className="text-app-ink mt-1 text-sm">
                 {t(`rolePolicy.${ROLE_CAP_DESC_KEYS[role][capKey]}`)}
               </dd>
             </div>
           ))}
         </dl>
       ) : (
-        <p className="text-sm text-[#777587]">{t("rolePolicy.unavailable")}</p>
+        <p className="text-app-ink-muted text-sm">
+          {t("rolePolicy.unavailable")}
+        </p>
       )}
     </section>
   );

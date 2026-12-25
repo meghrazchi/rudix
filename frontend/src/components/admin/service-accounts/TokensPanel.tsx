@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useState } from "react";
 import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -71,13 +72,13 @@ export function TokensPanel({
 
   return (
     <>
-      <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-lg flex-col border-l border-[#d7d4e8] bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#d7d4e8] px-6 py-4">
+      <aside className="border-app-border bg-app-surface fixed inset-y-0 end-0 z-40 flex w-full max-w-lg flex-col border-s shadow-xl">
+        <div className="border-app-border flex items-center justify-between border-b px-6 py-4">
           <div>
-            <h2 className="text-lg font-semibold text-[#2a2640]">
+            <h2 className="text-app-ink text-lg font-semibold">
               {account.name}
             </h2>
-            <span className="text-sm text-[#68647b]">
+            <span className="text-app-ink-muted text-sm">
               {ENV_LABELS[account.environment] ?? account.environment} •{" "}
               {account.is_active ? "Active" : "Inactive"}
             </span>
@@ -85,7 +86,7 @@ export function TokensPanel({
           <button
             type="button"
             onClick={onClose}
-            className="text-[#68647b] hover:text-[#2a2640]"
+            className="app-focus text-app-ink-muted hover:text-app-ink rounded"
             aria-label="Close"
           >
             ✕
@@ -98,7 +99,7 @@ export function TokensPanel({
               {account.scopes.map((s) => (
                 <span
                   key={s}
-                  className="rounded bg-[#f5f3ff] px-2 py-0.5 text-xs text-[#4d4880]"
+                  className="bg-app-subtle text-app-ink rounded px-2 py-0.5 text-[13px]"
                 >
                   {s}
                 </span>
@@ -107,31 +108,27 @@ export function TokensPanel({
           )}
 
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#2a2640]">
+            <h3 className="text-app-ink text-sm font-semibold">
               Tokens
               {activeTokens.length > 0 && (
-                <span className="ml-1 font-normal text-[#68647b]">
+                <span className="text-app-ink-muted ms-1 font-normal">
                   ({activeTokens.length} active)
                 </span>
               )}
             </h3>
             {canManage && account.is_active && (
-              <button
-                type="button"
-                onClick={onIssue}
-                className="rounded-lg bg-[#3525cd] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2b1fa8]"
-              >
+              <Button onClick={onIssue} variant="primary" size="sm">
                 + Issue token
-              </button>
+              </Button>
             )}
           </div>
 
           {tokensQuery.isLoading ? (
-            <div className="py-4 text-center text-sm text-[#68647b]">
+            <div className="text-app-ink-muted py-4 text-center text-sm">
               Loading tokens…
             </div>
           ) : activeTokens.length === 0 && revokedTokens.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#d7d4e8] p-6 text-center text-sm text-[#68647b]">
+            <div className="border-app-border text-app-ink-muted rounded-lg border border-dashed p-6 text-center text-sm">
               No tokens yet.
               {canManage && account.is_active && (
                 <>
@@ -139,7 +136,7 @@ export function TokensPanel({
                   <button
                     type="button"
                     onClick={onIssue}
-                    className="font-medium text-[#3525cd] hover:underline"
+                    className="app-focus text-app-accent rounded font-medium hover:underline"
                   >
                     Issue one
                   </button>{" "}
@@ -163,7 +160,7 @@ export function TokensPanel({
               ))}
               {revokedTokens.length > 0 && (
                 <div className="mt-4">
-                  <p className="mb-2 text-xs font-semibold tracking-wide text-[#68647b] uppercase">
+                  <p className="text-app-ink-muted mb-2 text-[13px] font-semibold">
                     Revoked ({revokedTokens.length})
                   </p>
                   {revokedTokens.map((token) => (
@@ -178,46 +175,43 @@ export function TokensPanel({
 
       {revokeTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+          className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center"
           role="dialog"
           aria-modal="true"
           aria-labelledby="revoke-token-title"
         >
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+          <div className="bg-app-surface w-full max-w-sm rounded-lg p-6">
             <h3
               id="revoke-token-title"
-              className="mb-2 text-base font-semibold text-[#2a2640]"
+              className="text-app-ink mb-2 text-base font-semibold"
             >
               Revoke &ldquo;{revokeTarget.name}&rdquo;?
             </h3>
-            <p className="mb-4 text-sm text-[#68647b]">
+            <p className="text-app-ink-muted mb-4 text-sm">
               The token will stop working immediately. This cannot be undone.
             </p>
             {revokeError && (
-              <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p className="bg-app-danger-soft text-app-danger mb-3 rounded-lg px-3 py-2 text-sm">
                 {revokeError}
               </p>
             )}
             <div className="flex gap-3">
-              <button
-                type="button"
+              <Button
                 onClick={() => revokeMutation.mutate(revokeTarget.id)}
                 disabled={revokeMutation.isPending}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+                variant="danger"
               >
                 {revokeMutation.isPending ? "Revoking…" : "Revoke token"}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={() => {
                   setRevokeTarget(null);
                   setRevokeError(null);
                 }}
                 disabled={revokeMutation.isPending}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </div>
         </div>

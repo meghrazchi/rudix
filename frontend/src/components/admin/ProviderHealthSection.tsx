@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
@@ -47,16 +48,16 @@ function resolveCardStatus(card: ProviderHealthCard): CardStatus {
 }
 
 function statusBadgeClass(s: CardStatus): string {
-  if (s === "healthy") return "bg-emerald-100 text-emerald-800";
-  if (s === "degraded") return "bg-rose-100 text-rose-800";
-  return "bg-slate-200 text-slate-700";
+  if (s === "healthy") return "bg-app-success-soft text-app-success";
+  if (s === "degraded") return "bg-app-danger-soft text-app-danger";
+  return "bg-app-muted text-app-ink";
 }
 
 function MetricRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-lg border border-[#e4e1f2] bg-[#faf9ff] px-3 py-2 text-sm">
-      <dt className="text-[#4f4b68]">{label}</dt>
-      <dd className="font-semibold text-[#2f2a46]">{value}</dd>
+    <div className="border-app-border bg-app-surface flex items-center justify-between gap-4 rounded-lg border px-3 py-2 text-sm">
+      <dt className="text-app-ink">{label}</dt>
+      <dd className="text-app-ink font-semibold">{value}</dd>
     </div>
   );
 }
@@ -81,14 +82,14 @@ function SloSuggestionItem({ suggestion }: { suggestion: SloSuggestion }) {
       : `${(suggestion.suggested_threshold * 100).toFixed(1)}%`;
 
   return (
-    <li className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm">
-      <p className="font-semibold text-amber-900">
+    <li className="border-app-warning bg-app-warning-soft rounded-lg border px-3 py-2 text-sm">
+      <p className="text-app-warning font-semibold">
         {label}: {current}{" "}
-        <span className="font-normal text-amber-700">
+        <span className="text-app-warning font-normal">
           (suggested &le; {threshold})
         </span>
       </p>
-      <p className="mt-0.5 text-amber-800">{suggestion.rationale}</p>
+      <p className="text-app-warning mt-0.5">{suggestion.rationale}</p>
     </li>
   );
 }
@@ -98,13 +99,13 @@ function ProviderCard({ card }: { card: ProviderHealthCard }) {
   const cardStatus = resolveCardStatus(card);
 
   return (
-    <article className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
+    <article className="border-app-border bg-app-surface rounded-lg border p-5">
       <div className="mb-4 flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-base font-bold text-[#2a2640]">
+          <h3 className="text-app-ink text-base font-semibold">
             {card.provider_key}
           </h3>
-          <p className="mt-0.5 text-xs text-[#6d6985]">
+          <p className="text-app-ink-muted mt-0.5 text-[13px]">
             {formatCount(card.total_events)} {t("events")}
           </p>
         </div>
@@ -120,7 +121,7 @@ function ProviderCard({ card }: { card: ProviderHealthCard }) {
       </div>
 
       {card.total_events === 0 ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <p className="border-app-warning bg-app-warning-soft text-app-warning rounded-lg border px-3 py-2 text-sm">
           {t("providerMissing")}
         </p>
       ) : (
@@ -160,7 +161,7 @@ function ProviderCard({ card }: { card: ProviderHealthCard }) {
 
       {card.slo_suggestions.length > 0 ? (
         <div className="mt-4">
-          <p className="mb-2 text-xs font-semibold tracking-wide text-amber-700 uppercase">
+          <p className="text-app-warning mb-2 text-[13px] font-semibold">
             {t("slo")}
           </p>
           <ul className="space-y-2">
@@ -185,7 +186,7 @@ function SnapshotMeta({
     ? snapshot.generated_at
     : dt.toLocaleString();
   return (
-    <p className="text-xs text-[#6a6780]">
+    <p className="text-app-ink-muted text-[13px]">
       {t("providerSnapshot")} <bdi dir="ltr">{label}</bdi> — {t("range")}{" "}
       <bdi dir="ltr">
         {snapshot.range.from} – {snapshot.range.to}
@@ -205,7 +206,7 @@ export function ProviderHealthSection({ timeRange }: { timeRange: TimeRange }) {
     return (
       <LoadingState
         compact
-        className="rounded-2xl border border-[#d7d4e8] bg-white px-5 py-8 shadow-sm"
+        className="border-app-border bg-app-surface rounded-lg border px-5 py-8"
         title={t("loadingProviders")}
       />
     );
@@ -213,7 +214,7 @@ export function ProviderHealthSection({ timeRange }: { timeRange: TimeRange }) {
 
   if (query.isError) {
     return (
-      <div className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
+      <div className="border-app-border bg-app-surface rounded-lg border p-5">
         <ErrorState
           compact
           error={query.error}
@@ -230,22 +231,21 @@ export function ProviderHealthSection({ timeRange }: { timeRange: TimeRange }) {
 
   return (
     <section className="space-y-4">
-      <div className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
+      <div className="border-app-border bg-app-surface rounded-lg border p-5">
         <div className="mb-4 flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold text-[#2a2640]">
+            <h2 className="text-app-ink text-lg font-semibold">
               {t("providerHealth")}
             </h2>
-            <p className="mt-1 text-sm text-[#68647b]">{t("intro")}</p>
+            <p className="text-app-ink-muted mt-1 text-sm">{t("intro")}</p>
           </div>
-          <button
-            type="button"
+          <Button
             onClick={() => void query.refetch()}
             disabled={query.isFetching}
-            className="rounded-lg border border-[#cbc5e6] px-3 py-1.5 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
+            size="sm"
           >
             {query.isFetching ? t("refreshing") : t("refresh")}
-          </button>
+          </Button>
         </div>
         <SnapshotMeta snapshot={snapshot} />
       </div>
@@ -253,8 +253,8 @@ export function ProviderHealthSection({ timeRange }: { timeRange: TimeRange }) {
       <SourceCountChips breakdown={snapshot.credential_source_breakdown} />
 
       {snapshot.telemetry_missing ? (
-        <div className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <div className="border-app-border bg-app-surface rounded-lg border p-5">
+          <p className="border-app-warning bg-app-warning-soft text-app-warning rounded-lg border px-3 py-2 text-sm">
             {t("providerMissing")}
           </p>
         </div>

@@ -1,5 +1,6 @@
 import type { GovernancePolicyState } from "@/lib/api/admin-governance";
 
+import { Input } from "@/components/ui/Input";
 import { parseDecimal, parseInteger } from "./utils";
 
 export function BudgetSection({
@@ -10,8 +11,8 @@ export function BudgetSection({
   onPolicyChange: (next: GovernancePolicyState) => void;
 }) {
   return (
-    <section className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-      <h2 className="text-lg font-bold text-[#2a2640]">Budgets</h2>
+    <section className="border-app-border bg-app-surface rounded-lg border p-5">
+      <h2 className="text-app-ink text-lg font-semibold">Budgets</h2>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <BudgetInput
           label="Max steps"
@@ -137,13 +138,9 @@ function BudgetInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="grid gap-1 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+    <label className="text-app-ink-muted grid gap-1 text-[13px] font-semibold">
       {label}
-      <input
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm font-medium text-[#2a2640]"
-      />
+      <Input value={value} onChange={(event) => onChange(event.target.value)} />
     </label>
   );
 }

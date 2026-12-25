@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Input";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -45,7 +47,7 @@ export function EmbeddingSettingsSection({
   if (isApiClientError(query.error) && query.error.status === 404) return null;
   if (query.error) {
     return (
-      <p role="alert" className="text-sm text-rose-700">
+      <p role="alert" className="text-app-danger text-sm">
         {t("loadError")}
       </p>
     );
@@ -65,19 +67,16 @@ export function EmbeddingSettingsSection({
   const selected = options.find((o) => o.value === choice);
 
   return (
-    <article className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-      <h2 className="text-lg font-bold text-[#2a2640]">{t("title")}</h2>
-      <p className="mt-1 max-w-2xl text-sm text-[#68647b]">
+    <article className="border-app-border bg-app-surface rounded-lg border p-5">
+      <h2 className="text-app-ink text-lg font-semibold">{t("title")}</h2>
+      <p className="text-app-ink-muted mt-1 max-w-2xl text-sm">
         {t("description")}
       </p>
-      <p
-        className="mt-3 text-sm text-[#2a2640]"
-        data-testid="embedding-current"
-      >
+      <p className="text-app-ink mt-3 text-sm" data-testid="embedding-current">
         {t("current", { provider: current.provider, model: current.model })}
       </p>
       {building ? (
-        <p role="status" className="mt-2 text-sm text-[#68647b]">
+        <p role="status" className="text-app-ink-muted mt-2 text-sm">
           {t("building", {
             provider: building.provider,
             model: building.model,
@@ -87,28 +86,28 @@ export function EmbeddingSettingsSection({
         </p>
       ) : null}
       {notice === "add_embedding_key" ? (
-        <p role="note" className="mt-2 text-sm text-amber-800">
+        <p role="note" className="text-app-warning mt-2 text-sm">
           {t("noticeAddKey")}
         </p>
       ) : null}
       {notice === "platform_embedding_key" ? (
-        <p role="note" className="mt-2 text-sm text-[#68647b]">
+        <p role="note" className="text-app-ink-muted mt-2 text-sm">
           {t("noticePlatformKey")}
         </p>
       ) : null}
       {canManage && options.length > 0 && !building ? (
         <div className="mt-4 flex flex-wrap items-end gap-3">
-          <label className="text-sm text-[#2a2640]">
-            <span className="block text-xs font-semibold">
+          <label className="text-app-ink text-sm">
+            <span className="block text-[13px] font-semibold">
               {t("selectLabel")}
             </span>
-            <select
+            <Select
               value={choice}
               onChange={(event) => {
                 setChoice(event.target.value);
                 setConfirming(false);
               }}
-              className="mt-1 rounded-lg border border-[#d7d4e8] px-3 py-2"
+              className="mt-1"
             >
               <option value="">{t("selectPlaceholder")}</option>
               {options.map((o) => (
@@ -116,25 +115,20 @@ export function EmbeddingSettingsSection({
                   {o.provider} / {o.model}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {selected && !confirming ? (
-            <button
-              type="button"
-              onClick={() => setConfirming(true)}
-              className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white"
-            >
+            <Button onClick={() => setConfirming(true)} variant="primary">
               {t("switch")}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}
       {selected && confirming ? (
-        <div role="alertdialog" className="mt-3 text-sm text-[#2a2640]">
+        <div role="alertdialog" className="text-app-ink mt-3 text-sm">
           <p>{t("confirm")}</p>
           <div className="mt-2 flex gap-2">
-            <button
-              type="button"
+            <Button
               disabled={mutation.isPending}
               onClick={() =>
                 mutation.mutate({
@@ -142,22 +136,16 @@ export function EmbeddingSettingsSection({
                   model: selected.model,
                 })
               }
-              className="rounded-lg bg-[#3525cd] px-4 py-2 font-semibold text-white disabled:opacity-60"
+              variant="primary"
             >
               {t("confirmAction")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              className="rounded-lg border border-[#d7d4e8] px-4 py-2"
-            >
-              {t("cancel")}
-            </button>
+            </Button>
+            <Button onClick={() => setConfirming(false)}>{t("cancel")}</Button>
           </div>
         </div>
       ) : null}
       {mutation.isError ? (
-        <p role="alert" className="mt-3 text-sm text-rose-700">
+        <p role="alert" className="text-app-danger mt-3 text-sm">
           {te(`errors.${modelKeyErrorKey(mutation.error)}`)}
         </p>
       ) : null}

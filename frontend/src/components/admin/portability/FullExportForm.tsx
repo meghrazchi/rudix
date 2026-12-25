@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useTranslations } from "next-intl";
@@ -22,8 +23,8 @@ const OPTION_FIELDS = [
 ] as const;
 
 const INPUT =
-  "mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm";
-const CHECK = "h-4 w-4 rounded border-slate-300 text-indigo-600";
+  "mt-1 w-full rounded-lg border border-app-border px-3 py-2 text-sm";
+const CHECK = "h-4 w-4 rounded border-app-border text-app-accent";
 
 export function FullExportForm({
   pending,
@@ -58,7 +59,7 @@ export function FullExportForm({
   function fieldError(name: keyof ExportFormValues) {
     const message = errors[name]?.message;
     return message ? (
-      <p role="alert" className="mt-1 text-xs text-rose-700">
+      <p role="alert" className="text-app-danger mt-1 text-[13px]">
         {t(`form.errors.${message}`, { min: MIN_PASSPHRASE_LENGTH })}
       </p>
     ) : null;
@@ -72,13 +73,13 @@ export function FullExportForm({
       noValidate
     >
       <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <legend className="mb-2 text-sm font-semibold text-slate-900">
+        <legend className="text-app-ink mb-2 text-sm font-semibold">
           {t("form.options")}
         </legend>
         {OPTION_FIELDS.map((name) => (
           <label
             key={name}
-            className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:border-indigo-300"
+            className="border-app-border text-app-ink hover:border-app-border flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2 text-sm"
           >
             <input
               type="checkbox"
@@ -87,7 +88,7 @@ export function FullExportForm({
             />
             <span>
               {t(`form.option.${name}.label`)}
-              <span className="block text-xs text-slate-500">
+              <span className="text-app-ink-subtle block text-[13px]">
                 {t(`form.option.${name}.hint`)}
               </span>
             </span>
@@ -96,12 +97,14 @@ export function FullExportForm({
       </fieldset>
 
       <fieldset>
-        <legend className="text-sm font-semibold text-slate-900">
+        <legend className="text-app-ink text-sm font-semibold">
           {t("form.dateRange")}
         </legend>
-        <p className="text-xs text-slate-500">{t("form.dateRangeHint")}</p>
+        <p className="text-app-ink-subtle text-[13px]">
+          {t("form.dateRangeHint")}
+        </p>
         <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="text-sm font-medium text-slate-700">
+          <label className="text-app-ink text-sm font-medium">
             {t("form.dateFrom")}
             <input
               type="date"
@@ -109,7 +112,7 @@ export function FullExportForm({
               {...form.register("dateFrom")}
             />
           </label>
-          <label className="text-sm font-medium text-slate-700">
+          <label className="text-app-ink text-sm font-medium">
             {t("form.dateTo")}
             <input type="date" className={INPUT} {...form.register("dateTo")} />
             {fieldError("dateTo")}
@@ -119,7 +122,7 @@ export function FullExportForm({
           {DATE_SCOPES.map((scope) => (
             <label
               key={scope}
-              className="flex items-center gap-2 text-sm text-slate-700"
+              className="text-app-ink flex items-center gap-2 text-sm"
             >
               <input
                 type="checkbox"
@@ -135,10 +138,10 @@ export function FullExportForm({
       </fieldset>
 
       <div className="space-y-3">
-        <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+        <p className="border-app-danger bg-app-danger-soft text-app-danger rounded-lg border px-3 py-2 text-sm">
           {t("form.passphraseWarning")}
         </p>
-        <label className="block text-sm font-medium text-slate-700">
+        <label className="text-app-ink block text-sm font-medium">
           {t("form.passphrase")}
           <input
             type="password"
@@ -149,7 +152,7 @@ export function FullExportForm({
           />
           {fieldError("passphrase")}
         </label>
-        <label className="block text-sm font-medium text-slate-700">
+        <label className="text-app-ink block text-sm font-medium">
           {t("form.passphraseConfirm")}
           <input
             type="password"
@@ -160,7 +163,7 @@ export function FullExportForm({
           />
           {fieldError("passphraseConfirm")}
         </label>
-        <label className="flex items-start gap-3 text-sm text-slate-700">
+        <label className="text-app-ink flex items-start gap-3 text-sm">
           <input
             type="checkbox"
             className={`${CHECK} mt-0.5`}
@@ -171,13 +174,14 @@ export function FullExportForm({
         {fieldError("understood")}
       </div>
 
-      <button
+      <Button
         type="submit"
         disabled={pending}
-        className="inline-flex w-full items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-300"
+        variant="primary"
+        className="w-full"
       >
         {pending ? t("form.submitting") : t("form.submit")}
-      </button>
+      </Button>
     </form>
   );
 }

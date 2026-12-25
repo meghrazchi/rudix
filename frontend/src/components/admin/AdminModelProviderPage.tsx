@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 import { useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -243,28 +245,30 @@ export function AdminModelProviderPage() {
 
   return (
     <section className="space-y-6 px-4 py-5 lg:px-8 lg:py-8">
-      <header className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-        <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
+      <header className="border-app-border bg-app-surface rounded-lg border p-5">
+        <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
           {t("eyebrow")}
         </p>
-        <h1 className="mb-2 text-2xl font-extrabold text-[#2a2640] lg:text-3xl">
+        <h1 className="text-app-ink mb-2 text-2xl font-semibold lg:text-3xl">
           {t("title")}
         </h1>
-        <p className="max-w-3xl text-sm text-[#68647b]">{t("description")}</p>
+        <p className="text-app-ink-muted max-w-3xl text-sm">
+          {t("description")}
+        </p>
       </header>
 
       {/* Effective policy summary */}
       {effectivePolicy ? (
-        <section className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
+        <section className="border-app-border bg-app-surface rounded-lg border p-5">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-[#2a2640]">
+            <h2 className="text-app-ink text-lg font-semibold">
               {t("effectivePolicy")}
             </h2>
             <span
               className={`rounded-full px-3 py-1 text-xs font-bold ${
                 effectivePolicy.source === "org_override"
-                  ? "bg-indigo-100 text-indigo-800"
-                  : "bg-slate-100 text-slate-600"
+                  ? "bg-app-accent-soft text-app-accent"
+                  : "bg-app-muted text-app-ink-muted"
               }`}
             >
               {effectivePolicy.source === "org_override"
@@ -323,7 +327,7 @@ export function AdminModelProviderPage() {
           </dl>
           <ModelKeySourceHint provider={effectivePolicy.provider} />
           {!effectivePolicy.llm_key_configured ? (
-            <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <p className="border-app-warning bg-app-warning-soft text-app-warning mt-3 rounded-lg border px-3 py-2 text-[13px]">
               {t("missingKeyWarning")}
             </p>
           ) : null}
@@ -333,34 +337,29 @@ export function AdminModelProviderPage() {
       {/* Edit / create org overrides */}
       {draft === null ? (
         <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={openEditor}
-            className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8]"
-          >
+          <Button onClick={openEditor} variant="primary">
             {existingSettings ? t("editOverrides") : t("createOverrides")}
-          </button>
+          </Button>
           {existingSettings ? (
-            <button
-              type="button"
+            <Button
               onClick={() => setShowResetConfirm(true)}
-              className="rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50"
+              className="text-app-danger"
             >
               {t("resetDefaults")}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : (
-        <section className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold text-[#2a2640]">
+        <section className="border-app-border bg-app-surface rounded-lg border p-5">
+          <h2 className="text-app-ink text-lg font-semibold">
             {existingSettings ? t("editOverrides") : t("createOverrides")}
           </h2>
-          <p className="mt-1 text-sm text-[#68647b]">
+          <p className="text-app-ink-muted mt-1 text-sm">
             {t("editorDescription")}
           </p>
 
           {updateError ? (
-            <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+            <div className="border-app-danger bg-app-danger-soft text-app-danger mt-3 rounded-lg border px-3 py-2 text-sm">
               {updateError}
             </div>
           ) : null}
@@ -431,91 +430,84 @@ export function AdminModelProviderPage() {
           </div>
 
           <div className="mt-4 flex gap-3">
-            <button
-              type="button"
+            <Button
               onClick={() => handleSave(draft)}
               disabled={updateMutation.isPending}
-              className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8] disabled:opacity-60"
+              variant="primary"
             >
               {updateMutation.isPending ? t("saving") : t("saveSettings")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setDraft(null)}
-              className="rounded-lg border border-[#d2cee6] px-4 py-2 text-sm font-semibold text-[#3f3b58] hover:bg-[#f8f6ff]"
-            >
-              {t("cancel")}
-            </button>
+            </Button>
+            <Button onClick={() => setDraft(null)}>{t("cancel")}</Button>
           </div>
         </section>
       )}
 
       {/* Reset confirmation */}
       {showResetConfirm ? (
-        <section className="rounded-2xl border border-rose-200 bg-rose-50 p-5">
-          <h2 className="text-base font-bold text-rose-900">
+        <section className="border-app-danger bg-app-danger-soft rounded-lg border p-5">
+          <h2 className="text-app-danger text-base font-semibold">
             {t("resetTitle")}
           </h2>
-          <p className="mt-1 text-sm text-rose-800">{t("resetDescription")}</p>
+          <p className="text-app-danger mt-1 text-sm">
+            {t("resetDescription")}
+          </p>
           {resetError ? (
-            <p className="mt-2 text-sm text-rose-700">{resetError}</p>
+            <p className="text-app-danger mt-2 text-sm">{resetError}</p>
           ) : null}
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <input
+            <Input
               value={resetNote}
               onChange={(event) => setResetNote(event.target.value)}
               placeholder={t("resetReasonPlaceholder")}
-              className="h-9 flex-1 rounded-lg border border-rose-200 bg-white px-3 text-sm"
+              className="flex-1"
             />
-            <button
-              type="button"
+            <Button
               onClick={() => resetMutation.mutate(resetNote)}
               disabled={resetMutation.isPending}
-              className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-60"
+              variant="danger"
             >
               {resetMutation.isPending ? t("resetting") : t("confirmReset")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               onClick={() => {
                 setShowResetConfirm(false);
                 setResetNote("");
               }}
-              className="rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50"
+              className="text-app-danger"
             >
               {t("cancel")}
-            </button>
+            </Button>
           </div>
         </section>
       ) : null}
 
       {/* Change log */}
       {changeLogQuery.data && changeLogQuery.data.total > 0 ? (
-        <section className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
+        <section className="border-app-border bg-app-surface rounded-lg border p-5">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-[#2a2640]">
+            <h2 className="text-app-ink text-lg font-semibold">
               {t("changeHistory")}
             </h2>
-            <span className="text-sm text-[#6a6780]">
+            <span className="text-app-ink-muted text-sm">
               {t("entries", { count: changeLogQuery.data.total })}
             </span>
           </div>
-          <div className="mt-3 divide-y divide-[#f0eeff]">
+          <div className="divide-app-border mt-3 divide-y">
             {changeLogQuery.data.items.map((entry) => (
               <div
                 key={entry.entry_id}
                 className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:gap-4"
               >
-                <span className="min-w-[6rem] text-xs font-semibold text-[#5d58a8]">
+                <span className="text-app-ink-muted min-w-[6rem] text-[13px] font-semibold">
                   v{entry.version_number}
                 </span>
                 <div className="flex-1 text-sm">
                   {entry.change_note ? (
-                    <p className="font-medium text-[#2a2640]">
+                    <p className="text-app-ink font-medium">
                       {entry.change_note}
                     </p>
                   ) : null}
-                  <p className="text-xs text-[#6a6780]">
+                  <p className="text-app-ink-muted text-[13px]">
                     {new Date(entry.created_at).toLocaleString()}
                     {entry.changed_by_id
                       ? ` · ${t("changedBy", { id: entry.changed_by_id })}`
@@ -542,16 +534,14 @@ function PolicyField({
 }) {
   return (
     <div>
-      <dt className="text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-        {label}
-      </dt>
+      <dt className="text-app-ink-muted text-[13px] font-semibold">{label}</dt>
       <dd
         className={`mt-0.5 text-sm font-semibold ${
           highlight === "success"
-            ? "text-emerald-700"
+            ? "text-app-success"
             : highlight === "warning"
-              ? "text-amber-700"
-              : "text-[#2a2640]"
+              ? "text-app-warning"
+              : "text-app-ink"
         }`}
       >
         {value}
@@ -574,14 +564,13 @@ function SettingsInput({
   list?: string;
 }) {
   return (
-    <label className="grid gap-1 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+    <label className="text-app-ink-muted grid gap-1 text-[13px] font-semibold">
       {label}
-      <input
+      <Input
         value={value}
         list={list}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="h-9 rounded-lg border border-[#d2cee6] px-3 text-sm font-medium text-[#2a2640] placeholder:font-normal placeholder:text-[#b0aec6]"
       />
     </label>
   );

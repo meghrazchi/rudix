@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { AlertTriangle } from "lucide-react";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -92,39 +94,42 @@ export function DangerZoneSection({
 
   return (
     <section
-      className="rounded-2xl border border-rose-200 bg-white p-6"
+      className="border-app-danger bg-app-surface rounded-lg border p-6"
       aria-label="Danger zone section"
     >
       <div className="mb-2 flex items-center gap-3">
-        <AlertTriangle size={20} className="text-rose-600" aria-hidden="true" />
-        <h2 className="text-lg font-semibold text-rose-700">
+        <AlertTriangle
+          size={20}
+          className="text-app-danger"
+          aria-hidden="true"
+        />
+        <h2 className="text-app-danger text-lg font-semibold">
           {t("danger.title")}
         </h2>
       </div>
-      <p className="mb-6 text-sm text-[#464555]">{t("danger.desc")}</p>
+      <p className="text-app-ink mb-6 text-sm">{t("danger.desc")}</p>
 
       <div className="space-y-4">
         {/* Transfer ownership */}
         {capabilities.transferOwnershipEnabled ? (
-          <div className="rounded-xl border border-rose-200 bg-rose-50/30 p-4">
-            <p className="mb-2 text-sm font-semibold text-rose-700">
+          <div className="border-app-danger bg-app-danger-soft rounded-lg border p-4">
+            <p className="text-app-danger mb-2 text-sm font-semibold">
               {t("danger.transferTitle")}
             </p>
-            <p className="mb-3 text-xs text-[#464555]">
+            <p className="text-app-ink mb-3 text-[13px]">
               {t("danger.transferDesc")}
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <input
+              <Input
                 type="text"
                 value={transferTarget}
                 onChange={(e) => setTransferTarget(e.target.value)}
                 placeholder={t("danger.transferTarget")}
                 disabled={isDangerBusy}
                 aria-label={t("danger.transferTarget")}
-                className="flex-1 rounded-xl border border-rose-200 bg-white px-3 py-2 text-sm outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-400/20 disabled:opacity-60"
+                className="flex-1"
               />
-              <button
-                type="button"
+              <Button
                 disabled={!transferTarget.trim() || isDangerBusy}
                 onClick={() => {
                   const target = transferTarget.trim();
@@ -135,12 +140,12 @@ export function DangerZoneSection({
                   setDangerState(null);
                   transferMutation.mutate(target);
                 }}
-                className="shrink-0 rounded-xl border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60"
+                className="text-app-danger"
               >
                 {transferMutation.isPending
                   ? t("danger.transferring")
                   : t("danger.transferBtn")}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -154,17 +159,16 @@ export function DangerZoneSection({
 
         {/* Archive workspace */}
         {capabilities.archiveEnabled ? (
-          <div className="flex items-start justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50/30 px-4 py-3">
+          <div className="border-app-danger bg-app-danger-soft flex items-start justify-between gap-4 rounded-lg border px-4 py-3">
             <div>
-              <p className="text-sm font-semibold text-rose-700">
+              <p className="text-app-danger text-sm font-semibold">
                 {t("danger.archiveTitle")}
               </p>
-              <p className="text-xs text-[#464555]">
+              <p className="text-app-ink text-[13px]">
                 {t("danger.archiveDesc")}
               </p>
             </div>
-            <button
-              type="button"
+            <Button
               disabled={isDangerBusy}
               onClick={() => {
                 const confirmed = window.confirm(
@@ -174,12 +178,13 @@ export function DangerZoneSection({
                 setDangerState(null);
                 archiveMutation.mutate();
               }}
-              className="shrink-0 rounded-xl border border-rose-300 px-3 py-1.5 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60"
+              size="sm"
+              className="text-app-danger"
             >
               {archiveMutation.isPending
                 ? t("danger.archiving")
                 : t("danger.archiveBtn")}
-            </button>
+            </Button>
           </div>
         ) : (
           <UnavailableRow
@@ -192,15 +197,16 @@ export function DangerZoneSection({
 
         {/* Export workspace data */}
         {capabilities.exportEnabled ? (
-          <div className="flex items-start justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50/30 px-4 py-3">
+          <div className="border-app-danger bg-app-danger-soft flex items-start justify-between gap-4 rounded-lg border px-4 py-3">
             <div>
-              <p className="text-sm font-semibold text-rose-700">
+              <p className="text-app-danger text-sm font-semibold">
                 {t("danger.exportTitle")}
               </p>
-              <p className="text-xs text-[#464555]">{t("danger.exportDesc")}</p>
+              <p className="text-app-ink text-[13px]">
+                {t("danger.exportDesc")}
+              </p>
             </div>
-            <button
-              type="button"
+            <Button
               disabled={isDangerBusy}
               onClick={() => {
                 const confirmed = window.confirm(
@@ -210,12 +216,13 @@ export function DangerZoneSection({
                 setDangerState(null);
                 exportMutation.mutate();
               }}
-              className="shrink-0 rounded-xl border border-rose-300 px-3 py-1.5 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60"
+              size="sm"
+              className="text-app-danger"
             >
               {exportMutation.isPending
                 ? t("danger.requesting")
                 : t("danger.exportBtn")}
-            </button>
+            </Button>
           </div>
         ) : (
           <UnavailableRow
@@ -228,15 +235,16 @@ export function DangerZoneSection({
 
         {/* Delete organization */}
         {capabilities.deleteEnabled ? (
-          <div className="flex items-start justify-between gap-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3">
+          <div className="border-app-danger bg-app-danger-soft flex items-start justify-between gap-4 rounded-lg border px-4 py-3">
             <div>
-              <p className="text-sm font-semibold text-rose-700">
+              <p className="text-app-danger text-sm font-semibold">
                 {t("danger.deleteTitle")}
               </p>
-              <p className="text-xs text-[#464555]">{t("danger.deleteDesc")}</p>
+              <p className="text-app-ink text-[13px]">
+                {t("danger.deleteDesc")}
+              </p>
             </div>
-            <button
-              type="button"
+            <Button
               disabled={isDangerBusy}
               onClick={() => {
                 const orgName =
@@ -248,12 +256,13 @@ export function DangerZoneSection({
                 setDangerState(null);
                 deleteMutation.mutate();
               }}
-              className="shrink-0 rounded-xl bg-rose-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+              variant="danger"
+              size="sm"
             >
               {deleteMutation.isPending
                 ? t("danger.deleting")
                 : t("danger.deleteBtn")}
-            </button>
+            </Button>
           </div>
         ) : (
           <UnavailableRow

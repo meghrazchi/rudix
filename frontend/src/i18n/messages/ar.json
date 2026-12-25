@@ -6226,7 +6226,8 @@
       "emailPlaceholder": "colleague@company.com",
       "roleLabel": "الدور",
       "nameLabel": "الاسم الكامل",
-      "namePlaceholder": "جين سميث"
+      "namePlaceholder": "جين سميث",
+      "description": "سيصل بريد إلكتروني يحتوي على رابط للانضمام."
     },
     "confirmRemove": {
       "title": "هل تريد إزالة {name}؟",
@@ -6243,7 +6244,9 @@
     "empty": {
       "members": "لم يتم العثور على أعضاء",
       "membersFiltered": "لا يوجد أعضاء يطابقون «{search}»",
-      "invitations": "لا توجد دعوات معلّقة"
+      "invitations": "لا توجد دعوات معلّقة",
+      "invitationsHint": "يظهر المدعوون هنا حتى ينضموا.",
+      "membersUnavailable": "قائمة الأعضاء غير مهيأة في هذا التثبيت"
     },
     "toasts": {
       "inviteSent": "تم إرسال الدعوة.",
@@ -6306,6 +6309,15 @@
       "emailInvalid": "أدخل عنوان بريد إلكتروني صالحًا",
       "passwordLength": "يجب ألا تقل كلمة المرور عن 8 أحرف",
       "passwordMismatch": "كلمتا المرور غير متطابقتين"
+    },
+    "tabsLabel": "الأشخاص والدعوات",
+    "invitations": "الدعوات",
+    "timesSent": "{count, plural, one {مرة واحدة} other {# مرات}}",
+    "changeRole": {
+      "action": "تغيير الدور",
+      "title": "تغيير دور {name}",
+      "description": "يحدد الدور ما يمكن لهذا الشخص رؤيته وفعله. يسري فورًا.",
+      "adminWarning": "يمكن للمسؤولين إدارة الأشخاص والمصادر وإعدادات الأمان."
     }
   },
   "help": {
@@ -7534,25 +7546,14 @@
     }
   },
   "adminRoles": {
-    "adminEyebrow": "الإدارة",
     "title": "الأدوار والأذونات",
     "description": "أدر الأدوار المضمنة وأنشئ أدوارًا مخصصة لمؤسستك.",
     "createRole": "إنشاء دور",
-    "createRoleWithPlus": "+ إنشاء دور",
-    "builtInRoles": "الأدوار المضمنة",
-    "customRoles": "الأدوار المخصصة",
     "builtInBadge": "مضمن",
-    "basedOn": "استنادًا إلى {role}",
-    "morePermissions": "+{count} أخرى",
-    "viewPermissions": "عرض الأذونات",
     "edit": "تعديل",
     "delete": "حذف",
     "permissions": "الأذونات",
-    "close": "إغلاق",
     "cancel": "إلغاء",
-    "empty": "لا توجد أدوار مخصصة بعد.",
-    "createOne": "أنشئ دورًا",
-    "emptySuffix": "لتوسيع مجموعة الأدوار المضمنة.",
     "form": {
       "createTitle": "إنشاء دور مخصص",
       "editTitle": "تعديل الدور المخصص",
@@ -7569,40 +7570,31 @@
     "deleteDialog": {
       "title": "حذف «{name}»؟",
       "description": "سيعود الأعضاء المسند إليهم هذا الدور إلى دورهم المضمن الأساسي. لا يمكن التراجع عن هذا الإجراء.",
-      "deleting": "جارٍ الحذف…",
       "confirm": "حذف الدور"
     },
     "errors": {
       "permissionRequired": "تحتاج إلى إذن roles:view للوصول إلى هذه الصفحة.",
       "accessDenied": "لا يمكنك الوصول إلى إدارة الأدوار."
-    }
+    },
+    "type": "النوع",
+    "custom": "مخصص",
+    "customBasedOn": "مخصص، مبني على {role}",
+    "emptyList": "لا توجد أدوار"
   },
   "adminPermissions": {
-    "adminEyebrow": "الإدارة",
     "title": "إدارة الوصول",
     "description": "أدر مصفوفة أذونات الأدوار ومنح الموارد ورفضها بشكل صريح.",
-    "securityNoteLabel": "ملاحظة أمنية:",
-    "securityNote": "تفويض الخادم هو مصدر الحقيقة. فحوصات الواجهة لتحسين التجربة فقط ولا تستبدل فرض الصلاحيات في الخادم. تُحظر التغييرات غير الآمنة تلقائيًا.",
     "cancel": "إلغاء",
-    "saving": "جارٍ الحفظ…",
     "saveChanges": "حفظ التغييرات",
     "confirmChange": "تأكيد التغيير",
     "permission": "الإذن",
     "select": "تحديد…",
-    "all": "الكل",
-    "never": "أبدًا",
-    "revoke": "إلغاء",
-    "revoking": "جارٍ الإلغاء…",
     "view": "عرض",
-    "optional": "(اختياري)",
     "showing": "عرض {count} من {total}",
     "tabs": {
       "roleMatrix": "مصفوفة الأدوار",
-      "resourceGrants": "منح الموارد",
-      "resourceDenies": "رفض الموارد",
       "conflicts": "التعارضات",
-      "accessDebugger": "مصصح الوصول",
-      "ariaLabel": "علامات تبويب الأذونات"
+      "conflict": "التعارض"
     },
     "statuses": {
       "active": "نشط",
@@ -7621,122 +7613,131 @@
       "blocking": "حاجب",
       "security_risk": "خطر أمني"
     },
-    "outcomes": {
-      "allow": "سماح",
-      "deny": "رفض",
-      "neutral": "محايد",
-      "pass": "ناجح",
-      "skip": "متجاوز"
-    },
     "columns": {
-      "principal": "الهوية",
-      "principalType": "نوع الهوية",
-      "principalValue": "قيمة الهوية",
       "resource": "المورد",
-      "resourceType": "نوع المورد",
       "resourceId": "معرّف المورد",
       "action": "الإجراء",
       "reason": "السبب",
       "status": "الحالة",
       "expires": "الانتهاء",
-      "subject": "الموضوع",
       "detected": "تاريخ الاكتشاف",
       "grantId": "معرّف المنح",
       "denyId": "معرّف الرفض",
-      "type": "النوع",
       "severity": "الخطورة"
-    },
-    "filters": {
-      "allResourceTypes": "كل أنواع الموارد",
-      "allStatuses": "كل الحالات",
-      "allSeverities": "كل درجات الخطورة"
     },
     "matrix": {
       "notGranted": "غير ممنوح",
       "granted": "ممنوح",
       "grantedOverridden": "ممنوح (تم تجاوز الافتراضي)",
-      "descriptionBefore": "تعرض مصفوفة الأدوار أذونات كل دور مضمن. الخلايا المميزة بـ",
-      "descriptionAfter": "تختلف عن إعدادات Rudix الافتراضية.",
-      "editing": "تعديل: {role}",
-      "editRolePermissions": "تعديل أذونات الأدوار",
       "editRole": "تعديل {role}",
       "confirmOwnerTitle": "تأكيد تغيير دور المالك",
-      "confirmOwnerDescription": "أنت تعدّل دور المالك، مما يؤثر في كل مالكي المؤسسة. هل أنت متأكد؟"
+      "confirmOwnerDescription": "أنت تعدّل دور المالك، مما يؤثر في كل مالكي المؤسسة. هل أنت متأكد؟",
+      "empty": "لا توجد أدوار للمقارنة",
+      "legend": "تعني العلامة أن الدور يملك الإذن. العلامة مع * تختلف عن الإعداد الافتراضي في Rudix."
     },
     "access": {
-      "grant": "منح",
-      "deny": "رفض",
-      "grantAction": "منح",
-      "denyAction": "رفض",
-      "add": "+ إضافة {kind}",
-      "new": "{kind} مورد جديد",
-      "create": "إنشاء {kind}",
-      "empty": "لا توجد إدخالات {kind} تطابق عوامل التصفية.",
-      "emptyGrants": "لا توجد عمليات منح تطابق عوامل التصفية.",
-      "emptyDenies": "لا توجد عمليات رفض تطابق عوامل التصفية.",
       "principalPlaceholder": "مثال: UUID المستخدم أو اسم الفريق",
-      "blankAll": "(فارغ = الكل)",
-      "resourceIdPlaceholder": "اتركه فارغًا للتطبيق على الكل",
-      "reasonPlaceholder": "ملاحظة تدقيق اختيارية",
-      "revokeTitle": "إلغاء {kind}؟",
-      "allParenthetical": "(الكل)"
+      "reasonPlaceholder": "ملاحظة تدقيق اختيارية"
     },
     "conflicts": {
       "detailTitle": "تفاصيل التعارض",
       "noSummary": "لا يتوفر ملخص",
       "suggestedRemediation": "المعالجة المقترحة",
-      "updateStatus": "تحديث الحالة",
-      "resolutionPlaceholder": "ملاحظة الحل (اختياري)",
       "markInvestigating": "وضع علامة قيد التحقيق",
       "markResolved": "وضع علامة محلول",
       "dismiss": "رفض",
-      "scanning": "جارٍ الفحص…",
       "runScan": "تشغيل الفحص",
       "scanComplete": "اكتمل الفحص - تم اكتشاف {detected} تعارضًا، منها {created} جديد.",
-      "empty": "لا توجد تعارضات تطابق عوامل التصفية الحالية.",
-      "runAScan": "شغّل فحصًا",
-      "emptySuffix": "لاكتشاف تعارضات جديدة."
+      "description": "قواعد سماح ومنع متناقضة. يبحث الفحص عن الجديد منها.",
+      "none": "لم يتم العثور على تعارضات",
+      "noneHint": "شغّل فحصًا بعد تغيير القواعد أو الأدوار.",
+      "note": "ملاحظة (اختياري)"
     },
     "debugger": {
-      "description": "حاكِ محرك السياسات لأي مستخدم لمعرفة سبب السماح بالوصول أو رفضه. تُعاد بيانات الوصول البنيوية فقط ولا يُكشف محتوى الموارد.",
-      "checkAccess": "التحقق من الوصول",
-      "subjectUserId": "معرّف المستخدم موضوع الفحص",
-      "subjectPlaceholder": "UUID المستخدم المطلوب فحصه",
-      "resourcePlaceholder": "اتركه فارغًا لفحص الوصول العام",
-      "checking": "جارٍ التحقق…",
-      "subjectRequired": "معرّف المستخدم مطلوب.",
-      "rule": "القاعدة",
-      "policyTrace": "تتبع السياسة",
-      "howToGrant": "كيفية منح الوصول",
-      "requestId": "معرّف الطلب"
+      "description": "حاكِ محرك السياسات لأي مستخدم لمعرفة سبب السماح بالوصول أو رفضه. تُعاد بيانات الوصول البنيوية فقط ولا يُكشف محتوى الموارد."
     },
     "errors": {
       "rolesViewRequired": "تحتاج إلى إذن roles:view.",
       "securityViewRequired": "تحتاج إلى إذن security_center:view.",
       "pagePermissionRequired": "تحتاج إلى إذن roles:view للوصول إلى هذه الصفحة."
+    },
+    "edit": "تعديل",
+    "rules": {
+      "who": "من",
+      "whoValue": "معرّف المستخدم أو الاسم",
+      "what": "ماذا",
+      "idHint": "اتركه فارغًا ليشمل كل ما هو من هذا النوع.",
+      "allOfThem": "الكل",
+      "remove": "إزالة القاعدة",
+      "grant": {
+        "title": "قواعد السماح",
+        "description": "امنح شخصًا أو فريقًا أو دورًا وصولًا لا يشمله دوره.",
+        "add": "إضافة قاعدة سماح",
+        "formTitle": "قاعدة سماح جديدة",
+        "empty": "لا توجد قواعد سماح",
+        "removeTitle": "هل تريد إزالة قاعدة السماح هذه؟",
+        "removeDescription": "يفقد {who} هذا الوصول فورًا: {action}، {resource}."
+      },
+      "deny": {
+        "title": "قواعد المنع",
+        "description": "امنع شخصًا أو فريقًا أو دورًا حتى لو كان دوره يسمح بذلك. المنع له الأولوية دائمًا.",
+        "add": "إضافة قاعدة منع",
+        "formTitle": "قاعدة منع جديدة",
+        "empty": "لا توجد قواعد منع",
+        "removeTitle": "هل تريد إزالة قاعدة المنع هذه؟",
+        "removeDescription": "يعيد هذا الوصول: يمكن لـ {who} مجددًا فعل ما يسمح به دوره ({action}، {resource})."
+      }
+    },
+    "principals": {
+      "user": "شخص",
+      "team": "فريق",
+      "group": "مجموعة",
+      "role": "دور"
+    },
+    "resources": {
+      "document": "مستند",
+      "collection": "مجموعة مستندات",
+      "connector": "مصدر متصل",
+      "connector_source_item": "عنصر من مصدر",
+      "citation": "استشهاد",
+      "graph_entity": "مدخل في الرسم المعرفي",
+      "graph_evidence": "دليل في الرسم المعرفي",
+      "evaluation": "تقييم",
+      "saved_answer": "إجابة محفوظة",
+      "knowledge_card": "بطاقة معرفة",
+      "api_key": "مفتاح API"
+    },
+    "actionNames": {
+      "read_only": "قراءة فقط",
+      "list": "الظهور في القوائم",
+      "view": "فتح وقراءة",
+      "search": "بحث",
+      "chat": "استخدام في المحادثة",
+      "cite": "الاستشهاد",
+      "create": "إنشاء",
+      "manage": "إدارة",
+      "sync": "مزامنة",
+      "export": "تصدير",
+      "evaluate": "تقييم",
+      "delete": "حذف"
     }
   },
   "adminAccessDebugger": {
-    "eyebrow": "الإدارة · الأمان",
-    "title": "مصصح الوصول",
-    "description": "حاكِ محرك سياسة التفويض لمعرفة سبب قدرة المستخدم على الوصول إلى مورد أو عدم قدرته. تُعاد بيانات الوصول البنيوية فقط وتُسجل كل محاكاة في سجل التدقيق.",
-    "securityNoteLabel": "ملاحظة أمنية:",
-    "securityNote": "تحاكي هذه الأداة منطق تفويض الإنتاج باستخدام بيانات قاعدة البيانات الحقيقية، بما فيها المنح والرفض وقوائم ACL وعضوية المجموعات. تطابق النتائج ما يفرضه الخادم. كل المحاكاة معزولة حسب المؤسسة ومسجلة.",
-    "showLess": "عرض أقل",
-    "more": "+{count} أخرى",
+    "title": "فاحص الوصول",
+    "description": "اختر شخصًا وعنصرًا لمعرفة هل لديه وصول ولماذا. لا يُعرض أي محتوى، وتُسجَّل كل عملية فحص في سجل التدقيق.",
     "statuses": {
-      "allowed": "مسموح",
-      "inherited": "مسموح (عبر المجموعة)",
-      "denied": "مرفوض",
-      "restricted": "مقيّد (ACL للموصل)",
-      "unavailable": "غير متاح",
-      "staleAcl": "ACL قديمة",
-      "unknown": "غير معروف"
+      "allowed": "لديه وصول",
+      "inherited": "لديه وصول عبر مجموعة",
+      "denied": "لا يوجد وصول",
+      "restricted": "لا يوجد وصول: مقيّد من المصدر المتصل",
+      "unavailable": "لا يوجد وصول: العنصر غير متاح",
+      "staleAcl": "غير مؤكد: أذونات المصدر قديمة",
+      "unknown": "تعذّر تحديد ذلك"
     },
     "outcomes": {
-      "allow": "سماح",
-      "deny": "رفض",
-      "pass": "اجتياز",
+      "allow": "يسمح",
+      "deny": "يمنع",
+      "pass": "بلا أثر",
       "skip": "متجاوز",
       "neutral": "محايد"
     },
@@ -7753,12 +7754,11 @@
       "systemPolicy": "سياسة النظام"
     },
     "links": {
-      "auditLogs": "عرض سجلات التدقيق",
-      "accessManagement": "عرض إدارة الوصول"
+      "auditLogs": "فتح سجل التدقيق",
+      "accessManagement": "فتح قواعد الوصول"
     },
     "userSearch": {
       "placeholder": "البحث بالاسم أو البريد الإلكتروني…",
-      "ariaLabel": "البحث عن مستخدم",
       "clear": "مسح تحديد المستخدم",
       "searching": "جارٍ البحث…",
       "empty": "لم يتم العثور على مستخدمين"
@@ -7766,35 +7766,26 @@
     "result": {
       "rule": "القاعدة",
       "reason": "السبب",
-      "subject": "الموضوع",
-      "resource": "المورد",
-      "reasonChain": "سلسلة الأسباب",
+      "reasonChain": "لماذا",
       "howToGrant": "كيفية منح الوصول",
-      "troubleshoot": "استكشاف الأخطاء",
-      "effectivePermissions": "الأذونات الفعلية ({count})",
+      "effectivePermissions": "جميع أذونات هذا الشخص ({count})",
       "policyTrace": "تتبع السياسة ({count} قواعد)",
-      "requestId": "معرّف الطلب"
+      "requestId": "معرّف الطلب",
+      "technical": "التفاصيل التقنية"
     },
     "empty": {
-      "title": "لا توجد محاكاة بعد",
-      "description": "حدد مستخدمًا ونوع مورد وإجراءً، ثم انقر على محاكاة لعرض قرار الوصول الكامل."
+      "description": "تظهر الإجابة هنا."
     },
     "form": {
-      "title": "معلمات المحاكاة",
-      "subjectUser": "المستخدم موضوع الفحص",
-      "resourceType": "نوع المورد",
+      "subjectUser": "الشخص",
+      "resourceType": "العنصر",
       "action": "الإجراء",
-      "resourceId": "معرّف المورد",
-      "resourceIdOptional": "(اختياري - يحمّل ACL الحقيقية)",
-      "resourceIdPlaceholder": "UUID للمورد المحدد",
-      "resourceIdHelp": "عند توفيره، تحمّل المحاكاة عمليات المنح والرفض وعضويات المجموعات الحقيقية لهذا المورد.",
-      "simulate": "محاكاة",
-      "simulating": "جارٍ المحاكاة…",
-      "simulatingAccess": "جارٍ محاكاة الوصول"
+      "resourceId": "معرّف العنصر (اختياري)",
+      "resourceIdHelp": "عند إدخال معرّف تُفحص أيضًا قواعد هذا العنصر.",
+      "simulate": "فحص الوصول"
     },
     "errors": {
-      "permissionRequired": "تحتاج إلى إذن security_center:view لاستخدام مصصح الوصول.",
-      "selectUser": "حدد المستخدم موضوع الفحص أولًا."
+      "permissionRequired": "تحتاج إلى إذن security_center:view لفحص الوصول."
     }
   },
   "adminSso": {
@@ -8454,18 +8445,14 @@
   },
   "adminPermissionsAccess": {
     "header": {
-      "eyebrow": "إدارة Rudix",
-      "title": "الأذونات والوصول",
-      "description": "تعرّف على من يمكنه الوصول إلى أي موارد، واكتشف المستخدمين ذوي الصلاحيات الزائدة، وحلّ تعارضات الوصول عبر الملفات والمجموعات والموصلات والاستشهادات وأدلة الرسم البياني."
+      "title": "من لديه وصول",
+      "description": "كل شخص وما يمكنه الوصول إليه. افتح قائمة الصف للفحص أو التغيير."
     },
     "access": {
       "restrictedTitle": "الوصول الإداري مقيّد",
       "restrictedDescription": "يمكن فقط للمستخدمين الذين لديهم وصول إلى مركز الأمان عرض تقرير الأذونات والوصول."
     },
     "states": {
-      "loadingSummary": "جارٍ تحميل الملخص…",
-      "loadingCharts": "جارٍ تحميل الرسوم البيانية…",
-      "loadingRows": "جارٍ تحميل صفوف الوصول…",
       "empty": "لا توجد صفوف وصول مطابقة للمرشحات الحالية."
     },
     "metrics": {
@@ -8475,9 +8462,9 @@
       "externalUsersHeuristic": "المستخدمون الخارجيون (تقديري)",
       "broadAccessUsers": "مستخدمون بصلاحيات واسعة",
       "permissionConflicts": "تعارضات الأذونات",
-      "orphanedGrants": "منح صلاحيات يتيمة",
-      "expiredGrants": "منح صلاحيات منتهية",
-      "connectorAclMismatches": "تعارضات قوائم التحكم بالوصول للموصل",
+      "orphanedGrants": "قواعد سماح بلا صاحب",
+      "expiredGrants": "قواعد سماح منتهية",
+      "connectorAclMismatches": "اختلافات عن أذونات المصدر",
       "resourcesWithoutOwner": "موارد بلا مالك",
       "unauthorizedAttempts": "محاولات وصول غير مصرح بها"
     },
@@ -8490,52 +8477,49 @@
       "empty": "لا توجد بيانات بعد."
     },
     "accessSource": {
-      "explicit_grant": "منح صريح",
-      "explicit_deny": "رفض صريح",
-      "connector_acl": "قائمة تحكم وصول الموصل",
+      "explicit_grant": "قاعدة سماح",
+      "explicit_deny": "قاعدة منع",
+      "connector_acl": "مصدر متصل",
       "conflict": "تعارض",
-      "inherited_org_wide": "موروث (على مستوى المؤسسة)",
-      "inherited_restricted": "موروث (مقيّد)"
+      "inherited_org_wide": "متاح للجميع",
+      "inherited_restricted": "محدود"
     },
     "filters": {
-      "all": "الكل",
       "role": "الدور",
       "accessSource": "مصدر الوصول",
       "resourceType": "نوع المورد",
-      "resourceTypePlaceholder": "مثال: document",
       "conflictStatus": "حالة التعارض",
-      "search": "بحث",
       "searchPlaceholder": "ابحث حسب المستخدم أو البريد الإلكتروني أو المورد"
     },
     "table": {
       "user": "المستخدم",
-      "role": "الدور",
       "team": "الفريق",
       "resource": "المورد",
       "accessLevel": "مستوى الوصول",
       "accessSource": "مصدر الوصول",
-      "conflictStatus": "حالة التعارض",
       "lastAccess": "آخر وصول",
-      "actions": "الإجراءات",
       "unknownUser": "مستخدم غير معروف"
     },
     "actions": {
-      "manageConflicts": "إدارة التعارضات",
-      "export": "تصدير",
+      "export": "تصدير CSV",
       "refresh": "تحديث",
-      "refreshing": "جارٍ التحديث…",
-      "openDebugger": "فتح مصحح الوصول",
-      "reviewUser": "مراجعة أذونات المستخدم",
-      "reviewResource": "مراجعة أذونات المورد",
-      "removeBroadAccess": "إزالة الصلاحية الواسعة",
-      "removing": "جارٍ الإزالة…",
-      "fixConflict": "إصلاح التعارض",
-      "fixing": "جارٍ الإصلاح…",
-      "previous": "السابق",
-      "next": "التالي"
+      "openDebugger": "فحص هذا الوصول",
+      "removeBroadAccess": "إزالة الوصول",
+      "fixConflict": "مراجعة التعارض",
+      "reviewRules": "فتح قواعد الوصول"
     },
-    "pagination": {
-      "summary": "الإجمالي {total} - صفحة {page} من {totalPages}"
+    "toCheck": "يستحق المراجعة",
+    "nothingToCheck": "لا شيء ملفت.",
+    "allNumbers": "كل الأرقام",
+    "conflictStatus": {
+      "open": "تعارض: مفتوح",
+      "investigating": "تعارض: قيد المراجعة",
+      "resolved": "تعارض: محلول",
+      "dismissed": "تعارض: متجاهَل"
+    },
+    "removeDialog": {
+      "title": "هل تريد إزالة هذا الوصول؟",
+      "description": "يفقد {person} فورًا الوصول الإضافي إلى {resource}."
     }
   },
   "adminUsageAdoption": {
@@ -10416,7 +10400,10 @@
     "tabs": {
       "roles": {
         "roles": "الأدوار",
-        "access": "قواعد الوصول"
+        "access": "قواعد السماح",
+        "matrix": "مقارنة الأدوار",
+        "denies": "قواعد المنع",
+        "conflicts": "التعارضات"
       },
       "accessChecker": {
         "check": "فحص الوصول",
@@ -10533,5 +10520,24 @@
         "description": "كل ما يمكنك إدارته، حسب المهمة."
       }
     }
+  },
+  "adminKit": {
+    "actions": "إجراءات",
+    "actionsFor": "إجراءات {name}",
+    "filters": "عوامل التصفية",
+    "filtersActive": "{count, plural, one {عامل تصفية إضافي واحد} other {# عوامل تصفية إضافية}}",
+    "any": "الكل",
+    "noMatches": "لا توجد نتائج مطابقة",
+    "dismiss": "إخفاء",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "copyNamed": "نسخ: {name}",
+    "copyFailed": "تعذر النسخ. حدد النص وانسخه بنفسك.",
+    "secretOnce": "انسخه الآن واحفظه في مكان آمن. يظهر مرة واحدة فقط.",
+    "secretSaved": "لقد حفظته",
+    "never": "أبدًا",
+    "saving": "جارٍ الحفظ…",
+    "details": "التفاصيل",
+    "advanced": "خيارات متقدمة"
   }
 }

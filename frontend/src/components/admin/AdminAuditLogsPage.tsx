@@ -37,7 +37,7 @@ export function AdminAuditLogsPage() {
   }
 
   return (
-    <section className="space-y-5 bg-[#fcf8ff] px-4 py-5 lg:px-8 lg:py-8">
+    <section className="bg-app-surface space-y-5 px-4 py-5 lg:px-8 lg:py-8">
       <AuditSummary ctl={ctl} />
       <AuditFilters ctl={ctl} />
 
@@ -46,7 +46,7 @@ export function AdminAuditLogsPage() {
         <AuditEventDrawer ctl={ctl} />
       </div>
 
-      <p className="text-xs text-[#68647b]">{t("exportNotice")}</p>
+      <p className="text-app-ink-muted text-[13px]">{t("exportNotice")}</p>
     </section>
   );
 }

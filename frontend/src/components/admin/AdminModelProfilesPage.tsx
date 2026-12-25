@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -122,8 +124,8 @@ function parseOptionalInt(value: string): number | null {
 function SourceBadge({ source }: { source: ResolvedTaskProfile["source"] }) {
   const classes =
     source === "org_profile"
-      ? "bg-blue-100 text-blue-800"
-      : "bg-gray-100 text-gray-600";
+      ? "bg-app-accent-soft text-app-accent"
+      : "bg-app-muted text-app-ink-muted";
   const label = source === "org_profile" ? "org override" : "env default";
   return (
     <span
@@ -137,7 +139,7 @@ function SourceBadge({ source }: { source: ResolvedTaskProfile["source"] }) {
 function ValidationIssueList({ issues }: { issues: ProfileValidationIssue[] }) {
   if (issues.length === 0) return null;
   return (
-    <ul className="mt-2 space-y-1 text-sm text-red-600">
+    <ul className="text-app-danger mt-2 space-y-1 text-sm">
       {issues.map((issue) => (
         <li key={issue.code}>{issue.message}</li>
       ))}
@@ -206,25 +208,23 @@ function ProfileEditor({
   }
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4">
+    <div className="border-app-border bg-app-surface rounded-lg border p-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600">
+          <label className="text-app-ink-muted mb-1 block text-[13px] font-medium">
             Profile name
           </label>
-          <input
-            className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+          <Input
             value={activeDraft.profile_name}
             placeholder={TASK_LABELS[taskType]}
             onChange={(e) => update("profile_name", e.target.value)}
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600">
+          <label className="text-app-ink-muted mb-1 block text-[13px] font-medium">
             Provider type
           </label>
-          <input
-            className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+          <Input
             list={
               taskType === "rerank"
                 ? "rerank-adapter-options"
@@ -236,22 +236,20 @@ function ProfileEditor({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600">
+          <label className="text-app-ink-muted mb-1 block text-[13px] font-medium">
             Base model
           </label>
-          <input
-            className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+          <Input
             value={activeDraft.base_model}
             placeholder={BASE_MODEL_PLACEHOLDERS[taskType] ?? "gpt-4o"}
             onChange={(e) => update("base_model", e.target.value)}
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600">
+          <label className="text-app-ink-muted mb-1 block text-[13px] font-medium">
             Fallback provider key
           </label>
-          <input
-            className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+          <Input
             list="model-provider-options"
             value={activeDraft.fallback_provider_key}
             placeholder="openai (optional)"
@@ -259,11 +257,10 @@ function ProfileEditor({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600">
+          <label className="text-app-ink-muted mb-1 block text-[13px] font-medium">
             Max tokens
           </label>
-          <input
-            className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+          <Input
             type="number"
             min={1}
             value={activeDraft.max_tokens}
@@ -272,11 +269,10 @@ function ProfileEditor({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600">
+          <label className="text-app-ink-muted mb-1 block text-[13px] font-medium">
             Temperature
           </label>
-          <input
-            className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+          <Input
             type="number"
             min={0}
             max={2}
@@ -316,11 +312,10 @@ function ProfileEditor({
       </div>
 
       <div className="mt-3">
-        <label className="mb-1 block text-xs font-medium text-gray-600">
+        <label className="text-app-ink-muted mb-1 block text-[13px] font-medium">
           Change note (optional)
         </label>
-        <input
-          className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+        <Input
           value={activeDraft.change_note}
           placeholder="Describe this change"
           onChange={(e) => update("change_note", e.target.value)}
@@ -328,11 +323,11 @@ function ProfileEditor({
       </div>
 
       <ValidationIssueList issues={validationIssues} />
-      {saveError && <p className="mt-2 text-sm text-red-600">{saveError}</p>}
+      {saveError && <p className="text-app-danger mt-2 text-sm">{saveError}</p>}
 
       <div className="mt-3 flex items-center gap-2">
         <button
-          className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          className="app-focus bg-app-accent text-app-on-accent hover:bg-app-accent-hover rounded px-3 py-1.5 text-sm font-medium disabled:opacity-50"
           onClick={handleSave}
           disabled={isSaving || !activeDraft.base_model.trim()}
         >
@@ -343,21 +338,22 @@ function ProfileEditor({
               : "Create profile"}
         </button>
         {existing && !showDeleteConfirm && (
-          <button
-            className="rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+          <Button
+            size="sm"
             onClick={() => setShowDeleteConfirm(true)}
             disabled={isDeleting}
           >
             Remove override
-          </button>
+          </Button>
         )}
         {showDeleteConfirm && (
           <>
-            <span className="text-sm text-gray-600">
+            <span className="text-app-ink-muted text-sm">
               Revert to env default?
             </span>
-            <button
-              className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            <Button
+              variant="danger"
+              size="sm"
               onClick={() => {
                 setShowDeleteConfirm(false);
                 onDelete(taskType);
@@ -365,13 +361,10 @@ function ProfileEditor({
               disabled={isDeleting}
             >
               Confirm
-            </button>
-            <button
-              className="rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50"
-              onClick={() => setShowDeleteConfirm(false)}
-            >
+            </Button>
+            <Button size="sm" onClick={() => setShowDeleteConfirm(false)}>
               Cancel
-            </button>
+            </Button>
           </>
         )}
       </div>
@@ -525,19 +518,19 @@ export function AdminModelProfilesPage() {
   return (
     <section className="px-4 py-5 lg:px-8 lg:py-8">
       <div className="mb-6">
-        <h1 className="text-xl font-semibold text-gray-900">Model profiles</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <h1 className="text-app-ink text-xl font-semibold">Model profiles</h1>
+        <p className="text-app-ink-subtle mt-1 text-sm">
           Configure which model and provider each task type uses. Org overrides
           take precedence over environment defaults.
         </p>
       </div>
 
       {effectivePolicy && (
-        <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
-          <h2 className="mb-2 text-sm font-medium text-gray-700">
+        <div className="border-app-border bg-app-subtle mb-6 rounded-lg border px-4 py-3">
+          <h2 className="text-app-ink mb-2 text-sm font-medium">
             Feature flags
           </h2>
-          <div className="flex flex-wrap gap-3 text-xs text-gray-600">
+          <div className="text-app-ink-muted flex flex-wrap gap-3 text-[13px]">
             <span>
               Local LLM:{" "}
               <strong>
@@ -591,18 +584,18 @@ export function AdminModelProfilesPage() {
           return (
             <div key={taskType}>
               <div className="mb-2 flex items-center gap-2">
-                <h2 className="text-base font-medium text-gray-800">
+                <h2 className="text-app-ink text-base font-medium">
                   {TASK_LABELS[taskType]}
                 </h2>
                 {resolved && <SourceBadge source={resolved.source} />}
                 {resolved && (
-                  <span className="text-sm text-gray-500">
+                  <span className="text-app-ink-subtle text-sm">
                     {resolved.provider_type} / {resolved.base_model}
                   </span>
                 )}
               </div>
               {TASK_DESCRIPTIONS[taskType] && (
-                <p className="mb-2 text-sm text-gray-600">
+                <p className="text-app-ink-muted mb-2 text-sm">
                   {TASK_DESCRIPTIONS[taskType]}
                 </p>
               )}

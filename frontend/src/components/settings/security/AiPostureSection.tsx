@@ -87,7 +87,7 @@ export function AiPostureSection({
 
   return (
     <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
       aria-label="AI safety posture section"
     >
       <SectionHeader
@@ -105,7 +105,7 @@ export function AiPostureSection({
           {postureCards.map((card) => (
             <SecurityPostureCard key={card.label} {...card} />
           ))}
-          <p className="pt-1 text-xs text-[#777587]">
+          <p className="text-app-ink-muted pt-1 text-[13px]">
             {t("posture.defaultNote")}
           </p>
         </div>
@@ -126,7 +126,7 @@ export function AiPostureSection({
             <SecurityPostureCard key={card.label} {...card} />
           ))}
           {postureQuery.data?.last_audit_at && (
-            <p className="pt-1 text-xs text-[#777587]">
+            <p className="text-app-ink-muted pt-1 text-[13px]">
               {t("posture.lastAudit", {
                 time: formatTimestamp(postureQuery.data.last_audit_at),
               })}

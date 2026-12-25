@@ -1,5 +1,7 @@
 "use client";
 
+import { Input, Select } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 import { useMemo, useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -287,20 +289,24 @@ export function AdminGovernancePage() {
 
   return (
     <section className="space-y-6 px-4 py-5 lg:px-8 lg:py-8">
-      <header className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-        <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
+      <header className="border-app-border bg-app-surface rounded-lg border p-5">
+        <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
           {t("eyebrow")}
         </p>
-        <h1 className="mb-2 text-2xl font-extrabold text-[#2a2640] lg:text-3xl">
+        <h1 className="text-app-ink mb-2 text-2xl font-semibold lg:text-3xl">
           {t("title")}
         </h1>
-        <p className="max-w-3xl text-sm text-[#68647b]">{t("description")}</p>
+        <p className="text-app-ink-muted max-w-3xl text-sm">
+          {t("description")}
+        </p>
       </header>
 
       {warnings.length > 0 ? (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-          <h2 className="text-sm font-bold text-amber-900">{t("warnings")}</h2>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800">
+        <section className="border-app-warning bg-app-warning-soft rounded-lg border p-4">
+          <h2 className="text-app-warning text-sm font-semibold">
+            {t("warnings")}
+          </h2>
+          <ul className="text-app-warning mt-2 list-disc space-y-1 ps-5 text-sm">
             {warnings.map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
@@ -317,13 +323,13 @@ export function AdminGovernancePage() {
       ) : null}
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <article className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold text-[#2a2640]">
+        <article className="border-app-border bg-app-surface rounded-lg border p-5">
+          <h2 className="text-app-ink text-lg font-semibold">
             {t("policyToggles")}
           </h2>
           <div className="mt-3 space-y-3">
-            <label className="flex items-center justify-between rounded-lg border border-[#e1dff0] p-3">
-              <span className="text-sm font-medium text-[#3d3953]">
+            <label className="border-app-border flex items-center justify-between rounded-lg border p-3">
+              <span className="text-app-ink text-sm font-medium">
                 {t("enableAgenticMode")}
               </span>
               <input
@@ -337,8 +343,8 @@ export function AdminGovernancePage() {
                 }
               />
             </label>
-            <label className="flex items-center justify-between rounded-lg border border-[#e1dff0] p-3">
-              <span className="text-sm font-medium text-[#3d3953]">
+            <label className="border-app-border flex items-center justify-between rounded-lg border p-3">
+              <span className="text-app-ink text-sm font-medium">
                 {t("allowMcpExposure")}
               </span>
               <input
@@ -352,8 +358,8 @@ export function AdminGovernancePage() {
                 }
               />
             </label>
-            <label className="flex items-center justify-between rounded-lg border border-[#e1dff0] p-3">
-              <span className="text-sm font-medium text-[#3d3953]">
+            <label className="border-app-border flex items-center justify-between rounded-lg border p-3">
+              <span className="text-app-ink text-sm font-medium">
                 {t("allowSideEffects")}
               </span>
               <input
@@ -368,7 +374,7 @@ export function AdminGovernancePage() {
               />
             </label>
             {selectedSideEffectTools.length > 0 ? (
-              <label className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              <label className="border-app-warning bg-app-warning-soft text-app-warning flex items-start gap-2 rounded-lg border p-3 text-sm">
                 <input
                   type="checkbox"
                   checked={sideEffectAck}
@@ -380,43 +386,49 @@ export function AdminGovernancePage() {
           </div>
         </article>
 
-        <article className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold text-[#2a2640]">
+        <article className="border-app-border bg-app-surface rounded-lg border p-5">
+          <h2 className="text-app-ink text-lg font-semibold">
             {t("mcpEndpoint")}
           </h2>
           {mcpStatus ? (
             <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 text-sm">
-              <dt className="font-medium text-[#6a6780]">
+              <dt className="text-app-ink-muted font-medium">
                 {t("mcpFeatureFlag")}
               </dt>
-              <dd className="font-semibold text-[#2a2640]">
+              <dd className="text-app-ink font-semibold">
                 {mcpStatus.feature_enable_mcp ? t("enabled") : t("disabled")}
               </dd>
-              <dt className="font-medium text-[#6a6780]">{t("transport")}</dt>
-              <dd className="font-semibold text-[#2a2640]">
+              <dt className="text-app-ink-muted font-medium">
+                {t("transport")}
+              </dt>
+              <dd className="text-app-ink font-semibold">
                 {mcpStatus.mcp_transport}
               </dd>
-              <dt className="font-medium text-[#6a6780]">{t("endpoint")}</dt>
-              <dd className="font-semibold text-[#2a2640]">
+              <dt className="text-app-ink-muted font-medium">
+                {t("endpoint")}
+              </dt>
+              <dd className="text-app-ink font-semibold">
                 {mcpStatus.mcp_http_host}:{mcpStatus.mcp_http_port}
                 {mcpStatus.mcp_http_path}
               </dd>
-              <dt className="font-medium text-[#6a6780]">
+              <dt className="text-app-ink-muted font-medium">
                 {t("authRequired")}
               </dt>
-              <dd className="font-semibold text-[#2a2640]">
+              <dd className="text-app-ink font-semibold">
                 {mcpStatus.mcp_auth_required ? t("yes") : t("no")}
               </dd>
-              <dt className="font-medium text-[#6a6780]">{t("rateLimit")}</dt>
-              <dd className="font-semibold text-[#2a2640]">
+              <dt className="text-app-ink-muted font-medium">
+                {t("rateLimit")}
+              </dt>
+              <dd className="text-app-ink font-semibold">
                 {mcpStatus.mcp_rate_limit_enabled
                   ? t("enabled")
                   : t("disabled")}
               </dd>
-              <dt className="font-medium text-[#6a6780]">
+              <dt className="text-app-ink-muted font-medium">
                 {t("externalConnectors")}
               </dt>
-              <dd className="font-semibold text-[#2a2640]">
+              <dd className="text-app-ink font-semibold">
                 {mcpStatus.feature_enable_external_mcp_connectors
                   ? t("enabledGlobal", {
                       count: mcpStatus.configured_global_external_servers,
@@ -443,11 +455,11 @@ export function AdminGovernancePage() {
         onCloudFallbackAckChange={setCloudFallbackAck}
       />
 
-      <section className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-bold text-[#2a2640]">
+      <section className="border-app-border bg-app-surface rounded-lg border p-5">
+        <h2 className="text-app-ink text-lg font-semibold">
           {t("toolAllowlist")}
         </h2>
-        <p className="mt-1 text-sm text-[#68647b]">
+        <p className="text-app-ink-muted mt-1 text-sm">
           {t("toolAllowlistDescription")}
         </p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -457,7 +469,7 @@ export function AdminGovernancePage() {
             return (
               <label
                 key={tool.name}
-                className="flex items-start gap-2 rounded-lg border border-[#e1dff0] p-3"
+                className="border-app-border flex items-start gap-2 rounded-lg border p-3"
               >
                 <input
                   type="checkbox"
@@ -475,17 +487,17 @@ export function AdminGovernancePage() {
                   }}
                 />
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-[#2a2640]">
+                  <span className="text-app-ink block text-sm font-semibold">
                     {tool.name}
                   </span>
-                  <span className="block text-xs text-[#6a6780]">
+                  <span className="text-app-ink-muted block text-[13px]">
                     {tool.capability}
                   </span>
                   <span
                     className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                       isSideEffect
-                        ? "bg-rose-100 text-rose-800"
-                        : "bg-emerald-100 text-emerald-800"
+                        ? "bg-app-danger-soft text-app-danger"
+                        : "bg-app-success-soft text-app-success"
                     }`}
                   >
                     {t(`effect.${tool.effect_policy}`)}
@@ -497,8 +509,8 @@ export function AdminGovernancePage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-bold text-[#2a2640]">{t("budgets")}</h2>
+      <section className="border-app-border bg-app-surface rounded-lg border p-5">
+        <h2 className="text-app-ink text-lg font-semibold">{t("budgets")}</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <BudgetInput
             label={t("budget.maxSteps")}
@@ -614,12 +626,12 @@ export function AdminGovernancePage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
+      <section className="border-app-border bg-app-surface rounded-lg border p-5">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-lg font-bold text-[#2a2640]">
+          <h2 className="text-app-ink text-lg font-semibold">
             {t("externalServers")}
           </h2>
-          <span className="text-sm font-semibold text-[#6a6780]">
+          <span className="text-app-ink-muted text-sm font-semibold">
             {t("configuredCount", {
               count: policy.external_mcp_servers.length,
             })}
@@ -630,17 +642,18 @@ export function AdminGovernancePage() {
             {policy.external_mcp_servers.map((server) => (
               <article
                 key={server.server_id}
-                className="rounded-lg border border-[#e1dff0] p-3"
+                className="border-app-border rounded-lg border p-3"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-[#2a2640]">
+                    <p className="text-app-ink text-sm font-semibold">
                       {server.server_id}
                     </p>
-                    <p className="text-xs text-[#6a6780]">{server.base_url}</p>
+                    <p className="text-app-ink-muted text-[13px]">
+                      {server.base_url}
+                    </p>
                   </div>
-                  <button
-                    type="button"
+                  <Button
                     onClick={() =>
                       setDraftPolicy({
                         ...policy,
@@ -650,12 +663,13 @@ export function AdminGovernancePage() {
                           ),
                       })
                     }
-                    className="rounded-md border border-rose-200 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                    size="sm"
+                    className="text-app-danger"
                   >
                     {t("remove")}
-                  </button>
+                  </Button>
                 </div>
-                <p className="mt-2 text-xs text-[#6a6780]">
+                <p className="text-app-ink-muted mt-2 text-[13px]">
                   auth={server.auth_type} secret_ref=
                   {server.auth_secret_ref ?? "n/a"} allow_tools=
                   {formatCommaList(server.allow_tools)}
@@ -671,12 +685,12 @@ export function AdminGovernancePage() {
           />
         )}
 
-        <div className="mt-4 rounded-lg border border-dashed border-[#d2cee6] p-3">
-          <h3 className="text-sm font-bold text-[#3d3953]">
+        <div className="border-app-border mt-4 rounded-lg border border-dashed p-3">
+          <h3 className="text-app-ink text-sm font-semibold">
             {t("addExternalServer")}
           </h3>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            <input
+            <Input
               value={newServer.server_id}
               onChange={(event) =>
                 setNewServer((previous) => ({
@@ -685,9 +699,8 @@ export function AdminGovernancePage() {
                 }))
               }
               placeholder={t("serverIdPlaceholder")}
-              className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm"
             />
-            <input
+            <Input
               value={newServer.base_url}
               onChange={(event) =>
                 setNewServer((previous) => ({
@@ -696,9 +709,8 @@ export function AdminGovernancePage() {
                 }))
               }
               placeholder={t("serverUrlPlaceholder")}
-              className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm"
             />
-            <select
+            <Select
               value={newServer.auth_type}
               onChange={(event) =>
                 setNewServer((previous) => ({
@@ -707,13 +719,12 @@ export function AdminGovernancePage() {
                     .value as ExternalMcpServerPolicy["auth_type"],
                 }))
               }
-              className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm"
             >
               <option value="none">{t("auth.none")}</option>
               <option value="bearer">{t("auth.bearer")}</option>
               <option value="header">{t("auth.header")}</option>
-            </select>
-            <input
+            </Select>
+            <Input
               value={newServer.auth_secret_ref}
               onChange={(event) =>
                 setNewServer((previous) => ({
@@ -722,9 +733,8 @@ export function AdminGovernancePage() {
                 }))
               }
               placeholder={t("secretRefPlaceholder")}
-              className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm"
             />
-            <input
+            <Input
               value={newServer.auth_header_name}
               onChange={(event) =>
                 setNewServer((previous) => ({
@@ -733,9 +743,8 @@ export function AdminGovernancePage() {
                 }))
               }
               placeholder={t("authHeaderPlaceholder")}
-              className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm"
             />
-            <input
+            <Input
               value={newServer.allow_tools}
               onChange={(event) =>
                 setNewServer((previous) => ({
@@ -744,10 +753,9 @@ export function AdminGovernancePage() {
                 }))
               }
               placeholder={t("allowToolsPlaceholder")}
-              className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm"
             />
           </div>
-          <div className="mt-2 flex flex-wrap gap-3 text-xs text-[#6a6780]">
+          <div className="text-app-ink-muted mt-2 flex flex-wrap gap-3 text-[13px]">
             <label className="inline-flex items-center gap-1">
               <input
                 type="checkbox"
@@ -788,8 +796,7 @@ export function AdminGovernancePage() {
               {t("requireApprovals")}
             </label>
           </div>
-          <button
-            type="button"
+          <Button
             onClick={() => {
               if (!newServer.server_id.trim() || !newServer.base_url.trim()) {
                 return;
@@ -821,29 +828,25 @@ export function AdminGovernancePage() {
               });
               setNewServer(DEFAULT_NEW_SERVER);
             }}
-            className="mt-3 rounded-lg bg-[#3525cd] px-3 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8]"
+            variant="primary"
+            className="mt-3"
           >
             {t("addServer")}
-          </button>
+          </Button>
         </div>
       </section>
 
       <div className="flex justify-end gap-3">
-        <button
-          type="button"
-          onClick={() => setDraftPolicy(clonePolicy(policy))}
-          className="rounded-lg border border-[#d2cee6] px-4 py-2 text-sm font-semibold text-[#3f3b58] hover:bg-[#f8f6ff]"
-        >
+        <Button onClick={() => setDraftPolicy(clonePolicy(policy))}>
           {t("reset")}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           onClick={() => saveMutation.mutate()}
           disabled={saveMutation.isPending}
-          className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8] disabled:opacity-60"
+          variant="primary"
         >
           {saveMutation.isPending ? t("saving") : t("savePolicy")}
-        </button>
+        </Button>
       </div>
     </section>
   );
@@ -859,13 +862,9 @@ function BudgetInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="grid gap-1 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+    <label className="text-app-ink-muted grid gap-1 text-[13px] font-semibold">
       {label}
-      <input
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm font-medium text-[#2a2640]"
-      />
+      <Input value={value} onChange={(event) => onChange(event.target.value)} />
     </label>
   );
 }

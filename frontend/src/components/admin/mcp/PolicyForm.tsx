@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -111,8 +113,8 @@ export function PolicyForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Enable / read-only toggles */}
-      <section className="rounded-xl border border-[#d7d4e8] bg-white p-5">
-        <h2 className="mb-4 text-base font-semibold text-[#2a2640]">
+      <section className="border-app-border bg-app-surface rounded-lg border p-5">
+        <h2 className="text-app-ink mb-4 text-base font-semibold">
           Access control
         </h2>
         <div className="space-y-4">
@@ -120,11 +122,11 @@ export function PolicyForm({
             <div>
               <label
                 htmlFor="mcp-enabled"
-                className="text-sm font-medium text-[#2a2640]"
+                className="text-app-ink text-sm font-medium"
               >
                 MCP enabled
               </label>
-              <p className="text-xs text-[#68647b]">
+              <p className="text-app-ink-muted text-[13px]">
                 Allow authenticated API clients to connect to this MCP server.
               </p>
             </div>
@@ -139,11 +141,11 @@ export function PolicyForm({
             <div>
               <label
                 htmlFor="mcp-readonly"
-                className="text-sm font-medium text-[#2a2640]"
+                className="text-app-ink text-sm font-medium"
               >
                 Read-only mode
               </label>
-              <p className="text-xs text-[#68647b]">
+              <p className="text-app-ink-muted text-[13px]">
                 Restrict MCP to read-only tools only. Prevents any write
                 operations even if capability is granted.
               </p>
@@ -157,7 +159,7 @@ export function PolicyForm({
         </div>
 
         {enabled && !readOnly && (
-          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+          <div className="border-app-warning bg-app-warning-soft text-app-warning mt-4 rounded-lg border p-3 text-[13px]">
             Write operations are enabled. Ensure clients are scoped to the
             minimum required capabilities.
           </div>
@@ -165,15 +167,15 @@ export function PolicyForm({
       </section>
 
       {/* Rate limiting */}
-      <section className="rounded-xl border border-[#d7d4e8] bg-white p-5">
-        <h2 className="mb-4 text-base font-semibold text-[#2a2640]">
+      <section className="border-app-border bg-app-surface rounded-lg border p-5">
+        <h2 className="text-app-ink mb-4 text-base font-semibold">
           Rate limits
         </h2>
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <label
               htmlFor="mcp-ratelimit-enabled"
-              className="text-sm font-medium text-[#2a2640]"
+              className="text-app-ink text-sm font-medium"
             >
               Rate limiting enabled
             </label>
@@ -187,29 +189,27 @@ export function PolicyForm({
           {rateLimitEnabled && (
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="mb-1 block text-xs text-[#68647b]">
+                <label className="text-app-ink-muted mb-1 block text-[13px]">
                   Requests per window (1–10000)
                 </label>
-                <input
+                <Input
                   type="number"
                   min={1}
                   max={10000}
                   value={rateLimitRequests}
                   onChange={(e) => setRateLimitRequests(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#d7d4e8] px-3 py-2 text-sm focus:border-[#3525cd] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[#68647b]">
+                <label className="text-app-ink-muted mb-1 block text-[13px]">
                   Window seconds (1–3600)
                 </label>
-                <input
+                <Input
                   type="number"
                   min={1}
                   max={3600}
                   value={rateLimitWindow}
                   onChange={(e) => setRateLimitWindow(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#d7d4e8] px-3 py-2 text-sm focus:border-[#3525cd] focus:outline-none"
                 />
               </div>
             </div>
@@ -218,11 +218,11 @@ export function PolicyForm({
       </section>
 
       {/* Capabilities per role */}
-      <section className="rounded-xl border border-[#d7d4e8] bg-white p-5">
-        <h2 className="mb-1 text-base font-semibold text-[#2a2640]">
+      <section className="border-app-border bg-app-surface rounded-lg border p-5">
+        <h2 className="text-app-ink mb-1 text-base font-semibold">
           Role capabilities
         </h2>
-        <p className="mb-4 text-sm text-[#68647b]">
+        <p className="text-app-ink-muted mb-4 text-sm">
           Define which MCP capabilities each role may use. &quot;Use server
           default&quot; applies the value from the server environment variables.
         </p>
@@ -271,19 +271,19 @@ export function PolicyForm({
       />
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p className="bg-app-danger-soft text-app-danger rounded-lg px-3 py-2 text-sm">
           {error}
         </p>
       )}
 
       <div className="flex gap-3">
-        <button
+        <Button
           type="submit"
           disabled={saveMutation.isPending}
-          className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8] disabled:opacity-50"
+          variant="primary"
         >
           {saveMutation.isPending ? "Saving…" : "Save policy"}
-        </button>
+        </Button>
       </div>
     </form>
   );

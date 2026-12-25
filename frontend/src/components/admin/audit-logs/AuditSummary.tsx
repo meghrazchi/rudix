@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { formatInteger } from "@/lib/dashboard";
 import { useAuditLogsController } from "@/components/admin/audit-logs/useAuditLogsController";
@@ -20,16 +21,16 @@ export function AuditSummary({
 
   return (
     <>
-      <header className="rounded-xl border border-[#c7c4d8] bg-white p-5 shadow-sm">
+      <header className="border-app-border bg-app-surface rounded-lg border p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="mb-1 text-xs font-semibold tracking-[0.16em] text-[#3525cd] uppercase">
+            <p className="text-app-accent mb-1 text-[13px] font-semibold">
               {t("eyebrow")}
             </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-[#1b1b24]">
+            <h1 className="text-app-ink text-3xl font-semibold">
               {t("title")}
             </h1>
-            <p className="mt-2 max-w-3xl text-sm text-[#464555]">
+            <p className="text-app-ink mt-2 max-w-3xl text-sm">
               {t("description")}
             </p>
           </div>
@@ -37,69 +38,65 @@ export function AuditSummary({
           <div className="flex flex-wrap items-end gap-2">
             {exportsEnabled ? (
               <>
-                <button
-                  type="button"
+                <Button
                   onClick={() => exportMutation.mutate("csv")}
                   disabled={exportMutation.isPending}
-                  className="h-10 rounded-lg border border-[#c7c4d8] bg-white px-4 text-xs font-semibold tracking-wide text-[#38485d] uppercase hover:bg-[#f5f2ff] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {exportMutation.isPending
                     ? t("preparingExport")
                     : t("exportCsv")}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
                   onClick={() => exportMutation.mutate("json")}
                   disabled={exportMutation.isPending}
-                  className="h-10 rounded-lg border border-[#c7c4d8] bg-white px-4 text-xs font-semibold tracking-wide text-[#38485d] uppercase hover:bg-[#f5f2ff] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {t("exportJson")}
-                </button>
+                </Button>
               </>
             ) : null}
           </div>
         </div>
 
         {exportMutation.isError ? (
-          <p className="mt-3 text-sm text-rose-700">
+          <p className="text-app-danger mt-3 text-sm">
             {getApiErrorMessage(exportMutation.error)}
           </p>
         ) : null}
       </header>
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <article className="rounded-xl border border-[#c7c4d8] bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold tracking-[0.08em] text-[#777587] uppercase">
+        <article className="border-app-border bg-app-surface rounded-lg border p-5">
+          <p className="text-app-ink-muted text-[13px] font-semibold">
             {t("totalEvents")}
           </p>
-          <p className="mt-2 font-mono text-3xl font-semibold text-[#1b1b24]">
+          <p className="text-app-ink mt-2 font-mono text-3xl font-semibold">
             {formatInteger(pageTotal)}
           </p>
         </article>
 
-        <article className="rounded-xl border border-rose-200 bg-rose-50/50 p-5 shadow-sm">
-          <p className="text-xs font-semibold tracking-[0.08em] text-rose-700 uppercase">
+        <article className="border-app-danger bg-app-danger-soft rounded-lg border p-5">
+          <p className="text-app-danger text-[13px] font-semibold">
             {t("securityAlerts")}
           </p>
-          <p className="mt-2 font-mono text-3xl font-semibold text-rose-700">
+          <p className="text-app-danger mt-2 font-mono text-3xl font-semibold">
             {formatInteger(securityAlerts)}
           </p>
         </article>
 
-        <article className="rounded-xl border border-[#c7c4d8] bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold tracking-[0.08em] text-[#777587] uppercase">
+        <article className="border-app-border bg-app-surface rounded-lg border p-5">
+          <p className="text-app-ink-muted text-[13px] font-semibold">
             {t("uniqueActors")}
           </p>
-          <p className="mt-2 font-mono text-3xl font-semibold text-[#1b1b24]">
+          <p className="text-app-ink mt-2 font-mono text-3xl font-semibold">
             {formatInteger(uniqueActors)}
           </p>
         </article>
 
-        <article className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-5 shadow-sm">
-          <p className="text-xs font-semibold tracking-[0.08em] text-emerald-700 uppercase">
+        <article className="border-app-success bg-app-success-soft rounded-lg border p-5">
+          <p className="text-app-success text-[13px] font-semibold">
             {t("exportStatus")}
           </p>
-          <p className="mt-2 text-lg font-semibold text-emerald-700">
+          <p className="text-app-success mt-2 text-lg font-semibold">
             {exportsEnabled ? t("ready") : t("disabled")}
           </p>
         </article>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCallback, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -71,23 +72,23 @@ export function ModelKeyDialog({
   const pending = form.formState.isSubmitting;
   const providerName = t(`providers.${provider}`);
   const inputClass =
-    "w-full rounded-lg border border-[#c7c4d8] px-3 py-2 text-sm";
+    "w-full rounded-lg border border-app-border px-3 py-2 text-sm";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+    <div className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center px-4">
       <div
         ref={containerRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="model-key-dialog-title"
-        className="w-full max-w-md rounded-2xl border border-[#c7c4d8] bg-white p-6 text-[#1b1b24] shadow-xl"
+        className="border-app-border bg-app-surface text-app-ink w-full max-w-md rounded-lg border p-6"
       >
         <h2 id="model-key-dialog-title" className="text-lg font-semibold">
           {rotating
             ? t("dialog.rotateTitle", { provider: providerName })
             : t("dialog.setTitle", { provider: providerName })}
         </h2>
-        <p className="mt-1 mb-4 text-sm text-[#464555]">
+        <p className="text-app-ink mt-1 mb-4 text-sm">
           {t("dialog.description")}
         </p>
         <form
@@ -119,12 +120,12 @@ export function ModelKeyDialog({
             />
             <p
               id="model-key-api-key-hint"
-              className="mt-1 text-xs text-[#68647b]"
+              className="text-app-ink-muted mt-1 text-[13px]"
             >
               {t("dialog.apiKeyHint")}
             </p>
             {errors.api_key ? (
-              <p role="alert" className="mt-1 text-xs text-rose-700">
+              <p role="alert" className="text-app-danger mt-1 text-[13px]">
                 {t(`validation.${errors.api_key.message}`)}
               </p>
             ) : null}
@@ -145,7 +146,7 @@ export function ModelKeyDialog({
               {...form.register("label")}
             />
             {errors.label ? (
-              <p role="alert" className="mt-1 text-xs text-rose-700">
+              <p role="alert" className="text-app-danger mt-1 text-[13px]">
                 {t(`validation.${errors.label.message}`)}
               </p>
             ) : null}
@@ -166,35 +167,25 @@ export function ModelKeyDialog({
               aria-invalid={errors.base_url ? true : undefined}
               {...form.register("base_url")}
             />
-            <p className="mt-1 text-xs text-[#68647b]">
+            <p className="text-app-ink-muted mt-1 text-[13px]">
               {t("dialog.baseUrlHint")}
             </p>
             {errors.base_url ? (
-              <p role="alert" className="mt-1 text-xs text-rose-700">
+              <p role="alert" className="text-app-danger mt-1 text-[13px]">
                 {t("validation.baseUrlInvalid")}
               </p>
             ) : null}
           </div>
           {failure ? (
-            <p role="alert" className="text-sm text-rose-700">
+            <p role="alert" className="text-app-danger text-sm">
               {failure}
             </p>
           ) : null}
           <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={close}
-              className="rounded-xl border border-[#c7c4d8] px-4 py-2 text-sm font-semibold"
-            >
-              {t("dialog.cancel")}
-            </button>
-            <button
-              type="submit"
-              disabled={pending}
-              className="rounded-xl bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-            >
+            <Button onClick={close}>{t("dialog.cancel")}</Button>
+            <Button type="submit" disabled={pending} variant="primary">
               {pending ? t("dialog.saving") : t("dialog.save")}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

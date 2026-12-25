@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { LoadingState } from "@/components/states/LoadingState";
@@ -34,13 +35,13 @@ export function AuditResultsTable({
   } = ctl;
 
   return (
-    <section className="overflow-hidden rounded-xl border border-[#c7c4d8] bg-white shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e4e1ee] bg-[#f5f2ff] px-4 py-3">
-        <h2 className="text-lg font-semibold text-[#1b1b24]">
+    <section className="border-app-border bg-app-surface overflow-hidden rounded-lg border">
+      <div className="border-app-border bg-app-subtle flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3">
+        <h2 className="text-app-ink text-lg font-semibold">
           {t("auditEvents")}
         </h2>
         {auditQuery.isSuccess ? (
-          <p className="text-xs font-semibold tracking-[0.08em] text-[#777587] uppercase">
+          <p className="text-app-ink-muted text-[13px] font-semibold">
             {t("showingCompact", {
               start: formatInteger(pageStart),
               end: formatInteger(pageEnd),
@@ -53,7 +54,7 @@ export function AuditResultsTable({
       {endpointUnavailable ? (
         <EmptyState
           compact
-          className="m-4 rounded-lg border border-dashed border-[#d7d4e8] bg-[#fcfbff] px-3 py-3"
+          className="border-app-border bg-app-surface m-4 rounded-lg border border-dashed px-3 py-3"
           title={t("endpointUnavailable")}
           description={t("endpointUnavailableDescription")}
         />
@@ -61,7 +62,7 @@ export function AuditResultsTable({
       {auditQuery.isLoading ? (
         <LoadingState
           compact
-          className="m-4 rounded-lg border border-[#e4e1f2] bg-[#faf9ff] px-3 py-2 text-sm text-[#5f5b72]"
+          className="border-app-border bg-app-surface text-app-ink-muted m-4 rounded-lg border px-3 py-2 text-sm"
           title={t("loading")}
         />
       ) : null}
@@ -80,7 +81,7 @@ export function AuditResultsTable({
       {auditQuery.isSuccess && rows.length === 0 ? (
         <EmptyState
           compact
-          className="m-4 rounded-lg border border-[#e4e1f2] bg-[#faf9ff] px-3 py-2 text-sm text-[#68647b]"
+          className="border-app-border bg-app-surface text-app-ink-muted m-4 rounded-lg border px-3 py-2 text-sm"
           title={t("empty")}
         />
       ) : null}
@@ -89,8 +90,8 @@ export function AuditResultsTable({
         <>
           <div className="overflow-x-auto">
             <table className="min-w-full border-collapse text-sm">
-              <thead className="border-b border-[#e4e1ee] bg-[#fcf8ff]">
-                <tr className="text-left text-[11px] font-semibold tracking-[0.08em] text-[#777587] uppercase">
+              <thead className="border-app-border bg-app-surface border-b">
+                <tr className="text-app-ink-muted text-start text-[13px] font-semibold">
                   <th className="px-4 py-3">{t("timestampUtc")}</th>
                   <th className="px-4 py-3">{t("actor")}</th>
                   <th className="px-4 py-3">{t("action")}</th>
@@ -100,7 +101,7 @@ export function AuditResultsTable({
                   <th className="px-4 py-3">{t("details")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#ece9f5]">
+              <tbody className="divide-app-border divide-y">
                 {rows.map((item) => {
                   const isSelected =
                     selectedEvent?.audit_log_id === item.audit_log_id;
@@ -112,21 +113,21 @@ export function AuditResultsTable({
                         openEventDetails(item, event.currentTarget)
                       }
                       className={`cursor-pointer transition-colors ${
-                        isSelected ? "bg-[#ebe8ff]" : "hover:bg-[#f5f2ff]"
+                        isSelected ? "bg-app-subtle" : "hover:bg-app-subtle"
                       }`}
                     >
-                      <td className="px-4 py-3 font-mono text-xs text-[#464555]">
+                      <td className="text-app-ink px-4 py-3 font-mono text-[13px]">
                         {formatTimestamp(item.created_at)}
                       </td>
-                      <td className="px-4 py-3 text-sm font-medium text-[#1b1b24]">
+                      <td className="text-app-ink px-4 py-3 text-sm font-medium">
                         {getActorLabel(item, t("system"))}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="rounded border border-[#c7c4d8] bg-[#f5f2ff] px-2 py-1 font-mono text-[11px] text-[#2b1fa8] uppercase">
+                        <span className="border-app-border bg-app-subtle text-app-accent rounded border px-2 py-1 font-mono text-[13px]">
                           {item.action}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm text-[#302f39]">
+                      <td className="text-app-ink px-4 py-3 text-sm">
                         {item.resource_type}
                         {item.resource_id ? `:${item.resource_id}` : ""}
                       </td>
@@ -139,20 +140,19 @@ export function AuditResultsTable({
                           {t(item.result ?? "unknown")}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-[#464555]">
+                      <td className="text-app-ink px-4 py-3 font-mono text-[13px]">
                         {item.ip_address ?? "-"}
                       </td>
                       <td className="px-4 py-3">
-                        <button
-                          type="button"
+                        <Button
                           onClick={(event) => {
                             event.stopPropagation();
                             openEventDetails(item, event.currentTarget);
                           }}
-                          className="rounded-lg border border-[#c7c4d8] px-2 py-1 text-xs font-semibold text-[#3525cd] hover:bg-[#f5f2ff]"
+                          size="sm"
                         >
                           {t("viewDetails")}
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                   );
@@ -161,8 +161,8 @@ export function AuditResultsTable({
             </table>
           </div>
 
-          <div className="flex items-center justify-between gap-3 border-t border-[#e4e1ee] px-4 py-3">
-            <p className="text-sm text-[#464555]">
+          <div className="border-app-border flex items-center justify-between gap-3 border-t px-4 py-3">
+            <p className="text-app-ink text-sm">
               {t("showingEvents", {
                 start: formatInteger(pageStart),
                 end: formatInteger(pageEnd),
@@ -170,28 +170,24 @@ export function AuditResultsTable({
               })}
             </p>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <Button
                 onClick={() =>
                   setOffset((previous) =>
                     Math.max(0, previous - AUDIT_PAGE_LIMIT),
                   )
                 }
                 disabled={!hasPreviousPage || auditQuery.isFetching}
-                className="rounded-lg border border-[#c7c4d8] px-3 py-2 text-sm font-semibold text-[#38485d] enabled:hover:bg-[#f5f2ff] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t("previous")}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={() =>
                   setOffset((previous) => previous + AUDIT_PAGE_LIMIT)
                 }
                 disabled={!hasNextPage || auditQuery.isFetching}
-                className="rounded-lg border border-[#c7c4d8] px-3 py-2 text-sm font-semibold text-[#38485d] enabled:hover:bg-[#f5f2ff] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t("next")}
-              </button>
+              </Button>
             </div>
           </div>
         </>

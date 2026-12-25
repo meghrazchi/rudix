@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -166,20 +167,19 @@ function WizardBody() {
     if (step === "validating" || step === "applying") {
       return (
         <div className="space-y-3" aria-live="polite">
-          <p className="text-sm text-slate-700">
+          <p className="text-app-ink text-sm">
             {step === "validating" ? t("validatingNow") : t("applyingNow")}
             {job.stage
               ? ` (${ft(`stages.${stageKey(job.stage) ?? "unknown"}`)})`
               : ""}
           </p>
-          <button
-            type="button"
+          <Button
             disabled={cancel.isPending || job.cancel_requested_at !== null}
             onClick={() => cancel.mutate()}
-            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:text-slate-400"
+            size="sm"
           >
             {job.cancel_requested_at !== null ? t("cancelling") : t("cancel")}
-          </button>
+          </Button>
         </div>
       );
     }
@@ -211,7 +211,7 @@ function WizardBody() {
           <button
             type="button"
             onClick={startOver}
-            className="text-sm font-semibold text-slate-600 underline"
+            className="app-focus text-app-ink-muted rounded text-sm font-semibold underline"
           >
             {t("startOver")}
           </button>
@@ -221,11 +221,11 @@ function WizardBody() {
     if (step === "done") {
       return (
         <div className="space-y-4">
-          <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">
+          <p className="bg-app-success-soft text-app-success rounded-lg px-3 py-2 text-sm font-semibold">
             {t("done")}
           </p>
           {job.target_organization_id ? (
-            <p className="text-sm text-slate-700">
+            <p className="text-app-ink text-sm">
               {t("targetOrganization", { id: job.target_organization_id })}
             </p>
           ) : null}
@@ -233,7 +233,7 @@ function WizardBody() {
           <button
             type="button"
             onClick={startOver}
-            className="text-sm font-semibold text-slate-600 underline"
+            className="app-focus text-app-ink-muted rounded text-sm font-semibold underline"
           >
             {t("importAnother")}
           </button>
@@ -244,7 +244,7 @@ function WizardBody() {
       <div className="space-y-3">
         <p
           role="alert"
-          className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800"
+          className="bg-app-danger-soft text-app-danger rounded-lg px-3 py-2 text-sm"
         >
           {job.error_message
             ? ft(`errors.${jobFailureKey(job.error_message)}`)
@@ -253,7 +253,7 @@ function WizardBody() {
         <button
           type="button"
           onClick={startOver}
-          className="text-sm font-semibold text-slate-600 underline"
+          className="app-focus text-app-ink-muted rounded text-sm font-semibold underline"
         >
           {t("startOver")}
         </button>
@@ -264,12 +264,12 @@ function WizardBody() {
   return (
     <section
       aria-labelledby="org-import-title"
-      className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
     >
-      <h2 id="org-import-title" className="text-lg font-bold text-slate-950">
+      <h2 id="org-import-title" className="text-app-ink text-lg font-semibold">
         {t("title")}
       </h2>
-      <p className="mt-1 text-sm text-slate-500">{t("description")}</p>
+      <p className="text-app-ink-subtle mt-1 text-sm">{t("description")}</p>
       <div className="mt-5 space-y-4">
         {actionError ? <PortabilityErrorAlert error={actionError} /> : null}
         {body()}

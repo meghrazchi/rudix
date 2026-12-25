@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input, Select, Textarea } from "@/components/ui/Input";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -48,7 +50,7 @@ const QUERY_KEY_FIELDS = queryKeys.metadata.fields();
 
 function FieldTypeChip({ type }: { type: MetadataFieldType }) {
   return (
-    <span className="rounded bg-[#ede8fe] px-2 py-0.5 text-xs font-medium text-[#3525cd]">
+    <span className="bg-app-subtle text-app-accent rounded px-2 py-0.5 text-[13px] font-medium">
       {FIELD_TYPE_LABELS[type]}
     </span>
   );
@@ -109,13 +111,12 @@ function FieldForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-[#68647b]">
-            Field name <span className="text-red-500">*</span>
+          <label className="text-app-ink-muted text-[13px] font-medium">
+            Field name <span className="text-app-danger">*</span>
           </label>
-          <input
+          <Input
             required
             disabled={isEdit}
-            className="rounded border border-[#d6d3e3] px-3 py-1.5 text-sm text-[#2a2640] placeholder-[#a09db8] focus:border-[#3525cd] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f5f4fa]"
             placeholder="e.g. department"
             pattern="^[a-z0-9_]+$"
             title="Lowercase letters, digits, and underscores only"
@@ -123,19 +124,18 @@ function FieldForm({
             onChange={(e) => setName(e.target.value)}
           />
           {!isEdit && (
-            <span className="text-xs text-[#a09db8]">
+            <span className="text-app-ink-subtle text-[13px]">
               Lowercase letters, digits, underscores only. Cannot be changed
               later.
             </span>
           )}
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-[#68647b]">
-            Display name <span className="text-red-500">*</span>
+          <label className="text-app-ink-muted text-[13px] font-medium">
+            Display name <span className="text-app-danger">*</span>
           </label>
-          <input
+          <Input
             required
-            className="rounded border border-[#d6d3e3] px-3 py-1.5 text-sm text-[#2a2640] placeholder-[#a09db8] focus:border-[#3525cd] focus:outline-none"
             placeholder="e.g. Department"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
@@ -144,12 +144,11 @@ function FieldForm({
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className="text-xs font-medium text-[#68647b]">
-          Field type <span className="text-red-500">*</span>
+        <label className="text-app-ink-muted text-[13px] font-medium">
+          Field type <span className="text-app-danger">*</span>
         </label>
-        <select
+        <Select
           disabled={isEdit}
-          className="rounded border border-[#d6d3e3] px-3 py-1.5 text-sm text-[#2a2640] focus:border-[#3525cd] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f5f4fa]"
           value={fieldType}
           onChange={(e) => setFieldType(e.target.value as MetadataFieldType)}
         >
@@ -158,9 +157,9 @@ function FieldForm({
               {ft.label}
             </option>
           ))}
-        </select>
+        </Select>
         {isEdit && (
-          <span className="text-xs text-[#a09db8]">
+          <span className="text-app-ink-subtle text-[13px]">
             Field type cannot be changed after creation.
           </span>
         )}
@@ -168,29 +167,27 @@ function FieldForm({
 
       {needsAllowed && (
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-[#68647b]">
-            Allowed values <span className="text-red-500">*</span>
+          <label className="text-app-ink-muted text-[13px] font-medium">
+            Allowed values <span className="text-app-danger">*</span>
           </label>
-          <input
+          <Input
             required
-            className="rounded border border-[#d6d3e3] px-3 py-1.5 text-sm text-[#2a2640] placeholder-[#a09db8] focus:border-[#3525cd] focus:outline-none"
             placeholder="e.g. Engineering, Marketing, Sales"
             value={allowedValuesRaw}
             onChange={(e) => setAllowedValuesRaw(e.target.value)}
           />
-          <span className="text-xs text-[#a09db8]">
+          <span className="text-app-ink-subtle text-[13px]">
             Comma-separated list of allowed values.
           </span>
         </div>
       )}
 
       <div className="flex flex-col gap-1">
-        <label className="text-xs font-medium text-[#68647b]">
+        <label className="text-app-ink-muted text-[13px] font-medium">
           Description
         </label>
-        <textarea
+        <Textarea
           rows={2}
-          className="rounded border border-[#d6d3e3] px-3 py-1.5 text-sm text-[#2a2640] placeholder-[#a09db8] focus:border-[#3525cd] focus:outline-none"
           placeholder="Optional description for this metadata field"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -198,19 +195,19 @@ function FieldForm({
       </div>
 
       <div className="flex gap-6">
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-[#2a2640]">
+        <label className="text-app-ink flex cursor-pointer items-center gap-2 text-sm">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-[#3525cd]"
+            className="app-focus accent-app-accent h-4 w-4 shrink-0"
             checked={isRequired}
             onChange={(e) => setIsRequired(e.target.checked)}
           />
           Required
         </label>
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-[#2a2640]">
+        <label className="text-app-ink flex cursor-pointer items-center gap-2 text-sm">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-[#3525cd]"
+            className="app-focus accent-app-accent h-4 w-4 shrink-0"
             checked={isFilterable}
             onChange={(e) => setIsFilterable(e.target.checked)}
           />
@@ -219,37 +216,31 @@ function FieldForm({
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className="text-xs font-medium text-[#68647b]">Sort order</label>
-        <input
+        <label className="text-app-ink-muted text-[13px] font-medium">
+          Sort order
+        </label>
+        <Input
           type="number"
           min={0}
-          className="w-24 rounded border border-[#d6d3e3] px-3 py-1.5 text-sm text-[#2a2640] focus:border-[#3525cd] focus:outline-none"
+          className="w-24"
           value={sortOrder}
           onChange={(e) => setSortOrder(e.target.value)}
         />
       </div>
 
       {error && (
-        <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p className="bg-app-danger-soft text-app-danger rounded px-3 py-2 text-sm">
           {error}
         </p>
       )}
 
       <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded border border-[#d6d3e3] px-4 py-1.5 text-sm text-[#68647b] hover:bg-[#f5f4fa]"
-        >
+        <Button onClick={onCancel} size="sm">
           Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={isPending}
-          className="rounded bg-[#3525cd] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#2a1eb0] disabled:opacity-60"
-        >
+        </Button>
+        <Button type="submit" disabled={isPending} variant="primary" size="sm">
           {isPending ? "Saving…" : isEdit ? "Save changes" : "Create field"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -355,28 +346,28 @@ export function AdminTaxonomyPage() {
     <div className="flex flex-col gap-6 p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-[#2a2640]">
+          <h1 className="text-app-ink text-xl font-semibold">
             Metadata taxonomy
           </h1>
-          <p className="mt-1 text-sm text-[#68647b]">
+          <p className="text-app-ink-muted mt-1 text-sm">
             Define custom metadata fields that users can attach to documents for
             filtering, retrieval, and governance.
           </p>
         </div>
-        <button
-          className="rounded bg-[#3525cd] px-4 py-2 text-sm font-medium text-white hover:bg-[#2a1eb0]"
+        <Button
+          variant="primary"
           onClick={() => {
             setFormError(null);
             setPanel({ kind: "create" });
           }}
         >
           Add field
-        </button>
+        </Button>
       </div>
 
       {(panel.kind === "create" || panel.kind === "edit") && (
-        <div className="rounded-lg border border-[#d6d3e3] bg-white p-5">
-          <h2 className="mb-4 text-sm font-semibold text-[#2a2640]">
+        <div className="border-app-border bg-app-surface rounded-lg border p-5">
+          <h2 className="text-app-ink mb-4 text-sm font-semibold">
             {panel.kind === "create" ? "New metadata field" : "Edit field"}
           </h2>
           <FieldForm
@@ -399,13 +390,13 @@ export function AdminTaxonomyPage() {
       )}
 
       <div className="flex items-center justify-between">
-        <span className="text-sm text-[#68647b]">
+        <span className="text-app-ink-muted text-sm">
           {displayFields.length} field{displayFields.length !== 1 ? "s" : ""}
         </span>
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-[#68647b]">
+        <label className="text-app-ink-muted flex cursor-pointer items-center gap-2 text-sm">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-[#3525cd]"
+            className="app-focus accent-app-accent h-4 w-4 shrink-0"
             checked={showInactive}
             onChange={(e) => setShowInactive(e.target.checked)}
           />
@@ -414,60 +405,60 @@ export function AdminTaxonomyPage() {
       </div>
 
       {displayFields.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#d6d3e3] p-10 text-center text-sm text-[#a09db8]">
+        <div className="border-app-border text-app-ink-subtle rounded-lg border border-dashed p-10 text-center text-sm">
           No metadata fields defined yet. Add one to get started.
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-[#d6d3e3]">
+        <div className="border-app-border overflow-hidden rounded-lg border">
           <table className="w-full text-sm">
-            <thead className="bg-[#f5f4fa]">
+            <thead className="bg-app-subtle">
               <tr>
-                <th className="px-4 py-2 text-left text-xs font-medium text-[#68647b]">
+                <th className="text-app-ink-muted px-4 py-2 text-start text-sm font-medium">
                   Name
                 </th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-[#68647b]">
+                <th className="text-app-ink-muted px-4 py-2 text-start text-sm font-medium">
                   Display name
                 </th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-[#68647b]">
+                <th className="text-app-ink-muted px-4 py-2 text-start text-sm font-medium">
                   Type
                 </th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-[#68647b]">
+                <th className="text-app-ink-muted px-4 py-2 text-start text-sm font-medium">
                   Required
                 </th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-[#68647b]">
+                <th className="text-app-ink-muted px-4 py-2 text-start text-sm font-medium">
                   Filterable
                 </th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-[#68647b]">
+                <th className="text-app-ink-muted px-4 py-2 text-start text-sm font-medium">
                   Status
                 </th>
                 <th className="px-4 py-2" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f0eefa]">
+            <tbody className="divide-app-border divide-y">
               {displayFields.map((field) => (
-                <tr key={field.field_id} className="hover:bg-[#faf9fe]">
-                  <td className="px-4 py-3 font-mono text-xs text-[#2a2640]">
+                <tr key={field.field_id} className="hover:bg-app-subtle">
+                  <td className="text-app-ink px-4 py-3 font-mono text-[13px]">
                     {field.name}
                   </td>
-                  <td className="px-4 py-3 text-[#2a2640]">
+                  <td className="text-app-ink px-4 py-3">
                     {field.display_name}
                   </td>
                   <td className="px-4 py-3">
                     <FieldTypeChip type={field.field_type} />
                   </td>
-                  <td className="px-4 py-3 text-[#68647b]">
+                  <td className="text-app-ink-muted px-4 py-3">
                     {field.is_required ? "Yes" : "No"}
                   </td>
-                  <td className="px-4 py-3 text-[#68647b]">
+                  <td className="text-app-ink-muted px-4 py-3">
                     {field.is_filterable ? "Yes" : "No"}
                   </td>
                   <td className="px-4 py-3">
                     {field.is_active ? (
-                      <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">
+                      <span className="text-app-ink-muted text-[13px]">
                         Active
                       </span>
                     ) : (
-                      <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500">
+                      <span className="text-app-ink-subtle text-[13px]">
                         Inactive
                       </span>
                     )}
@@ -475,7 +466,7 @@ export function AdminTaxonomyPage() {
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-2">
                       <button
-                        className="rounded px-2 py-1 text-xs text-[#3525cd] hover:bg-[#ede8fe]"
+                        className="app-focus text-app-accent hover:bg-app-subtle rounded px-2 py-1 text-[13px]"
                         onClick={() => {
                           setFormError(null);
                           setPanel({ kind: "edit", field });
@@ -484,7 +475,7 @@ export function AdminTaxonomyPage() {
                         Edit
                       </button>
                       <button
-                        className="rounded px-2 py-1 text-xs text-red-600 hover:bg-red-50"
+                        className="app-focus text-app-danger hover:bg-app-danger-soft rounded px-2 py-1 text-[13px]"
                         onClick={() => setDeleteTarget(field)}
                       >
                         Delete
@@ -499,38 +490,39 @@ export function AdminTaxonomyPage() {
       )}
 
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-lg">
-            <h2 className="mb-2 text-base font-semibold text-[#2a2640]">
+        <div className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center">
+          <div className="bg-app-surface w-full max-w-sm rounded-lg p-6">
+            <h2 className="text-app-ink mb-2 text-base font-semibold">
               Delete field?
             </h2>
-            <p className="mb-4 text-sm text-[#68647b]">
+            <p className="text-app-ink-muted mb-4 text-sm">
               This will permanently delete the{" "}
               <strong>{deleteTarget.display_name}</strong> field and all
               associated document values. This cannot be undone.
             </p>
             {formError && (
-              <p className="mb-3 rounded bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p className="bg-app-danger-soft text-app-danger mb-3 rounded px-3 py-2 text-sm">
                 {formError}
               </p>
             )}
             <div className="flex justify-end gap-2">
-              <button
+              <Button
                 onClick={() => {
                   setDeleteTarget(null);
                   setFormError(null);
                 }}
-                className="rounded border border-[#d6d3e3] px-4 py-1.5 text-sm text-[#68647b] hover:bg-[#f5f4fa]"
+                size="sm"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 disabled={deleteMutation.isPending}
                 onClick={() => deleteMutation.mutate(deleteTarget.field_id)}
-                className="rounded bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+                variant="danger"
+                size="sm"
               >
                 {deleteMutation.isPending ? "Deleting…" : "Delete"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

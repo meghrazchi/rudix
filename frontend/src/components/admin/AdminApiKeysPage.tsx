@@ -1,5 +1,7 @@
 "use client";
 
+import { Input, Textarea } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 import { useState, type FormEvent } from "react";
 import { isStepUpCancelledError } from "@/lib/auth/step-up";
 import { useStepUp } from "@/lib/auth/use-step-up";
@@ -48,17 +50,17 @@ function CopyButton({ value }: { value: string }) {
   const t = useTranslations("adminApiKeys");
   const [copied, setCopied] = useState(false);
   return (
-    <button
-      type="button"
+    <Button
       onClick={async () => {
         await navigator.clipboard.writeText(value);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }}
-      className="rounded bg-[#3525cd] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2b1fa8]"
+      variant="primary"
+      size="sm"
     >
       {copied ? t("copied") : t("copyKey")}
-    </button>
+    </Button>
   );
 }
 
@@ -72,46 +74,42 @@ function CreatedKeyBanner({
   const t = useTranslations("adminApiKeys");
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+      className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="created-key-title"
     >
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+      <div className="bg-app-surface w-full max-w-lg rounded-lg p-6">
         <h3
           id="created-key-title"
-          className="mb-1 text-base font-semibold text-[#2a2640]"
+          className="text-app-ink mb-1 text-base font-semibold"
         >
           {t("created.title")}
         </h3>
-        <p className="mb-4 text-sm text-[#68647b]">
+        <p className="text-app-ink-muted mb-4 text-sm">
           {t("created.description")}
         </p>
-        <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#d7d4e8] bg-[#f9f8ff] px-3 py-2">
-          <code className="flex-1 font-mono text-sm break-all text-[#2a2640]">
+        <div className="border-app-border bg-app-surface mb-4 flex items-center gap-2 rounded-lg border px-3 py-2">
+          <code className="text-app-ink flex-1 font-mono text-sm break-all">
             {result.raw_key}
           </code>
           <CopyButton value={result.raw_key} />
         </div>
-        <div className="mb-4 text-sm text-[#68647b]">
-          <span className="font-medium text-[#2a2640]">{t("prefix")}:</span>{" "}
+        <div className="text-app-ink-muted mb-4 text-sm">
+          <span className="text-app-ink font-medium">{t("prefix")}:</span>{" "}
           <code className="font-mono">{result.key_prefix}</code>
           {result.scopes.length > 0 && (
             <>
-              <span className="ml-4 font-medium text-[#2a2640]">
+              <span className="text-app-ink ms-4 font-medium">
                 {t("scopes")}:
               </span>{" "}
               {result.scopes.join(", ")}
             </>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8]"
-        >
+        <Button onClick={onClose} variant="primary">
           {t("done")}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -192,15 +190,15 @@ function ApiKeyFormPanel({
   }
 
   return (
-    <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col border-l border-[#d7d4e8] bg-white shadow-xl">
-      <div className="flex items-center justify-between border-b border-[#d7d4e8] px-6 py-4">
-        <h2 className="text-lg font-semibold text-[#2a2640]">
+    <aside className="border-app-border bg-app-surface fixed inset-y-0 end-0 z-40 flex w-full max-w-md flex-col border-s shadow-xl">
+      <div className="border-app-border flex items-center justify-between border-b px-6 py-4">
+        <h2 className="text-app-ink text-lg font-semibold">
           {mode === "create" ? t("form.createTitle") : t("form.editTitle")}
         </h2>
         <button
           type="button"
           onClick={onClose}
-          className="text-[#68647b] hover:text-[#2a2640]"
+          className="app-focus text-app-ink-muted hover:text-app-ink rounded"
           aria-label={t("close")}
         >
           ✕
@@ -213,40 +211,39 @@ function ApiKeyFormPanel({
       >
         <div className="flex-1 space-y-5 px-6 py-5">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2a2640]">
-              {t("form.name")} <span className="text-red-500">*</span>
+            <label className="text-app-ink mb-1 block text-sm font-medium">
+              {t("form.name")} <span className="text-app-danger">*</span>
             </label>
-            <input
+            <Input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={256}
               required
-              className="w-full rounded-lg border border-[#d7d4e8] px-3 py-2 text-sm focus:border-[#3525cd] focus:outline-none"
               placeholder={t("form.namePlaceholder")}
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2a2640]">
+            <label className="text-app-ink mb-1 block text-sm font-medium">
               {t("form.description")}
             </label>
-            <textarea
+            <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
               maxLength={1024}
-              className="w-full resize-none rounded-lg border border-[#d7d4e8] px-3 py-2 text-sm focus:border-[#3525cd] focus:outline-none"
+              className="resize-none"
               placeholder={t("form.descriptionPlaceholder")}
             />
           </div>
 
           {mode === "create" && (
             <div>
-              <p className="mb-2 text-sm font-medium text-[#2a2640]">
+              <p className="text-app-ink mb-2 text-sm font-medium">
                 {t("scopes")}
               </p>
-              <div className="space-y-2 rounded-lg bg-[#f9f8ff] p-3">
+              <div className="bg-app-surface space-y-2 rounded-lg p-3">
                 {VALID_SCOPES.map((scope) => (
                   <label
                     key={scope}
@@ -254,11 +251,11 @@ function ApiKeyFormPanel({
                   >
                     <input
                       type="checkbox"
-                      className="h-4 w-4 accent-[#3525cd]"
+                      className="app-focus accent-app-accent h-4 w-4 shrink-0"
                       checked={selectedScopes.has(scope)}
                       onChange={(e) => toggleScope(scope, e.target.checked)}
                     />
-                    <span className="text-sm text-[#2a2640]">
+                    <span className="text-app-ink text-sm">
                       {SCOPE_KEYS[scope]
                         ? t(`scopeLabels.${SCOPE_KEYS[scope]}`)
                         : scope}
@@ -266,7 +263,7 @@ function ApiKeyFormPanel({
                   </label>
                 ))}
               </div>
-              <p className="mt-1 text-xs text-[#68647b]">
+              <p className="text-app-ink-muted mt-1 text-[13px]">
                 {t("form.scopesHint")}
               </p>
             </div>
@@ -274,31 +271,26 @@ function ApiKeyFormPanel({
         </div>
 
         {error && (
-          <p className="mx-6 mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p className="bg-app-danger-soft text-app-danger mx-6 mb-3 rounded-lg px-3 py-2 text-sm">
             {error}
           </p>
         )}
 
-        <div className="flex gap-3 border-t border-[#d7d4e8] px-6 py-4">
-          <button
+        <div className="border-app-border flex gap-3 border-t px-6 py-4">
+          <Button
             type="submit"
             disabled={isPending || !name.trim()}
-            className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8] disabled:opacity-50"
+            variant="primary"
           >
             {isPending
               ? t("saving")
               : mode === "create"
                 ? t("createKey")
                 : t("saveChanges")}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
-          >
+          </Button>
+          <Button onClick={onClose} disabled={isPending}>
             {t("cancel")}
-          </button>
+          </Button>
         </div>
       </form>
     </aside>
@@ -325,38 +317,38 @@ function ApiKeyCard({
 
   return (
     <div
-      className={`rounded-xl border p-5 shadow-sm ${
+      className={`rounded-lg border p-5 ${
         isRevoked
-          ? "border-[#e8e6f0] bg-[#fafafa] opacity-60"
-          : "border-[#d7d4e8] bg-white"
+          ? "border-app-border bg-app-surface opacity-60"
+          : "border-app-border bg-app-surface"
       }`}
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-[#2a2640]">{apiKey.name}</span>
+            <span className="text-app-ink font-semibold">{apiKey.name}</span>
             {isRevoked ? (
-              <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+              <span className="text-app-danger text-[13px] font-medium">
                 {t("statuses.revoked")}
               </span>
             ) : (
-              <span className="rounded-full bg-[#e8f5e9] px-2 py-0.5 text-xs font-medium text-[#2e7d32]">
+              <span className="text-app-ink-muted text-[13px] font-medium">
                 {t("statuses.active")}
               </span>
             )}
           </div>
           {apiKey.description && (
-            <p className="mt-0.5 text-sm text-[#68647b]">
+            <p className="text-app-ink-muted mt-0.5 text-sm">
               {apiKey.description}
             </p>
           )}
         </div>
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-3 text-xs text-[#68647b]">
+      <div className="text-app-ink-muted mb-3 flex flex-wrap items-center gap-3 text-[13px]">
         <span>
           {t("prefix")}:{" "}
-          <code className="font-mono text-[#2a2640]">{apiKey.key_prefix}…</code>
+          <code className="text-app-ink font-mono">{apiKey.key_prefix}…</code>
         </span>
         {apiKey.last_used_at ? (
           <span>
@@ -387,7 +379,7 @@ function ApiKeyCard({
           {apiKey.scopes.map((s) => (
             <span
               key={s}
-              className="rounded bg-[#f5f3ff] px-2 py-0.5 text-xs text-[#4d4880]"
+              className="bg-app-subtle text-app-ink rounded px-2 py-0.5 text-[13px]"
             >
               {s}
             </span>
@@ -400,21 +392,21 @@ function ApiKeyCard({
           <button
             type="button"
             onClick={() => onEdit?.(apiKey)}
-            className="text-sm font-medium text-[#3525cd] hover:underline"
+            className="app-focus text-app-accent rounded text-sm font-medium hover:underline"
           >
             {t("edit")}
           </button>
           <button
             type="button"
             onClick={() => onRotate?.(apiKey)}
-            className="text-sm font-medium text-[#3525cd] hover:underline"
+            className="app-focus text-app-accent rounded text-sm font-medium hover:underline"
           >
             {t("rotate")}
           </button>
           <button
             type="button"
             onClick={() => onRevoke?.(apiKey)}
-            className="text-sm font-medium text-red-600 hover:underline"
+            className="app-focus text-app-danger rounded text-sm font-medium hover:underline"
           >
             {t("revoke")}
           </button>
@@ -501,34 +493,31 @@ export function AdminApiKeysPage() {
     <div className="mx-auto max-w-4xl space-y-8 px-4 py-8">
       <div className="flex items-start justify-between">
         <div>
-          <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
+          <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
             {t("admin")}
           </p>
-          <h1 className="text-2xl font-extrabold text-[#2a2640]">
-            {t("title")}
-          </h1>
-          <p className="mt-1 text-sm text-[#68647b]">{t("description")}</p>
+          <h1 className="text-app-ink text-2xl font-semibold">{t("title")}</h1>
+          <p className="text-app-ink-muted mt-1 text-sm">{t("description")}</p>
         </div>
         {canManage && (
-          <button
-            type="button"
+          <Button
             onClick={() => setPanel({ kind: "create" })}
-            className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8]"
+            variant="primary"
           >
             {t("createKeyWithPlus")}
-          </button>
+          </Button>
         )}
       </div>
 
       <section>
-        <h2 className="mb-4 text-base font-semibold text-[#2a2640]">
+        <h2 className="text-app-ink mb-4 text-base font-semibold">
           {t("activeKeys")}
-          <span className="ml-2 text-sm font-normal text-[#68647b]">
+          <span className="text-app-ink-muted ms-2 text-sm font-normal">
             ({activeKeys.length})
           </span>
         </h2>
         {activeKeys.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#d7d4e8] p-8 text-center text-sm text-[#68647b]">
+          <div className="border-app-border text-app-ink-muted rounded-lg border border-dashed p-8 text-center text-sm">
             {t("empty.noActive")}
             {canManage && (
               <>
@@ -536,7 +525,7 @@ export function AdminApiKeysPage() {
                 <button
                   type="button"
                   onClick={() => setPanel({ kind: "create" })}
-                  className="font-medium text-[#3525cd] hover:underline"
+                  className="app-focus text-app-accent rounded font-medium hover:underline"
                 >
                   {t("empty.createOne")}
                 </button>{" "}
@@ -565,9 +554,9 @@ export function AdminApiKeysPage() {
 
       {revokedKeys.length > 0 && (
         <section>
-          <h2 className="mb-4 text-base font-semibold text-[#2a2640]">
+          <h2 className="text-app-ink mb-4 text-base font-semibold">
             {t("revokedKeys")}
-            <span className="ml-2 text-sm font-normal text-[#68647b]">
+            <span className="text-app-ink-muted ms-2 text-sm font-normal">
               ({revokedKeys.length})
             </span>
           </h2>
@@ -582,46 +571,43 @@ export function AdminApiKeysPage() {
       {/* Revoke confirmation dialog */}
       {revokeTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+          className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center"
           role="dialog"
           aria-modal="true"
           aria-labelledby="revoke-dialog-title"
         >
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+          <div className="bg-app-surface w-full max-w-sm rounded-lg p-6">
             <h3
               id="revoke-dialog-title"
-              className="mb-2 text-base font-semibold text-[#2a2640]"
+              className="text-app-ink mb-2 text-base font-semibold"
             >
               {t("revokeDialog.title", { name: revokeTarget.name })}
             </h3>
-            <p className="mb-4 text-sm text-[#68647b]">
+            <p className="text-app-ink-muted mb-4 text-sm">
               {t("revokeDialog.description")}
             </p>
             {revokeError && (
-              <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p className="bg-app-danger-soft text-app-danger mb-3 rounded-lg px-3 py-2 text-sm">
                 {revokeError}
               </p>
             )}
             <div className="flex gap-3">
-              <button
-                type="button"
+              <Button
                 onClick={() => revokeMutation.mutate(revokeTarget.id)}
                 disabled={revokeMutation.isPending}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+                variant="danger"
               >
                 {revokeMutation.isPending ? t("revoking") : t("revokeKey")}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={() => {
                   setRevokeTarget(null);
                   setRevokeError(null);
                 }}
                 disabled={revokeMutation.isPending}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
               >
                 {t("cancel")}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

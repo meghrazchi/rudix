@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { useState, type FormEvent } from "react";
 import { isStepUpCancelledError } from "@/lib/auth/step-up";
 import { useStepUp } from "@/lib/auth/use-step-up";
@@ -48,18 +50,18 @@ export function TokenFormPanel({
   }
 
   return (
-    <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col border-l border-[#d7d4e8] bg-white shadow-xl">
-      <div className="flex items-center justify-between border-b border-[#d7d4e8] px-6 py-4">
-        <h2 className="text-lg font-semibold text-[#2a2640]">
+    <aside className="border-app-border bg-app-surface fixed inset-y-0 end-0 z-40 flex w-full max-w-md flex-col border-s shadow-xl">
+      <div className="border-app-border flex items-center justify-between border-b px-6 py-4">
+        <h2 className="text-app-ink text-lg font-semibold">
           Issue Token
-          <span className="ml-2 text-sm font-normal text-[#68647b]">
+          <span className="text-app-ink-muted ms-2 text-sm font-normal">
             for {account.name}
           </span>
         </h2>
         <button
           type="button"
           onClick={onClose}
-          className="text-[#68647b] hover:text-[#2a2640]"
+          className="app-focus text-app-ink-muted hover:text-app-ink rounded"
           aria-label="Close"
         >
           ✕
@@ -72,47 +74,41 @@ export function TokenFormPanel({
       >
         <div className="flex-1 space-y-5 px-6 py-5">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2a2640]">
-              Token name <span className="text-red-500">*</span>
+            <label className="text-app-ink mb-1 block text-sm font-medium">
+              Token name <span className="text-app-danger">*</span>
             </label>
-            <input
+            <Input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={256}
               required
-              className="w-full rounded-lg border border-[#d7d4e8] px-3 py-2 text-sm focus:border-[#3525cd] focus:outline-none"
               placeholder="e.g. Primary, GitHub Actions"
             />
           </div>
-          <p className="text-xs text-[#68647b]">
+          <p className="text-app-ink-muted text-[13px]">
             The token will inherit all scopes of the service account. It will be
             shown once — copy it before closing.
           </p>
         </div>
 
         {error && (
-          <p className="mx-6 mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p className="bg-app-danger-soft text-app-danger mx-6 mb-3 rounded-lg px-3 py-2 text-sm">
             {error}
           </p>
         )}
 
-        <div className="flex gap-3 border-t border-[#d7d4e8] px-6 py-4">
-          <button
+        <div className="border-app-border flex gap-3 border-t px-6 py-4">
+          <Button
             type="submit"
             disabled={createMutation.isPending || !name.trim()}
-            className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8] disabled:opacity-50"
+            variant="primary"
           >
             {createMutation.isPending ? "Issuing…" : "Issue token"}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={createMutation.isPending}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
-          >
+          </Button>
+          <Button onClick={onClose} disabled={createMutation.isPending}>
             Cancel
-          </button>
+          </Button>
         </div>
       </form>
     </aside>

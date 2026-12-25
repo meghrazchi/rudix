@@ -6230,7 +6230,8 @@
       "emailPlaceholder": "colleague@company.com",
       "roleLabel": "نقش",
       "nameLabel": "نام کامل",
-      "namePlaceholder": "جین اسمیت"
+      "namePlaceholder": "جین اسمیت",
+      "description": "ایمیلی با لینک پیوستن برای او فرستاده می‌شود."
     },
     "confirmRemove": {
       "title": "{name} حذف شود؟",
@@ -6247,7 +6248,9 @@
     "empty": {
       "members": "عضوی یافت نشد",
       "membersFiltered": "هیچ عضوی با «{search}» مطابقت ندارد",
-      "invitations": "دعوت‌نامه در انتظاری وجود ندارد"
+      "invitations": "دعوت‌نامه در انتظاری وجود ندارد",
+      "invitationsHint": "افراد دعوت‌شده تا زمان پیوستن اینجا نشان داده می‌شوند.",
+      "membersUnavailable": "فهرست اعضا در این نصب پیکربندی نشده است"
     },
     "toasts": {
       "inviteSent": "دعوت‌نامه ارسال شد.",
@@ -6310,6 +6313,15 @@
       "emailInvalid": "یک نشانی ایمیل معتبر وارد کنید",
       "passwordLength": "گذرواژه باید حداقل ۸ نویسه باشد",
       "passwordMismatch": "گذرواژه‌ها یکسان نیستند"
+    },
+    "tabsLabel": "افراد و دعوت‌ها",
+    "invitations": "دعوت‌ها",
+    "timesSent": "{count, plural, one {یک بار} other {# بار}}",
+    "changeRole": {
+      "action": "تغییر نقش",
+      "title": "تغییر نقش {name}",
+      "description": "نقش تعیین می‌کند این فرد چه چیزی ببیند و چه کاری انجام دهد. بلافاصله اعمال می‌شود.",
+      "adminWarning": "مدیران می‌توانند افراد، منابع و تنظیمات امنیتی را مدیریت کنند."
     }
   },
   "help": {
@@ -7538,25 +7550,14 @@
     }
   },
   "adminRoles": {
-    "adminEyebrow": "مدیریت",
     "title": "نقش‌ها و مجوزها",
     "description": "نقش‌های داخلی را مدیریت و برای سازمان خود نقش‌های سفارشی ایجاد کنید.",
     "createRole": "ایجاد نقش",
-    "createRoleWithPlus": "+ ایجاد نقش",
-    "builtInRoles": "نقش‌های داخلی",
-    "customRoles": "نقش‌های سفارشی",
     "builtInBadge": "داخلی",
-    "basedOn": "بر پایه {role}",
-    "morePermissions": "+{count} مورد دیگر",
-    "viewPermissions": "مشاهده مجوزها",
     "edit": "ویرایش",
     "delete": "حذف",
     "permissions": "مجوزها",
-    "close": "بستن",
     "cancel": "لغو",
-    "empty": "هنوز نقش سفارشی‌ای وجود ندارد.",
-    "createOne": "یک نقش ایجاد کنید",
-    "emptySuffix": "تا مجموعه نقش‌های داخلی را گسترش دهید.",
     "form": {
       "createTitle": "ایجاد نقش سفارشی",
       "editTitle": "ویرایش نقش سفارشی",
@@ -7573,40 +7574,31 @@
     "deleteDialog": {
       "title": "«{name}» حذف شود؟",
       "description": "اعضای دارای این نقش به نقش داخلی پایه خود بازمی‌گردند. این عملیات قابل بازگشت نیست.",
-      "deleting": "در حال حذف…",
       "confirm": "حذف نقش"
     },
     "errors": {
       "permissionRequired": "برای دسترسی به این صفحه به مجوز roles:view نیاز دارید.",
       "accessDenied": "به مدیریت نقش‌ها دسترسی ندارید."
-    }
+    },
+    "type": "نوع",
+    "custom": "سفارشی",
+    "customBasedOn": "سفارشی، بر پایه {role}",
+    "emptyList": "نقشی نیست"
   },
   "adminPermissions": {
-    "adminEyebrow": "مدیریت",
     "title": "مدیریت دسترسی",
     "description": "ماتریس مجوز نقش‌ها و دسترسی‌ها و ممنوعیت‌های صریح در سطح منابع را مدیریت کنید.",
-    "securityNoteLabel": "نکته امنیتی:",
-    "securityNote": "مجوزدهی سمت سرور منبع اصلی تصمیم‌گیری است. بررسی‌های رابط کاربری فقط برای تجربه کاربر هستند و جایگزین کنترل سمت سرور نمی‌شوند. تغییرات ناامن به‌طور خودکار مسدود می‌شوند.",
     "cancel": "لغو",
-    "saving": "در حال ذخیره…",
     "saveChanges": "ذخیره تغییرات",
     "confirmChange": "تأیید تغییر",
     "permission": "مجوز",
     "select": "انتخاب…",
-    "all": "همه",
-    "never": "هرگز",
-    "revoke": "لغو",
-    "revoking": "در حال لغو…",
     "view": "مشاهده",
-    "optional": "(اختیاری)",
     "showing": "نمایش {count} از {total}",
     "tabs": {
       "roleMatrix": "ماتریس نقش‌ها",
-      "resourceGrants": "دسترسی‌های منابع",
-      "resourceDenies": "ممنوعیت‌های منابع",
       "conflicts": "تعارض‌ها",
-      "accessDebugger": "اشکال‌زدای دسترسی",
-      "ariaLabel": "زبانه‌های مجوزها"
+      "conflict": "تعارض"
     },
     "statuses": {
       "active": "فعال",
@@ -7625,122 +7617,131 @@
       "blocking": "مسدودکننده",
       "security_risk": "خطر امنیتی"
     },
-    "outcomes": {
-      "allow": "مجاز",
-      "deny": "غیرمجاز",
-      "neutral": "خنثی",
-      "pass": "موفق",
-      "skip": "ردشده"
-    },
     "columns": {
-      "principal": "هویت",
-      "principalType": "نوع هویت",
-      "principalValue": "مقدار هویت",
       "resource": "منبع",
-      "resourceType": "نوع منبع",
       "resourceId": "شناسه منبع",
       "action": "عملیات",
       "reason": "دلیل",
       "status": "وضعیت",
       "expires": "انقضا",
-      "subject": "موضوع",
       "detected": "شناسایی‌شده",
       "grantId": "شناسه دسترسی",
       "denyId": "شناسه ممنوعیت",
-      "type": "نوع",
       "severity": "شدت"
-    },
-    "filters": {
-      "allResourceTypes": "همه انواع منبع",
-      "allStatuses": "همه وضعیت‌ها",
-      "allSeverities": "همه شدت‌ها"
     },
     "matrix": {
       "notGranted": "اعطا نشده",
       "granted": "اعطاشده",
       "grantedOverridden": "اعطاشده (پیش‌فرض تغییر کرده)",
-      "descriptionBefore": "ماتریس نقش‌ها مجوزهای هر نقش داخلی را نشان می‌دهد. خانه‌های دارای",
-      "descriptionAfter": "با پیش‌فرض‌های Rudix تفاوت دارند.",
-      "editing": "ویرایش: {role}",
-      "editRolePermissions": "ویرایش مجوز نقش‌ها",
       "editRole": "ویرایش {role}",
       "confirmOwnerTitle": "تأیید تغییر نقش مالک",
-      "confirmOwnerDescription": "در حال تغییر نقش مالک هستید. این تغییر بر همه مالکان سازمان اثر می‌گذارد. مطمئن هستید؟"
+      "confirmOwnerDescription": "در حال تغییر نقش مالک هستید. این تغییر بر همه مالکان سازمان اثر می‌گذارد. مطمئن هستید؟",
+      "empty": "نقشی برای مقایسه نیست",
+      "legend": "تیک یعنی نقش این مجوز را دارد. تیک همراه با * با پیش‌فرض Rudix فرق دارد."
     },
     "access": {
-      "grant": "دسترسی",
-      "deny": "ممنوعیت",
-      "grantAction": "دسترسی",
-      "denyAction": "ممنوعیت",
-      "add": "+ افزودن {kind}",
-      "new": "{kind} جدید منبع",
-      "create": "ایجاد {kind}",
-      "empty": "هیچ مورد {kind} با فیلترها مطابقت ندارد.",
-      "emptyGrants": "هیچ دسترسی‌ای با فیلترها مطابقت ندارد.",
-      "emptyDenies": "هیچ ممنوعیتی با فیلترها مطابقت ندارد.",
       "principalPlaceholder": "برای نمونه، UUID کاربر یا نام تیم",
-      "blankAll": "(خالی = همه)",
-      "resourceIdPlaceholder": "برای اعمال روی همه خالی بگذارید",
-      "reasonPlaceholder": "یادداشت ممیزی اختیاری",
-      "revokeTitle": "{kind} لغو شود؟",
-      "allParenthetical": "(همه)"
+      "reasonPlaceholder": "یادداشت ممیزی اختیاری"
     },
     "conflicts": {
       "detailTitle": "جزئیات تعارض",
       "noSummary": "خلاصه‌ای موجود نیست",
       "suggestedRemediation": "راهکار پیشنهادی",
-      "updateStatus": "به‌روزرسانی وضعیت",
-      "resolutionPlaceholder": "یادداشت حل مشکل (اختیاری)",
       "markInvestigating": "علامت‌گذاری در حال بررسی",
       "markResolved": "علامت‌گذاری حل‌شده",
       "dismiss": "رد کردن",
-      "scanning": "در حال اسکن…",
       "runScan": "اجرای اسکن",
       "scanComplete": "اسکن کامل شد - {detected} تعارض شناسایی و {created} مورد ایجاد شد.",
-      "empty": "هیچ تعارضی با فیلترهای فعلی مطابقت ندارد.",
-      "runAScan": "یک اسکن اجرا کنید",
-      "emptySuffix": "تا تعارض‌های جدید شناسایی شوند."
+      "description": "قاعده‌های اجازه و منع که با هم تناقض دارند. بررسی، موارد تازه را پیدا می‌کند.",
+      "none": "تعارضی پیدا نشد",
+      "noneHint": "پس از تغییر قاعده‌ها یا نقش‌ها یک بررسی اجرا کنید.",
+      "note": "یادداشت (اختیاری)"
     },
     "debugger": {
-      "description": "موتور خط‌مشی را برای هر کاربر شبیه‌سازی کنید تا دلیل مجاز یا غیرمجاز بودن دسترسی را ببینید. فقط فراداده ساختاری بازگردانده می‌شود و محتوای منبع نمایش داده نمی‌شود.",
-      "checkAccess": "بررسی دسترسی",
-      "subjectUserId": "شناسه کاربر موضوع",
-      "subjectPlaceholder": "UUID کاربر مورد بررسی",
-      "resourcePlaceholder": "برای بررسی دسترسی عمومی خالی بگذارید",
-      "checking": "در حال بررسی…",
-      "subjectRequired": "شناسه کاربر موضوع الزامی است.",
-      "rule": "قانون",
-      "policyTrace": "ردیابی خط‌مشی",
-      "howToGrant": "روش اعطای دسترسی",
-      "requestId": "شناسه درخواست"
+      "description": "موتور خط‌مشی را برای هر کاربر شبیه‌سازی کنید تا دلیل مجاز یا غیرمجاز بودن دسترسی را ببینید. فقط فراداده ساختاری بازگردانده می‌شود و محتوای منبع نمایش داده نمی‌شود."
     },
     "errors": {
       "rolesViewRequired": "به مجوز roles:view نیاز دارید.",
       "securityViewRequired": "به مجوز security_center:view نیاز دارید.",
       "pagePermissionRequired": "برای دسترسی به این صفحه به مجوز roles:view نیاز دارید."
+    },
+    "edit": "ویرایش",
+    "rules": {
+      "who": "چه کسی",
+      "whoValue": "شناسه کاربر یا نام",
+      "what": "چه چیزی",
+      "idHint": "برای شامل شدن همه موارد این نوع، خالی بگذارید.",
+      "allOfThem": "همه",
+      "remove": "حذف قاعده",
+      "grant": {
+        "title": "قواعد اجازه",
+        "description": "به یک فرد، تیم یا نقش دسترسی به چیزی بدهید که نقش او شامل آن نیست.",
+        "add": "افزودن قاعده اجازه",
+        "formTitle": "قاعده اجازه تازه",
+        "empty": "قاعده اجازه‌ای نیست",
+        "removeTitle": "این قاعده اجازه حذف شود؟",
+        "removeDescription": "{who} این دسترسی را فوراً از دست می‌دهد: {action}، {resource}."
+      },
+      "deny": {
+        "title": "قواعد منع",
+        "description": "یک فرد، تیم یا نقش را منع کنید، حتی اگر نقش او اجازه دهد. منع همیشه برتری دارد.",
+        "add": "افزودن قاعده منع",
+        "formTitle": "قاعده منع تازه",
+        "empty": "قاعده منعی نیست",
+        "removeTitle": "این قاعده منع حذف شود؟",
+        "removeDescription": "این کار دسترسی را برمی‌گرداند: {who} دوباره می‌تواند هر چه نقشش اجازه می‌دهد انجام دهد ({action}، {resource})."
+      }
+    },
+    "principals": {
+      "user": "فرد",
+      "team": "تیم",
+      "group": "گروه",
+      "role": "نقش"
+    },
+    "resources": {
+      "document": "سند",
+      "collection": "مجموعه",
+      "connector": "منبع متصل",
+      "connector_source_item": "موردی از یک منبع",
+      "citation": "استناد",
+      "graph_entity": "مدخل گراف دانش",
+      "graph_evidence": "شاهد گراف دانش",
+      "evaluation": "ارزیابی",
+      "saved_answer": "پاسخ ذخیره‌شده",
+      "knowledge_card": "کارت دانش",
+      "api_key": "کلید API"
+    },
+    "actionNames": {
+      "read_only": "فقط خواندن",
+      "list": "دیدن در فهرست‌ها",
+      "view": "باز کردن و خواندن",
+      "search": "جستجو",
+      "chat": "استفاده در گفتگو",
+      "cite": "استناد کردن",
+      "create": "ساختن",
+      "manage": "مدیریت",
+      "sync": "همگام‌سازی",
+      "export": "خروجی گرفتن",
+      "evaluate": "ارزیابی کردن",
+      "delete": "حذف کردن"
     }
   },
   "adminAccessDebugger": {
-    "eyebrow": "مدیریت · امنیت",
-    "title": "اشکال‌زدای دسترسی",
-    "description": "موتور خط‌مشی مجوز را شبیه‌سازی کنید تا دقیقاً ببینید چرا کاربر می‌تواند یا نمی‌تواند به منبعی دسترسی داشته باشد. فقط فراداده ساختاری بازگردانده می‌شود و هر شبیه‌سازی ثبت ممیزی می‌شود.",
-    "securityNoteLabel": "نکته امنیتی:",
-    "securityNote": "این ابزار منطق مجوزدهی عملیاتی را با فراداده واقعی پایگاه داده، شامل دسترسی‌ها، ممنوعیت‌ها، ACLها و عضویت مجموعه‌ها شبیه‌سازی می‌کند. نتایج با کنترل سمت سرور یکسان‌اند. همه شبیه‌سازی‌ها سازمان‌محور و ثبت‌شده هستند.",
-    "showLess": "نمایش کمتر",
-    "more": "+{count} مورد دیگر",
+    "title": "بررسی دسترسی",
+    "description": "یک فرد و یک مورد را انتخاب کنید تا ببینید دسترسی دارد یا نه، و چرا. محتوایی نشان داده نمی‌شود و هر بررسی در گزارش حسابرسی ثبت می‌شود.",
     "statuses": {
-      "allowed": "مجاز",
-      "inherited": "مجاز (از طریق مجموعه)",
-      "denied": "غیرمجاز",
-      "restricted": "محدود (ACL اتصال‌دهنده)",
-      "unavailable": "در دسترس نیست",
-      "staleAcl": "ACL قدیمی",
-      "unknown": "نامشخص"
+      "allowed": "دسترسی دارد",
+      "inherited": "از راه یک مجموعه دسترسی دارد",
+      "denied": "دسترسی ندارد",
+      "restricted": "دسترسی ندارد: منبع متصل آن را محدود کرده است",
+      "unavailable": "دسترسی ندارد: مورد در دسترس نیست",
+      "staleAcl": "نامطمئن: مجوزهای منبع به‌روز نیست",
+      "unknown": "نتیجه مشخص نشد"
     },
     "outcomes": {
-      "allow": "مجاز",
-      "deny": "غیرمجاز",
-      "pass": "عبور",
+      "allow": "اجازه می‌دهد",
+      "deny": "منع می‌کند",
+      "pass": "بی‌اثر",
       "skip": "ردشده",
       "neutral": "خنثی"
     },
@@ -7757,12 +7758,11 @@
       "systemPolicy": "خط‌مشی سیستم"
     },
     "links": {
-      "auditLogs": "مشاهده گزارش‌های ممیزی",
-      "accessManagement": "مشاهده مدیریت دسترسی"
+      "auditLogs": "باز کردن گزارش حسابرسی",
+      "accessManagement": "باز کردن قاعده‌های دسترسی"
     },
     "userSearch": {
       "placeholder": "جستجو با نام یا ایمیل…",
-      "ariaLabel": "جستجوی کاربر",
       "clear": "پاک کردن انتخاب کاربر",
       "searching": "در حال جستجو…",
       "empty": "کاربری پیدا نشد"
@@ -7770,35 +7770,26 @@
     "result": {
       "rule": "قانون",
       "reason": "دلیل",
-      "subject": "موضوع",
-      "resource": "منبع",
-      "reasonChain": "زنجیره دلایل",
-      "howToGrant": "روش اعطای دسترسی",
-      "troubleshoot": "عیب‌یابی",
-      "effectivePermissions": "مجوزهای مؤثر ({count})",
+      "reasonChain": "چرا",
+      "howToGrant": "چگونه دسترسی بدهید",
+      "effectivePermissions": "همه مجوزهای این فرد ({count})",
       "policyTrace": "ردیابی خط‌مشی ({count} قانون)",
-      "requestId": "شناسه درخواست"
+      "requestId": "شناسه درخواست",
+      "technical": "جزئیات فنی"
     },
     "empty": {
-      "title": "هنوز شبیه‌سازی‌ای انجام نشده",
-      "description": "کاربر، نوع منبع و عملیات را انتخاب کنید و سپس روی شبیه‌سازی کلیک کنید تا تصمیم کامل دسترسی نمایش داده شود."
+      "description": "پاسخ اینجا نشان داده می‌شود."
     },
     "form": {
-      "title": "پارامترهای شبیه‌سازی",
-      "subjectUser": "کاربر موضوع",
-      "resourceType": "نوع منبع",
+      "subjectUser": "فرد",
+      "resourceType": "مورد",
       "action": "عملیات",
-      "resourceId": "شناسه منبع",
-      "resourceIdOptional": "(اختیاری - ACL واقعی را بارگیری می‌کند)",
-      "resourceIdPlaceholder": "UUID منبع مشخص",
-      "resourceIdHelp": "در صورت ارائه، شبیه‌ساز دسترسی‌ها، ممنوعیت‌ها و عضویت‌های واقعی این منبع را بارگیری می‌کند.",
-      "simulate": "شبیه‌سازی",
-      "simulating": "در حال شبیه‌سازی…",
-      "simulatingAccess": "در حال شبیه‌سازی دسترسی"
+      "resourceId": "شناسه مورد (اختیاری)",
+      "resourceIdHelp": "با شناسه، قاعده‌های همان مورد هم بررسی می‌شود.",
+      "simulate": "بررسی دسترسی"
     },
     "errors": {
-      "permissionRequired": "برای استفاده از اشکال‌زدای دسترسی به مجوز security_center:view نیاز دارید.",
-      "selectUser": "ابتدا کاربر موضوع را انتخاب کنید."
+      "permissionRequired": "برای بررسی دسترسی به مجوز security_center:view نیاز دارید."
     }
   },
   "adminSso": {
@@ -8458,18 +8449,14 @@
   },
   "adminPermissionsAccess": {
     "header": {
-      "eyebrow": "مدیریت Rudix",
-      "title": "مجوزها و دسترسی",
-      "description": "ببینید چه کسی به کدام منابع دسترسی دارد، کاربران با دسترسی بیش‌ازحد را شناسایی کنید و تعارض‌های دسترسی در فایل‌ها، مجموعه‌ها، اتصال‌دهنده‌ها، استنادها و شواهد گراف را برطرف کنید."
+      "title": "چه کسی دسترسی دارد",
+      "description": "هر فرد و آنچه به آن دسترسی دارد. برای بررسی یا تغییر، منوی ردیف را باز کنید."
     },
     "access": {
       "restrictedTitle": "دسترسی مدیریتی محدود شده است",
       "restrictedDescription": "فقط کاربرانی که به مرکز امنیت دسترسی دارند می‌توانند گزارش مجوزها و دسترسی را مشاهده کنند."
     },
     "states": {
-      "loadingSummary": "در حال بارگذاری خلاصه…",
-      "loadingCharts": "در حال بارگذاری نمودارها…",
-      "loadingRows": "در حال بارگذاری ردیف‌های دسترسی…",
       "empty": "هیچ ردیف دسترسی با فیلترهای فعلی مطابقت ندارد."
     },
     "metrics": {
@@ -8479,9 +8466,9 @@
       "externalUsersHeuristic": "کاربران خارجی (تخمینی)",
       "broadAccessUsers": "کاربران با دسترسی گسترده",
       "permissionConflicts": "تعارض‌های مجوز",
-      "orphanedGrants": "مجوزهای بدون منبع",
-      "expiredGrants": "مجوزهای منقضی‌شده",
-      "connectorAclMismatches": "ناهماهنگی ACL اتصال‌دهنده",
+      "orphanedGrants": "قاعده‌های اجازه بدون صاحب",
+      "expiredGrants": "قاعده‌های اجازه منقضی",
+      "connectorAclMismatches": "تفاوت با مجوزهای منبع",
       "resourcesWithoutOwner": "منابع بدون مالک",
       "unauthorizedAttempts": "تلاش‌های دسترسی غیرمجاز"
     },
@@ -8494,52 +8481,49 @@
       "empty": "هنوز داده‌ای وجود ندارد."
     },
     "accessSource": {
-      "explicit_grant": "مجوز صریح",
-      "explicit_deny": "رد صریح",
-      "connector_acl": "ACL اتصال‌دهنده",
+      "explicit_grant": "قاعده اجازه",
+      "explicit_deny": "قاعده منع",
+      "connector_acl": "منبع متصل",
       "conflict": "تعارض",
-      "inherited_org_wide": "به ارث رسیده (کل سازمان)",
-      "inherited_restricted": "به ارث رسیده (محدود)"
+      "inherited_org_wide": "برای همه باز",
+      "inherited_restricted": "محدود"
     },
     "filters": {
-      "all": "همه",
       "role": "نقش",
       "accessSource": "منبع دسترسی",
       "resourceType": "نوع منبع",
-      "resourceTypePlaceholder": "مثلاً document",
       "conflictStatus": "وضعیت تعارض",
-      "search": "جستجو",
       "searchPlaceholder": "جستجو بر اساس کاربر، ایمیل یا منبع"
     },
     "table": {
       "user": "کاربر",
-      "role": "نقش",
       "team": "تیم",
       "resource": "منبع",
       "accessLevel": "سطح دسترسی",
       "accessSource": "منبع دسترسی",
-      "conflictStatus": "وضعیت تعارض",
       "lastAccess": "آخرین دسترسی",
-      "actions": "اقدامات",
       "unknownUser": "کاربر ناشناس"
     },
     "actions": {
-      "manageConflicts": "مدیریت تعارض‌ها",
-      "export": "خروجی گرفتن",
+      "export": "خروجی CSV",
       "refresh": "تازه‌سازی",
-      "refreshing": "در حال تازه‌سازی…",
-      "openDebugger": "باز کردن عیب‌یاب دسترسی",
-      "reviewUser": "بررسی مجوزهای کاربر",
-      "reviewResource": "بررسی مجوزهای منبع",
-      "removeBroadAccess": "حذف دسترسی گسترده",
-      "removing": "در حال حذف…",
-      "fixConflict": "رفع تعارض",
-      "fixing": "در حال رفع…",
-      "previous": "قبلی",
-      "next": "بعدی"
+      "openDebugger": "بررسی این دسترسی",
+      "removeBroadAccess": "حذف دسترسی",
+      "fixConflict": "بررسی تعارض",
+      "reviewRules": "باز کردن قاعده‌های دسترسی"
     },
-    "pagination": {
-      "summary": "مجموع {total} - صفحه {page} از {totalPages}"
+    "toCheck": "نیاز به بررسی",
+    "nothingToCheck": "مورد خاصی نیست.",
+    "allNumbers": "همه عددها",
+    "conflictStatus": {
+      "open": "تعارض: باز",
+      "investigating": "تعارض: در حال بررسی",
+      "resolved": "تعارض: حل‌شده",
+      "dismissed": "تعارض: رد شده"
+    },
+    "removeDialog": {
+      "title": "این دسترسی حذف شود؟",
+      "description": "{person} دسترسی اضافه به {resource} را فوراً از دست می‌دهد."
     }
   },
   "adminUsageAdoption": {
@@ -10420,7 +10404,10 @@
     "tabs": {
       "roles": {
         "roles": "نقش‌ها",
-        "access": "قواعد دسترسی"
+        "access": "قواعد اجازه",
+        "matrix": "مقایسه نقش‌ها",
+        "denies": "قواعد منع",
+        "conflicts": "تعارض‌ها"
       },
       "accessChecker": {
         "check": "بررسی دسترسی",
@@ -10537,5 +10524,24 @@
         "description": "همه آنچه می‌توانید مدیریت کنید، بر اساس کار."
       }
     }
+  },
+  "adminKit": {
+    "actions": "عملیات",
+    "actionsFor": "عملیات {name}",
+    "filters": "فیلترها",
+    "filtersActive": "{count, plural, one {# فیلتر دیگر} other {# فیلتر دیگر}}",
+    "any": "همه",
+    "noMatches": "موردی پیدا نشد",
+    "dismiss": "بستن",
+    "copy": "کپی",
+    "copied": "کپی شد",
+    "copyNamed": "کپی: {name}",
+    "copyFailed": "کپی انجام نشد. متن را انتخاب و خودتان کپی کنید.",
+    "secretOnce": "همین حالا کپی کنید و در جای امن نگه دارید. فقط یک بار نمایش داده می‌شود.",
+    "secretSaved": "ذخیره کردم",
+    "never": "هرگز",
+    "saving": "در حال ذخیره…",
+    "details": "جزئیات",
+    "advanced": "پیشرفته"
   }
 }

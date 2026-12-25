@@ -85,7 +85,7 @@ export function UserMappingsTable({
       <h2 id="bot-mappings-title" className={CARD_TITLE_CLASS}>
         {t("title")}
       </h2>
-      <p className="mb-4 text-sm text-[#68647b]">{t("description")}</p>
+      <p className="text-app-ink-muted mb-4 text-sm">{t("description")}</p>
       {mappingsQuery.isLoading ? (
         <LoadingState compact title={t("loading")} />
       ) : mappingsQuery.isError ? (
@@ -97,22 +97,22 @@ export function UserMappingsTable({
         <EmptyState compact title={t("emptyTitle")} />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-[#68647b]">
+          <table className="w-full text-start text-sm">
+            <thead className="text-app-ink-muted text-[13px]">
               <tr>
-                <th className="py-2 pr-4">{t("externalUser")}</th>
-                <th className="py-2 pr-4">{t("rudixUser")}</th>
-                <th className="py-2 pr-4">{t("status")}</th>
+                <th className="py-2 pe-4">{t("externalUser")}</th>
+                <th className="py-2 pe-4">{t("rudixUser")}</th>
+                <th className="py-2 pe-4">{t("status")}</th>
               </tr>
             </thead>
             <tbody>
               {items.map((mapping) => (
-                <tr key={mapping.id} className="border-t border-[#ece9f8]">
-                  <td className="py-2 pr-4">{mapping.external_user_id}</td>
-                  <td className="py-2 pr-4">
+                <tr key={mapping.id} className="border-app-border border-t">
+                  <td className="py-2 pe-4">{mapping.external_user_id}</td>
+                  <td className="py-2 pe-4">
                     {nameFor(mapping.rudix_user_id)}
                   </td>
-                  <td className="py-2 pr-4">
+                  <td className="py-2 pe-4">
                     {t(`statuses.${mapping.status}`)}
                   </td>
                 </tr>
@@ -171,7 +171,7 @@ export function UserMappingsTable({
         {errors.external_user_id ||
         errors.rudix_user_id ||
         errors.external_email ? (
-          <p role="alert" className="text-sm text-red-700 sm:col-span-4">
+          <p role="alert" className="text-app-danger text-sm sm:col-span-4">
             {t("invalid")}
           </p>
         ) : null}

@@ -89,8 +89,8 @@ function ChannelScopeForm({
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-dashed border-[#d2cee6] p-4">
-      <h3 className="text-sm font-semibold text-[#2a2640]">{t("addTitle")}</h3>
+    <div className="border-app-border space-y-3 rounded-lg border border-dashed p-4">
+      <h3 className="text-app-ink text-sm font-semibold">{t("addTitle")}</h3>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className={LABEL_CLASS}>
           {t("channelId")}
@@ -126,7 +126,7 @@ function ChannelScopeForm({
         <span className={HELP_TEXT_CLASS}>{t("documentIdsHelp")}</span>
       </label>
       {error ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-app-danger text-sm">
           {error}
         </p>
       ) : null}
@@ -179,19 +179,19 @@ function ScopeEditorBody({
   return (
     <div className="space-y-4">
       {config.channel_scopes.length === 0 ? (
-        <p className="text-sm text-[#68647b]">{t("empty")}</p>
+        <p className="text-app-ink-muted text-sm">{t("empty")}</p>
       ) : (
-        <ul className="divide-y divide-[#ece9f8]">
+        <ul className="divide-app-border divide-y">
           {config.channel_scopes.map((scope) => (
             <li
               key={scope.channel_id}
               className="flex flex-wrap items-center gap-3 py-2"
             >
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-[#2a2640]">
+                <p className="text-app-ink text-sm font-semibold">
                   {scope.label || scope.channel_id}
                 </p>
-                <p className="text-xs text-[#68647b]">
+                <p className="text-app-ink-muted text-[13px]">
                   {t("summary", {
                     channel: scope.channel_id,
                     collections: scope.collection_ids.length,
@@ -248,13 +248,13 @@ function ScopeEditorBody({
           {mutation.isPending ? t("saving") : t("save")}
         </button>
         {mutation.isSuccess && !dirty ? (
-          <span role="status" className="text-sm text-emerald-700">
+          <span role="status" className="text-app-success text-sm">
             {t("saved")}
           </span>
         ) : null}
       </div>
       {knownSaveError ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-app-danger text-sm">
           {t(`errors.${saveErrorCode}`)}
         </p>
       ) : mutation.isError ? (
@@ -283,7 +283,7 @@ export function ChannelScopesEditor({
       <h2 id="bot-channel-scopes-title" className={CARD_TITLE_CLASS}>
         {t("title")}
       </h2>
-      <p className="mb-4 text-sm text-[#68647b]">{t("description")}</p>
+      <p className="text-app-ink-muted mb-4 text-sm">{t("description")}</p>
       {query.isLoading ? (
         <LoadingState compact title={t("loading")} />
       ) : query.isError ? (

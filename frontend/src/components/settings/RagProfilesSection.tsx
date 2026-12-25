@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input, Select, Textarea } from "@/components/ui/Input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Archive,
@@ -54,8 +56,8 @@ function isAdminLike(role: string | null | undefined): boolean {
 
 function feedbackClass(tone: "success" | "error"): string {
   return tone === "success"
-    ? "rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
-    : "rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800";
+    ? "rounded-lg border border-app-success bg-app-success-soft px-3 py-2 text-sm text-app-success"
+    : "rounded-lg border border-app-danger bg-app-danger-soft px-3 py-2 text-sm text-app-danger";
 }
 
 // ---------------------------------------------------------------------------
@@ -124,17 +126,13 @@ function ProfileForm({
         <div className="space-y-1 md:col-span-2">
           <label
             htmlFor="rag-profile-name"
-            className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+            className="text-app-ink text-[13px] font-semibold"
           >
             Profile Name
           </label>
-          <input
-            id="rag-profile-name"
-            {...form.register("name")}
-            className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
-          />
+          <Input id="rag-profile-name" {...form.register("name")} />
           {form.formState.errors.name ? (
-            <p role="alert" className="text-xs text-rose-700">
+            <p role="alert" className="text-app-danger text-[13px]">
               {String(form.formState.errors.name.message)}
             </p>
           ) : null}
@@ -143,116 +141,106 @@ function ProfileForm({
         <div className="space-y-1 md:col-span-2">
           <label
             htmlFor="rag-profile-description"
-            className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+            className="text-app-ink text-[13px] font-semibold"
           >
             Description
           </label>
-          <textarea
+          <Textarea
             id="rag-profile-description"
             rows={2}
             {...form.register("description")}
-            className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
           />
         </div>
 
         <div className="space-y-1">
           <label
             htmlFor="rag-top-k"
-            className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+            className="text-app-ink text-[13px] font-semibold"
           >
             Top-K
           </label>
-          <input
+          <Input
             id="rag-top-k"
             type="number"
             min={1}
             max={100}
             {...form.register("config.top_k")}
-            className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
           />
         </div>
 
         <div className="space-y-1">
           <label
             htmlFor="rag-confidence"
-            className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+            className="text-app-ink text-[13px] font-semibold"
           >
             Confidence Threshold (0–1)
           </label>
-          <input
+          <Input
             id="rag-confidence"
             type="number"
             min={0}
             max={1}
             step={0.05}
             {...form.register("config.confidence_threshold")}
-            className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
           />
         </div>
 
         <div className="space-y-1">
           <label
             htmlFor="rag-citation-strictness"
-            className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+            className="text-app-ink text-[13px] font-semibold"
           >
             Citation Strictness
           </label>
-          <select
+          <Select
             id="rag-citation-strictness"
             {...form.register("config.citation_strictness")}
-            className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
           >
             <option value="strict">Strict</option>
             <option value="moderate">Moderate</option>
             <option value="lenient">Lenient</option>
-          </select>
+          </Select>
         </div>
 
         <div className="space-y-1">
           <label
             htmlFor="rag-safety-mode"
-            className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+            className="text-app-ink text-[13px] font-semibold"
           >
             Safety Mode
           </label>
-          <select
-            id="rag-safety-mode"
-            {...form.register("config.safety_mode")}
-            className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
-          >
+          <Select id="rag-safety-mode" {...form.register("config.safety_mode")}>
             <option value="strict">Strict</option>
             <option value="standard">Standard</option>
             <option value="permissive">Permissive</option>
-          </select>
+          </Select>
         </div>
 
         <div className="space-y-1">
           <label
             htmlFor="rag-model-provider"
-            className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+            className="text-app-ink text-[13px] font-semibold"
           >
             Model Provider
           </label>
-          <input
+          <Input
             id="rag-model-provider"
             {...form.register("config.model_provider")}
             placeholder="e.g. openai"
-            className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
           />
         </div>
 
         <div className="space-y-1">
           <label
             htmlFor="rag-model-name"
-            className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+            className="text-app-ink text-[13px] font-semibold"
           >
             Model Name
           </label>
-          <input
+          <Input
             id="rag-model-name"
             {...form.register("config.model_name")}
             placeholder="e.g. gpt-4o"
-            className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
           />
         </div>
 
@@ -261,11 +249,11 @@ function ProfileForm({
             id="rag-rerank-enabled"
             type="checkbox"
             {...form.register("config.rerank_enabled")}
-            className="h-4 w-4 rounded border-[#c7c4d8] accent-[#3525cd]"
+            className="app-focus accent-app-accent h-4 w-4 shrink-0"
           />
           <label
             htmlFor="rag-rerank-enabled"
-            className="text-sm font-medium text-[#1b1b24]"
+            className="text-app-ink text-sm font-medium"
           >
             Enable reranking
           </label>
@@ -276,41 +264,39 @@ function ProfileForm({
             <div className="space-y-1">
               <label
                 htmlFor="rag-rerank-provider"
-                className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                className="text-app-ink text-[13px] font-semibold"
               >
                 Rerank Provider
               </label>
-              <input
+              <Input
                 id="rag-rerank-provider"
                 {...form.register("config.rerank_provider")}
                 placeholder="e.g. openai"
-                className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               />
             </div>
 
             <div className="space-y-1">
               <label
                 htmlFor="rag-rerank-model"
-                className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                className="text-app-ink text-[13px] font-semibold"
               >
                 Rerank Model
               </label>
-              <input
+              <Input
                 id="rag-rerank-model"
                 {...form.register("config.rerank_model")}
                 placeholder="e.g. cross-encoder/ms-marco-MiniLM-L-6-v2"
-                className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               />
             </div>
 
             <div className="space-y-1">
               <label
                 htmlFor="rag-rerank-timeout"
-                className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                className="text-app-ink text-[13px] font-semibold"
               >
                 Timeout Seconds
               </label>
-              <input
+              <Input
                 id="rag-rerank-timeout"
                 type="number"
                 min={0.1}
@@ -318,79 +304,74 @@ function ProfileForm({
                 step={0.1}
                 {...form.register("config.rerank_timeout_seconds")}
                 placeholder="Optional"
-                className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               />
             </div>
 
             <div className="space-y-1">
               <label
                 htmlFor="rag-rerank-batch-size"
-                className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                className="text-app-ink text-[13px] font-semibold"
               >
                 Batch Size
               </label>
-              <input
+              <Input
                 id="rag-rerank-batch-size"
                 type="number"
                 min={1}
                 max={200}
                 {...form.register("config.rerank_batch_size")}
                 placeholder="Optional"
-                className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               />
             </div>
 
             <div className="space-y-1">
               <label
                 htmlFor="rag-rerank-input-max"
-                className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                className="text-app-ink text-[13px] font-semibold"
               >
                 Input Max Candidates
               </label>
-              <input
+              <Input
                 id="rag-rerank-input-max"
                 type="number"
                 min={1}
                 max={200}
                 {...form.register("config.rerank_input_max_candidates")}
                 placeholder="Optional"
-                className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               />
             </div>
 
             <div className="space-y-1">
               <label
                 htmlFor="rag-rerank-candidate-chars"
-                className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                className="text-app-ink text-[13px] font-semibold"
               >
                 Candidate Char Limit
               </label>
-              <input
+              <Input
                 id="rag-rerank-candidate-chars"
                 type="number"
                 min={128}
                 max={20_000}
                 {...form.register("config.rerank_max_candidate_chars")}
                 placeholder="Optional"
-                className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               />
             </div>
 
             <div className="space-y-1 md:col-span-2">
               <label
                 htmlFor="rag-rerank-fallback"
-                className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                className="text-app-ink text-[13px] font-semibold"
               >
                 Fallback Behavior
               </label>
-              <select
+              <Select
                 id="rag-rerank-fallback"
                 {...form.register("config.rerank_fallback_behavior")}
-                className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               >
                 <option value="original">Original ranking</option>
                 <option value="disabled">Disabled</option>
-              </select>
+              </Select>
             </div>
           </div>
         ) : null}
@@ -398,52 +379,50 @@ function ProfileForm({
         <div className="space-y-1 md:col-span-2">
           <label
             htmlFor="rag-prompt-template"
-            className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+            className="text-app-ink text-[13px] font-semibold"
           >
             Prompt Template{" "}
-            <span className="font-normal text-[#6a6780] normal-case">
+            <span className="text-app-ink-muted font-normal normal-case">
               (optional)
             </span>
           </label>
-          <textarea
+          <Textarea
             id="rag-prompt-template"
             rows={4}
             {...form.register("config.prompt_template")}
             placeholder="Leave blank to use the system default prompt."
-            className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 font-mono text-xs text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
+            className="font-mono"
           />
         </div>
 
         <div className="space-y-1">
           <label
             htmlFor="rag-max-context"
-            className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+            className="text-app-ink text-[13px] font-semibold"
           >
             Max Context Tokens
           </label>
-          <input
+          <Input
             id="rag-max-context"
             type="number"
             min={256}
             max={128_000}
             {...form.register("config.max_context_tokens")}
             placeholder="Optional"
-            className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
           />
         </div>
 
         <div className="space-y-1">
           <label
             htmlFor="rag-change-note"
-            className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+            className="text-app-ink text-[13px] font-semibold"
           >
             Change Note
           </label>
-          <input
+          <Input
             id="rag-change-note"
             {...form.register("change_note")}
             placeholder="Optional note for version history"
-            className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
           />
         </div>
 
@@ -452,11 +431,11 @@ function ProfileForm({
             id="rag-set-default"
             type="checkbox"
             {...form.register("set_as_default")}
-            className="h-4 w-4 rounded border-[#c7c4d8] accent-[#3525cd]"
+            className="app-focus accent-app-accent h-4 w-4 shrink-0"
           />
           <label
             htmlFor="rag-set-default"
-            className="text-sm font-medium text-[#1b1b24]"
+            className="text-app-ink text-sm font-medium"
           >
             Set as organization default
           </label>
@@ -464,20 +443,10 @@ function ProfileForm({
       </div>
 
       <div className="flex justify-end gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-xl border border-[#cbc5e6] px-4 py-2 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff]"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={isSaving}
-          className="rounded-xl bg-[#3525cd] px-5 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8] disabled:cursor-not-allowed disabled:opacity-60"
-        >
+        <Button onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={isSaving} variant="primary">
           {isSaving ? "Saving…" : initial ? "Save changes" : "Create profile"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -519,7 +488,7 @@ function VersionHistoryPanel({
 
   return (
     <div className="space-y-3">
-      <p className="text-sm font-semibold text-[#1b1b24]">
+      <p className="text-app-ink text-sm font-semibold">
         Version history — current v{profile.version}
       </p>
       {versions.length === 0 ? (
@@ -533,25 +502,24 @@ function VersionHistoryPanel({
           {versions.map((v) => (
             <div
               key={v.version_id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#ece9f8] px-3 py-3"
+              className="border-app-border flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-3"
             >
               <div>
-                <p className="text-sm font-semibold text-[#1b1b24]">
+                <p className="text-app-ink text-sm font-semibold">
                   v{v.version_number}
                   {v.version_number === profile.version ? (
-                    <span className="ml-2 rounded-full bg-[#3525cd] px-2 py-0.5 text-[10px] font-bold text-white uppercase">
+                    <span className="text-app-on-accent ms-2 text-[13px] font-semibold">
                       Current
                     </span>
                   ) : null}
                 </p>
-                <p className="text-xs text-[#5f5a74]">
+                <p className="text-app-ink-muted text-[13px]">
                   {new Date(v.created_at).toLocaleString()}
                   {v.change_note ? ` · ${v.change_note}` : ""}
                 </p>
               </div>
               {v.version_number !== profile.version ? (
-                <button
-                  type="button"
+                <Button
                   disabled={isRollingBack}
                   onClick={() =>
                     onRollback(
@@ -559,11 +527,11 @@ function VersionHistoryPanel({
                       `Rollback to v${v.version_number}`,
                     )
                   }
-                  className="rounded-lg border border-[#cbc5e6] px-3 py-1.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
+                  size="sm"
                 >
-                  <RefreshCw size={12} className="mr-1 inline" />
+                  <RefreshCw size={12} className="me-1 inline" />
                   Rollback
-                </button>
+                </Button>
               ) : null}
             </div>
           ))}
@@ -645,33 +613,31 @@ export function ProfileCard({
   });
 
   return (
-    <article className="rounded-xl border border-[#e1ddea] bg-[#faf9ff] p-4">
+    <article className="border-app-border bg-app-surface rounded-lg border p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-semibold text-[#1b1b24]">
-              {profile.name}
-            </p>
+            <p className="text-app-ink text-sm font-semibold">{profile.name}</p>
             {profile.is_default ? (
-              <span className="rounded-full bg-[#3525cd] px-2 py-0.5 text-[10px] font-bold text-white uppercase">
+              <span className="text-app-on-accent text-[13px] font-semibold">
                 Default
               </span>
             ) : null}
             {profile.is_archived ? (
-              <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 uppercase">
+              <span className="text-app-ink-muted text-[13px] font-semibold">
                 Archived
               </span>
             ) : null}
-            <span className="text-[10px] font-semibold text-[#6a6780] uppercase">
+            <span className="text-app-ink-muted text-[13px] font-semibold">
               v{profile.version}
             </span>
           </div>
           {profile.description ? (
-            <p className="mt-0.5 text-xs text-[#5f5a74]">
+            <p className="text-app-ink-muted mt-0.5 text-[13px]">
               {profile.description}
             </p>
           ) : null}
-          <p className="mt-1 text-xs text-[#6a6780]">
+          <p className="text-app-ink-muted mt-1 text-[13px]">
             top_k: {profile.config.top_k ?? 10} · strictness:{" "}
             {profile.config.citation_strictness ?? "moderate"} · safety:{" "}
             {profile.config.safety_mode ?? "standard"}
@@ -682,43 +648,36 @@ export function ProfileCard({
         {isAdmin ? (
           <div className="flex flex-wrap items-center gap-2">
             {!profile.is_default && !profile.is_archived ? (
-              <button
-                type="button"
+              <Button
                 disabled={setDefaultMutation.isPending}
                 onClick={() => setDefaultMutation.mutate()}
-                className="rounded-lg border border-[#cbc5e6] px-3 py-1.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
+                size="sm"
               >
                 Make default
-              </button>
+              </Button>
             ) : null}
             {!profile.is_archived ? (
-              <button
-                type="button"
-                onClick={() => onEdit(profile)}
-                className="rounded-lg border border-[#cbc5e6] px-3 py-1.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff]"
-              >
+              <Button onClick={() => onEdit(profile)} size="sm">
                 Edit
-              </button>
+              </Button>
             ) : null}
             {!profile.is_default ? (
-              <button
-                type="button"
+              <Button
                 disabled={archiveMutation.isPending}
                 onClick={() => archiveMutation.mutate()}
-                className="rounded-lg border border-[#e5e3f0] px-2 py-1.5 text-xs font-semibold text-[#6a6780] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
+                size="sm"
                 title={profile.is_archived ? "Unarchive" : "Archive"}
               >
                 <Archive size={12} />
-              </button>
+              </Button>
             ) : null}
-            <button
-              type="button"
+            <Button
               onClick={() => setExpanded((v) => !v)}
-              className="rounded-lg border border-[#e5e3f0] px-2 py-1.5 text-xs font-semibold text-[#6a6780] hover:bg-[#f5f3ff]"
+              size="sm"
               title="Version history"
             >
               {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-            </button>
+            </Button>
           </div>
         ) : null}
       </div>
@@ -730,7 +689,7 @@ export function ProfileCard({
       ) : null}
 
       {expanded && isAdmin ? (
-        <div className="mt-4 border-t border-[#ece9f8] pt-4">
+        <div className="border-app-border mt-4 border-t pt-4">
           <VersionHistoryPanel
             profile={profile}
             onRollback={(versionNumber, note) =>
@@ -836,33 +795,30 @@ export function RagProfilesSection() {
 
   return (
     <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
       aria-label="RAG profiles section"
     >
       <div className="mb-6 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Settings2 size={20} className="text-[#3525cd]" aria-hidden="true" />
+          <Settings2 size={20} className="text-app-accent" aria-hidden="true" />
           <div>
-            <h2 className="text-lg font-semibold text-[#1b1b24]">
-              RAG Profiles
-            </h2>
-            <p className="text-sm text-[#5f5a74]">
+            <h2 className="text-app-ink text-lg font-semibold">RAG Profiles</h2>
+            <p className="text-app-ink-muted text-sm">
               Configure retrieval, reranking, model, and safety settings.
               Changes are versioned and audited.
             </p>
           </div>
         </div>
         {isAdmin && !showForm && !editingProfile ? (
-          <button
-            type="button"
+          <Button
             onClick={() => {
               setShowForm(true);
               setFeedback(null);
             }}
-            className="rounded-xl bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8]"
+            variant="primary"
           >
             New profile
-          </button>
+          </Button>
         ) : null}
       </div>
 
@@ -875,8 +831,8 @@ export function RagProfilesSection() {
           backLabel="Back to dashboard"
         />
       ) : showForm || editingProfile ? (
-        <div className="rounded-xl border border-[#e1ddea] bg-[#faf9ff] p-5">
-          <p className="mb-4 text-base font-semibold text-[#1b1b24]">
+        <div className="border-app-border bg-app-surface rounded-lg border p-5">
+          <p className="text-app-ink mb-4 text-base font-semibold">
             {editingProfile
               ? `Edit "${editingProfile.name}"`
               : "New RAG Profile"}
@@ -900,12 +856,12 @@ export function RagProfilesSection() {
       ) : (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <label className="flex items-center gap-2 text-sm text-[#5f5a74]">
+            <label className="text-app-ink-muted flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 checked={includeArchived}
                 onChange={(e) => setIncludeArchived(e.target.checked)}
-                className="h-4 w-4 rounded border-[#c7c4d8] accent-[#3525cd]"
+                className="app-focus accent-app-accent h-4 w-4 shrink-0"
               />
               Show archived profiles
             </label>

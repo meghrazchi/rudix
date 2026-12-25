@@ -1,5 +1,6 @@
 "use client";
 
+import { Input, Select } from "@/components/ui/Input";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -39,11 +40,11 @@ const STATUS_FILTER_OPTIONS: {
 
 function WorkflowTypeBadge({ type }: { type: WorkflowType }) {
   const colours: Record<WorkflowType, string> = {
-    audit_evidence_pack: "bg-blue-50 text-blue-700 border-blue-200",
-    policy_comparison: "bg-purple-50 text-purple-700 border-purple-200",
-    contract_review: "bg-amber-50 text-amber-700 border-amber-200",
-    onboarding_faq: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    custom: "bg-gray-50 text-gray-600 border-gray-200",
+    audit_evidence_pack: "bg-app-accent-soft text-app-accent border-app-border",
+    policy_comparison: "bg-app-accent-soft text-app-accent border-app-border",
+    contract_review: "bg-app-warning-soft text-app-warning border-app-warning",
+    onboarding_faq: "bg-app-success-soft text-app-success border-app-success",
+    custom: "bg-app-subtle text-app-ink-muted border-app-border",
   };
   return (
     <span
@@ -57,13 +58,13 @@ function WorkflowTypeBadge({ type }: { type: WorkflowType }) {
 function StatusBadge({ status }: { status: WorkflowStatus }) {
   if (status === "active") {
     return (
-      <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+      <span className="text-app-ink-muted inline-flex items-center text-[13px] font-semibold">
         Active
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-500">
+    <span className="text-app-ink-subtle inline-flex items-center text-[13px] font-semibold">
       Archived
     </span>
   );
@@ -85,11 +86,11 @@ function WorkflowRow({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
-    <tr className="hover:bg-gray-50">
+    <tr className="hover:bg-app-subtle">
       <td className="px-4 py-3 align-top">
-        <div className="text-sm font-medium text-gray-900">{workflow.name}</div>
+        <div className="text-app-ink text-sm font-medium">{workflow.name}</div>
         {workflow.description ? (
-          <div className="mt-0.5 line-clamp-2 text-[11px] text-gray-500">
+          <div className="text-app-ink-subtle mt-0.5 line-clamp-2 text-[13px]">
             {workflow.description}
           </div>
         ) : null}
@@ -100,10 +101,10 @@ function WorkflowRow({
       <td className="px-4 py-3 align-top">
         <StatusBadge status={workflow.status} />
       </td>
-      <td className="px-4 py-3 align-top text-sm text-gray-700">
+      <td className="text-app-ink px-4 py-3 align-top text-sm">
         {workflow.steps.length}
       </td>
-      <td className="px-4 py-3 align-top text-sm text-gray-700">
+      <td className="text-app-ink px-4 py-3 align-top text-sm">
         {workflow.use_count}
       </td>
       <td className="px-4 py-3 align-top">
@@ -112,14 +113,16 @@ function WorkflowRow({
             {workflow.role_scope.map((r) => (
               <span
                 key={r}
-                className="inline-flex rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-600"
+                className="bg-app-muted text-app-ink-muted inline-flex rounded px-1.5 py-0.5 text-[13px]"
               >
                 {r}
               </span>
             ))}
           </div>
         ) : (
-          <span className="text-[11px] text-gray-400 italic">All roles</span>
+          <span className="text-app-ink-subtle text-[13px] italic">
+            All roles
+          </span>
         )}
       </td>
       <td className="px-4 py-3 align-top">
@@ -128,7 +131,7 @@ function WorkflowRow({
             <button
               onClick={() => onArchive(workflow.workflow_id)}
               disabled={isArchiving}
-              className="text-[11px] text-amber-700 hover:text-amber-900 disabled:opacity-50"
+              className="app-focus text-app-warning hover:text-app-warning rounded text-[13px] disabled:opacity-50"
             >
               Archive
             </button>
@@ -138,13 +141,13 @@ function WorkflowRow({
               <button
                 onClick={() => onDelete(workflow.workflow_id)}
                 disabled={isDeleting}
-                className="text-[11px] font-semibold text-rose-700 hover:text-rose-900 disabled:opacity-50"
+                className="app-focus text-app-danger hover:text-app-danger rounded text-[13px] font-semibold disabled:opacity-50"
               >
                 Confirm delete
               </button>
               <button
                 onClick={() => setConfirmDelete(false)}
-                className="text-[11px] text-gray-500 hover:text-gray-700"
+                className="app-focus text-app-ink-subtle hover:text-app-ink rounded text-[13px]"
               >
                 Cancel
               </button>
@@ -152,7 +155,7 @@ function WorkflowRow({
           ) : (
             <button
               onClick={() => setConfirmDelete(true)}
-              className="text-[11px] text-rose-600 hover:text-rose-800"
+              className="app-focus text-app-danger hover:text-app-danger rounded text-[13px]"
             >
               Delete
             </button>
@@ -220,8 +223,8 @@ export function AdminOrgMemoryPage() {
   return (
     <div className="space-y-6 p-6">
       <div>
-        <h1 className="text-xl font-semibold text-gray-900">Org Memory</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <h1 className="text-app-ink text-xl font-semibold">Org Memory</h1>
+        <p className="text-app-ink-subtle mt-1 text-sm">
           Review and manage saved organisation workflows and procedural memory.
           Workflows store reusable step templates — no raw document text is
           persisted.
@@ -230,15 +233,15 @@ export function AdminOrgMemoryPage() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex overflow-hidden rounded border border-gray-200 text-[12px]">
+        <div className="border-app-border flex overflow-hidden rounded border text-[13px]">
           {STATUS_FILTER_OPTIONS.map((opt) => (
             <button
               key={opt.value}
               onClick={() => setStatusFilter(opt.value)}
               className={`px-3 py-1.5 ${
                 statusFilter === opt.value
-                  ? "bg-[#3525cd] font-medium text-white"
-                  : "bg-white text-gray-600 hover:bg-gray-50"
+                  ? "bg-app-accent text-app-on-accent font-medium"
+                  : "bg-app-surface text-app-ink-muted hover:bg-app-subtle"
               }`}
             >
               {opt.label}
@@ -246,10 +249,9 @@ export function AdminOrgMemoryPage() {
           ))}
         </div>
 
-        <select
+        <Select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value as WorkflowType | "")}
-          className="rounded border border-gray-200 bg-white px-3 py-1.5 text-[12px] text-gray-700"
         >
           <option value="">All types</option>
           {Object.entries(WORKFLOW_TYPE_LABELS).map(([val, label]) => (
@@ -257,18 +259,18 @@ export function AdminOrgMemoryPage() {
               {label}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <input
+        <Input
           type="text"
           placeholder="Search workflows…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-52 rounded border border-gray-200 px-3 py-1.5 text-[12px] text-gray-700 placeholder:text-gray-400"
+          className="w-52"
         />
 
         {data ? (
-          <span className="ml-auto text-[11px] text-gray-400">
+          <span className="text-app-ink-subtle ms-auto text-[13px]">
             {data.total} workflow{data.total !== 1 ? "s" : ""}
           </span>
         ) : null}
@@ -284,10 +286,10 @@ export function AdminOrgMemoryPage() {
           description="Clear the filters or save a new workflow to make it available here."
         />
       ) : (
-        <div className="overflow-x-auto rounded border border-gray-200">
+        <div className="border-app-border overflow-x-auto rounded border">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr className="text-left text-xs font-semibold tracking-wide text-gray-500 uppercase">
+            <thead className="bg-app-subtle">
+              <tr className="text-app-ink-subtle text-start text-[13px] font-semibold">
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Type</th>
                 <th className="px-4 py-3">Status</th>
@@ -297,7 +299,7 @@ export function AdminOrgMemoryPage() {
                 <th className="px-4 py-3">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-app-border divide-y">
               {items.map((wf) => (
                 <WorkflowRow
                   key={wf.workflow_id}

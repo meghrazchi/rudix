@@ -41,7 +41,7 @@ export function AuditLogSection({
 
   return (
     <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
       aria-label="Audit log section"
     >
       <SectionHeader
@@ -55,9 +55,9 @@ export function AuditLogSection({
       />
 
       {!isAdmin ? (
-        <p className="text-sm text-[#777587]">{t("audit.restricted")}</p>
+        <p className="text-app-ink-muted text-sm">{t("audit.restricted")}</p>
       ) : !capabilities.auditEnabled ? (
-        <p className="text-sm text-[#777587]">{t("audit.unavailable")}</p>
+        <p className="text-app-ink-muted text-sm">{t("audit.unavailable")}</p>
       ) : auditQuery.isLoading ? (
         <LoadingState compact title={t("audit.loading")} />
       ) : auditQuery.isError ? (
@@ -72,7 +72,7 @@ export function AuditLogSection({
       ) : (
         <div className="space-y-2">
           {events.length === 0 ? (
-            <p className="text-sm text-[#777587]">{t("audit.noEvents")}</p>
+            <p className="text-app-ink-muted text-sm">{t("audit.noEvents")}</p>
           ) : (
             events.map((event) => (
               <AuditEventPreview key={event.id} event={event} />
@@ -85,7 +85,7 @@ export function AuditLogSection({
         {auditPageUrl && (
           <a
             href={auditPageUrl}
-            className="inline-flex rounded-xl border border-[#c7c4d8] px-4 py-2 text-sm font-semibold text-[#3525cd] transition-colors hover:bg-[#f5f3ff]"
+            className="border-app-border text-app-accent hover:bg-app-subtle inline-flex rounded-lg border px-4 py-2 text-sm font-semibold transition-colors"
           >
             {t("audit.openAuditLogs")}
           </a>
@@ -93,16 +93,20 @@ export function AuditLogSection({
         {auditExportUrl && isAdmin && (
           <a
             href={auditExportUrl}
-            className="inline-flex rounded-xl border border-[#c7c4d8] px-4 py-2 text-sm font-semibold text-[#464555] transition-colors hover:bg-[#f5f3ff]"
+            className="border-app-border text-app-ink hover:bg-app-subtle inline-flex rounded-lg border px-4 py-2 text-sm font-semibold transition-colors"
           >
             {t("audit.exportLog")}
           </a>
         )}
         {!auditPageUrl && !auditExportUrl && (
-          <span className="text-xs text-[#777587]">{t("audit.noLinks")}</span>
+          <span className="text-app-ink-muted text-[13px]">
+            {t("audit.noLinks")}
+          </span>
         )}
       </div>
-      <p className="mt-3 text-xs text-[#777587]">{t("audit.retention")}</p>
+      <p className="text-app-ink-muted mt-3 text-[13px]">
+        {t("audit.retention")}
+      </p>
     </section>
   );
 }

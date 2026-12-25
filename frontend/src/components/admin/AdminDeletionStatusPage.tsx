@@ -1,8 +1,8 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useState } from "react";
 
-import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
@@ -36,18 +36,18 @@ function formatDate(value: string | null | undefined): string {
 
 function statusBadgeClass(status: DocumentStatus): string {
   if (status === "delete_requested") {
-    return "bg-rose-50 text-rose-600";
+    return "bg-app-danger-soft text-app-danger";
   }
   if (status === "deleting") {
-    return "bg-slate-200 text-slate-700";
+    return "bg-app-muted text-app-ink";
   }
   if (status === "retained_by_policy") {
-    return "bg-yellow-100 text-yellow-800";
+    return "bg-app-warning-soft text-app-warning";
   }
   if (status === "failed") {
-    return "bg-rose-100 text-rose-800";
+    return "bg-app-danger-soft text-app-danger";
   }
-  return "bg-slate-100 text-slate-600";
+  return "bg-app-muted text-app-ink-muted";
 }
 
 function isRetryable(item: AdminDocumentDeletionItem): boolean {
@@ -151,19 +151,16 @@ export function AdminDeletionStatusPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-[#1b1b24]">
+          <h1 className="text-app-ink text-xl font-semibold">
             {t("header.title")}
           </h1>
-          <p className="mt-1 text-sm text-[#6a6780]">
+          <p className="text-app-ink-muted mt-1 text-sm">
             {t("header.description")}
           </p>
         </div>
-        <Link
-          href="/documents"
-          className="rounded-lg border border-[#d2cee6] px-3 py-1.5 text-sm font-semibold text-[#2f2c45] hover:bg-[#f1eff9]"
-        >
+        <Button href="/documents" size="sm">
           {t("actions.allDocuments")}
-        </Link>
+        </Button>
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -172,30 +169,30 @@ export function AdminDeletionStatusPage() {
             {
               key: "delete_requested",
               label: t("statuses.delete_requested"),
-              color: "text-rose-600",
+              color: "text-app-danger",
             },
             {
               key: "deleting",
               label: t("statuses.deleting"),
-              color: "text-slate-700",
+              color: "text-app-ink",
             },
             {
               key: "retained_by_policy",
               label: t("statuses.retained_by_policy"),
-              color: "text-yellow-700",
+              color: "text-app-warning",
             },
             {
               key: "failed",
               label: t("statuses.failed"),
-              color: "text-rose-800",
+              color: "text-app-danger",
             },
           ] as const
         ).map(({ key, label, color }) => (
           <div
             key={key}
-            className="rounded-xl border border-[#e5e3f1] bg-white p-4 shadow-sm"
+            className="border-app-border bg-app-surface rounded-lg border p-4"
           >
-            <p className="text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+            <p className="text-app-ink-muted text-[13px] font-semibold">
               {label}
             </p>
             <p className={`mt-1 text-2xl font-bold ${color}`}>
@@ -206,7 +203,7 @@ export function AdminDeletionStatusPage() {
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-sm text-[#505f76]">
+        <label className="text-app-ink-muted flex items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={includeFailed}
@@ -214,14 +211,14 @@ export function AdminDeletionStatusPage() {
               setIncludeFailed(e.target.checked);
               setOffset(0);
             }}
-            className="h-4 w-4 rounded border-[#c9c6dc] accent-[#3525cd]"
+            className="app-focus accent-app-accent h-4 w-4 shrink-0"
           />
           {t("filters.includeFailed")}
         </label>
         {feedback ? (
           <p
             role="status"
-            className="rounded-lg border border-[#ddd7f6] bg-[#f3f1ff] px-3 py-1.5 text-sm text-[#3f3778]"
+            className="border-app-border bg-app-subtle text-app-ink rounded-lg border px-3 py-1.5 text-sm"
           >
             {feedback}
             {feedbackRequestId
@@ -260,11 +257,11 @@ export function AdminDeletionStatusPage() {
       ) : null}
 
       {!listQuery.isLoading && !listQuery.isError && items.length > 0 ? (
-        <div className="overflow-hidden rounded-xl border border-[#e5e3f1]">
+        <div className="border-app-border overflow-hidden rounded-lg border">
           <div className="overflow-x-auto">
-            <table className="min-w-full border-collapse bg-white text-start text-sm">
-              <thead className="border-b border-[#e5e3f1] bg-[#f8f7ff]">
-                <tr className="text-[11px] font-semibold tracking-wide text-[#6a6780] uppercase">
+            <table className="bg-app-surface min-w-full border-collapse text-start text-sm">
+              <thead className="border-app-border bg-app-surface border-b">
+                <tr className="text-app-ink-muted text-[13px] font-semibold">
                   <th className="px-4 py-3">{t("fields.filename")}</th>
                   <th className="px-4 py-3">{t("fields.type")}</th>
                   <th className="px-4 py-3">{t("fields.status")}</th>
@@ -273,21 +270,21 @@ export function AdminDeletionStatusPage() {
                   <th className="px-4 py-3 text-end">{t("fields.actions")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#ece9f6]">
+              <tbody className="divide-app-border divide-y">
                 {items.map((item) => (
                   <tr
                     key={item.document_id}
-                    className="align-top hover:bg-[#faf9ff]"
+                    className="hover:bg-app-subtle align-top"
                   >
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-[#1b1b24]">
+                      <p className="text-app-ink font-semibold">
                         {item.filename}
                       </p>
-                      <p className="text-xs text-[#7a768f]">
+                      <p className="text-app-ink-muted text-[13px]">
                         {item.document_id}
                       </p>
                     </td>
-                    <td className="px-4 py-3 text-xs font-medium text-[#505f76] uppercase">
+                    <td className="text-app-ink-muted px-4 py-3 text-[13px] font-medium">
                       {item.file_type}
                     </td>
                     <td className="px-4 py-3">
@@ -297,25 +294,24 @@ export function AdminDeletionStatusPage() {
                         {t(`statuses.${item.status}`)}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-xs text-[#68647b]">
+                    <td className="text-app-ink-muted px-4 py-3 text-[13px]">
                       {formatDate(item.deletion_requested_at)}
                     </td>
                     <td className="max-w-xs px-4 py-3">
                       {item.deletion_hold_reason ? (
-                        <p className="text-xs text-yellow-700">
+                        <p className="text-app-warning text-[13px]">
                           {item.deletion_hold_reason}
                         </p>
                       ) : null}
                       {item.error_message ? (
-                        <p className="text-xs break-all text-rose-700">
+                        <p className="text-app-danger text-[13px] break-all">
                           {item.error_message}
                         </p>
                       ) : null}
                     </td>
                     <td className="px-4 py-3 text-end">
                       {isRetryable(item) ? (
-                        <button
-                          type="button"
+                        <Button
                           disabled={
                             retryMutation.isPending &&
                             retryingId === item.document_id
@@ -325,15 +321,18 @@ export function AdminDeletionStatusPage() {
                             setFeedback(null);
                             retryMutation.mutate(item.document_id);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#3525cd] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2a1ea3] disabled:cursor-not-allowed disabled:opacity-60"
+                          variant="primary"
+                          size="sm"
                         >
                           <span className="material-symbols-outlined text-[14px]">
                             refresh
                           </span>
                           {t("actions.retry")}
-                        </button>
+                        </Button>
                       ) : (
-                        <span className="text-xs text-[#9e9bb5]">—</span>
+                        <span className="text-app-ink-subtle text-[13px]">
+                          —
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -342,36 +341,34 @@ export function AdminDeletionStatusPage() {
             </table>
           </div>
 
-          <div className="flex items-center justify-between gap-3 border-t border-[#e5e3f1] bg-[#fcfbff] px-4 py-3">
-            <button
-              type="button"
+          <div className="border-app-border bg-app-surface flex items-center justify-between gap-3 border-t px-4 py-3">
+            <Button
               disabled={!canGoPrev}
               onClick={() => setOffset((o) => Math.max(0, o - PAGE_LIMIT))}
-              className="flex items-center gap-1 rounded-lg border border-[#d2cee6] px-3 py-1.5 text-sm font-semibold text-[#2f2c45] hover:bg-[#f1eff9] disabled:cursor-not-allowed disabled:opacity-60"
+              size="sm"
             >
               <span className="material-symbols-outlined text-[18px] rtl:rotate-180">
                 chevron_left
               </span>
               {t("actions.previous")}
-            </button>
-            <p className="text-sm text-[#6a6780]">
+            </Button>
+            <p className="text-app-ink-muted text-sm">
               {t("pagination.range", {
                 start: offset + 1,
                 end: Math.min(offset + PAGE_LIMIT, total),
                 total,
               })}
             </p>
-            <button
-              type="button"
+            <Button
               disabled={!canGoNext}
               onClick={() => setOffset((o) => o + PAGE_LIMIT)}
-              className="flex items-center gap-1 rounded-lg border border-[#d2cee6] px-3 py-1.5 text-sm font-semibold text-[#2f2c45] hover:bg-[#f1eff9] disabled:cursor-not-allowed disabled:opacity-60"
+              size="sm"
             >
               {t("actions.next")}
               <span className="material-symbols-outlined text-[18px] rtl:rotate-180">
                 chevron_right
               </span>
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}

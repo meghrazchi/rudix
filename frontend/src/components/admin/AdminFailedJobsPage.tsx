@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 import { useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -44,15 +46,15 @@ const STATUS_OPTIONS: (FailedJobStatus | "")[] = [
 function statusBadgeClass(status: string): string {
   switch (status) {
     case "failed":
-      return "bg-rose-100 text-rose-800";
+      return "bg-app-danger-soft text-app-danger";
     case "retrying":
-      return "bg-amber-100 text-amber-800";
+      return "bg-app-warning-soft text-app-warning";
     case "resolved":
-      return "bg-emerald-100 text-emerald-800";
+      return "bg-app-success-soft text-app-success";
     case "cancelled":
-      return "bg-slate-200 text-slate-700";
+      return "bg-app-muted text-app-ink";
     default:
-      return "bg-slate-100 text-slate-600";
+      return "bg-app-muted text-app-ink-muted";
   }
 }
 
@@ -143,19 +145,19 @@ function JobDetailDrawer({
     >
       <button
         type="button"
-        className="absolute inset-0 bg-black/30"
+        className="app-focus bg-app-overlay absolute inset-0 rounded"
         onClick={onClose}
         aria-label={t("drawer.closeDrawer")}
       />
-      <aside className="relative z-50 flex h-full w-full max-w-lg flex-col overflow-y-auto bg-white shadow-2xl">
-        <header className="flex items-center justify-between border-b border-[#e4e1f2] px-5 py-4">
-          <h2 className="text-lg font-bold text-[#2a2640]">
+      <aside className="bg-app-surface relative z-50 flex h-full w-full max-w-lg flex-col overflow-y-auto">
+        <header className="border-app-border flex items-center justify-between border-b px-5 py-4">
+          <h2 className="text-app-ink text-lg font-semibold">
             {t("drawer.title")}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-[#6d6985] hover:bg-[#f5f3ff] hover:text-[#2a2640]"
+            className="app-focus text-app-ink-muted hover:bg-app-subtle hover:text-app-ink rounded p-1"
             aria-label={t("actions.close")}
           >
             ✕
@@ -190,7 +192,7 @@ function JobDetailDrawer({
                     : job.job_type}
                 </DrawerRow>
                 <DrawerRow label={t("fields.taskName")}>
-                  <code className="rounded bg-[#f3f1ff] px-1 text-xs text-[#3525cd]">
+                  <code className="bg-app-subtle text-app-accent rounded px-1 text-[13px]">
                     {job.task_name}
                   </code>
                 </DrawerRow>
@@ -209,7 +211,9 @@ function JobDetailDrawer({
                   <DrawerRow
                     label={t("fields.relatedEntity", { type: job.entity_type })}
                   >
-                    <span className="font-mono text-xs">{job.entity_id}</span>
+                    <span className="font-mono text-[13px]">
+                      {job.entity_id}
+                    </span>
                   </DrawerRow>
                 ) : null}
                 <DrawerRow label={t("fields.errorCode")}>
@@ -231,10 +235,10 @@ function JobDetailDrawer({
 
             {job.error_message ? (
               <section>
-                <p className="mb-1 text-xs font-semibold tracking-wide text-[#5d58a8] uppercase">
+                <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
                   {t("fields.errorMessage")}
                 </p>
-                <pre className="max-h-32 overflow-auto rounded-lg border border-[#e4e1f2] bg-[#faf9ff] p-3 text-xs whitespace-pre-wrap text-[#4f4b68]">
+                <pre className="border-app-border bg-app-surface text-app-ink max-h-32 overflow-auto rounded-lg border p-3 text-[13px] whitespace-pre-wrap">
                   {job.error_message}
                 </pre>
               </section>
@@ -242,40 +246,35 @@ function JobDetailDrawer({
 
             <section className="flex flex-wrap gap-2">
               {job.status === "failed" && job.is_retryable ? (
-                <button
-                  type="button"
+                <Button
                   onClick={() => retryMutation.mutate()}
                   disabled={isBusy}
-                  className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2a1db0] disabled:cursor-not-allowed disabled:opacity-60"
+                  variant="primary"
                 >
                   {retryMutation.isPending
                     ? t("actions.retrying")
                     : t("actions.retry")}
-                </button>
+                </Button>
               ) : null}
               {job.status !== "cancelled" && job.status !== "resolved" ? (
-                <button
-                  type="button"
+                <Button
                   onClick={() => cancelMutation.mutate()}
                   disabled={isBusy}
-                  className="rounded-lg border border-[#cbc5e6] px-4 py-2 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {cancelMutation.isPending
                     ? t("actions.cancelling")
                     : t("actions.cancel")}
-                </button>
+                </Button>
               ) : null}
               {job.status !== "resolved" ? (
-                <button
-                  type="button"
+                <Button
                   onClick={() => resolveMutation.mutate()}
                   disabled={isBusy}
-                  className="rounded-lg border border-emerald-300 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {resolveMutation.isPending
                     ? t("actions.resolving")
                     : t("actions.markResolved")}
-                </button>
+                </Button>
               ) : null}
             </section>
 
@@ -293,24 +292,24 @@ function JobDetailDrawer({
 
             {job.audit_log.length > 0 ? (
               <section>
-                <p className="mb-2 text-xs font-semibold tracking-wide text-[#5d58a8] uppercase">
+                <p className="text-app-ink-muted mb-2 text-[13px] font-semibold">
                   {t("drawer.auditLog")}
                 </p>
                 <ul className="space-y-1">
                   {job.audit_log.map((entry) => (
                     <li
                       key={entry.id}
-                      className="rounded-lg border border-[#e4e1f2] bg-[#faf9ff] px-3 py-2 text-xs"
+                      className="border-app-border bg-app-surface rounded-lg border px-3 py-2 text-[13px]"
                     >
-                      <span className="font-semibold text-[#2f2a46]">
+                      <span className="text-app-ink font-semibold">
                         {entry.action}
                       </span>
                       {entry.note ? (
-                        <span className="ms-1 text-[#6d6985]">
+                        <span className="text-app-ink-muted ms-1">
                           ({entry.note})
                         </span>
                       ) : null}
-                      <span className="ms-2 text-[#8d8aa3]">
+                      <span className="text-app-ink-subtle ms-2">
                         {formatDateTime(entry.created_at)}
                       </span>
                     </li>
@@ -333,16 +332,16 @@ function DrawerRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 rounded-lg border border-[#e4e1f2] bg-[#faf9ff] px-3 py-2">
-      <dt className="shrink-0 text-[#4f4b68]">{label}</dt>
-      <dd className="text-end text-[#2f2a46]">{children}</dd>
+    <div className="border-app-border bg-app-surface flex items-start justify-between gap-3 rounded-lg border px-3 py-2">
+      <dt className="text-app-ink shrink-0">{label}</dt>
+      <dd className="text-app-ink text-end">{children}</dd>
     </div>
   );
 }
 
 function ErrorNotice({ message }: { message: string }) {
   return (
-    <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+    <p className="border-app-danger bg-app-danger-soft text-app-danger rounded-lg border px-3 py-2 text-sm">
       {message}
     </p>
   );
@@ -361,46 +360,42 @@ function JobRow({
 }) {
   const t = useTranslations("adminFailedJobs");
   return (
-    <tr className="border-b border-[#e4e1f2] hover:bg-[#faf9ff]">
+    <tr className="border-app-border hover:bg-app-subtle border-b">
       <td className="px-3 py-2 text-center">
         <input
           type="checkbox"
           checked={selected}
           onChange={(e) => onSelect(e.target.checked)}
           aria-label={t("table.selectJob", { id: job.id })}
-          className="accent-[#3525cd]"
+          className="app-focus accent-app-accent h-4 w-4 shrink-0"
         />
       </td>
       <td className="px-3 py-2">
         <StatusBadge status={job.status} />
       </td>
-      <td className="px-3 py-2 text-sm text-[#2f2a46]">
+      <td className="text-app-ink px-3 py-2 text-sm">
         {t.has(`jobTypes.${job.job_type}`)
           ? t(`jobTypes.${job.job_type}`)
           : job.job_type}
       </td>
       <td className="px-3 py-2">
-        <code className="rounded bg-[#f3f1ff] px-1 text-xs text-[#3525cd]">
+        <code className="bg-app-subtle text-app-accent rounded px-1 text-[13px]">
           {job.task_name}
         </code>
       </td>
-      <td className="px-3 py-2 text-sm text-[#4f4b68]">
+      <td className="text-app-ink px-3 py-2 text-sm">
         {job.error_code ?? "—"}
       </td>
-      <td className="px-3 py-2 text-center text-sm text-[#4f4b68]">
+      <td className="text-app-ink px-3 py-2 text-center text-sm">
         {job.attempt_count}
       </td>
-      <td className="px-3 py-2 text-sm text-[#6d6985]">
+      <td className="text-app-ink-muted px-3 py-2 text-sm">
         {formatDateTime(job.created_at)}
       </td>
       <td className="px-3 py-2 text-end">
-        <button
-          type="button"
-          onClick={onOpen}
-          className="rounded border border-[#cbc5e6] px-2 py-0.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff]"
-        >
+        <Button onClick={onOpen} size="sm">
           {t("actions.view")}
-        </button>
+        </Button>
       </td>
     </tr>
   );
@@ -498,73 +493,70 @@ export function AdminFailedJobsPage() {
         />
       ) : null}
 
-      <header className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
+      <header className="border-app-border bg-app-surface rounded-lg border p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
+            <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
               {t("header.eyebrow")}
             </p>
-            <h1 className="mb-2 text-2xl font-extrabold text-[#2a2640] lg:text-3xl">
+            <h1 className="text-app-ink mb-2 text-2xl font-semibold lg:text-3xl">
               {t("header.title")}
             </h1>
-            <p className="max-w-3xl text-sm text-[#68647b]">
+            <p className="text-app-ink-muted max-w-3xl text-sm">
               {t("header.description")}
             </p>
           </div>
-          <button
-            type="button"
+          <Button
             onClick={() => void listQuery.refetch()}
             disabled={listQuery.isFetching}
-            className="rounded-lg border border-[#cbc5e6] px-3 py-1.5 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
+            size="sm"
           >
             {listQuery.isFetching
               ? t("actions.refreshing")
               : t("actions.refresh")}
-          </button>
+          </Button>
         </div>
       </header>
 
-      <div className="rounded-2xl border border-[#d7d4e8] bg-white shadow-sm">
-        <div className="flex flex-wrap items-end gap-3 border-b border-[#e4e1f2] px-5 py-4">
-          <label className="flex flex-col gap-1 text-xs font-semibold text-[#4f4b68]">
+      <div className="border-app-border bg-app-surface rounded-lg border">
+        <div className="border-app-border flex flex-wrap items-end gap-3 border-b px-5 py-4">
+          <label className="text-app-ink flex flex-col gap-1 text-[13px] font-semibold">
             {t("fields.jobType")}
-            <select
+            <Select
               value={jobTypeFilter}
               onChange={(e) => {
                 setJobTypeFilter(e.target.value);
                 setPage(1);
                 setSelectedIds(new Set());
               }}
-              className="rounded-lg border border-[#cbc5e6] px-2 py-1.5 text-sm text-[#2f2a46] focus:border-[#3525cd] focus:outline-none"
             >
               {JOB_TYPE_OPTIONS.map((value) => (
                 <option key={value} value={value}>
                   {value ? t(`jobTypes.${value}`) : t("filters.allTypes")}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
-          <label className="flex flex-col gap-1 text-xs font-semibold text-[#4f4b68]">
+          <label className="text-app-ink flex flex-col gap-1 text-[13px] font-semibold">
             {t("fields.status")}
-            <select
+            <Select
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value as FailedJobStatus | "");
                 setPage(1);
                 setSelectedIds(new Set());
               }}
-              className="rounded-lg border border-[#cbc5e6] px-2 py-1.5 text-sm text-[#2f2a46] focus:border-[#3525cd] focus:outline-none"
             >
               {STATUS_OPTIONS.map((value) => (
                 <option key={value} value={value}>
                   {value ? t(`statuses.${value}`) : t("filters.allStatuses")}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
-          <label className="flex items-center gap-2 text-sm font-semibold text-[#4f4b68]">
+          <label className="text-app-ink flex items-center gap-2 text-sm font-semibold">
             <input
               type="checkbox"
               checked={retryableOnly}
@@ -573,29 +565,29 @@ export function AdminFailedJobsPage() {
                 setPage(1);
                 setSelectedIds(new Set());
               }}
-              className="accent-[#3525cd]"
+              className="app-focus accent-app-accent h-4 w-4 shrink-0"
             />
             {t("filters.retryableOnly")}
           </label>
 
           <div className="ms-auto flex items-center gap-2">
             {selectedIds.size > 0 ? (
-              <button
-                type="button"
+              <Button
                 onClick={() => bulkRetryMutation.mutate()}
                 disabled={bulkRetryMutation.isPending}
-                className="rounded-lg bg-[#3525cd] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#2a1db0] disabled:cursor-not-allowed disabled:opacity-60"
+                variant="primary"
+                size="sm"
               >
                 {bulkRetryMutation.isPending
                   ? t("actions.retrying")
                   : t("actions.bulkRetry", { count: selectedIds.size })}
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>
 
         {bulkError ? (
-          <div className="border-b border-[#e4e1f2] px-5 py-3">
+          <div className="border-app-border border-b px-5 py-3">
             <ErrorNotice message={bulkError} />
           </div>
         ) : null}
@@ -616,13 +608,13 @@ export function AdminFailedJobsPage() {
             />
           </div>
         ) : items.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-[#6d6985]">
+          <p className="text-app-ink-muted px-5 py-8 text-center text-sm">
             {t("states.empty")}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-sm">
-              <thead className="border-b border-[#e4e1f2] bg-[#faf9ff] text-xs font-semibold tracking-wide text-[#5d58a8] uppercase">
+              <thead className="border-app-border bg-app-surface text-app-ink-muted border-b text-[13px] font-semibold">
                 <tr>
                   <th className="px-3 py-2 text-center">
                     <input
@@ -630,7 +622,7 @@ export function AdminFailedJobsPage() {
                       checked={allPageSelected}
                       onChange={(e) => toggleAll(e.target.checked)}
                       aria-label={t("table.selectAll")}
-                      className="accent-[#3525cd]"
+                      className="app-focus accent-app-accent h-4 w-4 shrink-0"
                     />
                   </th>
                   <th className="px-3 py-2">{t("fields.status")}</th>
@@ -660,33 +652,31 @@ export function AdminFailedJobsPage() {
         )}
 
         {total > 25 ? (
-          <div className="flex items-center justify-between border-t border-[#e4e1f2] px-5 py-3">
-            <p className="text-xs text-[#6d6985]">
+          <div className="border-app-border flex items-center justify-between border-t px-5 py-3">
+            <p className="text-app-ink-muted text-[13px]">
               {t("pagination.summary", { total, page, totalPages })}
             </p>
             <div className="flex gap-2">
-              <button
-                type="button"
+              <Button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className="rounded border border-[#cbc5e6] px-2 py-0.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-50"
+                size="sm"
               >
                 <span aria-hidden="true" className="rtl:rotate-180">
                   ←
                 </span>{" "}
                 {t("actions.previous")}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
-                className="rounded border border-[#cbc5e6] px-2 py-0.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-50"
+                size="sm"
               >
                 {t("actions.next")}{" "}
                 <span aria-hidden="true" className="rtl:rotate-180">
                   →
                 </span>
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}

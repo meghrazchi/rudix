@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input, Select } from "@/components/ui/Input";
 import { SlidersHorizontal } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -130,7 +132,7 @@ export function LoginPolicySection({
 
   return (
     <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
       aria-label="Login policy section"
     >
       <SectionHeader
@@ -148,7 +150,7 @@ export function LoginPolicySection({
         {changePasswordUrl ? (
           <a
             href={changePasswordUrl}
-            className="inline-flex rounded-xl border border-[#c7c4d8] px-4 py-2 text-sm font-semibold text-[#3525cd] transition-colors hover:bg-[#f5f3ff]"
+            className="border-app-border text-app-accent hover:bg-app-subtle inline-flex rounded-lg border px-4 py-2 text-sm font-semibold transition-colors"
           >
             {t("loginPolicy.changePassword")}
           </a>
@@ -163,7 +165,9 @@ export function LoginPolicySection({
       </div>
 
       {!capabilities.loginPolicyEnabled ? (
-        <p className="text-sm text-[#777587]">{t("loginPolicy.unavailable")}</p>
+        <p className="text-app-ink-muted text-sm">
+          {t("loginPolicy.unavailable")}
+        </p>
       ) : !isAdmin ? (
         <ForbiddenState
           compact
@@ -200,13 +204,12 @@ export function LoginPolicySection({
               <FieldLabel htmlFor="sec-domain-allowlist">
                 {t("loginPolicy.domainAllowlist")}
               </FieldLabel>
-              <input
+              <Input
                 id="sec-domain-allowlist"
                 {...loginPolicyForm.register("domainAllowlist")}
                 placeholder="example.com, partner.org"
-                className="w-full rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               />
-              <p className="text-xs text-[#777587]">
+              <p className="text-app-ink-muted text-[13px]">
                 {t("loginPolicy.domainAllowlistHint")}
               </p>
             </div>
@@ -215,32 +218,31 @@ export function LoginPolicySection({
               <FieldLabel htmlFor="sec-session-timeout">
                 {t("loginPolicy.sessionTimeout")}
               </FieldLabel>
-              <select
+              <Select
                 id="sec-session-timeout"
                 {...loginPolicyForm.register("sessionTimeoutHours")}
-                className="w-full appearance-none rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
               >
                 <option value="8">{t("loginPolicy.hours8")}</option>
                 <option value="24">{t("loginPolicy.hours24")}</option>
                 <option value="168">{t("loginPolicy.days7")}</option>
                 <option value="720">{t("loginPolicy.days30")}</option>
-              </select>
-              <p className="text-xs text-[#777587]">
+              </Select>
+              <p className="text-app-ink-muted text-[13px]">
                 {t("loginPolicy.sessionTimeoutHint")}
               </p>
             </div>
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] p-4">
+            <div className="border-app-border bg-app-surface flex items-center justify-between rounded-lg border p-4">
               <div>
                 <label
                   htmlFor="sec-sso-required"
-                  className="text-sm font-semibold text-[#1b1b24]"
+                  className="text-app-ink text-sm font-semibold"
                 >
                   {t("loginPolicy.enforceSSO")}
                 </label>
-                <p className="text-xs text-[#464555]">
+                <p className="text-app-ink text-[13px]">
                   {t("loginPolicy.enforceSSODesc")}
                 </p>
               </div>
@@ -255,15 +257,15 @@ export function LoginPolicySection({
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] p-4">
+            <div className="border-app-border bg-app-surface flex items-center justify-between rounded-lg border p-4">
               <div>
                 <label
                   htmlFor="sec-invite-only"
-                  className="text-sm font-semibold text-[#1b1b24]"
+                  className="text-app-ink text-sm font-semibold"
                 >
                   {t("loginPolicy.inviteOnly")}
                 </label>
-                <p className="text-xs text-[#464555]">
+                <p className="text-app-ink text-[13px]">
                   {t("loginPolicy.inviteOnlyDesc")}
                 </p>
               </div>
@@ -278,15 +280,15 @@ export function LoginPolicySection({
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] p-4">
+            <div className="border-app-border bg-app-surface flex items-center justify-between rounded-lg border p-4">
               <div>
                 <label
                   htmlFor="sec-mfa-required"
-                  className="text-sm font-semibold text-[#1b1b24]"
+                  className="text-app-ink text-sm font-semibold"
                 >
                   {t("loginPolicy.requireMFA")}
                 </label>
-                <p className="text-xs text-[#464555]">
+                <p className="text-app-ink text-[13px]">
                   {t("loginPolicy.requireMFADesc")}
                 </p>
               </div>
@@ -305,16 +307,16 @@ export function LoginPolicySection({
               <FieldLabel htmlFor="sec-mfa-grace-days">
                 {tMfa("policy.graceLabel")}
               </FieldLabel>
-              <input
+              <Input
                 id="sec-mfa-grace-days"
                 type="number"
                 min={0}
                 max={90}
                 inputMode="numeric"
                 {...loginPolicyForm.register("mfaGraceDays")}
-                className="w-32 rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
+                className="w-32"
               />
-              <p className="text-xs text-[#777587]">
+              <p className="text-app-ink-muted text-[13px]">
                 {tMfa("policy.graceHint")}
               </p>
             </div>
@@ -322,18 +324,17 @@ export function LoginPolicySection({
 
           <div className="flex items-center justify-end gap-3">
             <SaveFeedback state={loginPolicySaveState} />
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 void handleSaveLoginPolicy();
               }}
               disabled={loginPolicySaveMutation.isPending}
-              className="rounded-xl bg-[#3525cd] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2b1fa8] disabled:cursor-not-allowed disabled:opacity-60"
+              variant="primary"
             >
               {loginPolicySaveMutation.isPending
                 ? t("saving")
                 : t("loginPolicy.savePolicy")}
-            </button>
+            </Button>
           </div>
         </div>
       )}

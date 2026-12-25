@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input, Select, Textarea } from "@/components/ui/Input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Cpu, FlaskConical, Layers3, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -98,8 +100,8 @@ function isAdminLike(role: string | null | undefined): boolean {
 
 function saveFeedbackClass(tone: "success" | "error"): string {
   return tone === "success"
-    ? "rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
-    : "rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800";
+    ? "rounded-lg border border-app-success bg-app-success-soft px-3 py-2 text-sm text-app-success"
+    : "rounded-lg border border-app-danger bg-app-danger-soft px-3 py-2 text-sm text-app-danger";
 }
 
 export function ChunkingProfilesSection() {
@@ -287,17 +289,17 @@ export function ChunkingProfilesSection() {
 
   return (
     <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
       aria-label="Chunking profiles section"
     >
       <div className="mb-6 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Layers3 size={20} className="text-[#3525cd]" aria-hidden="true" />
+          <Layers3 size={20} className="text-app-accent" aria-hidden="true" />
           <div>
-            <h2 className="text-lg font-semibold text-[#1b1b24]">
+            <h2 className="text-app-ink text-lg font-semibold">
               Chunking Profiles
             </h2>
-            <p className="text-sm text-[#5f5a74]">
+            <p className="text-app-ink-muted text-sm">
               Configure the organization default chunking strategy and preview
               chunk behavior before re-indexing documents.
             </p>
@@ -305,7 +307,7 @@ export function ChunkingProfilesSection() {
         </div>
         {strategiesQuery.data &&
         !strategiesQuery.data.feature_chunking_profiles_enabled ? (
-          <span className="rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+          <span className="text-app-ink-muted text-[13px] font-semibold">
             Feature disabled
           </span>
         ) : null}
@@ -346,34 +348,32 @@ export function ChunkingProfilesSection() {
               return (
                 <article
                   key={strategy.name}
-                  className={`rounded-xl border p-4 ${
+                  className={`rounded-lg border p-4 ${
                     isSelected
-                      ? "border-[#3525cd] bg-[#f5f2ff]"
-                      : "border-[#e1ddea] bg-[#faf9ff]"
+                      ? "border-app-accent bg-app-subtle"
+                      : "border-app-border bg-app-surface"
                   }`}
                 >
                   <div className="mb-2 flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-semibold text-[#1b1b24]">
+                      <h3 className="text-app-ink text-sm font-semibold">
                         {strategy.display_name}
                       </h3>
-                      <p className="font-mono text-[11px] text-[#6a6780]">
+                      <p className="text-app-ink-muted font-mono text-[13px]">
                         {strategy.name}
                       </p>
                     </div>
                     {isSelected ? (
-                      <span className="rounded-full bg-[#3525cd] px-2 py-1 text-[10px] font-bold tracking-wide text-white uppercase">
+                      <span className="text-app-on-accent text-[13px] font-semibold">
                         Selected
                       </span>
                     ) : null}
                   </div>
-                  <p className="text-sm text-[#4d4963]">
-                    {strategy.description}
-                  </p>
-                  <p className="mt-3 text-[11px] font-semibold tracking-wide text-[#6a6780] uppercase">
+                  <p className="text-app-ink text-sm">{strategy.description}</p>
+                  <p className="text-app-ink-muted mt-3 text-[13px] font-semibold">
                     Best for
                   </p>
-                  <p className="mt-1 text-xs text-[#4d4963]">
+                  <p className="text-app-ink mt-1 text-[13px]">
                     {strategy.suitable_for.join(", ")}
                   </p>
                 </article>
@@ -382,20 +382,20 @@ export function ChunkingProfilesSection() {
           </div>
 
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-            <div className="space-y-4 rounded-xl border border-[#e1ddea] bg-[#faf9ff] p-5">
+            <div className="border-app-border bg-app-surface space-y-4 rounded-lg border p-5">
               <div className="flex items-center gap-2">
-                <Cpu size={18} className="text-[#3525cd]" aria-hidden="true" />
-                <h3 className="text-base font-semibold text-[#1b1b24]">
+                <Cpu size={18} className="text-app-accent" aria-hidden="true" />
+                <h3 className="text-app-ink text-base font-semibold">
                   Default profile editor
                 </h3>
               </div>
-              <p className="text-sm text-[#5f5a74]">
+              <p className="text-app-ink-muted text-sm">
                 Safe editable fields mirror the backend constraints. Advanced
                 strategy options remain deployment-controlled.
               </p>
 
               {!strategiesQuery.data.feature_chunking_profiles_enabled ? (
-                <div className="rounded-lg border border-slate-200 bg-white px-4 py-4 text-sm text-[#4d4963]">
+                <div className="border-app-border bg-app-surface text-app-ink rounded-lg border px-4 py-4 text-sm">
                   Chunking profiles are turned off for this deployment. Review
                   the strategy catalog and defaults here, then enable
                   `FEATURE_ENABLE_CHUNKING_PROFILES` to persist organization
@@ -432,17 +432,16 @@ export function ChunkingProfilesSection() {
                     <div className="space-y-1">
                       <label
                         htmlFor="chunking-profile-name"
-                        className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                        className="text-app-ink text-[13px] font-semibold"
                       >
                         Profile Name
                       </label>
-                      <input
+                      <Input
                         id="chunking-profile-name"
                         {...editorForm.register("name")}
-                        className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
                       />
                       {editorForm.formState.errors.name ? (
-                        <p role="alert" className="text-xs text-rose-700">
+                        <p role="alert" className="text-app-danger text-[13px]">
                           {editorForm.formState.errors.name.message}
                         </p>
                       ) : null}
@@ -451,57 +450,54 @@ export function ChunkingProfilesSection() {
                     <div className="space-y-1">
                       <label
                         htmlFor="chunking-strategy"
-                        className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                        className="text-app-ink text-[13px] font-semibold"
                       >
                         Strategy
                       </label>
-                      <select
+                      <Select
                         id="chunking-strategy"
                         {...editorForm.register("strategy")}
-                        className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
                       >
                         {strategiesQuery.data.strategies.map((strategy) => (
                           <option key={strategy.name} value={strategy.name}>
                             {strategy.display_name}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     <div className="space-y-1">
                       <label
                         htmlFor="chunk-size-tokens"
-                        className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                        className="text-app-ink text-[13px] font-semibold"
                       >
                         Chunk Size Tokens
                       </label>
-                      <input
+                      <Input
                         id="chunk-size-tokens"
                         type="number"
                         min={100}
                         max={4000}
                         {...editorForm.register("chunk_size_tokens")}
-                        className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
                       />
                     </div>
 
                     <div className="space-y-1">
                       <label
                         htmlFor="chunk-overlap-tokens"
-                        className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                        className="text-app-ink text-[13px] font-semibold"
                       >
                         Overlap Tokens
                       </label>
-                      <input
+                      <Input
                         id="chunk-overlap-tokens"
                         type="number"
                         min={0}
                         max={2000}
                         {...editorForm.register("chunk_overlap_tokens")}
-                        className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
                       />
                       {editorForm.formState.errors.chunk_overlap_tokens ? (
-                        <p role="alert" className="text-xs text-rose-700">
+                        <p role="alert" className="text-app-danger text-[13px]">
                           {
                             editorForm.formState.errors.chunk_overlap_tokens
                               .message
@@ -513,39 +509,37 @@ export function ChunkingProfilesSection() {
                     <div className="space-y-1">
                       <label
                         htmlFor="chunk-language"
-                        className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                        className="text-app-ink text-[13px] font-semibold"
                       >
                         Language Hint
                       </label>
-                      <input
+                      <Input
                         id="chunk-language"
                         {...editorForm.register("language")}
                         placeholder="Optional ISO code, e.g. en"
-                        className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
                       />
                     </div>
 
                     <div className="space-y-1">
                       <label
                         htmlFor="chunk-min-tokens"
-                        className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                        className="text-app-ink text-[13px] font-semibold"
                       >
                         Minimum Tokens
                       </label>
-                      <input
+                      <Input
                         id="chunk-min-tokens"
                         type="number"
                         min={1}
                         max={500}
                         {...editorForm.register("min_tokens")}
                         placeholder="Optional"
-                        className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
                       />
                     </div>
                   </div>
 
-                  <div className="rounded-lg border border-[#ddd7f6] bg-white px-4 py-3 text-sm text-[#4d4963]">
-                    <p className="font-semibold text-[#1b1b24]">
+                  <div className="border-app-border bg-app-surface text-app-ink rounded-lg border px-4 py-3 text-sm">
+                    <p className="text-app-ink font-semibold">
                       Explainable defaults
                     </p>
                     <p className="mt-1">
@@ -560,7 +554,7 @@ export function ChunkingProfilesSection() {
                       tokens of overlap.
                     </p>
                     {strategyInfo ? (
-                      <p className="mt-2 text-[#5f5a74]">
+                      <p className="text-app-ink-muted mt-2">
                         {strategyInfo.description}
                       </p>
                     ) : null}
@@ -568,21 +562,21 @@ export function ChunkingProfilesSection() {
 
                   {profilesQuery.data &&
                   profilesQuery.data.profiles.length > 0 ? (
-                    <div className="rounded-lg border border-[#e1ddea] bg-white px-4 py-3">
-                      <p className="mb-3 text-sm font-semibold text-[#1b1b24]">
+                    <div className="border-app-border bg-app-surface rounded-lg border px-4 py-3">
+                      <p className="text-app-ink mb-3 text-sm font-semibold">
                         Existing profiles
                       </p>
                       <div className="space-y-2">
                         {profilesQuery.data.profiles.map((profile) => (
                           <div
                             key={profile.profile_id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#ece9f8] px-3 py-3"
+                            className="border-app-border flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-3"
                           >
                             <div>
-                              <p className="text-sm font-semibold text-[#1b1b24]">
+                              <p className="text-app-ink text-sm font-semibold">
                                 {profile.name}
                               </p>
-                              <p className="text-xs text-[#5f5a74]">
+                              <p className="text-app-ink-muted text-[13px]">
                                 {profile.config.strategy} ·{" "}
                                 {profile.config.chunk_size_tokens}/
                                 {profile.config.chunk_overlap_tokens}
@@ -590,22 +584,21 @@ export function ChunkingProfilesSection() {
                             </div>
                             <div className="flex items-center gap-2">
                               {profile.is_default ? (
-                                <span className="rounded-full bg-[#3525cd] px-2 py-1 text-[10px] font-bold tracking-wide text-white uppercase">
+                                <span className="text-app-on-accent text-[13px] font-semibold">
                                   Default
                                 </span>
                               ) : (
-                                <button
-                                  type="button"
+                                <Button
                                   disabled={setDefaultMutation.isPending}
                                   onClick={() => {
                                     setDefaultMutation.mutate(
                                       profile.profile_id,
                                     );
                                   }}
-                                  className="rounded-lg border border-[#cbc5e6] px-3 py-1.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
+                                  size="sm"
                                 >
                                   Make default
-                                </button>
+                                </Button>
                               )}
                             </div>
                           </div>
@@ -627,32 +620,32 @@ export function ChunkingProfilesSection() {
                   ) : null}
 
                   <div className="flex justify-end">
-                    <button
+                    <Button
                       type="submit"
                       disabled={saveMutation.isPending}
-                      className="rounded-xl bg-[#3525cd] px-5 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8] disabled:cursor-not-allowed disabled:opacity-60"
+                      variant="primary"
                     >
                       {saveMutation.isPending
                         ? "Saving…"
                         : "Save default profile"}
-                    </button>
+                    </Button>
                   </div>
                 </form>
               )}
             </div>
 
-            <div className="space-y-4 rounded-xl border border-[#e1ddea] bg-[#faf9ff] p-5">
+            <div className="border-app-border bg-app-surface space-y-4 rounded-lg border p-5">
               <div className="flex items-center gap-2">
                 <FlaskConical
                   size={18}
-                  className="text-[#3525cd]"
+                  className="text-app-accent"
                   aria-hidden="true"
                 />
-                <h3 className="text-base font-semibold text-[#1b1b24]">
+                <h3 className="text-app-ink text-base font-semibold">
                   Preview current profile
                 </h3>
               </div>
-              <p className="text-sm text-[#5f5a74]">
+              <p className="text-app-ink-muted text-sm">
                 Preview returns chunk counts and metadata only. Raw chunk text
                 is never included.
               </p>
@@ -670,18 +663,17 @@ export function ChunkingProfilesSection() {
                 <div className="space-y-1">
                   <label
                     htmlFor="chunk-preview-sample"
-                    className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                    className="text-app-ink text-[13px] font-semibold"
                   >
                     Sample Text
                   </label>
-                  <textarea
+                  <Textarea
                     id="chunk-preview-sample"
                     rows={10}
                     {...previewForm.register("sample_text")}
-                    className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-3 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
                   />
                   {previewForm.formState.errors.sample_text ? (
-                    <p role="alert" className="text-xs text-rose-700">
+                    <p role="alert" className="text-app-danger text-[13px]">
                       {previewForm.formState.errors.sample_text.message}
                     </p>
                   ) : null}
@@ -690,20 +682,19 @@ export function ChunkingProfilesSection() {
                 <div className="space-y-1">
                   <label
                     htmlFor="chunk-preview-file-type"
-                    className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+                    className="text-app-ink text-[13px] font-semibold"
                   >
                     Sample File Type
                   </label>
-                  <select
+                  <Select
                     id="chunk-preview-file-type"
                     {...previewForm.register("file_type")}
-                    className="w-full rounded-xl border border-[#c7c4d8] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
                   >
                     <option value="txt">TXT</option>
                     <option value="md">Markdown</option>
                     <option value="pdf">PDF</option>
                     <option value="docx">DOCX</option>
-                  </select>
+                  </Select>
                 </div>
 
                 {previewFeedback ? (
@@ -713,59 +704,55 @@ export function ChunkingProfilesSection() {
                 ) : null}
 
                 <div className="flex justify-end">
-                  <button
-                    type="submit"
-                    disabled={previewMutation.isPending}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#cbc5e6] bg-white px-4 py-2 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
+                  <Button type="submit" disabled={previewMutation.isPending}>
                     <RefreshCw size={16} aria-hidden="true" />
                     {previewMutation.isPending
                       ? "Previewing…"
                       : "Preview profile"}
-                  </button>
+                  </Button>
                 </div>
               </form>
 
               {previewMutation.data ? (
-                <div className="space-y-4 rounded-lg border border-[#ddd7f6] bg-white p-4">
+                <div className="border-app-border bg-app-surface space-y-4 rounded-lg border p-4">
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-lg border border-[#ece9f8] bg-[#faf9ff] p-3">
-                      <p className="text-[10px] font-semibold tracking-wide text-[#6a6780] uppercase">
+                    <div className="border-app-border bg-app-surface rounded-lg border p-3">
+                      <p className="text-app-ink-muted text-[13px] font-semibold">
                         Estimated chunk count
                       </p>
-                      <p className="mt-1 text-lg font-semibold text-[#1b1b24]">
+                      <p className="text-app-ink mt-1 text-lg font-semibold">
                         {previewMutation.data.chunk_count}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-[#ece9f8] bg-[#faf9ff] p-3">
-                      <p className="text-[10px] font-semibold tracking-wide text-[#6a6780] uppercase">
+                    <div className="border-app-border bg-app-surface rounded-lg border p-3">
+                      <p className="text-app-ink-muted text-[13px] font-semibold">
                         Strategy used
                       </p>
-                      <p className="mt-1 text-lg font-semibold text-[#1b1b24]">
+                      <p className="text-app-ink mt-1 text-lg font-semibold">
                         {previewMutation.data.strategy_used}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-[#ece9f8] bg-[#faf9ff] p-3">
-                      <p className="text-[10px] font-semibold tracking-wide text-[#6a6780] uppercase">
+                    <div className="border-app-border bg-app-surface rounded-lg border p-3">
+                      <p className="text-app-ink-muted text-[13px] font-semibold">
                         Average tokens
                       </p>
-                      <p className="mt-1 text-lg font-semibold text-[#1b1b24]">
+                      <p className="text-app-ink mt-1 text-lg font-semibold">
                         {previewMutation.data.avg_tokens}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-[#ece9f8] bg-[#faf9ff] p-3">
-                      <p className="text-[10px] font-semibold tracking-wide text-[#6a6780] uppercase">
+                    <div className="border-app-border bg-app-surface rounded-lg border p-3">
+                      <p className="text-app-ink-muted text-[13px] font-semibold">
                         Max tokens
                       </p>
-                      <p className="mt-1 text-lg font-semibold text-[#1b1b24]">
+                      <p className="text-app-ink mt-1 text-lg font-semibold">
                         {previewMutation.data.max_tokens}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-[#ece9f8] bg-[#faf9ff] p-3">
-                      <p className="text-[10px] font-semibold tracking-wide text-[#6a6780] uppercase">
+                    <div className="border-app-border bg-app-surface rounded-lg border p-3">
+                      <p className="text-app-ink-muted text-[13px] font-semibold">
                         Overlap
                       </p>
-                      <p className="mt-1 text-lg font-semibold text-[#1b1b24]">
+                      <p className="text-app-ink mt-1 text-lg font-semibold">
                         {
                           editorForm.getValues("chunk_overlap_tokens") as
                             | number
@@ -774,11 +761,11 @@ export function ChunkingProfilesSection() {
                         }
                       </p>
                     </div>
-                    <div className="rounded-lg border border-[#ece9f8] bg-[#faf9ff] p-3">
-                      <p className="text-[10px] font-semibold tracking-wide text-[#6a6780] uppercase">
+                    <div className="border-app-border bg-app-surface rounded-lg border p-3">
+                      <p className="text-app-ink-muted text-[13px] font-semibold">
                         Reason codes
                       </p>
-                      <p className="mt-1 text-sm font-semibold text-[#1b1b24]">
+                      <p className="text-app-ink mt-1 text-sm font-semibold">
                         {previewMutation.data.reason_codes.length > 0
                           ? previewMutation.data.reason_codes.join(", ")
                           : "Configured strategy"}
@@ -787,9 +774,9 @@ export function ChunkingProfilesSection() {
                   </div>
 
                   {previewMutation.data.warnings.length > 0 ? (
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800">
+                    <div className="border-app-warning bg-app-warning-soft text-app-warning rounded-lg border px-3 py-3 text-sm">
                       <p className="font-semibold">Warnings</p>
-                      <ul className="mt-2 list-disc space-y-1 pl-4">
+                      <ul className="mt-2 list-disc space-y-1 ps-4">
                         {previewMutation.data.warnings.map((warning) => (
                           <li key={warning}>{warning}</li>
                         ))}
@@ -798,26 +785,26 @@ export function ChunkingProfilesSection() {
                   ) : null}
 
                   <div className="space-y-2">
-                    <p className="text-sm font-semibold text-[#1b1b24]">
+                    <p className="text-app-ink text-sm font-semibold">
                       Sample chunk metadata
                     </p>
                     <div className="space-y-2">
                       {previewMutation.data.sample_chunks.map((chunk) => (
                         <div
                           key={`${chunk.chunk_index}:${chunk.chunk_level}`}
-                          className="rounded-lg border border-[#ece9f8] px-3 py-3 text-sm text-[#4d4963]"
+                          className="border-app-border text-app-ink rounded-lg border px-3 py-3 text-sm"
                         >
-                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-wide text-[#6a6780] uppercase">
+                          <div className="text-app-ink-muted flex flex-wrap items-center gap-2 text-[13px] font-semibold">
                             <span>Chunk #{chunk.chunk_index}</span>
                             <span>{chunk.token_count} tokens</span>
                             <span>Level {chunk.chunk_level}</span>
                             {chunk.is_parent ? (
-                              <span className="rounded bg-[#3525cd] px-1.5 py-0.5 text-[10px] text-white">
+                              <span className="bg-app-accent text-app-on-accent rounded px-1.5 py-0.5 text-[13px]">
                                 Parent
                               </span>
                             ) : null}
                           </div>
-                          <p className="mt-1 text-sm text-[#4d4963]">
+                          <p className="text-app-ink mt-1 text-sm">
                             {chunk.section_path ?? "No section path"}
                           </p>
                         </div>

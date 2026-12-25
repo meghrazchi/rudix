@@ -139,12 +139,12 @@ export function resultPillClass(
   result: AuditLogListItemResponse["result"],
 ): string {
   if (result === "success") {
-    return "bg-emerald-100 text-emerald-800";
+    return "bg-app-success-soft text-app-success";
   }
   if (result === "failure") {
-    return "bg-rose-100 text-rose-800";
+    return "bg-app-danger-soft text-app-danger";
   }
-  return "bg-slate-200 text-slate-700";
+  return "bg-app-muted text-app-ink";
 }
 
 export function buildRelatedLinks(

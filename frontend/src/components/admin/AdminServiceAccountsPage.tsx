@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ErrorState } from "@/components/states/ErrorState";
@@ -116,46 +117,45 @@ export function AdminServiceAccountsPage() {
     <div className="mx-auto max-w-4xl space-y-8 px-4 py-8">
       <div className="flex items-start justify-between">
         <div>
-          <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
+          <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
             Admin
           </p>
-          <h1 className="text-2xl font-extrabold text-[#2a2640]">
+          <h1 className="text-app-ink text-2xl font-semibold">
             Service Accounts
           </h1>
-          <p className="mt-1 text-sm text-[#68647b]">
+          <p className="text-app-ink-muted mt-1 text-sm">
             Machine identities for CI pipelines, connectors, and automation.
             Tokens are scoped, shown once, and stored hashed.
           </p>
         </div>
         {canCreate && (
-          <button
-            type="button"
+          <Button
             onClick={() => setPanel({ kind: "create_account" })}
-            className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8]"
+            variant="primary"
           >
             + Create service account
-          </button>
+          </Button>
         )}
       </div>
 
       {reactivateMutation.isError && (
         <p
           role="alert"
-          className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
+          className="bg-app-danger-soft text-app-danger rounded-lg px-3 py-2 text-sm"
         >
           {getApiErrorMessage(reactivateMutation.error)}
         </p>
       )}
 
       <section>
-        <h2 className="mb-4 text-base font-semibold text-[#2a2640]">
+        <h2 className="text-app-ink mb-4 text-base font-semibold">
           Active accounts
-          <span className="ml-2 text-sm font-normal text-[#68647b]">
+          <span className="text-app-ink-muted ms-2 text-sm font-normal">
             ({activeAccounts.length})
           </span>
         </h2>
         {activeAccounts.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#d7d4e8] p-8 text-center text-sm text-[#68647b]">
+          <div className="border-app-border text-app-ink-muted rounded-lg border border-dashed p-8 text-center text-sm">
             No active service accounts.
             {canCreate && (
               <>
@@ -163,7 +163,7 @@ export function AdminServiceAccountsPage() {
                 <button
                   type="button"
                   onClick={() => setPanel({ kind: "create_account" })}
-                  className="font-medium text-[#3525cd] hover:underline"
+                  className="app-focus text-app-accent rounded font-medium hover:underline"
                 >
                   Create one
                 </button>{" "}
@@ -187,9 +187,9 @@ export function AdminServiceAccountsPage() {
 
       {inactiveAccounts.length > 0 && (
         <section>
-          <h2 className="mb-4 text-base font-semibold text-[#2a2640]">
+          <h2 className="text-app-ink mb-4 text-base font-semibold">
             Inactive accounts
-            <span className="ml-2 text-sm font-normal text-[#68647b]">
+            <span className="text-app-ink-muted ms-2 text-sm font-normal">
               ({inactiveAccounts.length})
             </span>
           </h2>
@@ -209,47 +209,44 @@ export function AdminServiceAccountsPage() {
       {/* Deactivate confirmation dialog */}
       {deactivateTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+          className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center"
           role="dialog"
           aria-modal="true"
           aria-labelledby="deactivate-dialog-title"
         >
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+          <div className="bg-app-surface w-full max-w-sm rounded-lg p-6">
             <h3
               id="deactivate-dialog-title"
-              className="mb-2 text-base font-semibold text-[#2a2640]"
+              className="text-app-ink mb-2 text-base font-semibold"
             >
               Deactivate &ldquo;{deactivateTarget.name}&rdquo;?
             </h3>
-            <p className="mb-4 text-sm text-[#68647b]">
+            <p className="text-app-ink-muted mb-4 text-sm">
               All tokens for this service account will stop working immediately.
               You can reactivate later.
             </p>
             {deactivateError && (
-              <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p className="bg-app-danger-soft text-app-danger mb-3 rounded-lg px-3 py-2 text-sm">
                 {deactivateError}
               </p>
             )}
             <div className="flex gap-3">
-              <button
-                type="button"
+              <Button
                 onClick={() => deactivateMutation.mutate(deactivateTarget.id)}
                 disabled={deactivateMutation.isPending}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+                variant="danger"
               >
                 {deactivateMutation.isPending ? "Deactivating…" : "Deactivate"}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={() => {
                   setDeactivateTarget(null);
                   setDeactivateError(null);
                 }}
                 disabled={deactivateMutation.isPending}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </div>
         </div>

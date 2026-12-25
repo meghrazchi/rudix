@@ -38,7 +38,7 @@ export function AllowedScopesControl({
 
   return (
     <fieldset className="space-y-2" disabled={disabled}>
-      <legend className="text-sm font-semibold text-[#2a2640]">
+      <legend className="text-app-ink text-sm font-semibold">
         {t("title")}
       </legend>
       <p className={HELP_TEXT_CLASS}>{t("help")}</p>
@@ -48,7 +48,7 @@ export function AllowedScopesControl({
           return (
             <label
               key={mode}
-              className="inline-flex items-center gap-2 text-sm text-[#2a2640]"
+              className="text-app-ink inline-flex items-center gap-2 text-sm"
             >
               <input
                 type="checkbox"
@@ -61,7 +61,7 @@ export function AllowedScopesControl({
           );
         })}
       </div>
-      <label className="inline-flex items-center gap-2 text-sm text-[#2a2640]">
+      <label className="text-app-ink inline-flex items-center gap-2 text-sm">
         <input
           type="checkbox"
           checked={requireChannelMapping}

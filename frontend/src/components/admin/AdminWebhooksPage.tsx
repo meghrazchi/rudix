@@ -1,5 +1,7 @@
 "use client";
 
+import { Input, Select, Textarea } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -30,17 +32,17 @@ const QUERY_WEBHOOKS = queryKeys.admin.webhooks;
 function CopyButton({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <button
-      type="button"
+    <Button
       onClick={async () => {
         await navigator.clipboard.writeText(value);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }}
-      className="rounded bg-[#3525cd] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2b1fa8]"
+      variant="primary"
+      size="sm"
     >
       {copied ? "Copied!" : "Copy secret"}
-    </button>
+    </Button>
   );
 }
 
@@ -53,41 +55,37 @@ function CreatedSecretBanner({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+      className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="webhook-secret-title"
     >
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+      <div className="bg-app-surface w-full max-w-lg rounded-lg p-6">
         <h3
           id="webhook-secret-title"
-          className="mb-1 text-base font-semibold text-[#2a2640]"
+          className="text-app-ink mb-1 text-base font-semibold"
         >
           Signing secret — copy it now
         </h3>
-        <p className="mb-4 text-sm text-[#68647b]">
+        <p className="text-app-ink-muted mb-4 text-sm">
           This is the only time the full secret is shown. Use it to verify
           webhook signatures on your receiver.
         </p>
-        <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#d7d4e8] bg-[#f9f8ff] px-3 py-2">
-          <code className="flex-1 font-mono text-sm break-all text-[#2a2640]">
+        <div className="border-app-border bg-app-surface mb-4 flex items-center gap-2 rounded-lg border px-3 py-2">
+          <code className="text-app-ink flex-1 font-mono text-sm break-all">
             {result.raw_secret}
           </code>
           <CopyButton value={result.raw_secret} />
         </div>
-        <div className="mb-4 text-sm text-[#68647b]">
-          <span className="font-medium text-[#2a2640]">Prefix:</span>{" "}
+        <div className="text-app-ink-muted mb-4 text-sm">
+          <span className="text-app-ink font-medium">Prefix:</span>{" "}
           <code className="font-mono">{result.secret_prefix}…</code>
-          <span className="ml-4 font-medium text-[#2a2640]">URL:</span>{" "}
+          <span className="text-app-ink ms-4 font-medium">URL:</span>{" "}
           <span className="break-all">{result.url}</span>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8]"
-        >
+        <Button onClick={onClose} variant="primary">
           Done
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -181,15 +179,15 @@ function WebhookFormPanel({
   }
 
   return (
-    <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col border-l border-[#d7d4e8] bg-white shadow-xl">
-      <div className="flex items-center justify-between border-b border-[#d7d4e8] px-6 py-4">
-        <h2 className="text-lg font-semibold text-[#2a2640]">
+    <aside className="border-app-border bg-app-surface fixed inset-y-0 end-0 z-40 flex w-full max-w-md flex-col border-s shadow-xl">
+      <div className="border-app-border flex items-center justify-between border-b px-6 py-4">
+        <h2 className="text-app-ink text-lg font-semibold">
           {mode === "create" ? "Create Webhook" : "Edit Webhook"}
         </h2>
         <button
           type="button"
           onClick={onClose}
-          className="text-[#68647b] hover:text-[#2a2640]"
+          className="app-focus text-app-ink-muted hover:text-app-ink rounded"
           aria-label="Close"
         >
           ✕
@@ -202,54 +200,52 @@ function WebhookFormPanel({
       >
         <div className="flex-1 space-y-5 px-6 py-5">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2a2640]">
-              Name <span className="text-red-500">*</span>
+            <label className="text-app-ink mb-1 block text-sm font-medium">
+              Name <span className="text-app-danger">*</span>
             </label>
-            <input
+            <Input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={256}
               required
-              className="w-full rounded-lg border border-[#d7d4e8] px-3 py-2 text-sm focus:border-[#3525cd] focus:outline-none"
               placeholder="e.g. Document events"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2a2640]">
+            <label className="text-app-ink mb-1 block text-sm font-medium">
               Description
             </label>
-            <textarea
+            <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
               maxLength={1024}
-              className="w-full resize-none rounded-lg border border-[#d7d4e8] px-3 py-2 text-sm focus:border-[#3525cd] focus:outline-none"
+              className="resize-none"
               placeholder="Optional description"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2a2640]">
-              Destination URL <span className="text-red-500">*</span>
+            <label className="text-app-ink mb-1 block text-sm font-medium">
+              Destination URL <span className="text-app-danger">*</span>
             </label>
-            <input
+            <Input
               type="url"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               maxLength={2048}
               required
-              className="w-full rounded-lg border border-[#d7d4e8] px-3 py-2 text-sm focus:border-[#3525cd] focus:outline-none"
               placeholder="https://your-server.example.com/webhook"
             />
           </div>
 
           <div>
-            <p className="mb-2 text-sm font-medium text-[#2a2640]">
+            <p className="text-app-ink mb-2 text-sm font-medium">
               Events to subscribe
             </p>
-            <div className="space-y-2 rounded-lg bg-[#f9f8ff] p-3">
+            <div className="bg-app-surface space-y-2 rounded-lg p-3">
               {WEBHOOK_EVENT_TYPES.map((type) => (
                 <label
                   key={type}
@@ -257,11 +253,11 @@ function WebhookFormPanel({
                 >
                   <input
                     type="checkbox"
-                    className="h-4 w-4 accent-[#3525cd]"
+                    className="app-focus accent-app-accent h-4 w-4 shrink-0"
                     checked={selectedEvents.has(type)}
                     onChange={(e) => toggleEvent(type, e.target.checked)}
                   />
-                  <span className="text-sm text-[#2a2640]">
+                  <span className="text-app-ink text-sm">
                     {WEBHOOK_EVENT_LABELS[type]}
                   </span>
                 </label>
@@ -271,51 +267,48 @@ function WebhookFormPanel({
 
           {mode === "edit" && (
             <div>
-              <label className="mb-1 block text-sm font-medium text-[#2a2640]">
+              <label className="text-app-ink mb-1 block text-sm font-medium">
                 Status
               </label>
-              <select
+              <Select
                 value={status}
                 onChange={(e) =>
                   setStatus(e.target.value as "active" | "disabled")
                 }
-                className="w-full rounded-lg border border-[#d7d4e8] px-3 py-2 text-sm focus:border-[#3525cd] focus:outline-none"
               >
                 <option value="active">Active</option>
                 <option value="disabled">Disabled</option>
-              </select>
+              </Select>
             </div>
           )}
 
-          <details className="rounded-lg border border-[#d7d4e8]">
-            <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-[#2a2640]">
+          <details className="border-app-border rounded-lg border">
+            <summary className="text-app-ink cursor-pointer px-3 py-2 text-sm font-medium">
               Retry policy
             </summary>
             <div className="space-y-3 px-3 pt-1 pb-3">
               <div>
-                <label className="mb-1 block text-xs text-[#68647b]">
+                <label className="text-app-ink-muted mb-1 block text-[13px]">
                   Max attempts (1–10)
                 </label>
-                <input
+                <Input
                   type="number"
                   min={1}
                   max={10}
                   value={maxAttempts}
                   onChange={(e) => setMaxAttempts(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#d7d4e8] px-3 py-1.5 text-sm focus:border-[#3525cd] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[#68647b]">
+                <label className="text-app-ink-muted mb-1 block text-[13px]">
                   Backoff seconds (1–3600)
                 </label>
-                <input
+                <Input
                   type="number"
                   min={1}
                   max={3600}
                   value={backoffSeconds}
                   onChange={(e) => setBackoffSeconds(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#d7d4e8] px-3 py-1.5 text-sm focus:border-[#3525cd] focus:outline-none"
                 />
               </div>
             </div>
@@ -323,31 +316,26 @@ function WebhookFormPanel({
         </div>
 
         {error && (
-          <p className="mx-6 mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p className="bg-app-danger-soft text-app-danger mx-6 mb-3 rounded-lg px-3 py-2 text-sm">
             {error}
           </p>
         )}
 
-        <div className="flex gap-3 border-t border-[#d7d4e8] px-6 py-4">
-          <button
+        <div className="border-app-border flex gap-3 border-t px-6 py-4">
+          <Button
             type="submit"
             disabled={isPending || !name.trim() || !url.trim()}
-            className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8] disabled:opacity-50"
+            variant="primary"
           >
             {isPending
               ? "Saving…"
               : mode === "create"
                 ? "Create webhook"
                 : "Save changes"}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
-          >
+          </Button>
+          <Button onClick={onClose} disabled={isPending}>
             Cancel
-          </button>
+          </Button>
         </div>
       </form>
     </aside>
@@ -361,22 +349,18 @@ function DeliveryStatusBadge({
 }) {
   if (status === "delivered") {
     return (
-      <span className="rounded-full bg-[#e8f5e9] px-2 py-0.5 text-xs font-medium text-[#2e7d32]">
+      <span className="text-app-ink-muted text-[13px] font-medium">
         Delivered
       </span>
     );
   }
   if (status === "failed") {
     return (
-      <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-        Failed
-      </span>
+      <span className="text-app-danger text-[13px] font-medium">Failed</span>
     );
   }
   return (
-    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-      Pending
-    </span>
+    <span className="text-app-warning text-[13px] font-medium">Pending</span>
   );
 }
 
@@ -396,28 +380,28 @@ function DeliveryLogDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-end bg-black/30"
+      className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-end"
       role="dialog"
       aria-modal="true"
       aria-labelledby="delivery-log-title"
     >
-      <div className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#d7d4e8] px-6 py-4">
+      <div className="bg-app-surface flex h-full w-full max-w-lg flex-col">
+        <div className="border-app-border flex items-center justify-between border-b px-6 py-4">
           <div>
             <h2
               id="delivery-log-title"
-              className="text-base font-semibold text-[#2a2640]"
+              className="text-app-ink text-base font-semibold"
             >
               Delivery log — {webhook.name}
             </h2>
-            <p className="text-xs text-[#68647b]">
+            <p className="text-app-ink-muted text-[13px]">
               Last 50 deliveries, most recent first
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-[#68647b] hover:text-[#2a2640]"
+            className="app-focus text-app-ink-muted hover:text-app-ink rounded"
             aria-label="Close"
           >
             ✕
@@ -426,51 +410,53 @@ function DeliveryLogDrawer({
 
         <div className="flex-1 overflow-y-auto px-4 py-4">
           {deliveriesQuery.isLoading && (
-            <p className="text-center text-sm text-[#68647b]">Loading…</p>
+            <p className="text-app-ink-muted text-center text-sm">Loading…</p>
           )}
           {deliveriesQuery.isError && (
-            <p className="text-center text-sm text-red-600">
+            <p className="text-app-danger text-center text-sm">
               {getApiErrorMessage(deliveriesQuery.error)}
             </p>
           )}
           {!deliveriesQuery.isLoading && deliveries.length === 0 && (
-            <p className="text-center text-sm text-[#68647b]">
+            <p className="text-app-ink-muted text-center text-sm">
               No deliveries yet.
             </p>
           )}
           {deliveries.map((d) => (
             <div
               key={d.id}
-              className="mb-3 rounded-xl border border-[#e8e6f0] bg-[#fafafa] p-4"
+              className="border-app-border bg-app-surface mb-3 rounded-lg border p-4"
             >
               <div className="mb-1 flex items-center gap-2">
                 <DeliveryStatusBadge status={d.status} />
-                <span className="text-xs font-medium text-[#4d4880]">
+                <span className="text-app-ink text-[13px] font-medium">
                   {d.event_type}
                 </span>
                 {d.http_status_code !== null && (
-                  <span className="text-xs text-[#68647b]">
+                  <span className="text-app-ink-muted text-[13px]">
                     HTTP {d.http_status_code}
                   </span>
                 )}
-                <span className="ml-auto text-xs text-[#68647b]">
+                <span className="text-app-ink-muted ms-auto text-[13px]">
                   {new Date(d.created_at).toLocaleString()}
                 </span>
               </div>
               {d.error_message && (
-                <p className="mt-1 text-xs text-red-600">{d.error_message}</p>
+                <p className="text-app-danger mt-1 text-[13px]">
+                  {d.error_message}
+                </p>
               )}
               {d.response_body && (
                 <details className="mt-2">
-                  <summary className="cursor-pointer text-xs text-[#68647b]">
+                  <summary className="text-app-ink-muted cursor-pointer text-[13px]">
                     Response body
                   </summary>
-                  <pre className="mt-1 overflow-x-auto rounded bg-[#f0eeff] p-2 text-xs text-[#2a2640]">
+                  <pre className="bg-app-subtle text-app-ink mt-1 overflow-x-auto rounded p-2 text-[13px]">
                     {d.response_body}
                   </pre>
                 </details>
               )}
-              <p className="mt-1 text-xs text-[#68647b]">
+              <p className="text-app-ink-muted mt-1 text-[13px]">
                 Attempts: {d.attempt_count}
                 {d.next_retry_at && (
                   <>
@@ -508,41 +494,41 @@ function WebhookCard({
 
   return (
     <div
-      className={`rounded-xl border p-5 shadow-sm ${
+      className={`rounded-lg border p-5 ${
         isDisabled
-          ? "border-[#e8e6f0] bg-[#fafafa] opacity-70"
-          : "border-[#d7d4e8] bg-white"
+          ? "border-app-border bg-app-surface opacity-70"
+          : "border-app-border bg-app-surface"
       }`}
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-[#2a2640]">{webhook.name}</span>
+            <span className="text-app-ink font-semibold">{webhook.name}</span>
             {isDisabled ? (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+              <span className="text-app-warning text-[13px] font-medium">
                 Disabled
               </span>
             ) : (
-              <span className="rounded-full bg-[#e8f5e9] px-2 py-0.5 text-xs font-medium text-[#2e7d32]">
+              <span className="text-app-ink-muted text-[13px] font-medium">
                 Active
               </span>
             )}
           </div>
           {webhook.description && (
-            <p className="mt-0.5 text-sm text-[#68647b]">
+            <p className="text-app-ink-muted mt-0.5 text-sm">
               {webhook.description}
             </p>
           )}
         </div>
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-3 text-xs text-[#68647b]">
+      <div className="text-app-ink-muted mb-3 flex flex-wrap items-center gap-3 text-[13px]">
         <span className="break-all">
-          URL: <span className="font-mono text-[#2a2640]">{webhook.url}</span>
+          URL: <span className="text-app-ink font-mono">{webhook.url}</span>
         </span>
         <span>
           Secret prefix:{" "}
-          <code className="font-mono text-[#2a2640]">
+          <code className="text-app-ink font-mono">
             {webhook.secret_prefix}…
           </code>
         </span>
@@ -557,7 +543,7 @@ function WebhookCard({
           {webhook.event_types.map((e) => (
             <span
               key={e}
-              className="rounded bg-[#f5f3ff] px-2 py-0.5 text-xs text-[#4d4880]"
+              className="bg-app-subtle text-app-ink rounded px-2 py-0.5 text-[13px]"
             >
               {e}
             </span>
@@ -569,7 +555,7 @@ function WebhookCard({
         <button
           type="button"
           onClick={() => onViewLog(webhook)}
-          className="text-sm font-medium text-[#3525cd] hover:underline"
+          className="app-focus text-app-accent rounded text-sm font-medium hover:underline"
         >
           Delivery log
         </button>
@@ -578,14 +564,14 @@ function WebhookCard({
             <button
               type="button"
               onClick={() => onEdit(webhook)}
-              className="text-sm font-medium text-[#3525cd] hover:underline"
+              className="app-focus text-app-accent rounded text-sm font-medium hover:underline"
             >
               Edit
             </button>
             <button
               type="button"
               onClick={() => onRotate(webhook)}
-              className="text-sm font-medium text-[#3525cd] hover:underline"
+              className="app-focus text-app-accent rounded text-sm font-medium hover:underline"
             >
               Rotate secret
             </button>
@@ -593,7 +579,7 @@ function WebhookCard({
               <button
                 type="button"
                 onClick={() => onTest(webhook)}
-                className="text-sm font-medium text-[#3525cd] hover:underline"
+                className="app-focus text-app-accent rounded text-sm font-medium hover:underline"
               >
                 Send test
               </button>
@@ -601,7 +587,7 @@ function WebhookCard({
             <button
               type="button"
               onClick={() => onDelete(webhook)}
-              className="text-sm font-medium text-red-600 hover:underline"
+              className="app-focus text-app-danger rounded text-sm font-medium hover:underline"
             >
               Delete
             </button>
@@ -711,22 +697,21 @@ export function AdminWebhooksPage() {
     <div className="mx-auto max-w-4xl space-y-8 px-4 py-8">
       <div className="flex items-start justify-between">
         <div>
-          <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
+          <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
             Admin
           </p>
-          <h1 className="text-2xl font-extrabold text-[#2a2640]">Webhooks</h1>
-          <p className="mt-1 text-sm text-[#68647b]">
+          <h1 className="text-app-ink text-2xl font-semibold">Webhooks</h1>
+          <p className="text-app-ink-muted mt-1 text-sm">
             Receive signed HTTP notifications when events happen in Rudix.
           </p>
         </div>
         {canManage && (
-          <button
-            type="button"
+          <Button
             onClick={() => setPanel({ kind: "create" })}
-            className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8]"
+            variant="primary"
           >
             + Add webhook
-          </button>
+          </Button>
         )}
       </div>
 
@@ -734,15 +719,15 @@ export function AdminWebhooksPage() {
         <div
           className={`rounded-lg px-4 py-3 text-sm ${
             testResult.startsWith("Test delivery succeeded")
-              ? "bg-[#e8f5e9] text-[#2e7d32]"
-              : "bg-red-50 text-red-700"
+              ? "bg-app-subtle text-app-success"
+              : "bg-app-danger-soft text-app-danger"
           }`}
         >
           {testResult}
           <button
             type="button"
             onClick={() => setTestResult(null)}
-            className="ml-3 font-medium underline"
+            className="app-focus ms-3 rounded font-medium underline"
           >
             Dismiss
           </button>
@@ -750,14 +735,14 @@ export function AdminWebhooksPage() {
       )}
 
       <section>
-        <h2 className="mb-4 text-base font-semibold text-[#2a2640]">
+        <h2 className="text-app-ink mb-4 text-base font-semibold">
           Active webhooks
-          <span className="ml-2 text-sm font-normal text-[#68647b]">
+          <span className="text-app-ink-muted ms-2 text-sm font-normal">
             ({active.length})
           </span>
         </h2>
         {active.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#d7d4e8] p-8 text-center text-sm text-[#68647b]">
+          <div className="border-app-border text-app-ink-muted rounded-lg border border-dashed p-8 text-center text-sm">
             No active webhooks.
             {canManage && (
               <>
@@ -765,7 +750,7 @@ export function AdminWebhooksPage() {
                 <button
                   type="button"
                   onClick={() => setPanel({ kind: "create" })}
-                  className="font-medium text-[#3525cd] hover:underline"
+                  className="app-focus text-app-accent rounded font-medium hover:underline"
                 >
                   Add one
                 </button>{" "}
@@ -796,9 +781,9 @@ export function AdminWebhooksPage() {
 
       {disabled.length > 0 && (
         <section>
-          <h2 className="mb-4 text-base font-semibold text-[#2a2640]">
+          <h2 className="text-app-ink mb-4 text-base font-semibold">
             Disabled webhooks
-            <span className="ml-2 text-sm font-normal text-[#68647b]">
+            <span className="text-app-ink-muted ms-2 text-sm font-normal">
               ({disabled.length})
             </span>
           </h2>
@@ -825,47 +810,44 @@ export function AdminWebhooksPage() {
       {/* Delete confirmation dialog */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+          className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-webhook-title"
         >
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+          <div className="bg-app-surface w-full max-w-sm rounded-lg p-6">
             <h3
               id="delete-webhook-title"
-              className="mb-2 text-base font-semibold text-[#2a2640]"
+              className="text-app-ink mb-2 text-base font-semibold"
             >
               Delete &ldquo;{deleteTarget.name}&rdquo;?
             </h3>
-            <p className="mb-4 text-sm text-[#68647b]">
+            <p className="text-app-ink-muted mb-4 text-sm">
               The webhook and its delivery history will be permanently removed.
               This cannot be undone.
             </p>
             {deleteError && (
-              <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p className="bg-app-danger-soft text-app-danger mb-3 rounded-lg px-3 py-2 text-sm">
                 {deleteError}
               </p>
             )}
             <div className="flex gap-3">
-              <button
-                type="button"
+              <Button
                 onClick={() => deleteMutation.mutate(deleteTarget.id)}
                 disabled={deleteMutation.isPending}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+                variant="danger"
               >
                 {deleteMutation.isPending ? "Deleting…" : "Delete webhook"}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={() => {
                   setDeleteTarget(null);
                   setDeleteError(null);
                 }}
                 disabled={deleteMutation.isPending}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </div>
         </div>

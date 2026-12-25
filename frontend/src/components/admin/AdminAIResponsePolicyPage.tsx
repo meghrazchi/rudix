@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -171,35 +172,35 @@ export function AdminAIResponsePolicyPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-gray-900">
+          <h1 className="text-app-ink text-xl font-semibold">
             AI Response Policy
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="text-app-ink-subtle mt-1 text-sm">
             Control citation requirements, confidence thresholds, topic
             blocking, and mandatory disclaimers for AI-generated answers.
           </p>
         </div>
-        <button
+        <Button
           onClick={() => {
             setPanel({ kind: "create" });
             setFormError(null);
           }}
-          className="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          variant="primary"
         >
           New Policy
-        </button>
+        </Button>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-4 border-b border-gray-200">
+      <div className="border-app-border flex gap-4 border-b">
         {(["policies", "logs"] as Tab[]).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`pb-2 text-sm font-medium capitalize ${
               activeTab === tab
-                ? "border-b-2 border-indigo-600 text-indigo-600"
-                : "text-gray-500 hover:text-gray-700"
+                ? "border-app-border text-app-accent border-b-2"
+                : "text-app-ink-subtle hover:text-app-ink"
             }`}
           >
             {tab === "policies"
@@ -213,8 +214,8 @@ export function AdminAIResponsePolicyPage() {
       {(panel.kind === "create" ||
         panel.kind === "edit" ||
         panel.kind === "preview") && (
-        <div className="rounded border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-base font-semibold text-gray-900">
+        <div className="border-app-border bg-app-surface rounded border p-6">
+          <h2 className="text-app-ink mb-4 text-base font-semibold">
             {panel.kind === "create"
               ? "Create Policy"
               : panel.kind === "edit"
@@ -248,7 +249,7 @@ export function AdminAIResponsePolicyPage() {
             <div className="mt-4 border-t pt-4">
               <button
                 onClick={() => setPanel({ kind: "idle" })}
-                className="text-sm text-gray-500 hover:text-gray-700"
+                className="app-focus text-app-ink-subtle hover:text-app-ink rounded text-sm"
               >
                 Close
               </button>
@@ -266,37 +267,37 @@ export function AdminAIResponsePolicyPage() {
               description="Create an AI response policy to control how answers are generated and delivered."
             />
           ) : (
-            <div className="overflow-x-auto rounded border border-gray-200">
-              <table className="min-w-full divide-y divide-gray-200 text-sm">
-                <thead className="bg-gray-50">
+            <div className="border-app-border overflow-x-auto rounded border">
+              <table className="divide-app-border min-w-full divide-y text-sm">
+                <thead className="bg-app-subtle">
                   <tr>
-                    <th className="px-4 py-3 text-left font-medium text-gray-600">
+                    <th className="text-app-ink-muted px-4 py-3 text-start font-medium">
                       Name
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-600">
+                    <th className="text-app-ink-muted px-4 py-3 text-start font-medium">
                       Status
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-600">
+                    <th className="text-app-ink-muted px-4 py-3 text-start font-medium">
                       Citation Mode
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-600">
+                    <th className="text-app-ink-muted px-4 py-3 text-start font-medium">
                       Min. Confidence
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-600">
+                    <th className="text-app-ink-muted px-4 py-3 text-start font-medium">
                       Blocked Topics
                     </th>
-                    <th className="px-4 py-3 text-right font-medium text-gray-600">
+                    <th className="text-app-ink-muted px-4 py-3 text-end font-medium">
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 bg-white">
+                <tbody className="divide-app-border bg-app-surface divide-y">
                   {policies.map((policy) => (
                     <tr key={policy.policy_id}>
-                      <td className="px-4 py-3 font-medium text-gray-900">
+                      <td className="text-app-ink px-4 py-3 font-medium">
                         {policy.policy_name}
                         {policy.description && (
-                          <p className="text-xs font-normal text-gray-500">
+                          <p className="text-app-ink-subtle text-[13px] font-normal">
                             {policy.description}
                           </p>
                         )}
@@ -304,15 +305,15 @@ export function AdminAIResponsePolicyPage() {
                       <td className="px-4 py-3">
                         <PolicyStatusBadge isActive={policy.is_active} />
                       </td>
-                      <td className="px-4 py-3 text-gray-600">
+                      <td className="text-app-ink-muted px-4 py-3">
                         {CITATION_MODE_LABELS[policy.citation_mode]}
                       </td>
-                      <td className="px-4 py-3 text-gray-600">
+                      <td className="text-app-ink-muted px-4 py-3">
                         {policy.min_confidence_threshold !== null
                           ? `≥ ${policy.min_confidence_threshold}`
                           : "—"}
                       </td>
-                      <td className="px-4 py-3 text-gray-600">
+                      <td className="text-app-ink-muted px-4 py-3">
                         {policy.blocked_topics.length > 0
                           ? policy.blocked_topics.slice(0, 3).join(", ") +
                             (policy.blocked_topics.length > 3
@@ -326,7 +327,7 @@ export function AdminAIResponsePolicyPage() {
                             onClick={() =>
                               setPanel({ kind: "preview", policy })
                             }
-                            className="text-xs text-indigo-600 hover:underline"
+                            className="app-focus text-app-accent rounded text-sm hover:underline"
                           >
                             Test
                           </button>
@@ -335,7 +336,7 @@ export function AdminAIResponsePolicyPage() {
                               setPanel({ kind: "edit", policy });
                               setFormError(null);
                             }}
-                            className="text-xs text-gray-600 hover:underline"
+                            className="app-focus text-app-ink-muted rounded text-sm hover:underline"
                           >
                             Edit
                           </button>
@@ -347,8 +348,8 @@ export function AdminAIResponsePolicyPage() {
                             }
                             className={`text-xs font-medium ${
                               policy.is_active
-                                ? "text-yellow-700 hover:underline"
-                                : "text-green-700 hover:underline"
+                                ? "text-app-warning hover:underline"
+                                : "text-app-success hover:underline"
                             } disabled:opacity-50`}
                           >
                             {policy.is_active ? "Deactivate" : "Activate"}
@@ -356,7 +357,7 @@ export function AdminAIResponsePolicyPage() {
                           {!policy.is_active && (
                             <>
                               {deletingId === policy.policy_id ? (
-                                <span className="text-xs text-red-700">
+                                <span className="text-app-danger text-[13px]">
                                   Deleting…
                                 </span>
                               ) : (
@@ -365,7 +366,7 @@ export function AdminAIResponsePolicyPage() {
                                     setDeletingId(policy.policy_id);
                                     deleteMutation.mutate(policy.policy_id);
                                   }}
-                                  className="text-xs text-red-600 hover:underline"
+                                  className="app-focus text-app-danger rounded text-sm hover:underline"
                                 >
                                   Delete
                                 </button>
@@ -396,51 +397,51 @@ export function AdminAIResponsePolicyPage() {
                   description="Policy decision records appear here after a policy is activated and chat requests are evaluated against it."
                 />
               ) : (
-                <div className="overflow-x-auto rounded border border-gray-200">
-                  <table className="min-w-full divide-y divide-gray-200 text-sm">
-                    <thead className="bg-gray-50">
+                <div className="border-app-border overflow-x-auto rounded border">
+                  <table className="divide-app-border min-w-full divide-y text-sm">
+                    <thead className="bg-app-subtle">
                       <tr>
-                        <th className="px-4 py-3 text-left font-medium text-gray-600">
+                        <th className="text-app-ink-muted px-4 py-3 text-start font-medium">
                           Time
                         </th>
-                        <th className="px-4 py-3 text-left font-medium text-gray-600">
+                        <th className="text-app-ink-muted px-4 py-3 text-start font-medium">
                           Outcome
                         </th>
-                        <th className="px-4 py-3 text-left font-medium text-gray-600">
+                        <th className="text-app-ink-muted px-4 py-3 text-start font-medium">
                           Question Preview
                         </th>
-                        <th className="px-4 py-3 text-left font-medium text-gray-600">
+                        <th className="text-app-ink-muted px-4 py-3 text-start font-medium">
                           Confidence
                         </th>
-                        <th className="px-4 py-3 text-left font-medium text-gray-600">
+                        <th className="text-app-ink-muted px-4 py-3 text-start font-medium">
                           Citations
                         </th>
-                        <th className="px-4 py-3 text-left font-medium text-gray-600">
+                        <th className="text-app-ink-muted px-4 py-3 text-start font-medium">
                           Rules
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100 bg-white">
+                    <tbody className="divide-app-border bg-app-surface divide-y">
                       {logsData!.items.map((log) => (
                         <tr key={log.log_id}>
-                          <td className="px-4 py-3 whitespace-nowrap text-gray-500">
+                          <td className="text-app-ink-subtle px-4 py-3 whitespace-nowrap">
                             {new Date(log.created_at).toLocaleString()}
                           </td>
                           <td className="px-4 py-3">
                             <OutcomeChip outcome={log.outcome} />
                           </td>
-                          <td className="max-w-xs truncate px-4 py-3 text-gray-700">
+                          <td className="text-app-ink max-w-xs truncate px-4 py-3">
                             {log.question_preview ?? "—"}
                           </td>
-                          <td className="px-4 py-3 text-gray-600">
+                          <td className="text-app-ink-muted px-4 py-3">
                             {log.confidence_score !== null
                               ? log.confidence_score.toFixed(2)
                               : "—"}
                           </td>
-                          <td className="px-4 py-3 text-gray-600">
+                          <td className="text-app-ink-muted px-4 py-3">
                             {log.citation_count ?? "—"}
                           </td>
-                          <td className="px-4 py-3 text-gray-600">
+                          <td className="text-app-ink-muted px-4 py-3">
                             {log.violated_rules.length > 0
                               ? log.violated_rules.join(", ")
                               : log.warning_flags.length > 0

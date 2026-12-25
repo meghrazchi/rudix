@@ -91,7 +91,7 @@ export function TeamsInstallForm({
             {...form.register("external_workspace_id")}
           />
           {errors.external_workspace_id ? (
-            <span className="text-xs text-red-700">{t("required")}</span>
+            <span className="text-app-danger text-[13px]">{t("required")}</span>
           ) : null}
         </label>
         <label className={LABEL_CLASS}>
@@ -122,7 +122,9 @@ export function TeamsInstallForm({
         />
         <span className={HELP_TEXT_CLASS}>{t("credentialHelp")}</span>
         {errors.bot_token ? (
-          <span className="block text-xs text-red-700">{t("required")}</span>
+          <span className="text-app-danger block text-[13px]">
+            {t("required")}
+          </span>
         ) : null}
       </label>
       <button
@@ -133,7 +135,7 @@ export function TeamsInstallForm({
         {mutation.isPending ? t("saving") : t("submit")}
       </button>
       {mutation.isSuccess ? (
-        <p role="status" className="text-sm text-emerald-700">
+        <p role="status" className="text-app-success text-sm">
           {t("saved")}
         </p>
       ) : null}

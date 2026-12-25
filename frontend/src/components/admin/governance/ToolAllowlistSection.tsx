@@ -13,9 +13,9 @@ export function ToolAllowlistSection({
   onAllowedToolsChange: (next: string[]) => void;
 }) {
   return (
-    <section className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-      <h2 className="text-lg font-bold text-[#2a2640]">Tool allowlist</h2>
-      <p className="mt-1 text-sm text-[#68647b]">
+    <section className="border-app-border bg-app-surface rounded-lg border p-5">
+      <h2 className="text-app-ink text-lg font-semibold">Tool allowlist</h2>
+      <p className="text-app-ink-muted mt-1 text-sm">
         Only selected tools are available to the organization agent runtime.
       </p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -25,7 +25,7 @@ export function ToolAllowlistSection({
           return (
             <label
               key={tool.name}
-              className="flex items-start gap-2 rounded-lg border border-[#e1dff0] p-3"
+              className="border-app-border flex items-start gap-2 rounded-lg border p-3"
             >
               <input
                 type="checkbox"
@@ -40,17 +40,17 @@ export function ToolAllowlistSection({
                 }}
               />
               <span className="min-w-0">
-                <span className="block text-sm font-semibold text-[#2a2640]">
+                <span className="text-app-ink block text-sm font-semibold">
                   {tool.name}
                 </span>
-                <span className="block text-xs text-[#6a6780]">
+                <span className="text-app-ink-muted block text-[13px]">
                   {tool.capability}
                 </span>
                 <span
                   className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                     isSideEffect
-                      ? "bg-rose-100 text-rose-800"
-                      : "bg-emerald-100 text-emerald-800"
+                      ? "bg-app-danger-soft text-app-danger"
+                      : "bg-app-success-soft text-app-success"
                   }`}
                 >
                   {tool.effect_policy}

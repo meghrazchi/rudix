@@ -16,8 +16,8 @@ export function CertificateStatus({ config }: { config: SSOConfig }) {
       data-testid="sso-certificate-status"
       className={`rounded-lg border px-3 py-2 text-sm ${
         status === "configured"
-          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-          : "border-amber-200 bg-amber-50 text-amber-900"
+          ? "border-app-success bg-app-success-soft text-app-success"
+          : "border-app-warning bg-app-warning-soft text-app-warning"
       }`}
     >
       <p>
@@ -29,9 +29,9 @@ export function CertificateStatus({ config }: { config: SSOConfig }) {
             : t("certificate.missing")}
       </p>
       {blocking ? (
-        <p className="mt-1 text-xs">{t("certificate.missingGuidance")}</p>
+        <p className="mt-1 text-[13px]">{t("certificate.missingGuidance")}</p>
       ) : null}
-      <p className="mt-1 text-xs opacity-80">
+      <p className="mt-1 text-[13px] opacity-80">
         {t("certificate.errorGuidance")}
       </p>
     </div>

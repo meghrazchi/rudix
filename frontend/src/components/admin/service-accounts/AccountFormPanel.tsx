@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input, Select, Textarea } from "@/components/ui/Input";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -90,9 +92,9 @@ export function AccountFormPanel({
   }
 
   return (
-    <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col border-l border-[#d7d4e8] bg-white shadow-xl">
-      <div className="flex items-center justify-between border-b border-[#d7d4e8] px-6 py-4">
-        <h2 className="text-lg font-semibold text-[#2a2640]">
+    <aside className="border-app-border bg-app-surface fixed inset-y-0 end-0 z-40 flex w-full max-w-md flex-col border-s shadow-xl">
+      <div className="border-app-border flex items-center justify-between border-b px-6 py-4">
+        <h2 className="text-app-ink text-lg font-semibold">
           {mode === "create"
             ? "Create Service Account"
             : "Edit Service Account"}
@@ -100,7 +102,7 @@ export function AccountFormPanel({
         <button
           type="button"
           onClick={onClose}
-          className="text-[#68647b] hover:text-[#2a2640]"
+          className="app-focus text-app-ink-muted hover:text-app-ink rounded"
           aria-label="Close"
         >
           ✕
@@ -113,55 +115,53 @@ export function AccountFormPanel({
       >
         <div className="flex-1 space-y-5 px-6 py-5">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2a2640]">
-              Name <span className="text-red-500">*</span>
+            <label className="text-app-ink mb-1 block text-sm font-medium">
+              Name <span className="text-app-danger">*</span>
             </label>
-            <input
+            <Input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={256}
               required
-              className="w-full rounded-lg border border-[#d7d4e8] px-3 py-2 text-sm focus:border-[#3525cd] focus:outline-none"
               placeholder="e.g. CI pipeline, Connector sync"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2a2640]">
+            <label className="text-app-ink mb-1 block text-sm font-medium">
               Description
             </label>
-            <textarea
+            <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
               maxLength={1024}
-              className="w-full resize-none rounded-lg border border-[#d7d4e8] px-3 py-2 text-sm focus:border-[#3525cd] focus:outline-none"
+              className="resize-none"
               placeholder="Optional description"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2a2640]">
+            <label className="text-app-ink mb-1 block text-sm font-medium">
               Environment
             </label>
-            <select
+            <Select
               value={environment}
               onChange={(e) => setEnvironment(e.target.value)}
-              className="w-full rounded-lg border border-[#d7d4e8] px-3 py-2 text-sm focus:border-[#3525cd] focus:outline-none"
             >
               {VALID_ENVIRONMENTS.map((env) => (
                 <option key={env} value={env}>
                   {ENV_LABELS[env] ?? env}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {mode === "create" && (
             <div>
-              <p className="mb-2 text-sm font-medium text-[#2a2640]">Scopes</p>
-              <div className="space-y-2 rounded-lg bg-[#f9f8ff] p-3">
+              <p className="text-app-ink mb-2 text-sm font-medium">Scopes</p>
+              <div className="bg-app-surface space-y-2 rounded-lg p-3">
                 {VALID_SCOPES.map((scope) => (
                   <label
                     key={scope}
@@ -169,17 +169,17 @@ export function AccountFormPanel({
                   >
                     <input
                       type="checkbox"
-                      className="h-4 w-4 accent-[#3525cd]"
+                      className="app-focus accent-app-accent h-4 w-4 shrink-0"
                       checked={selectedScopes.has(scope)}
                       onChange={(e) => toggleScope(scope, e.target.checked)}
                     />
-                    <span className="text-sm text-[#2a2640]">
+                    <span className="text-app-ink text-sm">
                       {SCOPE_LABELS[scope] ?? scope}
                     </span>
                   </label>
                 ))}
               </div>
-              <p className="mt-1 text-xs text-[#68647b]">
+              <p className="text-app-ink-muted mt-1 text-[13px]">
                 Scopes apply to all tokens issued for this service account.
               </p>
             </div>
@@ -187,31 +187,26 @@ export function AccountFormPanel({
         </div>
 
         {error && (
-          <p className="mx-6 mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p className="bg-app-danger-soft text-app-danger mx-6 mb-3 rounded-lg px-3 py-2 text-sm">
             {error}
           </p>
         )}
 
-        <div className="flex gap-3 border-t border-[#d7d4e8] px-6 py-4">
-          <button
+        <div className="border-app-border flex gap-3 border-t px-6 py-4">
+          <Button
             type="submit"
             disabled={isPending || !name.trim()}
-            className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8] disabled:opacity-50"
+            variant="primary"
           >
             {isPending
               ? "Saving…"
               : mode === "create"
                 ? "Create account"
                 : "Save changes"}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
-          >
+          </Button>
+          <Button onClick={onClose} disabled={isPending}>
             Cancel
-          </button>
+          </Button>
         </div>
       </form>
     </aside>

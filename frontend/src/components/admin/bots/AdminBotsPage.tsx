@@ -59,13 +59,13 @@ export function AdminBotsPage({ navigate }: AdminBotsPageProps = {}) {
   return (
     <section className="space-y-6 px-4 py-5 lg:px-8 lg:py-8">
       <header className={CARD_CLASS}>
-        <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
+        <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
           {t("header.eyebrow")}
         </p>
-        <h1 className="mb-2 text-2xl font-extrabold text-[#2a2640] lg:text-3xl">
+        <h1 className="text-app-ink mb-2 text-2xl font-semibold lg:text-3xl">
           {t("header.title")}
         </h1>
-        <p className="max-w-3xl text-sm text-[#68647b]">
+        <p className="text-app-ink-muted max-w-3xl text-sm">
           {t("header.description")}
         </p>
       </header>
@@ -104,7 +104,7 @@ export function AdminBotsPage({ navigate }: AdminBotsPageProps = {}) {
       {selected ? (
         <div className="space-y-6" key={selected.id}>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-bold text-[#2a2640]">
+            <h2 className="text-app-ink text-xl font-semibold">
               {t("selectedTitle", {
                 name: selected.display_name || selected.external_workspace_id,
               })}

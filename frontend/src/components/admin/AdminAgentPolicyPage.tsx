@@ -85,14 +85,17 @@ export function AdminAgentPolicyPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
       <div>
-        <h1 className="text-2xl font-bold text-[#2a2640]">
+        <h1 className="text-app-ink text-2xl font-semibold">
           Agent tool policy &amp; budgets
         </h1>
-        <p className="mt-1 text-sm text-[#6a6780]">
+        <p className="text-app-ink-muted mt-1 text-sm">
           Control which tools agents can use, set per-tool role and approval
           requirements, and define budget limits. Org-level budget limits are
           managed in{" "}
-          <Link href="/admin/governance" className="text-[#6c63e0] underline">
+          <Link
+            href="/admin/governance"
+            className="app-focus text-app-ink-muted rounded underline"
+          >
             Governance settings
           </Link>
           .
@@ -100,7 +103,7 @@ export function AdminAgentPolicyPage() {
       </div>
 
       {mutationError && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="border-app-danger bg-app-danger-soft text-app-danger rounded-lg border px-4 py-3 text-sm">
           {getApiErrorMessage(mutationError)}
         </div>
       )}
@@ -137,7 +140,7 @@ export function AdminAgentPolicyPage() {
       />
 
       {data.policy_updated_at && (
-        <p className="text-right text-xs text-[#b0a8c8]">
+        <p className="text-app-ink-subtle text-end text-[13px]">
           Last updated {new Date(data.policy_updated_at).toLocaleString()}
         </p>
       )}
@@ -157,13 +160,16 @@ function OrgBudgetSummarySection({
   maxTotalTokens?: number | null;
 }) {
   return (
-    <section className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-      <h2 className="text-lg font-bold text-[#2a2640]">
+    <section className="border-app-border bg-app-surface rounded-lg border p-5">
+      <h2 className="text-app-ink text-lg font-semibold">
         Org-level budget limits
       </h2>
-      <p className="mt-1 text-sm text-[#6a6780]">
+      <p className="text-app-ink-muted mt-1 text-sm">
         Active limits inherited from governance settings. Edit them in{" "}
-        <Link href="/admin/governance" className="text-[#6c63e0] underline">
+        <Link
+          href="/admin/governance"
+          className="app-focus text-app-ink-muted rounded underline"
+        >
           Governance
         </Link>
         .
@@ -186,15 +192,15 @@ function BudgetCard({
   value: number | null | undefined;
 }) {
   return (
-    <div className="rounded-xl border border-[#ece9f5] p-3">
-      <p className="text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-        {label}
-      </p>
-      <p className="mt-1 text-xl font-bold text-[#2a2640]">
+    <div className="border-app-border rounded-lg border p-3">
+      <p className="text-app-ink-muted text-[13px] font-semibold">{label}</p>
+      <p className="text-app-ink mt-1 text-xl font-semibold">
         {value != null ? (
           value
         ) : (
-          <span className="text-sm font-normal text-[#b0a8c8]">unlimited</span>
+          <span className="text-app-ink-subtle text-sm font-normal">
+            unlimited
+          </span>
         )}
       </p>
     </div>

@@ -21,9 +21,9 @@ function formatDate(value: string | null): string | null {
 }
 
 const BADGE: Record<string, string> = {
-  active: "border-emerald-100 bg-emerald-50 text-emerald-700",
-  invalid: "border-rose-100 bg-rose-50 text-rose-700",
-  none: "border-slate-200 bg-slate-50 text-slate-600",
+  active: "border-app-success bg-app-success-soft text-app-success",
+  invalid: "border-app-danger bg-app-danger-soft text-app-danger",
+  none: "border-app-border bg-app-subtle text-app-ink-muted",
 };
 
 export function ProviderKeyCard({
@@ -51,15 +51,15 @@ export function ProviderKeyCard({
   const verifiedAt = formatDate(credential?.last_verified_at ?? null);
   const usedAt = formatDate(credential?.last_used_at ?? null);
   const button =
-    "rounded-lg border border-[#c7c4d8] px-3 py-1.5 text-xs font-semibold text-[#2a2640] disabled:opacity-60";
+    "rounded-lg border border-app-border px-3 py-1.5 text-[13px] font-semibold text-app-ink disabled:opacity-60";
 
   return (
     <article
       aria-label={providerName}
-      className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm"
+      className="border-app-border bg-app-surface rounded-lg border p-5"
     >
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-lg font-bold text-[#2a2640]">{providerName}</h2>
+        <h2 className="text-app-ink text-lg font-semibold">{providerName}</h2>
         <span
           className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${BADGE[state]}`}
         >
@@ -69,40 +69,40 @@ export function ProviderKeyCard({
       {credential ? (
         <dl className="mt-4 space-y-2 text-sm">
           <div>
-            <dt className="text-xs font-semibold tracking-wide text-[#68647b] uppercase">
+            <dt className="text-app-ink-muted text-[13px] font-semibold">
               {t("card.label")}
             </dt>
-            <dd className="font-semibold break-words text-[#2a2640]">
+            <dd className="text-app-ink font-semibold break-words">
               {credential.label}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold tracking-wide text-[#68647b] uppercase">
+            <dt className="text-app-ink-muted text-[13px] font-semibold">
               {t("card.key")}
             </dt>
-            <dd className="font-mono text-[#2a2640]" dir="ltr">
+            <dd className="text-app-ink font-mono" dir="ltr">
               {"••••"}
               {credential.last4}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold tracking-wide text-[#68647b] uppercase">
+            <dt className="text-app-ink-muted text-[13px] font-semibold">
               {t("card.lastVerified")}
             </dt>
-            <dd className="text-[#2a2640]">{verifiedAt ?? t("card.never")}</dd>
+            <dd className="text-app-ink">{verifiedAt ?? t("card.never")}</dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold tracking-wide text-[#68647b] uppercase">
+            <dt className="text-app-ink-muted text-[13px] font-semibold">
               {t("card.lastUsed")}
             </dt>
-            <dd className="text-[#2a2640]">{usedAt ?? t("card.never")}</dd>
+            <dd className="text-app-ink">{usedAt ?? t("card.never")}</dd>
           </div>
         </dl>
       ) : (
-        <p className="mt-4 text-sm text-[#68647b]">{t("card.noKey")}</p>
+        <p className="text-app-ink-muted mt-4 text-sm">{t("card.noKey")}</p>
       )}
       {credential?.status === "invalid" ? (
-        <p role="note" className="mt-3 text-xs text-rose-700">
+        <p role="note" className="text-app-danger mt-3 text-[13px]">
           {t("card.invalidNote")}
         </p>
       ) : null}
@@ -110,7 +110,7 @@ export function ProviderKeyCard({
         <p
           role="status"
           className={`mt-3 text-sm ${
-            outcome.kind === "verified" ? "text-emerald-700" : "text-rose-700"
+            outcome.kind === "verified" ? "text-app-success" : "text-app-danger"
           }`}
         >
           {outcome.kind === "verified"
@@ -148,7 +148,7 @@ export function ProviderKeyCard({
               </button>
               <button
                 type="button"
-                className={`${button} text-rose-700`}
+                className={`${button} text-app-danger`}
                 disabled={busy}
                 onClick={onRemove}
               >

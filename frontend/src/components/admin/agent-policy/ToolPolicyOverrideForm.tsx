@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 import { useState } from "react";
 
 import type {
@@ -88,17 +90,17 @@ export function ToolPolicyOverrideForm({
   }
 
   return (
-    <div className="rounded-xl border border-[#d7d4e8] bg-[#faf9ff] p-4">
-      <p className="mb-3 font-mono text-xs font-semibold text-[#2a2640]">
+    <div className="border-app-border bg-app-surface rounded-lg border p-4">
+      <p className="text-app-ink mb-3 font-mono text-[13px] font-semibold">
         {toolName}
       </p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="flex items-center gap-2 text-xs font-semibold text-[#6a6780]">
+        <label className="text-app-ink-muted flex items-center gap-2 text-[13px] font-semibold">
           <input
             type="checkbox"
             checked={enabled}
             onChange={(e) => setEnabled(e.target.checked)}
-            className="h-4 w-4 rounded"
+            className="app-focus accent-app-accent h-4 w-4 shrink-0"
           />
           Enabled
         </label>
@@ -149,22 +151,23 @@ export function ToolPolicyOverrideForm({
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className="rounded-lg bg-[#6c63e0] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#5750c8] disabled:opacity-50"
+          className="app-focus bg-app-accent text-app-on-accent hover:bg-app-accent-hover rounded rounded-lg px-3 py-1.5 text-[13px] font-semibold disabled:opacity-50"
         >
           {isSaving ? "Saving…" : "Save override"}
         </button>
         {existing && (
-          <button
+          <Button
             onClick={onDelete}
             disabled={isSaving}
-            className="rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+            size="sm"
+            className="text-app-danger"
           >
             Remove override
-          </button>
+          </Button>
         )}
         <button
           onClick={onCancel}
-          className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#6a6780] hover:bg-[#f0edf8]"
+          className="app-focus text-app-ink-muted hover:bg-app-subtle rounded rounded-lg px-3 py-1.5 text-[13px] font-semibold"
         >
           Cancel
         </button>
@@ -185,13 +188,12 @@ function FieldInput({
   onChange: (v: string) => void;
 }) {
   return (
-    <label className="grid gap-1 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+    <label className="text-app-ink-muted grid gap-1 text-[13px] font-semibold">
       {label}
-      <input
+      <Input
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm font-medium text-[#2a2640] placeholder-[#c0bcd6]"
       />
     </label>
   );

@@ -21,17 +21,19 @@ export function DefaultRunBudgetSection({
   return (
     <section
       aria-label={t("defaultsTitle")}
-      className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm"
+      className="border-app-border bg-app-surface rounded-lg border p-5"
     >
-      <h2 className="text-lg font-bold text-[#2a2640]">{t("defaultsTitle")}</h2>
-      <p className="mt-1 text-sm text-[#6a6780]">{t("defaultsBody")}</p>
+      <h2 className="text-app-ink text-lg font-semibold">
+        {t("defaultsTitle")}
+      </h2>
+      <p className="text-app-ink-muted mt-1 text-sm">{t("defaultsBody")}</p>
       <dl className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {items.map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-[#ece9f5] p-3">
-            <dt className="text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+          <div key={label} className="border-app-border rounded-lg border p-3">
+            <dt className="text-app-ink-muted text-[13px] font-semibold">
               {label}
             </dt>
-            <dd className="mt-1 text-xl font-bold text-[#2a2640]">{value}</dd>
+            <dd className="text-app-ink mt-1 text-xl font-semibold">{value}</dd>
           </div>
         ))}
       </dl>

@@ -21,30 +21,30 @@ export function TokenCard({
   const isRevoked = token.status === "revoked";
   return (
     <div
-      className={`rounded-xl border p-4 shadow-sm ${
+      className={`rounded-lg border p-4 ${
         isRevoked
-          ? "border-[#e8e6f0] bg-[#fafafa] opacity-60"
-          : "border-[#d7d4e8] bg-white"
+          ? "border-app-border bg-app-surface opacity-60"
+          : "border-app-border bg-app-surface"
       }`}
     >
       <div className="flex items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <span className="font-medium text-[#2a2640]">{token.name}</span>
+            <span className="text-app-ink font-medium">{token.name}</span>
             {isRevoked ? (
-              <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+              <span className="text-app-danger text-[13px] font-medium">
                 Revoked
               </span>
             ) : (
-              <span className="rounded-full bg-[#e8f5e9] px-2 py-0.5 text-xs font-medium text-[#2e7d32]">
+              <span className="text-app-ink-muted text-[13px] font-medium">
                 Active
               </span>
             )}
           </div>
-          <div className="mt-1 flex flex-wrap gap-3 text-xs text-[#68647b]">
+          <div className="text-app-ink-muted mt-1 flex flex-wrap gap-3 text-[13px]">
             <span>
               Prefix:{" "}
-              <code className="font-mono text-[#2a2640]">
+              <code className="text-app-ink font-mono">
                 {token.token_prefix}…
               </code>
             </span>
@@ -67,14 +67,14 @@ export function TokenCard({
             <button
               type="button"
               onClick={onRotate}
-              className="text-sm font-medium text-[#3525cd] hover:underline"
+              className="app-focus text-app-accent rounded text-sm font-medium hover:underline"
             >
               Rotate
             </button>
             <button
               type="button"
               onClick={onRevoke}
-              className="text-sm font-medium text-red-600 hover:underline"
+              className="app-focus text-app-danger rounded text-sm font-medium hover:underline"
             >
               Revoke
             </button>
@@ -102,31 +102,31 @@ export function ServiceAccountCard({
 }) {
   return (
     <div
-      className={`rounded-xl border p-5 shadow-sm ${
+      className={`rounded-lg border p-5 ${
         !account.is_active
-          ? "border-[#e8e6f0] bg-[#fafafa] opacity-60"
-          : "border-[#d7d4e8] bg-white"
+          ? "border-app-border bg-app-surface opacity-60"
+          : "border-app-border bg-app-surface"
       }`}
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-[#2a2640]">{account.name}</span>
+            <span className="text-app-ink font-semibold">{account.name}</span>
             {account.is_active ? (
-              <span className="rounded-full bg-[#e8f5e9] px-2 py-0.5 text-xs font-medium text-[#2e7d32]">
+              <span className="text-app-ink-muted text-[13px] font-medium">
                 Active
               </span>
             ) : (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+              <span className="text-app-ink-muted text-[13px] font-medium">
                 Inactive
               </span>
             )}
-            <span className="rounded-full border border-[#d7d4e8] px-2 py-0.5 text-xs text-[#68647b]">
+            <span className="text-app-ink-muted text-[13px]">
               {ENV_LABELS[account.environment] ?? account.environment}
             </span>
           </div>
           {account.description && (
-            <p className="mt-0.5 text-sm text-[#68647b]">
+            <p className="text-app-ink-muted mt-0.5 text-sm">
               {account.description}
             </p>
           )}
@@ -138,7 +138,7 @@ export function ServiceAccountCard({
           {account.scopes.map((s) => (
             <span
               key={s}
-              className="rounded bg-[#f5f3ff] px-2 py-0.5 text-xs text-[#4d4880]"
+              className="bg-app-subtle text-app-ink rounded px-2 py-0.5 text-[13px]"
             >
               {s}
             </span>
@@ -146,7 +146,7 @@ export function ServiceAccountCard({
         </div>
       )}
 
-      <div className="mb-3 flex flex-wrap gap-3 text-xs text-[#68647b]">
+      <div className="text-app-ink-muted mb-3 flex flex-wrap gap-3 text-[13px]">
         {account.last_used_at ? (
           <span>
             Last used:{" "}
@@ -165,7 +165,7 @@ export function ServiceAccountCard({
         <button
           type="button"
           onClick={() => onViewTokens(account)}
-          className="text-sm font-medium text-[#3525cd] hover:underline"
+          className="app-focus text-app-accent rounded text-sm font-medium hover:underline"
         >
           Tokens
         </button>
@@ -174,14 +174,14 @@ export function ServiceAccountCard({
             <button
               type="button"
               onClick={() => onEdit(account)}
-              className="text-sm font-medium text-[#3525cd] hover:underline"
+              className="app-focus text-app-accent rounded text-sm font-medium hover:underline"
             >
               Edit
             </button>
             <button
               type="button"
               onClick={() => onDeactivate(account)}
-              className="text-sm font-medium text-red-600 hover:underline"
+              className="app-focus text-app-danger rounded text-sm font-medium hover:underline"
             >
               Deactivate
             </button>
@@ -191,7 +191,7 @@ export function ServiceAccountCard({
           <button
             type="button"
             onClick={() => onReactivate(account)}
-            className="text-sm font-medium text-[#3525cd] hover:underline"
+            className="app-focus text-app-accent rounded text-sm font-medium hover:underline"
           >
             Reactivate
           </button>

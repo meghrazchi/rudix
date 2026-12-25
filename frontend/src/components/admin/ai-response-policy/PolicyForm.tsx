@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input, Select, Textarea } from "@/components/ui/Input";
 import { useState, type FormEvent } from "react";
 import {
   type CitationMode,
@@ -44,51 +46,48 @@ export function PolicyForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="border-app-danger bg-app-danger-soft text-app-danger rounded border p-3 text-sm">
           {error}
         </div>
       )}
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">
+        <label className="text-app-ink mb-1 block text-sm font-medium">
           Policy Name *
         </label>
-        <input
+        <Input
           name="policy_name"
           value={form.policy_name}
           onChange={handleChange}
           required
           maxLength={128}
-          className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           placeholder="e.g. Enterprise Safety Policy"
         />
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">
+        <label className="text-app-ink mb-1 block text-sm font-medium">
           Description
         </label>
-        <textarea
+        <Textarea
           name="description"
           value={form.description}
           onChange={handleChange}
           rows={2}
           maxLength={1024}
-          className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           placeholder="Optional description"
         />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">
+          <label className="text-app-ink mb-1 block text-sm font-medium">
             Citation Mode
           </label>
-          <select
+          <Select
             name="citation_mode"
             value={form.citation_mode}
             onChange={handleChange}
-            className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           >
             {(["required", "recommended", "disabled"] as CitationMode[]).map(
               (m) => (
@@ -97,32 +96,31 @@ export function PolicyForm({
                 </option>
               ),
             )}
-          </select>
+          </Select>
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">
+          <label className="text-app-ink mb-1 block text-sm font-medium">
             Low-confidence Behavior
           </label>
-          <select
+          <Select
             name="no_answer_behavior"
             value={form.no_answer_behavior}
             onChange={handleChange}
-            className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           >
             {(["refuse", "warn", "allow"] as NoAnswerBehavior[]).map((b) => (
               <option key={b} value={b}>
                 {NO_ANSWER_LABELS[b]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">
+          <label className="text-app-ink mb-1 block text-sm font-medium">
             Min. Confidence Threshold (0–1)
           </label>
-          <input
+          <Input
             name="min_confidence_threshold"
             value={form.min_confidence_threshold}
             onChange={handleChange}
@@ -130,20 +128,18 @@ export function PolicyForm({
             step="0.01"
             min="0"
             max="1"
-            className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             placeholder="e.g. 0.4 (leave blank to skip)"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">
+          <label className="text-app-ink mb-1 block text-sm font-medium">
             Stale Source Behavior
           </label>
-          <select
+          <Select
             name="stale_source_behavior"
             value={form.stale_source_behavior}
             onChange={handleChange}
-            className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           >
             {(["warn", "refuse", "ignore"] as StaleSourceBehavior[]).map(
               (b) => (
@@ -152,115 +148,101 @@ export function PolicyForm({
                 </option>
               ),
             )}
-          </select>
+          </Select>
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">
+          <label className="text-app-ink mb-1 block text-sm font-medium">
             Min. Sources Required
           </label>
-          <input
+          <Input
             name="min_sources_required"
             value={form.min_sources_required}
             onChange={handleChange}
             type="number"
             min="0"
-            className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             placeholder="e.g. 1 (leave blank to skip)"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">
+          <label className="text-app-ink mb-1 block text-sm font-medium">
             Disclaimer Position
           </label>
-          <select
+          <Select
             name="disclaimer_position"
             value={form.disclaimer_position}
             onChange={handleChange}
-            className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           >
             <option value="prepend">Before answer</option>
             <option value="append">After answer</option>
-          </select>
+          </Select>
         </div>
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">
+        <label className="text-app-ink mb-1 block text-sm font-medium">
           Blocked Topics{" "}
-          <span className="font-normal text-gray-500">(comma-separated)</span>
+          <span className="text-app-ink-subtle font-normal">
+            (comma-separated)
+          </span>
         </label>
-        <input
+        <Input
           name="blocked_topics"
           value={form.blocked_topics}
           onChange={handleChange}
-          className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           placeholder="e.g. politics, gambling, medical advice"
         />
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">
+        <label className="text-app-ink mb-1 block text-sm font-medium">
           Allowed Topics{" "}
-          <span className="font-normal text-gray-500">
+          <span className="text-app-ink-subtle font-normal">
             (comma-separated, leave blank to allow all)
           </span>
         </label>
-        <input
+        <Input
           name="allowed_topics"
           value={form.allowed_topics}
           onChange={handleChange}
-          className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           placeholder="e.g. product support, billing"
         />
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">
+        <label className="text-app-ink mb-1 block text-sm font-medium">
           Disclaimer Text
         </label>
-        <textarea
+        <Textarea
           name="disclaimer_text"
           value={form.disclaimer_text}
           onChange={handleChange}
           rows={2}
           maxLength={2048}
-          className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           placeholder="Text shown before or after every answer"
         />
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">
+        <label className="text-app-ink mb-1 block text-sm font-medium">
           Refusal Message
         </label>
-        <textarea
+        <Textarea
           name="refusal_message"
           value={form.refusal_message}
           onChange={handleChange}
           rows={2}
           maxLength={1024}
-          className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           placeholder="Message shown when a policy rule blocks an answer"
         />
       </div>
 
       <div className="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={isPending}
-          className="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
-        >
+        <Button onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={isPending} variant="primary">
           {isPending ? "Saving…" : "Save"}
-        </button>
+        </Button>
       </div>
     </form>
   );

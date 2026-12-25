@@ -2,6 +2,8 @@ import type {
   ExternalMcpServerPolicy,
   GovernancePolicyState,
 } from "@/lib/api/admin-governance";
+import { Input, Select } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/states/EmptyState";
 
 import {
@@ -23,12 +25,12 @@ export function ExternalServersSection({
   onNewServerChange: (next: NewServerFormState) => void;
 }) {
   return (
-    <section className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
+    <section className="border-app-border bg-app-surface rounded-lg border p-5">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-bold text-[#2a2640]">
+        <h2 className="text-app-ink text-lg font-semibold">
           External MCP servers
         </h2>
-        <span className="text-sm font-semibold text-[#6a6780]">
+        <span className="text-app-ink-muted text-sm font-semibold">
           {policy.external_mcp_servers.length} configured
         </span>
       </div>
@@ -37,17 +39,18 @@ export function ExternalServersSection({
           {policy.external_mcp_servers.map((server) => (
             <article
               key={server.server_id}
-              className="rounded-lg border border-[#e1dff0] p-3"
+              className="border-app-border rounded-lg border p-3"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold text-[#2a2640]">
+                  <p className="text-app-ink text-sm font-semibold">
                     {server.server_id}
                   </p>
-                  <p className="text-xs text-[#6a6780]">{server.base_url}</p>
+                  <p className="text-app-ink-muted text-[13px]">
+                    {server.base_url}
+                  </p>
                 </div>
-                <button
-                  type="button"
+                <Button
                   onClick={() =>
                     onPolicyChange({
                       ...policy,
@@ -56,12 +59,13 @@ export function ExternalServersSection({
                       ),
                     })
                   }
-                  className="rounded-md border border-rose-200 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                  size="sm"
+                  className="text-app-danger"
                 >
                   Remove
-                </button>
+                </Button>
               </div>
-              <p className="mt-2 text-xs text-[#6a6780]">
+              <p className="text-app-ink-muted mt-2 text-[13px]">
                 auth={server.auth_type} secret_ref=
                 {server.auth_secret_ref ?? "n/a"} allow_tools=
                 {formatCommaList(server.allow_tools)}
@@ -77,12 +81,12 @@ export function ExternalServersSection({
         />
       )}
 
-      <div className="mt-4 rounded-lg border border-dashed border-[#d2cee6] p-3">
-        <h3 className="text-sm font-bold text-[#3d3953]">
+      <div className="border-app-border mt-4 rounded-lg border border-dashed p-3">
+        <h3 className="text-app-ink text-sm font-semibold">
           Add external server
         </h3>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <input
+          <Input
             value={newServer.server_id}
             onChange={(event) =>
               onNewServerChange({
@@ -91,9 +95,8 @@ export function ExternalServersSection({
               })
             }
             placeholder="server_id"
-            className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm"
           />
-          <input
+          <Input
             value={newServer.base_url}
             onChange={(event) =>
               onNewServerChange({
@@ -102,9 +105,8 @@ export function ExternalServersSection({
               })
             }
             placeholder="https://server.example.com/mcp"
-            className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm"
           />
-          <select
+          <Select
             value={newServer.auth_type}
             onChange={(event) =>
               onNewServerChange({
@@ -113,13 +115,12 @@ export function ExternalServersSection({
                   .value as ExternalMcpServerPolicy["auth_type"],
               })
             }
-            className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm"
           >
             <option value="none">auth: none</option>
             <option value="bearer">auth: bearer</option>
             <option value="header">auth: header</option>
-          </select>
-          <input
+          </Select>
+          <Input
             value={newServer.auth_secret_ref}
             onChange={(event) =>
               onNewServerChange({
@@ -128,9 +129,8 @@ export function ExternalServersSection({
               })
             }
             placeholder="secret ref"
-            className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm"
           />
-          <input
+          <Input
             value={newServer.auth_header_name}
             onChange={(event) =>
               onNewServerChange({
@@ -139,9 +139,8 @@ export function ExternalServersSection({
               })
             }
             placeholder="auth header name (optional)"
-            className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm"
           />
-          <input
+          <Input
             value={newServer.allow_tools}
             onChange={(event) =>
               onNewServerChange({
@@ -150,10 +149,9 @@ export function ExternalServersSection({
               })
             }
             placeholder="allow tools (comma list)"
-            className="h-9 rounded-lg border border-[#d2cee6] px-2 text-sm"
           />
         </div>
-        <div className="mt-2 flex flex-wrap gap-3 text-xs text-[#6a6780]">
+        <div className="text-app-ink-muted mt-2 flex flex-wrap gap-3 text-[13px]">
           <label className="inline-flex items-center gap-1">
             <input
               type="checkbox"
@@ -194,8 +192,7 @@ export function ExternalServersSection({
             Require approvals for side effects
           </label>
         </div>
-        <button
-          type="button"
+        <Button
           onClick={() => {
             if (!newServer.server_id.trim() || !newServer.base_url.trim()) {
               return;
@@ -227,10 +224,11 @@ export function ExternalServersSection({
             });
             onNewServerChange(DEFAULT_NEW_SERVER);
           }}
-          className="mt-3 rounded-lg bg-[#3525cd] px-3 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8]"
+          variant="primary"
+          className="mt-3"
         >
           Add server
-        </button>
+        </Button>
       </div>
     </section>
   );

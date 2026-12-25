@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -41,41 +42,34 @@ export function RemoveKeyDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+    <div className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center px-4">
       <div
         ref={containerRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="model-key-remove-title"
-        className="w-full max-w-md rounded-2xl border border-[#c7c4d8] bg-white p-6 text-[#1b1b24] shadow-xl"
+        className="border-app-border bg-app-surface text-app-ink w-full max-w-md rounded-lg border p-6"
       >
         <h2 id="model-key-remove-title" className="text-lg font-semibold">
           {t("remove.title", { provider: providerName })}
         </h2>
-        <p className="mt-1 mb-4 text-sm text-[#464555]">
+        <p className="text-app-ink mt-1 mb-4 text-sm">
           {t("remove.description")}
         </p>
         {failure ? (
-          <p role="alert" className="mb-3 text-sm text-rose-700">
+          <p role="alert" className="text-app-danger mb-3 text-sm">
             {failure}
           </p>
         ) : null}
         <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={close}
-            className="rounded-xl border border-[#c7c4d8] px-4 py-2 text-sm font-semibold"
-          >
-            {t("remove.cancel")}
-          </button>
-          <button
-            type="button"
+          <Button onClick={close}>{t("remove.cancel")}</Button>
+          <Button
             disabled={pending}
             onClick={() => void confirm()}
-            className="rounded-xl bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            variant="danger"
           >
             {pending ? t("remove.removing") : t("remove.confirm")}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

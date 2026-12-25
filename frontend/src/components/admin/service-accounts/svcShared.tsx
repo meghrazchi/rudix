@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useState } from "react";
 import { type ServiceAccount } from "@/lib/api/service-accounts";
 
@@ -33,16 +34,16 @@ export type PanelState =
 export function CopyButton({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <button
-      type="button"
+    <Button
       onClick={async () => {
         await navigator.clipboard.writeText(value);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }}
-      className="rounded bg-[#3525cd] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2b1fa8]"
+      variant="primary"
+      size="sm"
     >
       {copied ? "Copied!" : "Copy token"}
-    </button>
+    </Button>
   );
 }

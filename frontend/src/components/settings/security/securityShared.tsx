@@ -76,8 +76,8 @@ export function SectionHeader({
   return (
     <div className="mb-6 flex items-center justify-between">
       <div className="flex items-center gap-3">
-        <Icon size={20} className="text-[#3525cd]" aria-hidden="true" />
-        <h2 className="text-lg font-semibold text-[#1b1b24]">{title}</h2>
+        <Icon size={20} className="text-app-accent" aria-hidden="true" />
+        <h2 className="text-app-ink text-lg font-semibold">{title}</h2>
       </div>
       {badge}
     </div>
@@ -87,7 +87,7 @@ export function SectionHeader({
 export function DeploymentControlledBadge({ label }: { label: string }) {
   return (
     <span
-      className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600"
+      className="text-app-ink-muted inline-flex items-center text-[13px] font-semibold"
       aria-label="Deployment-controlled"
     >
       {label}
@@ -108,15 +108,17 @@ export function UnavailableRow({
 }) {
   return (
     <div
-      className="flex items-start justify-between gap-4 rounded-xl border border-dashed border-[#c7c4d8] px-4 py-3 opacity-70"
+      className="border-app-border flex items-start justify-between gap-4 rounded-lg border border-dashed px-4 py-3 opacity-70"
       aria-label={`${label} unavailable`}
     >
       <div>
-        <p className="text-sm font-semibold text-[#1b1b24]">{label}</p>
-        {description && <p className="text-xs text-[#464555]">{description}</p>}
-        <p className="mt-1 text-xs text-[#777587]">{notAvailableMsg}</p>
+        <p className="text-app-ink text-sm font-semibold">{label}</p>
+        {description && (
+          <p className="text-app-ink text-[13px]">{description}</p>
+        )}
+        <p className="text-app-ink-muted mt-1 text-[13px]">{notAvailableMsg}</p>
       </div>
-      <span className="shrink-0 rounded-xl border border-dashed border-[#c7c4d8] px-3 py-1.5 text-sm text-[#777587]">
+      <span className="border-app-border text-app-ink-muted shrink-0 rounded-lg border border-dashed px-3 py-1.5 text-sm">
         {unavailableLabel}
       </span>
     </div>
@@ -129,8 +131,8 @@ export function SaveFeedback({ state }: { state: SaveState }) {
   if (!state) return null;
   const cls =
     state.tone === "success"
-      ? "rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
-      : "rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800";
+      ? "rounded-lg border border-app-success bg-app-success-soft px-3 py-2 text-sm text-app-success"
+      : "rounded-lg border border-app-danger bg-app-danger-soft px-3 py-2 text-sm text-app-danger";
   return <p className={cls}>{state.message}</p>;
 }
 
@@ -155,13 +157,13 @@ export function ToggleSwitch({
       onClick={() => onChange(!checked)}
       className={[
         "relative flex h-6 w-12 shrink-0 items-center rounded-full px-1 transition-colors",
-        checked ? "bg-[#3525cd]" : "bg-[#c7c4d8]",
+        checked ? "bg-app-accent" : "bg-app-muted",
         disabled ? "cursor-not-allowed opacity-60" : "",
       ].join(" ")}
     >
       <div
         className={[
-          "h-4 w-4 rounded-full bg-white shadow-sm transition-transform",
+          "bg-app-surface h-4 w-4 rounded-full transition-transform",
           checked ? "translate-x-6" : "translate-x-0",
         ].join(" ")}
       />
@@ -179,7 +181,7 @@ export function FieldLabel({
   return (
     <label
       htmlFor={htmlFor}
-      className="block text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+      className="text-app-ink block text-[13px] font-semibold"
     >
       {children}
     </label>
@@ -199,8 +201,8 @@ export function BoolBadge({
     <span
       className={
         value
-          ? "inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800"
-          : "inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700"
+          ? "bg-app-success-soft text-app-success inline-flex rounded-full px-2 py-0.5 text-[13px] font-semibold"
+          : "bg-app-muted text-app-ink inline-flex rounded-full px-2 py-0.5 text-[13px] font-semibold"
       }
     >
       {value ? yesLabel : noLabel}
@@ -237,36 +239,36 @@ export function SecurityPostureCard({
         : "border-l-[#c7c4d8]";
   const iconColor =
     status === true
-      ? "text-emerald-600"
+      ? "text-app-success"
       : status === false
-        ? "text-rose-500"
-        : "text-[#777587]";
+        ? "text-app-danger"
+        : "text-app-ink-muted";
 
   return (
     <div
-      className={`border-l-4 ${borderColor} rounded-lg border border-[#c7c4d8] bg-[#f5f2ff]/60 px-4 py-3`}
+      className={`border-l-4 ${borderColor} border-app-border bg-app-subtle rounded-lg border px-4 py-3`}
     >
       <div className="mb-1 flex items-center gap-2">
         <Icon size={16} className={iconColor} aria-hidden="true" />
-        <p className="text-sm font-semibold text-[#1b1b24]">{label}</p>
+        <p className="text-app-ink text-sm font-semibold">{label}</p>
         {status !== null && (
           <span
             className={
               status
-                ? "ml-auto text-[10px] font-bold tracking-wider text-emerald-700 uppercase"
-                : "ml-auto text-[10px] font-bold tracking-wider text-rose-600 uppercase"
+                ? "text-app-success ms-auto text-[13px] font-semibold"
+                : "text-app-danger ms-auto text-[13px] font-semibold"
             }
           >
             {status ? activeLabel : inactiveLabel}
           </span>
         )}
         {status === null && (
-          <span className="ml-auto text-[10px] font-bold tracking-wider text-[#777587] uppercase">
+          <span className="text-app-ink-muted ms-auto text-[13px] font-semibold">
             {unknownLabel}
           </span>
         )}
       </div>
-      <p className="text-xs text-[#464555]">{detail}</p>
+      <p className="text-app-ink text-[13px]">{detail}</p>
     </div>
   );
 }
@@ -275,17 +277,17 @@ export function SecurityPostureCard({
 
 export function AuditEventPreview({ event }: { event: AuditEvent }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-[#e4e1ee] bg-[#f5f2ff]/40 px-4 py-3">
+    <div className="border-app-border bg-app-subtle flex items-start gap-3 rounded-lg border px-4 py-3">
       <ClipboardList
         size={16}
-        className="mt-0.5 shrink-0 text-[#5d58a8]"
+        className="text-app-ink-muted mt-0.5 shrink-0"
         aria-hidden="true"
       />
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-[#1b1b24]">
+        <p className="text-app-ink truncate text-sm font-semibold">
           {event.summary}
         </p>
-        <p className="text-xs text-[#464555]">
+        <p className="text-app-ink text-[13px]">
           {event.actor_email ?? "System"} &middot;{" "}
           {formatTimestamp(event.created_at)}
         </p>

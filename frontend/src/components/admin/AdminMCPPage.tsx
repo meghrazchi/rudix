@@ -74,11 +74,11 @@ export function AdminMCPPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
       <div>
-        <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
+        <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
           Admin
         </p>
-        <h1 className="text-2xl font-extrabold text-[#2a2640]">MCP server</h1>
-        <p className="mt-1 text-sm text-[#68647b]">
+        <h1 className="text-app-ink text-2xl font-semibold">MCP server</h1>
+        <p className="text-app-ink-muted mt-1 text-sm">
           Configure MCP access, capabilities, rate limits, and monitor active
           clients. MCP exposes read-only knowledge-base tools to authenticated
           clients — raw document text is never leaked unless explicitly
@@ -87,12 +87,12 @@ export function AdminMCPPage() {
       </div>
 
       {saved && (
-        <div className="rounded-lg bg-[#e8f5e9] px-4 py-3 text-sm text-[#2e7d32]">
+        <div className="bg-app-subtle text-app-success rounded-lg px-4 py-3 text-sm">
           Policy saved.{" "}
           <button
             type="button"
             onClick={() => setSaved(false)}
-            className="ml-2 font-medium underline"
+            className="app-focus ms-2 rounded font-medium underline"
           >
             Dismiss
           </button>

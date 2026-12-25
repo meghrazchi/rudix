@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -58,13 +59,13 @@ export function ImportUploadStep({
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-600">{t("uploadDescription")}</p>
+      <p className="text-app-ink-muted text-sm">{t("uploadDescription")}</p>
       {resume ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="border-app-warning bg-app-warning-soft text-app-warning rounded-lg border px-3 py-2 text-sm">
           {t("resume", { received: formatByteCount(resume.received) })}
         </p>
       ) : null}
-      <label className="block text-sm font-medium text-slate-700">
+      <label className="text-app-ink block text-sm font-medium">
         {t("archiveFile")}
         <input
           type="file"
@@ -74,7 +75,7 @@ export function ImportUploadStep({
         />
       </label>
       {emptyFile ? (
-        <p role="alert" className="text-sm text-rose-700">
+        <p role="alert" className="text-app-danger text-sm">
           {t("emptyFile")}
         </p>
       ) : null}
@@ -86,29 +87,24 @@ export function ImportUploadStep({
             max={progress.total}
             label={t(`phase.${progress.phase}`)}
           />
-          <p className="text-xs text-slate-500">
+          <p className="text-app-ink-subtle text-[13px]">
             {t(`phase.${progress.phase}`)} - {formatByteCount(progress.done)} /{" "}
             {formatByteCount(progress.total)}
           </p>
         </div>
       ) : null}
       <div className="flex gap-3">
-        <button
-          type="button"
+        <Button
           disabled={!file || uploading}
           onClick={() => void start(file as File)}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-300"
+          variant="primary"
         >
           {resume ? t("resumeUpload") : t("startUpload")}
-        </button>
+        </Button>
         {uploading ? (
-          <button
-            type="button"
-            onClick={() => controller.current?.abort()}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
+          <Button onClick={() => controller.current?.abort()}>
             {t("cancelUpload")}
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>

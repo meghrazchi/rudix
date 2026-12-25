@@ -70,12 +70,12 @@ export function CollectionPicker({
           onRetry={() => void list.query.refetch()}
         />
       ) : list.items.length === 0 ? (
-        <p className="text-sm text-[#68647b]">{t("noCollections")}</p>
+        <p className="text-app-ink-muted text-sm">{t("noCollections")}</p>
       ) : (
         <ul className="max-h-48 space-y-1 overflow-y-auto">
           {list.items.map((collection) => (
             <li key={collection.collection_id}>
-              <label className="inline-flex items-center gap-2 text-sm text-[#2a2640]">
+              <label className="text-app-ink inline-flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={selectedIds.includes(collection.collection_id)}

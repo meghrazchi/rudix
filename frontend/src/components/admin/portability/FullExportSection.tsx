@@ -91,19 +91,19 @@ function FullExportBody() {
   return (
     <section
       aria-labelledby="full-export-title"
-      className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2
             id="full-export-title"
-            className="text-lg font-bold text-slate-950"
+            className="text-app-ink text-lg font-semibold"
           >
             {t("title")}
           </h2>
-          <p className="mt-1 text-sm text-slate-500">{t("description")}</p>
+          <p className="text-app-ink-subtle mt-1 text-sm">{t("description")}</p>
         </div>
-        <span className="rounded-full bg-indigo-50 px-2 py-1 text-[10px] font-bold text-indigo-700 uppercase">
+        <span className="text-app-accent text-[13px] font-semibold">
           {t("ownerOnly")}
         </span>
       </div>
@@ -147,7 +147,7 @@ function FullExportBody() {
             onCancel={() => cancel.mutate(latest.job_id)}
           />
         ) : (
-          <p className="text-sm text-slate-500">{t("states.empty")}</p>
+          <p className="text-app-ink-subtle text-sm">{t("states.empty")}</p>
         )}
       </div>
       {reauth.reauthDialog}

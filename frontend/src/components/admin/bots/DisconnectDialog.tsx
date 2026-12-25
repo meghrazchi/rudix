@@ -57,16 +57,18 @@ export function DisconnectDialog({
           aria-modal="true"
           aria-labelledby="bot-disconnect-title"
           ref={containerRef}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
+          className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+          <div className="bg-app-surface w-full max-w-md rounded-lg p-6">
             <h2
               id="bot-disconnect-title"
-              className="mb-2 text-lg font-bold text-[#2a2640]"
+              className="text-app-ink mb-2 text-lg font-semibold"
             >
               {t("title", { name })}
             </h2>
-            <p className="mb-4 text-sm text-[#68647b]">{t("description")}</p>
+            <p className="text-app-ink-muted mb-4 text-sm">
+              {t("description")}
+            </p>
             {mutation.isError ? (
               <div className="mb-3">
                 <AdminQueryError

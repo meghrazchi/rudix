@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -40,95 +42,91 @@ export function PolicyPreviewPanel({
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-600">
+      <p className="text-app-ink-muted text-sm">
         Simulate how <strong>{policy.policy_name}</strong> evaluates a
         hypothetical chat scenario — no live data is affected.
       </p>
       <form onSubmit={handleSubmit} className="space-y-3">
         {error && (
-          <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div className="border-app-danger bg-app-danger-soft text-app-danger rounded border p-3 text-sm">
             {error}
           </div>
         )}
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">
+          <label className="text-app-ink mb-1 block text-sm font-medium">
             Question *
           </label>
-          <input
+          <Input
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             required
             maxLength={1024}
-            className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             placeholder="e.g. What are the payment options?"
           />
         </div>
         <div className="grid grid-cols-3 gap-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">
+            <label className="text-app-ink-muted mb-1 block text-[13px] font-medium">
               Confidence (0–1)
             </label>
-            <input
+            <Input
               value={confidenceScore}
               onChange={(e) => setConfidenceScore(e.target.value)}
               type="number"
               step="0.01"
               min="0"
               max="1"
-              className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">
+            <label className="text-app-ink-muted mb-1 block text-[13px] font-medium">
               Citations
             </label>
-            <input
+            <Input
               value={citationCount}
               onChange={(e) => setCitationCount(e.target.value)}
               type="number"
               min="0"
-              className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">
+            <label className="text-app-ink-muted mb-1 block text-[13px] font-medium">
               Stale sources
             </label>
-            <input
+            <Input
               value={staleCount}
               onChange={(e) => setStaleCount(e.target.value)}
               type="number"
               min="0"
-              className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
             />
           </div>
         </div>
-        <button
+        <Button
           type="submit"
           disabled={previewMutation.isPending}
-          className="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+          variant="primary"
         >
           {previewMutation.isPending ? "Simulating…" : "Run Preview"}
-        </button>
+        </Button>
       </form>
 
       {previewMutation.data && (
-        <div className="mt-4 space-y-2 rounded border border-gray-200 bg-gray-50 p-4">
+        <div className="border-app-border bg-app-subtle mt-4 space-y-2 rounded border p-4">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-gray-700">Outcome:</span>
+            <span className="text-app-ink text-sm font-medium">Outcome:</span>
             <OutcomeChip outcome={previewMutation.data.outcome} />
-            <span className="text-xs text-gray-500">
+            <span className="text-app-ink-subtle text-[13px]">
               via {previewMutation.data.policy_source}
             </span>
           </div>
           {previewMutation.data.violated_rules.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-gray-600">
+              <p className="text-app-ink-muted text-[13px] font-medium">
                 Violated rules:
               </p>
               <ul className="mt-1 space-y-0.5">
                 {previewMutation.data.violated_rules.map((r) => (
-                  <li key={r} className="text-xs text-red-700">
+                  <li key={r} className="text-app-danger text-[13px]">
                     • {r}
                   </li>
                 ))}
@@ -137,10 +135,12 @@ export function PolicyPreviewPanel({
           )}
           {previewMutation.data.warning_flags.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-gray-600">Warnings:</p>
+              <p className="text-app-ink-muted text-[13px] font-medium">
+                Warnings:
+              </p>
               <ul className="mt-1 space-y-0.5">
                 {previewMutation.data.warning_flags.map((f) => (
-                  <li key={f} className="text-xs text-yellow-700">
+                  <li key={f} className="text-app-warning text-[13px]">
                     • {f}
                   </li>
                 ))}
@@ -148,13 +148,13 @@ export function PolicyPreviewPanel({
             </div>
           )}
           {previewMutation.data.refusal_message && (
-            <p className="text-xs text-gray-700">
+            <p className="text-app-ink text-[13px]">
               <span className="font-medium">Refusal message:</span>{" "}
               {previewMutation.data.refusal_message}
             </p>
           )}
           {previewMutation.data.disclaimer_text && (
-            <p className="text-xs text-gray-700">
+            <p className="text-app-ink text-[13px]">
               <span className="font-medium">Disclaimer:</span>{" "}
               {previewMutation.data.disclaimer_text}
             </p>

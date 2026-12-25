@@ -12,7 +12,7 @@ export function RateLimitsSection() {
 
   return (
     <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
       aria-label="Rate limits section"
     >
       <SectionHeader
@@ -20,7 +20,7 @@ export function RateLimitsSection() {
         title={t("rateLimits.title")}
         badge={<DeploymentControlledBadge label={t("deploymentControlled")} />}
       />
-      <p className="mb-4 text-sm text-[#777587]">{t("rateLimits.desc")}</p>
+      <p className="text-app-ink-muted mb-4 text-sm">{t("rateLimits.desc")}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[
           {
@@ -50,12 +50,14 @@ export function RateLimitsSection() {
         ].map((row) => (
           <div
             key={row.label}
-            className="flex items-center justify-between rounded-lg border border-dashed border-[#c7c4d8] px-4 py-3 opacity-80"
+            className="border-app-border flex items-center justify-between rounded-lg border border-dashed px-4 py-3 opacity-80"
           >
-            <span className="text-sm font-semibold text-[#1b1b24]">
+            <span className="text-app-ink text-sm font-semibold">
               {row.label}
             </span>
-            <span className="text-xs text-[#777587]">{row.description}</span>
+            <span className="text-app-ink-muted text-[13px]">
+              {row.description}
+            </span>
           </div>
         ))}
       </div>

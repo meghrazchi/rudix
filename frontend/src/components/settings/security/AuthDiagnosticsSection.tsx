@@ -75,7 +75,7 @@ export function AuthDiagnosticsSection({
 
   return (
     <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
+      className="border-app-border bg-app-surface rounded-lg border p-6"
       aria-label="Authentication diagnostics section"
     >
       <SectionHeader icon={ShieldCheck} title={t("auth.title")} />
@@ -83,9 +83,9 @@ export function AuthDiagnosticsSection({
         {authFacts.map((fact) => (
           <div
             key={fact.label}
-            className="flex items-center justify-between gap-4 rounded-lg border border-[#ebe8f7] px-4 py-2"
+            className="border-app-border flex items-center justify-between gap-4 rounded-lg border px-4 py-2"
           >
-            <dt className="text-sm font-semibold text-[#5c5871]">
+            <dt className="text-app-ink-muted text-sm font-semibold">
               {fact.label}
             </dt>
             <dd>
@@ -96,13 +96,15 @@ export function AuthDiagnosticsSection({
                   noLabel={t("auth.no")}
                 />
               ) : (
-                <span className="text-sm text-[#1b1b24]">{fact.value}</span>
+                <span className="text-app-ink text-sm">{fact.value}</span>
               )}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-xs text-[#777587]">{t("auth.tokenNote")}</p>
+      <p className="text-app-ink-muted mt-3 text-[13px]">
+        {t("auth.tokenNote")}
+      </p>
     </section>
   );
 }
