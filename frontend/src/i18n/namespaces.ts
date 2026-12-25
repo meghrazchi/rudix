@@ -105,4 +105,6 @@ export const APP_NAMESPACES = [
   "adminEmail",
   "adminModelKeys",
   "adminCredentialBreakdown",
+  "ui",
+  "nav",
 ] as const satisfies readonly MessageNamespace[];

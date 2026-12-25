@@ -38,6 +38,12 @@ export function useOverlayFocus({
   lockBodyScroll = true,
 }: UseOverlayFocusOptions): void {
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  // An inline `onClose` changes on every render of the parent. Keeping it in a
+  // ref means that never moves the focus away from a field being filled in.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -73,9 +79,9 @@ export function useOverlayFocus({
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && onClose) {
+      if (event.key === "Escape" && onCloseRef.current) {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -130,5 +136,5 @@ export function useOverlayFocus({
       }
       previouslyFocusedRef.current = null;
     };
-  }, [autofocusSelector, containerRef, isOpen, lockBodyScroll, onClose]);
+  }, [autofocusSelector, containerRef, isOpen, lockBodyScroll]);
 }

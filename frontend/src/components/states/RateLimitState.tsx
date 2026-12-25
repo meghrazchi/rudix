@@ -28,31 +28,29 @@ export function RateLimitState({
       role="alert"
       aria-live="assertive"
       aria-label={t("rateLimit.aria")}
-      className={`rounded-lg border border-amber-200 bg-amber-50 ${
+      className={`bg-app-warning-soft rounded-lg ${
         compact ? "px-3 py-2" : "px-4 py-4"
-      } text-amber-900`}
+      } text-app-ink`}
     >
       <p
         className={
-          compact ? "text-sm font-semibold" : "text-base font-semibold"
+          compact
+            ? "text-app-warning text-sm font-semibold"
+            : "text-app-warning text-base font-semibold"
         }
       >
         {title ?? t("rateLimit.title")}
       </p>
-      <p className={`${compact ? "mt-1 text-xs" : "mt-1 text-sm"}`}>
+      <p className="mt-1 text-sm">
         {description ?? t("rateLimit.description")}
       </p>
       {safeRequestId ? (
-        <p className="mt-2 text-xs">
+        <p className="text-app-ink-muted mt-2 text-sm">
           {t("traceId")} <span className="font-semibold">{safeRequestId}</span>
         </p>
       ) : null}
-      <div className="mt-2">
-        <RetryAction
-          onRetry={onRetry}
-          label={retryLabel}
-          className="rounded border border-amber-300 bg-white px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60"
-        />
+      <div className="mt-3 empty:hidden">
+        <RetryAction onRetry={onRetry} label={retryLabel} />
       </div>
     </section>
   );

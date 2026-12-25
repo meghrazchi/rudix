@@ -6173,7 +6173,7 @@
       "title": "Seite kann nicht angezeigt werden",
       "description": "Ein Laufzeitfehler hat die Darstellung unterbrochen. Sie können es erneut versuchen oder zum Dashboard zurückkehren.",
       "retry": "Erneut versuchen",
-      "backToDashboard": "Zurück zum Dashboard",
+      "backToDashboard": "Zurück zum Chat",
       "backHome": "Zur Startseite",
       "reference": "Fehlerreferenz"
     }
@@ -6212,7 +6212,7 @@
       "eyebrow": "Rudix-Zugriffskontrolle",
       "title": "Verboten",
       "description": "Sie haben keine Berechtigung, diese Aktion auszuführen.",
-      "backLabel": "Zurück zum Dashboard"
+      "backLabel": "Zurück zum Chat"
     },
     "loading": {
       "title": "Wird geladen ...",
@@ -10200,6 +10200,449 @@
       "platform": "Plattformschlüssel",
       "mixed": "Gemischt",
       "unknown": "Unbekannt"
+    }
+  },
+  "ui": {
+    "required": "erforderlich",
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "typeToConfirm": "Zum Bestätigen „{text}“ eingeben",
+    "loading": "Wird geladen",
+    "noDataYet": "Noch keine Daten",
+    "vsPreviousPeriod": "verglichen mit dem Zeitraum davor",
+    "chart": {
+      "showChart": "Diagramm anzeigen",
+      "showTable": "Als Tabelle anzeigen"
+    },
+    "table": {
+      "removeFilter": "Filter {filter} entfernen",
+      "clearFilters": "Filter zurücksetzen",
+      "columns": "Spalten",
+      "pagination": "Seiten",
+      "range": "{from} bis {to} von {total}",
+      "previousPage": "Vorherige Seite",
+      "nextPage": "Nächste Seite",
+      "pageOf": "Seite {page} von {pageCount}",
+      "bulkActions": "Aktionen für die ausgewählten Zeilen",
+      "selected": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
+      "clearSelection": "Auswahl aufheben",
+      "noMatches": "Keine Treffer",
+      "noMatchesHint": "Suche ändern oder einen Filter entfernen.",
+      "selectAll": "Alle Zeilen dieser Seite auswählen",
+      "selectRow": "{row} auswählen"
+    },
+    "form": {
+      "unsavedChanges": "Es gibt nicht gespeicherte Änderungen",
+      "discard": "Verwerfen",
+      "save": "Änderungen speichern"
+    }
+  },
+  "nav": {
+    "items": {
+      "chat": {
+        "label": "Chat",
+        "description": "Fragen stellen und Antworten mit Quellen erhalten",
+        "synonyms": "fragen, assistent"
+      },
+      "connectors": {
+        "label": "Konnektoren",
+        "description": "Quellen, die Antworten nutzen können",
+        "synonyms": "quellen, integrationen, apps, Slack, Drive, Confluence"
+      },
+      "documents": {
+        "label": "Dokumente",
+        "description": "Dokumente hochladen, finden und prüfen",
+        "synonyms": "dateien, hochladen, PDF, bibliothek"
+      },
+      "collections": {
+        "label": "Sammlungen",
+        "description": "Dokumente nach Thema oder Team ordnen",
+        "synonyms": "ordner, wissensdatenbank"
+      },
+      "graph": {
+        "label": "Wissensgraph",
+        "description": "Personen, Themen und ihre Verbindungen",
+        "synonyms": "entitäten, beziehungen"
+      },
+      "savedAnswers": {
+        "label": "Gespeicherte Antworten",
+        "description": "Antworten, die man wiederverwenden kann",
+        "synonyms": "wissenskarten, favoriten"
+      },
+      "agentTasks": {
+        "label": "Agentenaufgaben",
+        "description": "Aufgaben mit mehreren Schritten abgeben",
+        "synonyms": "agenten, automatisierung"
+      },
+      "insights": {
+        "label": "Überblick",
+        "description": "Aktivität und Ergebnisse auf einen Blick",
+        "synonyms": "dashboard, startseite, statistik"
+      },
+      "reports": {
+        "label": "Berichte",
+        "description": "Entwicklung von Qualität, Zustand, Nutzung und Zugriff",
+        "synonyms": "trends, analyse"
+      },
+      "evaluations": {
+        "label": "Bewertungen",
+        "description": "Antwortqualität mit Testfragen messen",
+        "synonyms": "tests, genauigkeit, datensätze"
+      },
+      "abTests": {
+        "label": "A/B-Tests",
+        "description": "Zwei Einstellungen direkt vergleichen",
+        "synonyms": "experimente, varianten"
+      },
+      "pipeline": {
+        "label": "Pipeline",
+        "description": "Verarbeitung von Dokumenten und Fragen nachvollziehen",
+        "synonyms": "RAG-pipeline, verarbeitungsschritte"
+      },
+      "profile": {
+        "label": "Profil",
+        "description": "Name, Passwort, Sprache und Einstellungen",
+        "synonyms": "konto, einstellungen, passwort, sprache"
+      },
+      "settings": {
+        "label": "Einstellungen",
+        "description": "Jetzt im Profil und in der Verwaltung",
+        "synonyms": "präferenzen"
+      },
+      "adminOverview": {
+        "label": "Überblick",
+        "description": "Was Aufmerksamkeit braucht und wo man es ändert",
+        "synonyms": "admin, dashboard, verwaltung"
+      },
+      "adminFallback": {
+        "label": "Verwaltung",
+        "description": "Organisation verwalten",
+        "synonyms": "admin"
+      },
+      "members": {
+        "label": "Mitglieder",
+        "description": "Personen in der Organisation und Einladungen",
+        "synonyms": "team, benutzer, einladen"
+      },
+      "roles": {
+        "label": "Rollen und Zugriff",
+        "description": "Wer was darf, und Ausnahmen",
+        "synonyms": "berechtigungen, rollenmatrix, eigene rollen"
+      },
+      "accessChecker": {
+        "label": "Zugriffsprüfung",
+        "description": "Warum jemand etwas sehen kann oder nicht",
+        "synonyms": "zugriffsdebugger, effektive berechtigungen, verweigert"
+      },
+      "sso": {
+        "label": "Single Sign-on",
+        "description": "Anmeldung und automatische Konten",
+        "synonyms": "SSO, SAML, SCIM, bereitstellung, domains, identitätsanbieter"
+      },
+      "manageConnectors": {
+        "label": "Konnektoren",
+        "description": "Quellen verbinden und Synchronisierung steuern",
+        "synonyms": "integrationen, synchronisierung, quellen, Slack, Drive, Confluence, Jira"
+      },
+      "processing": {
+        "label": "Dokumentverarbeitung",
+        "description": "Regeln, fehlgeschlagene Aufträge und Löschungen",
+        "synonyms": "aufnahme, OCR, chunking, fehlgeschlagene aufträge, löschung, aufbewahrung"
+      },
+      "metadata": {
+        "label": "Metadaten",
+        "description": "Felder, die Dokumente beschreiben",
+        "synonyms": "taxonomie, schlagwörter, felder"
+      },
+      "sourceHealth": {
+        "label": "Zustand der Quellen",
+        "description": "Veraltete, fehlerhafte und doppelte Inhalte",
+        "synonyms": "aktualität, veraltet, duplikate, ablauf"
+      },
+      "verifiedAnswers": {
+        "label": "Geprüfte Antworten",
+        "description": "Offizielle Antworten prüfen und freigeben",
+        "synonyms": "wissenskarten, freigabe"
+      },
+      "memory": {
+        "label": "Organisationsgedächtnis",
+        "description": "Fakten, die jede Antwort nutzen darf",
+        "synonyms": "begriffe, glossar, fakten"
+      },
+      "models": {
+        "label": "KI-Modelle",
+        "description": "Modelle, Schlüssel und Verbindungstests",
+        "synonyms": "LLM, anbieter, API-schlüssel, OpenAI, Anthropic, profile, diagnose"
+      },
+      "answerSettings": {
+        "label": "Antworteinstellungen",
+        "description": "Wie Antworten gesucht, formuliert und begrenzt werden",
+        "synonyms": "RAG-profil, suche, prompt-vorlagen, antwortrichtlinie, ton"
+      },
+      "agentSettings": {
+        "label": "Agenten und Werkzeuge",
+        "description": "Budgets, Werkzeuge, Freigaben und externe Agenten",
+        "synonyms": "agentenrichtlinie, MCP, governance, freigaben"
+      },
+      "bots": {
+        "label": "Slack und Teams",
+        "description": "Fragen dort beantworten, wo Teams schon sprechen",
+        "synonyms": "bots, Slack, Microsoft Teams"
+      },
+      "usage": {
+        "label": "Nutzung und Kosten",
+        "description": "Fragen, Token und geschätzte Kosten",
+        "synonyms": "token, ausgaben, statistik"
+      },
+      "adoption": {
+        "label": "Akzeptanz",
+        "description": "Wer Rudix nutzt und wie oft",
+        "synonyms": "aktive benutzer, trichter"
+      },
+      "answerQuality": {
+        "label": "Antwortqualität",
+        "description": "Vertrauen in Antworten und offene Fragen",
+        "synonyms": "vertrauen, konfidenz, wissenslücken, suchanalyse"
+      },
+      "feedbackReview": {
+        "label": "Feedback",
+        "description": "Bewertungen und Kommentare bearbeiten",
+        "synonyms": "prüfliste, daumen runter, bewertungen"
+      },
+      "safetyTests": {
+        "label": "Sicherheitstests",
+        "description": "Antworten gegen Angriffe und Missbrauch prüfen",
+        "synonyms": "red team, prompt injection"
+      },
+      "graphHealth": {
+        "label": "Zustand des Graphen",
+        "description": "Zustand des Wissensgraphen",
+        "synonyms": "Neo4j, extraktion"
+      },
+      "securityOverview": {
+        "label": "Sicherheitsüberblick",
+        "description": "Risiken und letzte Sicherheitsereignisse",
+        "synonyms": "sicherheitscenter, ereignisse"
+      },
+      "securityPolicy": {
+        "label": "Sicherheitsrichtlinie",
+        "description": "Anmelderegeln, Zwei-Faktor und Sitzungen",
+        "synonyms": "MFA, anmelderichtlinie, passwort, sitzungen"
+      },
+      "auditLog": {
+        "label": "Audit-Protokoll",
+        "description": "Wer was wann geändert hat",
+        "synonyms": "verlauf, ereignisse, compliance"
+      },
+      "dataExport": {
+        "label": "Daten und Export",
+        "description": "Organisation exportieren, importieren, übertragen oder schließen",
+        "synonyms": "portabilität, sicherung, import, organisation löschen"
+      },
+      "apiKeys": {
+        "label": "API-Schlüssel",
+        "description": "Schlüssel für Programme im Namen einer Person",
+        "synonyms": "token, entwickler, REST"
+      },
+      "serviceAccounts": {
+        "label": "Dienstkonten",
+        "description": "Konten für Systeme statt Personen",
+        "synonyms": "maschinenbenutzer, token"
+      },
+      "webhooks": {
+        "label": "Webhooks",
+        "description": "Andere Systeme über Ereignisse informieren",
+        "synonyms": "ereignisse, benachrichtigungen"
+      },
+      "organizationProfile": {
+        "label": "Organisation",
+        "description": "Name, Logo und Tarif",
+        "synonyms": "unternehmen, arbeitsbereich, logo"
+      },
+      "workspaceDefaults": {
+        "label": "Standardwerte",
+        "description": "Startwerte für alle und Einführung",
+        "synonyms": "sprache, einführung, beispieldaten"
+      },
+      "billing": {
+        "label": "Abrechnung",
+        "description": "Tarif, Rechnungen und Zahlung",
+        "synonyms": "abonnement, rechnung, zahlung, Stripe"
+      },
+      "limits": {
+        "label": "Limits",
+        "description": "Wie viel die Organisation nutzen darf",
+        "synonyms": "kontingente, ratenlimits, speicher"
+      },
+      "email": {
+        "label": "E-Mail",
+        "description": "Absender und Zustellung von Nachrichten",
+        "synonyms": "SMTP, vorlagen, benachrichtigungen"
+      },
+      "features": {
+        "label": "Funktionen",
+        "description": "Funktionen ein- oder ausschalten",
+        "synonyms": "feature-flags, beta"
+      },
+      "health": {
+        "label": "Systemzustand",
+        "description": "Dienste, Geschwindigkeit und Fehler",
+        "synonyms": "observability, überwachung, latenz"
+      },
+      "incidents": {
+        "label": "Störungen",
+        "description": "Störungen auf der Statusseite melden",
+        "synonyms": "statusseite, ausfall, wartung"
+      },
+      "searchIndex": {
+        "label": "Suchindex",
+        "description": "Zustand und Neuaufbau des Suchindex",
+        "synonyms": "vektorindex, Qdrant, neu indexieren, embeddings"
+      },
+      "troubleshooting": {
+        "label": "Fehlersuche",
+        "description": "Angaben für den Support sammeln, ohne private Daten",
+        "synonyms": "support-paket, export, protokolle"
+      }
+    },
+    "groups": {
+      "chat": "Chat",
+      "connectors": "Konnektoren",
+      "library": "Bibliothek",
+      "savedAnswers": "Gespeicherte Antworten",
+      "agentTasks": "Agentenaufgaben",
+      "insights": "Einblicke",
+      "quality": "Qualität",
+      "overview": "Überblick",
+      "people": "Personen",
+      "sources": "Quellen",
+      "ai": "KI und Antworten",
+      "adminInsights": "Einblicke",
+      "security": "Sicherheit",
+      "developers": "Entwicklung",
+      "organization": "Organisation",
+      "system": "System",
+      "account": "Konto"
+    },
+    "tabs": {
+      "roles": {
+        "roles": "Rollen",
+        "access": "Zugriffsregeln"
+      },
+      "accessChecker": {
+        "check": "Zugriff prüfen",
+        "report": "Zugriffsbericht"
+      },
+      "sso": {
+        "saml": "Anmeldung",
+        "provisioning": "Bereitstellung und Domains"
+      },
+      "processing": {
+        "rules": "Regeln",
+        "chunking": "Aufteilung",
+        "failed": "Fehlgeschlagene Aufträge",
+        "deletions": "Löschungen"
+      },
+      "sourceHealth": {
+        "health": "Zustand",
+        "rules": "Aktualitätsregeln"
+      },
+      "models": {
+        "models": "Modelle",
+        "keys": "Schlüssel",
+        "profiles": "Profile",
+        "diagnostics": "Verbindungstests"
+      },
+      "answerSettings": {
+        "retrieval": "Suche und Antwort",
+        "policy": "Regeln und Grenzen",
+        "prompts": "Prompt-Vorlagen"
+      },
+      "agentSettings": {
+        "budgets": "Budgets",
+        "tools": "Chat-Werkzeuge",
+        "approvals": "Freigaben",
+        "external": "Externe Agenten (MCP)"
+      },
+      "answerQuality": {
+        "trust": "Vertrauen",
+        "gaps": "Fragen ohne Antwort"
+      },
+      "workspaceDefaults": {
+        "defaults": "Standardwerte",
+        "onboarding": "Einführung"
+      },
+      "health": {
+        "overview": "Überblick",
+        "services": "Geschwindigkeit und Fehler",
+        "components": "Komponenten"
+      }
+    },
+    "shell": {
+      "primary": "Hauptnavigation",
+      "admin": "Verwaltungsnavigation",
+      "section": "Seiten in {section}",
+      "breadcrumb": "Standort",
+      "newChat": "Neuer Chat",
+      "adminConsole": "Verwaltung",
+      "backToChat": "Zurück zum Chat",
+      "help": "Hilfe",
+      "adminSearch": "Einstellung suchen",
+      "adminNoMatches": "Keine Seite passt zu „{query}“",
+      "toggle": "{section} ein- oder ausblenden",
+      "sources": {
+        "label": "Verbundene Quellen",
+        "ask": "In {name} fragen, {status}",
+        "showAll": "Alle anzeigen ({count})",
+        "add": "Quelle hinzufügen",
+        "manage": "Quellen verwalten",
+        "empty": "Noch keine Quellen verbunden",
+        "error": "Quellen konnten nicht geladen werden",
+        "retry": "Erneut versuchen",
+        "loading": "Quellen werden geladen",
+        "status": {
+          "ready": "verbunden",
+          "attention": "braucht Aufmerksamkeit",
+          "paused": "pausiert"
+        },
+        "documents": "{count, plural, one {# Dokument} other {# Dokumente}}",
+        "lastSync": "Zuletzt synchronisiert {when}",
+        "neverSynced": "Noch nicht synchronisiert",
+        "askAction": "In dieser Quelle fragen",
+        "emptyHint": "Inhaber oder Admins können Quellen wie Drive, Confluence oder Slack verbinden.",
+        "column": {
+          "name": "Quelle",
+          "status": "Status",
+          "documents": "Dokumente",
+          "lastSync": "Letzte Synchronisierung",
+          "action": "Aktion"
+        }
+      },
+      "recent": {
+        "label": "Letzte Chats",
+        "search": "Chats durchsuchen",
+        "closeSearch": "Suche schließen",
+        "empty": "Hier erscheinen Ihre Chats",
+        "noMatches": "Kein passender Chat",
+        "error": "Chats konnten nicht geladen werden",
+        "retry": "Erneut versuchen",
+        "loading": "Chats werden geladen",
+        "more": "Mehr anzeigen",
+        "untitled": "Chat ohne Titel",
+        "actions": "Aktionen für {title}",
+        "rename": "Umbenennen",
+        "share": "Teilen",
+        "delete": "Löschen",
+        "name": "Name des Chats",
+        "save": "Speichern",
+        "renameTitle": "Chat umbenennen",
+        "deleteTitle": "Chat löschen?",
+        "deleteDescription": "„{title}“ und die Antworten werden entfernt. Das lässt sich nicht rückgängig machen.",
+        "failed": "Das hat nicht funktioniert. Bitte erneut versuchen."
+      },
+      "overview": {
+        "description": "Alles, was Sie verwalten können, nach Aufgabe."
+      }
     }
   }
 }

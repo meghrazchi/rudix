@@ -6171,7 +6171,7 @@
       "title": "نمایش این صفحه ممکن نیست",
       "description": "یک خطای زمان اجرا نمایش را متوقف کرد. می‌توانید دوباره تلاش کنید یا به داشبورد برگردید.",
       "retry": "تلاش دوباره",
-      "backToDashboard": "بازگشت به داشبورد",
+      "backToDashboard": "بازگشت به گفت‌وگو",
       "backHome": "بازگشت به صفحه اصلی",
       "reference": "شناسه خطا"
     }
@@ -6210,7 +6210,7 @@
       "eyebrow": "کنترل دسترسی Rudix",
       "title": "ممنوع",
       "description": "شما مجوز انجام این کار را ندارید.",
-      "backLabel": "بازگشت به داشبورد"
+      "backLabel": "بازگشت به گفت‌وگو"
     },
     "loading": {
       "title": "در حال بارگذاری...",
@@ -10198,6 +10198,449 @@
       "platform": "کلید پلتفرم",
       "mixed": "ترکیبی",
       "unknown": "نامشخص"
+    }
+  },
+  "ui": {
+    "required": "الزامی",
+    "close": "بستن",
+    "cancel": "انصراف",
+    "typeToConfirm": "برای تأیید «{text}» را بنویسید",
+    "loading": "در حال بارگذاری",
+    "noDataYet": "هنوز داده‌ای نیست",
+    "vsPreviousPeriod": "در مقایسه با دوره قبل",
+    "chart": {
+      "showChart": "نمایش نمودار",
+      "showTable": "نمایش به صورت جدول"
+    },
+    "table": {
+      "removeFilter": "حذف فیلتر {filter}",
+      "clearFilters": "پاک کردن فیلترها",
+      "columns": "ستون‌ها",
+      "pagination": "صفحه‌ها",
+      "range": "{from} تا {to} از {total}",
+      "previousPage": "صفحه قبل",
+      "nextPage": "صفحه بعد",
+      "pageOf": "صفحه {page} از {pageCount}",
+      "bulkActions": "عملیات برای ردیف‌های انتخاب‌شده",
+      "selected": "{count, plural, one {# مورد انتخاب شد} other {# مورد انتخاب شد}}",
+      "clearSelection": "لغو انتخاب",
+      "noMatches": "موردی پیدا نشد",
+      "noMatchesHint": "جستجو را تغییر دهید یا یک فیلتر را حذف کنید.",
+      "selectAll": "انتخاب همه ردیف‌های این صفحه",
+      "selectRow": "انتخاب {row}"
+    },
+    "form": {
+      "unsavedChanges": "تغییرات ذخیره‌نشده دارید",
+      "discard": "صرف‌نظر از تغییرات",
+      "save": "ذخیره تغییرات"
+    }
+  },
+  "nav": {
+    "items": {
+      "chat": {
+        "label": "گفت‌وگو",
+        "description": "بپرسید و پاسخ همراه با منبع بگیرید",
+        "synonyms": "پرسش، دستیار، چت"
+      },
+      "connectors": {
+        "label": "اتصال‌ها",
+        "description": "منابعی که پاسخ‌ها از آن‌ها استفاده می‌کنند",
+        "synonyms": "منبع، یکپارچه‌سازی، Slack، Drive، Confluence"
+      },
+      "documents": {
+        "label": "اسناد",
+        "description": "بارگذاری، یافتن و بررسی اسناد",
+        "synonyms": "فایل، بارگذاری، PDF، کتابخانه"
+      },
+      "collections": {
+        "label": "مجموعه‌ها",
+        "description": "گروه‌بندی اسناد بر اساس موضوع یا تیم",
+        "synonyms": "پوشه، پایگاه دانش"
+      },
+      "graph": {
+        "label": "گراف دانش",
+        "description": "افراد، موضوع‌ها و پیوند آن‌ها",
+        "synonyms": "موجودیت، رابطه"
+      },
+      "savedAnswers": {
+        "label": "پاسخ‌های ذخیره‌شده",
+        "description": "پاسخ‌هایی که دوباره به کار می‌آیند",
+        "synonyms": "کارت دانش، برگزیده"
+      },
+      "agentTasks": {
+        "label": "وظایف عامل",
+        "description": "سپردن کارهای چندمرحله‌ای",
+        "synonyms": "عامل هوشمند، خودکارسازی"
+      },
+      "insights": {
+        "label": "نمای کلی",
+        "description": "فعالیت و نتایج در یک نگاه",
+        "synonyms": "داشبورد، خانه، آمار"
+      },
+      "reports": {
+        "label": "گزارش‌ها",
+        "description": "روند کیفیت، سلامت، استفاده و دسترسی",
+        "synonyms": "روند، تحلیل"
+      },
+      "evaluations": {
+        "label": "ارزیابی‌ها",
+        "description": "سنجش کیفیت پاسخ با پرسش‌های آزمایشی",
+        "synonyms": "آزمون، دقت، مجموعه داده"
+      },
+      "abTests": {
+        "label": "آزمون‌های A/B",
+        "description": "مقایسه دو پیکربندی کنار هم",
+        "synonyms": "آزمایش، نسخه"
+      },
+      "pipeline": {
+        "label": "خط پردازش",
+        "description": "مشاهده مراحل پردازش سند یا پرسش",
+        "synonyms": "مراحل پردازش، RAG"
+      },
+      "profile": {
+        "label": "نمایه",
+        "description": "نام، گذرواژه، زبان و ترجیحات شما",
+        "synonyms": "حساب، تنظیمات، گذرواژه، زبان"
+      },
+      "settings": {
+        "label": "تنظیمات",
+        "description": "به نمایه و کنسول مدیریت منتقل شد",
+        "synonyms": "ترجیحات"
+      },
+      "adminOverview": {
+        "label": "نمای کلی",
+        "description": "موارد نیازمند توجه و محل تغییر آن‌ها",
+        "synonyms": "مدیریت، داشبورد"
+      },
+      "adminFallback": {
+        "label": "کنسول مدیریت",
+        "description": "مدیریت سازمان",
+        "synonyms": "مدیریت"
+      },
+      "members": {
+        "label": "اعضا",
+        "description": "افراد سازمان و دعوت‌نامه‌ها",
+        "synonyms": "تیم، کاربر، دعوت"
+      },
+      "roles": {
+        "label": "نقش‌ها و دسترسی",
+        "description": "چه کسی چه کاری می‌تواند بکند و استثناها",
+        "synonyms": "مجوز، ماتریس نقش، نقش سفارشی"
+      },
+      "accessChecker": {
+        "label": "بررسی دسترسی",
+        "description": "چرا کسی چیزی را می‌بیند یا نمی‌بیند",
+        "synonyms": "اشکال‌زدایی دسترسی، مجوز مؤثر، رد شده"
+      },
+      "sso": {
+        "label": "ورود یکپارچه",
+        "description": "ورود و ساخت خودکار حساب‌ها",
+        "synonyms": "SSO، SAML، SCIM، دامنه، ارائه‌دهنده هویت"
+      },
+      "manageConnectors": {
+        "label": "اتصال‌ها",
+        "description": "اتصال منابع و کنترل همگام‌سازی",
+        "synonyms": "یکپارچه‌سازی، همگام‌سازی، منبع، Slack، Drive، Confluence، Jira"
+      },
+      "processing": {
+        "label": "پردازش اسناد",
+        "description": "قواعد پردازش، کارهای ناموفق و حذف‌ها",
+        "synonyms": "ورود داده، OCR، قطعه‌بندی، کار ناموفق، حذف، نگهداری"
+      },
+      "metadata": {
+        "label": "فراداده",
+        "description": "فیلدهایی که اسناد را توصیف می‌کنند",
+        "synonyms": "رده‌بندی، برچسب، فیلد"
+      },
+      "sourceHealth": {
+        "label": "سلامت منابع",
+        "description": "محتوای قدیمی، ناموفق و تکراری",
+        "synonyms": "تازگی، قدیمی، تکراری، انقضا"
+      },
+      "verifiedAnswers": {
+        "label": "پاسخ‌های تأییدشده",
+        "description": "بازبینی و تأیید پاسخ‌های رسمی",
+        "synonyms": "کارت دانش، تأیید"
+      },
+      "memory": {
+        "label": "حافظه سازمان",
+        "description": "دانسته‌هایی که هر پاسخ می‌تواند به کار ببرد",
+        "synonyms": "واژه‌نامه، اصطلاح"
+      },
+      "models": {
+        "label": "مدل‌های هوش مصنوعی",
+        "description": "مدل‌ها، کلیدها و آزمون اتصال",
+        "synonyms": "LLM، ارائه‌دهنده، کلید API، OpenAI، Anthropic، نمایه، عیب‌یابی"
+      },
+      "answerSettings": {
+        "label": "تنظیمات پاسخ",
+        "description": "نحوه جستجو، نگارش و محدودیت پاسخ‌ها",
+        "synonyms": "نمایه RAG، بازیابی، قالب پرامپت، سیاست پاسخ، لحن"
+      },
+      "agentSettings": {
+        "label": "عامل‌ها و ابزارها",
+        "description": "بودجه، ابزار، تأییدها و عامل‌های بیرونی",
+        "synonyms": "سیاست عامل، MCP، حاکمیت، صف تأیید"
+      },
+      "bots": {
+        "label": "Slack و Teams",
+        "description": "پاسخ در همان جایی که افراد گفت‌وگو می‌کنند",
+        "synonyms": "ربات، Slack، Microsoft Teams"
+      },
+      "usage": {
+        "label": "مصرف و هزینه",
+        "description": "پرسش‌ها، توکن‌ها و هزینه برآوردی",
+        "synonyms": "توکن، هزینه، آمار"
+      },
+      "adoption": {
+        "label": "میزان استفاده",
+        "description": "چه کسانی و چقدر از Rudix استفاده می‌کنند",
+        "synonyms": "کاربر فعال، قیف"
+      },
+      "answerQuality": {
+        "label": "کیفیت پاسخ",
+        "description": "اعتماد به پاسخ‌ها و پرسش‌های بی‌پاسخ",
+        "synonyms": "اعتماد، اطمینان، شکاف دانش، تحلیل پرسش"
+      },
+      "feedbackReview": {
+        "label": "بازخورد",
+        "description": "امتیازها و نظرهایی که باید بررسی شوند",
+        "synonyms": "صف بازبینی، امتیاز"
+      },
+      "safetyTests": {
+        "label": "آزمون‌های ایمنی",
+        "description": "بررسی پاسخ‌ها در برابر حمله و سوءاستفاده",
+        "synonyms": "تیم قرمز، تزریق پرامپت"
+      },
+      "graphHealth": {
+        "label": "سلامت گراف",
+        "description": "وضعیت گراف دانش",
+        "synonyms": "Neo4j، استخراج"
+      },
+      "securityOverview": {
+        "label": "نمای کلی امنیت",
+        "description": "خطرها و رویدادهای امنیتی اخیر",
+        "synonyms": "مرکز امنیت، رویداد"
+      },
+      "securityPolicy": {
+        "label": "سیاست امنیتی",
+        "description": "قواعد ورود، ورود دومرحله‌ای و نشست‌ها",
+        "synonyms": "MFA، سیاست ورود، گذرواژه، نشست"
+      },
+      "auditLog": {
+        "label": "گزارش ممیزی",
+        "description": "چه کسی، چه چیزی را، چه زمانی تغییر داد",
+        "synonyms": "تاریخچه، رویداد، انطباق"
+      },
+      "dataExport": {
+        "label": "داده و خروجی",
+        "description": "خروجی، ورود، انتقال یا بستن سازمان",
+        "synonyms": "جابه‌جایی داده، پشتیبان، ورود داده، حذف سازمان"
+      },
+      "apiKeys": {
+        "label": "کلیدهای API",
+        "description": "کلید برای برنامه‌هایی که از طرف یک فرد کار می‌کنند",
+        "synonyms": "توکن، توسعه‌دهنده، REST"
+      },
+      "serviceAccounts": {
+        "label": "حساب‌های سرویس",
+        "description": "حساب برای سامانه‌ها، نه افراد",
+        "synonyms": "کاربر سامانه، توکن"
+      },
+      "webhooks": {
+        "label": "وب‌هوک‌ها",
+        "description": "آگاه کردن سامانه‌های دیگر از رویدادها",
+        "synonyms": "رویداد، اعلان"
+      },
+      "organizationProfile": {
+        "label": "سازمان",
+        "description": "نام، نشان و طرح اشتراک",
+        "synonyms": "شرکت، فضای کار، لوگو"
+      },
+      "workspaceDefaults": {
+        "label": "پیش‌فرض‌ها",
+        "description": "مقدارهای آغازین برای همه و راهنمای شروع",
+        "synonyms": "زبان، شروع به کار، داده نمونه"
+      },
+      "billing": {
+        "label": "صورت‌حساب",
+        "description": "طرح، فاکتورها و پرداخت",
+        "synonyms": "اشتراک، فاکتور، پرداخت، Stripe"
+      },
+      "limits": {
+        "label": "محدودیت‌ها",
+        "description": "سقف مصرف سازمان",
+        "synonyms": "سهمیه، محدودیت نرخ، فضای ذخیره"
+      },
+      "email": {
+        "label": "ایمیل",
+        "description": "فرستنده و تحویل پیام‌ها",
+        "synonyms": "SMTP، قالب، اعلان"
+      },
+      "features": {
+        "label": "قابلیت‌ها",
+        "description": "روشن یا خاموش کردن قابلیت‌ها",
+        "synonyms": "پرچم قابلیت، بتا"
+      },
+      "health": {
+        "label": "سلامت سامانه",
+        "description": "سرویس‌ها، سرعت و خطاها",
+        "synonyms": "پایش، تأخیر، وضعیت"
+      },
+      "incidents": {
+        "label": "رخدادها",
+        "description": "اعلام اختلال‌ها در صفحه وضعیت",
+        "synonyms": "صفحه وضعیت، قطعی، نگهداری"
+      },
+      "searchIndex": {
+        "label": "نمایه جستجو",
+        "description": "وضعیت و بازسازی نمایه جستجو",
+        "synonyms": "نمایه برداری، Qdrant، بازنمایه‌سازی"
+      },
+      "troubleshooting": {
+        "label": "عیب‌یابی",
+        "description": "گردآوری جزئیات برای پشتیبانی، بدون داده خصوصی",
+        "synonyms": "بسته پشتیبانی، خروجی، گزارش"
+      }
+    },
+    "groups": {
+      "chat": "گفت‌وگو",
+      "connectors": "اتصال‌ها",
+      "library": "کتابخانه",
+      "savedAnswers": "پاسخ‌های ذخیره‌شده",
+      "agentTasks": "وظایف عامل",
+      "insights": "تحلیل‌ها",
+      "quality": "کیفیت",
+      "overview": "نمای کلی",
+      "people": "افراد",
+      "sources": "منابع",
+      "ai": "هوش مصنوعی و پاسخ‌ها",
+      "adminInsights": "تحلیل‌ها",
+      "security": "امنیت",
+      "developers": "توسعه‌دهندگان",
+      "organization": "سازمان",
+      "system": "سامانه",
+      "account": "حساب"
+    },
+    "tabs": {
+      "roles": {
+        "roles": "نقش‌ها",
+        "access": "قواعد دسترسی"
+      },
+      "accessChecker": {
+        "check": "بررسی دسترسی",
+        "report": "گزارش دسترسی"
+      },
+      "sso": {
+        "saml": "ورود",
+        "provisioning": "ساخت حساب و دامنه‌ها"
+      },
+      "processing": {
+        "rules": "قواعد",
+        "chunking": "تقسیم متن",
+        "failed": "کارهای ناموفق",
+        "deletions": "حذف‌ها"
+      },
+      "sourceHealth": {
+        "health": "سلامت",
+        "rules": "قواعد تازگی"
+      },
+      "models": {
+        "models": "مدل‌ها",
+        "keys": "کلیدها",
+        "profiles": "نمایه‌ها",
+        "diagnostics": "آزمون اتصال"
+      },
+      "answerSettings": {
+        "retrieval": "جستجو و پاسخ",
+        "policy": "قواعد و محدودیت‌ها",
+        "prompts": "قالب‌های پرامپت"
+      },
+      "agentSettings": {
+        "budgets": "بودجه‌ها",
+        "tools": "ابزارهای گفت‌وگو",
+        "approvals": "تأییدها",
+        "external": "عامل‌های بیرونی (MCP)"
+      },
+      "answerQuality": {
+        "trust": "اعتماد",
+        "gaps": "پرسش‌های بی‌پاسخ"
+      },
+      "workspaceDefaults": {
+        "defaults": "پیش‌فرض‌ها",
+        "onboarding": "شروع به کار"
+      },
+      "health": {
+        "overview": "نمای کلی",
+        "services": "سرعت و خطاها",
+        "components": "اجزا"
+      }
+    },
+    "shell": {
+      "primary": "ناوبری اصلی",
+      "admin": "ناوبری مدیریت",
+      "section": "صفحه‌های {section}",
+      "breadcrumb": "مسیر",
+      "newChat": "گفت‌وگوی تازه",
+      "adminConsole": "کنسول مدیریت",
+      "backToChat": "بازگشت به گفت‌وگو",
+      "help": "راهنما",
+      "adminSearch": "یافتن تنظیمات",
+      "adminNoMatches": "صفحه‌ای برای «{query}» پیدا نشد",
+      "toggle": "نمایش یا پنهان کردن {section}",
+      "sources": {
+        "label": "منابع متصل",
+        "ask": "پرسش در {name}، {status}",
+        "showAll": "نمایش همه ({count})",
+        "add": "افزودن منبع",
+        "manage": "مدیریت منابع",
+        "empty": "هنوز منبعی متصل نشده",
+        "error": "بارگذاری منابع ممکن نشد",
+        "retry": "تلاش دوباره",
+        "loading": "در حال بارگذاری منابع",
+        "status": {
+          "ready": "متصل",
+          "attention": "نیازمند توجه",
+          "paused": "متوقف"
+        },
+        "documents": "{count, plural, one {# سند} other {# سند}}",
+        "lastSync": "آخرین همگام‌سازی {when}",
+        "neverSynced": "هنوز همگام نشده",
+        "askAction": "پرسش در این منبع",
+        "emptyHint": "مالک یا مدیر می‌تواند منابعی مانند Drive، Confluence یا Slack را متصل کند.",
+        "column": {
+          "name": "منبع",
+          "status": "وضعیت",
+          "documents": "اسناد",
+          "lastSync": "آخرین همگام‌سازی",
+          "action": "عملیات"
+        }
+      },
+      "recent": {
+        "label": "گفت‌وگوهای اخیر",
+        "search": "جستجوی گفت‌وگوها",
+        "closeSearch": "بستن جستجو",
+        "empty": "گفت‌وگوهای شما اینجا نمایش داده می‌شوند",
+        "noMatches": "گفت‌وگویی پیدا نشد",
+        "error": "بارگذاری گفت‌وگوها ممکن نشد",
+        "retry": "تلاش دوباره",
+        "loading": "در حال بارگذاری گفت‌وگوها",
+        "more": "نمایش بیشتر",
+        "untitled": "گفت‌وگوی بی‌عنوان",
+        "actions": "عملیات برای {title}",
+        "rename": "تغییر نام",
+        "share": "اشتراک‌گذاری",
+        "delete": "حذف",
+        "name": "نام گفت‌وگو",
+        "save": "ذخیره",
+        "renameTitle": "تغییر نام گفت‌وگو",
+        "deleteTitle": "گفت‌وگو حذف شود؟",
+        "deleteDescription": "«{title}» و پاسخ‌های آن حذف می‌شوند. این کار بازگشت‌پذیر نیست.",
+        "failed": "انجام نشد. دوباره تلاش کنید."
+      },
+      "overview": {
+        "description": "همه آنچه می‌توانید مدیریت کنید، بر اساس کار."
+      }
     }
   }
 }

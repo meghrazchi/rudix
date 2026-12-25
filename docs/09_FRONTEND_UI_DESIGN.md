@@ -3,7 +3,7 @@
 Frontend stack:
 
 ```text
-Next.js + React + Tailwind CSS + shadcn/ui + React Flow
+Next.js + React + Tailwind CSS + React Flow + Recharts
 ```
 
 ## Main pages
@@ -44,6 +44,74 @@ Main Content
   - Secondary details panel
 ----------------------------------------------------
 ```
+
+## Application components (UI-01)
+
+Decision: [adr/0001-chat-first-white-app-ui.md](./adr/0001-chat-first-white-app-ui.md). Every
+screen of the signed-in app is built from `src/components/ui` (parts) and
+`src/components/templates` (pages). `npm run dev`, then `/dev/components`, shows all of them; the
+page answers 404 in every other build.
+
+**Colours** come from the `--app-*` tokens in `src/app/app-theme.css`, named by role, through
+Tailwind: `bg-app-surface`, `bg-app-subtle`, `text-app-ink`, `text-app-ink-muted`,
+`border-app-border`, `text-app-accent`, `bg-app-danger-soft` and so on; `app-focus` is the focus
+ring. The signed-in app is light only (`data-app-theme="light"` on `<html>`), whatever the system
+prefers. `npm run colors:check` (also a unit test) fails when a file gains a hex value or a
+Tailwind palette class. After converting a page run `npm run colors:check -- --write` to lower
+`config/app-color-baseline.json`; it can only shrink. Public, legal and account pages keep their
+own theme and are not scanned.
+
+| Part | Use |
+|---|---|
+| `Button`, `IconButton` | `variant` primary, secondary, ghost, danger; `size` sm, md; `icon`, `loading`, `href` for links. One primary button per page |
+| `Field` with `Input`, `Select`, `Textarea` | Label, `hint`, `error`, `required`; the control picks up id and ARIA by itself |
+| `Checkbox`, `Switch`, `FormSection` | A checkbox belongs to a saved form, a switch applies at once |
+| `Badge`, `StatusBadge` | A status always has its word: `<StatusBadge tone="success" label={t("ready")} />` |
+| `PageHeader` | The only `<h1>`; `description`, `status`, `actions`, `back`. The templates render it |
+| `Tabs` | Active tab in the URL (`?tab=`); the content of other tabs is not mounted |
+| `DataTable` | Search, filter chips, sorting, column choice, bulk bar, paging (`pages` or `more`), row opens a drawer, all states |
+| `Dialog`, `Drawer`, `ConfirmDialog`, `Popover` | Focus trap, Escape, focus returns. `typeToConfirm` for important deletions |
+| `StatTile` | `value: null` shows "No data yet" and `emptyHint`; never pass an invented 0 |
+| `ChartFrame` | `kind` line or bar, up to five series, a one-sentence `summary`, table view; Recharts loads on demand |
+| `SectionState` | Picks loading, error, network, rate limit, forbidden, empty or content for one section |
+
+| Template | For | Own props besides the header's |
+|---|---|---|
+| `DashboardTemplate` | Numbers and charts | `attention`, `stats` (up to 5), `charts` (up to 4), `children` |
+| `ListTemplate` | A table | `summary`, `children`, `overlay` (drawer, dialogs) |
+| `DetailTemplate` | One thing | `facts`, `tabs`, `children` |
+| `FormTemplate` | Settings | `onSubmit`, `isDirty`, `isSaving`, `onDiscard`, `error`, `history` |
+
+```tsx
+export function MembersPage() {
+  const t = useTranslations("adminTeam");
+  const members = useQuery(membersQuery);
+  const [opened, setOpened] = useState<Member | null>(null);
+  return (
+    <ListTemplate
+      title={t("title")}
+      description={t("purpose")}
+      actions={<Button variant="primary">{t("invite")}</Button>}
+      overlay={<MemberDrawer member={opened} onClose={() => setOpened(null)} />}
+    >
+      <DataTable
+        label={t("title")}
+        columns={columns}
+        rows={members.data?.items ?? []}
+        rowId={(member) => member.id}
+        rowLabel={(member) => member.name}
+        onRowOpen={setOpened}
+        isLoading={members.isPending}
+        error={members.error}
+        onRetry={() => void members.refetch()}
+      />
+    </ListTemplate>
+  );
+}
+```
+
+Pass `columns`, `rowId` and `rowLabel` from module scope or `useMemo`, so the table does not sort
+again on every render.
 
 ## Dashboard page
 

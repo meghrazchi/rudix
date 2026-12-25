@@ -6167,7 +6167,7 @@
       "title": "تعذّر عرض هذه الصفحة",
       "description": "أدّى خطأ أثناء التشغيل إلى مقاطعة العرض. يمكنك إعادة المحاولة أو العودة إلى لوحة التحكم.",
       "retry": "إعادة المحاولة",
-      "backToDashboard": "العودة إلى لوحة التحكم",
+      "backToDashboard": "العودة إلى الدردشة",
       "backHome": "العودة إلى الصفحة الرئيسية",
       "reference": "مرجع الخطأ"
     }
@@ -6206,7 +6206,7 @@
       "eyebrow": "التحكم في الوصول في Rudix",
       "title": "ممنوع",
       "description": "ليس لديك إذن لإكمال هذا الإجراء.",
-      "backLabel": "العودة إلى لوحة التحكم"
+      "backLabel": "العودة إلى الدردشة"
     },
     "loading": {
       "title": "جارٍ التحميل...",
@@ -10194,6 +10194,449 @@
       "platform": "مفتاح المنصة",
       "mixed": "مختلط",
       "unknown": "غير معروف"
+    }
+  },
+  "ui": {
+    "required": "مطلوب",
+    "close": "إغلاق",
+    "cancel": "إلغاء",
+    "typeToConfirm": "اكتب «{text}» للتأكيد",
+    "loading": "جارٍ التحميل",
+    "noDataYet": "لا توجد بيانات بعد",
+    "vsPreviousPeriod": "مقارنةً بالفترة السابقة",
+    "chart": {
+      "showChart": "عرض الرسم البياني",
+      "showTable": "عرض كجدول"
+    },
+    "table": {
+      "removeFilter": "إزالة عامل التصفية {filter}",
+      "clearFilters": "مسح عوامل التصفية",
+      "columns": "الأعمدة",
+      "pagination": "الصفحات",
+      "range": "{from} إلى {to} من {total}",
+      "previousPage": "الصفحة السابقة",
+      "nextPage": "الصفحة التالية",
+      "pageOf": "الصفحة {page} من {pageCount}",
+      "bulkActions": "إجراءات الصفوف المحددة",
+      "selected": "{count, plural, one {تم تحديد عنصر واحد} two {تم تحديد عنصرين} few {تم تحديد # عناصر} many {تم تحديد # عنصرًا} other {تم تحديد # عنصر}}",
+      "clearSelection": "إلغاء التحديد",
+      "noMatches": "لا توجد نتائج مطابقة",
+      "noMatchesHint": "غيّر البحث أو أزل أحد عوامل التصفية.",
+      "selectAll": "تحديد كل صفوف هذه الصفحة",
+      "selectRow": "تحديد {row}"
+    },
+    "form": {
+      "unsavedChanges": "لديك تغييرات غير محفوظة",
+      "discard": "تجاهل التغييرات",
+      "save": "حفظ التغييرات"
+    }
+  },
+  "nav": {
+    "items": {
+      "chat": {
+        "label": "الدردشة",
+        "description": "اطرح أسئلة واحصل على إجابات مع المصادر",
+        "synonyms": "سؤال، مساعد"
+      },
+      "connectors": {
+        "label": "الموصلات",
+        "description": "المصادر التي تعتمد عليها الإجابات",
+        "synonyms": "مصادر، تكاملات، Slack، Drive، Confluence"
+      },
+      "documents": {
+        "label": "المستندات",
+        "description": "رفع المستندات والعثور عليها ومراجعتها",
+        "synonyms": "ملفات، رفع، PDF، مكتبة"
+      },
+      "collections": {
+        "label": "المجموعات",
+        "description": "تجميع المستندات حسب الموضوع أو الفريق",
+        "synonyms": "مجلدات، قاعدة معرفة"
+      },
+      "graph": {
+        "label": "مخطط المعرفة",
+        "description": "الأشخاص والموضوعات والروابط بينها",
+        "synonyms": "كيانات، علاقات"
+      },
+      "savedAnswers": {
+        "label": "الإجابات المحفوظة",
+        "description": "إجابات تستحق إعادة الاستخدام",
+        "synonyms": "بطاقات المعرفة، المفضلة"
+      },
+      "agentTasks": {
+        "label": "مهام الوكيل",
+        "description": "تفويض مهمة متعددة الخطوات",
+        "synonyms": "وكلاء، أتمتة"
+      },
+      "insights": {
+        "label": "نظرة عامة",
+        "description": "النشاط والنتائج في لمحة",
+        "synonyms": "لوحة المعلومات، الرئيسية، إحصاءات"
+      },
+      "reports": {
+        "label": "التقارير",
+        "description": "اتجاهات الجودة والحالة والاستخدام والوصول",
+        "synonyms": "اتجاهات، تحليلات"
+      },
+      "evaluations": {
+        "label": "التقييمات",
+        "description": "قياس جودة الإجابات بأسئلة اختبار",
+        "synonyms": "اختبارات، دقة، مجموعات بيانات"
+      },
+      "abTests": {
+        "label": "اختبارات A/B",
+        "description": "مقارنة إعدادين جنبًا إلى جنب",
+        "synonyms": "تجارب، متغيرات"
+      },
+      "pipeline": {
+        "label": "مسار المعالجة",
+        "description": "تتبّع معالجة مستند أو سؤال",
+        "synonyms": "خطوات المعالجة، RAG"
+      },
+      "profile": {
+        "label": "الملف الشخصي",
+        "description": "اسمك وكلمة المرور واللغة والتفضيلات",
+        "synonyms": "الحساب، الإعدادات، كلمة المرور، اللغة"
+      },
+      "settings": {
+        "label": "الإعدادات",
+        "description": "انتقلت إلى ملفك الشخصي ووحدة الإدارة",
+        "synonyms": "تفضيلات"
+      },
+      "adminOverview": {
+        "label": "نظرة عامة",
+        "description": "ما يحتاج إلى انتباهك وأين تغيّره",
+        "synonyms": "الإدارة، لوحة المعلومات"
+      },
+      "adminFallback": {
+        "label": "وحدة الإدارة",
+        "description": "إدارة المؤسسة",
+        "synonyms": "الإدارة"
+      },
+      "members": {
+        "label": "الأعضاء",
+        "description": "أفراد المؤسسة والدعوات",
+        "synonyms": "الفريق، المستخدمون، دعوة"
+      },
+      "roles": {
+        "label": "الأدوار والوصول",
+        "description": "من يمكنه فعل ماذا، والاستثناءات",
+        "synonyms": "أذونات، مصفوفة الأدوار، أدوار مخصصة"
+      },
+      "accessChecker": {
+        "label": "مدقق الوصول",
+        "description": "لماذا يستطيع شخص رؤية شيء أو لا",
+        "synonyms": "تصحيح الوصول، الأذونات الفعلية، مرفوض"
+      },
+      "sso": {
+        "label": "الدخول الموحد",
+        "description": "تسجيل الدخول والحسابات التلقائية",
+        "synonyms": "SSO، SAML، SCIM، نطاقات، موفر الهوية"
+      },
+      "manageConnectors": {
+        "label": "الموصلات",
+        "description": "ربط المصادر والتحكم في مزامنتها",
+        "synonyms": "تكاملات، مزامنة، مصادر، Slack، Drive، Confluence، Jira"
+      },
+      "processing": {
+        "label": "معالجة المستندات",
+        "description": "قواعد المعالجة والمهام الفاشلة وعمليات الحذف",
+        "synonyms": "استيعاب، OCR، تجزئة، مهام فاشلة، حذف، احتفاظ"
+      },
+      "metadata": {
+        "label": "البيانات الوصفية",
+        "description": "حقول تصف المستندات",
+        "synonyms": "تصنيف، وسوم، حقول"
+      },
+      "sourceHealth": {
+        "label": "حالة المصادر",
+        "description": "محتوى قديم أو فاشل أو مكرر",
+        "synonyms": "حداثة، قديم، مكررات، انتهاء الصلاحية"
+      },
+      "verifiedAnswers": {
+        "label": "الإجابات المعتمدة",
+        "description": "مراجعة الإجابات الرسمية والموافقة عليها",
+        "synonyms": "بطاقات المعرفة، موافقة"
+      },
+      "memory": {
+        "label": "ذاكرة المؤسسة",
+        "description": "حقائق يمكن لكل إجابة استخدامها",
+        "synonyms": "مصطلحات، مسرد، حقائق"
+      },
+      "models": {
+        "label": "نماذج الذكاء الاصطناعي",
+        "description": "النماذج والمفاتيح واختبارات الاتصال",
+        "synonyms": "LLM، مزود، مفتاح API، OpenAI، Anthropic، ملفات تعريف، تشخيص"
+      },
+      "answerSettings": {
+        "label": "إعدادات الإجابات",
+        "description": "كيفية البحث عن الإجابات وصياغتها وتقييدها",
+        "synonyms": "ملف RAG، استرجاع، قوالب الأوامر، سياسة الإجابة، النبرة"
+      },
+      "agentSettings": {
+        "label": "الوكلاء والأدوات",
+        "description": "الميزانيات والأدوات والموافقات والوكلاء الخارجيون",
+        "synonyms": "سياسة الوكيل، MCP، حوكمة، موافقات"
+      },
+      "bots": {
+        "label": "Slack و Teams",
+        "description": "الإجابة حيث يتحدث الناس بالفعل",
+        "synonyms": "روبوتات، Slack، Microsoft Teams"
+      },
+      "usage": {
+        "label": "الاستخدام والتكلفة",
+        "description": "الأسئلة والرموز والتكلفة المقدرة",
+        "synonyms": "رموز، إنفاق، إحصاءات"
+      },
+      "adoption": {
+        "label": "التبني",
+        "description": "من يستخدم Rudix وكم مرة",
+        "synonyms": "مستخدمون نشطون، قمع"
+      },
+      "answerQuality": {
+        "label": "جودة الإجابات",
+        "description": "الثقة في الإجابات والأسئلة بلا إجابة",
+        "synonyms": "ثقة، فجوات المعرفة، تحليل الاستعلامات"
+      },
+      "feedbackReview": {
+        "label": "الملاحظات",
+        "description": "التقييمات والتعليقات المطلوب مراجعتها",
+        "synonyms": "قائمة المراجعة، تقييمات"
+      },
+      "safetyTests": {
+        "label": "اختبارات السلامة",
+        "description": "فحص الإجابات ضد الهجمات وسوء الاستخدام",
+        "synonyms": "الفريق الأحمر، حقن الأوامر"
+      },
+      "graphHealth": {
+        "label": "حالة المخطط",
+        "description": "حالة مخطط المعرفة",
+        "synonyms": "Neo4j، استخراج"
+      },
+      "securityOverview": {
+        "label": "نظرة عامة على الأمان",
+        "description": "المخاطر وأحداث الأمان الأخيرة",
+        "synonyms": "مركز الأمان، أحداث"
+      },
+      "securityPolicy": {
+        "label": "سياسة الأمان",
+        "description": "قواعد الدخول والتحقق بخطوتين والجلسات",
+        "synonyms": "MFA، سياسة الدخول، كلمة المرور، جلسات"
+      },
+      "auditLog": {
+        "label": "سجل التدقيق",
+        "description": "من غيّر ماذا ومتى",
+        "synonyms": "السجل، أحداث، امتثال"
+      },
+      "dataExport": {
+        "label": "البيانات والتصدير",
+        "description": "تصدير المؤسسة أو استيرادها أو نقلها أو إغلاقها",
+        "synonyms": "نقل البيانات، نسخ احتياطي، استيراد، حذف المؤسسة"
+      },
+      "apiKeys": {
+        "label": "مفاتيح API",
+        "description": "مفاتيح للبرامج التي تعمل نيابة عن شخص",
+        "synonyms": "رموز، مطور، REST"
+      },
+      "serviceAccounts": {
+        "label": "حسابات الخدمة",
+        "description": "حسابات للأنظمة وليس للأشخاص",
+        "synonyms": "مستخدم آلي، رموز"
+      },
+      "webhooks": {
+        "label": "خطافات الويب",
+        "description": "إبلاغ الأنظمة الأخرى بالأحداث",
+        "synonyms": "أحداث، إشعارات، webhooks"
+      },
+      "organizationProfile": {
+        "label": "المؤسسة",
+        "description": "الاسم والشعار والخطة",
+        "synonyms": "شركة، مساحة عمل، شعار"
+      },
+      "workspaceDefaults": {
+        "label": "القيم الافتراضية",
+        "description": "قيم البداية للجميع والإعداد الأولي",
+        "synonyms": "اللغة، الإعداد الأولي، بيانات نموذجية"
+      },
+      "billing": {
+        "label": "الفوترة",
+        "description": "الخطة والفواتير والدفع",
+        "synonyms": "اشتراك، فاتورة، دفع، Stripe"
+      },
+      "limits": {
+        "label": "الحدود",
+        "description": "مقدار ما يمكن للمؤسسة استخدامه",
+        "synonyms": "حصص، حدود المعدل، تخزين"
+      },
+      "email": {
+        "label": "البريد الإلكتروني",
+        "description": "المرسل وتسليم الرسائل",
+        "synonyms": "SMTP، قوالب، إشعارات"
+      },
+      "features": {
+        "label": "الميزات",
+        "description": "تشغيل الميزات أو إيقافها",
+        "synonyms": "أعلام الميزات، تجريبي"
+      },
+      "health": {
+        "label": "حالة النظام",
+        "description": "الخدمات والسرعة والأخطاء",
+        "synonyms": "مراقبة، زمن الاستجابة"
+      },
+      "incidents": {
+        "label": "الحوادث",
+        "description": "الإبلاغ عن الأعطال في صفحة الحالة",
+        "synonyms": "صفحة الحالة، انقطاع، صيانة"
+      },
+      "searchIndex": {
+        "label": "فهرس البحث",
+        "description": "حالة فهرس البحث وإعادة بنائه",
+        "synonyms": "فهرس متجهي، Qdrant، إعادة الفهرسة"
+      },
+      "troubleshooting": {
+        "label": "استكشاف الأخطاء",
+        "description": "جمع تفاصيل للدعم دون بيانات خاصة",
+        "synonyms": "حزمة الدعم، تصدير، سجلات"
+      }
+    },
+    "groups": {
+      "chat": "الدردشة",
+      "connectors": "الموصلات",
+      "library": "المكتبة",
+      "savedAnswers": "الإجابات المحفوظة",
+      "agentTasks": "مهام الوكيل",
+      "insights": "الرؤى",
+      "quality": "الجودة",
+      "overview": "نظرة عامة",
+      "people": "الأشخاص",
+      "sources": "المصادر",
+      "ai": "الذكاء الاصطناعي والإجابات",
+      "adminInsights": "الرؤى",
+      "security": "الأمان",
+      "developers": "المطورون",
+      "organization": "المؤسسة",
+      "system": "النظام",
+      "account": "الحساب"
+    },
+    "tabs": {
+      "roles": {
+        "roles": "الأدوار",
+        "access": "قواعد الوصول"
+      },
+      "accessChecker": {
+        "check": "فحص الوصول",
+        "report": "تقرير الوصول"
+      },
+      "sso": {
+        "saml": "تسجيل الدخول",
+        "provisioning": "التزويد والنطاقات"
+      },
+      "processing": {
+        "rules": "القواعد",
+        "chunking": "التقسيم",
+        "failed": "المهام الفاشلة",
+        "deletions": "عمليات الحذف"
+      },
+      "sourceHealth": {
+        "health": "الحالة",
+        "rules": "قواعد الحداثة"
+      },
+      "models": {
+        "models": "النماذج",
+        "keys": "المفاتيح",
+        "profiles": "ملفات التعريف",
+        "diagnostics": "اختبارات الاتصال"
+      },
+      "answerSettings": {
+        "retrieval": "البحث والإجابة",
+        "policy": "القواعد والحدود",
+        "prompts": "قوالب الأوامر"
+      },
+      "agentSettings": {
+        "budgets": "الميزانيات",
+        "tools": "أدوات الدردشة",
+        "approvals": "الموافقات",
+        "external": "الوكلاء الخارجيون (MCP)"
+      },
+      "answerQuality": {
+        "trust": "الثقة",
+        "gaps": "أسئلة بلا إجابة"
+      },
+      "workspaceDefaults": {
+        "defaults": "القيم الافتراضية",
+        "onboarding": "الإعداد الأولي"
+      },
+      "health": {
+        "overview": "نظرة عامة",
+        "services": "السرعة والأخطاء",
+        "components": "المكونات"
+      }
+    },
+    "shell": {
+      "primary": "التنقل الرئيسي",
+      "admin": "تنقل الإدارة",
+      "section": "صفحات {section}",
+      "breadcrumb": "الموقع",
+      "newChat": "دردشة جديدة",
+      "adminConsole": "وحدة الإدارة",
+      "backToChat": "العودة إلى الدردشة",
+      "help": "المساعدة",
+      "adminSearch": "البحث عن إعداد",
+      "adminNoMatches": "لا توجد صفحة تطابق «{query}»",
+      "toggle": "إظهار {section} أو إخفاؤه",
+      "sources": {
+        "label": "المصادر المتصلة",
+        "ask": "اسأل في {name}، {status}",
+        "showAll": "عرض الكل ({count})",
+        "add": "إضافة مصدر",
+        "manage": "إدارة المصادر",
+        "empty": "لا توجد مصادر متصلة بعد",
+        "error": "تعذر تحميل المصادر",
+        "retry": "حاول مرة أخرى",
+        "loading": "جارٍ تحميل المصادر",
+        "status": {
+          "ready": "متصل",
+          "attention": "يحتاج إلى انتباه",
+          "paused": "متوقف مؤقتًا"
+        },
+        "documents": "{count, plural, one {مستند واحد} two {مستندان} few {# مستندات} many {# مستندًا} other {# مستند}}",
+        "lastSync": "آخر مزامنة {when}",
+        "neverSynced": "لم تتم المزامنة بعد",
+        "askAction": "اسأل في هذا المصدر",
+        "emptyHint": "يمكن للمالك أو المسؤول ربط مصادر مثل Drive أو Confluence أو Slack.",
+        "column": {
+          "name": "المصدر",
+          "status": "الحالة",
+          "documents": "المستندات",
+          "lastSync": "آخر مزامنة",
+          "action": "إجراء"
+        }
+      },
+      "recent": {
+        "label": "الدردشات الأخيرة",
+        "search": "البحث في الدردشات",
+        "closeSearch": "إغلاق البحث",
+        "empty": "ستظهر دردشاتك هنا",
+        "noMatches": "لا توجد دردشة مطابقة",
+        "error": "تعذر تحميل الدردشات",
+        "retry": "حاول مرة أخرى",
+        "loading": "جارٍ تحميل الدردشات",
+        "more": "عرض المزيد",
+        "untitled": "دردشة بلا عنوان",
+        "actions": "إجراءات {title}",
+        "rename": "إعادة التسمية",
+        "share": "مشاركة",
+        "delete": "حذف",
+        "name": "اسم الدردشة",
+        "save": "حفظ",
+        "renameTitle": "إعادة تسمية الدردشة",
+        "deleteTitle": "حذف الدردشة؟",
+        "deleteDescription": "ستتم إزالة «{title}» وإجاباتها. لا يمكن التراجع عن ذلك.",
+        "failed": "لم ينجح ذلك. حاول مرة أخرى."
+      },
+      "overview": {
+        "description": "كل ما يمكنك إدارته، حسب المهمة."
+      }
     }
   }
 }

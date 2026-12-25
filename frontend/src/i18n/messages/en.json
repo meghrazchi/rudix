@@ -6046,7 +6046,7 @@
       "title": "Unable to render this page",
       "description": "A runtime error interrupted rendering. You can retry this view or navigate back to the dashboard.",
       "retry": "Retry",
-      "backToDashboard": "Back to dashboard",
+      "backToDashboard": "Back to chat",
       "backHome": "Back to homepage",
       "reference": "Error reference"
     }
@@ -6085,7 +6085,7 @@
       "eyebrow": "Rudix Access Control",
       "title": "Forbidden",
       "description": "You do not have permission to complete this action.",
-      "backLabel": "Back to dashboard"
+      "backLabel": "Back to chat"
     },
     "loading": {
       "title": "Loading...",
@@ -10073,6 +10073,449 @@
       "platform": "Platform key",
       "mixed": "Mixed",
       "unknown": "Unknown"
+    }
+  },
+  "ui": {
+    "required": "required",
+    "close": "Close",
+    "cancel": "Cancel",
+    "typeToConfirm": "Type “{text}” to confirm",
+    "loading": "Loading",
+    "noDataYet": "No data yet",
+    "vsPreviousPeriod": "compared with the period before",
+    "chart": {
+      "showChart": "Show chart",
+      "showTable": "Show as table"
+    },
+    "table": {
+      "removeFilter": "Remove filter {filter}",
+      "clearFilters": "Clear filters",
+      "columns": "Columns",
+      "pagination": "Pages",
+      "range": "{from} to {to} of {total}",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "pageOf": "Page {page} of {pageCount}",
+      "bulkActions": "Actions for the selected rows",
+      "selected": "{count, plural, one {# selected} other {# selected}}",
+      "clearSelection": "Clear selection",
+      "noMatches": "Nothing matches",
+      "noMatchesHint": "Change the search or remove a filter.",
+      "selectAll": "Select all rows on this page",
+      "selectRow": "Select {row}"
+    },
+    "form": {
+      "unsavedChanges": "You have unsaved changes",
+      "discard": "Discard",
+      "save": "Save changes"
+    }
+  },
+  "nav": {
+    "items": {
+      "chat": {
+        "label": "Chat",
+        "description": "Ask questions and get answers with sources",
+        "synonyms": "ask, question, assistant"
+      },
+      "connectors": {
+        "label": "Connectors",
+        "description": "Sources your answers can draw on",
+        "synonyms": "sources, integrations, apps, Slack, Drive, Confluence"
+      },
+      "documents": {
+        "label": "Documents",
+        "description": "Upload, find and check documents",
+        "synonyms": "files, upload, PDF, library"
+      },
+      "collections": {
+        "label": "Collections",
+        "description": "Group documents by topic or team",
+        "synonyms": "folders, knowledge base"
+      },
+      "graph": {
+        "label": "Knowledge graph",
+        "description": "People, topics and how they connect",
+        "synonyms": "entities, relationships, explorer"
+      },
+      "savedAnswers": {
+        "label": "Saved answers",
+        "description": "Answers worth using again",
+        "synonyms": "knowledge cards, library, favourites"
+      },
+      "agentTasks": {
+        "label": "Agent tasks",
+        "description": "Hand over a task with several steps",
+        "synonyms": "agents, automation, workspace"
+      },
+      "insights": {
+        "label": "Overview",
+        "description": "Activity and results at a glance",
+        "synonyms": "dashboard, home, statistics"
+      },
+      "reports": {
+        "label": "Reports",
+        "description": "Quality, health, adoption and access trends",
+        "synonyms": "trends, analytics"
+      },
+      "evaluations": {
+        "label": "Evaluations",
+        "description": "Measure answer quality with test questions",
+        "synonyms": "tests, accuracy, datasets"
+      },
+      "abTests": {
+        "label": "A/B tests",
+        "description": "Compare two setups side by side",
+        "synonyms": "experiments, variants"
+      },
+      "pipeline": {
+        "label": "Pipeline",
+        "description": "Follow how a document or question is processed",
+        "synonyms": "RAG pipeline, processing steps"
+      },
+      "profile": {
+        "label": "Profile",
+        "description": "Your name, password, language and preferences",
+        "synonyms": "account, settings, password, language"
+      },
+      "settings": {
+        "label": "Settings",
+        "description": "Moved to your profile and the admin console",
+        "synonyms": "preferences"
+      },
+      "adminOverview": {
+        "label": "Overview",
+        "description": "What needs attention and where to change it",
+        "synonyms": "admin, dashboard, console"
+      },
+      "adminFallback": {
+        "label": "Admin console",
+        "description": "Manage the organization",
+        "synonyms": "admin"
+      },
+      "members": {
+        "label": "Members",
+        "description": "People in the organization and invitations",
+        "synonyms": "team, users, invite, people"
+      },
+      "roles": {
+        "label": "Roles and access",
+        "description": "Who may do what, and exceptions",
+        "synonyms": "permissions, role matrix, grants, custom roles"
+      },
+      "accessChecker": {
+        "label": "Access checker",
+        "description": "Why someone can or cannot see something",
+        "synonyms": "access debugger, effective permissions, denied"
+      },
+      "sso": {
+        "label": "Single sign-on",
+        "description": "Sign-in and automatic accounts",
+        "synonyms": "SSO, SAML, SCIM, provisioning, domains, identity provider"
+      },
+      "manageConnectors": {
+        "label": "Connectors",
+        "description": "Connect sources and control their sync",
+        "synonyms": "integrations, sync, sources, Slack, Drive, Confluence, Jira"
+      },
+      "processing": {
+        "label": "Document processing",
+        "description": "Processing rules, failed jobs and deletions",
+        "synonyms": "ingestion, OCR, chunking, failed jobs, deletion, retention"
+      },
+      "metadata": {
+        "label": "Metadata",
+        "description": "Fields that describe documents",
+        "synonyms": "taxonomy, tags, fields"
+      },
+      "sourceHealth": {
+        "label": "Source health",
+        "description": "Outdated, failing and duplicate content",
+        "synonyms": "freshness, stale, duplicates, expiry"
+      },
+      "verifiedAnswers": {
+        "label": "Verified answers",
+        "description": "Review and approve official answers",
+        "synonyms": "knowledge cards, approval, curated answers"
+      },
+      "memory": {
+        "label": "Organization memory",
+        "description": "Facts every answer may use",
+        "synonyms": "terms, glossary, facts"
+      },
+      "models": {
+        "label": "AI models",
+        "description": "Models, keys and connection tests",
+        "synonyms": "LLM, provider, API key, OpenAI, Anthropic, profiles, diagnostics"
+      },
+      "answerSettings": {
+        "label": "Answer settings",
+        "description": "How answers are searched, written and limited",
+        "synonyms": "RAG profile, retrieval, prompt templates, response policy, tone"
+      },
+      "agentSettings": {
+        "label": "Agents and tools",
+        "description": "Budgets, tools, approvals and external agents",
+        "synonyms": "agent policy, MCP, governance, approval queue, chat tools"
+      },
+      "bots": {
+        "label": "Slack and Teams",
+        "description": "Answer questions where people already talk",
+        "synonyms": "bots, Slack, Microsoft Teams"
+      },
+      "usage": {
+        "label": "Usage and cost",
+        "description": "Questions, tokens and estimated cost",
+        "synonyms": "tokens, spend, billing, statistics"
+      },
+      "adoption": {
+        "label": "Adoption",
+        "description": "Who uses Rudix and how often",
+        "synonyms": "active users, funnel, engagement"
+      },
+      "answerQuality": {
+        "label": "Answer quality",
+        "description": "Trust in answers and questions without an answer",
+        "synonyms": "trust analytics, confidence, knowledge gaps, query analytics"
+      },
+      "feedbackReview": {
+        "label": "Feedback",
+        "description": "Ratings and comments to work through",
+        "synonyms": "review queue, thumbs down, ratings"
+      },
+      "safetyTests": {
+        "label": "Safety tests",
+        "description": "Check answers against attacks and misuse",
+        "synonyms": "red team, prompt injection, jailbreak"
+      },
+      "graphHealth": {
+        "label": "Graph health",
+        "description": "State of the knowledge graph",
+        "synonyms": "Neo4j, extraction, graph observability"
+      },
+      "securityOverview": {
+        "label": "Security overview",
+        "description": "Risks and recent security events",
+        "synonyms": "security center, posture, events"
+      },
+      "securityPolicy": {
+        "label": "Security policy",
+        "description": "Sign-in rules, two-step sign-in and sessions",
+        "synonyms": "MFA, login policy, password, sessions, rate limits"
+      },
+      "auditLog": {
+        "label": "Audit log",
+        "description": "Who changed what, and when",
+        "synonyms": "history, events, activity, compliance"
+      },
+      "dataExport": {
+        "label": "Data and export",
+        "description": "Export, import, transfer or close the organization",
+        "synonyms": "portability, backup, import, danger zone, delete organization"
+      },
+      "apiKeys": {
+        "label": "API keys",
+        "description": "Keys for programs that act for a person",
+        "synonyms": "tokens, developer, REST"
+      },
+      "serviceAccounts": {
+        "label": "Service accounts",
+        "description": "Accounts for systems, not people",
+        "synonyms": "machine user, bot account, tokens"
+      },
+      "webhooks": {
+        "label": "Webhooks",
+        "description": "Notify other systems about events",
+        "synonyms": "events, callbacks, notifications"
+      },
+      "organizationProfile": {
+        "label": "Organization",
+        "description": "Name, logo and plan",
+        "synonyms": "company, workspace, logo"
+      },
+      "workspaceDefaults": {
+        "label": "Defaults",
+        "description": "Starting values for everyone, and onboarding",
+        "synonyms": "language, onboarding, sample data"
+      },
+      "billing": {
+        "label": "Billing",
+        "description": "Plan, invoices and payment",
+        "synonyms": "subscription, invoice, payment, Stripe"
+      },
+      "limits": {
+        "label": "Limits",
+        "description": "How much the organization may use",
+        "synonyms": "quotas, rate limits, storage"
+      },
+      "email": {
+        "label": "Email",
+        "description": "Sender and delivery of messages",
+        "synonyms": "SMTP, mail, templates, notifications"
+      },
+      "features": {
+        "label": "Features",
+        "description": "Turn features on or off",
+        "synonyms": "feature flags, beta"
+      },
+      "health": {
+        "label": "System health",
+        "description": "Services, speed and errors",
+        "synonyms": "observability, monitoring, latency, status"
+      },
+      "incidents": {
+        "label": "Incidents",
+        "description": "Report disruptions on the status page",
+        "synonyms": "status page, outage, maintenance"
+      },
+      "searchIndex": {
+        "label": "Search index",
+        "description": "State and rebuild of the search index",
+        "synonyms": "vector index, Qdrant, reindex, embeddings"
+      },
+      "troubleshooting": {
+        "label": "Troubleshooting",
+        "description": "Collect details for support, without private data",
+        "synonyms": "support bundle, export, logs"
+      }
+    },
+    "groups": {
+      "chat": "Chat",
+      "connectors": "Connectors",
+      "library": "Library",
+      "savedAnswers": "Saved answers",
+      "agentTasks": "Agent tasks",
+      "insights": "Insights",
+      "quality": "Quality",
+      "overview": "Overview",
+      "people": "People",
+      "sources": "Sources",
+      "ai": "AI and answers",
+      "adminInsights": "Insights",
+      "security": "Security",
+      "developers": "Developers",
+      "organization": "Organization",
+      "system": "System",
+      "account": "Account"
+    },
+    "tabs": {
+      "roles": {
+        "roles": "Roles",
+        "access": "Access rules"
+      },
+      "accessChecker": {
+        "check": "Check access",
+        "report": "Access report"
+      },
+      "sso": {
+        "saml": "Sign-in",
+        "provisioning": "Provisioning and domains"
+      },
+      "processing": {
+        "rules": "Rules",
+        "chunking": "Splitting",
+        "failed": "Failed jobs",
+        "deletions": "Deletions"
+      },
+      "sourceHealth": {
+        "health": "Health",
+        "rules": "Freshness rules"
+      },
+      "models": {
+        "models": "Models",
+        "keys": "Keys",
+        "profiles": "Profiles",
+        "diagnostics": "Connection tests"
+      },
+      "answerSettings": {
+        "retrieval": "Search and answer",
+        "policy": "Rules and limits",
+        "prompts": "Prompt templates"
+      },
+      "agentSettings": {
+        "budgets": "Budgets",
+        "tools": "Chat tools",
+        "approvals": "Approvals",
+        "external": "External agents (MCP)"
+      },
+      "answerQuality": {
+        "trust": "Trust",
+        "gaps": "Questions without an answer"
+      },
+      "workspaceDefaults": {
+        "defaults": "Defaults",
+        "onboarding": "Onboarding"
+      },
+      "health": {
+        "overview": "Overview",
+        "services": "Speed and errors",
+        "components": "Components"
+      }
+    },
+    "shell": {
+      "primary": "Main navigation",
+      "admin": "Admin navigation",
+      "section": "Pages in {section}",
+      "breadcrumb": "Location",
+      "newChat": "New chat",
+      "adminConsole": "Admin console",
+      "backToChat": "Back to chat",
+      "help": "Help",
+      "adminSearch": "Find a setting",
+      "adminNoMatches": "No page matches “{query}”",
+      "toggle": "Show or hide {section}",
+      "sources": {
+        "label": "Connected sources",
+        "ask": "Ask in {name}, {status}",
+        "showAll": "Show all ({count})",
+        "add": "Add source",
+        "manage": "Manage sources",
+        "empty": "No sources connected yet",
+        "error": "Sources could not be loaded",
+        "retry": "Try again",
+        "loading": "Loading sources",
+        "status": {
+          "ready": "connected",
+          "attention": "needs attention",
+          "paused": "paused"
+        },
+        "documents": "{count, plural, one {# document} other {# documents}}",
+        "lastSync": "Last sync {when}",
+        "neverSynced": "Not synced yet",
+        "askAction": "Ask in this source",
+        "emptyHint": "An owner or admin can connect sources such as Drive, Confluence or Slack.",
+        "column": {
+          "name": "Source",
+          "status": "Status",
+          "documents": "Documents",
+          "lastSync": "Last sync",
+          "action": "Action"
+        }
+      },
+      "recent": {
+        "label": "Recent chats",
+        "search": "Search chats",
+        "closeSearch": "Close search",
+        "empty": "Your chats appear here",
+        "noMatches": "No chat matches",
+        "error": "Chats could not be loaded",
+        "retry": "Try again",
+        "loading": "Loading chats",
+        "more": "Show more",
+        "untitled": "Untitled chat",
+        "actions": "Actions for {title}",
+        "rename": "Rename",
+        "share": "Share",
+        "delete": "Delete",
+        "name": "Chat name",
+        "save": "Save",
+        "renameTitle": "Rename chat",
+        "deleteTitle": "Delete chat?",
+        "deleteDescription": "“{title}” and its answers are removed. This cannot be undone.",
+        "failed": "That did not work. Try again."
+      },
+      "overview": {
+        "description": "Everything you can manage, by task."
+      }
     }
   }
 }
