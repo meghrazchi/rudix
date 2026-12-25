@@ -39,3 +39,29 @@ tests:
         summary: Page workers for pdf could not start
         description: 'Extraction fell back to one page at a time in the task process: output is unchanged, large documents are slow. Check the process and memory limits of the ingest workers and the log event ingestion.page_workers_unavailable (exception class in reason).'
         runbook: docs/27_INGESTION_AND_WORKERS_RUNBOOK.md#ingestion-throughput
+- name: one lost page fires the alert
+  interval: 1m
+  input_series:
+  - series: rudix_ingest_pages_lost_total{kind="ocr", reason="crashed"}
+    values: 0x10 1x100
+  - series: rudix_ingest_pages_lost_total{kind="pdf", reason="crashed"}
+    values: 0x110
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: RudixPagesLost
+    exp_alerts: []
+  - eval_time: 12m
+    alertname: RudixPagesLost
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ingestion
+        kind: ocr
+        reason: crashed
+      exp_annotations:
+        summary: A page could not be read in ocr (crashed)
+        description: 'crashed: the page ended two processes, and the stage failed and is retried. timed_out with INGEST_OCR_PAGE_TIMEOUT_SECONDS or INGEST_PDF_PAGE_TIMEOUT_SECONDS set: the page is stored without text in a document that is indexed. The log event ingestion.page_lost names the document and the page.'
+        runbook: docs/27_INGESTION_AND_WORKERS_RUNBOOK.md#ingestion-throughput
+  - eval_time: 75m
+    alertname: RudixPagesLost
+    exp_alerts: []

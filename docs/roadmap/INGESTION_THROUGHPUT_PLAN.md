@@ -88,7 +88,7 @@ Reading them:
 
 | Change | Setting (default) | Why the output is the same |
 |---|---|---|
-| OCR and large PDFs on page worker processes | `INGEST_PAGE_WORKERS` (4), `INGEST_CPU_BUDGET` (derived), `INGEST_PDF_PARALLEL_MIN_PAGES` (64), `INGEST_PDF_BATCH_PAGES` (8), `INGEST_PDF_PAGE_TIMEOUT_SECONDS` (120) | Same page functions; `test_page_worker_parity.py` compares results with the in-process path on corpus files |
+| OCR and large PDFs on page worker processes | `INGEST_PAGE_WORKERS` (4), `INGEST_CPU_BUDGET` (derived), `INGEST_PDF_PARALLEL_MIN_PAGES` (64), `INGEST_PDF_BATCH_PAGES` (8), `INGEST_OCR_PAGE_TIMEOUT_SECONDS` and `INGEST_PDF_PAGE_TIMEOUT_SECONDS` (0, off) | Same page functions; `test_page_worker_parity.py` compares results with the in-process path on corpus files |
 | Pages with nothing painted skip rendering and OCR | none | A blank page was recognized as empty text before; compared in the same test |
 | Fast lane: one message runs several stages | `INGEST_FAST_LANE` (true), `INGEST_FAST_LANE_MAX_CHUNKS` (96) | Same stage code, rows, leases, and order; `test_ingestion_fast_lane.py` kills the worker in every stage and redelivers |
 | Page and chunk rows in batches of 500 | none | `test_chunk_writes.py` compares stored rows with the previous writes on SQLite and PostgreSQL |
@@ -101,18 +101,28 @@ Reading them:
   are started with `subprocess`: Celery's prefork children are daemonic and may not use
   `multiprocessing`, and forking a process with threads is unsafe on macOS.
 - **No orphans.** A child reads from a pipe and ends when it closes, which the kernel does when
-  the worker is killed; a timer with the default signal action ends it inside native code.
-  A test kills the parent with SIGKILL and waits for the children to end.
+  the worker is killed. On Linux it also asks the kernel to kill it with its parent
+  (`PR_SET_PDEATHSIG`), which works inside native code. Elsewhere a timer with the default
+  signal action, armed for every page, is the last resort (the longest task limit). A test
+  kills the parent with SIGKILL and waits for the children to end.
 - **A budget per container.** Lock files, so a killed worker leaks nothing and no new service is
   needed. The first process of a task needs no slot, so a large document never blocks another
-  one; at worst there is one process per task above the budget.
+  one; at worst there is one process per task above the budget. The budget derived from the
+  memory limit reserves `INGEST_MEMORY_CEILING_MB` for the worker's real number of processes.
 - **The PDF threshold is 64 pages.** Starting children costs an import (0.14 s measured) and
   opening the file. The threshold was chosen, not tuned.
 - **The rate limit defence is per process.** Halving on a refusal and recovering slowly needs no
   shared state. Several workers can still exceed a quota together; each then backs off.
-- **Page time limits are now enforced** for work on page workers. Before,
-  `OCR_PAGE_TIMEOUT_SECONDS` had no effect. A page over the limit is a failed page with a warning;
-  this is the one case where the output can differ.
+- **No page time limit by default.** `OCR_PAGE_TIMEOUT_SECONDS` never had an effect on the
+  Python path. A first version of this change enforced it, which would have turned slow large
+  pages into empty pages of an indexed document (found in review). It has no effect again; the
+  limits for page workers are separate settings and off. The only case where the output can
+  differ is a page over a limit that an operator set.
+- **A lost page fails the stage.** A page that ends two processes raises a transient error, so
+  the task's normal retries apply. It is never stored as an empty page, and never tried in the
+  task's own process, which it could end as well. Any lost page raises an alert.
+- **Slots are handed over.** A task gives up an extra slot after one second when another task
+  waits. Handing over after every batch would restart a child (0.14 s) for each one.
 - **`WORKER_POOL_INGEST_CONCURRENCY` stays 2.** Four processes halve the time of a burst here,
   but double the database connections and the reserved memory, and were not measured inside a
   2 CPU container. Operators with many small uploads should try 4 first: with the default 4 GiB

@@ -23,7 +23,17 @@ groups:
           service: ingestion
         annotations:
           summary: "Page workers for {{ $labels.kind }} keep ending ({{ $labels.reason }})"
-          description: "Pages that lose their process twice, or pass the page time limit, are stored as failed pages. crashed usually means the container ran out of memory: lower INGEST_CPU_BUDGET or raise the memory limit. timed_out: look at the document in the log event ingestion.page_worker_lost."
+          description: "Their pages ran again in new processes. crashed usually means the container ran out of memory: lower INGEST_CPU_BUDGET or raise the memory limit. The log event ingestion.page_worker_lost names the document and the page."
+          runbook: "docs/27_INGESTION_AND_WORKERS_RUNBOOK.md#ingestion-throughput"
+
+      - alert: RudixPagesLost
+        expr: sum by (kind, reason) (increase(rudix_ingest_pages_lost_total[1h])) > 0
+        labels:
+          severity: warning
+          service: ingestion
+        annotations:
+          summary: "A page could not be read in {{ $labels.kind }} ({{ $labels.reason }})"
+          description: "crashed: the page ended two processes, and the stage failed and is retried. timed_out with INGEST_OCR_PAGE_TIMEOUT_SECONDS or INGEST_PDF_PAGE_TIMEOUT_SECONDS set: the page is stored without text in a document that is indexed. The log event ingestion.page_lost names the document and the page."
           runbook: "docs/27_INGESTION_AND_WORKERS_RUNBOOK.md#ingestion-throughput"
 
       - alert: RudixEmbeddingRateLimited

@@ -196,7 +196,8 @@ baseline and the parity corpus for that move are in
 
 Measurements, decisions, and rejected options are in
 [roadmap/INGESTION_THROUGHPUT_PLAN.md](./roadmap/INGESTION_THROUGHPUT_PLAN.md). None of these
-settings changes extracted text, chunks, or vectors; each one can be turned off alone.
+settings changes extracted text, chunks, or vectors, except a page time limit, which is off by
+default; each one can be turned off alone.
 
 **Page workers** (`app/workers/ingestion/page_workers/`). The Python OCR engine spreads the
 candidate pages of a document over child processes, and the Python PDF engine does so from
@@ -207,17 +208,35 @@ candidate pages of a document over child processes, and the Python PDF engine do
   process dies). A task never waits for a slot to make progress: its first process always
   runs, and the others return their slot after every batch. Unset, the budget is the CPU limit
   of the container, reduced to what its memory limit holds at `INGEST_MEMORY_CEILING_MB` per
-  process after the same amount for each process of the ingest pool. With the default
+  process after the same amount for each process of the worker's pool (its real size, also
+  when the worker was started without a pool name and has one process per CPU). With the default
   limits (2 CPUs, 4 GiB, concurrency 2) that is 2: raise the CPU limit to gain more.
+- A task that has used an extra process for one second gives its slot to a waiting task, so a
+  second large document gets its share of the budget within a few seconds.
 - A child gets a minimal environment without credentials, reads page numbers from a pipe, and
-  ends when the pipe closes, so a killed worker leaves no process behind for longer than the
-  page in work. A page over its limit (`OCR_PAGE_TIMEOUT_SECONDS`,
-  `INGEST_PDF_PAGE_TIMEOUT_SECONDS`) ends its process and becomes a failed page. A child that
-  crashes is replaced and its pages run again one by one; the page that ends its process
-  twice becomes a failed page, the others are kept. A child whose peak memory passed
-  `INGEST_MEMORY_CEILING_MB` is replaced after its batch.
+  ends when the pipe closes. On Linux the kernel also kills it together with the process that
+  started it, even inside native code. Elsewhere an orphan can finish its batch, and a hung one
+  ends after the longest task time limit. Worker containers run an init process (`init: true`
+  in Compose, `workers.shareProcessNamespace` in the chart) that reaps ended orphans.
+- A child that crashes is replaced and its pages run again one by one. A page that ends its
+  process runs once more alone in a new one; if that ends too, the stage fails with
+  `PAGE_WORKER_LOST` and the normal retries apply. A crash never stores an empty page.
+- There is no time limit per page: the stage's task limit bounds a slow page, as before page
+  workers existed. `INGEST_OCR_PAGE_TIMEOUT_SECONDS` and `INGEST_PDF_PAGE_TIMEOUT_SECONDS` set
+  one (seconds for one page, not for a batch). A page over it is stored as a failed page
+  WITHOUT text, with a warning in the snapshot, and the document is still indexed: use it only
+  when an incomplete document is better than a failed one. `OCR_PAGE_TIMEOUT_SECONDS` applies to
+  the docproc engine only.
+- A child whose peak memory passed `INGEST_MEMORY_CEILING_MB` is replaced after its batch.
+- A cancelled or time-limited stage kills its children at once.
 - When no child can start, the pages run in the task process, one at a time.
 - Off: `INGEST_PAGE_WORKERS=1`. The `rust` engines do not use page workers.
+
+**Local copies.** The extract stage works on a private copy of the stored file
+(`rudix-ingest-*` in `INGEST_TEMP_DIR`) and removes it at the end. A worker killed with SIGKILL
+leaves the copy behind. Every worker start removes copies that belong to the same user, are
+older than the longest task time limit, and are not locked by a running task (log
+`ingestion.stale_copies_removed`, counts only).
 
 **Fast lane.** With `INGEST_FAST_LANE=true` the message that finished a stage runs the next
 one in the same task. Stage rows, leases, artifacts, the DLP scan before any vector is
@@ -239,7 +258,9 @@ times this setting; there is no limit across processes and no per-organization s
 | Signal | Meaning and action |
 |---|---|
 | `RudixPageWorkersUnavailable`, log `ingestion.page_workers_unavailable` | Children cannot start (process limit, memory, broken image). Ingestion continues one page at a time. |
-| `RudixPageWorkersLost`, log `ingestion.page_worker_lost` (`reason`, `first_page`) | `crashed`: usually the container's memory limit; lower `INGEST_CPU_BUDGET` or raise the limit. `timed_out`: a page over the time limit. |
+| `RudixPageWorkersLost`, log `ingestion.page_worker_lost` (`reason`, `first_page`) | `crashed`: usually the container's memory limit; lower `INGEST_CPU_BUDGET` or raise the limit. The pages ran again. |
+| `RudixPagesLost`, log `ingestion.page_lost` (`page`, `reason`, document, organization, run) | `crashed`: the page ended two processes and the stage failed (`PAGE_WORKER_LOST`); when the retries fail too, raise the memory limit or inspect the file. `timed_out` with a page time limit set: the page has no text in the index; raise or remove the limit and reindex the document. |
+| Log `ingestion.page_workers_open_failed` | The file cannot be opened (damaged or encrypted). Nothing to operate: the task process reports it on the document. |
 | Log `ingestion.page_slots_unavailable` | The slot directory cannot be used (owner, read-only volume): every task runs one page at a time. |
 | `RudixEmbeddingRateLimited` | Provider quota below what the workers ask for: lower `EMBEDDING_MAX_CONCURRENT_BATCHES` or the ingest replicas, or raise the quota. |
 

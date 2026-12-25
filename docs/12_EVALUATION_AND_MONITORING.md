@@ -915,18 +915,21 @@ after `finalize` on its own queue.
 | Metric | Labels | Meaning |
 |---|---|---|
 | `rudix_ingest_pages_total` | `kind` (`ocr`, `pdf`), `path` (`parallel`, `in_process`) | Pages handled by the Python engines. OCR that stays `in_process` for documents of several pages means a CPU budget of 1 or page workers that cannot start. |
-| `rudix_ingest_page_worker_lost_total` | `kind`, `reason` (`crashed`, `timed_out`, `unavailable`) | Page worker processes that ended before answering, or could not start. |
+| `rudix_ingest_page_worker_lost_total` | `kind`, `reason` (`crashed`, `timed_out`, `unavailable`, `open_failed`) | Page worker processes that ended before answering, could not start, or could not open the user's file (`open_failed`, not alerted). |
+| `rudix_ingest_pages_lost_total` | `kind`, `reason` (`crashed`, `timed_out`) | Pages that ended two processes (the stage fails and is retried) or passed a configured page time limit (stored without text). Any increase alerts. |
 | `rudix_ingest_stage_handoffs_total` | `stage` (the next one), `path` (`continued`, `published`) | Whether the next stage ran in the same message (fast lane) or was queued. |
 | `rudix_embedding_rate_limited_total` | none | Document embedding requests the provider refused with a rate limit and that were retried. |
 
 - Alerts (`infra/observability/prometheus/rules/ingestion.yml`): `RudixPageWorkersUnavailable`,
-  `RudixPageWorkersLost`, `RudixEmbeddingRateLimited` (all warnings). Actions: `docs/27`,
+  `RudixPageWorkersLost`, `RudixPagesLost`, `RudixEmbeddingRateLimited` (all warnings). Actions: `docs/27`,
   "Ingestion throughput".
 - With the fast lane one task covers several stages: compare stages with
   `rudix_ingest_stage_seconds`, not with the task duration, and expect fewer messages in
   `rudix_celery_queue_wait_seconds`.
 - Logs: `ingestion.page_worker_lost` (kind, reason, page count, first page number),
-  `ingestion.page_workers_unavailable` (kind, exception class), `ingestion.page_slots_unavailable`.
+  `ingestion.page_lost` (kind, reason, page number), `ingestion.page_workers_unavailable` and
+  `ingestion.page_workers_open_failed` (kind, exception class), all with document, organization,
+  and run ID; `ingestion.page_slots_unavailable`, `ingestion.stale_copies_removed` (counts).
   Page workers log nothing themselves and their standard error is discarded.
 
 ### Vector writes, embedding reuse, and Qdrant clients (R06-02, R06-06, R06-07)
