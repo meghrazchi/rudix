@@ -1077,11 +1077,14 @@ where it is checked, deploy, then remove the old one (R08-11).
   `GOOGLE_GENAI_REPLAY*` variables; never set them in a deployed environment.
 - **Webhook signing secrets.** `POST /api/v1/admin/webhooks/{webhook_id}/rotate-secret` (role
   with `webhooks_create`) generates a new secret, shows it once, and replaces the stored hash in
-  the same request; the old secret is invalid from then on and there is no overlap. Only a
-  SHA-256 hash of the secret is stored, so no delivery today is signed with it: the
-  `POST .../test` ping sends `X-Rudix-Timestamp` but no signature, and there is no queued event
-  delivery to re-sign. Update the receiver right after rotating. When signed event delivery is
-  added, deliveries already queued at rotation time must be documented again.
+  the same request; the old secret is invalid from then on and there is no overlap. Since 1.9.0
+  the secret is also stored encrypted under `MODEL_CREDENTIAL_ENCRYPTION_KEYS` and signs every
+  delivery at the moment it is sent, so one that was queued before a rotation is signed with the
+  new secret: update the receiver right after rotating. Webhooks from before 1.9.0, imported
+  ones, and ones created without a key ring show `is_signed: false` and are unsigned until they
+  are rotated. A signed webhook is never sent unsigned: if its key is missing the delivery fails
+  (`webhooks.signing_failed`). `scripts/rotate_model_credentials.py` re-encrypts these secrets
+  too; do not drop an old key before it reports `remaining=0` for both parts.
 - **Slack and Teams bot secrets** (`BOT_SLACK_SIGNING_SECRET`, `BOT_SLACK_CLIENT_SECRET`,
   `BOT_TEAMS_SHARED_SECRET`): one value each, no overlap. Regenerate at the provider and deploy
   the new value straight away; requests signed with the old secret in between are rejected
@@ -1970,7 +1973,7 @@ parts, external entities that must not resolve, entity expansion that must be re
 - [ ] Passphrases come from request bodies, a prompt, an environment variable, a file
       descriptor or a file; never argv, logs or audit rows.
 
-### AI Protect (1.9.0, R19-01 to R19-04)
+### AI Protect (1.9.0, R19-01 to R19-07)
 
 - [ ] `ai_security_monitoring` is on only for organizations that have told their users about it:
       activity of named users is recorded, without text.
@@ -1982,9 +1985,28 @@ parts, external entities that must not resolve, entity expansion that must be re
       values, or share tokens (`tests/test_ai_activity_ingest_r19_02.py` checks the columns).
 - [ ] Reviewers read `ai_security.issue.viewed` and `ai_security.issue.content_viewed` in the
       audit log: opening an issue names the actor, and reading its text is a second event.
-- [ ] Webhooks subscribed to `ai_security.issue_opened` treat it as a hint: it is unsigned.
-- [ ] Policies do not block anything in this release. Tool approvals and permissions remain the
-      only preventive controls.
+- [ ] Webhooks show `is_signed: true` and receivers check `X-Rudix-Signature-256`. Webhooks
+      created before 1.9.0 are unsigned until their secret is rotated.
+- [ ] `ai_security_inline_guard` is on where a policy should hold content back. Without it no
+      policy blocks anything. Policies that look at what was read before also need
+      `ai_security_monitoring`; without recorded activity they never match.
+- [ ] When a check fails or takes longer than `AI_SECURITY_INLINE_TIMEOUT_MS`, a `block` policy
+      stops deliveries to the outside, and everything else goes on with an audit row
+      `ai_security.outbound.unchecked_allowed`. `RudixAiSecurityOutboundUnchecked` reaches an
+      operator.
+- [ ] An answer that cannot be checked for a blocked topic is withheld. Set
+      `AI_SECURITY_TOPIC_UNCHECKED_ACTION=allow` only if a failing model must not stop answers.
+- [ ] People know the limits of the guard: links made before it was turned on are not checked
+      again, a session can be renamed after it was shared, reading tools of external MCP servers
+      are not checked, answers given earlier stay in the chat history, and answers shown inside
+      Rudix are checked only with `AI_SECURITY_GUARD_CHAT_ANSWERS`.
+- [ ] A new way for content to leave Rudix goes through
+      `app/application/ai_security/outbound_points.py`;
+      `tests/test_ai_outbound_exits_r19_07.py` fails when it does not.
+- [ ] Once `data_scan_policies_v2` is on, somebody owns the policies: a policy replaces the
+      `DLP_*` settings for the documents it covers, also when it is weaker.
+- [ ] Documents with `restricted_from_ai` stay restricted after the flag is turned off.
+      PostgreSQL decides this on every path; the filter in Qdrant only saves work.
 - [ ] `ai_activity_ensure_partition` and `ai_activity_drop_partition` are the only new
       `SECURITY DEFINER` functions. Only `rudix_maintenance` may execute them.
 - [ ] With separate database roles, `DATABASE_MAINTENANCE_URL` is set. Without it neither

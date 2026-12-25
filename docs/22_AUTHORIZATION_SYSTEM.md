@@ -142,7 +142,13 @@ other inaccessible document.
 answers inside an issue. Only `security_admin` has it by default, not even the owner; grant it
 through a custom role. The three `ai_security:*` permissions cannot be given to API keys or
 service accounts. Naming the actor of an issue and reading its text are both audited
-(`ai_security.issue.viewed`, `ai_security.issue.content_viewed`).
+(`ai_security.issue.viewed`, `ai_security.issue.content_viewed`). `ai_security:view` and
+`ai_security:manage` also cover content detectors and data scans; the name of a document with a
+finding is shown only to people who may open it.
+
+Two things are no permissions and hold for every role: a document with `restricted_from_ai` is
+never given to the assistant or an agent, and a policy with the action `block` stops a share, a
+bot answer, or a tool call of an owner as well.
 
 ---
 

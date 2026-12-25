@@ -3,7 +3,7 @@
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: In progress (R19-01 to R19-04 implemented, see section 8; the rest is planned)
+- `Status`: In progress (R19-01 to R19-07 implemented, see section 8; the rest is planned)
 - `Last Updated`: 2026-12-24
 - `Baseline`: `develop` at `7b47dcab` (`1.1.0` to `1.6.0` merged, `1.7.0` not merged)
 - `Related Docs`: [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md),
@@ -352,7 +352,7 @@ returns `404`.
 | Regex detectors with catastrophic backtracking | Length cap, time budget, required test strings |
 | `restrict_from_ai` filter weakens retrieval permissions by mistake | Filter is additive only; isolation and permission regression tests |
 
-## 8. Implementation notes (R19-01 to R19-04)
+## 8. Implementation notes (R19-01 to R19-07)
 
 Baseline of the branch: `develop` at `902c27cc`, after `1.7.0` merged. R19-05 to R19-12 are not
 built. D23 to D31 follow the recommended option unless a point below says otherwise.
@@ -424,11 +424,8 @@ built. D23 to D31 follow the recommended option unless a point below says otherw
 - The size of a bot channel or of an external system is unknown, so `broad_sharing` does not
   match those; `cross_scope_exposure` covers them.
 - After an issue is closed, only later events can open a new one for the same subject.
-- `restricted_topic` and `sensitive_output` are not registered. The API reports them as
-  unavailable and refuses policies for them (`422 detector_unavailable`). A later package
-  implements `Detector` and calls `registry.register`.
-- `require_approval` and `block` are refused (`422 action_unavailable`) until R19-07 enforces
-  them.
+- `restricted_topic` and `sensitive_output` were added by R19-05 and R19-07.
+- `require_approval` and `block` are accepted only while `ai_security_inline_guard` is on.
 - Organizations that existed at the migration get the built-in policies disabled. A new
   organization gets them enabled in `record` mode on first use.
 - The routes are not gated by the flag; the flag governs what is recorded and detected.
@@ -450,17 +447,78 @@ built. D23 to D31 follow the recommended option unless a point below says otherw
 - A new issue notifies active owners, admins, and security admins (at most 50) in-app and by
   email from `AI_SECURITY_NOTIFY_MIN_SEVERITY` on, or always when the policy's action is `alert`.
   Email is limited to one per person, detector, and hour.
-- The webhook event `ai_security.issue_opened` holds identifiers and fixed words. It is unsigned
-  and delivered at least once.
+- The webhook event `ai_security.issue_opened` holds identifiers and fixed words. It is delivered
+  at least once, and signed since R19-07.
 - Issues are deleted by `last_seen_at`, whatever their status.
 - The realtime event `ai_security.issue` is published; using it in the interface belongs to
   R19-10.
 
+### R19-05 - Detectors and restricted topics
+
+- Migration `20261220_0005` creates the detectors, data scan policies, findings, and rescans;
+  `0006` and `0007` add the columns and the index of the document restriction and the topic
+  cursor.
+- The five DLP patterns stay in `dlp_service.py` and are used by both paths, so the results are
+  the same by construction and by test.
+- Topics of stored activity are found in a step of their own after the evaluation, with a cursor,
+  a lease, and a time limit. A slow or failing model delays topics and nothing else.
+- Confirmation calls are shared fairly between topics, the most similar passage first, run in
+  parallel, and are cached one by one. The answer check has its own daily calls and a limit per
+  user. A match that cannot be confirmed is `unconfirmed`.
+- Decision: an answer that cannot be checked is withheld with a message of its own and never
+  cached; `AI_SECURITY_TOPIC_UNCHECKED_ACTION=allow` lets it pass.
+- The guard covers the chat (question, context, answer) and agents (final answers and grounded
+  document tools). A withheld answer clears the verifier claims and the conflict summary, because
+  both repeat its text.
+
+### R19-06 - Data scan policies and findings
+
+- Deviation: `documents.restricted_from_ai` in PostgreSQL decides on every path; there is no
+  payload field in Qdrant and no backfill. Vector search leaves out up to
+  `AI_SECURITY_SEARCH_EXCLUDE_MAX` restricted ids up front, and the check on the result holds for
+  all of them.
+- Decision: a rescan never quarantines or rejects a document in use. It restricts the document and
+  records `warn`.
+- A restriction outlives the flag. Only a later scan lifts it.
+- A policy replaces the `DLP_*` settings for the documents it covers. Without a policy, or with
+  the flag off, results and payloads are the ones from before; a regression test holds this.
+- The connector bridge scans patterns and words; topics are left to the ingestion of the document.
+
+### R19-07 - Checks before content leaves Rudix
+
+- `outbound_guard.check` is the checkpoint and `outbound_points.py` has one function per exit.
+  `tests/test_ai_outbound_exits_r19_07.py` reads the source and fails for a sender that asks
+  nobody.
+- Policies that look at history need `ai_security_monitoring`. The check also reads events that
+  wait in the outbox, committed or not, in one statement with the position of the store, so
+  nothing is missed or counted twice while the worker stores them.
+- The content that was checked is the content that is sent. The digest of an approval is an HMAC
+  with `APP_AUTH_SECRET` over tool, organization, run, and arguments; rotating that secret makes
+  waiting approvals ask again.
+- Decision: `require_approval` refuses where no agent run can wait.
+- Decision: redaction is a threshold of `sensitive_output` (`redact_personal_data`), works with
+  every action, and only where the text can change: bot answers, and chat answers when those are
+  checked.
+- Failure (D28): `block` policies hold deliveries to the outside, everything else goes on with an
+  audit row. When not even the policies can be read, deliveries are held.
+- Decision: signing secrets of webhooks are stored under the key ring of 1.1.0 instead of staying
+  unsigned. An imported or older webhook is unsigned until its secret is rotated.
+- Migration `20261220_0008` seeds `sensitive_output`, disabled, for organizations with built-in
+  policies.
+
 ### Known limits
 
+- Topic thresholds are starting points. Nothing about their quality was measured.
+- Answers given before a topic was blocked stay in the chat history and can be read there.
+- Links made while the guard was off are not checked later, and the title of a shared session can
+  still be changed.
+- Reading tools of external MCP servers get their arguments unchecked.
+- A check looks at one run, session, or person, like the detectors, and at most at the newest 500
+  waiting outbox rows.
+- An imported detector whose configuration is not valid is switched off.
 - Events are ordered by when they were stored. A read that commits after the send that used it
   is not evaluated again.
 - A subject is one run, one session, or one user. Reading in one session and sending from another
   is not seen by `cross_scope_exposure` or `broad_sharing`.
 - A detector that is skipped because of its own error does not look at those events again.
-- No latency, throughput, precision, or recall was measured; R19-11 does that.
+- No precision or recall was measured; R19-11 does that.

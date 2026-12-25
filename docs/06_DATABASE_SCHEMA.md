@@ -912,9 +912,18 @@ Retention of the AI Protect records:
 | `ai_activity_events` | `AI_SECURITY_EVENT_RETENTION_DAYS` = 90 | 7 to 730 days |
 | `ai_security_issues`, with their links and notes | `AI_SECURITY_ISSUE_RETENTION_DAYS` = 365, counted from `last_seen_at` | 30 to 3650 days |
 
-Migrations `20261220_0001` to `20261220_0004` are additive: new tables and two functions, no
+Migrations `20261220_0001` to `20261220_0005` are additive: new tables and two functions, no
 change to an existing table. Downgrading drops them with their data; scope labels, policies,
-issues, and notes cannot be recovered without a backup.
+detectors, findings, issues, and notes cannot be recovered without a backup.
+
+`20261220_0006` adds two columns to `documents` with constant defaults (no rewrite), and
+`20261220_0007` builds one partial index concurrently; an interrupted build is repaired by
+running the upgrade again. `20261220_0008` adds nullable columns to `chat_shares` and `webhooks`.
+Downgrading `0006` makes restricted documents available to the assistant again, and downgrading
+`0008` drops the encrypted webhook secrets, so webhooks are unsigned until they are rotated.
+
+Findings are deleted with their document or detector. They have no retention of their
+own.
 
 ### Converting a table (deferred, rehearsal required)
 
