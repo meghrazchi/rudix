@@ -329,7 +329,8 @@
       "disabled": "تأیید دومرحله‌ای غیرفعال است.",
       "requiredByPolicy": "سازمان شما تأیید دومرحله‌ای را الزامی کرده است، بنابراین نمی‌توان آن را غیرفعال کرد.",
       "invalidPassword": "گذرواژه نادرست است.",
-      "failed": "انجام نشد. لطفاً دوباره تلاش کنید."
+      "failed": "انجام نشد. لطفاً دوباره تلاش کنید.",
+      "disableWarning": "پس از آن فقط گذرواژه برای ورود به حساب شما کافی است."
     },
     "stepUp": {
       "title": "تأیید کنید که خودتان هستید",
@@ -5605,178 +5606,6 @@
         "deletionInitiated": "فرایند حذف سازمان آغاز شد. همه اسناد، بخش‌ها، بردارها، گفت‌وگوها، ارزیابی‌ها و گزارش‌های حسابرسی برای همیشه حذف خواهند شد."
       }
     },
-    "security": {
-      "title": "امنیت",
-      "deploymentControlled": "کنترل‌شده توسط استقرار",
-      "unavailable": "در دسترس نیست",
-      "notAvailableMsg": "در دسترس نیست؛ توسط استقرار کنترل می‌شود.",
-      "backToDashboard": "بازگشت به داشبورد",
-      "saving": "در حال ذخیره…",
-      "active": "فعال",
-      "inactive": "غیرفعال",
-      "unknown": "نامشخص",
-      "auth": {
-        "title": "احراز هویت و نشست",
-        "authProvider": "ارائه‌دهنده احراز هویت",
-        "email": "ایمیل",
-        "role": "نقش",
-        "accessTokenAttached": "توکن دسترسی پیوست شده است",
-        "refreshCookie": "کوکی تازه‌سازی",
-        "refreshCookieValue": "مدیریت‌شده توسط بک‌اند",
-        "sessionExpiry": "انقضای نشست",
-        "organizationId": "شناسه سازمان",
-        "tokenNote": "مقادیر توکن هرگز نمایش داده نمی‌شوند. فقط فراداده امن نمایش داده می‌شود.",
-        "yes": "بله",
-        "no": "خیر",
-        "unknown": "نامشخص",
-        "notAssigned": "اختصاص داده نشده"
-      },
-      "sessions": {
-        "title": "نشست‌های فعال",
-        "device": "دستگاه",
-        "location": "موقعیت",
-        "lastActive": "آخرین فعالیت",
-        "action": "اقدام",
-        "noSessions": "نشست فعالی یافت نشد.",
-        "current": "فعلی",
-        "thisDevice": "این دستگاه",
-        "revoking": "در حال لغو…",
-        "revoke": "لغو",
-        "revokeAll": "لغو همه نشست‌های دیگر",
-        "revokingAll": "در حال لغو همه…",
-        "revoked": "نشست لغو شد.",
-        "allRevoked": "همه نشست‌های دیگر لغو شدند.",
-        "unavailable": "مدیریت نشست در دسترس نیست و توسط استقرار کنترل می‌شود.",
-        "restrictedTitle": "نشست‌ها محدود هستند",
-        "restrictedDesc": "مجوز مشاهده نشست‌های فعال را ندارید.",
-        "loading": "در حال بارگذاری نشست‌ها...",
-        "unknown": "نامشخص"
-      },
-      "loginPolicy": {
-        "title": "سیاست ورود و احراز هویت",
-        "changePassword": "تغییر رمز عبور",
-        "changePasswordUnavailableLabel": "تغییر رمز عبور",
-        "changePasswordUnavailableDesc": "تغییر رمز عبور توسط ارائه‌دهنده هویت شما مدیریت می‌شود.",
-        "domainAllowlist": "فهرست مجاز دامنه‌ها",
-        "domainAllowlistHint": "دامنه‌های ایمیل مجاز را با ویرگول جدا کنید.",
-        "sessionTimeout": "مهلت پایان نشست",
-        "sessionTimeoutHint": "کاربران پس از این مدت بی‌فعالیتی از حساب خارج می‌شوند.",
-        "enforceSSO": "اجباری‌کردن SSO",
-        "enforceSSODesc": "ورود با رمز عبور را برای سازمان غیرفعال کنید.",
-        "inviteOnly": "دسترسی فقط با دعوت",
-        "inviteOnlyDesc": "عضویت کاربران جدید را فقط به افراد دعوت‌شده محدود کنید.",
-        "requireMFA": "الزام احراز هویت چندمرحله‌ای",
-        "requireMFADesc": "استفاده از TOTP یا کلید سخت‌افزاری را برای همه اعضا اجباری کنید.",
-        "savePolicy": "ذخیره سیاست",
-        "saved": "سیاست ورود ذخیره شد.",
-        "unavailable": "تنظیمات سیاست ورود در دسترس نیستند و توسط استقرار کنترل می‌شوند.",
-        "restrictedTitle": "سیاست ورود محدود است",
-        "restrictedDesc": "سیاست ورود فقط توسط نقش‌های مالک یا مدیر قابل مشاهده و ویرایش است.",
-        "loading": "در حال بارگذاری سیاست ورود...",
-        "hours8": "۸ ساعت",
-        "hours24": "۲۴ ساعت",
-        "days7": "۷ روز",
-        "days30": "۳۰ روز"
-      },
-      "rolePolicy": {
-        "title": "سیاست نقش و دسترسی",
-        "currentRole": "نقش فعلی:",
-        "unavailable": "اطلاعات نقش در دسترس نیست.",
-        "capDocumentAccess": "دسترسی به اسناد",
-        "capCollectionAccess": "دسترسی به مجموعه‌ها",
-        "capEvaluationAccess": "دسترسی ارزیابی",
-        "capAgenticAccess": "دسترسی عامل‌گرا",
-        "capMcpAccess": "دسترسی MCP",
-        "capAdminControls": "کنترل‌های مدیریتی",
-        "ownerDocument": "دسترسی کامل خواندن و نوشتن",
-        "ownerCollection": "دسترسی کامل خواندن و نوشتن",
-        "ownerEvaluation": "فعال",
-        "ownerAgentic": "فعال",
-        "ownerMcp": "فعال",
-        "ownerAdmin": "دسترسی کامل",
-        "adminDocument": "دسترسی کامل خواندن و نوشتن",
-        "adminCollection": "دسترسی کامل خواندن و نوشتن",
-        "adminEvaluation": "فعال",
-        "adminAgentic": "فعال",
-        "adminMcp": "فعال",
-        "adminAdminControls": "فقط تنظیمات سازمان",
-        "memberDocument": "خواندن و نوشتن بر اساس مجموعه",
-        "memberCollection": "مجموعه‌های اختصاص‌یافته",
-        "memberEvaluation": "در صورت فعال‌بودن برای سازمان",
-        "memberAgentic": "در صورت فعال‌بودن برای سازمان",
-        "memberMcp": "در صورت فعال‌بودن برای سازمان",
-        "memberAdmin": "هیچ‌کدام",
-        "viewerDocument": "فقط‌خواندنی",
-        "viewerCollection": "مجموعه‌های اختصاص‌یافته",
-        "viewerEvaluation": "فقط‌خواندنی",
-        "viewerAgentic": "هیچ‌کدام",
-        "viewerMcp": "هیچ‌کدام",
-        "viewerAdmin": "هیچ‌کدام",
-        "reviewerDocument": "دسترسی فقط‌خواندنی برای بررسی",
-        "reviewerCollection": "مجموعه‌های اختصاص‌یافته",
-        "reviewerEvaluation": "امکان بررسی نتایج",
-        "reviewerAgentic": "امکان بررسی اجراها",
-        "reviewerMcp": "هیچ‌کدام",
-        "reviewerAdmin": "هیچ‌کدام",
-        "developerDocument": "فقط‌خواندنی",
-        "developerCollection": "مجموعه‌های اختصاص‌یافته",
-        "developerEvaluation": "امکان بررسی اجراهای فنی",
-        "developerAgentic": "امکان اجرای گردش‌کارهای عامل‌گرا",
-        "developerMcp": "امکان استفاده از ابزارهای مجاز MCP",
-        "developerAdmin": "هیچ‌کدام",
-        "securityAdminDocument": "فقط‌خواندنی",
-        "securityAdminCollection": "مجموعه‌های اختصاص‌یافته",
-        "securityAdminEvaluation": "امکان بررسی ارزیابی‌ها",
-        "securityAdminAgentic": "امکان بررسی فعالیت عامل",
-        "securityAdminMcp": "امکان حسابرسی سیاست MCP",
-        "securityAdminAdminControls": "فقط تنظیمات امنیتی",
-        "billingAdminDocument": "فقط‌خواندنی",
-        "billingAdminCollection": "مجموعه‌های اختصاص‌یافته",
-        "billingAdminEvaluation": "فقط‌خواندنی",
-        "billingAdminAgentic": "هیچ‌کدام",
-        "billingAdminMcp": "هیچ‌کدام",
-        "billingAdminAdminControls": "فقط تنظیمات صورتحساب"
-      },
-      "rateLimits": {
-        "title": "محدودیت نرخ و محافظت در برابر سوءاستفاده",
-        "desc": "محدودیت‌های نرخ توسط استقرار کنترل و در سمت سرور اعمال می‌شوند. مقادیر زیر پیش‌فرض‌های استقرار را نشان می‌دهند.",
-        "uploadRateLimit": "محدودیت نرخ بارگذاری",
-        "chatRateLimit": "محدودیت نرخ گفت‌وگو",
-        "deleteRateLimit": "محدودیت نرخ حذف",
-        "evalRateLimit": "محدودیت نرخ ارزیابی",
-        "apiKeyRateLimit": "محدودیت نرخ کلید API",
-        "agentRateLimit": "محدودیت نرخ عامل",
-        "deploymentControlledValue": "کنترل‌شده توسط استقرار",
-        "notYetAvailable": "هنوز در دسترس نیست"
-      },
-      "posture": {
-        "title": "وضعیت ایمنی هوش مصنوعی",
-        "promptInjection": "محافظت در برابر تزریق پرامپت",
-        "promptInjectionDetail": "ورودی‌های پرامپت مخرب را پایش و فیلتر می‌کند.",
-        "citationValidation": "اعتبارسنجی ارجاعات",
-        "citationValidationDetail": "صحت منابع را برای همه خطوط لوله بازیابی بررسی می‌کند.",
-        "tenantIsolation": "جداسازی مستأجران",
-        "tenantIsolationDetail": "رمزنگاری داده‌های ذخیره‌شده با کلیدهای مدیریت‌شده جداگانه برای هر مستأجر.",
-        "outputValidation": "اعتبارسنجی خروجی",
-        "outputValidationDetail": "خروجی‌های LLM را پیش از ارسال به مشتریان اعتبارسنجی می‌کند.",
-        "toolPolicy": "سیاست ابزار و MCP",
-        "toolPolicyDetail": "فهرست مجاز برای فراخوانی ابزارهای عامل‌گرا و MCP را اعمال می‌کند.",
-        "loading": "در حال بارگذاری وضعیت...",
-        "defaultNote": "داده زنده وضعیت در دسترس نیست و توسط استقرار کنترل می‌شود. پیکربندی پیش‌فرض نمایش داده می‌شود.",
-        "lastAudit": "آخرین حسابرسی: {time}"
-      },
-      "audit": {
-        "title": "گزارش حسابرسی",
-        "noEvents": "رویداد امنیتی اخیری وجود ندارد.",
-        "unavailable": "گزارش حسابرسی در دسترس نیست و توسط استقرار کنترل می‌شود.",
-        "restricted": "دسترسی به گزارش حسابرسی به نقش‌های مالک یا مدیر محدود است.",
-        "loading": "در حال بارگذاری رویدادهای حسابرسی...",
-        "openAuditLogs": "باز کردن گزارش‌های حسابرسی",
-        "exportLog": "خروجی‌گرفتن از گزارش",
-        "noLinks": "هیچ پیوندی برای گزارش‌های حسابرسی پیکربندی نشده است.",
-        "retention": "نگه‌داری گزارش حسابرسی از تنظیمات نگه‌داری فضای کاری شما پیروی می‌کند. خروجی‌ها باید فقط شامل فراداده پاک‌سازی‌شده باشند و هرگز نباید شامل اسرار یا متن خام اسناد خصوصی باشند."
-      }
-    },
     "billing": {
       "title": "صورتحساب",
       "restricted": "صورتحساب محدود است",
@@ -6695,163 +6524,86 @@
     "restrictedDescription": "فقط مالک و مدیر می‌توانند به مرکز امنیت دسترسی داشته باشند.",
     "unavailable": "مرکز امنیت در دسترس نیست",
     "unavailableDescription": "نقش شما دیگر به این بخش دسترسی ندارد.",
-    "missingOrganization": "زمینه سازمان موجود نیست",
-    "missingOrganizationDescription": "این صفحه را از فضای کاری فعال باز کنید.",
     "title": "مرکز امنیت سازمان",
-    "organizationAdmin": "مدیر سازمان",
     "description": "تنظیمات، هشدارها و کنترل‌های دسترسی امنیتی سازمان را بررسی کنید.",
-    "exportLogs": "خروجی گزارش‌ها",
-    "postureSummary": "خلاصه وضعیت امنیت",
-    "authentication": "احراز هویت",
-    "configured": "پیکربندی‌شده",
-    "active": "فعال",
-    "rolesAccess": "نقش‌ها و دسترسی",
-    "elevated": "{count} دسترسی ویژه",
-    "unavailableShort": "در دسترس نیست",
-    "adminOwner": "{admins} مدیر · {owners} مالک",
-    "teamListingDisabled": "فهرست تیم غیرفعال است",
-    "domainRestrictions": "محدودیت دامنه",
-    "domainCount": "{count} دامنه",
-    "open": "باز",
-    "allowlistActive": "فهرست مجاز فعال",
-    "noRestriction": "بدون محدودیت",
-    "apiWebhooks": "API و وب‌هوک‌ها",
-    "keysConfigured": "کلیدها پیکربندی شده‌اند",
-    "notConfigured": "پیکربندی نشده",
-    "dataRetention": "نگهداری داده",
-    "defaultPolicy": "خط‌مشی پیش‌فرض",
-    "auditHealth": "سلامت حسابرسی",
-    "healthy": "سالم",
     "warning": "هشدار",
-    "securityRecommendations": "توصیه‌های امنیتی",
-    "viewAll": "مشاهده همه",
-    "loadingSecuritySignals": "در حال بارگیری نشانه‌های امنیتی...",
-    "securityRateLimited": "نشانه‌های امنیتی محدود شده‌اند",
-    "auditRateLimited": "حسابرسی محدود شده است",
-    "noWarnings": "هشدار فعالی شناسایی نشد.",
-    "securityControls": "کنترل‌های امنیتی",
-    "notApplicable": "ناموجود",
-    "operational": "عملیاتی: موتور امنیت Rudix",
-    "compliance": "انطباق: SOC2 Type II، ISO 27001",
-    "plan": "طرح",
-    "lastPostureAudit": "آخرین حسابرسی وضعیت",
-    "notAvailable": "در دسترس نیست",
-    "actions": {
-      "fixNow": "رفع فوری",
-      "review": "بررسی",
-      "learnMore": "بیشتر بدانید"
-    },
-    "severity": {
-      "high": "شدت بالا",
-      "medium": "شدت متوسط",
-      "info": "اطلاعات"
-    },
-    "categories": {
-      "infrastructure": "زیرساخت",
-      "identity": "هویت",
-      "policy": "خط‌مشی",
-      "aiSafety": "ایمنی هوش مصنوعی",
-      "integrations": "یکپارچه‌سازی‌ها",
-      "security": "امنیت"
-    },
     "controls": {
       "sessionPolicy": {
-        "label": "خط‌مشی نشست",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "domainRestrictions": {
-        "label": "محدودیت‌های دامنه",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "roleSettings": {
-        "label": "تنظیمات نقش‌ها",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "dataRetention": {
-        "label": "نگهداری داده",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "auditLogs": {
-        "label": "گزارش‌های حسابرسی",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "apiKeys": {
-        "label": "کلیدهای API",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "webhooks": {
-        "label": "وب‌هوک‌ها",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "sso": {
-        "label": "SSO",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "billing": {
-        "label": "کنترل‌های صورتحساب",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       }
     },
     "warnings": {
-      "sessions-visibility-gap": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
-      },
       "mfa-disabled": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "تأیید دومرحله‌ای الزامی نیست",
+        "description": "یک گذرواژه دزدیده‌شده برای ورود کافی است. مرحله دوم را برای همه الزامی کنید."
       },
       "sso-optional": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "ورود با گذرواژه ممکن است",
+        "description": "اگر ارائه‌دهنده هویت دارید فقط ورود یکپارچه را مجاز کنید تا افراد جداشده همه‌جا یکباره دسترسی را از دست بدهند."
       },
       "domain-allowlist-empty": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "هر دامنه ایمیلی مجاز است",
+        "description": "اگر فقط افراد سازمان شما باید حساب داشته باشند، دامنه‌ها را وارد کنید."
       },
       "session-timeout-weak": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "افراد مدت زیادی واردشده می‌مانند",
+        "description": "محدودیت یک روز یا یک هفته بگذارید تا دستگاه گم‌شده باز نماند."
       },
       "retention-unbounded": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "داده‌ها برای همیشه نگه‌داری می‌شوند",
+        "description": "مشخص کنید داده پس از چند روز حذف شود."
       },
       "source-download-open": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "همه می‌توانند فایل‌های منبع را دانلود کنند",
+        "description": "فقط به نقش‌هایی اجازه دهید که نیاز دارند."
       },
       "prompt-injection-disabled": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "دستورهای پنهان در اسناد مسدود نمی‌شوند",
+        "description": "یک سند می‌تواند رفتار دستیار را تغییر دهد. از گرداننده سامانه بخواهید محافظت را روشن کند."
       },
       "citation-validation-disabled": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "منابع پاسخ‌ها بررسی نمی‌شوند",
+        "description": "پاسخ‌ها ممکن است منابع نامرتبط نقل کنند. با گرداننده سامانه تماس بگیرید."
       },
       "tenant-isolation-inactive": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "جدایی سازمان‌ها تأیید نشده است",
+        "description": "همین حالا با گرداننده سامانه تماس بگیرید. ممکن است سازمان‌های دیگر محتوای شما را ببینند."
       },
       "output-validation-disabled": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "پاسخ‌ها پیش از نمایش بررسی نمی‌شوند",
+        "description": "از گرداننده سامانه بخواهید بررسی را روشن کند."
       },
       "audit-events-empty": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "گزارش رویدادها خالی است",
+        "description": "در ۳۰ روز اخیر چیزی ثبت نشده است. ثبت رویدادها را بررسی کنید."
       },
       "audit-control-gaps": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود: {controls}."
-      },
-      "api-keys-control-missing": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
-      },
-      "webhooks-control-missing": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "برخی انواع رویداد در گزارش نیست",
+        "description": "در ۱۰۰ رویداد اخیر نیست: {controls}. اگر کسی انجامش نداده باشد مشکلی نیست."
       }
     },
     "auditRules": {
@@ -6869,18 +6621,31 @@
         "description": "دسترسی‌ها و اقدامات ویژه را به‌طور منظم بررسی کنید."
       }
     },
-    "summaries": {
-      "noRetention": "بدون محدودیت نگهداری",
-      "retentionDays": "نگهداری {count} روزه",
-      "loadingRetention": "در حال بارگیری خط‌مشی نگهداری",
-      "deploymentUnavailable": "در این استقرار در دسترس نیست",
-      "loadingSessions": "در حال بارگیری نشست‌ها",
-      "sessionTelemetryUnavailable": "تله‌متری نشست در دسترس نیست",
-      "activeSessions": "{count} نشست فعال",
-      "sessionEndpointUnavailable": "نقطه پایانی نشست در دسترس نیست",
-      "loadingAudit": "در حال بارگیری سلامت حسابرسی",
-      "auditUnavailable": "سلامت حسابرسی در دسترس نیست",
-      "auditEvents": "{events} رویداد، {failures} خطا"
+    "retry": "تلاش دوباره",
+    "incomplete": "بخشی از این صفحه بارگذاری نشد.",
+    "todo": {
+      "title": "چه چیزی را بهتر کنید",
+      "none": "کاری نیست. همه تنظیمات قابل بررسی درست‌اند.",
+      "unknown": "همه چیز بررسی نشد و ممکن است فهرست کامل نباشد.",
+      "open": "باز کردن",
+      "openNamed": "باز کردن: {name}"
+    },
+    "facts": {
+      "title": "در یک نگاه",
+      "loading": "در حال بارگذاری…",
+      "failed": "بارگذاری نشد",
+      "notOffered": "اینجا در دسترس نیست",
+      "admins": "افراد با کنترل کامل",
+      "adminsValue": "{owners} مالک و {admins} مدیر از {total} نفر",
+      "sessions": "دستگاه‌های واردشده شما",
+      "domains": "دامنه‌های ایمیل مجاز",
+      "anyDomain": "همه",
+      "retention": "مدت نگهداری داده",
+      "noRetention": "بدون محدودیت",
+      "days": "{count} روز",
+      "events": "گزارش رویدادها، ۳۰ روز اخیر",
+      "eventsValue": "{count} رویداد؛ در ۱۰۰ مورد اخیر: {failures} ناموفق، {severe} شدید",
+      "checked": "بررسی محافظت از پاسخ‌ها"
     }
   },
   "adminGovernance": {
@@ -10664,6 +10429,80 @@
     "errors": {
       "permissionRequired": "برای دسترسی به این صفحه به مجوز webhooks:list نیاز دارید.",
       "forbidden": "به وب‌هوک‌ها دسترسی ندارید."
+    }
+  },
+  "adminSecurityPolicy": {
+    "managedElsewhere": "این قواعد را گرداننده این سامانه مدیریت می‌کند.",
+    "rules": {
+      "title": "قواعد ورود برای همه",
+      "description": "از ورود بعدی اعمال می‌شوند.",
+      "sso": "فقط ورود یکپارچه مجاز باشد",
+      "ssoHint": "ورود با گذرواژه خاموش می‌شود.",
+      "mfa": "تأیید دومرحله‌ای الزامی باشد",
+      "mfaHint": "همه ورود را با کدی از یک برنامه تأیید می‌کنند.",
+      "graceInvalid": "عددی از ۰ تا {max} وارد کنید.",
+      "invite": "فقط افراد دعوت‌شده می‌توانند بپیوندند",
+      "inviteHint": "هیچ‌کس بدون دعوت نمی‌تواند حساب بسازد.",
+      "domains": "دامنه‌های ایمیل مجاز",
+      "domainsHint": "با ویرگول جدا کنید. برای مجاز بودن همه خالی بگذارید.",
+      "timeout": "خروج پس از نبود فعالیت به مدت",
+      "timeoutHint": "سپس باید دوباره وارد شوند.",
+      "noTimeout": "بدون محدودیت",
+      "hours": "{count} ساعت",
+      "days": "{count} روز",
+      "save": "ذخیره قواعد",
+      "saved": "قواعد ذخیره شد."
+    },
+    "risks": {
+      "title": "ممکن است برخی افراد دسترسی را از دست بدهند",
+      "confirm": "با این حال ذخیره شود",
+      "sso": "دیگر هیچ‌کس، از جمله خودتان، نمی‌تواند با گذرواژه وارد شود. ابتدا ورود یکپارچه را بیازمایید.",
+      "ownDomain": "دامنه خودتان {domain} در فهرست نیست. ممکن است دسترسی خود را از دست بدهید.",
+      "mfa": "{days, plural, =0 {افراد بدون تأیید دومرحله‌ای از این پس نمی‌توانند وارد شوند.} other {افراد بدون تأیید دومرحله‌ای تا # روز دیگر می‌توانند وارد شوند.}}"
+    },
+    "sessions": {
+      "title": "دستگاه‌های واردشده به حساب شما",
+      "noData": "فهرست دستگاه‌ها در این سامانه در دسترس نیست.",
+      "empty": "دستگاهی نیست",
+      "thisDevice": "همین دستگاه",
+      "signOut": "خروج",
+      "signOutOthers": "خروج از همه دستگاه‌های دیگر",
+      "oneTitle": "از {device} خارج شود؟",
+      "othersTitle": "از همه دستگاه‌های دیگر خارج شود؟",
+      "confirmText": "این کار فوری است. ممکن است کار ذخیره‌نشده آنجا از بین برود.",
+      "done": "خارج شد."
+    },
+    "password": {
+      "title": "گذرواژه شما",
+      "description": "آن را در نمایه خود تغییر می‌دهید.",
+      "change": "تغییر گذرواژه"
+    },
+    "posture": {
+      "title": "محافظت از پاسخ‌ها",
+      "description": "همیشه توسط سرور بررسی می‌شود و اینجا قابل تغییر نیست.",
+      "noData": "این سامانه وضعیت فعلی را گزارش نمی‌کند.",
+      "on": "روشن",
+      "off": "خاموش",
+      "unknown": "نامشخص",
+      "checked": "آخرین بررسی",
+      "prompt_injection_protection": "دستورهای پنهان در اسناد",
+      "prompt_injection_protection_hint": "متن یک سند نمی‌تواند به دستیار دستور بدهد.",
+      "citation_validation": "منابع پاسخ‌ها",
+      "citation_validation_hint": "هر منبع نقل‌شده بررسی می‌شود.",
+      "tenant_isolation": "جدایی سازمان‌ها",
+      "tenant_isolation_hint": "هیچ‌کس محتوای سازمان دیگر را نمی‌بیند.",
+      "output_validation": "ساختار پاسخ‌ها",
+      "output_validation_hint": "پاسخ‌ها پیش از نمایش بررسی می‌شوند.",
+      "tool_policy_enforced": "ابزارهای عامل‌ها",
+      "tool_policy_enforced_hint": "عامل‌ها فقط از ابزارهای مجاز استفاده می‌کنند."
+    },
+    "details": {
+      "title": "جزئیات ورود شما",
+      "email": "ایمیل",
+      "role": "نقش",
+      "provider": "روش ورود",
+      "expires": "تمدید",
+      "organization": "شناسه سازمان"
     }
   }
 }

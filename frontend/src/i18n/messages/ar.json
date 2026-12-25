@@ -329,7 +329,8 @@
       "disabled": "تم إيقاف التحقق بخطوتين.",
       "requiredByPolicy": "تشترط مؤسستك التحقق بخطوتين، لذا لا يمكن إيقافه.",
       "invalidPassword": "كلمة المرور غير صحيحة.",
-      "failed": "لم ينجح ذلك. يرجى المحاولة مرة أخرى."
+      "failed": "لم ينجح ذلك. يرجى المحاولة مرة أخرى.",
+      "disableWarning": "بعد ذلك تكفي كلمة المرور وحدها للدخول إلى حسابك."
     },
     "stepUp": {
       "title": "أكّد هويتك",
@@ -5601,178 +5602,6 @@
         "deletionInitiated": "تم بدء حذف المؤسسة. ستتم إزالة جميع المستندات والمقاطع والمتجهات والدردشات والتقييمات وسجلات التدقيق نهائيًا."
       }
     },
-    "security": {
-      "title": "الأمان",
-      "deploymentControlled": "يتحكم به النشر",
-      "unavailable": "غير متاح",
-      "notAvailableMsg": "غير متاح - يتحكم به النشر.",
-      "backToDashboard": "العودة إلى لوحة المعلومات",
-      "saving": "جارٍ الحفظ…",
-      "active": "نشط",
-      "inactive": "غير نشط",
-      "unknown": "غير معروف",
-      "auth": {
-        "title": "المصادقة والجلسة",
-        "authProvider": "موفر المصادقة",
-        "email": "البريد الإلكتروني",
-        "role": "الدور",
-        "accessTokenAttached": "رمز الوصول مرفق",
-        "refreshCookie": "ملف تعريف ارتباط التحديث",
-        "refreshCookieValue": "تديره الواجهة الخلفية",
-        "sessionExpiry": "انتهاء صلاحية الجلسة",
-        "organizationId": "معرّف المؤسسة",
-        "tokenNote": "لا تُعرض قيم الرموز مطلقًا. تظهر البيانات الوصفية الآمنة فقط.",
-        "yes": "نعم",
-        "no": "لا",
-        "unknown": "غير معروف",
-        "notAssigned": "غير معيّن"
-      },
-      "sessions": {
-        "title": "الجلسات النشطة",
-        "device": "الجهاز",
-        "location": "الموقع",
-        "lastActive": "آخر نشاط",
-        "action": "الإجراء",
-        "noSessions": "لم يتم العثور على جلسات نشطة.",
-        "current": "الحالية",
-        "thisDevice": "هذا الجهاز",
-        "revoking": "جارٍ الإلغاء…",
-        "revoke": "إلغاء الجلسة",
-        "revokeAll": "إلغاء جميع الجلسات الأخرى",
-        "revokingAll": "جارٍ إلغاء الكل…",
-        "revoked": "تم إلغاء الجلسة.",
-        "allRevoked": "تم إلغاء جميع الجلسات الأخرى.",
-        "unavailable": "إدارة الجلسات غير متاحة - يتحكم بها النشر.",
-        "restrictedTitle": "الجلسات مقيّدة",
-        "restrictedDesc": "لا تملك صلاحية عرض الجلسات النشطة.",
-        "loading": "جارٍ تحميل الجلسات...",
-        "unknown": "غير معروف"
-      },
-      "loginPolicy": {
-        "title": "سياسة تسجيل الدخول والمصادقة",
-        "changePassword": "تغيير كلمة المرور",
-        "changePasswordUnavailableLabel": "تغيير كلمة المرور",
-        "changePasswordUnavailableDesc": "يدير موفر الهوية تغيير كلمة المرور.",
-        "domainAllowlist": "قائمة النطاقات المسموح بها",
-        "domainAllowlistHint": "نطاقات البريد الإلكتروني المسموح بها مفصولة بفواصل.",
-        "sessionTimeout": "مهلة الجلسة",
-        "sessionTimeoutHint": "يتم تسجيل خروج المستخدمين بعد هذه المدة من عدم النشاط.",
-        "enforceSSO": "فرض SSO",
-        "enforceSSODesc": "تعطيل تسجيل الدخول بكلمة المرور للمؤسسة.",
-        "inviteOnly": "الوصول بالدعوة فقط",
-        "inviteOnlyDesc": "قصر الأعضاء الجدد على المستخدمين المدعوين فقط.",
-        "requireMFA": "اشتراط MFA",
-        "requireMFADesc": "فرض TOTP أو مفتاح أمان مادي على جميع الأعضاء.",
-        "savePolicy": "حفظ السياسة",
-        "saved": "تم حفظ سياسة تسجيل الدخول.",
-        "unavailable": "إعدادات سياسة تسجيل الدخول غير متاحة - يتحكم بها النشر.",
-        "restrictedTitle": "سياسة تسجيل الدخول مقيّدة",
-        "restrictedDesc": "لا يمكن عرض سياسة تسجيل الدخول وتعديلها إلا لأدوار المالك والمسؤول.",
-        "loading": "جارٍ تحميل سياسة تسجيل الدخول...",
-        "hours8": "8 ساعات",
-        "hours24": "24 ساعة",
-        "days7": "7 أيام",
-        "days30": "30 يومًا"
-      },
-      "rolePolicy": {
-        "title": "سياسة الأدوار والوصول",
-        "currentRole": "الدور الحالي:",
-        "unavailable": "معلومات الدور غير متاحة.",
-        "capDocumentAccess": "الوصول إلى المستندات",
-        "capCollectionAccess": "الوصول إلى المجموعات",
-        "capEvaluationAccess": "الوصول إلى التقييمات",
-        "capAgenticAccess": "الوصول الوكيلي",
-        "capMcpAccess": "الوصول إلى MCP",
-        "capAdminControls": "ضوابط المسؤول",
-        "ownerDocument": "قراءة وكتابة كاملتان",
-        "ownerCollection": "قراءة وكتابة كاملتان",
-        "ownerEvaluation": "مفعّل",
-        "ownerAgentic": "مفعّل",
-        "ownerMcp": "مفعّل",
-        "ownerAdmin": "وصول كامل",
-        "adminDocument": "قراءة وكتابة كاملتان",
-        "adminCollection": "قراءة وكتابة كاملتان",
-        "adminEvaluation": "مفعّل",
-        "adminAgentic": "مفعّل",
-        "adminMcp": "مفعّل",
-        "adminAdminControls": "إعدادات المؤسسة فقط",
-        "memberDocument": "قراءة وكتابة حسب المجموعة",
-        "memberCollection": "المجموعات المعيّنة",
-        "memberEvaluation": "إذا كانت مفعّلة للمؤسسة",
-        "memberAgentic": "إذا كانت مفعّلة للمؤسسة",
-        "memberMcp": "إذا كانت مفعّلة للمؤسسة",
-        "memberAdmin": "لا شيء",
-        "viewerDocument": "للقراءة فقط",
-        "viewerCollection": "المجموعات المعيّنة",
-        "viewerEvaluation": "للقراءة فقط",
-        "viewerAgentic": "لا شيء",
-        "viewerMcp": "لا شيء",
-        "viewerAdmin": "لا شيء",
-        "reviewerDocument": "صلاحية مراجعة للقراءة فقط",
-        "reviewerCollection": "المجموعات المعيّنة",
-        "reviewerEvaluation": "يمكنه مراجعة النتائج",
-        "reviewerAgentic": "يمكنه فحص عمليات التشغيل",
-        "reviewerMcp": "لا شيء",
-        "reviewerAdmin": "لا شيء",
-        "developerDocument": "للقراءة فقط",
-        "developerCollection": "المجموعات المعيّنة",
-        "developerEvaluation": "يمكنه فحص عمليات التشغيل التقنية",
-        "developerAgentic": "يمكنه تشغيل تدفقات العمل الوكيلة",
-        "developerMcp": "يمكنه استخدام أدوات MCP المسموح بها",
-        "developerAdmin": "لا شيء",
-        "securityAdminDocument": "للقراءة فقط",
-        "securityAdminCollection": "المجموعات المعيّنة",
-        "securityAdminEvaluation": "يمكنه فحص التقييمات",
-        "securityAdminAgentic": "يمكنه فحص نشاط الوكلاء",
-        "securityAdminMcp": "يمكنه تدقيق سياسة MCP",
-        "securityAdminAdminControls": "إعدادات الأمان فقط",
-        "billingAdminDocument": "للقراءة فقط",
-        "billingAdminCollection": "المجموعات المعيّنة",
-        "billingAdminEvaluation": "للقراءة فقط",
-        "billingAdminAgentic": "لا شيء",
-        "billingAdminMcp": "لا شيء",
-        "billingAdminAdminControls": "إعدادات الفوترة فقط"
-      },
-      "rateLimits": {
-        "title": "حدود المعدّل والحماية من إساءة الاستخدام",
-        "desc": "تتحكم بيئة النشر في حدود المعدّل، وتُفرض من جانب الخادم. تعكس القيم أدناه الإعدادات الافتراضية للنشر.",
-        "uploadRateLimit": "حد معدل الرفع",
-        "chatRateLimit": "حد معدل المحادثة",
-        "deleteRateLimit": "حد معدل الحذف",
-        "evalRateLimit": "حد معدل التقييم",
-        "apiKeyRateLimit": "حد معدل مفتاح API",
-        "agentRateLimit": "حد معدل الوكيل",
-        "deploymentControlledValue": "تتحكم به بيئة النشر",
-        "notYetAvailable": "غير متاح بعد"
-      },
-      "posture": {
-        "title": "وضع سلامة الذكاء الاصطناعي",
-        "promptInjection": "الحماية من حقن الأوامر",
-        "promptInjectionDetail": "يراقب مدخلات الأوامر العدائية ويرشّحها.",
-        "citationValidation": "التحقق من الاستشهادات",
-        "citationValidationDetail": "يتحقق من موثوقية المصادر في جميع مسارات الاسترجاع.",
-        "tenantIsolation": "عزل المستأجرين",
-        "tenantIsolationDetail": "تشفير البيانات المخزنة باستخدام مفاتيح مُدارة خاصة بكل مستأجر.",
-        "outputValidation": "التحقق من المخرجات",
-        "outputValidationDetail": "يتحقق من مخرجات نموذج اللغة الكبير قبل إعادتها إلى العملاء.",
-        "toolPolicy": "سياسة الأدوات/MCP",
-        "toolPolicyDetail": "يفرض قائمة سماح لاستدعاءات الأدوات الوكيلة وMCP.",
-        "loading": "جارٍ تحميل الوضع...",
-        "defaultNote": "بيانات الوضع المباشرة غير متاحة، إذ تتحكم بها بيئة النشر. يتم عرض الإعداد الافتراضي.",
-        "lastAudit": "آخر تدقيق: {time}"
-      },
-      "audit": {
-        "title": "سجل التدقيق",
-        "noEvents": "لا توجد أحداث أمنية حديثة.",
-        "unavailable": "سجل التدقيق غير متاح، إذ تتحكم به بيئة النشر.",
-        "restricted": "الوصول إلى سجل التدقيق مقصور على أدوار المالك والمسؤول.",
-        "loading": "جارٍ تحميل أحداث التدقيق...",
-        "openAuditLogs": "فتح سجلات التدقيق",
-        "exportLog": "تصدير السجل",
-        "noLinks": "لم يتم إعداد روابط لسجلات التدقيق.",
-        "retention": "تتبع مدة الاحتفاظ بسجل التدقيق إعدادات الاحتفاظ في مساحة العمل. يجب أن تتضمن عمليات التصدير بيانات وصفية منقّحة فقط، وألا تتضمن أبداً أسراراً أو نصوصاً خاماً من مستندات خاصة."
-      }
-    },
     "billing": {
       "title": "الفوترة",
       "restricted": "الفوترة مقيّدة",
@@ -6691,163 +6520,86 @@
     "restrictedDescription": "يمكن للمالكين والمسؤولين فقط الوصول إلى مركز الأمان.",
     "unavailable": "مركز الأمان غير متاح",
     "unavailableDescription": "لم يعد دورك يملك صلاحية الوصول إلى هذا القسم.",
-    "missingOrganization": "سياق المؤسسة مفقود",
-    "missingOrganizationDescription": "افتح هذه الصفحة من مساحة عمل نشطة.",
     "title": "مركز أمان المؤسسة",
-    "organizationAdmin": "مسؤول المؤسسة",
     "description": "راجع إعدادات الأمان والتحذيرات وعناصر التحكم في الوصول.",
-    "exportLogs": "تصدير السجلات",
-    "postureSummary": "ملخص الوضع الأمني",
-    "authentication": "المصادقة",
-    "configured": "مهيأ",
-    "active": "نشط",
-    "rolesAccess": "الأدوار والوصول",
-    "elevated": "{count} بصلاحيات مرتفعة",
-    "unavailableShort": "غير متاح",
-    "adminOwner": "{admins} مسؤول · {owners} مالك",
-    "teamListingDisabled": "قائمة الفريق معطلة",
-    "domainRestrictions": "قيود النطاق",
-    "domainCount": "{count} نطاقات",
-    "open": "مفتوح",
-    "allowlistActive": "قائمة السماح نشطة",
-    "noRestriction": "لا توجد قيود",
-    "apiWebhooks": "API وخطافات الويب",
-    "keysConfigured": "المفاتيح مهيأة",
-    "notConfigured": "غير مهيأ",
-    "dataRetention": "الاحتفاظ بالبيانات",
-    "defaultPolicy": "السياسة الافتراضية",
-    "auditHealth": "سلامة التدقيق",
-    "healthy": "سليم",
     "warning": "تحذير",
-    "securityRecommendations": "توصيات الأمان",
-    "viewAll": "عرض الكل",
-    "loadingSecuritySignals": "جارٍ تحميل إشارات الأمان...",
-    "securityRateLimited": "إشارات الأمان محدودة المعدل",
-    "auditRateLimited": "التدقيق محدود المعدل",
-    "noWarnings": "لم يتم اكتشاف تحذيرات نشطة.",
-    "securityControls": "عناصر التحكم الأمنية",
-    "notApplicable": "غير متاح",
-    "operational": "تشغيلي: محرك أمان Rudix",
-    "compliance": "الامتثال: SOC2 Type II، ISO 27001",
-    "plan": "الخطة",
-    "lastPostureAudit": "آخر تدقيق للوضع",
-    "notAvailable": "غير متاح",
-    "actions": {
-      "fixNow": "الإصلاح الآن",
-      "review": "مراجعة",
-      "learnMore": "معرفة المزيد"
-    },
-    "severity": {
-      "high": "خطورة عالية",
-      "medium": "خطورة متوسطة",
-      "info": "معلومات"
-    },
-    "categories": {
-      "infrastructure": "البنية التحتية",
-      "identity": "الهوية",
-      "policy": "السياسة",
-      "aiSafety": "أمان الذكاء الاصطناعي",
-      "integrations": "التكاملات",
-      "security": "الأمان"
-    },
     "controls": {
       "sessionPolicy": {
-        "label": "سياسة الجلسة",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "domainRestrictions": {
-        "label": "قيود النطاق",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "roleSettings": {
-        "label": "إعدادات الأدوار",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "dataRetention": {
-        "label": "الاحتفاظ بالبيانات",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "auditLogs": {
-        "label": "سجلات التدقيق",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "apiKeys": {
-        "label": "مفاتيح API",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "webhooks": {
-        "label": "خطافات الويب",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "sso": {
-        "label": "SSO",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "billing": {
-        "label": "عناصر تحكم الفوترة",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       }
     },
     "warnings": {
-      "sessions-visibility-gap": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
-      },
       "mfa-disabled": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "التحقق بخطوتين غير مطلوب",
+        "description": "تكفي كلمة مرور مسروقة للدخول. اطلب خطوة ثانية من الجميع."
       },
       "sso-optional": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "يمكن الدخول بكلمة مرور",
+        "description": "إذا كان لديكم مزوّد هوية فاسمح بتسجيل الدخول الموحد فقط، ليفقد المغادرون الوصول فورًا في كل مكان."
       },
       "domain-allowlist-empty": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "يُقبل أي نطاق بريد",
+        "description": "أدخل نطاقاتكم إذا كان الحساب لأعضاء مؤسستكم فقط."
       },
       "session-timeout-weak": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "تبقى الجلسات مفتوحة طويلًا",
+        "description": "حدد يومًا أو أسبوعًا كحد أقصى حتى لا يبقى جهاز مفقود مفتوحًا."
       },
       "retention-unbounded": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "تُحفظ البيانات إلى الأبد",
+        "description": "حدد بعد كم يوم تُحذف البيانات."
       },
       "source-download-open": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "يمكن للجميع تنزيل الملفات المصدر",
+        "description": "اسمح به للأدوار التي تحتاجه فقط."
       },
       "prompt-injection-disabled": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "لا تُحجب التعليمات المخفية في المستندات",
+        "description": "قد يغيّر مستند سلوك المساعد. اطلب من مشغّل النظام تفعيل الحماية."
       },
       "citation-validation-disabled": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "لا تُفحص مصادر الإجابات",
+        "description": "قد تذكر الإجابات مصادر لا تدعمها. راجع مشغّل النظام."
       },
       "tenant-isolation-inactive": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "الفصل بين المؤسسات غير مؤكد",
+        "description": "تواصل فورًا مع مشغّل النظام. قد ترى مؤسسات أخرى محتواكم."
       },
       "output-validation-disabled": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "لا تُفحص الإجابات قبل عرضها",
+        "description": "اطلب من مشغّل النظام تفعيل الفحص."
       },
       "audit-events-empty": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "سجل التدقيق فارغ",
+        "description": "لم يُسجل شيء في آخر 30 يومًا. تحقق من عمل التسجيل."
       },
       "audit-control-gaps": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله: {controls}."
-      },
-      "api-keys-control-missing": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
-      },
-      "webhooks-control-missing": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "تنقص بعض أنواع الأحداث في السجل",
+        "description": "غير موجود في آخر 100 حدث: {controls}. لا بأس إن لم يقم بها أحد."
       }
     },
     "auditRules": {
@@ -6865,18 +6617,31 @@
         "description": "راجع الوصول والإجراءات ذات الصلاحيات بانتظام."
       }
     },
-    "summaries": {
-      "noRetention": "لا يوجد حد للاحتفاظ",
-      "retentionDays": "احتفاظ لمدة {count} يومًا",
-      "loadingRetention": "جارٍ تحميل سياسة الاحتفاظ",
-      "deploymentUnavailable": "غير متاح في هذا النشر",
-      "loadingSessions": "جارٍ تحميل الجلسات",
-      "sessionTelemetryUnavailable": "بيانات الجلسة غير متاحة",
-      "activeSessions": "{count} جلسات نشطة",
-      "sessionEndpointUnavailable": "نقطة نهاية الجلسات غير متاحة",
-      "loadingAudit": "جارٍ تحميل سلامة التدقيق",
-      "auditUnavailable": "سلامة التدقيق غير متاحة",
-      "auditEvents": "{events} أحداث، {failures} حالات فشل"
+    "retry": "إعادة المحاولة",
+    "incomplete": "تعذر تحميل جزء من هذه الصفحة.",
+    "todo": {
+      "title": "ما يمكن تحسينه",
+      "none": "لا شيء مطلوب. كل الإعدادات التي يمكننا فحصها سليمة.",
+      "unknown": "لم نتمكن من فحص كل شيء، وقد تكون القائمة ناقصة.",
+      "open": "فتح",
+      "openNamed": "فتح: {name}"
+    },
+    "facts": {
+      "title": "نظرة سريعة",
+      "loading": "جارٍ التحميل…",
+      "failed": "تعذر التحميل",
+      "notOffered": "غير متاح هنا",
+      "admins": "من لديهم تحكم كامل",
+      "adminsValue": "{owners} من المالكين و{admins} من المشرفين من أصل {total}",
+      "sessions": "أجهزتك المسجلة",
+      "domains": "نطاقات البريد المسموحة",
+      "anyDomain": "الكل",
+      "retention": "مدة حفظ البيانات",
+      "noRetention": "بلا حد",
+      "days": "{count, plural, one {يوم واحد} two {يومان} few {# أيام} other {# يومًا}}",
+      "events": "سجل التدقيق، آخر 30 يومًا",
+      "eventsValue": "{count} من الأحداث؛ في آخر 100: {failures} فاشلة، {severe} خطيرة",
+      "checked": "فحص حماية الإجابات"
     }
   },
   "adminGovernance": {
@@ -10660,6 +10425,80 @@
     "errors": {
       "permissionRequired": "تحتاج إلى إذن webhooks:list للوصول إلى هذه الصفحة.",
       "forbidden": "ليس لديك وصول إلى خطافات الويب."
+    }
+  },
+  "adminSecurityPolicy": {
+    "managedElsewhere": "يدير هذه القواعد المسؤول عن تشغيل هذا النظام.",
+    "rules": {
+      "title": "قواعد الدخول للجميع",
+      "description": "تسري عند تسجيل الدخول التالي.",
+      "sso": "السماح بتسجيل الدخول الموحد فقط",
+      "ssoHint": "يتوقف تسجيل الدخول بكلمة المرور.",
+      "mfa": "طلب التحقق بخطوتين",
+      "mfaHint": "يؤكد الجميع الدخول برمز من تطبيق.",
+      "graceInvalid": "أدخل رقمًا من 0 إلى {max}.",
+      "invite": "ينضم المدعوون فقط",
+      "inviteHint": "لا يمكن لأحد إنشاء حساب دون دعوة.",
+      "domains": "نطاقات البريد المسموحة",
+      "domainsHint": "افصل بينها بفواصل. اتركه فارغًا للسماح بالكل.",
+      "timeout": "الخروج بعد عدم النشاط لمدة",
+      "timeoutHint": "بعدها يلزم تسجيل الدخول من جديد.",
+      "noTimeout": "بلا حد",
+      "hours": "{count, plural, one {ساعة واحدة} two {ساعتان} few {# ساعات} other {# ساعة}}",
+      "days": "{count, plural, one {يوم واحد} two {يومان} few {# أيام} other {# يومًا}}",
+      "save": "حفظ القواعد",
+      "saved": "حُفظت القواعد."
+    },
+    "risks": {
+      "title": "قد يفقد بعض الأشخاص الوصول",
+      "confirm": "الحفظ على أي حال",
+      "sso": "لن يتمكن أحد من الدخول بكلمة المرور، بمن فيهم أنت. اختبر تسجيل الدخول الموحد أولًا.",
+      "ownDomain": "نطاقك {domain} ليس في القائمة. قد تفقد وصولك.",
+      "mfa": "{days, plural, =0 {لن يتمكن من لا يستخدم التحقق بخطوتين من الدخول من الآن.} other {يمكن لمن لا يستخدم التحقق بخطوتين الدخول لمدة # من الأيام الأخرى.}}"
+    },
+    "sessions": {
+      "title": "الأجهزة المسجلة في حسابك",
+      "noData": "قائمة الأجهزة غير متاحة في هذا النظام.",
+      "empty": "لا توجد أجهزة",
+      "thisDevice": "هذا الجهاز",
+      "signOut": "تسجيل الخروج",
+      "signOutOthers": "تسجيل خروج كل الأجهزة الأخرى",
+      "oneTitle": "تسجيل خروج {device}؟",
+      "othersTitle": "تسجيل خروج كل الأجهزة الأخرى؟",
+      "confirmText": "يحدث ذلك فورًا. قد يضيع العمل غير المحفوظ هناك.",
+      "done": "تم تسجيل الخروج."
+    },
+    "password": {
+      "title": "كلمة مرورك",
+      "description": "يمكنك تغييرها في ملفك الشخصي.",
+      "change": "تغيير كلمة المرور"
+    },
+    "posture": {
+      "title": "حماية الإجابات",
+      "description": "يتحقق منه الخادم دائمًا. لا يمكن تغييره هنا.",
+      "noData": "لا يعرض هذا النظام الحالة الحالية.",
+      "on": "مفعّل",
+      "off": "متوقف",
+      "unknown": "غير معروف",
+      "checked": "آخر فحص",
+      "prompt_injection_protection": "التعليمات المخفية في المستندات",
+      "prompt_injection_protection_hint": "لا يمكن لنص في مستند إعطاء أوامر للمساعد.",
+      "citation_validation": "مصادر الإجابات",
+      "citation_validation_hint": "يُفحص كل مصدر مذكور.",
+      "tenant_isolation": "الفصل بين المؤسسات",
+      "tenant_isolation_hint": "لا يرى أحد محتوى مؤسسة أخرى.",
+      "output_validation": "بنية الإجابات",
+      "output_validation_hint": "تُفحص الإجابات قبل عرضها.",
+      "tool_policy_enforced": "أدوات الوكلاء",
+      "tool_policy_enforced_hint": "يستخدم الوكلاء الأدوات المسموحة فقط."
+    },
+    "details": {
+      "title": "تفاصيل تسجيل دخولك",
+      "email": "البريد",
+      "role": "الدور",
+      "provider": "طريقة الدخول",
+      "expires": "تُجدَّد",
+      "organization": "معرّف المؤسسة"
     }
   }
 }

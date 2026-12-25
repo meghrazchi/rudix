@@ -1,7 +1,5 @@
 "use client";
 
-import { Input } from "@/components/ui/Input";
-import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -11,9 +9,14 @@ import { z } from "zod";
 
 import { RecoveryCodesPanel } from "@/components/auth/RecoveryCodesPanel";
 import { TotpEnrolmentPanel } from "@/components/auth/TotpEnrolmentPanel";
-import { SectionHeader } from "@/components/settings/security/securityShared";
+import { Notice } from "@/components/admin/kit/Notice";
+import { Section } from "@/components/admin/kit/Section";
 import { ErrorState } from "@/components/states/ErrorState";
 import { LoadingState } from "@/components/states/LoadingState";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
 import { isApiClientError } from "@/lib/api/errors";
 import {
   MFA_STATUS_QUERY_KEY,
@@ -54,6 +57,7 @@ export function MfaSection() {
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [isTurningOff, setIsTurningOff] = useState(false);
   const form = useForm<PasswordValues>({
     resolver: zodResolver(passwordSchema),
     defaultValues: { password: "" },
@@ -80,6 +84,8 @@ export function MfaSection() {
       setStage({ kind: "enrolling", enrolment });
     },
     onError: fail,
+    // The answer holds a secret, so it must not stay in the cache.
+    gcTime: 0,
   });
   const confirm = useMutation({
     mutationFn: (code: string) => confirmTotpEnrolment(code),
@@ -88,6 +94,8 @@ export function MfaSection() {
       void refresh();
     },
     onError: fail,
+    // The answer holds a secret, so it must not stay in the cache.
+    gcTime: 0,
   });
   const regenerate = useMutation({
     mutationFn: () => runWithStepUp(() => regenerateRecoveryCodes()),
@@ -96,6 +104,8 @@ export function MfaSection() {
       void refresh();
     },
     onError: fail,
+    // The answer holds a secret, so it must not stay in the cache.
+    gcTime: 0,
   });
   const disable = useMutation({
     mutationFn: () => runWithStepUp(() => disableTotp()),
@@ -104,11 +114,18 @@ export function MfaSection() {
       void refresh();
     },
     onError: fail,
+    onSettled: () => setIsTurningOff(false),
   });
 
   const status = statusQuery.data;
-  const button =
-    "rounded-lg border border-app-border px-4 py-2 text-sm font-semibold text-app-accent hover:bg-app-subtle disabled:opacity-60";
+  const alert = error ? <Notice tone="danger">{error}</Notice> : null;
+  // Drops the secrets the mutations still hold once they were shown.
+  const leaveCodes = () => {
+    enroll.reset();
+    confirm.reset();
+    regenerate.reset();
+    setStage({ kind: "idle" });
+  };
 
   let body: React.ReactNode;
   if (statusQuery.isLoading) {
@@ -127,12 +144,7 @@ export function MfaSection() {
       <p className="text-app-ink-muted text-sm">{t("settings.unavailable")}</p>
     );
   } else if (stage.kind === "codes") {
-    body = (
-      <RecoveryCodesPanel
-        codes={stage.codes}
-        onContinue={() => setStage({ kind: "idle" })}
-      />
-    );
+    body = <RecoveryCodesPanel codes={stage.codes} onContinue={leaveCodes} />;
   } else if (stage.kind === "enrolling") {
     body = (
       <TotpEnrolmentPanel
@@ -155,33 +167,21 @@ export function MfaSection() {
         })}
       >
         <p className="text-app-ink text-sm">{t("settings.passwordPrompt")}</p>
-        <label className="block" htmlFor="mfa-password">
-          <span className="text-app-ink mb-1 block text-[13px] font-medium">
-            {t("settings.passwordLabel")}
-          </span>
+        <Field label={t("settings.passwordLabel")}>
           <Input
-            id="mfa-password"
             type="password"
             autoComplete="current-password"
             {...form.register("password")}
           />
-        </label>
-        {error ? (
-          <p role="alert" className="text-app-danger text-sm">
-            {error}
-          </p>
-        ) : null}
+        </Field>
+        {alert}
         <div className="flex gap-2">
-          <button type="submit" disabled={enroll.isPending} className={button}>
+          <Button type="submit" variant="primary" loading={enroll.isPending}>
             {t("settings.continue")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setStage({ kind: "idle" })}
-            className={button}
-          >
+          </Button>
+          <Button onClick={() => setStage({ kind: "idle" })}>
             {t("settings.cancel")}
-          </button>
+          </Button>
         </div>
       </form>
     );
@@ -191,86 +191,68 @@ export function MfaSection() {
         <p className="text-app-ink text-sm">
           {t("settings.remaining", { count: status.recovery_codes_remaining })}
         </p>
-        {error ? (
-          <p role="alert" className="text-app-danger text-sm">
-            {error}
-          </p>
-        ) : null}
+        {alert}
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={regenerate.isPending}
+          <Button
+            loading={regenerate.isPending}
             onClick={() => {
               setError(null);
               regenerate.mutate();
             }}
-            className={button}
           >
             {t("settings.regenerate")}
-          </button>
-          <button
-            type="button"
-            disabled={disable.isPending}
+          </Button>
+          <Button
             onClick={() => {
               setError(null);
-              if (window.confirm(t("settings.disableConfirm"))) {
-                disable.mutate();
-              }
+              setIsTurningOff(true);
             }}
-            className={button}
           >
             {t("settings.disable")}
-          </button>
+          </Button>
         </div>
       </div>
     );
   } else {
     body = (
       <div className="space-y-3">
-        {notice ? (
-          <p role="status" className="text-app-ink text-sm">
-            {notice}
-          </p>
-        ) : null}
-        <button
-          type="button"
+        {notice ? <Notice tone="success">{notice}</Notice> : null}
+        <Button
           onClick={() => {
             setError(null);
             setNotice(null);
             setStage({ kind: "password" });
           }}
-          className={button}
         >
           {t("settings.enable")}
-        </button>
+        </Button>
       </div>
     );
   }
 
   return (
-    <section
-      className="border-app-border bg-app-surface rounded-lg border p-6"
-      aria-label={t("settings.title")}
+    <Section
+      title={t("settings.title")}
+      description={t("settings.description")}
+      actions={
+        status?.enabled ? (
+          <span data-testid="mfa-status" className="text-app-ink text-sm">
+            {status.enrolled ? t("settings.statusOn") : t("settings.statusOff")}
+          </span>
+        ) : null
+      }
     >
-      <SectionHeader
-        icon={ShieldCheck}
-        title={t("settings.title")}
-        badge={
-          status?.enabled ? (
-            <span
-              data-testid="mfa-status"
-              className="text-[13px] font-semibold"
-            >
-              {status.enrolled
-                ? t("settings.statusOn")
-                : t("settings.statusOff")}
-            </span>
-          ) : null
-        }
-      />
-      <p className="text-app-ink mb-4 text-sm">{t("settings.description")}</p>
       {body}
+      <ConfirmDialog
+        open={isTurningOff}
+        title={t("settings.disableConfirm")}
+        description={t("settings.disableWarning")}
+        confirmLabel={t("settings.disable")}
+        pending={disable.isPending}
+        onConfirm={() => disable.mutate()}
+        onClose={() => setIsTurningOff(false)}
+      />
       {stepUpDialog}
-    </section>
+    </Section>
   );
 }

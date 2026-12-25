@@ -114,15 +114,16 @@ describe("MfaSection error handling", () => {
 
   it("keeps MFA on when the confirmation is declined", async () => {
     api.getMfaStatus.mockResolvedValue(status({ enrolled: true }));
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     renderWithProviders(<MfaSection />);
     await userEvent.click(
       await screen.findByRole("button", { name: "Turn off" }),
     );
 
-    expect(confirm).toHaveBeenCalledWith(
+    expect(screen.getByRole("dialog")).toHaveAccessibleName(
       "Turn off two-step verification for your account?",
     );
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(api.disableTotp).not.toHaveBeenCalled();
   });
 

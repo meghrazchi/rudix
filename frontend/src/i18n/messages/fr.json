@@ -329,7 +329,8 @@
       "disabled": "La validation en deux étapes est désactivée.",
       "requiredByPolicy": "Votre organisation exige la validation en deux étapes ; elle ne peut pas être désactivée.",
       "invalidPassword": "Le mot de passe est incorrect.",
-      "failed": "Cela n’a pas fonctionné. Veuillez réessayer."
+      "failed": "Cela n’a pas fonctionné. Veuillez réessayer.",
+      "disableWarning": "Votre mot de passe suffira alors pour vous connecter."
     },
     "stepUp": {
       "title": "Confirmez votre identité",
@@ -5607,178 +5608,6 @@
         "deletionInitiated": "Suppression de l'organisation initiée. Tous les documents, fragments, vecteurs, chats, évaluations et journaux d'audit seront définitivement supprimés."
       }
     },
-    "security": {
-      "title": "Sécurité",
-      "deploymentControlled": "Contrôlé par le déploiement",
-      "unavailable": "Non disponible",
-      "notAvailableMsg": "Non disponible - contrôlé par le déploiement.",
-      "backToDashboard": "Retour au tableau de bord",
-      "saving": "Enregistrement…",
-      "active": "Actif",
-      "inactive": "Inactif",
-      "unknown": "Inconnu",
-      "auth": {
-        "title": "Authentification et session",
-        "authProvider": "Fournisseur d'authentification",
-        "email": "E-mail",
-        "role": "Rôle",
-        "accessTokenAttached": "Jeton d'accès attaché",
-        "refreshCookie": "Cookie de rafraîchissement",
-        "refreshCookieValue": "Géré par le backend",
-        "sessionExpiry": "Expiration de la session",
-        "organizationId": "ID de l'organisation",
-        "tokenNote": "Les valeurs des jetons ne sont jamais affichées. Seules les métadonnées sécurisées sont affichées.",
-        "yes": "Oui",
-        "no": "Non",
-        "unknown": "Inconnu",
-        "notAssigned": "Non attribué"
-      },
-      "sessions": {
-        "title": "Sessions actives",
-        "device": "Appareil",
-        "location": "Emplacement",
-        "lastActive": "Dernière activité",
-        "action": "Action",
-        "noSessions": "Aucune session active trouvée.",
-        "current": "Actuelle",
-        "thisDevice": "Cet appareil",
-        "revoking": "Révocation en cours…",
-        "revoke": "Révoquer",
-        "revokeAll": "Révoquer toutes les autres sessions",
-        "revokingAll": "Révocation de tout en cours…",
-        "revoked": "Session révoquée.",
-        "allRevoked": "Toutes les autres sessions révoquées.",
-        "unavailable": "La gestion des sessions n'est pas disponible - contrôlée par le déploiement.",
-        "restrictedTitle": "Sessions restreintes",
-        "restrictedDesc": "Vous n'avez pas la permission de voir les sessions actives.",
-        "loading": "Chargement des sessions...",
-        "unknown": "Inconnu"
-      },
-      "loginPolicy": {
-        "title": "Politique de connexion et d'authentification",
-        "changePassword": "Changer le mot de passe",
-        "changePasswordUnavailableLabel": "Changer le mot de passe",
-        "changePasswordUnavailableDesc": "Le changement de mot de passe est géré par votre fournisseur d'identité.",
-        "domainAllowlist": "Liste de domaines autorisés",
-        "domainAllowlistHint": "Domaines d'e-mail autorisés séparés par des virgules.",
-        "sessionTimeout": "Délai d'expiration de session",
-        "sessionTimeoutHint": "Les utilisateurs sont déconnectés après cette période d'inactivité.",
-        "enforceSSO": "Appliquer SSO",
-        "enforceSSODesc": "Désactiver les connexions par mot de passe pour l'organisation.",
-        "inviteOnly": "Accès sur invitation uniquement",
-        "inviteOnlyDesc": "Restreindre les nouveaux membres aux utilisateurs invités uniquement.",
-        "requireMFA": "Exiger MFA",
-        "requireMFADesc": "Imposer TOTP ou clé matérielle pour tous les membres.",
-        "savePolicy": "Enregistrer la politique",
-        "saved": "Politique de connexion enregistrée.",
-        "unavailable": "Les paramètres de politique de connexion ne sont pas disponibles - contrôlés par le déploiement.",
-        "restrictedTitle": "Politique de connexion restreinte",
-        "restrictedDesc": "La politique de connexion ne peut être consultée et modifiée que par les rôles propriétaire/administrateur.",
-        "loading": "Chargement de la politique de connexion...",
-        "hours8": "8 heures",
-        "hours24": "24 heures",
-        "days7": "7 jours",
-        "days30": "30 jours"
-      },
-      "rolePolicy": {
-        "title": "Politique de rôles et d'accès",
-        "currentRole": "Rôle actuel :",
-        "unavailable": "Informations sur le rôle non disponibles.",
-        "capDocumentAccess": "Accès aux documents",
-        "capCollectionAccess": "Accès aux collections",
-        "capEvaluationAccess": "Accès aux évaluations",
-        "capAgenticAccess": "Accès agentique",
-        "capMcpAccess": "Accès MCP",
-        "capAdminControls": "Contrôles administrateur",
-        "ownerDocument": "Lecture/écriture complète",
-        "ownerCollection": "Lecture/écriture complète",
-        "ownerEvaluation": "Activé",
-        "ownerAgentic": "Activé",
-        "ownerMcp": "Activé",
-        "ownerAdmin": "Accès complet",
-        "adminDocument": "Lecture/écriture complète",
-        "adminCollection": "Lecture/écriture complète",
-        "adminEvaluation": "Activé",
-        "adminAgentic": "Activé",
-        "adminMcp": "Activé",
-        "adminAdminControls": "Paramètres org uniquement",
-        "memberDocument": "Lecture/écriture par collection",
-        "memberCollection": "Collections assignées",
-        "memberEvaluation": "Si activé par l'org",
-        "memberAgentic": "Si activé par l'org",
-        "memberMcp": "Si activé par l'org",
-        "memberAdmin": "Aucun",
-        "viewerDocument": "Lecture seule",
-        "viewerCollection": "Collections assignées",
-        "viewerEvaluation": "Lecture seule",
-        "viewerAgentic": "Aucun",
-        "viewerMcp": "Aucun",
-        "viewerAdmin": "Aucun",
-        "reviewerDocument": "Accès en lecture seule pour révision",
-        "reviewerCollection": "Collections assignées",
-        "reviewerEvaluation": "Peut examiner les résultats",
-        "reviewerAgentic": "Peut inspecter les exécutions",
-        "reviewerMcp": "Aucun",
-        "reviewerAdmin": "Aucun",
-        "developerDocument": "Lecture seule",
-        "developerCollection": "Collections assignées",
-        "developerEvaluation": "Peut examiner les exécutions techniques",
-        "developerAgentic": "Peut exécuter des flux agentiques",
-        "developerMcp": "Peut utiliser les outils MCP autorisés",
-        "developerAdmin": "Aucun",
-        "securityAdminDocument": "Lecture seule",
-        "securityAdminCollection": "Collections assignées",
-        "securityAdminEvaluation": "Peut examiner les évaluations",
-        "securityAdminAgentic": "Peut examiner l’activité des agents",
-        "securityAdminMcp": "Peut auditer la politique MCP",
-        "securityAdminAdminControls": "Paramètres de sécurité uniquement",
-        "billingAdminDocument": "Lecture seule",
-        "billingAdminCollection": "Collections assignées",
-        "billingAdminEvaluation": "Lecture seule",
-        "billingAdminAgentic": "Aucun",
-        "billingAdminMcp": "Aucun",
-        "billingAdminAdminControls": "Paramètres de facturation uniquement"
-      },
-      "rateLimits": {
-        "title": "Limites de débit et protection contre les abus",
-        "desc": "Les limites de débit sont contrôlées par le déploiement et appliquées côté serveur. Les valeurs ci-dessous reflètent les paramètres par défaut du déploiement.",
-        "uploadRateLimit": "Limite de débit d'upload",
-        "chatRateLimit": "Limite de débit de chat",
-        "deleteRateLimit": "Limite de débit de suppression",
-        "evalRateLimit": "Limite de débit d'évaluation",
-        "apiKeyRateLimit": "Limite de débit de clé API",
-        "agentRateLimit": "Limite de débit d'agent",
-        "deploymentControlledValue": "Contrôlé par le déploiement",
-        "notYetAvailable": "Pas encore disponible"
-      },
-      "posture": {
-        "title": "Posture de sécurité IA",
-        "promptInjection": "Protection contre l'injection de prompts",
-        "promptInjectionDetail": "Surveille et filtre les entrées de prompts adversariales.",
-        "citationValidation": "Validation des citations",
-        "citationValidationDetail": "Vérifie la véracité des sources pour tous les pipelines de récupération.",
-        "tenantIsolation": "Isolation des locataires",
-        "tenantIsolationDetail": "Chiffrement au repos avec des clés gérées par locataire.",
-        "outputValidation": "Validation des sorties",
-        "outputValidationDetail": "Valide les sorties LLM avant de les renvoyer aux clients.",
-        "toolPolicy": "Politique d'outils/MCP",
-        "toolPolicyDetail": "Applique la liste d'autorisation pour les appels d'outils agentiques et MCP.",
-        "loading": "Chargement de la posture de sécurité...",
-        "defaultNote": "Les données de posture en direct ne sont pas disponibles - contrôlées par le déploiement. Affichage de la configuration par défaut.",
-        "lastAudit": "Dernier audit : {time}"
-      },
-      "audit": {
-        "title": "Journal d'audit",
-        "noEvents": "Aucun événement de sécurité récent.",
-        "unavailable": "Le journal d'audit n'est pas disponible - contrôlé par le déploiement.",
-        "restricted": "L'accès au journal d'audit est restreint aux rôles propriétaire/administrateur.",
-        "loading": "Chargement des événements d'audit...",
-        "openAuditLogs": "Ouvrir les journaux d'audit",
-        "exportLog": "Exporter le journal",
-        "noLinks": "Aucun lien de journal d'audit configuré.",
-        "retention": "La rétention d'audit suit les paramètres de rétention de votre espace de travail. Les exportations ne doivent inclure que des métadonnées assainies, jamais des secrets ni du texte de document privé brut."
-      }
-    },
     "billing": {
       "title": "Facturation",
       "restricted": "Facturation restreinte",
@@ -6697,163 +6526,86 @@
     "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent accéder au centre de sécurité.",
     "unavailable": "Centre de sécurité indisponible",
     "unavailableDescription": "Votre rôle n’a plus accès à cette section.",
-    "missingOrganization": "Contexte d’organisation manquant",
-    "missingOrganizationDescription": "Ouvrez cette page depuis un espace de travail actif.",
     "title": "Centre de sécurité de l’organisation",
-    "organizationAdmin": "Administrateur de l’organisation",
     "description": "Examinez les paramètres, avertissements et contrôles d’accès de sécurité.",
-    "exportLogs": "Exporter les journaux",
-    "postureSummary": "Résumé de la posture de sécurité",
-    "authentication": "Authentification",
-    "configured": "Configuré",
-    "active": "Actif",
-    "rolesAccess": "Rôles et accès",
-    "elevated": "{count} privilégiés",
-    "unavailableShort": "Indisponible",
-    "adminOwner": "{admins} admins · {owners} propriétaires",
-    "teamListingDisabled": "Liste d’équipe désactivée",
-    "domainRestrictions": "Restrictions de domaine",
-    "domainCount": "{count} domaines",
-    "open": "Ouvert",
-    "allowlistActive": "Liste autorisée active",
-    "noRestriction": "Aucune restriction",
-    "apiWebhooks": "API et webhooks",
-    "keysConfigured": "Clés configurées",
-    "notConfigured": "Non configuré",
-    "dataRetention": "Conservation des données",
-    "defaultPolicy": "Politique par défaut",
-    "auditHealth": "État de l’audit",
-    "healthy": "Sain",
     "warning": "Avertissement",
-    "securityRecommendations": "Recommandations de sécurité",
-    "viewAll": "Tout afficher",
-    "loadingSecuritySignals": "Chargement des signaux de sécurité...",
-    "securityRateLimited": "Signaux de sécurité limités",
-    "auditRateLimited": "Audit limité",
-    "noWarnings": "Aucun avertissement actif détecté.",
-    "securityControls": "Contrôles de sécurité",
-    "notApplicable": "N/D",
-    "operational": "Opérationnel : moteur de sécurité Rudix",
-    "compliance": "Conformité : SOC2 Type II, ISO 27001",
-    "plan": "Forfait",
-    "lastPostureAudit": "Dernier audit de posture",
-    "notAvailable": "Indisponible",
-    "actions": {
-      "fixNow": "Corriger",
-      "review": "Examiner",
-      "learnMore": "En savoir plus"
-    },
-    "severity": {
-      "high": "Sévérité élevée",
-      "medium": "Sévérité moyenne",
-      "info": "Info"
-    },
-    "categories": {
-      "infrastructure": "Infrastructure",
-      "identity": "Identité",
-      "policy": "Politique",
-      "aiSafety": "Sécurité IA",
-      "integrations": "Intégrations",
-      "security": "Sécurité"
-    },
     "controls": {
       "sessionPolicy": {
-        "label": "Politique de session",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "domainRestrictions": {
-        "label": "Restrictions de domaine",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "roleSettings": {
-        "label": "Paramètres des rôles",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "dataRetention": {
-        "label": "Conservation des données",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "auditLogs": {
-        "label": "Journaux d’audit",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "apiKeys": {
-        "label": "Clés API",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "webhooks": {
-        "label": "Webhooks",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "sso": {
-        "label": "SSO",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "billing": {
-        "label": "Contrôles de facturation",
         "description": "Examinez et configurez ce contrôle de sécurité."
       }
     },
     "warnings": {
-      "sessions-visibility-gap": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
-      },
       "mfa-disabled": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "La validation en deux étapes n'est pas exigée",
+        "description": "Un mot de passe volé suffit pour entrer. Exigez une seconde étape pour tous."
       },
       "sso-optional": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "La connexion par mot de passe est possible",
+        "description": "Si vous avez un fournisseur d'identité, n'autorisez que l'authentification unique. Les personnes qui partent perdent alors tous leurs accès."
       },
       "domain-allowlist-empty": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Tous les domaines e-mail sont acceptés",
+        "description": "Indiquez vos domaines si seules les personnes de votre organisation doivent avoir un compte."
       },
       "session-timeout-weak": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Les sessions durent longtemps",
+        "description": "Fixez une limite d'un jour ou d'une semaine, pour qu'un appareil perdu ne reste pas ouvert."
       },
       "retention-unbounded": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Les données sont gardées indéfiniment",
+        "description": "Indiquez après combien de jours les données sont supprimées."
       },
       "source-download-open": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Tout le monde peut télécharger les fichiers sources",
+        "description": "Ne l'autorisez qu'aux rôles qui en ont besoin."
       },
       "prompt-injection-disabled": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Les instructions cachées dans les documents ne sont pas bloquées",
+        "description": "Un document pourrait modifier le comportement de l'assistant. Demandez à l'exploitant d'activer la protection."
       },
       "citation-validation-disabled": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Les sources des réponses ne sont pas vérifiées",
+        "description": "Des réponses peuvent citer des sources qui ne les étayent pas. Contactez l'exploitant."
       },
       "tenant-isolation-inactive": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "La séparation des organisations n'est pas confirmée",
+        "description": "Contactez l'exploitant maintenant. D'autres organisations pourraient voir votre contenu."
       },
       "output-validation-disabled": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Les réponses ne sont pas vérifiées avant l'affichage",
+        "description": "Demandez à l'exploitant d'activer la vérification."
       },
       "audit-events-empty": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Le journal d'audit est vide",
+        "description": "Rien n'a été enregistré ces 30 derniers jours. Vérifiez l'enregistrement."
       },
       "audit-control-gaps": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée: {controls}."
-      },
-      "api-keys-control-missing": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
-      },
-      "webhooks-control-missing": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Certains types d'événements manquent dans le journal",
+        "description": "Absent des 100 derniers événements : {controls}. C'est normal si personne ne l'a fait."
       }
     },
     "auditRules": {
@@ -6871,18 +6623,31 @@
         "description": "Examinez régulièrement les accès et actions privilégiées."
       }
     },
-    "summaries": {
-      "noRetention": "Aucune limite de conservation",
-      "retentionDays": "Conservation de {count} jours",
-      "loadingRetention": "Chargement de la politique de conservation",
-      "deploymentUnavailable": "Indisponible dans ce déploiement",
-      "loadingSessions": "Chargement des sessions",
-      "sessionTelemetryUnavailable": "Télémétrie de session indisponible",
-      "activeSessions": "{count} sessions actives",
-      "sessionEndpointUnavailable": "Point de terminaison des sessions indisponible",
-      "loadingAudit": "Chargement de l’état de l’audit",
-      "auditUnavailable": "État de l’audit indisponible",
-      "auditEvents": "{events} événements, {failures} échecs"
+    "retry": "Réessayer",
+    "incomplete": "Une partie de cette page n'a pas pu être chargée.",
+    "todo": {
+      "title": "À améliorer",
+      "none": "Rien à faire. Tous les réglages vérifiables sont corrects.",
+      "unknown": "Tout n'a pas pu être vérifié, la liste peut être incomplète.",
+      "open": "Ouvrir",
+      "openNamed": "Ouvrir : {name}"
+    },
+    "facts": {
+      "title": "En bref",
+      "loading": "Chargement…",
+      "failed": "Chargement impossible",
+      "notOffered": "Non disponible ici",
+      "admins": "Personnes avec un contrôle total",
+      "adminsValue": "{owners} propriétaires et {admins} admins sur {total} personnes",
+      "sessions": "Vos appareils connectés",
+      "domains": "Domaines e-mail autorisés",
+      "anyDomain": "Tous",
+      "retention": "Conservation des données",
+      "noRetention": "Sans limite",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "events": "Journal d'audit, 30 derniers jours",
+      "eventsValue": "{count, plural, one {# événement} other {# événements}} ; dans les 100 derniers : {failures} échoués, {severe} graves",
+      "checked": "Protection des réponses vérifiée"
     }
   },
   "adminGovernance": {
@@ -10666,6 +10431,80 @@
     "errors": {
       "permissionRequired": "Il vous faut l'autorisation webhooks:list pour accéder à cette page.",
       "forbidden": "Vous n'avez pas accès aux webhooks."
+    }
+  },
+  "adminSecurityPolicy": {
+    "managedElsewhere": "Ces règles sont gérées par la personne qui exploite cette installation.",
+    "rules": {
+      "title": "Règles de connexion pour tous",
+      "description": "Elles s'appliquent à la prochaine connexion.",
+      "sso": "Autoriser seulement l'authentification unique",
+      "ssoHint": "La connexion par mot de passe est désactivée.",
+      "mfa": "Exiger la validation en deux étapes",
+      "mfaHint": "Chacun confirme la connexion avec un code d'une application.",
+      "graceInvalid": "Saisissez un nombre de 0 à {max}.",
+      "invite": "Seules les personnes invitées peuvent rejoindre",
+      "inviteHint": "Personne ne peut créer un compte sans invitation.",
+      "domains": "Domaines e-mail autorisés",
+      "domainsHint": "Séparez-les par des virgules. Laissez vide pour tout autoriser.",
+      "timeout": "Déconnecter après une inactivité de",
+      "timeoutHint": "Il faut ensuite se reconnecter.",
+      "noTimeout": "Aucune limite",
+      "hours": "{count, plural, one {# heure} other {# heures}}",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "save": "Enregistrer les règles",
+      "saved": "Les règles sont enregistrées."
+    },
+    "risks": {
+      "title": "Des personnes peuvent perdre leur accès",
+      "confirm": "Enregistrer quand même",
+      "sso": "Plus personne ne pourra se connecter par mot de passe, vous non plus. Testez d'abord l'authentification unique.",
+      "ownDomain": "Votre propre domaine {domain} n'est pas dans la liste. Vous risquez de perdre votre accès.",
+      "mfa": "{days, plural, =0 {Les personnes sans validation en deux étapes ne pourront plus se connecter.} one {Les personnes sans validation en deux étapes peuvent se connecter encore # jour.} other {Les personnes sans validation en deux étapes peuvent se connecter encore # jours.}}"
+    },
+    "sessions": {
+      "title": "Appareils connectés à votre compte",
+      "noData": "La liste des appareils n'est pas disponible dans cette installation.",
+      "empty": "Aucun appareil",
+      "thisDevice": "Cet appareil",
+      "signOut": "Déconnecter",
+      "signOutOthers": "Déconnecter tous les autres appareils",
+      "oneTitle": "Déconnecter {device} ?",
+      "othersTitle": "Déconnecter tous les autres appareils ?",
+      "confirmText": "Cela se produit aussitôt. Le travail non enregistré peut être perdu.",
+      "done": "Déconnecté."
+    },
+    "password": {
+      "title": "Votre mot de passe",
+      "description": "Vous le modifiez dans votre profil.",
+      "change": "Changer le mot de passe"
+    },
+    "posture": {
+      "title": "Protection des réponses",
+      "description": "Toujours vérifié par le serveur. Non modifiable ici.",
+      "noData": "Cette installation ne communique pas l'état actuel.",
+      "on": "Activé",
+      "off": "Désactivé",
+      "unknown": "Inconnu",
+      "checked": "Dernière vérification",
+      "prompt_injection_protection": "Instructions cachées dans les documents",
+      "prompt_injection_protection_hint": "Le texte d'un document ne peut pas donner d'ordres à l'assistant.",
+      "citation_validation": "Sources des réponses",
+      "citation_validation_hint": "Chaque source citée est vérifiée.",
+      "tenant_isolation": "Séparation des organisations",
+      "tenant_isolation_hint": "Personne ne voit le contenu d'une autre organisation.",
+      "output_validation": "Forme des réponses",
+      "output_validation_hint": "Les réponses sont vérifiées avant d'être affichées.",
+      "tool_policy_enforced": "Outils des agents",
+      "tool_policy_enforced_hint": "Les agents n'utilisent que les outils autorisés."
+    },
+    "details": {
+      "title": "Détails de votre connexion",
+      "email": "E-mail",
+      "role": "Rôle",
+      "provider": "Connecté avec",
+      "expires": "Renouvelée",
+      "organization": "ID de l'organisation"
     }
   }
 }

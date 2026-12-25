@@ -329,7 +329,8 @@
       "disabled": "Two-step verification is off.",
       "requiredByPolicy": "Your organization requires two-step verification, so it cannot be turned off.",
       "invalidPassword": "Password is incorrect.",
-      "failed": "That did not work. Please try again."
+      "failed": "That did not work. Please try again.",
+      "disableWarning": "Then your password alone is enough to sign in to your account."
     },
     "stepUp": {
       "title": "Confirm it is you",
@@ -5480,178 +5481,6 @@
         "deletionInitiated": "Organization deletion initiated. All documents, chunks, vectors, chats, evaluations, and audit logs will be permanently removed."
       }
     },
-    "security": {
-      "title": "Security",
-      "deploymentControlled": "Deployment-controlled",
-      "unavailable": "Unavailable",
-      "notAvailableMsg": "Not available - deployment-controlled.",
-      "backToDashboard": "Back to dashboard",
-      "saving": "Saving…",
-      "active": "Active",
-      "inactive": "Inactive",
-      "unknown": "Unknown",
-      "auth": {
-        "title": "Authentication & Session",
-        "authProvider": "Auth provider",
-        "email": "Email",
-        "role": "Role",
-        "accessTokenAttached": "Access token attached",
-        "refreshCookie": "Refresh cookie",
-        "refreshCookieValue": "Managed by backend",
-        "sessionExpiry": "Session expiry",
-        "organizationId": "Organization ID",
-        "tokenNote": "Token values are never displayed. Only safe metadata is shown.",
-        "yes": "Yes",
-        "no": "No",
-        "unknown": "Unknown",
-        "notAssigned": "Not assigned"
-      },
-      "sessions": {
-        "title": "Active Sessions",
-        "device": "Device",
-        "location": "Location",
-        "lastActive": "Last active",
-        "action": "Action",
-        "noSessions": "No active sessions found.",
-        "current": "Current",
-        "thisDevice": "This device",
-        "revoking": "Revoking…",
-        "revoke": "Revoke",
-        "revokeAll": "Revoke all other sessions",
-        "revokingAll": "Revoking all…",
-        "revoked": "Session revoked.",
-        "allRevoked": "All other sessions revoked.",
-        "unavailable": "Session management is not available - deployment-controlled.",
-        "restrictedTitle": "Sessions restricted",
-        "restrictedDesc": "You do not have permission to view active sessions.",
-        "loading": "Loading sessions...",
-        "unknown": "Unknown"
-      },
-      "loginPolicy": {
-        "title": "Login & Authentication Policy",
-        "changePassword": "Change password",
-        "changePasswordUnavailableLabel": "Change password",
-        "changePasswordUnavailableDesc": "Password change is managed by your identity provider.",
-        "domainAllowlist": "Domain Allowlist",
-        "domainAllowlistHint": "Comma-separated allowed email domains.",
-        "sessionTimeout": "Session Timeout",
-        "sessionTimeoutHint": "Users are signed out after this period of inactivity.",
-        "enforceSSO": "Enforce SSO",
-        "enforceSSODesc": "Disable password logins for the organization.",
-        "inviteOnly": "Invite-only access",
-        "inviteOnlyDesc": "Restrict new members to invited users only.",
-        "requireMFA": "Require MFA",
-        "requireMFADesc": "Enforce TOTP or hardware key for all members.",
-        "savePolicy": "Save policy",
-        "saved": "Login policy saved.",
-        "unavailable": "Login policy settings are not available - deployment-controlled.",
-        "restrictedTitle": "Login policy restricted",
-        "restrictedDesc": "Login policy can only be viewed and edited by owner/admin roles.",
-        "loading": "Loading login policy...",
-        "hours8": "8 hours",
-        "hours24": "24 hours",
-        "days7": "7 days",
-        "days30": "30 days"
-      },
-      "rolePolicy": {
-        "title": "Role & Access Policy",
-        "currentRole": "Current role:",
-        "unavailable": "Role information unavailable.",
-        "capDocumentAccess": "Document access",
-        "capCollectionAccess": "Collection access",
-        "capEvaluationAccess": "Evaluation access",
-        "capAgenticAccess": "Agentic access",
-        "capMcpAccess": "MCP access",
-        "capAdminControls": "Admin controls",
-        "ownerDocument": "Full read/write",
-        "ownerCollection": "Full read/write",
-        "ownerEvaluation": "Enabled",
-        "ownerAgentic": "Enabled",
-        "ownerMcp": "Enabled",
-        "ownerAdmin": "Full access",
-        "adminDocument": "Full read/write",
-        "adminCollection": "Full read/write",
-        "adminEvaluation": "Enabled",
-        "adminAgentic": "Enabled",
-        "adminMcp": "Enabled",
-        "adminAdminControls": "Org settings only",
-        "memberDocument": "Read/write per collection",
-        "memberCollection": "Assigned collections",
-        "memberEvaluation": "If org-enabled",
-        "memberAgentic": "If org-enabled",
-        "memberMcp": "If org-enabled",
-        "memberAdmin": "None",
-        "viewerDocument": "Read-only",
-        "viewerCollection": "Assigned collections",
-        "viewerEvaluation": "Read-only",
-        "viewerAgentic": "None",
-        "viewerMcp": "None",
-        "viewerAdmin": "None",
-        "reviewerDocument": "Read-only review access",
-        "reviewerCollection": "Assigned collections",
-        "reviewerEvaluation": "Can review results",
-        "reviewerAgentic": "Can inspect runs",
-        "reviewerMcp": "None",
-        "reviewerAdmin": "None",
-        "developerDocument": "Read-only",
-        "developerCollection": "Assigned collections",
-        "developerEvaluation": "Can inspect technical runs",
-        "developerAgentic": "Can run agentic workflows",
-        "developerMcp": "Can use allowed MCP tools",
-        "developerAdmin": "None",
-        "securityAdminDocument": "Read-only",
-        "securityAdminCollection": "Assigned collections",
-        "securityAdminEvaluation": "Can inspect evaluations",
-        "securityAdminAgentic": "Can inspect agent activity",
-        "securityAdminMcp": "Can audit MCP policy",
-        "securityAdminAdminControls": "Security settings only",
-        "billingAdminDocument": "Read-only",
-        "billingAdminCollection": "Assigned collections",
-        "billingAdminEvaluation": "Read-only",
-        "billingAdminAgentic": "None",
-        "billingAdminMcp": "None",
-        "billingAdminAdminControls": "Billing settings only"
-      },
-      "rateLimits": {
-        "title": "Rate Limits & Abuse Protection",
-        "desc": "Rate limits are deployment-controlled and enforced server-side. The values below reflect the deployment defaults.",
-        "uploadRateLimit": "Upload rate limit",
-        "chatRateLimit": "Chat rate limit",
-        "deleteRateLimit": "Delete rate limit",
-        "evalRateLimit": "Evaluation rate limit",
-        "apiKeyRateLimit": "API key rate limit",
-        "agentRateLimit": "Agent rate limit",
-        "deploymentControlledValue": "Deployment-controlled",
-        "notYetAvailable": "Not yet available"
-      },
-      "posture": {
-        "title": "AI Safety Posture",
-        "promptInjection": "Prompt Injection Protection",
-        "promptInjectionDetail": "Monitors and filters adversarial prompt inputs.",
-        "citationValidation": "Citation Validation",
-        "citationValidationDetail": "Verifies source veracity for all retrieval pipelines.",
-        "tenantIsolation": "Tenant Isolation",
-        "tenantIsolationDetail": "Encryption at rest with per-tenant managed keys.",
-        "outputValidation": "Output Validation",
-        "outputValidationDetail": "Validates LLM outputs before returning to clients.",
-        "toolPolicy": "Tool/MCP Policy",
-        "toolPolicyDetail": "Enforces allow-list for agentic tool and MCP calls.",
-        "loading": "Loading posture...",
-        "defaultNote": "Live posture data is not available - deployment-controlled. Showing default configuration.",
-        "lastAudit": "Last audit: {time}"
-      },
-      "audit": {
-        "title": "Audit Log",
-        "noEvents": "No recent security events.",
-        "unavailable": "Audit log is not available - deployment-controlled.",
-        "restricted": "Audit log access is restricted to owner/admin roles.",
-        "loading": "Loading audit events...",
-        "openAuditLogs": "Open audit logs",
-        "exportLog": "Export log",
-        "noLinks": "No audit log links configured.",
-        "retention": "Audit retention follows your workspace retention settings. Exports should include sanitized metadata only, never secrets or raw private document text."
-      }
-    },
     "billing": {
       "title": "Billing",
       "restricted": "Billing restricted",
@@ -6570,163 +6399,86 @@
     "restrictedDescription": "Only owner and admin roles can access the organization security center.",
     "unavailable": "Security center unavailable",
     "unavailableDescription": "Your current role no longer has access to this security surface.",
-    "missingOrganization": "Organization context missing",
-    "missingOrganizationDescription": "Open this page from an active organization workspace.",
     "title": "Organization Security Center",
-    "organizationAdmin": "Organization Admin",
     "description": "Review key security settings, warnings, and access controls for this organization. Ensure compliance with global enterprise standards.",
-    "exportLogs": "Export Logs",
-    "postureSummary": "Security Posture Summary",
-    "authentication": "Authentication",
-    "configured": "Configured",
-    "active": "Active",
-    "rolesAccess": "Roles & Access",
-    "elevated": "{count} Elevated",
-    "unavailableShort": "Unavailable",
-    "adminOwner": "{admins} Admin · {owners} Owner",
-    "teamListingDisabled": "Team listing disabled",
-    "domainRestrictions": "Domain Restrictions",
-    "domainCount": "{count, plural, one {# Domain} other {# Domains}}",
-    "open": "Open",
-    "allowlistActive": "Allowlist active",
-    "noRestriction": "No restriction set",
-    "apiWebhooks": "API & Webhooks",
-    "keysConfigured": "Keys Configured",
-    "notConfigured": "Not Configured",
-    "dataRetention": "Data Retention",
-    "defaultPolicy": "Default Policy",
-    "auditHealth": "Audit Health",
-    "healthy": "Healthy",
     "warning": "Warning",
-    "securityRecommendations": "Security Recommendations",
-    "viewAll": "View All",
-    "loadingSecuritySignals": "Loading security signals...",
-    "securityRateLimited": "Security signals are rate-limited",
-    "auditRateLimited": "Audit health is rate-limited",
-    "noWarnings": "No active warnings were detected from available controls.",
-    "securityControls": "Security Controls",
-    "notApplicable": "N/A",
-    "operational": "Operational: Rudix Security Engine",
-    "compliance": "Compliance: SOC2 Type II, ISO 27001",
-    "plan": "Plan",
-    "lastPostureAudit": "Last posture audit",
-    "notAvailable": "Not available",
-    "actions": {
-      "fixNow": "Fix Now",
-      "review": "Review",
-      "learnMore": "Learn More"
-    },
-    "severity": {
-      "high": "High severity",
-      "medium": "Medium severity",
-      "info": "Info"
-    },
-    "categories": {
-      "infrastructure": "Infrastructure",
-      "identity": "Identity",
-      "policy": "Policy",
-      "aiSafety": "AI Safety",
-      "integrations": "Integrations",
-      "security": "Security"
-    },
     "controls": {
       "sessionPolicy": {
-        "label": "Session policy",
         "description": "Timeout, MFA, SSO requirement, and invite-only controls."
       },
       "domainRestrictions": {
-        "label": "Domain restrictions",
         "description": "Allowed domains for login and membership."
       },
       "roleSettings": {
-        "label": "Role settings",
         "description": "Role assignment and team access controls."
       },
       "dataRetention": {
-        "label": "Data retention",
         "description": "Retention window and source download policy."
       },
       "auditLogs": {
-        "label": "Audit logs",
         "description": "Search and export organization audit evidence."
       },
       "apiKeys": {
-        "label": "API keys",
         "description": "Manage API keys and rotation policy when available."
       },
       "webhooks": {
-        "label": "Webhooks",
         "description": "Manage webhook endpoints and delivery posture when available."
       },
       "sso": {
-        "label": "SSO",
         "description": "Open SSO setup and identity provider controls."
       },
       "billing": {
-        "label": "Billing and plan controls",
         "description": "Open plan and billing controls when configured."
       }
     },
     "warnings": {
-      "sessions-visibility-gap": {
-        "title": "Session visibility is unavailable",
-        "description": "Active session telemetry is deployment-controlled. Enable the sessions endpoint for incident response coverage."
-      },
       "mfa-disabled": {
-        "title": "MFA is not required",
-        "description": "Require MFA for all privileged users to reduce account takeover risk."
+        "title": "Two-step verification is not required",
+        "description": "A stolen password is enough to get in. Require a second step for everyone."
       },
       "sso-optional": {
-        "title": "SSO is optional",
-        "description": "If your organization has an identity provider, enforce SSO for centralized access revocation."
+        "title": "People can sign in with a password",
+        "description": "If you use an identity provider, allow only single sign-on. People who leave then lose access everywhere at once."
       },
       "domain-allowlist-empty": {
-        "title": "No email domain restrictions",
-        "description": "No login domain allowlist is configured. Restrict domains if your policy requires controlled tenant access."
+        "title": "Any email domain can be used",
+        "description": "List your domains if only people from your organization should have an account."
       },
       "session-timeout-weak": {
-        "title": "Session timeout is not strict",
-        "description": "Set a bounded session timeout (for example 8h or 24h) for lower token persistence risk."
+        "title": "People stay signed in for a long time",
+        "description": "Set a limit of a day or a week, so a lost device does not stay open."
       },
       "retention-unbounded": {
-        "title": "No data retention limit configured",
-        "description": "Retention is unlimited. Define retention days to align audit and data lifecycle controls."
+        "title": "Data is kept forever",
+        "description": "Set after how many days data is deleted."
       },
       "source-download-open": {
-        "title": "Source downloads allowed for all roles",
-        "description": "Allowing source downloads for all roles can increase document exfiltration risk."
+        "title": "Everyone can download source files",
+        "description": "Allow it only for the roles that need it."
       },
       "prompt-injection-disabled": {
-        "title": "Prompt-injection protection is inactive",
-        "description": "Enable guardrails for retrieval-side prompt injection defenses."
+        "title": "Hidden instructions in documents are not blocked",
+        "description": "A document could change what the assistant does. Ask the person who runs this installation to turn the protection on."
       },
       "citation-validation-disabled": {
-        "title": "Citation validation is inactive",
-        "description": "Enable citation validation to reduce unsupported responses in regulated workflows."
+        "title": "Sources of answers are not checked",
+        "description": "Answers can quote sources that do not support them. Ask the person who runs this installation."
       },
       "tenant-isolation-inactive": {
-        "title": "Tenant isolation signal is inactive",
-        "description": "Tenant isolation must remain active to prevent cross-organization access exposure."
+        "title": "Separation of organizations is not confirmed",
+        "description": "Contact the person who runs this installation now. Other organizations could see your content."
       },
       "output-validation-disabled": {
-        "title": "Output validation is inactive",
-        "description": "Enable output validation for safer generated answers and tool responses."
+        "title": "Answers are not checked before people see them",
+        "description": "Ask the person who runs this installation to turn the check on."
       },
       "audit-events-empty": {
-        "title": "No recent audit activity",
-        "description": "No events were found in the selected period. Verify auditing instrumentation and traffic assumptions."
+        "title": "The audit log is empty",
+        "description": "Nothing was recorded in the last 30 days. Check if recording works."
       },
       "audit-control-gaps": {
-        "title": "Audit control coverage has gaps",
-        "description": "No recent events detected for: {controls}."
-      },
-      "api-keys-control-missing": {
-        "title": "API key control is not configured",
-        "description": "No API key management link is configured in this deployment. Add it when API key management is available."
-      },
-      "webhooks-control-missing": {
-        "title": "Webhook control is not configured",
-        "description": "No webhook management link is configured in this deployment. Add it when webhook management is available."
+        "title": "Some kinds of events are missing in the audit log",
+        "description": "Not among the latest 100 events: {controls}. This is fine if nobody did it."
       }
     },
     "auditRules": {
@@ -6744,18 +6496,31 @@
         "description": "Use audit search and export to review access, policy changes, and privileged actions on a recurring schedule."
       }
     },
-    "summaries": {
-      "noRetention": "No retention limit configured",
-      "retentionDays": "{count} day retention",
-      "loadingRetention": "Loading retention policy",
-      "deploymentUnavailable": "Unavailable in this deployment",
-      "loadingSessions": "Loading sessions",
-      "sessionTelemetryUnavailable": "Session telemetry unavailable",
-      "activeSessions": "{count} active sessions",
-      "sessionEndpointUnavailable": "Session endpoint unavailable",
-      "loadingAudit": "Loading audit health",
-      "auditUnavailable": "Audit health unavailable",
-      "auditEvents": "{events} events, {failures} failures"
+    "retry": "Try again",
+    "incomplete": "Part of this page could not be loaded.",
+    "todo": {
+      "title": "What to improve",
+      "none": "Nothing to do. All settings we can check are fine.",
+      "unknown": "We could not check everything, so this list can be incomplete.",
+      "open": "Open",
+      "openNamed": "Open: {name}"
+    },
+    "facts": {
+      "title": "At a glance",
+      "loading": "Loading…",
+      "failed": "Could not be loaded",
+      "notOffered": "Not available here",
+      "admins": "People with full control",
+      "adminsValue": "{owners} owners and {admins} admins of {total} people",
+      "sessions": "Your signed-in devices",
+      "domains": "Allowed email domains",
+      "anyDomain": "All",
+      "retention": "Data is kept for",
+      "noRetention": "No limit",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "events": "Audit log, last 30 days",
+      "eventsValue": "{count, plural, one {# event} other {# events}}; in the latest 100: {failures} failed, {severe} severe",
+      "checked": "Protection of answers checked"
     }
   },
   "adminGovernance": {
@@ -10539,6 +10304,80 @@
     "errors": {
       "permissionRequired": "You need the webhooks:list permission to access this page.",
       "forbidden": "You do not have access to webhooks."
+    }
+  },
+  "adminSecurityPolicy": {
+    "managedElsewhere": "These rules are managed by the person who runs this installation.",
+    "rules": {
+      "title": "Sign-in rules for everyone",
+      "description": "They apply at the next sign-in.",
+      "sso": "Only allow single sign-on",
+      "ssoHint": "Signing in with a password is switched off.",
+      "mfa": "Require two-step verification",
+      "mfaHint": "Everyone confirms the sign-in with a code from an app.",
+      "graceInvalid": "Enter a number from 0 to {max}.",
+      "invite": "Only invited people can join",
+      "inviteHint": "Nobody can create an account without an invitation.",
+      "domains": "Allowed email domains",
+      "domainsHint": "Separate them with commas. Leave it empty to allow all.",
+      "timeout": "Sign out after no activity for",
+      "timeoutHint": "People then have to sign in again.",
+      "noTimeout": "No limit",
+      "hours": "{count, plural, one {# hour} other {# hours}}",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "save": "Save rules",
+      "saved": "The rules are saved."
+    },
+    "risks": {
+      "title": "Some people can lose access",
+      "confirm": "Save anyway",
+      "sso": "Nobody can sign in with a password any more, including you. Test single sign-on first.",
+      "ownDomain": "Your own domain {domain} is not in the list. You can lock yourself out.",
+      "mfa": "{days, plural, =0 {People without two-step verification cannot sign in from now on.} one {People without two-step verification can sign in for # more day.} other {People without two-step verification can sign in for # more days.}}"
+    },
+    "sessions": {
+      "title": "Devices signed in to your account",
+      "noData": "The list of devices is not available in this installation.",
+      "empty": "No devices",
+      "thisDevice": "This device",
+      "signOut": "Sign out",
+      "signOutOthers": "Sign out all other devices",
+      "oneTitle": "Sign out {device}?",
+      "othersTitle": "Sign out all other devices?",
+      "confirmText": "This happens at once. Work that is not saved there can be lost.",
+      "done": "Signed out."
+    },
+    "password": {
+      "title": "Your password",
+      "description": "You change it in your profile.",
+      "change": "Change password"
+    },
+    "posture": {
+      "title": "Protection of answers",
+      "description": "Always checked by the server. It cannot be changed here.",
+      "noData": "This installation does not report the current state.",
+      "on": "On",
+      "off": "Off",
+      "unknown": "Not known",
+      "checked": "Last checked",
+      "prompt_injection_protection": "Hidden instructions in documents",
+      "prompt_injection_protection_hint": "Text in a document cannot give the assistant orders.",
+      "citation_validation": "Sources of answers",
+      "citation_validation_hint": "Every quoted source is checked.",
+      "tenant_isolation": "Separation of organizations",
+      "tenant_isolation_hint": "Nobody sees content of another organization.",
+      "output_validation": "Form of answers",
+      "output_validation_hint": "Answers are checked before people see them.",
+      "tool_policy_enforced": "Tools of agents",
+      "tool_policy_enforced_hint": "Agents can only use allowed tools."
+    },
+    "details": {
+      "title": "Details of your sign-in",
+      "email": "Email",
+      "role": "Role",
+      "provider": "Signed in with",
+      "expires": "Renewed",
+      "organization": "Organization ID"
     }
   }
 }

@@ -329,7 +329,8 @@
       "disabled": "Die Bestätigung in zwei Schritten ist ausgeschaltet.",
       "requiredByPolicy": "Ihre Organisation verlangt die Bestätigung in zwei Schritten, daher kann sie nicht ausgeschaltet werden.",
       "invalidPassword": "Das Passwort ist falsch.",
-      "failed": "Das hat nicht funktioniert. Bitte versuchen Sie es erneut."
+      "failed": "Das hat nicht funktioniert. Bitte versuchen Sie es erneut.",
+      "disableWarning": "Danach reicht Ihr Passwort allein für die Anmeldung."
     },
     "stepUp": {
       "title": "Bestätigen Sie, dass Sie es sind",
@@ -5607,178 +5608,6 @@
         "deletionInitiated": "Organisationslöschung eingeleitet. Alle Dokumente, Chunks, Vektoren, Chats, Evaluierungen und Audit-Protokolle werden dauerhaft entfernt."
       }
     },
-    "security": {
-      "title": "Sicherheit",
-      "deploymentControlled": "Deployment-gesteuert",
-      "unavailable": "Nicht verfügbar",
-      "notAvailableMsg": "Nicht verfügbar - deployment-gesteuert.",
-      "backToDashboard": "Zurück zum Dashboard",
-      "saving": "Wird gespeichert…",
-      "active": "Aktiv",
-      "inactive": "Inaktiv",
-      "unknown": "Unbekannt",
-      "auth": {
-        "title": "Authentifizierung & Sitzung",
-        "authProvider": "Authentifizierungsanbieter",
-        "email": "E-Mail",
-        "role": "Rolle",
-        "accessTokenAttached": "Zugriffstoken angehängt",
-        "refreshCookie": "Refresh-Cookie",
-        "refreshCookieValue": "Vom Backend verwaltet",
-        "sessionExpiry": "Sitzungsablauf",
-        "organizationId": "Organisations-ID",
-        "tokenNote": "Token-Werte werden nie angezeigt. Nur sichere Metadaten werden gezeigt.",
-        "yes": "Ja",
-        "no": "Nein",
-        "unknown": "Unbekannt",
-        "notAssigned": "Nicht zugewiesen"
-      },
-      "sessions": {
-        "title": "Aktive Sitzungen",
-        "device": "Gerät",
-        "location": "Standort",
-        "lastActive": "Zuletzt aktiv",
-        "action": "Aktion",
-        "noSessions": "Keine aktiven Sitzungen gefunden.",
-        "current": "Aktuell",
-        "thisDevice": "Dieses Gerät",
-        "revoking": "Wird widerrufen…",
-        "revoke": "Widerrufen",
-        "revokeAll": "Alle anderen Sitzungen widerrufen",
-        "revokingAll": "Alle werden widerrufen…",
-        "revoked": "Sitzung widerrufen.",
-        "allRevoked": "Alle anderen Sitzungen widerrufen.",
-        "unavailable": "Sitzungsverwaltung ist nicht verfügbar - deployment-gesteuert.",
-        "restrictedTitle": "Sitzungen eingeschränkt",
-        "restrictedDesc": "Sie haben keine Berechtigung, aktive Sitzungen anzuzeigen.",
-        "loading": "Sitzungen werden geladen...",
-        "unknown": "Unbekannt"
-      },
-      "loginPolicy": {
-        "title": "Anmeldungs- & Authentifizierungsrichtlinie",
-        "changePassword": "Passwort ändern",
-        "changePasswordUnavailableLabel": "Passwort ändern",
-        "changePasswordUnavailableDesc": "Passwortänderung wird von Ihrem Identitätsanbieter verwaltet.",
-        "domainAllowlist": "Domain-Allowlist",
-        "domainAllowlistHint": "Kommagetrennte erlaubte E-Mail-Domains.",
-        "sessionTimeout": "Sitzungs-Timeout",
-        "sessionTimeoutHint": "Benutzer werden nach dieser Inaktivitätsdauer abgemeldet.",
-        "enforceSSO": "SSO erzwingen",
-        "enforceSSODesc": "Passwortanmeldungen für die Organisation deaktivieren.",
-        "inviteOnly": "Nur-Einladung-Zugang",
-        "inviteOnlyDesc": "Neue Mitglieder nur durch Einladung beschränken.",
-        "requireMFA": "MFA erforderlich",
-        "requireMFADesc": "TOTP oder Hardware-Schlüssel für alle Mitglieder erzwingen.",
-        "savePolicy": "Richtlinie speichern",
-        "saved": "Anmeldungsrichtlinie gespeichert.",
-        "unavailable": "Anmeldungsrichtlinieneinstellungen sind nicht verfügbar - deployment-gesteuert.",
-        "restrictedTitle": "Anmeldungsrichtlinie eingeschränkt",
-        "restrictedDesc": "Die Anmeldungsrichtlinie kann nur von Eigentümer-/Admin-Rollen angezeigt und bearbeitet werden.",
-        "loading": "Anmeldungsrichtlinie wird geladen...",
-        "hours8": "8 Stunden",
-        "hours24": "24 Stunden",
-        "days7": "7 Tage",
-        "days30": "30 Tage"
-      },
-      "rolePolicy": {
-        "title": "Rollen- & Zugriffsrichtlinie",
-        "currentRole": "Aktuelle Rolle:",
-        "unavailable": "Rolleninformationen nicht verfügbar.",
-        "capDocumentAccess": "Dokumentzugriff",
-        "capCollectionAccess": "Sammlungszugriff",
-        "capEvaluationAccess": "Evaluierungszugang",
-        "capAgenticAccess": "Agentischer Zugang",
-        "capMcpAccess": "MCP-Zugang",
-        "capAdminControls": "Admin-Steuerung",
-        "ownerDocument": "Vollständige Lese-/Schreibrechte",
-        "ownerCollection": "Vollständige Lese-/Schreibrechte",
-        "ownerEvaluation": "Aktiviert",
-        "ownerAgentic": "Aktiviert",
-        "ownerMcp": "Aktiviert",
-        "ownerAdmin": "Vollzugriff",
-        "adminDocument": "Vollständige Lese-/Schreibrechte",
-        "adminCollection": "Vollständige Lese-/Schreibrechte",
-        "adminEvaluation": "Aktiviert",
-        "adminAgentic": "Aktiviert",
-        "adminMcp": "Aktiviert",
-        "adminAdminControls": "Nur Org-Einstellungen",
-        "memberDocument": "Lesen/Schreiben pro Sammlung",
-        "memberCollection": "Zugewiesene Sammlungen",
-        "memberEvaluation": "Wenn org-aktiviert",
-        "memberAgentic": "Wenn org-aktiviert",
-        "memberMcp": "Wenn org-aktiviert",
-        "memberAdmin": "Keine",
-        "viewerDocument": "Nur-Lesen",
-        "viewerCollection": "Zugewiesene Sammlungen",
-        "viewerEvaluation": "Nur-Lesen",
-        "viewerAgentic": "Keine",
-        "viewerMcp": "Keine",
-        "viewerAdmin": "Keine",
-        "reviewerDocument": "Nur-Lesen für Prüfungen",
-        "reviewerCollection": "Zugewiesene Sammlungen",
-        "reviewerEvaluation": "Kann Ergebnisse prüfen",
-        "reviewerAgentic": "Kann Läufe einsehen",
-        "reviewerMcp": "Keine",
-        "reviewerAdmin": "Keine",
-        "developerDocument": "Nur-Lesen",
-        "developerCollection": "Zugewiesene Sammlungen",
-        "developerEvaluation": "Kann technische Läufe prüfen",
-        "developerAgentic": "Kann agentische Workflows ausführen",
-        "developerMcp": "Kann erlaubte MCP-Tools verwenden",
-        "developerAdmin": "Keine",
-        "securityAdminDocument": "Nur-Lesen",
-        "securityAdminCollection": "Zugewiesene Sammlungen",
-        "securityAdminEvaluation": "Kann Evaluierungen prüfen",
-        "securityAdminAgentic": "Kann Agentenaktivität prüfen",
-        "securityAdminMcp": "Kann MCP-Richtlinien prüfen",
-        "securityAdminAdminControls": "Nur Sicherheitseinstellungen",
-        "billingAdminDocument": "Nur-Lesen",
-        "billingAdminCollection": "Zugewiesene Sammlungen",
-        "billingAdminEvaluation": "Nur-Lesen",
-        "billingAdminAgentic": "Keine",
-        "billingAdminMcp": "Keine",
-        "billingAdminAdminControls": "Nur Abrechnungseinstellungen"
-      },
-      "rateLimits": {
-        "title": "Ratenlimits & Missbrauchsschutz",
-        "desc": "Ratenlimits sind deployment-gesteuert und werden serverseitig erzwungen. Die unten stehenden Werte entsprechen den Deployment-Standardwerten.",
-        "uploadRateLimit": "Upload-Ratenlimit",
-        "chatRateLimit": "Chat-Ratenlimit",
-        "deleteRateLimit": "Lösch-Ratenlimit",
-        "evalRateLimit": "Evaluierungs-Ratenlimit",
-        "apiKeyRateLimit": "API-Schlüssel-Ratenlimit",
-        "agentRateLimit": "Agent-Ratenlimit",
-        "deploymentControlledValue": "Deployment-gesteuert",
-        "notYetAvailable": "Noch nicht verfügbar"
-      },
-      "posture": {
-        "title": "KI-Sicherheitsstatus",
-        "promptInjection": "Prompt-Injection-Schutz",
-        "promptInjectionDetail": "Überwacht und filtert gegnerische Prompt-Eingaben.",
-        "citationValidation": "Zitatvalidierung",
-        "citationValidationDetail": "Verifiziert die Quellwahrheit für alle Retrieval-Pipelines.",
-        "tenantIsolation": "Mandantenisolierung",
-        "tenantIsolationDetail": "Verschlüsselung im Ruhezustand mit mandantenspezifischen Schlüsseln.",
-        "outputValidation": "Ausgabevalidierung",
-        "outputValidationDetail": "Validiert LLM-Ausgaben, bevor sie an Clients zurückgegeben werden.",
-        "toolPolicy": "Tool/MCP-Richtlinie",
-        "toolPolicyDetail": "Erzwingt eine Allowlist für agentische Tool- und MCP-Aufrufe.",
-        "loading": "Sicherheitsstatus wird geladen...",
-        "defaultNote": "Live-Statusdaten sind nicht verfügbar - deployment-gesteuert. Standardkonfiguration wird angezeigt.",
-        "lastAudit": "Letzte Prüfung: {time}"
-      },
-      "audit": {
-        "title": "Audit-Protokoll",
-        "noEvents": "Keine aktuellen Sicherheitsereignisse.",
-        "unavailable": "Audit-Protokoll ist nicht verfügbar - deployment-gesteuert.",
-        "restricted": "Audit-Protokollzugriff ist auf Eigentümer-/Admin-Rollen beschränkt.",
-        "loading": "Audit-Ereignisse werden geladen...",
-        "openAuditLogs": "Audit-Protokolle öffnen",
-        "exportLog": "Protokoll exportieren",
-        "noLinks": "Keine Audit-Protokoll-Links konfiguriert.",
-        "retention": "Die Audit-Aufbewahrung folgt Ihren Arbeitsbereich-Aufbewahrungseinstellungen. Exporte sollten nur bereinigt Metadaten enthalten, niemals Geheimnisse oder rohen privaten Dokumenttext."
-      }
-    },
     "billing": {
       "title": "Abrechnung",
       "restricted": "Abrechnung eingeschränkt",
@@ -6697,163 +6526,86 @@
     "restrictedDescription": "Nur Eigentümer und Administratoren können auf das Sicherheitscenter zugreifen.",
     "unavailable": "Sicherheitscenter nicht verfügbar",
     "unavailableDescription": "Ihre Rolle hat keinen Zugriff mehr auf diesen Sicherheitsbereich.",
-    "missingOrganization": "Organisationskontext fehlt",
-    "missingOrganizationDescription": "Öffnen Sie diese Seite aus einem aktiven Organisationsarbeitsbereich.",
     "title": "Sicherheitscenter der Organisation",
-    "organizationAdmin": "Organisationsadministrator",
     "description": "Prüfen Sie Sicherheitseinstellungen, Warnungen und Zugriffskontrollen Ihrer Organisation.",
-    "exportLogs": "Protokolle exportieren",
-    "postureSummary": "Zusammenfassung der Sicherheitslage",
-    "authentication": "Authentifizierung",
-    "configured": "Konfiguriert",
-    "active": "Aktiv",
-    "rolesAccess": "Rollen und Zugriff",
-    "elevated": "{count} privilegiert",
-    "unavailableShort": "Nicht verfügbar",
-    "adminOwner": "{admins} Admin · {owners} Eigentümer",
-    "teamListingDisabled": "Teamliste deaktiviert",
-    "domainRestrictions": "Domain-Einschränkungen",
-    "domainCount": "{count} Domains",
-    "open": "Offen",
-    "allowlistActive": "Positivliste aktiv",
-    "noRestriction": "Keine Einschränkung",
-    "apiWebhooks": "API und Webhooks",
-    "keysConfigured": "Schlüssel konfiguriert",
-    "notConfigured": "Nicht konfiguriert",
-    "dataRetention": "Datenaufbewahrung",
-    "defaultPolicy": "Standardrichtlinie",
-    "auditHealth": "Audit-Zustand",
-    "healthy": "Gesund",
     "warning": "Warnung",
-    "securityRecommendations": "Sicherheitsempfehlungen",
-    "viewAll": "Alle anzeigen",
-    "loadingSecuritySignals": "Sicherheitssignale werden geladen...",
-    "securityRateLimited": "Sicherheitssignale sind ratenbegrenzt",
-    "auditRateLimited": "Audit-Zustand ist ratenbegrenzt",
-    "noWarnings": "Keine aktiven Warnungen erkannt.",
-    "securityControls": "Sicherheitskontrollen",
-    "notApplicable": "k. A.",
-    "operational": "Betriebsbereit: Rudix Security Engine",
-    "compliance": "Compliance: SOC2 Typ II, ISO 27001",
-    "plan": "Plan",
-    "lastPostureAudit": "Letztes Sicherheitsaudit",
-    "notAvailable": "Nicht verfügbar",
-    "actions": {
-      "fixNow": "Jetzt beheben",
-      "review": "Prüfen",
-      "learnMore": "Mehr erfahren"
-    },
-    "severity": {
-      "high": "Hoher Schweregrad",
-      "medium": "Mittlerer Schweregrad",
-      "info": "Info"
-    },
-    "categories": {
-      "infrastructure": "Infrastruktur",
-      "identity": "Identität",
-      "policy": "Richtlinie",
-      "aiSafety": "KI-Sicherheit",
-      "integrations": "Integrationen",
-      "security": "Sicherheit"
-    },
     "controls": {
       "sessionPolicy": {
-        "label": "Session policy",
         "description": "Diese Sicherheitskontrolle prüfen und konfigurieren."
       },
       "domainRestrictions": {
-        "label": "Domain restrictions",
         "description": "Diese Sicherheitskontrolle prüfen und konfigurieren."
       },
       "roleSettings": {
-        "label": "Role settings",
         "description": "Diese Sicherheitskontrolle prüfen und konfigurieren."
       },
       "dataRetention": {
-        "label": "Data retention",
         "description": "Diese Sicherheitskontrolle prüfen und konfigurieren."
       },
       "auditLogs": {
-        "label": "Audit logs",
         "description": "Diese Sicherheitskontrolle prüfen und konfigurieren."
       },
       "apiKeys": {
-        "label": "API keys",
         "description": "Diese Sicherheitskontrolle prüfen und konfigurieren."
       },
       "webhooks": {
-        "label": "Webhooks",
         "description": "Diese Sicherheitskontrolle prüfen und konfigurieren."
       },
       "sso": {
-        "label": "SSO",
         "description": "Diese Sicherheitskontrolle prüfen und konfigurieren."
       },
       "billing": {
-        "label": "Billing and plan controls",
         "description": "Diese Sicherheitskontrolle prüfen und konfigurieren."
       }
     },
     "warnings": {
-      "sessions-visibility-gap": {
-        "title": "Sitzungssichtbarkeit fehlt",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
-      },
       "mfa-disabled": {
-        "title": "MFA ist nicht erforderlich",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
+        "title": "Zweistufige Anmeldung ist nicht Pflicht",
+        "description": "Ein gestohlenes Passwort genügt für den Zugang. Verlangen Sie einen zweiten Schritt."
       },
       "sso-optional": {
-        "title": "SSO ist optional",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
+        "title": "Anmeldung mit Passwort ist möglich",
+        "description": "Wenn Sie einen Identitätsanbieter nutzen, erlauben Sie nur Single Sign-on. Wer geht, verliert dann überall sofort den Zugang."
       },
       "domain-allowlist-empty": {
-        "title": "Keine Domain-Einschränkungen",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
+        "title": "Jede E-Mail-Domain ist erlaubt",
+        "description": "Tragen Sie Ihre Domains ein, wenn nur Personen Ihrer Organisation ein Konto haben sollen."
       },
       "session-timeout-weak": {
-        "title": "Sitzungszeitlimit ist zu schwach",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
+        "title": "Personen bleiben lange angemeldet",
+        "description": "Setzen Sie eine Grenze von einem Tag oder einer Woche, damit ein verlorenes Gerät nicht offen bleibt."
       },
       "retention-unbounded": {
-        "title": "Keine Aufbewahrungsgrenze",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
+        "title": "Daten bleiben für immer",
+        "description": "Legen Sie fest, nach wie vielen Tagen Daten gelöscht werden."
       },
       "source-download-open": {
-        "title": "Quelldownloads für alle Rollen",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
+        "title": "Alle können Quelldateien herunterladen",
+        "description": "Erlauben Sie es nur den Rollen, die es brauchen."
       },
       "prompt-injection-disabled": {
-        "title": "Prompt-Injection-Schutz inaktiv",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
+        "title": "Versteckte Anweisungen in Dokumenten werden nicht blockiert",
+        "description": "Ein Dokument könnte das Verhalten des Assistenten ändern. Bitten Sie den Betreiber, den Schutz einzuschalten."
       },
       "citation-validation-disabled": {
-        "title": "Zitationsprüfung inaktiv",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
+        "title": "Quellen der Antworten werden nicht geprüft",
+        "description": "Antworten können unpassende Quellen nennen. Wenden Sie sich an den Betreiber."
       },
       "tenant-isolation-inactive": {
-        "title": "Mandantenisolation inaktiv",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
+        "title": "Trennung der Organisationen ist nicht bestätigt",
+        "description": "Kontaktieren Sie sofort den Betreiber. Andere Organisationen könnten Ihre Inhalte sehen."
       },
       "output-validation-disabled": {
-        "title": "Ausgabeprüfung inaktiv",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
+        "title": "Antworten werden vor der Anzeige nicht geprüft",
+        "description": "Bitten Sie den Betreiber, die Prüfung einzuschalten."
       },
       "audit-events-empty": {
-        "title": "Keine aktuelle Audit-Aktivität",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
+        "title": "Das Prüfprotokoll ist leer",
+        "description": "In den letzten 30 Tagen wurde nichts aufgezeichnet. Prüfen Sie die Aufzeichnung."
       },
       "audit-control-gaps": {
-        "title": "Lücken in der Audit-Abdeckung",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden: {controls}."
-      },
-      "api-keys-control-missing": {
-        "title": "API-Schlüsselkontrolle fehlt",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
-      },
-      "webhooks-control-missing": {
-        "title": "Webhook-Kontrolle fehlt",
-        "description": "Diese Sicherheitskonfiguration sollte geprüft und angepasst werden."
+        "title": "Einige Ereignisarten fehlen im Prüfprotokoll",
+        "description": "Nicht unter den letzten 100 Ereignissen: {controls}. Das ist in Ordnung, wenn es nicht vorkam."
       }
     },
     "auditRules": {
@@ -6871,18 +6623,31 @@
         "description": "Prüfen Sie Zugriffe und privilegierte Aktionen regelmäßig."
       }
     },
-    "summaries": {
-      "noRetention": "Keine Aufbewahrungsgrenze",
-      "retentionDays": "{count} Tage Aufbewahrung",
-      "loadingRetention": "Aufbewahrungsrichtlinie wird geladen",
-      "deploymentUnavailable": "In dieser Bereitstellung nicht verfügbar",
-      "loadingSessions": "Sitzungen werden geladen",
-      "sessionTelemetryUnavailable": "Sitzungstelemetrie nicht verfügbar",
-      "activeSessions": "{count} aktive Sitzungen",
-      "sessionEndpointUnavailable": "Sitzungsendpunkt nicht verfügbar",
-      "loadingAudit": "Audit-Zustand wird geladen",
-      "auditUnavailable": "Audit-Zustand nicht verfügbar",
-      "auditEvents": "{events} Ereignisse, {failures} Fehler"
+    "retry": "Erneut versuchen",
+    "incomplete": "Ein Teil dieser Seite konnte nicht geladen werden.",
+    "todo": {
+      "title": "Was Sie verbessern können",
+      "none": "Nichts zu tun. Alle prüfbaren Einstellungen sind in Ordnung.",
+      "unknown": "Nicht alles konnte geprüft werden, die Liste kann unvollständig sein.",
+      "open": "Öffnen",
+      "openNamed": "Öffnen: {name}"
+    },
+    "facts": {
+      "title": "Auf einen Blick",
+      "loading": "Wird geladen…",
+      "failed": "Konnte nicht geladen werden",
+      "notOffered": "Hier nicht verfügbar",
+      "admins": "Personen mit voller Kontrolle",
+      "adminsValue": "{owners} Inhaber und {admins} Admins von {total} Personen",
+      "sessions": "Ihre angemeldeten Geräte",
+      "domains": "Erlaubte E-Mail-Domains",
+      "anyDomain": "Alle",
+      "retention": "Daten bleiben",
+      "noRetention": "Ohne Grenze",
+      "days": "{count, plural, one {# Tag} other {# Tage}}",
+      "events": "Prüfprotokoll, letzte 30 Tage",
+      "eventsValue": "{count, plural, one {# Ereignis} other {# Ereignisse}}; in den letzten 100: {failures} fehlgeschlagen, {severe} schwer",
+      "checked": "Schutz der Antworten geprüft"
     }
   },
   "adminGovernance": {
@@ -10666,6 +10431,80 @@
     "errors": {
       "permissionRequired": "Für diese Seite benötigen Sie die Berechtigung webhooks:list.",
       "forbidden": "Sie haben keinen Zugriff auf Webhooks."
+    }
+  },
+  "adminSecurityPolicy": {
+    "managedElsewhere": "Diese Regeln verwaltet die Person, die diese Installation betreibt.",
+    "rules": {
+      "title": "Anmelderegeln für alle",
+      "description": "Sie gelten ab der nächsten Anmeldung.",
+      "sso": "Nur Single Sign-on erlauben",
+      "ssoHint": "Die Anmeldung mit Passwort ist ausgeschaltet.",
+      "mfa": "Zweistufige Anmeldung verlangen",
+      "mfaHint": "Alle bestätigen die Anmeldung mit einem Code aus einer App.",
+      "graceInvalid": "Geben Sie eine Zahl von 0 bis {max} ein.",
+      "invite": "Nur eingeladene Personen können beitreten",
+      "inviteHint": "Ohne Einladung kann niemand ein Konto anlegen.",
+      "domains": "Erlaubte E-Mail-Domains",
+      "domainsHint": "Mit Kommas trennen. Leer lassen, um alle zu erlauben.",
+      "timeout": "Abmelden ohne Aktivität nach",
+      "timeoutHint": "Danach ist eine neue Anmeldung nötig.",
+      "noTimeout": "Keine Grenze",
+      "hours": "{count, plural, one {# Stunde} other {# Stunden}}",
+      "days": "{count, plural, one {# Tag} other {# Tage}}",
+      "save": "Regeln speichern",
+      "saved": "Die Regeln sind gespeichert."
+    },
+    "risks": {
+      "title": "Einige Personen können den Zugang verlieren",
+      "confirm": "Trotzdem speichern",
+      "sso": "Niemand kann sich mehr mit Passwort anmelden, auch Sie nicht. Testen Sie zuerst Single Sign-on.",
+      "ownDomain": "Ihre eigene Domain {domain} steht nicht in der Liste. Sie können sich aussperren.",
+      "mfa": "{days, plural, =0 {Personen ohne zweistufige Anmeldung können sich ab sofort nicht anmelden.} one {Personen ohne zweistufige Anmeldung können sich noch # Tag anmelden.} other {Personen ohne zweistufige Anmeldung können sich noch # Tage anmelden.}}"
+    },
+    "sessions": {
+      "title": "In Ihrem Konto angemeldete Geräte",
+      "noData": "Die Geräteliste ist in dieser Installation nicht verfügbar.",
+      "empty": "Keine Geräte",
+      "thisDevice": "Dieses Gerät",
+      "signOut": "Abmelden",
+      "signOutOthers": "Alle anderen Geräte abmelden",
+      "oneTitle": "{device} abmelden?",
+      "othersTitle": "Alle anderen Geräte abmelden?",
+      "confirmText": "Das geschieht sofort. Nicht gespeicherte Arbeit kann dort verloren gehen.",
+      "done": "Abgemeldet."
+    },
+    "password": {
+      "title": "Ihr Passwort",
+      "description": "Sie ändern es in Ihrem Profil.",
+      "change": "Passwort ändern"
+    },
+    "posture": {
+      "title": "Schutz der Antworten",
+      "description": "Wird immer vom Server geprüft. Hier nicht änderbar.",
+      "noData": "Diese Installation meldet den aktuellen Stand nicht.",
+      "on": "An",
+      "off": "Aus",
+      "unknown": "Nicht bekannt",
+      "checked": "Zuletzt geprüft",
+      "prompt_injection_protection": "Versteckte Anweisungen in Dokumenten",
+      "prompt_injection_protection_hint": "Text in einem Dokument kann dem Assistenten keine Befehle geben.",
+      "citation_validation": "Quellen der Antworten",
+      "citation_validation_hint": "Jede zitierte Quelle wird geprüft.",
+      "tenant_isolation": "Trennung der Organisationen",
+      "tenant_isolation_hint": "Niemand sieht Inhalte einer anderen Organisation.",
+      "output_validation": "Form der Antworten",
+      "output_validation_hint": "Antworten werden geprüft, bevor sie sichtbar sind.",
+      "tool_policy_enforced": "Werkzeuge der Agenten",
+      "tool_policy_enforced_hint": "Agenten nutzen nur erlaubte Werkzeuge."
+    },
+    "details": {
+      "title": "Einzelheiten Ihrer Anmeldung",
+      "email": "E-Mail",
+      "role": "Rolle",
+      "provider": "Angemeldet über",
+      "expires": "Wird erneuert",
+      "organization": "Organisations-ID"
     }
   }
 }
