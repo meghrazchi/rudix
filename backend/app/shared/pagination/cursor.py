@@ -203,6 +203,18 @@ def resolve_page_request(
     )
 
 
+def typed_keyset(page: PageRequest, *types: type[CursorValue]) -> list[CursorValue] | None:
+    """The keyset of ``page`` when its values have exactly ``types``, else a 400.
+
+    A cursor is client input: one with the right sort name can still carry other values.
+    """
+    if page.keyset is None:
+        return None
+    if [type(value) for value in page.keyset] != list(types):
+        raise _invalid_cursor()
+    return page.keyset
+
+
 def split_page[RowT](rows: Sequence[RowT], limit: int) -> tuple[list[RowT], bool]:
     """Trim rows fetched with ``LIMIT limit + 1`` to ``limit`` and report whether more exist."""
     return list(rows[:limit]), len(rows) > limit

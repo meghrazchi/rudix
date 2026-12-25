@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ai_security import gate, retention, timeline
 from app.core.config import settings
+from app.domains.ai_security.repositories.issues import ISSUE_SORT
 from app.domains.ai_security.services import issue_service
 from app.domains.ai_security.services.pseudonyms import actor_label
 from app.models.agent import AgentRun, AgentToolCall, AgentTraceRetentionPolicy
@@ -28,6 +29,7 @@ from app.models.ai_security import AiSecurityIssue, AiSecurityIssueEvent, AiSecu
 from app.models.chat import ChatMessage
 from app.models.enums import OrganizationRole
 from app.models.usage import AuditLog
+from app.shared.pagination import encode_cursor
 from tests.ai_security_support import (
     FakePostgresOp,
     factory_of,
@@ -149,7 +151,7 @@ async def case(cov_client: AsyncClient, db_session: AsyncSession) -> Case:
 async def test_the_list_pages_filters_and_hides_the_actor(
     cov_client: AsyncClient, case: Case
 ) -> None:
-    policy, run = uuid4(), uuid4()
+    policy = uuid4()
     issues = [
         await case.issue(last_seen_at=NOW + timedelta(hours=hour), assignee_user_id=person)
         for hour, person in ((1, case.owner_user.id), (2, None), (3, None))
@@ -173,7 +175,6 @@ async def test_the_list_pages_filters_and_hides_the_actor(
         status="resolved",
         severity="low",
         threat_type="data_harvesting",
-        agent_run_id=run,
         detector="data_harvesting",
         last_seen_at=NOW - timedelta(days=2),
     )
@@ -181,7 +182,6 @@ async def test_the_list_pages_filters_and_hides_the_actor(
         {"status": ["resolved", "false_positive"]},
         {"severity": "low"},
         {"threat_type": "data_harvesting"},
-        {"agent_run_id": str(run)},
         {"seen_to": (NOW - timedelta(days=1)).isoformat()},
     ):
         found = await cov_client.get(BASE, headers=case.admin, params=query)
@@ -289,6 +289,35 @@ async def test_triage_changes_are_audited_without_the_text(
     assert reopened["resolution_note"] == "Handled with the Contoso team"
     lowered = await cov_client.patch(url, headers=case.owner, json={"severity": "low"})
     assert (lowered.json()["status"], lowered.json()["severity"]) == ("open", "low")
+    # Every answer named the actor, so every one is in the audit log.
+    viewed = await case.audits("viewed")
+    assert [row.metadata_json["actor_revealed"] for row in viewed] == [True] * 4
+
+
+async def test_an_empty_change_reveals_nothing(cov_client: AsyncClient, case: Case) -> None:
+    issue = await case.issue()
+    response = await cov_client.patch(f"{BASE}/{issue.id}", headers=case.owner, json={})
+    assert response.status_code == 422 and "Mallory" not in response.text
+    assert await case.audits("viewed") == [] and await case.audits("updated") == []
+
+
+async def test_only_the_audited_detail_names_the_run(cov_client: AsyncClient, case: Case) -> None:
+    run_id = uuid4()
+    issue = await case.issue(agent_run_id=run_id)
+    listed = await cov_client.get(BASE, headers=case.admin)
+    assert str(run_id) not in listed.text and "agent_run_id" not in listed.json()["items"][0]
+    detail = await cov_client.get(f"{BASE}/{issue.id}", headers=case.admin)
+    assert detail.json()["agent_run_id"] == str(run_id)
+    assert len(await case.audits("viewed")) == 1
+
+
+async def test_a_cursor_with_other_values_is_refused(cov_client: AsyncClient, case: Case) -> None:
+    issue = await case.issue()
+    for url, sort in ((f"{BASE}/{issue.id}/timeline", timeline.SORT), (BASE, ISSUE_SORT)):
+        for values in ([NOW], [1, 2], [uuid4(), NOW]):
+            params = {"cursor": encode_cursor(sort, values)}  # type: ignore[arg-type]
+            response = await cov_client.get(url, headers=case.admin, params=params)
+            assert response.status_code == 400, (url, values)
 
 
 async def test_refused_triage(cov_client: AsyncClient, case: Case) -> None:

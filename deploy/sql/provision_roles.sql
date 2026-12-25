@@ -51,9 +51,9 @@ DO $$
 BEGIN
     IF to_regprocedure('public.ai_activity_ensure_partition(date)') IS NOT NULL THEN
         REVOKE ALL ON FUNCTION public.ai_activity_ensure_partition(date) FROM PUBLIC;
-        REVOKE ALL ON FUNCTION public.ai_activity_drop_partitions(timestamptz) FROM PUBLIC;
+        REVOKE ALL ON FUNCTION public.ai_activity_drop_partition(timestamptz) FROM PUBLIC;
         GRANT EXECUTE ON FUNCTION public.ai_activity_ensure_partition(date) TO rudix_maintenance;
-        GRANT EXECUTE ON FUNCTION public.ai_activity_drop_partitions(timestamptz)
+        GRANT EXECUTE ON FUNCTION public.ai_activity_drop_partition(timestamptz)
             TO rudix_maintenance;
     END IF;
 END

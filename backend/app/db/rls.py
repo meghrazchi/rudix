@@ -228,6 +228,10 @@ RLS_STRICT_TABLES_1_9_0: tuple[str, ...] = (
     "ai_security_issues",
     "ai_security_issue_events",
     "ai_security_issue_notes",
+    "content_detectors",
+    "data_scan_policies",
+    "content_findings",
+    "data_scan_runs",
 )
 
 RLS_STRICT_TABLES: tuple[str, ...] = (

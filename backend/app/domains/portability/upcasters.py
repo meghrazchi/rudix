@@ -91,3 +91,5 @@ def upcast_row(row: EncodedRow, steps: Sequence[RowFn]) -> EncodedRow:
 
 # 1.9.0 (R19-03) creates the table and seeds the built-in rows; no archived row is older.
 no_change("20261220_0003", "ai_security_policies", "table created and seeded")
+no_change("20261220_0006", "ai_security_policies", "built-in restricted_topic policy seeded")
+no_change("20261220_0006", "documents", "two columns added, both with a default")

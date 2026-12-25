@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ai_security.activity_sources import emit_bot_send
+from app.application.ai_security.emit import report_failure
 from app.application.ai_security.gate import any_enabled
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
@@ -723,20 +724,31 @@ async def _record_delivery_result(
 async def _record_inline_answer(
     session: AsyncSession, *, event: BotAskEvent, response: BotAskResponse
 ) -> None:
-    """The synchronous path answers in the HTTP response, which the provider posts."""
+    """The synchronous path answers in the HTTP response, which the provider posts.
+
+    The question is answered and stored already, so a failure here is counted, not raised.
+    """
     if response.message_id is None or not any_enabled():
         return
-    installation = await _ask_service.resolve_installation(session, event=event)
-    if installation is not None and await emit_bot_send(
-        session,
-        organization_id=installation.organization_id,
-        installation_id=installation.id,
-        channel_id=event.channel_id,
-        chat_session_id=response.chat_session_id,
-        chat_message_id=response.message_id,
-        delivered=True,
-    ):
-        await session.commit()
+    organization_id: UUID | None = None
+    try:
+        installation = await _ask_service.resolve_installation(session, event=event)
+        if installation is None:
+            return
+        organization_id = installation.organization_id
+        if await emit_bot_send(
+            session,
+            organization_id=organization_id,
+            installation_id=installation.id,
+            channel_id=event.channel_id,
+            chat_session_id=response.chat_session_id,
+            chat_message_id=response.message_id,
+            delivered=True,
+        ):
+            await session.commit()
+    except Exception as exc:
+        report_failure("bot", organization_id, exc)
+        await session.rollback()
 
 
 def _validate_event(event: BotAskEvent) -> None:

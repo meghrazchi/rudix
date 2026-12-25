@@ -189,7 +189,7 @@ class AiSecurityIssue(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     # Events up to this sequence belong to this issue; after it is closed, only later events
     # can open a new one for the same key.
-    last_event_sequence: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    last_event_sequence: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     event_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     resource_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     out_of_scope_resource_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

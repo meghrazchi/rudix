@@ -10,7 +10,7 @@ referenced by the exported organization's members. `set after import` values are
 on every imported row whose secret was redacted or reissued. Secret columns are
 dropped, redacted, or reissued; secrets are never exported.
 
-Tables: 147. By scope: ephemeral 8, identity 4, instance 11, tenant 102, tenant_child 22. By policy: export 123, reference_only 5, skip 19.
+Tables: 151. By scope: ephemeral 8, identity 4, instance 11, tenant 106, tenant_child 22. By policy: export 126, reference_only 5, skip 20.
 
 | Table | Scope | Policy | Parent path | Column rules |
 |---|---|---|---|---|
@@ -30,8 +30,8 @@ Tables: 147. By scope: ephemeral 8, identity 4, instance 11, tenant 102, tenant_
 | `ai_security_engine_state` | tenant | skip | - | - |
 | `ai_security_issue_events` | tenant | skip | - | - |
 | `ai_security_issue_notes` | tenant | export | - | remap_user: `author_user_id` |
-| `ai_security_issues` | tenant | export | - | `out_of_scope_resource_ids`: json_refs (`$[*]` -> `documents`)<br>`resource_ids`: json_refs (`$[*]` -> `documents`)<br>remap_user: `actor_user_id`, `assignee_user_id` |
-| `ai_security_policies` | tenant | export | - | remap_user: `created_by_id`, `updated_by_id` |
+| `ai_security_issues` | tenant | export | - | `agent_run_id`: drop<br>`chat_session_id`: drop<br>`correlation_key`: reissue<br>`last_event_sequence`: drop<br>`out_of_scope_resource_ids`: json_refs (`$[*]` -> `documents`)<br>`resource_ids`: json_refs (`$[*]` -> `documents`)<br>remap_user: `actor_user_id`, `assignee_user_id` |
+| `ai_security_policies` | tenant | export | - | `thresholds`: json_refs (`$.topic_ids[*]` -> `content_detectors`)<br>remap_user: `created_by_id`, `updated_by_id` |
 | `answer_shares` | tenant | export | - | `allowed_user_ids`: json_refs (`$[*]` -> `users`)<br>`password_hash`: drop<br>`token`: reissue<br>remap_user: `shared_by_user_id` |
 | `api_keys` | tenant | export | - | `key_hash`: reissue<br>`key_prefix`: redact<br>`last_used_ip`: drop<br>remap_user: `created_by_id`<br>set after import: `status`='revoked' |
 | `audit_logs` | tenant | export | - | `metadata`: drop<br>remap_user: `user_id` |
@@ -63,8 +63,12 @@ Tables: 147. By scope: ephemeral 8, identity 4, instance 11, tenant 102, tenant_
 | `connector_sync_jobs` | tenant | export | - | - |
 | `connector_sync_runs` | tenant | export | - | - |
 | `contact_submissions` | instance | skip | - | - |
+| `content_detectors` | tenant | export | - | remap_user: `created_by_id`, `updated_by_id` |
+| `content_findings` | tenant | export | - | remap_user: `reviewed_by_id` |
 | `custom_role_permissions` | tenant_child | export | `custom_role_id` -> `custom_roles` | - |
 | `custom_roles` | tenant | export | - | remap_user: `created_by_id` |
+| `data_scan_policies` | tenant | export | - | `collection_ids`: json_refs (`$[*]` -> `collections`)<br>`detector_ids`: json_refs (`$[*]` -> `content_detectors`)<br>`source_ids`: json_refs (`$[*]` -> `external_sources`)<br>remap_user: `created_by_id`, `updated_by_id` |
+| `data_scan_runs` | tenant | skip | - | remap_user: `requested_by_id` |
 | `data_scope_assignments` | tenant | export | - | remap_user: `created_by_id` |
 | `data_scope_labels` | tenant | export | - | remap_user: `created_by_id` |
 | `data_scope_metadata_rules` | tenant | export | - | - |
@@ -162,4 +166,4 @@ Tables: 147. By scope: ephemeral 8, identity 4, instance 11, tenant 102, tenant_
 | `webhooks` | tenant | export | - | `secret_hash`: reissue<br>`secret_prefix`: redact<br>remap_user: `created_by_id`<br>set after import: `status`='disabled' |
 | `workspace_portability_jobs` | ephemeral | skip | - | `archive_object_key`: drop<br>remap_user: `created_by_user_id` |
 
-Exported tables: 123.
+Exported tables: 126.

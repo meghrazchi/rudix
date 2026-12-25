@@ -1,8 +1,7 @@
 """Content-free record of assistant and agent actions (1.9.0, R19-02, D29).
 
 ``ai_activity_events`` holds identifiers, counts, and fixed words only: no prompt, answer, or
-document text, and no foreign keys besides the organization (an event outlives the rows it
-names). On PostgreSQL the table is range-partitioned by ``occurred_at`` (one partition per
+document text, and no foreign keys (an event outlives the rows it names). On PostgreSQL the table is range-partitioned by ``occurred_at`` (one partition per
 UTC month plus a default partition, see ``app/db/ai_activity_partitions.py``), so every
 unique key carries ``occurred_at``. ``sequence`` is a per-organization order assigned under
 the row lock of ``ai_security_engine_state``; the detection engine reads by it.
@@ -111,9 +110,9 @@ class AiActivityEvent(Base):
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
-    organization_id: Mapped[UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
-    )
+    # No foreign key: partition upkeep would lock ``organizations`` through it. Retention
+    # deletes the events of organizations that are gone.
+    organization_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     sequence: Mapped[int] = mapped_column(BigInteger, nullable=False)
     idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
     surface: Mapped[str] = mapped_column(String(16), nullable=False)
@@ -140,8 +139,13 @@ class AiActivityEvent(Base):
     collection_ids: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     scope_label_ids: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     sensitive_finding_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    # Filled by R19-05; empty until topic detectors exist.
+    # Topic detectors (R19-05) that match the question, its context, or the answer with at
+    # least medium confidence, and those among them with high confidence.
     restricted_topic_ids: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    high_confidence_topic_ids: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # Findings in the outgoing text itself, counted by the outbound guard (R19-07); NULL when
+    # the text was not checked.
+    output_finding_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -167,6 +171,8 @@ class AiSecurityEngineState(Base):
         BigInteger, nullable=False, default=0, server_default="0"
     )
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # When retention last worked on the organization; the longest ago goes first.
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )

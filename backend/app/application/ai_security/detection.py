@@ -3,24 +3,29 @@
 One transaction per batch, under the same per-organization lock as the ingest: read the events
 after the cursor, evaluate, write issues, move the cursor. A redelivered task or a killed
 worker therefore cannot evaluate an event twice or skip one. Windows are read from
-PostgreSQL with bounded, indexed queries; no counter lives in Redis, so losing Redis changes
-no result.
+PostgreSQL with bounded, indexed queries (``detection_windows``); no counter lives in Redis,
+so losing Redis changes no result.
 
-Bounds: ``AI_SECURITY_EVALUATE_BATCH_SIZE`` events per batch, ``SUBJECTS_PER_QUERY`` runs,
-sessions, or actors held in memory at a time, ``EVENTS_PER_SUBJECT`` newest events for each.
+A policy that fails for some subjects is rolled back to its savepoint, counted, and skipped,
+so neither a detector nor a row can stop the other policies or the organization.
 """
 
 from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
-from datetime import timedelta
+from dataclasses import dataclass, replace
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.detection_windows import (
+    SUBJECT_ATTRIBUTES,
+    SUBJECTS_PER_QUERY,
+    SubjectWindows,
+)
+from app.application.ai_security.failures import is_transient
 from app.application.ai_security.ingest import OrganizationBusyError, SessionFactory
 from app.application.ai_security.issue_sink import Detection, record_detections
 from app.core.config import settings
@@ -32,19 +37,16 @@ from app.domains.ai_security.detectors.base import (
     SUCCEEDED,
     Detector,
     EventFact,
-    Match,
+    Keep,
     Subject,
     Thresholds,
-    in_window,
+    Window,
 )
 from app.domains.ai_security.repositories.activity import ActivityRepository
 from app.domains.ai_security.repositories.detection import DetectionRepository
 from app.domains.ai_security.repositories.policies import PolicyRepository
 from app.domains.ai_security.services.policy_service import organization_policies
 from app.models.ai_security import AiSecurityPolicy, PolicyTarget
-
-SUBJECTS_PER_QUERY = 20
-EVENTS_PER_SUBJECT = 500
 
 _logger = get_logger("events.ai_security")
 _activity = ActivityRepository()
@@ -59,19 +61,6 @@ class ActivePolicy:
     policy: AiSecurityPolicy
     detector: Detector[Any]
     thresholds: Thresholds
-
-
-@dataclass(frozen=True)
-class _Check:
-    """One event that one policy has to look at."""
-
-    event: EventFact
-    active: ActivePolicy
-    subject: SubjectRef | None
-
-    @property
-    def key(self) -> str:
-        return ":".join(map(str, self.subject)) if self.subject else f"event:{self.event.id}"
 
 
 def subject_of(event: EventFact, subject: Subject) -> SubjectRef | None:
@@ -108,72 +97,117 @@ def _active(policies: Iterable[AiSecurityPolicy]) -> list[ActivePolicy]:
     return found
 
 
-def _checks(events: list[EventFact], active: list[ActivePolicy]) -> list[_Check]:
-    return [
-        _Check(event, item, subject_of(event, item.detector.subject))
-        for event in events
-        if event.outcome == SUCCEEDED
-        for item in active
-        if event.kind in item.detector.triggers and applies(item.policy.applies_to, event)
-    ]
+def _key(subject: SubjectRef | None, event: EventFact) -> str:
+    return ":".join(map(str, subject)) if subject else f"event:{event.id}"
 
 
-async def _histories(
-    session: AsyncSession, organization_id: UUID, checks: list[_Check]
-) -> dict[SubjectRef, list[EventFact]]:
-    """The window events of the subjects of ``checks``, one query per kind of subject."""
-    grouped: dict[str, list[_Check]] = defaultdict(list)
-    for check in checks:
-        if check.subject is not None:
-            grouped[check.subject[0]].append(check)
-    histories: dict[SubjectRef, list[EventFact]] = defaultdict(list)
-    for kind, members in grouped.items():
-        rows = await _reads.subject_history(
-            session,
-            organization_id=organization_id,
-            subject=kind,
-            ids={check.subject[1] for check in members if check.subject},
-            kinds=("retrieve", "tool_read", "tool_write", "tool_delete", "send", "share"),
-            since=min(
-                check.event.occurred_at - timedelta(minutes=check.active.thresholds.window_minutes)
-                for check in members
-            ),
-            up_to_sequence=max(check.event.sequence for check in members),
-            per_subject=EVENTS_PER_SUBJECT,
+async def _scope_types(
+    session: AsyncSession, organization_id: UUID, windows: Iterable[Window]
+) -> dict[UUID, str]:
+    labels = {
+        label
+        for window in windows
+        for event in window.events
+        for label in (*event.scope_label_ids, event.destination_scope_label_id)
+        if label is not None
+    }
+    return await _reads.scope_types(session, organization_id=organization_id, label_ids=labels)
+
+
+async def _detect_alone(
+    session: AsyncSession, organization_id: UUID, active: ActivePolicy, events: list[EventFact]
+) -> list[Detection]:
+    """Events without a run, a session, or an actor: each one stands alone."""
+    windows = [Window.of([event]) for event in events]
+    scope_types = await _scope_types(session, organization_id, windows)
+    found = []
+    for window in windows:
+        match = active.detector.evaluate(window, active.thresholds, scope_types)
+        if match is not None:
+            event = window.trigger
+            found.append(Detection(active.policy, active.detector, _key(None, event), event, match))
+    return found
+
+
+async def _detect_subjects(
+    session: AsyncSession,
+    organization_id: UUID,
+    active: ActivePolicy,
+    subject: str,
+    triggers: dict[UUID, list[EventFact]],
+    batch: list[EventFact],
+) -> list[Detection]:
+    policy, detector, thresholds = active.policy, active.detector, active.thresholds
+    closed = await _reads.closed_sequences(
+        session,
+        organization_id=organization_id,
+        policy_ids=[policy.id],
+        keys={f"{subject}:{item}" for item in triggers},
+    )
+    windows = SubjectWindows(
+        organization_id=organization_id,
+        detector=detector,
+        window_minutes=thresholds.window_minutes,
+        subject=subject,
+        triggers=triggers,
+        closed={UUID(key.partition(":")[2]): last for (_, key), last in closed.items()},
+        batch=batch,
+    )
+    await windows.load(session)
+    totals = detector.history.keep is Keep.totals
+    found: list[Detection] = []
+    for subject_id, events in triggers.items():
+        detection: Detection | None = None
+        last: Window | None = None
+        # Totals carry no events of their own, so the newest match says everything.
+        for event in reversed(events) if totals else events:
+            window = await windows.window(session, subject_id, event)
+            scope_types = await _scope_types(session, organization_id, [window])
+            match = detector.evaluate(window, thresholds, scope_types)
+            if match is None:
+                continue
+            current = Detection(policy, detector, _key((subject, subject_id), event), event, match)
+            detection = detection.merged(current) if detection else current
+            last = window
+            if totals:
+                break
+        if detection is None or last is None:
+            continue
+        full = await windows.with_evidence(session, subject_id, last.trigger, last)
+        scope_types = await _scope_types(session, organization_id, [full])
+        match = detector.evaluate(full, thresholds, scope_types)
+        found.append(
+            detection.merged(replace(detection, match=match)) if match is not None else detection
         )
-        attribute = {"run": "agent_run_id", "session": "chat_session_id", "actor": "actor_user_id"}
-        for row in rows:
-            histories[(kind, getattr(row, attribute[kind]))].append(row)
-    return histories
+    return found
 
 
-def _evaluate(
-    organization_id: UUID, check: _Check, window: list[EventFact], scope_types: dict[UUID, str]
-) -> Match | None:
-    """A failing detector is counted and skipped; it must not stop the organization."""
-    detector = check.active.detector
-    try:
-        return detector.evaluate(window, check.active.thresholds, scope_types)
-    except Exception as exc:
-        count(DETECTOR_ERRORS_TOTAL, detector=detector.key.value)
-        _logger.error(
-            "ai_security.detector_failed",
-            organization_id=str(organization_id),
-            detector=detector.key.value,
-            event_id=str(check.event.id),
-            error_type=type(exc).__name__,
-        )
-        return None
-
-
-def _chunks(checks: list[_Check]) -> Iterable[list[_Check]]:
-    """Checks grouped so that at most ``SUBJECTS_PER_QUERY`` subjects are held at a time."""
-    by_subject: dict[SubjectRef | None, list[_Check]] = defaultdict(list)
-    for check in checks:
-        by_subject[check.subject].append(check)
-    subjects = list(by_subject)
-    for start in range(0, len(subjects), SUBJECTS_PER_QUERY):
-        yield [c for s in subjects[start : start + SUBJECTS_PER_QUERY] for c in by_subject[s]]
+def _groups(
+    active: ActivePolicy, events: list[EventFact]
+) -> Iterable[tuple[str | None, dict[UUID, list[EventFact]], list[EventFact]]]:
+    """``(kind of subject, events per subject, events without one)``, in bounded groups."""
+    detector = active.detector
+    by_kind: dict[str, dict[UUID, list[EventFact]]] = defaultdict(lambda: defaultdict(list))
+    alone = []
+    for event in events:
+        if (
+            event.outcome != SUCCEEDED
+            or event.kind not in detector.triggers
+            or not applies(active.policy.applies_to, event)
+            or not detector.concerns(event, active.thresholds)
+        ):
+            continue
+        subject = subject_of(event, detector.subject)
+        if subject is None:
+            alone.append(event)
+        else:
+            by_kind[subject[0]][subject[1]].append(event)
+    if alone:
+        yield None, {}, alone
+    for kind in SUBJECT_ATTRIBUTES:
+        subjects = list(by_kind[kind].items())
+        for start in range(0, len(subjects), SUBJECTS_PER_QUERY):
+            yield kind, dict(subjects[start : start + SUBJECTS_PER_QUERY]), []
 
 
 async def detect(
@@ -182,40 +216,32 @@ async def detect(
     events: list[EventFact],
     active: list[ActivePolicy],
 ) -> list[Detection]:
-    detections: dict[tuple[UUID, str], Detection] = {}
-    for checks in _chunks(_checks(events, active)):
-        histories = await _histories(session, organization_id, checks)
-        closed = await _reads.closed_sequences(
-            session,
-            organization_id=organization_id,
-            policy_ids=list({check.active.policy.id for check in checks}),
-            keys={check.key for check in checks},
-        )
-        labels = {
-            label
-            for event in [*(c.event for c in checks), *(e for h in histories.values() for e in h)]
-            for label in (*event.scope_label_ids, event.destination_scope_label_id)
-            if label is not None
-        }
-        scope_types = await _reads.scope_types(
-            session, organization_id=organization_id, label_ids=labels
-        )
-        for check in checks:
-            identity = (check.active.policy.id, check.key)
-            window = in_window(
-                histories[check.subject] if check.subject else [],
-                check.event,
-                check.active.thresholds.window_minutes,
-                closed.get(identity, 0),
-            )
-            match = _evaluate(organization_id, check, window, scope_types)
-            if match is not None:
-                known = detections.get(identity)
-                detection = Detection(
-                    check.active.policy, check.active.detector, check.key, check.event, match
+    found: list[Detection] = []
+    for item in active:
+        key = item.detector.key.value
+        for subject, triggers, alone in _groups(item, events):
+            try:
+                async with session.begin_nested():
+                    found += (
+                        await _detect_subjects(
+                            session, organization_id, item, subject, triggers, events
+                        )
+                        if subject
+                        else await _detect_alone(session, organization_id, item, alone)
+                    )
+            except Exception as exc:
+                if is_transient(exc):
+                    raise
+                count(DETECTOR_ERRORS_TOTAL, detector=key)
+                _logger.error(
+                    "ai_security.detector_failed",
+                    organization_id=str(organization_id),
+                    detector=key,
+                    subjects=len(triggers) + len(alone),
+                    last_sequence=events[-1].sequence,
+                    error_type=type(exc).__name__,
                 )
-                detections[identity] = known.merged(detection) if known else detection
-    return list(detections.values())
+    return found
 
 
 async def evaluate_batch(

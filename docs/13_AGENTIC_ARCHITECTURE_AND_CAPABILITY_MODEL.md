@@ -874,6 +874,12 @@ activity events, and detection policies turn suspicious sequences into issues.
 3. That task stores the events in order, adds scope labels, finding counts, and audience sizes,
    and evaluates the policies. One transaction per batch, under a row lock per organization, so a
    repeated or killed task neither skips an event nor counts one twice.
+4. Every detector names the events it needs. The window is counted back from the event under
+   evaluation, distinct labels, documents, and sums are computed over all of it, and unrelated
+   events never take the place of evidence.
+5. A detector or an issue that fails is rolled back to a savepoint, counted, and skipped. A lost
+   connection or a deadlock rolls the batch back and is tried again. Activity is stored even
+   while the evaluation fails.
 
 | Detector | Subject | Fires when (default) |
 |---|---|---|

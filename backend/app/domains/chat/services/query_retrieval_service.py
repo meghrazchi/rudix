@@ -147,6 +147,10 @@ class QueryRetrievalService:
             return self._qdrant_collection
         return query_index_target.search_collection(query_vector)
 
+    def target_embedding_provider(self) -> EmbeddingProvider:
+        """The provider that embeds with ``embedding_model`` (topic detectors, R19-05)."""
+        return self._provider_for_target()
+
     def _provider_for_target(self) -> EmbeddingProvider:
         """The tenant's own generation's provider when it is not the platform embedding
         provider (R11-08), else the usual resolution (injected, proxy, or factory)."""

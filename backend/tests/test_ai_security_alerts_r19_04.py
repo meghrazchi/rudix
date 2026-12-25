@@ -179,6 +179,31 @@ async def test_only_subscribed_active_webhooks_of_the_organization(
         )
 
 
+async def test_other_subscriptions_do_not_hide_a_webhook(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(event_delivery, "MAX_WEBHOOKS", 2)
+    org, _ = await make_org(db_session)
+    for _ in range(3):
+        await _hook(db_session, org.id, event_types=["document.indexed"])
+    wanted = {(await _hook(db_session, org.id)).id for _ in range(2)}
+    issue = await _issue(db_session, org.id)
+    await issue_alerts.announce_issue(db_session, issue, action="record")
+    assert {item.webhook_id for item in await _all(db_session, WebhookDelivery)} == wanted
+    # More subscribers than the limit: the oldest get the event, and the log says so.
+    await _hook(db_session, org.id)
+    warnings: list[str] = []
+    monkeypatch.setattr(event_delivery._logger, "warning", lambda name, **_: warnings.append(name))
+    count = await event_delivery.enqueue_webhook_event(
+        db_session,
+        organization_id=org.id,
+        event_type=issue_alerts.WEBHOOK_EVENT,
+        source_id=issue.id,
+        data={},
+    )
+    assert count == 2 and warnings == ["webhooks.event_subscribers_capped"]
+
+
 async def test_a_delivery_is_posted_once_per_attempt(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

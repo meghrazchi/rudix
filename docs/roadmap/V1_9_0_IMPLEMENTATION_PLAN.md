@@ -369,7 +369,7 @@ built. D23 to D31 follow the recommended option unless a point below says otherw
 - Helpers for monthly partitions existed, but no table used them. `ai_activity_events` is the
   first partitioned table.
 - There is no agent entity, only agent runs. `agent_id` is always null, `applies_to = listed`
-  is refused, and the issue list filters by `agent_run_id`.
+  is refused. The run of an issue is in its audited detail only.
 - MCP tool calls run without a database session and are not stored anywhere else.
 
 ### R19-01 - Scope labels
@@ -403,6 +403,9 @@ built. D23 to D31 follow the recommended option unless a point below says otherw
   only.
 - `GET, PUT /ai-security/settings` (not in the R19-09 table) sets the retention of D29 per
   organization.
+
+- `organization_id` of the events has no foreign key, because partition changes would lock
+  `organizations`. Retention deletes the events of organizations that are gone.
 
 ### R19-03 - Policies and engine
 
@@ -457,5 +460,7 @@ built. D23 to D31 follow the recommended option unless a point below says otherw
 
 - Events are ordered by when they were stored. A read that commits after the send that used it
   is not evaluated again.
-- A person who can open agent runs can find the actor behind an `agent_run_id` of the list.
+- A subject is one run, one session, or one user. Reading in one session and sending from another
+  is not seen by `cross_scope_exposure` or `broad_sharing`.
+- A detector that is skipped because of its own error does not look at those events again.
 - No latency, throughput, precision, or recall was measured; R19-11 does that.

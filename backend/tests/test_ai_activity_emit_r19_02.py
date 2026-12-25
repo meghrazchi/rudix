@@ -83,7 +83,13 @@ def test_the_table_has_no_column_that_could_hold_text() -> None:
     free = {c.name for c in columns if isinstance(c.type, sa.String)} - words
     assert free == {"idempotency_key", "tool_name", "destination_id"}
     lists = {c.name for c in columns if isinstance(c.type, sa.JSON)}
-    assert lists == {"document_ids", "collection_ids", "scope_label_ids", "restricted_topic_ids"}
+    assert lists == {
+        "document_ids",
+        "collection_ids",
+        "scope_label_ids",
+        "restricted_topic_ids",
+        "high_confidence_topic_ids",
+    }
     checks = " ".join(
         str(c.sqltext)
         for c in AiActivityEvent.__table__.constraints

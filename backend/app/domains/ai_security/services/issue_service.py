@@ -40,7 +40,7 @@ from app.models.ai_security import (
     IssueStatus,
     ThreatType,
 )
-from app.shared.pagination import encode_cursor, resolve_page_request, split_page
+from app.shared.pagination import encode_cursor, resolve_page_request, split_page, typed_keyset
 
 MAX_NOTES = 200
 _RESOURCE = "ai_security_issue"
@@ -64,7 +64,6 @@ def _summary(issue: AiSecurityIssue, names: dict[UUID, str | None]) -> IssueSumm
         policy_version=issue.policy_version,
         actor_label=actor_label(issue.organization_id, issue.actor_user_id),
         assignee=_person(issue.assignee_user_id, names),
-        agent_run_id=issue.agent_run_id,
         first_seen_at=issue.first_seen_at,
         last_seen_at=issue.last_seen_at,
         event_count=issue.event_count,
@@ -96,7 +95,7 @@ class IssueService:
             session,
             organization_id=organization_id,
             filters=filters,
-            keyset=page.keyset,
+            keyset=typed_keyset(page, datetime, UUID),
             limit=limit + 1,
         )
         items, more = split_page(rows, limit)
@@ -138,6 +137,17 @@ class IssueService:
     ) -> IssueDetail:
         """The detail with the actor's name. Without the audit row there is no answer."""
         issue = await self.require(session, organization_id=organization_id, issue_id=issue_id)
+        return await self._revealed(session, principal, issue, user_id, request_id)
+
+    async def _revealed(
+        self,
+        session: AsyncSession,
+        principal: AuthenticatedPrincipal,
+        issue: AiSecurityIssue,
+        user_id: UUID,
+        request_id: str | None,
+    ) -> IssueDetail:
+        """Every response that names the actor or the run goes through here."""
         detail = await self._detail(session, principal, issue)
         await self._record(
             session,
@@ -206,7 +216,7 @@ class IssueService:
             request_id,
             {"changes": changes, "resolution_note_changed": "resolution_note" in sent},
         )
-        return await self._detail(session, principal, issue)
+        return await self._revealed(session, principal, issue, user_id, request_id)
 
     @staticmethod
     def _set_status(issue: AiSecurityIssue, status: str) -> None:
@@ -284,6 +294,7 @@ class IssueService:
         return IssueDetail(
             **_summary(issue, names).model_dump(),
             actor=_person(issue.actor_user_id, names),
+            agent_run_id=issue.agent_run_id,
             chat_session_id=issue.chat_session_id,
             resolution_note=issue.resolution_note,
             resolved_at=issue.resolved_at,

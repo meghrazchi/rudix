@@ -48,7 +48,7 @@ from app.models.ai_activity import (
     DestinationType,
 )
 from app.models.ai_security import AiSecurityIssue
-from app.shared.pagination import encode_cursor, resolve_page_request, split_page
+from app.shared.pagination import encode_cursor, resolve_page_request, split_page, typed_keyset
 
 SORT = "ai_security.timeline.sequence.asc"
 MAX_TEXT = 2000
@@ -201,7 +201,8 @@ async def build_timeline(
     """One page of steps, oldest first. The caller checked ``view_content`` and commits."""
     issue = await _service.require(session, organization_id=organization_id, issue_id=issue_id)
     page = resolve_page_request(cursor=cursor, offset=0, include_total=False, sort_name=SORT)
-    after = int(str(page.keyset[0])) if page.keyset else 0
+    keyset = typed_keyset(page, int)
+    after = int(str(keyset[0])) if keyset else 0
     linked = await _repository.linked(session, issue, after=after, limit=limit + 1)
     around = await _repository.surrounding(session, issue, after=after, limit=limit + 1)
     refs, more = split_page(_merge(linked, around), limit)

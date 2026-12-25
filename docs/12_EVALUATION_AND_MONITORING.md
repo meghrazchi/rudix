@@ -2075,6 +2075,9 @@ organization, user, document, or tool.
 | `rudix_ai_security_lag_seconds` | none | Age of the oldest activity that is not evaluated, 0 when none waits |
 | `rudix_ai_security_events_evaluated_total` | none | Events that went through the detectors |
 | `rudix_ai_security_detector_errors_total` | `detector` | Detector failures; the event is skipped for that detector |
+| `rudix_ai_security_issue_errors_total` | `detector`, `step` | Matches whose issue could not be written (`write`) or announced (`announce`) |
+| `rudix_ai_security_window_caps_total` | `detector` | Subjects with more scope labels than a detector reads (500) |
+| `rudix_ai_security_retention_errors_total` | `step` | Partitions that could not be created or dropped |
 | `rudix_ai_security_issues_total` | `detector`, `severity`, `change` | Issues `opened` and `updated` |
 | `rudix_ai_security_retention_rows_total` | `record` | Rows deleted by retention |
 
@@ -2084,6 +2087,9 @@ Alerts (`infra/observability/prometheus/rules/ai_security.yml`):
 |---|---|---|
 | `RudixAiSecurityDetectionLagHigh` | Activity waits for more than 15 minutes | Nothing is lost. Check `worker-default` and beat, then failures of `ai_security.activity.process` |
 | `RudixAiSecurityDetectorErrors` | A detector failed within 30 minutes | Search for `ai_security.detector_failed`; the event is not evaluated again by that detector |
+| `RudixAiSecurityIssueErrors` | A match could not be written or announced within 30 minutes | Search for `ai_security.issue_step_failed`. With `step=write` there is no issue: look at the event it names |
+| `RudixAiSecurityWindowCapped` | A detector did not read a whole history within an hour | Search for `ai_security.window_capped`; look at that organization's scope labels |
+| `RudixAiSecurityRetentionFailing` | A partition step failed within 26 hours | Read the `hint` of `ai_security.partition_step_failed`: a missing right, or a lock that stayed taken |
 | `RudixAiSecurityActivityLost` | An event could not be written or was rejected within 30 minutes | Search for `ai_security.emit_failed` and `ai_security.activity_rejected`; detection has a gap |
 
 Log events: `ai_security.issue_opened`, `ai_security.issue_updated`,

@@ -58,13 +58,23 @@ async def process_organization(
     """Work through the organization's backlog; True when more is left for another run.
 
     Stored events are evaluated before more are ingested, so detection never falls behind.
+    When the evaluation itself fails, the activity is still stored: nothing is lost, and the
+    error is raised at the end, so the task fails, the lag grows, and its alert fires.
     """
     more = True
+    failure: Exception | None = None
     try:
         for _ in range(settings.ai_security_max_batches_per_run):
-            evaluated = await evaluate_batch(organization_id, session_factory=session_factory)
-            if evaluated >= settings.ai_security_evaluate_batch_size:
-                continue
+            try:
+                if failure is None and (
+                    await evaluate_batch(organization_id, session_factory=session_factory)
+                    >= settings.ai_security_evaluate_batch_size
+                ):
+                    continue
+            except OrganizationBusyError:
+                raise
+            except Exception as exc:
+                failure = exc
             if not await ingest_batch(organization_id, session_factory=session_factory):
                 more = False
                 break
@@ -72,6 +82,9 @@ async def process_organization(
         # The worker that holds the lock finishes the backlog and releases the lease.
         _logger.info("ai_security.organization_busy", organization_id=str(organization_id))
         return False
+    if failure is not None:
+        # The lease stays, so the next try comes after ``AI_SECURITY_DISPATCH_LEASE_SECONDS``.
+        raise failure
     async with session_factory() as session, session.begin():
         await _repository.release(session, organization_id=organization_id)
     return more

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.ai_security.detectors.base import EventFact
 from app.models.ai_security import UNRESOLVED_STATUSES, AiSecurityIssue, AiSecurityIssueEvent
+from app.models.user import User
 
 _UNRESOLVED = [status.value for status in UNRESOLVED_STATUSES]
 
@@ -31,6 +32,14 @@ class IssueWriteRepository:
             .execution_options(populate_existing=True)
         )
         return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def existing_user(self, session: AsyncSession, user_id: UUID | None) -> UUID | None:
+        """``user_id`` while the account exists, locked against its deletion until the commit."""
+        if user_id is None:
+            return None
+        stmt = select(User.id).where(User.id == user_id).with_for_update(read=True, key_share=True)
+        found: UUID | None = await session.scalar(stmt)
+        return found
 
     async def link_count(self, session: AsyncSession, issue_id: UUID) -> int:
         stmt = select(func.count(AiSecurityIssueEvent.id)).where(

@@ -11,6 +11,12 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ai_activity import AiSecurityEngineState, OrgAiSecuritySettings
+from app.models.ai_content import (
+    ContentDetector,
+    ContentFinding,
+    DataScanPolicy,
+    DataScanRun,
+)
 from app.models.ai_security import (
     AiSecurityIssue,
     AiSecurityIssueEvent,
@@ -35,6 +41,10 @@ TABLES = (
     "ai_security_issues",
     "ai_security_issue_events",
     "ai_security_issue_notes",
+    "content_detectors",
+    "data_scan_policies",
+    "content_findings",
+    "data_scan_runs",
 )
 
 
@@ -80,6 +90,32 @@ async def _fill(session: AsyncSession) -> UUID:
                 event_occurred_at=now,
             ),
             AiSecurityIssueNote(organization_id=org.id, issue_id=issue.id, body="note"),
+        ]
+    )
+    detector = ContentDetector(organization_id=org.id, name="d", kind="keywords", config={})
+    session.add(detector)
+    await session.flush()
+    session.add_all(
+        [
+            DataScanPolicy(
+                organization_id=org.id,
+                name="p",
+                detector_ids=[str(detector.id)],
+                action="warn",
+            ),
+            ContentFinding(
+                organization_id=org.id,
+                document_id=document.id,
+                detector_id=detector.id,
+                detector_version=1,
+                match_count=1,
+                confidence="high",
+                first_seen_at=now,
+                last_seen_at=now,
+            ),
+            DataScanRun(
+                organization_id=org.id, trigger="manual", idempotency_key="r", next_batch_at=now
+            ),
         ]
     )
     await session.flush()

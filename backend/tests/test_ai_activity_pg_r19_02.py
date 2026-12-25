@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.application.ai_security import gate, ingest
 from app.application.ai_security.emit import enqueue_events
-from app.db.ai_activity_partitions import drop_event_partitions, ensure_event_partitions
+from app.db.ai_activity_partitions import drop_event_partition, ensure_event_partition
 from app.models.ai_activity import AiActivityEvent
 from app.models.organization import Organization
 from tests.ai_security_support import activity, make_org, stored_events
@@ -60,7 +60,7 @@ async def test_the_migration_leaves_this_month_ready(pg_session: AsyncSession) -
     await pg_session.flush()
     assert await _partition_of(pg_session, org.id) == {f"ai_activity_events_p{now:%Y%m}"}
     conn = await pg_session.connection()
-    assert await ensure_event_partitions(conn, now=now, months_ahead=1) == []
+    assert await ensure_event_partition(conn, now.date().replace(day=1)) is False
 
 
 async def test_late_partition_takes_its_rows_out_of_the_default(pg_session: AsyncSession) -> None:
@@ -69,16 +69,19 @@ async def test_late_partition_takes_its_rows_out_of_the_default(pg_session: Asyn
     await pg_session.flush()
     assert await _partition_of(pg_session, org.id) == {"ai_activity_events_default"}
     conn = await pg_session.connection()
-    created = await ensure_event_partitions(conn, now=FAR, months_ahead=1)
-    assert created == ["2031-05-01", "2031-06-01"]
+    assert await ensure_event_partition(conn, FAR.date().replace(day=1))
+    assert await ensure_event_partition(conn, FAR.date().replace(day=1, month=6))
     assert await _partition_of(pg_session, org.id) == {
         "ai_activity_events_default",
         "ai_activity_events_p203105",
     }
     # Only partitions that ended before the cutoff go.
-    assert await drop_event_partitions(conn, cutoff=FAR) >= 1
+    while await drop_event_partition(conn, cutoff=FAR):
+        pass
     assert "ai_activity_events_p203105" in await _partition_of(pg_session, org.id)
-    assert await drop_event_partitions(conn, cutoff=datetime(2031, 6, 1, tzinfo=UTC)) == 1
+    end = datetime(2031, 6, 1, tzinfo=UTC)
+    assert await drop_event_partition(conn, cutoff=end) == "ai_activity_events_p203105"
+    assert await drop_event_partition(conn, cutoff=end) is None
     assert await _partition_of(pg_session, org.id) == {"ai_activity_events_default"}
 
 
@@ -91,7 +94,7 @@ async def test_every_partition_is_tenant_scoped(rls_probe_session: RlsProbe) -> 
     for org in (mine, theirs):
         session.add_all([_event(org.id, now), _event(org.id, FAR, 2)])
     await session.flush()
-    await ensure_event_partitions(await session.connection(), now=FAR, months_ahead=0)
+    await ensure_event_partition(await session.connection(), FAR.date().replace(day=1))
     session.add(_event(theirs.id, FAR.replace(year=2033), 3))
     await session.flush()
     await session.execute(
@@ -120,7 +123,7 @@ async def test_only_the_maintenance_role_may_change_partitions(
     await rls_probe_session.become_probe(organization_id=uuid4(), mode="strict")
     for call in (
         "ai_activity_ensure_partition(DATE '2031-01-01')",
-        "ai_activity_drop_partitions(now())",
+        "ai_activity_drop_partition(now())",
     ):
         with pytest.raises(DBAPIError, match="permission denied"):
             async with rls_probe_session.session.begin_nested():
@@ -153,6 +156,9 @@ async def test_concurrent_workers_store_every_event_once(
     finally:
         async with pg_session_factory() as session:
             await session.execute(delete(Organization).where(Organization.id == org_id))
+            # No foreign key, so nothing cascades to the events.
+            events = delete(AiActivityEvent).where(AiActivityEvent.organization_id == org_id)
+            await session.execute(events)
             await session.commit()
 
 
@@ -185,4 +191,7 @@ async def test_a_worker_killed_before_commit_leaves_the_batch(
     finally:
         async with pg_session_factory() as session:
             await session.execute(delete(Organization).where(Organization.id == org_id))
+            # No foreign key, so nothing cascades to the events.
+            events = delete(AiActivityEvent).where(AiActivityEvent.organization_id == org_id)
+            await session.execute(events)
             await session.commit()

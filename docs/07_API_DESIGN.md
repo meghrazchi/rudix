@@ -4174,10 +4174,10 @@ hold these permissions.
 
 | Method and path | Permission | Purpose |
 |---|---|---|
-| `GET /ai-security/issues` | `ai_security:view` | Issues, newest activity first. Filters `status`, `severity` (both repeatable), `threat_type`, `policy_id`, `agent_run_id`, `seen_from`, `seen_to`; keyset `cursor`, `limit` 1 to 100 |
-| `GET /ai-security/issues/{id}` | `ai_security:view` | Detail with the actor's name, documents, counts, notes; audited |
+| `GET /ai-security/issues` | `ai_security:view` | Issues, newest activity first. Filters `status`, `severity` (both repeatable), `threat_type`, `policy_id`, `seen_from`, `seen_to`; keyset `cursor`, `limit` 1 to 100 |
+| `GET /ai-security/issues/{id}` | `ai_security:view` | Detail with the actor's name, `agent_run_id`, documents, counts, notes; audited |
 | `GET /ai-security/issues/{id}/timeline` | `ai_security:view` | Steps, oldest first; keyset `cursor`, `limit` 1 to 50. `include_content=true` also needs `ai_security:view_content` and is audited |
-| `PATCH /ai-security/issues/{id}` | `ai_security:manage` | `status`, `severity`, `assignee_user_id`, `resolution_note`; only the fields sent change |
+| `PATCH /ai-security/issues/{id}` | `ai_security:manage` | `status`, `severity`, `assignee_user_id`, `resolution_note`; only the fields sent change, and an empty body is `422`. The answer is the detail, so it is audited like one |
 | `POST /ai-security/issues/{id}/notes` | `ai_security:manage` | Add a triage note |
 | `GET /ai-security/policies` | `ai_security:view` | All policies, and the detectors with their threshold schema |
 | `POST /ai-security/policies` | `ai_security:manage` | Create a policy |
@@ -4187,7 +4187,8 @@ hold these permissions.
 | `GET, PUT /collections/{id}/scope-labels` | view, manage | Labels of a collection |
 
 - The list never names a person: `actor_label` is a pseudonym that is stable inside the
-  organization. `assignee` is a name, because the assignee is a reviewer.
+  organization. The list has no `agent_run_id`, because a run names its user to anyone who may
+  open agent runs. `assignee` is a name, because the assignee is a reviewer.
 - Documents are listed by title only when the caller may open them. The others are counted in
   `hidden_resource_count`.
 - Timeline steps hold no text. With `include_content=true`, `content` carries the prompt, the

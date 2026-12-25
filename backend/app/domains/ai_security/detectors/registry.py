@@ -1,7 +1,6 @@
 """Which detectors exist in this build (R19-03).
 
-A detector whose package is not built yet (``restricted_topic``: R19-05, ``sensitive_output``:
-R19-07) is simply not registered: the API lists it as unavailable and refuses a policy for
+A detector whose package is not built yet (``sensitive_output``: R19-07) is simply not registered: the API lists it as unavailable and refuses a policy for
 it, and nothing pretends to check for it.
 """
 
@@ -19,6 +18,7 @@ from app.domains.ai_security.detectors.builtin import (
     DataHarvesting,
     MassDestructiveWrites,
 )
+from app.domains.ai_security.detectors.content import RestrictedTopic
 from app.models.ai_security import DetectorKey
 
 _detectors: dict[DetectorKey, Detector[Any]] = {}
@@ -47,5 +47,11 @@ def parse_thresholds(detector: Detector[Any], raw: dict[str, Any]) -> Thresholds
         return detector.thresholds()  # type: ignore[call-arg]
 
 
-for _detector in (CrossScopeExposure, MassDestructiveWrites, DataHarvesting, BroadSharing):
+for _detector in (
+    CrossScopeExposure,
+    MassDestructiveWrites,
+    DataHarvesting,
+    BroadSharing,
+    RestrictedTopic,
+):
     register(_detector())

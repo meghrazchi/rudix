@@ -1985,8 +1985,13 @@ parts, external entities that must not resolve, entity expansion that must be re
 - [ ] Webhooks subscribed to `ai_security.issue_opened` treat it as a hint: it is unsigned.
 - [ ] Policies do not block anything in this release. Tool approvals and permissions remain the
       only preventive controls.
-- [ ] `ai_activity_ensure_partition` and `ai_activity_drop_partitions` are the only new
+- [ ] `ai_activity_ensure_partition` and `ai_activity_drop_partition` are the only new
       `SECURITY DEFINER` functions. Only `rudix_maintenance` may execute them.
+- [ ] With separate database roles, `DATABASE_MAINTENANCE_URL` is set. Without it neither
+      retention nor partition upkeep of `ai_activity_events` works.
+- [ ] `RudixAiSecurityIssueErrors` reaches an operator: it means that something was detected and
+      no issue exists for it. An issue survives the deletion of its actor's account, with the
+      user id in `correlation_key` and no name.
 
 ## Threat model diagram
 

@@ -5,30 +5,60 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ai_activity import AiActivityEvent, AiSecurityEngineState, OrgAiSecuritySettings
 from app.models.ai_security import AiSecurityIssue
+from app.models.organization import Organization
 from app.models.outbox import OutboxMessage
 
 
 class RetentionRepository:
-    async def organizations(
-        self, session: AsyncSession, *, after: UUID | None, limit: int
+    async def next_organizations(
+        self, session: AsyncSession, *, run_started: datetime, limit: int
     ) -> list[tuple[UUID, int | None, int | None]]:
-        """One keyset page of ``(organization, event days, issue days)``; None = default."""
+        """``(organization, event days, issue days)`` of those this run has not reached yet,
+        the longest waiting first; None = default."""
         state = AiSecurityEngineState
         own = OrgAiSecuritySettings
         stmt = (
             select(state.organization_id, own.event_retention_days, own.issue_retention_days)
             .outerjoin(own, own.organization_id == state.organization_id)
-            .order_by(state.organization_id)
+            .where(or_(state.purged_at.is_(None), state.purged_at < run_started))
+            .order_by(state.purged_at.asc().nulls_first(), state.organization_id)
             .limit(limit)
         )
-        if after is not None:
-            stmt = stmt.where(state.organization_id > after)
         return [(row[0], row[1], row[2]) for row in (await session.execute(stmt)).all()]
+
+    async def mark_purged(
+        self, session: AsyncSession, *, organization_id: UUID, at: datetime
+    ) -> None:
+        state = AiSecurityEngineState
+        await session.execute(
+            update(state)
+            .where(state.organization_id == organization_id)
+            # ``updated_at`` measures the age of waiting activity; retention is no progress.
+            .values(purged_at=at, updated_at=state.updated_at)
+            .execution_options(synchronize_session=False)
+        )
+
+    async def next_event_owner(
+        self, session: AsyncSession, *, after: UUID | None
+    ) -> tuple[UUID, bool] | None:
+        """The next organization id that has events, and whether the organization exists.
+
+        One index lookup per organization, so the whole table is never read.
+        """
+        event = AiActivityEvent
+        stmt = select(event.organization_id).order_by(event.organization_id).limit(1)
+        if after is not None:
+            stmt = stmt.where(event.organization_id > after)
+        owner = await session.scalar(stmt)
+        if owner is None:
+            return None
+        found = await session.scalar(select(Organization.id).where(Organization.id == owner))
+        return owner, found is not None
 
     async def longest_event_window(self, session: AsyncSession, *, default: int) -> int:
         """No monthly partition may be dropped before the longest window has passed."""

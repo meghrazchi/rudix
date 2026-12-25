@@ -16,6 +16,7 @@ from app.core.settings.account_security import (
     AccountSecuritySettings,
     validate_account_security,
 )
+from app.core.settings.ai_content import AiContentSettings
 from app.core.settings.ai_providers import (
     AiProvidersSettings,
     validate_ai_providers,
@@ -168,6 +169,7 @@ class Settings(
     PortabilitySettings,
     # 1.9.0: AI Protect.
     AiSecuritySettings,
+    AiContentSettings,
     BaseSettings,
 ):
     model_config = SettingsConfigDict(

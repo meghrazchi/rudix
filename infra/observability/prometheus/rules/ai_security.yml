@@ -25,6 +25,36 @@ groups:
           summary: "AI Protect detector {{ $labels.detector }} fails"
           description: "The detector raised an error and skipped the event, which is not evaluated again by it. Search the worker logs for ai_security.detector_failed."
 
+      - alert: RudixAiSecurityIssueErrors
+        expr: sum by (detector, step) (increase(rudix_ai_security_issue_errors_total[30m])) > 0
+        for: 0m
+        labels:
+          severity: critical
+          service: ai-security
+        annotations:
+          summary: "AI Protect found something and could not {{ $labels.step }} the issue"
+          description: "step write: a match of {{ $labels.detector }} has no issue, and it is not evaluated again. step announce: the issue exists, but nobody was told. Search the worker-default logs for ai_security.issue_step_failed, which names the organization and the event."
+
+      - alert: RudixAiSecurityWindowCapped
+        expr: sum by (detector) (increase(rudix_ai_security_window_caps_total[1h])) > 0
+        for: 0m
+        labels:
+          severity: warning
+          service: ai-security
+        annotations:
+          summary: "AI Protect detector {{ $labels.detector }} did not read a whole history"
+          description: "One run, session, or user touched more scope labels than a detector reads (500). The newest were used, so a match may be missing. Search the worker-default logs for ai_security.window_capped."
+
+      - alert: RudixAiSecurityRetentionFailing
+        expr: sum by (step) (increase(rudix_ai_security_retention_errors_total[26h])) > 0
+        for: 0m
+        labels:
+          severity: warning
+          service: ai-security
+        annotations:
+          summary: "AI Protect partition upkeep fails: {{ $labels.step }}"
+          description: "The row deletes of the day ran, but a monthly partition was not created or dropped. The log line ai_security.partition_step_failed names the reason: a lock that stayed taken, or a database role without the right (set DATABASE_MAINTENANCE_URL)."
+
       - alert: RudixAiSecurityActivityLost
         expr: (sum(increase(rudix_ai_activity_emit_failures_total[30m])) > 0) or (sum(increase(rudix_ai_activity_ingest_total{outcome="rejected"}[30m])) > 0)
         for: 0m

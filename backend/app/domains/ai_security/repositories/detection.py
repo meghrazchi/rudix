@@ -3,21 +3,20 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Sequence
-from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.ai_security.detectors.base import SUCCEEDED, EventFact
+from app.domains.ai_security.detectors.base import EventFact
 from app.domains.ai_security.schemas.activity import as_uuid
 from app.models.ai_activity import AiActivityEvent
 from app.models.ai_security import UNRESOLVED_STATUSES, AiSecurityIssue
 from app.models.data_scope import DataScopeLabel
 
 _EVENT = AiActivityEvent
-_COLUMNS = (
+COLUMNS = (
     _EVENT.id,
     _EVENT.sequence,
     _EVENT.occurred_at,
@@ -38,8 +37,18 @@ _COLUMNS = (
     _EVENT.scope_label_ids,
     _EVENT.sensitive_finding_count,
     _EVENT.restricted_topic_ids,
+    _EVENT.high_confidence_topic_ids,
+    _EVENT.output_finding_count,
 )
-_LISTS = frozenset({"document_ids", "collection_ids", "scope_label_ids", "restricted_topic_ids"})
+_LISTS = frozenset(
+    {
+        "document_ids",
+        "collection_ids",
+        "scope_label_ids",
+        "restricted_topic_ids",
+        "high_confidence_topic_ids",
+    }
+)
 SUBJECT_COLUMNS: dict[str, Any] = {
     "run": _EVENT.agent_run_id,
     "session": _EVENT.chat_session_id,
@@ -47,10 +56,11 @@ SUBJECT_COLUMNS: dict[str, Any] = {
 }
 
 
-def _fact(row: Any) -> EventFact:
+def fact(row: Any) -> EventFact:
     values = {name: value for name, value in row._mapping.items() if name != "position"}
     for name in _LISTS:
         values[name] = frozenset(filter(None, map(as_uuid, values[name] or ())))
+    values["output_finding_count"] = values["output_finding_count"] or 0
     return EventFact(**values)
 
 
@@ -59,48 +69,12 @@ class DetectionRepository:
         self, session: AsyncSession, *, organization_id: UUID, sequence: int, limit: int
     ) -> list[EventFact]:
         rows = await session.execute(
-            select(*_COLUMNS)
+            select(*COLUMNS)
             .where(_EVENT.organization_id == organization_id, _EVENT.sequence > sequence)
             .order_by(_EVENT.sequence)
             .limit(limit)
         )
-        return [_fact(row) for row in rows.all()]
-
-    async def subject_history(
-        self,
-        session: AsyncSession,
-        *,
-        organization_id: UUID,
-        subject: str,
-        ids: Collection[UUID],
-        kinds: Collection[str],
-        since: datetime,
-        up_to_sequence: int,
-        per_subject: int,
-    ) -> list[EventFact]:
-        """The newest ``per_subject`` succeeded events of each subject, oldest first."""
-        column: ColumnElement[Any] = SUBJECT_COLUMNS[subject]
-        position = (
-            func.row_number()
-            .over(partition_by=column, order_by=_EVENT.sequence.desc())
-            .label("position")
-        )
-        newest = (
-            select(*_COLUMNS, position)
-            .where(
-                _EVENT.organization_id == organization_id,
-                column.in_(ids),
-                _EVENT.occurred_at >= since,
-                _EVENT.sequence <= up_to_sequence,
-                _EVENT.outcome == SUCCEEDED,
-                _EVENT.kind.in_(kinds),
-            )
-            .subquery()
-        )
-        rows = await session.execute(
-            select(newest).where(newest.c.position <= per_subject).order_by(newest.c.sequence)
-        )
-        return [_fact(row) for row in rows.all()]
+        return [fact(row) for row in rows.all()]
 
     async def scope_types(
         self, session: AsyncSession, *, organization_id: UUID, label_ids: Collection[UUID]

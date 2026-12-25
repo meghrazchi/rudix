@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application import outbox
 from app.core.egress_guard import EgressBlockedError, guarded_post
 from app.core.logging import get_logger
+from app.db.json_lists import json_list_contains
 from app.db.session import SessionLocal
 from app.models.webhook import WEBHOOK_EVENT_TYPES, Webhook, WebhookDelivery
 
@@ -69,11 +70,23 @@ async def enqueue_webhook_event(
         raise ValueError(f"unknown webhook event type {event_type!r}")
     rows = await session.execute(
         select(Webhook)
-        .where(Webhook.organization_id == organization_id, Webhook.status == "active")
+        .where(
+            Webhook.organization_id == organization_id,
+            Webhook.status == "active",
+            json_list_contains(session, Webhook.event_types, event_type),
+        )
         .order_by(Webhook.created_at, Webhook.id)
-        .limit(MAX_WEBHOOKS)
+        .limit(MAX_WEBHOOKS + 1)
     )
-    subscribed = [hook for hook in rows.scalars().all() if event_type in (hook.event_types or [])]
+    subscribed = list(rows.scalars().all())
+    if len(subscribed) > MAX_WEBHOOKS:
+        subscribed.pop()
+        _logger.warning(
+            "webhooks.event_subscribers_capped",
+            organization_id=str(organization_id),
+            event_type=event_type,
+            limit=MAX_WEBHOOKS,
+        )
     for webhook in subscribed:
         delivery = WebhookDelivery(
             webhook_id=webhook.id,

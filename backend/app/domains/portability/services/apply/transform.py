@@ -129,7 +129,7 @@ class TableTransformer:
             rule = entry.rule_for(column.name)
             if rule.kind is RuleKind.REISSUE:
                 self.reissued.append(column)
-            else:
+            elif rule.kind is not RuleKind.DROP:  # an archive that holds one anyway is ignored
                 self.handlers[column.name] = self._handler(column, entry)
         forced = {**dict(entry.status_override), **EXTRA_OVERRIDES.get(table.name, {})}
         self.forced = {n: v for n, v in forced.items() if n in table.columns}

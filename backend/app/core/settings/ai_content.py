@@ -1,0 +1,46 @@
+"""Content detectors, data scans, and the outbound guard (1.9.0, R19-05 to R19-07).
+
+Both flags are off by default and are F159 flags, so an organization override can turn them on
+for one organization. The topic similarity thresholds are starting points: they are not tuned
+on any data (R19-11 measures them), and they depend on the embedding model.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, Field, model_validator
+
+
+class AiContentSettings(BaseModel):
+    feature_enable_data_scan_policies_v2: bool = False
+    feature_enable_ai_security_inline_guard: bool = False
+
+    # R19-05: detectors.
+    ai_security_max_content_detectors: int = Field(default=100, ge=1, le=1000)
+    ai_security_regex_max_length: int = Field(default=500, ge=1, le=2000)
+    # Time one pattern may spend per 100,000 characters (at most 20 times this per text).
+    ai_security_regex_timeout_ms: int = Field(default=200, ge=10, le=5000)
+    ai_security_detector_max_matches: int = Field(default=1000, ge=1, le=100_000)
+    ai_security_scan_max_chars: int = Field(default=5_000_000, ge=10_000, le=50_000_000)
+    ai_security_finding_max_locations: int = Field(default=50, ge=1, le=500)
+    # Topics: cosine similarity from which a passage is high or medium confidence. Untuned.
+    ai_security_topic_high_similarity: float = Field(default=0.6, ge=0.0, le=1.0)
+    ai_security_topic_medium_similarity: float = Field(default=0.45, ge=0.0, le=1.0)
+    ai_security_topic_passage_chars: int = Field(default=1500, ge=200, le=8000)
+    # Passages of one text that are compared; more are left out and the result is partial.
+    ai_security_topic_max_passages: int = Field(default=200, ge=1, le=2000)
+    # Model calls that confirm medium results: per checked text, and per organization and day.
+    ai_security_topic_confirm_max_per_run: int = Field(default=5, ge=0, le=100)
+    ai_security_topic_confirm_max_per_day: int = Field(default=1000, ge=0, le=1_000_000)
+    ai_security_topic_confirm_timeout_seconds: float = Field(default=15.0, gt=0, le=120)
+    ai_security_topic_cache_ttl_seconds: int = Field(default=604_800, ge=60, le=2_592_000)
+    # Budget of the topic check of a question, its context, and its answer in the chat.
+    ai_security_topic_answer_timeout_ms: int = Field(default=3000, ge=100, le=30_000)
+
+    @model_validator(mode="after")
+    def _topic_bands_in_order(self) -> AiContentSettings:
+        if self.ai_security_topic_medium_similarity > self.ai_security_topic_high_similarity:
+            raise ValueError(
+                "AI_SECURITY_TOPIC_MEDIUM_SIMILARITY must not exceed "
+                "AI_SECURITY_TOPIC_HIGH_SIMILARITY"
+            )
+        return self

@@ -3,6 +3,7 @@ from uuid import UUID
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     Computed,
     Date,
@@ -83,6 +84,14 @@ class Document(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "processing_started_at",
             postgresql_where=sql_text("status = 'processing'"),
         ),
+        # Documents a data scan policy keeps from the assistant (R19-06).
+        Index(
+            "idx_documents_ai_restricted",
+            "organization_id",
+            "id",
+            postgresql_where=sql_text("restricted_from_ai"),
+            sqlite_where=sql_text("restricted_from_ai"),
+        ),
         # Created by migrations 20260602_0016 and 20260624_0001; mirrored here (R04-02).
         Index("idx_documents_duplicate_of", "duplicate_of_document_id"),
         Index("idx_documents_current_version_id", "current_version_id"),
@@ -147,6 +156,13 @@ class Document(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     security_scan_result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     dlp_scan_result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # R19-06: a data scan policy keeps the document out of assistant and agent retrieval.
+    # People who can open it still find it. Every retrieval path reads this column.
+    restricted_from_ai: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=sql_text("false"), nullable=False
+    )
+    # When the detectors last ran on it (coverage); NULL while no data scan policy did.
+    data_scanned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Chunking provenance — written once when indexing starts; immutable after that.
     chunking_strategy: Mapped[str | None] = mapped_column(String(64), nullable=True)
     chunking_profile_version: Mapped[str | None] = mapped_column(String(32), nullable=True)

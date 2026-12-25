@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -22,7 +23,7 @@ from app.domains.ai_security.schemas.data_scopes import (
     MetadataRule,
 )
 from app.models.data_scope import DataScopeLabel
-from app.shared.pagination import encode_cursor, resolve_page_request, split_page
+from app.shared.pagination import encode_cursor, resolve_page_request, split_page, typed_keyset
 
 _RESOURCE = "data_scope_label"
 
@@ -64,7 +65,7 @@ class DataScopeService:
             session,
             organization_id=organization_id,
             scope_type=scope_type,
-            keyset=page.keyset,
+            keyset=typed_keyset(page, datetime, UUID),
             limit=limit + 1,
         )
         items, more = split_page(rows, limit)

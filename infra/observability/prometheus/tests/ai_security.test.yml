@@ -68,3 +68,52 @@ tests:
       exp_annotations:
         summary: 'AI Protect could not record some activity'
         description: 'User actions went on, but their events are missing, so detection has a gap. Search the logs for ai_security.emit_failed (API and workers) and ai_security.activity_rejected (worker-default).'
+- name: an issue that cannot be written fires
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_issue_errors_total{detector="broad_sharing", step="write"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: RudixAiSecurityIssueErrors
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        service: ai-security
+        detector: broad_sharing
+        step: write
+      exp_annotations:
+        summary: 'AI Protect found something and could not write the issue'
+        description: 'step write: a match of broad_sharing has no issue, and it is not evaluated again. step announce: the issue exists, but nobody was told. Search the worker-default logs for ai_security.issue_step_failed, which names the organization and the event.'
+- name: a capped window fires
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_window_caps_total{detector="cross_scope_exposure"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: RudixAiSecurityWindowCapped
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+        detector: cross_scope_exposure
+      exp_annotations:
+        summary: 'AI Protect detector cross_scope_exposure did not read a whole history'
+        description: 'One run, session, or user touched more scope labels than a detector reads (500). The newest were used, so a match may be missing. Search the worker-default logs for ai_security.window_capped.'
+- name: a failing partition step fires
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_retention_errors_total{step="drop_partition"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: RudixAiSecurityRetentionFailing
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+        step: drop_partition
+      exp_annotations:
+        summary: 'AI Protect partition upkeep fails: drop_partition'
+        description: 'The row deletes of the day ran, but a monthly partition was not created or dropped. The log line ai_security.partition_step_failed names the reason: a lock that stayed taken, or a database role without the right (set DATABASE_MAINTENANCE_URL).'

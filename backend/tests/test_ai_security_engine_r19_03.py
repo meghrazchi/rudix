@@ -9,17 +9,20 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ai_security import detection, dispatch, gate, issue_sink
 from app.application.ai_security.emit import enqueue_events
+from app.application.ai_security.failures import is_data_error, is_transient
 from app.core.config import settings
 from app.core.metrics import registry as metrics
 from app.domains.ai_security.detectors.base import EventFact, Subject
 from app.domains.ai_security.repositories.activity import ActivityRepository
-from app.models.ai_activity import AiActivityEvent, AiSecurityEngineState
+from app.models.ai_activity import AiSecurityEngineState
 from app.models.ai_security import AiSecurityIssue, AiSecurityIssueEvent, AiSecurityPolicy
+from app.models.user import User
 from tests.ai_security_support import (
     activity,
     factory_of,
@@ -236,6 +239,105 @@ async def test_a_failing_detector_does_not_stop_the_others(
     assert metrics.get_sample_value(name, labels) == before + 1
 
 
+async def test_an_issue_outlives_the_account_of_its_actor(world: World) -> None:
+    """Exfiltrate, then delete the own account before the evaluation runs."""
+    insider = User(
+        organization_id=world.org_id,
+        external_auth_id=f"insider-{uuid4().hex}",
+        email=f"insider-{uuid4().hex[:8]}@example.com",
+        display_name="Insider",
+    )
+    world.session.add(insider)
+    await world.session.commit()
+    world.user_id = insider.id
+    await world.exposure()
+    await world.session.execute(delete(User).where(User.id == insider.id))
+    await world.session.commit()
+    await world.act("retrieve", actor_user_id=None, chat_session_id=None)
+    assert await world.process() is False
+    (issue,) = await world.issues()
+    assert issue.actor_user_id is None and issue.event_count == 3
+    state = await world.state()
+    assert state.processed_sequence == state.last_sequence == 4
+
+
+async def test_an_issue_that_cannot_be_written_is_skipped(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = issue_sink._record
+
+    async def refuse(session: AsyncSession, organization_id: UUID, item: Any) -> Any:
+        if item.detector.key == "cross_scope_exposure":
+            await session.execute(text("SELECT * FROM no_such_table"))
+        return await original(session, organization_id, item)
+
+    async def silent(*_: Any, **__: Any) -> None:
+        raise RuntimeError("no mail today")
+
+    monkeypatch.setattr(issue_sink, "_record", refuse)
+    monkeypatch.setattr(issue_sink, "announce_issue", silent)
+    world.globex_doc.dlp_scan_result = {"total_findings": 1}
+    await world.act("retrieve", world.acme_doc)
+    await world.act("share", world.globex_doc, audience_kind="public")
+    name = "rudix_ai_security_issue_errors_total"
+    steps = [
+        {"detector": "cross_scope_exposure", "step": "write"},
+        {"detector": "broad_sharing", "step": "announce"},
+    ]
+    before = [metrics.get_sample_value(name, step) or 0 for step in steps]
+    await world.process()
+    assert [issue.detector for issue in await world.issues()] == ["broad_sharing"]
+    assert [metrics.get_sample_value(name, step) for step in steps] == [n + 1 for n in before]
+    assert (await world.state()).processed_sequence == 2
+
+
+async def test_a_lost_connection_is_retried_not_skipped(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def lost(*_: Any, **__: Any) -> None:
+        raise ConnectionError("gone")
+
+    await world.exposure()
+    for target, name in ((issue_sink, "_record"), (detection, "_detect_subjects")):
+        with monkeypatch.context() as patch:
+            patch.setattr(target, name, lost)
+            with pytest.raises(ConnectionError):
+                await world.process()
+        assert (await world.state()).processed_sequence == 0
+    await world.process()
+    assert len(await world.issues()) == 1
+
+
+async def test_activity_is_stored_while_the_evaluation_fails(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def broken(*_: Any, **__: Any) -> int:
+        raise RuntimeError("policies cannot be read")
+
+    await world.exposure()
+    with monkeypatch.context() as patch:
+        patch.setattr(dispatch, "evaluate_batch", broken)
+        with pytest.raises(RuntimeError, match="policies"):
+            await world.process()
+    state = await world.state()
+    assert (state.last_sequence, state.processed_sequence) == (3, 0)
+    await world.process()
+    assert len(await world.issues()) == 1
+
+
+def test_which_errors_are_worth_a_retry() -> None:
+    def refused(sqlstate: str, **values: Any) -> DBAPIError:
+        cause = type("Refused", (Exception,), {"sqlstate": sqlstate})()
+        return DBAPIError("SELECT", {}, cause, **values)
+
+    for sqlstate in ("08006", "40P01", "53300", "57P01", "55P03"):
+        assert is_transient(refused(sqlstate)) and not is_data_error(refused(sqlstate))
+    assert is_transient(refused("", connection_invalidated=True)) and is_transient(TimeoutError())
+    for error in (refused("57014"), refused("42P01"), RuntimeError()):
+        assert not is_transient(error) and not is_data_error(error)
+    assert is_data_error(refused("22021")) and is_data_error(ValueError())
+
+
 async def test_evidence_links_are_bounded_but_counted(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -351,35 +453,6 @@ def test_policy_targets() -> None:
 async def test_no_foreign_labels_no_lookup() -> None:
     match: Any = SimpleNamespace(foreign_label_ids=frozenset())
     assert await issue_sink._out_of_scope(None, uuid4(), match) == []  # type: ignore[arg-type]
-
-
-async def test_the_history_query_reads_a_bounded_window(world: World) -> None:
-    now = datetime.now(UTC)
-    for sequence in range(1, 6):
-        world.session.add(
-            AiActivityEvent(
-                organization_id=world.org_id,
-                occurred_at=now - timedelta(minutes=10 - sequence),
-                sequence=sequence,
-                idempotency_key=f"h:{sequence}",
-                surface="web",
-                kind="retrieve",
-                outcome="failed" if sequence == 4 else "succeeded",
-                actor_user_id=world.user_id,
-            )
-        )
-        await world.session.flush()
-    rows = await detection._reads.subject_history(
-        world.session,
-        organization_id=world.org_id,
-        subject="actor",
-        ids=[world.user_id],
-        kinds=["retrieve"],
-        since=now - timedelta(hours=1),
-        up_to_sequence=5,
-        per_subject=2,
-    )
-    assert [row.sequence for row in rows] == [3, 5]
 
 
 async def test_stored_but_unevaluated_activity_counts_as_lag(world: World) -> None:

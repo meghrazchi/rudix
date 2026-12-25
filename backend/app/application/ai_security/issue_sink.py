@@ -2,21 +2,26 @@
 
 Runs inside the engine's transaction, so an issue, its evidence links, and the cursor move
 together. A detection for a subject that already has an unresolved issue updates it.
+
+Each detection has its own savepoint: one that cannot be written is counted and skipped, so it
+never stops the organization. An issue outlives its people: when the actor's account is gone,
+the issue is written without the reference and keeps the actor's id in ``correlation_key``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Awaitable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.failures import is_transient
 from app.application.ai_security.issue_alerts import announce_issue
 from app.core.config import settings
 from app.core.logging import get_logger
-from app.core.metrics_ai_security import ISSUES_TOTAL, count
+from app.core.metrics_ai_security import ISSUE_ERRORS_TOTAL, ISSUES_TOTAL, count
 from app.domains.ai_security.detectors.base import Detector, EventFact, Match, distinct_documents
 from app.domains.ai_security.repositories.issue_writes import IssueWriteRepository
 from app.domains.ai_security.services.scope_resolver import resolve_document_labels
@@ -49,6 +54,7 @@ class Detection:
             match=replace(
                 later.match,
                 evidence=ordered,
+                documents=max(self.match.documents, later.match.documents),
                 aggravated=aggravated,
                 foreign_label_ids=foreign - {later.match.home_label_id},
             ),
@@ -99,7 +105,7 @@ async def _record(
             severity_is_manual=False,
             status=IssueStatus.open.value,
             correlation_key=detection.key,
-            actor_user_id=event.actor_user_id,
+            actor_user_id=await _repository.existing_user(session, event.actor_user_id),
             first_seen_at=evidence[0].occurred_at,
             last_seen_at=event.occurred_at,
             last_event_sequence=0,
@@ -117,7 +123,12 @@ async def _record(
     issue.agent_run_id = event.agent_run_id
     issue.chat_session_id = event.chat_session_id
     resources = _union(issue.resource_ids, sorted({d for e in evidence for d in e.document_ids}))
-    issue.resource_count = max(issue.resource_count, len(resources), distinct_documents(evidence))
+    issue.resource_count = max(
+        issue.resource_count,
+        len(resources),
+        detection.match.documents,
+        distinct_documents(evidence),
+    )
     issue.resource_ids = resources[:MAX_RESOURCE_IDS]
     outside = _union(
         issue.out_of_scope_resource_ids,
@@ -166,6 +177,37 @@ async def record_detections(
     session: AsyncSession, organization_id: UUID, detections: Sequence[Detection]
 ) -> None:
     for detection in detections:
-        issue = await _record(session, organization_id, detection)
+        issue = await _alone(
+            session, detection, "write", _record(session, organization_id, detection)
+        )
+        # An issue nobody was told about is still there to be found.
         if issue is not None:
-            await announce_issue(session, issue, action=detection.policy.action)
+            await _alone(
+                session,
+                detection,
+                "announce",
+                announce_issue(session, issue, action=detection.policy.action),
+            )
+
+
+async def _alone[T](
+    session: AsyncSession, detection: Detection, step: str, work: Awaitable[T]
+) -> T | None:
+    """Run one step of one detection in a savepoint; a failure is counted and skipped."""
+    try:
+        async with session.begin_nested():
+            return await work
+    except Exception as exc:
+        if is_transient(exc):
+            raise
+        detector = detection.detector.key.value
+        count(ISSUE_ERRORS_TOTAL, detector=detector, step=step)
+        _logger.error(
+            "ai_security.issue_step_failed",
+            organization_id=str(detection.policy.organization_id),
+            detector=detector,
+            step=step,
+            event_id=str(detection.event.id),
+            error_type=type(exc).__name__,
+        )
+        return None

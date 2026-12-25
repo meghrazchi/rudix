@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models.ai_activity import (
     ActivityKind,
@@ -38,7 +38,6 @@ class IssueSummary(BaseModel):
     # Pseudonym of the actor, or null when the activity had none.
     actor_label: str | None
     assignee: PersonRef | None
-    agent_run_id: UUID | None
     first_seen_at: datetime
     last_seen_at: datetime
     event_count: int
@@ -66,6 +65,8 @@ class IssueNote(BaseModel):
 
 class IssueDetail(IssueSummary):
     actor: PersonRef | None
+    # A run names its user to anyone who may open agent runs, so it is not in the list.
+    agent_run_id: UUID | None
     chat_session_id: UUID | None
     resolution_note: str | None
     resolved_at: datetime | None
@@ -86,6 +87,12 @@ class IssueUpdateRequest(BaseModel):
     severity: IssueSeverity | None = None
     assignee_user_id: UUID | None = None
     resolution_note: str | None = Field(default=None, max_length=2000)
+
+    @model_validator(mode="after")
+    def _changes_something(self) -> IssueUpdateRequest:
+        if not self.model_fields_set:
+            raise ValueError("at least one field is required")
+        return self
 
 
 class IssueNoteRequest(BaseModel):

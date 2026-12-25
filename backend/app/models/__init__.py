@@ -19,6 +19,12 @@ from app.models.ai_activity import (
     AiSecurityEngineState,
     OrgAiSecuritySettings,
 )
+from app.models.ai_content import (
+    ContentDetector,
+    ContentFinding,
+    DataScanPolicy,
+    DataScanRun,
+)
 from app.models.ai_response_policy import (
     CollectionAiResponsePolicyOverride,
     OrgAiResponsePolicy,
@@ -177,8 +183,12 @@ __all__ = [
     "ConnectorSyncJob",
     "ConnectorSyncRun",
     "ContactSubmission",
+    "ContentDetector",
+    "ContentFinding",
     "CustomRole",
     "CustomRolePermission",
+    "DataScanPolicy",
+    "DataScanRun",
     "DataScopeAssignment",
     "DataScopeLabel",
     "DataScopeMetadataRule",

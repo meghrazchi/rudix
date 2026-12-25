@@ -26,7 +26,6 @@ class IssueFilters:
     severities: Sequence[str] = ()
     threat_type: str | None = None
     policy_id: UUID | None = None
-    agent_run_id: UUID | None = None
     seen_from: datetime | None = None
     seen_to: datetime | None = None
 
@@ -51,8 +50,6 @@ class IssueRepository:
             stmt = stmt.where(issue.threat_type == filters.threat_type)
         if filters.policy_id is not None:
             stmt = stmt.where(issue.policy_id == filters.policy_id)
-        if filters.agent_run_id is not None:
-            stmt = stmt.where(issue.agent_run_id == filters.agent_run_id)
         if filters.seen_from is not None:
             stmt = stmt.where(issue.last_seen_at >= filters.seen_from)
         if filters.seen_to is not None:

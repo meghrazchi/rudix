@@ -16,12 +16,16 @@ And, on PostgreSQL, two functions owned by the schema owner (``SECURITY DEFINER`
 
 - ``ai_activity_ensure_partition(date)``: creates one monthly partition with the strict
   tenant policy, after moving rows of that month out of the default partition;
-- ``ai_activity_drop_partitions(timestamptz)``: drops monthly partitions that ended before
-  the cutoff.
+- ``ai_activity_drop_partition(timestamptz)``: drops the oldest monthly partition that ended
+  before the cutoff, one per call, so each drop is its own short transaction.
 
 They take no identifier from the caller, only touch partitions of ``ai_activity_events``, and
 ``EXECUTE`` is revoked from ``PUBLIC`` and granted to ``rudix_maintenance`` when that role
 exists (``deploy/sql/provision_roles.sql`` grants it when the role is created later).
+
+``ai_activity_events.organization_id`` has no foreign key on purpose: attaching, detaching, and
+dropping a partition would lock ``organizations`` through it and block every query there. The
+daily retention deletes the events of organizations that no longer exist.
 
 Data-safety notes:
 - Additive: new empty tables and functions; no existing table or row changes. The foreign keys
@@ -80,7 +84,7 @@ BEGIN
     IF pg_catalog.to_regclass('public.' || v_name) IS NOT NULL THEN
         RETURN false;
     END IF;
-    PERFORM pg_catalog.set_config('lock_timeout', '5s', true);
+    PERFORM pg_catalog.set_config('lock_timeout', '2s', true);
     LOCK TABLE public.ai_activity_events_default IN ACCESS EXCLUSIVE MODE;
     EXECUTE pg_catalog.format(
         'CREATE TABLE public.%I (LIKE public.ai_activity_events INCLUDING ALL)', v_name);
@@ -100,32 +104,27 @@ $fn$
 """
 
 DROP_FUNCTION = """
-CREATE OR REPLACE FUNCTION public.ai_activity_drop_partitions(p_cutoff timestamptz)
-RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.ai_activity_drop_partition(p_cutoff timestamptz)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp AS $fn$
 DECLARE
     v_name text;
-    v_end timestamptz;
-    v_dropped integer := 0;
 BEGIN
-    PERFORM pg_catalog.set_config('lock_timeout', '5s', true);
-    FOR v_name IN
-        SELECT child.relname FROM pg_catalog.pg_inherits i
-        JOIN pg_catalog.pg_class child ON child.oid = i.inhrelid
-        WHERE i.inhparent = 'public.ai_activity_events'::regclass
-          AND child.relname ~ '^ai_activity_events_p[0-9]{6}$'
-        ORDER BY child.relname
-    LOOP
-        v_end := (pg_catalog.to_date(pg_catalog.right(v_name, 6), 'YYYYMM')
-                  + interval '1 month') AT TIME ZONE 'UTC';
-        IF v_end <= p_cutoff THEN
-            EXECUTE pg_catalog.format(
-                'ALTER TABLE public.ai_activity_events DETACH PARTITION public.%I', v_name);
-            EXECUTE pg_catalog.format('DROP TABLE public.%I', v_name);
-            v_dropped := v_dropped + 1;
-        END IF;
-    END LOOP;
-    RETURN v_dropped;
+    SELECT child.relname INTO v_name FROM pg_catalog.pg_inherits i
+    JOIN pg_catalog.pg_class child ON child.oid = i.inhrelid
+    WHERE i.inhparent = 'public.ai_activity_events'::regclass
+      AND child.relname ~ '^ai_activity_events_p[0-9]{6}$'
+      AND (pg_catalog.to_date(pg_catalog.right(child.relname, 6), 'YYYYMM')
+           + interval '1 month') AT TIME ZONE 'UTC' <= p_cutoff
+    ORDER BY child.relname LIMIT 1;
+    IF v_name IS NULL THEN
+        RETURN NULL;
+    END IF;
+    PERFORM pg_catalog.set_config('lock_timeout', '2s', true);
+    EXECUTE pg_catalog.format(
+        'ALTER TABLE public.ai_activity_events DETACH PARTITION public.%I', v_name);
+    EXECUTE pg_catalog.format('DROP TABLE public.%I', v_name);
+    RETURN v_name;
 END
 $fn$
 """
@@ -133,10 +132,10 @@ $fn$
 GRANTS = """
 DO $$ BEGIN
     REVOKE ALL ON FUNCTION public.ai_activity_ensure_partition(date) FROM PUBLIC;
-    REVOKE ALL ON FUNCTION public.ai_activity_drop_partitions(timestamptz) FROM PUBLIC;
+    REVOKE ALL ON FUNCTION public.ai_activity_drop_partition(timestamptz) FROM PUBLIC;
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rudix_maintenance') THEN
         GRANT EXECUTE ON FUNCTION public.ai_activity_ensure_partition(date) TO rudix_maintenance;
-        GRANT EXECUTE ON FUNCTION public.ai_activity_drop_partitions(timestamptz)
+        GRANT EXECUTE ON FUNCTION public.ai_activity_drop_partition(timestamptz)
             TO rudix_maintenance;
     END IF;
 END $$
@@ -166,7 +165,8 @@ def _create_events() -> None:
         "ai_activity_events",
         sa.Column("id", _UUID, primary_key=True),
         sa.Column("occurred_at", _TIME, primary_key=True),
-        _organization(),
+        # No foreign key, see the notes above.
+        sa.Column("organization_id", _UUID, nullable=False),
         sa.Column("sequence", sa.BigInteger(), nullable=False),
         sa.Column("idempotency_key", sa.String(128), nullable=False),
         sa.Column("surface", sa.String(16), nullable=False),
@@ -234,6 +234,7 @@ def _create_state_and_settings() -> None:
         sa.Column("last_sequence", sa.BigInteger(), server_default="0", nullable=False),
         sa.Column("processed_sequence", sa.BigInteger(), server_default="0", nullable=False),
         sa.Column("dispatched_at", _TIME, nullable=True),
+        sa.Column("purged_at", _TIME, nullable=True),
         _now("updated_at"),
         sa.CheckConstraint("processed_sequence <= last_sequence", name="cursor_not_ahead"),
     )
@@ -292,7 +293,7 @@ def downgrade() -> None:
     if _is_postgresql():
         op.execute("SET LOCAL lock_timeout = '5s'")
         op.execute("DROP FUNCTION IF EXISTS public.ai_activity_ensure_partition(date)")
-        op.execute("DROP FUNCTION IF EXISTS public.ai_activity_drop_partitions(timestamptz)")
+        op.execute("DROP FUNCTION IF EXISTS public.ai_activity_drop_partition(timestamptz)")
     # Dropping the partitioned parent drops its partitions and policies.
     for table in reversed(STRICT_TABLES):
         op.drop_table(table)

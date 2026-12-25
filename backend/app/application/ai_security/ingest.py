@@ -17,11 +17,11 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import ValidationError
-from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ai_security.emit import PARKED_FROM, TASK_NAME
 from app.application.ai_security.enrich import enrich_events
+from app.application.ai_security.failures import is_data_error
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics_ai_security import ACTIVITY_EVENTS_TOTAL, ACTIVITY_INGEST_TOTAL, count
@@ -33,7 +33,6 @@ SessionFactory = Callable[[], Any]
 
 _logger = get_logger("events.ai_security")
 _repository = ActivityRepository()
-_DATA_ERRORS = (DataError, IntegrityError, ValueError, TypeError, KeyError)
 
 
 class OrganizationBusyError(Exception):
@@ -129,7 +128,9 @@ async def ingest_batch(
     limit = settings.ai_security_ingest_batch_size
     try:
         return await _ingest_once(session_factory, organization_id, limit)
-    except _DATA_ERRORS as exc:
+    except Exception as exc:
+        if not is_data_error(exc):
+            raise
         _logger.warning(
             "ai_security.ingest_batch_failed",
             organization_id=str(organization_id),
@@ -139,7 +140,9 @@ async def ingest_batch(
     for _ in range(limit):
         try:
             step = await _ingest_once(session_factory, organization_id, 1)
-        except _DATA_ERRORS as exc:
+        except Exception as exc:
+            if not is_data_error(exc):
+                raise
             step = await _reject_oldest(session_factory, organization_id, type(exc).__name__)
         if step == 0:
             break

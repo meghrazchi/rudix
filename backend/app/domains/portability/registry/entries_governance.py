@@ -35,13 +35,23 @@ GOVERNANCE: tuple[TableEntry, ...] = (
         policy=Policy.SKIP,
         note="short-lived security telemetry, kept on the source installation",
     ),
-    tenant("ai_security_policies", users=("created_by_id", "updated_by_id")),
+    tenant(
+        "ai_security_policies",
+        users=("created_by_id", "updated_by_id"),
+        rules={"thresholds": json_refs(("$.topic_ids[*]", "content_detectors"))},
+    ),
     tenant(
         "ai_security_issues",
         users=("actor_user_id", "assignee_user_id"),
         rules={
             "resource_ids": json_refs(("$[*]", "documents")),
             "out_of_scope_resource_ids": json_refs(("$[*]", "documents")),
+            # The target organization numbers its events from 1 again: a kept position would
+            # make its engine take new activity for judged activity.
+            "last_event_sequence": drop("position in the event log of the source"),
+            "correlation_key": reissue("names a run, session, or user of the source"),
+            "agent_run_id": drop("run of the source installation"),
+            "chat_session_id": drop("session of the source installation"),
         },
     ),
     tenant(
@@ -51,6 +61,24 @@ GOVERNANCE: tuple[TableEntry, ...] = (
     ),
     tenant("ai_security_issue_notes", users=("author_user_id",)),
     tenant("ai_security_engine_state", policy=Policy.SKIP, note="engine cursor, rebuilt"),
+    # 1.9.0 (R19-05, R19-06): detectors, scan policies, and findings travel; rescans do not.
+    tenant("content_detectors", users=("created_by_id", "updated_by_id")),
+    tenant("content_findings", users=("reviewed_by_id",)),
+    tenant(
+        "data_scan_policies",
+        users=("created_by_id", "updated_by_id"),
+        rules={
+            "detector_ids": json_refs(("$[*]", "content_detectors")),
+            "collection_ids": json_refs(("$[*]", "collections")),
+            "source_ids": json_refs(("$[*]", "external_sources")),
+        },
+    ),
+    tenant(
+        "data_scan_runs",
+        policy=Policy.SKIP,
+        users=("requested_by_id",),
+        note="progress of rescans on this installation",
+    ),
     # 1.9.0 (AI Protect): scope labels travel with the collections and sources they mark.
     tenant("data_scope_assignments", users=("created_by_id",)),
     tenant("data_scope_labels", users=("created_by_id",)),

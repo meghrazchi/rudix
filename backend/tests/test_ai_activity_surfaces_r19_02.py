@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 import pytest
 from chat_b2_support import QUESTION, make_world, run_pipeline
 from httpx import AsyncClient
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ai_security import activity_sources, gate
@@ -263,6 +264,15 @@ async def test_the_synchronous_bot_answer_is_a_send(
     monkeypatch.setattr(bots_http._ask_service, "resolve_installation", unknown)
     await bots_http._record_inline_answer(db_session, event=event, response=answer)
     assert len(await queued_events(db_session, org.id)) == 1
+
+    # The question is answered already: a database error here must not become a 500.
+    async def broken(session: AsyncSession, **_: Any) -> None:
+        await session.execute(text("SELECT * FROM no_such_table"))
+
+    monkeypatch.setattr(bots_http._ask_service, "resolve_installation", broken)
+    org_id = org.id
+    await bots_http._record_inline_answer(db_session, event=event, response=answer)
+    assert len(await queued_events(db_session, org_id)) == 1
 
 
 # --- webhooks ---------------------------------------------------------------------------

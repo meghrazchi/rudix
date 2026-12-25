@@ -61,6 +61,7 @@ from app.interfaces.http import (
     connector_platform,
     connector_sync,
     connectors,
+    content_detectors,
     data_scopes,
     document_relations,
     documents,
@@ -126,6 +127,7 @@ protected_router.include_router(data_scopes.collections_router)
 protected_router.include_router(ai_security_settings.router)
 protected_router.include_router(ai_security_policies.router)
 protected_router.include_router(ai_security_issues.router)
+protected_router.include_router(content_detectors.router)
 api_router.include_router(connectors.public_router)
 api_router.include_router(team_invitations.public_router)
 api_router.include_router(agent_runs.public_trace_router)

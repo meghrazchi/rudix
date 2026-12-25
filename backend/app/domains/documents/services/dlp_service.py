@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -71,13 +72,22 @@ class DlpScanResult:
         }
 
 
+def _is_example_email(value: str) -> bool:
+    return any(value.lower().endswith("@" + domain) for domain in _EMAIL_ALLOWLIST_DOMAINS)
+
+
 def _count_emails(text: str) -> int:
     pattern = _DLP_PATTERNS[2][1]
-    matches = pattern.findall(text)
-    filtered = [
-        m for m in matches if not any(m.lower().endswith("@" + d) for d in _EMAIL_ALLOWLIST_DOMAINS)
-    ]
-    return len(filtered)
+    return sum(not _is_example_email(match) for match in pattern.findall(text))
+
+
+def iter_pattern_spans(text: str) -> Iterator[tuple[str, int, int]]:
+    """``(category, start, end)`` of what ``scan_text_for_dlp`` counts (R19-05): the built-in
+    detector locates and redacts with exactly these patterns."""
+    for category, pattern in _DLP_PATTERNS:
+        for match in pattern.finditer(text):
+            if category != "email_address" or not _is_example_email(match.group()):
+                yield category, match.start(), match.end()
 
 
 def scan_text_for_dlp(

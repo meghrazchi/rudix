@@ -42,6 +42,10 @@ FeatureFlagName = Literal[
     "organization_full_export",
     # 1.9.0 (R19-02 to R19-04): AI Protect activity events, detection, and issues.
     "ai_security_monitoring",
+    # 1.9.0 (R19-05, R19-06): content detectors, restricted topics, data scan policies.
+    "data_scan_policies_v2",
+    # 1.9.0 (R19-07): checks before content leaves Rudix.
+    "ai_security_inline_guard",
 ]
 
 ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
@@ -76,6 +80,8 @@ ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
     "org_model_credentials",
     "organization_full_export",
     "ai_security_monitoring",
+    "data_scan_policies_v2",
+    "ai_security_inline_guard",
 )
 
 

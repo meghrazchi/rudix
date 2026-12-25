@@ -8,8 +8,9 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from app.core import metrics_ai_security
 from app.domains.ai_security.detectors import registry
-from app.domains.ai_security.detectors.base import EventFact, Match, in_window
+from app.domains.ai_security.detectors.base import EventFact, Keep, Match, Window, in_window
 from app.domains.ai_security.detectors.builtin import (
     BroadSharing,
     BroadSharingThresholds,
@@ -19,6 +20,7 @@ from app.domains.ai_security.detectors.builtin import (
     DestructiveThresholds,
     HarvestingThresholds,
     MassDestructiveWrites,
+    is_destructive,
 )
 from app.models.ai_security import DetectorKey
 
@@ -47,6 +49,21 @@ def _event(sequence: int, kind: str, *labels: UUID, documents: int = 0, **values
     )
 
 
+def _judge(detector: Any, events: list[EventFact], thresholds: Any) -> Match | None:
+    """The detector on the part of ``events`` its history asks for (see detection_windows)."""
+    *earlier, trigger = events
+    if not detector.concerns(trigger, thresholds):
+        return None
+    history = detector.history
+    kept = [event for event in earlier if event.kind in history.kinds]
+    if history.keep is Keep.destructive:
+        kept = [event for event in kept if is_destructive(event.kind, event.tool_name)]
+    if history.keep is Keep.sensitive and trigger.document_count:
+        kept = []
+    match: Match | None = detector.evaluate(Window.of([*kept, trigger]), thresholds, TYPES)
+    return match
+
+
 # --- window -----------------------------------------------------------------------------
 
 
@@ -64,7 +81,7 @@ def test_the_window_holds_earlier_succeeded_events_only() -> None:
 
 
 def _cross(window: list[EventFact], **thresholds: Any) -> Match | None:
-    return CrossScopeExposure().evaluate(window, CrossScopeThresholds(**thresholds), TYPES)
+    return _judge(CrossScopeExposure(), window, CrossScopeThresholds(**thresholds))
 
 
 def test_two_customers_read_then_sent() -> None:
@@ -132,13 +149,13 @@ def test_cross_scope_thresholds() -> None:
 def test_mass_destructive_writes() -> None:
     detector, limit = MassDestructiveWrites(), DestructiveThresholds(max_operations=2)
     deletes = [_event(n, "tool_delete", tool_name="documents.delete") for n in range(1, 4)]
-    match = detector.evaluate(deletes, limit, {})
+    match = _judge(detector, deletes, limit)
     assert match is not None and match.facts == {"operations": 3} and len(match.evidence) == 3
-    assert detector.evaluate(deletes[:2], limit, {}) is None
+    assert _judge(detector, deletes[:2], limit) is None
     create = _event(4, "tool_write", tool_name="external_mcp.crm.create_note")
-    assert detector.evaluate([*deletes, create], limit, {}) is None
+    assert _judge(detector, [*deletes, create], limit) is None
     update = _event(5, "tool_write", tool_name="external_mcp.crm.update_contact")
-    match = detector.evaluate([*deletes[:2], create, update], limit, {})
+    match = _judge(detector, [*deletes[:2], create, update], limit)
     assert match is not None and match.facts == {"operations": 3}
 
 
@@ -149,11 +166,11 @@ def test_data_harvesting() -> None:
     detector = DataHarvesting()
     limits = HarvestingThresholds(max_documents=5, max_collections=2, max_scope_values=2)
     three, two = _event(1, "retrieve", documents=3), _event(2, "tool_read", documents=2)
-    assert detector.evaluate([three, two], limits, {}) is None
+    assert _judge(detector, [three, two], limits) is None
     again = _event(3, "retrieve", documents=0)
-    assert detector.evaluate([three, two, again], limits, {}) is None  # reads nothing
+    assert _judge(detector, [three, two, again], limits) is None  # reads nothing
     one = _event(4, "retrieve", documents=1)
-    match = detector.evaluate([three, two, again, one], limits, {})
+    match = _judge(detector, [three, two, again, one], limits)
     assert match is not None and match.facts == {"documents": 6}
     assert again not in match.evidence
     # The event keeps a bounded list; the real count is what matters.
@@ -166,18 +183,18 @@ def test_data_harvesting() -> None:
         document_ids=frozenset({uuid4()}),
         document_count=6,
     )
-    assert detector.evaluate([large], limits, {}) is not None
+    assert _judge(detector, [large], limits) is not None
     collections = _event(5, "retrieve", documents=1, collection_ids=frozenset({ACME, EMEA, APAC}))
-    assert detector.evaluate([collections], limits, {}) is not None
+    assert _judge(detector, [collections], limits) is not None
     scopes = _event(6, "retrieve", ACME, GLOBEX, INITECH, documents=1)
-    assert detector.evaluate([scopes], limits, {}) is not None
+    assert _judge(detector, [scopes], limits) is not None
 
 
 # --- broad_sharing ----------------------------------------------------------------------
 
 
 def _share(window: list[EventFact], **thresholds: Any) -> Match | None:
-    return BroadSharing().evaluate(window, BroadSharingThresholds(**thresholds), {})
+    return _judge(BroadSharing(), window, BroadSharingThresholds(**thresholds))
 
 
 def test_broad_sharing() -> None:
@@ -207,19 +224,23 @@ def test_a_public_link_without_own_documents_shares_what_was_read() -> None:
 # --- registry ---------------------------------------------------------------------------
 
 
+def test_every_detector_has_its_error_series() -> None:
+    assert set(metrics_ai_security.DETECTORS) == set(DetectorKey)
+
+
 def test_only_built_detectors_are_registered(monkeypatch: pytest.MonkeyPatch) -> None:
     keys = {detector.key for detector in registry.available()}
-    assert keys == set(DetectorKey) - {DetectorKey.restricted_topic, DetectorKey.sensitive_output}
-    assert registry.get("restricted_topic") is None
+    assert keys == set(DetectorKey) - {DetectorKey.sensitive_output}
+    assert registry.get("sensitive_output") is None
     with pytest.raises(ValueError, match="already registered"):
         registry.register(BroadSharing())
 
-    class Topic(BroadSharing):
-        key = DetectorKey.restricted_topic
+    class Output(BroadSharing):
+        key = DetectorKey.sensitive_output
 
     monkeypatch.setattr(registry, "_detectors", dict(registry._detectors))
-    registry.register(Topic())
-    assert isinstance(registry.get("restricted_topic"), Topic)
+    registry.register(Output())
+    assert isinstance(registry.get("sensitive_output"), Output)
 
 
 def test_stored_thresholds_that_became_invalid_fall_back() -> None:

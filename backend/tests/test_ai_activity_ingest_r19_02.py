@@ -14,6 +14,7 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from httpx import AsyncClient
 from sqlalchemy import func, select
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ai_security import dispatch, gate, ingest, retention
@@ -143,6 +144,31 @@ async def test_one_poisonous_row_does_not_stop_the_organization(
     monkeypatch.setattr(settings, "ai_security_ingest_batch_size", 2)
     await _queue(db_session, org.id, "bad2", "bad3", "e")
     assert await ingest.ingest_batch(org.id, session_factory=factory) == 2
+
+
+async def test_a_database_that_is_down_rejects_nothing(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org, _ = await make_org(db_session)
+    await _queue(db_session, org.id, "a")
+    factory = factory_of(db_session)
+    errors: list[Exception] = []
+
+    async def fail(*_: Any, **__: Any) -> list[dict[str, Any]]:
+        raise errors.pop(0)
+
+    monkeypatch.setattr(ingest, "enrich_events", fail)
+    # Down for the whole batch, and down for the single row after a data error.
+    for before in ([], [ValueError("batch")]):
+        errors[:] = [*before, _database_error("57P01")]
+        with pytest.raises(DBAPIError):
+            await ingest.ingest_batch(org.id, session_factory=factory)
+    # A value PostgreSQL refuses comes back every time, so the row is set aside.
+    errors[:] = [_database_error("22021"), _database_error("22021")]
+    assert await ingest.ingest_batch(org.id, session_factory=factory) == 1
+    row = (await db_session.execute(select(OutboxMessage))).scalar_one()
+    await db_session.refresh(row)
+    assert (row.status, row.last_error) == ("failed", "DBAPIError")
 
 
 async def test_a_busy_organization_is_left_to_its_worker(
@@ -404,31 +430,129 @@ async def test_retention_stops_at_its_budget_and_goes_on_next_time(
     assert (second["events"], second["complete"]) == (1, True)
 
 
+async def test_a_large_organization_does_not_use_up_the_run(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    orgs = sorted([(await make_org(db_session))[0].id for _ in range(3)])
+    await _aged(db_session, orgs[0], *range(100, 110))
+    for small in orgs[1:]:
+        await _aged(db_session, small, 100)
+    await db_session.commit()
+    monkeypatch.setattr(retention, "_BATCHES_PER_TURN", 2)
+    monkeypatch.setattr(settings, "ai_security_retention_batch_size", 1)
+    monkeypatch.setattr(settings, "ai_security_retention_max_batches", 6)
+    factory = factory_of(db_session)
+    result = await retention.purge_expired(NOW, session_factory=factory)
+    assert (result["events"], result["complete"]) == (6, False)
+    left = [len(await stored_events(db_session, org_id)) for org_id in orgs]
+    assert left == [6, 0, 0]
+    # A run that ends early starts with the organization that waited longest.
+    await db_session.commit()
+    monkeypatch.setattr(settings, "ai_security_retention_max_batches", 1)
+    turns: list[UUID] = []
+    original = retention._purge_turn
+
+    async def spy(budget: Any, sessions: Any, turn: Any, *args: Any) -> bool:
+        turns.append(turn[0])
+        return await original(budget, sessions, turn, *args)
+
+    monkeypatch.setattr(retention, "_purge_turn", spy)
+    for organization_id, days in zip(orgs, (1, 3, 2), strict=True):
+        (await _state(db_session, organization_id)).purged_at = NOW - timedelta(days=days)
+    await db_session.commit()
+    await retention.purge_expired(NOW + timedelta(days=1), session_factory=factory)
+    assert turns == [orgs[1], orgs[2], orgs[0]]
+    turns.clear()
+    (await _state(db_session, orgs[0])).purged_at = None
+    await db_session.commit()
+    await retention.purge_expired(NOW + timedelta(days=2), session_factory=factory)
+    assert turns == [orgs[0]]
+
+
+async def test_events_of_a_deleted_organization_go(db_session: AsyncSession) -> None:
+    org, _ = await make_org(db_session)
+    await _aged(db_session, org.id, 1)
+    await db_session.flush()
+    # SQLite and PostgreSQL alike: the table has no foreign key, so nothing cascades.
+    gone = uuid4()
+    for number in (1, 2):
+        db_session.add(
+            AiActivityEvent(
+                organization_id=gone,
+                occurred_at=NOW,
+                sequence=number,
+                idempotency_key=f"gone:{number}",
+                surface="web",
+                kind="prompt",
+            )
+        )
+        await db_session.flush()
+    await db_session.commit()
+    result = await retention.purge_expired(NOW, session_factory=factory_of(db_session))
+    assert result["events"] == 2
+    assert await stored_events(db_session, gone) == []
+    assert len(await stored_events(db_session, org.id)) == 1
+
+
+class _Connection:
+    class dialect:
+        name = "postgresql"
+
+    def __init__(self, *answers: Any) -> None:
+        self.answers = list(answers)
+        self.calls: list[str] = []
+
+    async def execute(self, statement: Any, params: dict[str, Any]) -> Any:
+        self.calls.append(str(statement))
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return type("R", (), {"scalar": lambda _self: answer})()
+
+
+def _database_error(sqlstate: str) -> DBAPIError:
+    return DBAPIError("SELECT", {}, type("Refused", (Exception,), {"sqlstate": sqlstate})())
+
+
 async def test_partition_upkeep(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     await db_session.commit()
-    assert await retention.ensure_partitions(session_factory=factory_of(db_session)) == []
+    factory = factory_of(db_session)
+    assert await retention.ensure_partitions(session_factory=factory) == []
+    reported: list[str] = []
 
-    class _Postgres:
-        class dialect:
-            name = "postgresql"
-
-        def __init__(self) -> None:
-            self.months: list[str] = []
-
-        async def execute(self, statement: Any, params: dict[str, Any]) -> Any:
-            self.months.append(str(params))
-            # The first month exists already.
-            value = len(self.months) > 1
-            return type("R", (), {"scalar": lambda _self: value})()
-
-    async def report(*_: Any, **__: Any) -> bool:
+    async def report(_conn: Any, table: str, **_: Any) -> bool:
+        reported.append(table)
         return False
 
+    async def no_wait(_seconds: float) -> None:
+        return None
+
     monkeypatch.setattr(partitions, "report_missing_partition", report)
-    conn = _Postgres()
-    created = await partitions.ensure_event_partitions(conn, now=NOW, months_ahead=2)  # type: ignore[arg-type]
-    assert created == ["2027-01-01", "2027-02-01"]
-    assert await partitions.drop_event_partitions(conn, cutoff=NOW) == 1  # type: ignore[arg-type]
+    monkeypatch.setattr(retention.asyncio, "sleep", no_wait)
+    # The first month exists; the second needs a retry; the third is refused for good.
+    conn = _Connection(
+        False, _database_error("55P03"), True, *[_database_error("55P03") for _ in range(3)]
+    )
+
+    async def connection(_self: AsyncSession) -> Any:
+        return conn
+
+    monkeypatch.setattr(AsyncSession, "connection", connection)
+    name = "rudix_ai_security_retention_errors_total"
+    before = registry.get_sample_value(name, {"step": "ensure_partition"}) or 0
+    assert await retention.ensure_partitions(NOW, session_factory=factory) == ["2027-01-01"]
+    assert reported == ["ai_activity_events"]
+    assert registry.get_sample_value(name, {"step": "ensure_partition"}) == before + 1
+
+    # One partition per transaction, until none is left.
+    conn.answers = ["ai_activity_events_p202601", "ai_activity_events_p202602", None]
+    assert await retention._drop_partitions(factory, NOW) == 2
+    # A role that may not drop: said plainly, and not raised.
+    conn.answers = [_database_error("42501")]
+    lines: list[dict[str, Any]] = []
+    monkeypatch.setattr(retention._logger, "error", lambda _event, **values: lines.append(values))
+    assert await retention._drop_partitions(factory, NOW) == 0
+    assert "DATABASE_MAINTENANCE_URL" in lines[0]["hint"]
 
 
 # --- settings API -----------------------------------------------------------------------
@@ -510,8 +634,13 @@ def test_migration_matches_the_models_on_sqlite(monkeypatch: pytest.MonkeyPatch)
         for model in (AiActivityEvent, AiSecurityEngineState, OrgAiSecuritySettings):
             table = model.__table__
             columns = {item["name"]: item for item in inspector.get_columns(table.name)}
-            assert set(columns) == set(table.columns.keys())
-            assert all(columns[c.name]["nullable"] == c.nullable for c in table.columns)
+            later = {"high_confidence_topic_ids", "output_finding_count"}  # 20261220_0006
+            assert set(columns) == set(table.columns.keys()) - later
+            assert all(
+                columns[c.name]["nullable"] == c.nullable
+                for c in table.columns
+                if c.name in columns
+            )
             assert {i["name"] for i in inspector.get_indexes(table.name)} == {
                 i.name for i in table.indexes
             }
@@ -529,6 +658,6 @@ def test_migration_protects_every_partition(monkeypatch: pytest.MonkeyPatch) -> 
     assert "ai_activity_events_default ENABLE ROW LEVEL SECURITY" in text
     assert text.count("SELECT public.ai_activity_ensure_partition(DATE") == 3
     migration.downgrade()
-    assert "DROP FUNCTION IF EXISTS public.ai_activity_drop_partitions" in "\n".join(
+    assert "DROP FUNCTION IF EXISTS public.ai_activity_drop_partition" in "\n".join(
         recorder.statements
     )
