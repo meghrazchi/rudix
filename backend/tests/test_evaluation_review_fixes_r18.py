@@ -299,6 +299,10 @@ async def test_other_integrity_errors_are_not_swallowed(
     }
     await run_comparison.pin_reference_run(db_session, **pin)
     await db_session.commit()
+    # Pinning again updates the one row.
+    again = await run_comparison.pin_reference_run(db_session, **pin)
+    await db_session.commit()
+    assert again is not None and again.run_id == UUID(first)
     monkeypatch.setattr(run_comparison._repo, "get_reference", nothing)
     with pytest.raises(IntegrityError):
         await run_comparison.pin_reference_run(db_session, **pin)
@@ -329,4 +333,5 @@ async def test_reviews_that_keep_arriving_still_settle_under_the_lock(
 
 def test_a_cron_that_never_fires_is_an_error() -> None:
     with pytest.raises(ScheduleTimeError):
-        next_run_after("0 0 30 2 *", "UTC", datetime(2026, 1, 1, tzinfo=UTC))
+        # 29 February on a Monday: the next one is in 2044, past the search horizon.
+        next_run_after("0 0 29 2 1", "UTC", datetime(2026, 1, 1, tzinfo=UTC))

@@ -249,6 +249,14 @@ async def test_cancel_retry_and_rerun(
     await db_session.refresh(item)
     assert item.status == "scored"
 
+    # A running run is only asked to stop: its worker settles it.
+    another = await client.post(f"{BASE}/runs/{new_id}/rerun", headers=world.owner)
+    running = await _run(db_session, another.json()["evaluation_run_id"])
+    running.status = "running"
+    await db_session.commit()
+    asked = await client.post(f"{BASE}/runs/{running.id}/cancel", headers=world.owner)
+    assert asked.json()["status"] == "cancelling"
+
 
 async def test_reference_review_and_comparison_routes(
     client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch

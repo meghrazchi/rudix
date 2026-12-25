@@ -156,8 +156,10 @@ async def refresh_reviewed_metrics(
 ) -> None:
     """Recompute the reviewed aggregates and commit them. If another review arrived while
     computing, compute again; the last attempt holds the run lock so that it must settle."""
-    for attempt in range(1, REFRESH_ATTEMPTS + 1):
-        if attempt == REFRESH_ATTEMPTS:
+    attempt = 0
+    while True:
+        attempt += 1
+        if attempt >= REFRESH_ATTEMPTS:
             await _control.get(
                 session, organization_id=organization_id, run_id=run_id, for_update=True
             )
