@@ -2375,106 +2375,12 @@
     }
   },
   "dashboard": {
-    "title": "Dashboard",
-    "description": "Übersicht über Ihre Wissensbasis und KI-Aktivität",
-    "enterpriseRag": "Enterprise RAG",
-    "recentActivity": "Letzte Aktivität",
-    "quickActions": "Schnellaktionen",
-    "noActivity": "Keine aktuelle Aktivität",
-    "commandCenter": "Enterprise-RAG-Kommandozentrale",
-    "commandCenterDescription": "Verfolgen Sie Aufnahmedurchsatz, Abrufqualität und Chat-Aktivität in einer workspace-bewussten Ansicht.",
-    "usageRange": "Nutzungszeitraum",
-    "rangePresets": {
-      "7d": "Letzte 7 Tage",
-      "30d": "Letzte 30 Tage",
-      "90d": "Letzte 90 Tage"
-    },
     "uploadDocument": "Dokument hochladen",
     "newChat": "Neuer Chat",
-    "viewDocument": "Dokument anzeigen",
-    "evaluationRun": "Evaluierungslauf",
-    "pipelineExplorer": "Pipeline-Explorer",
-    "manageAll": "Alle {count} Dokumente verwalten",
-    "kpi": {
-      "totalDocuments": "Dokumente gesamt",
-      "totalDocumentsDescription": "Dokumente, die aktuell Ihrer Organisation zugeordnet sind.",
-      "indexedDocuments": "Indizierte Dokumente",
-      "indexedDocumentsDescription": "Für Abruf und Chat verfügbare Dokumente.",
-      "totalChunks": "Chunks gesamt",
-      "totalChunksNote": "Die Chunk-Anzahl wird aus Stichprobendokumenten geschätzt.",
-      "totalChunksDescription": "Indizierte Chunks aus abgerufenen Organisationsdokumenten.",
-      "questionsAsked": "Gestellte Fragen",
-      "questionsAskedNote": "Gesamtzahl der Fragen in allen Chat-Sitzungen.",
-      "unableToLoad": "Laden nicht möglich"
-    },
-    "performance": {
-      "title": "Systemleistung",
-      "description": "Abrufqualität und Antwort-Effizienz im ausgewählten Zeitfenster.",
-      "quality": "Qualität",
-      "efficiency": "Effizienz",
-      "loading": "Leistungsmetriken werden geladen...",
-      "averageConfidence": "Durchschnittliche Konfidenz",
-      "indexingSuccess": "Indizierungserfolg",
-      "latencyScore": "Latenzbewertung",
-      "averageLatency": "Durchschnittliche Latenz"
-    },
-    "tokenCost": {
-      "title": "Token-Nutzungskosten",
-      "estimatedCost": "Geschätzte Kosten",
-      "window": "Zeitfenster: {from} bis {to}",
-      "enableMetrics": "Admin-Nutzungsmetriken aktivieren, um Kostenanalysen zu sehen.",
-      "inputTokenShare": "Eingabe-Token-Anteil"
-    },
-    "instances": {
-      "title": "Aktive Instanzen",
-      "rudixApi": "Rudix API",
-      "ingestionJobs": "Aufnahme-Jobs",
-      "healthy": "Gesund",
-      "checking": "Wird geprüft",
-      "degraded": "Beeinträchtigt",
-      "idle": "Inaktiv",
-      "running": "laufend"
-    },
-    "activity": {
-      "loading": "Letzte Aktivität wird geladen...",
-      "noActivity": "Noch keine aktuelle Aktivität vorhanden.",
-      "open": "Öffnen",
-      "events": "Ereignisse",
-      "timeline": "Zeitleiste",
-      "adminOnly": "Admin-Aktivität ist nur für Inhaber-/Adminrollen verfügbar.",
-      "documentUploaded": "Dokument hochgeladen",
-      "documentProcessing": "Dokument wird verarbeitet",
-      "documentFailed": "Dokument fehlgeschlagen",
-      "documentUpdated": "Dokument aktualisiert",
-      "chatQuestions": "Chat-Fragen"
-    },
     "latestDocuments": {
-      "title": "Neueste Dokumente",
-      "loading": "Neueste Dokumente werden geladen...",
-      "noDocuments": "Es wurden noch keine Dokumente hochgeladen.",
-      "filename": "Dateiname",
-      "status": "Status",
-      "action": "Aktion",
-      "viewDocument": "Dokument anzeigen",
-      "paginatorLabel": "Dokumente"
-    },
-    "emptyState": {
-      "title": "Noch keine Aktivität",
-      "description": "Für diesen Workspace wurden keine Dokumente oder Chat-Fragen gefunden. Laden Sie Dokumente hoch oder starten Sie einen Chat, um Dashboard-Metriken zu befüllen.",
-      "uploadDocuments": "Dokumente hochladen",
-      "openChat": "Chat öffnen"
-    },
-    "usageWindow": {
-      "title": "Nutzungsfenster",
-      "description": "Nutzung von {from} bis {to}.",
-      "inputTokens": "Eingabe-Token",
-      "outputTokens": "Ausgabe-Token",
-      "usageEvents": "Nutzungsereignisse",
-      "seriesPoints": "Reihenpunkte"
+      "title": "Neueste Dokumente"
     },
     "billing": {
-      "active": "Abrechnung ist aktiv",
-      "activeDescription": "Ihr Abonnement ist aktuell.",
       "trialing": "Testversion endet bald",
       "trialingDescription": "Ihre Testversion endet am {date}.",
       "trialingDescriptionAlt": "Ihr Workspace befindet sich derzeit in einer Testphase.",
@@ -2482,18 +2388,22 @@
       "pastDueDescription": "Überprüfen Sie die Abrechnungseinstellungen, um Serviceunterbrechungen zu verhindern.",
       "cancelled": "Abonnement gekündigt",
       "cancelledDescription": "Der Planzugang kann sich beim nächsten Verlängerungspunkt ändern.",
-      "free": "Kostenloser Plan",
-      "freeDescription": "Sie nutzen die kostenlose Stufe. Upgraden Sie in den Abrechnungseinstellungen, wenn Sie bereit sind.",
-      "selfHosted": "Self-hosted Deployment",
-      "selfHostedDescription": "Die Abrechnung wird für dieses Deployment außerhalb von Rudix verwaltet.",
-      "unknown": "Abrechnungsstatus unbekannt",
-      "unknownDescription": "Der aktuelle Abrechnungsstatus konnte nicht ermittelt werden.",
       "openBilling": "Abrechnung öffnen"
     },
-    "pagination": {
-      "page": "Seite {current} von {total}",
-      "showing": "Zeige {from}–{to} von {count} {label}."
-    }
+    "figures": {
+      "questions": "Ihre Fragen",
+      "chats": "Ihre Chats",
+      "documents": "Dokumente",
+      "ready": "Bereit für Antworten"
+    },
+    "empty": {
+      "chats": "Stellen Sie Ihre erste Frage im Chat.",
+      "documents": "Dokumente erscheinen hier nach dem Hochladen oder Synchronisieren."
+    },
+    "recentChats": "Letzte Chats",
+    "openChat": "Chat öffnen",
+    "openDocuments": "Alle Dokumente",
+    "untitledChat": "Chat ohne Titel"
   },
   "documents": {
     "title": "Dokumente",
@@ -10534,10 +10444,108 @@
         "deleteTitle": "Chat löschen?",
         "deleteDescription": "„{title}“ und die Antworten werden entfernt. Das lässt sich nicht rückgängig machen.",
         "failed": "Das hat nicht funktioniert. Bitte erneut versuchen."
-      },
-      "overview": {
-        "description": "Alles, was Sie verwalten können, nach Aufgabe."
       }
+    }
+  },
+  "adminOverview": {
+    "description": "Was ansteht, wie Rudix genutzt wird und wo Sie es ändern.",
+    "details": "Details",
+    "notLoaded": "Konnte nicht geladen werden",
+    "period": {
+      "label": "Zeitraum",
+      "7d": "Letzte 7 Tage",
+      "30d": "Letzte 30 Tage",
+      "90d": "Letzte 90 Tage"
+    },
+    "change": {
+      "points": "{value} Prozentpunkte",
+      "none": "Unverändert"
+    },
+    "figures": {
+      "questions": "Gestellte Fragen",
+      "people": "Aktive Personen",
+      "answered": "Beantwortete Fragen",
+      "documents": "Bereite Dokumente",
+      "cost": "Geschätzte Kosten"
+    },
+    "empty": {
+      "questions": "Erscheint nach der ersten Frage im Chat.",
+      "people": "Erscheint, sobald Personen Rudix nutzen.",
+      "documents": "Laden Sie ein Dokument hoch oder verbinden Sie eine Quelle.",
+      "cost": "Erscheint nach der ersten Nutzung eines kostenpflichtigen Modells."
+    },
+    "attention": {
+      "title": "Handlungsbedarf",
+      "none": "Zurzeit gibt es nichts zu tun.",
+      "retry": "Erneut versuchen",
+      "incomplete": "{count, plural, one {Eine Prüfung konnte nicht geladen werden.} other {# Prüfungen konnten nicht geladen werden.}}",
+      "items": {
+        "incidents": {
+          "label": "{count, plural, one {1 offene Störung} other {# offene Störungen}}",
+          "hint": "Aktualisieren oder als gelöst markieren."
+        },
+        "limitsReached": {
+          "label": "{count, plural, one {1 Limit überschritten} other {# Limits überschritten}}",
+          "hint": "Personen können gesperrt sein, bis es erhöht oder zurückgesetzt wird."
+        },
+        "limitsNear": {
+          "label": "{count, plural, one {1 Limit ist fast erreicht} other {# Limits sind fast erreicht}}",
+          "hint": "Nutzung prüfen oder Limit erhöhen."
+        },
+        "payment": {
+          "label": "Zahlung ist überfällig",
+          "hint": "Aktualisieren Sie die Zahlung, um eine Unterbrechung zu vermeiden."
+        },
+        "failedJobs": {
+          "label": "{count, plural, one {1 fehlgeschlagener Auftrag} other {# fehlgeschlagene Aufträge}}",
+          "hint": "Erneut versuchen oder verwerfen."
+        },
+        "sources": {
+          "label": "{count, plural, one {1 Quelle hat ein Problem} other {# Quellen haben ein Problem}}",
+          "hint": "Neue Inhalte fehlen möglicherweise in Antworten."
+        },
+        "approvals": {
+          "label": "{count, plural, one {1 Freigabe wartet} other {# Freigaben warten}}",
+          "hint": "Eine Agentenaufgabe läuft nach Ihrer Entscheidung weiter."
+        },
+        "conflicts": {
+          "label": "{count, plural, one {1 Konflikt in Zugriffsregeln} other {# Konflikte in Zugriffsregeln}}",
+          "hint": "Jemand sieht vielleicht zu viel oder zu wenig."
+        },
+        "feedback": {
+          "label": "{count, plural, one {1 neue Rückmeldung} other {# neue Rückmeldungen}}",
+          "hint": "Sehen Sie, welche Antworten nicht geholfen haben."
+        }
+      }
+    },
+    "charts": {
+      "day": "Tag",
+      "week": "Woche ab",
+      "questions": "Fragen im Zeitverlauf",
+      "questionsPeak": {
+        "day": "Die meisten am {day}: {count, plural, one {1 Frage} other {# Fragen}}.",
+        "week": "Die meisten in der Woche ab {day}: {count, plural, one {1 Frage} other {# Fragen}}."
+      },
+      "people": "Aktive Personen im Zeitverlauf",
+      "peoplePeak": {
+        "day": "Die meisten am {day}: {count, plural, one {1 Person} other {# Personen}}.",
+        "week": "Die meisten in der Woche ab {day}: {count, plural, one {1 Person} other {# Personen}}."
+      },
+      "cost": "Kosten im Zeitverlauf",
+      "costTop": "{model} verursacht {share} der Modellkosten.",
+      "quality": "Antwortqualität",
+      "qualitySummary": "{answered} beantwortet, {trust} mit hohem Vertrauen.",
+      "highTrust": "Hohes Vertrauen"
+    },
+    "gaps": {
+      "title": "Fragen ohne gute Antwort",
+      "open": "Liste öffnen",
+      "showAll": "Alle anzeigen ({count, number})",
+      "times": "{count, plural, one {Einmal gefragt} other {#-mal gefragt}}",
+      "empty": "Zurzeit keine offenen Themen."
+    },
+    "links": {
+      "title": "Alle Einstellungen"
     }
   }
 }

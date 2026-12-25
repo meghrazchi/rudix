@@ -220,16 +220,16 @@ test.describe("Empty and error state polish (F178)", () => {
 
     // Dashboard should render without crashing
     await expect(
-      page.getByRole("heading", { name: /Command Center/i }),
+      page.getByRole("heading", { name: "Overview", level: 1 }),
     ).toBeVisible({ timeout: 15_000 });
 
-    // Empty workspace state should appear when both counts are 0
+    // Each figure says that there is no data and how to start.
+    await expect(page.getByText("No data yet").first()).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(
-      page
-        .getByText(/Get started/i)
-        .or(page.getByText(/Upload/i))
-        .first(),
-    ).toBeVisible({ timeout: 10_000 });
+      page.getByText("Ask your first question in chat.").first(),
+    ).toBeVisible();
   });
 
   test("documents page shows error state with retry on API failure", async ({

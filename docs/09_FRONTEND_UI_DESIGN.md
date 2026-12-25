@@ -137,25 +137,22 @@ Rules for pages (UI-03 to UI-08):
 - Point links at the new addresses. The redirects are a safety net for one release.
 - Every status is a word plus an icon, never a colour alone.
 
-## Dashboard page
+## Overview pages
 
-Purpose:
+`/insights` is for everyone: own questions and chats, documents, what needs work, recent chats.
 
-- Show system overview.
-- Show document status.
-- Show recent questions.
-- Show usage and quality metrics.
+`/admin` is for administrators, in this order:
 
-Cards:
+1. Needs attention: only what the role may read and act on.
+2. Five figures with the change against the previous period, each linked to its page.
+3. Four charts: questions, active people, cost, answered share.
+4. Questions without an answer, then links to the common tasks.
 
-```text
-Total Documents
-Indexed Documents
-Total Chunks
-Average Confidence
-Average Latency
-Failed Jobs
-```
+Rules:
+
+- One period (`?period=`) for the whole page.
+- A failed request affects only its own part of the page.
+- Never show a zero for a missing value: say "No data yet".
 
 ## Documents page
 

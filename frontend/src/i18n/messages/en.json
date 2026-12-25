@@ -2248,106 +2248,12 @@
     }
   },
   "dashboard": {
-    "title": "Dashboard",
-    "description": "Overview of your knowledge base and AI activity",
-    "enterpriseRag": "Enterprise RAG",
-    "recentActivity": "Recent activity",
-    "quickActions": "Quick actions",
-    "noActivity": "No recent activity",
-    "commandCenter": "Enterprise RAG Command Center",
-    "commandCenterDescription": "Track ingestion throughput, retrieval quality, and chat activity in one workspace-aware view.",
-    "usageRange": "Usage range",
-    "rangePresets": {
-      "7d": "Last 7 days",
-      "30d": "Last 30 days",
-      "90d": "Last 90 days"
-    },
     "uploadDocument": "Upload document",
     "newChat": "New chat",
-    "viewDocument": "View document",
-    "evaluationRun": "Evaluation run",
-    "pipelineExplorer": "Pipeline explorer",
-    "manageAll": "Manage all {count} documents",
-    "kpi": {
-      "totalDocuments": "Total documents",
-      "totalDocumentsDescription": "Documents currently scoped to your organization.",
-      "indexedDocuments": "Indexed documents",
-      "indexedDocumentsDescription": "Documents available for retrieval and chat.",
-      "totalChunks": "Total chunks",
-      "totalChunksNote": "Chunk count is estimated from sampled documents.",
-      "totalChunksDescription": "Indexed chunks across fetched organization documents.",
-      "questionsAsked": "Questions asked",
-      "questionsAskedNote": "Total questions asked across all chat sessions.",
-      "unableToLoad": "Unable to load"
-    },
-    "performance": {
-      "title": "System performance",
-      "description": "Retrieval quality and response efficiency across the selected window.",
-      "quality": "Quality",
-      "efficiency": "Efficiency",
-      "loading": "Loading performance metrics...",
-      "averageConfidence": "Average confidence",
-      "indexingSuccess": "Indexing success",
-      "latencyScore": "Latency score",
-      "averageLatency": "Average latency"
-    },
-    "tokenCost": {
-      "title": "Token usage cost",
-      "estimatedCost": "Estimated cost",
-      "window": "Window: {from} to {to}",
-      "enableMetrics": "Enable admin usage metrics to see cost analytics.",
-      "inputTokenShare": "Input token share"
-    },
-    "instances": {
-      "title": "Active instances",
-      "rudixApi": "Rudix API",
-      "ingestionJobs": "Ingestion jobs",
-      "healthy": "Healthy",
-      "checking": "Checking",
-      "degraded": "Degraded",
-      "idle": "Idle",
-      "running": "running"
-    },
-    "activity": {
-      "loading": "Loading recent activity...",
-      "noActivity": "No recent activity available yet.",
-      "open": "Open",
-      "events": "events",
-      "timeline": "Timeline",
-      "adminOnly": "Admin activity is only available for owner/admin roles.",
-      "documentUploaded": "Document uploaded",
-      "documentProcessing": "Document processing",
-      "documentFailed": "Document failed",
-      "documentUpdated": "Document updated",
-      "chatQuestions": "Chat questions"
-    },
     "latestDocuments": {
-      "title": "Latest documents",
-      "loading": "Loading latest documents...",
-      "noDocuments": "No documents have been uploaded yet.",
-      "filename": "Filename",
-      "status": "Status",
-      "action": "Action",
-      "viewDocument": "View document",
-      "paginatorLabel": "documents"
-    },
-    "emptyState": {
-      "title": "No activity yet",
-      "description": "No documents or chat questions were found for this workspace. Upload documents or start a chat to populate dashboard metrics.",
-      "uploadDocuments": "Upload documents",
-      "openChat": "Open chat"
-    },
-    "usageWindow": {
-      "title": "Usage window",
-      "description": "Showing usage from {from} to {to}.",
-      "inputTokens": "Input tokens",
-      "outputTokens": "Output tokens",
-      "usageEvents": "Usage events",
-      "seriesPoints": "Series points"
+      "title": "Latest documents"
     },
     "billing": {
-      "active": "Billing is active",
-      "activeDescription": "Your subscription is up to date.",
       "trialing": "Trial ending soon",
       "trialingDescription": "Your trial ends on {date}.",
       "trialingDescriptionAlt": "Your workspace is currently in a trial period.",
@@ -2355,18 +2261,22 @@
       "pastDueDescription": "Review billing settings to prevent service interruption.",
       "cancelled": "Subscription cancelled",
       "cancelledDescription": "Plan access may change at the next renewal point.",
-      "free": "Free plan",
-      "freeDescription": "You are on the free tier. Upgrade in billing settings when ready.",
-      "selfHosted": "Self-hosted deployment",
-      "selfHostedDescription": "Billing is managed outside Rudix for this deployment.",
-      "unknown": "Billing state unknown",
-      "unknownDescription": "The current billing state could not be determined.",
       "openBilling": "Open billing"
     },
-    "pagination": {
-      "page": "Page {current} of {total}",
-      "showing": "Showing {from}-{to} of {count} {label}."
-    }
+    "figures": {
+      "questions": "Your questions",
+      "chats": "Your chats",
+      "documents": "Documents",
+      "ready": "Ready for answers"
+    },
+    "empty": {
+      "chats": "Ask your first question in chat.",
+      "documents": "Documents appear here after an upload or a sync."
+    },
+    "recentChats": "Recent chats",
+    "openChat": "Open chat",
+    "openDocuments": "All documents",
+    "untitledChat": "Untitled chat"
   },
   "documents": {
     "title": "Documents",
@@ -10407,10 +10317,108 @@
         "deleteTitle": "Delete chat?",
         "deleteDescription": "“{title}” and its answers are removed. This cannot be undone.",
         "failed": "That did not work. Try again."
-      },
-      "overview": {
-        "description": "Everything you can manage, by task."
       }
+    }
+  },
+  "adminOverview": {
+    "description": "What needs you, how Rudix is used, and where to change it.",
+    "details": "Details",
+    "notLoaded": "Could not be loaded",
+    "period": {
+      "label": "Period",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days"
+    },
+    "change": {
+      "points": "{value} points",
+      "none": "No change"
+    },
+    "figures": {
+      "questions": "Questions asked",
+      "people": "Active people",
+      "answered": "Questions answered",
+      "documents": "Documents ready",
+      "cost": "Estimated cost"
+    },
+    "empty": {
+      "questions": "Appears after the first question in chat.",
+      "people": "Appears when people start to use Rudix.",
+      "documents": "Upload a document or connect a source.",
+      "cost": "Appears after the first use of a paid model."
+    },
+    "attention": {
+      "title": "Needs attention",
+      "none": "Nothing needs your attention right now.",
+      "retry": "Try again",
+      "incomplete": "{count, plural, one {One check could not be loaded.} other {# checks could not be loaded.}}",
+      "items": {
+        "incidents": {
+          "label": "{count, plural, one {1 open incident} other {# open incidents}}",
+          "hint": "Update it or mark it as resolved."
+        },
+        "limitsReached": {
+          "label": "{count, plural, one {1 limit exceeded} other {# limits exceeded}}",
+          "hint": "People may be blocked until it is raised or resets."
+        },
+        "limitsNear": {
+          "label": "{count, plural, one {1 limit is almost reached} other {# limits are almost reached}}",
+          "hint": "Check the usage or raise the limit."
+        },
+        "payment": {
+          "label": "Payment is overdue",
+          "hint": "Update the payment to avoid an interruption."
+        },
+        "failedJobs": {
+          "label": "{count, plural, one {1 failed job} other {# failed jobs}}",
+          "hint": "Retry or dismiss them."
+        },
+        "sources": {
+          "label": "{count, plural, one {1 source has a problem} other {# sources have a problem}}",
+          "hint": "New content may be missing from answers."
+        },
+        "approvals": {
+          "label": "{count, plural, one {1 approval is waiting} other {# approvals are waiting}}",
+          "hint": "An agent task continues after your decision."
+        },
+        "conflicts": {
+          "label": "{count, plural, one {1 conflict in access rules} other {# conflicts in access rules}}",
+          "hint": "Someone may see too much or too little."
+        },
+        "feedback": {
+          "label": "{count, plural, one {1 new feedback entry} other {# new feedback entries}}",
+          "hint": "See which answers did not help."
+        }
+      }
+    },
+    "charts": {
+      "day": "Day",
+      "week": "Week of",
+      "questions": "Questions over time",
+      "questionsPeak": {
+        "day": "Most on {day}: {count, plural, one {1 question} other {# questions}}.",
+        "week": "Most in the week of {day}: {count, plural, one {1 question} other {# questions}}."
+      },
+      "people": "Active people over time",
+      "peoplePeak": {
+        "day": "Most on {day}: {count, plural, one {1 person} other {# people}}.",
+        "week": "Most in the week of {day}: {count, plural, one {1 person} other {# people}}."
+      },
+      "cost": "Cost over time",
+      "costTop": "{model} causes {share} of the model cost.",
+      "quality": "Answer quality",
+      "qualitySummary": "{answered} answered, {trust} with high trust.",
+      "highTrust": "High trust"
+    },
+    "gaps": {
+      "title": "Questions without a good answer",
+      "open": "Open list",
+      "showAll": "Show all ({count, number})",
+      "times": "{count, plural, one {Asked once} other {Asked # times}}",
+      "empty": "No open topics right now."
+    },
+    "links": {
+      "title": "All settings"
     }
   }
 }

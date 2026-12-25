@@ -2375,106 +2375,12 @@
     }
   },
   "dashboard": {
-    "title": "Tableau de bord",
-    "description": "Vue d’ensemble de votre base de connaissances et de l’activité IA",
-    "enterpriseRag": "RAG d’entreprise",
-    "recentActivity": "Activité récente",
-    "quickActions": "Actions rapides",
-    "noActivity": "Aucune activité récente",
-    "commandCenter": "Centre de commande RAG d’entreprise",
-    "commandCenterDescription": "Suivez le débit d’ingestion, la qualité de récupération et l’activité du chat dans une vue contextualisée par espace de travail.",
-    "usageRange": "Plage d’utilisation",
-    "rangePresets": {
-      "7d": "7 derniers jours",
-      "30d": "30 derniers jours",
-      "90d": "90 derniers jours"
-    },
     "uploadDocument": "Téléverser un document",
     "newChat": "Nouveau chat",
-    "viewDocument": "Voir le document",
-    "evaluationRun": "Exécution d’évaluation",
-    "pipelineExplorer": "Explorateur de pipeline",
-    "manageAll": "Gérer les {count} documents",
-    "kpi": {
-      "totalDocuments": "Nombre total de documents",
-      "totalDocumentsDescription": "Documents actuellement associés à votre organisation.",
-      "indexedDocuments": "Documents indexés",
-      "indexedDocumentsDescription": "Documents disponibles pour la récupération et le chat.",
-      "totalChunks": "Nombre total de fragments",
-      "totalChunksNote": "Le nombre de fragments est estimé à partir de documents échantillonnés.",
-      "totalChunksDescription": "Fragments indexés sur les documents récupérés de l’organisation.",
-      "questionsAsked": "Questions posées",
-      "questionsAskedNote": "Total des questions posées dans toutes les sessions de chat.",
-      "unableToLoad": "Impossible de charger"
-    },
-    "performance": {
-      "title": "Performance du système",
-      "description": "Qualité de récupération et efficacité des réponses sur la période sélectionnée.",
-      "quality": "Qualité",
-      "efficiency": "Efficacité",
-      "loading": "Chargement des métriques de performance...",
-      "averageConfidence": "Confiance moyenne",
-      "indexingSuccess": "Succès de l’indexation",
-      "latencyScore": "Score de latence",
-      "averageLatency": "Latence moyenne"
-    },
-    "tokenCost": {
-      "title": "Coût d’utilisation des jetons",
-      "estimatedCost": "Coût estimé",
-      "window": "Période : de {from} à {to}",
-      "enableMetrics": "Activez les métriques d’utilisation administrateur pour voir l’analyse des coûts.",
-      "inputTokenShare": "Part des jetons d’entrée"
-    },
-    "instances": {
-      "title": "Instances actives",
-      "rudixApi": "API Rudix",
-      "ingestionJobs": "Tâches d’ingestion",
-      "healthy": "Sain",
-      "checking": "Vérification",
-      "degraded": "Dégradé",
-      "idle": "Inactif",
-      "running": "en cours"
-    },
-    "activity": {
-      "loading": "Chargement de l’activité récente...",
-      "noActivity": "Aucune activité récente disponible pour le moment.",
-      "open": "Ouvrir",
-      "events": "événements",
-      "timeline": "Chronologie",
-      "adminOnly": "L’activité administrateur est réservée aux rôles propriétaire/administrateur.",
-      "documentUploaded": "Document téléversé",
-      "documentProcessing": "Traitement du document",
-      "documentFailed": "Échec du document",
-      "documentUpdated": "Document mis à jour",
-      "chatQuestions": "Questions du chat"
-    },
     "latestDocuments": {
-      "title": "Derniers documents",
-      "loading": "Chargement des derniers documents...",
-      "noDocuments": "Aucun document n’a encore été téléversé.",
-      "filename": "Nom de fichier",
-      "status": "Statut",
-      "action": "Action",
-      "viewDocument": "Voir le document",
-      "paginatorLabel": "documents"
-    },
-    "emptyState": {
-      "title": "Aucune activité pour le moment",
-      "description": "Aucun document ni aucune question de chat n’a été trouvé pour cet espace de travail. Téléversez des documents ou démarrez un chat pour alimenter les métriques du tableau de bord.",
-      "uploadDocuments": "Téléverser des documents",
-      "openChat": "Ouvrir le chat"
-    },
-    "usageWindow": {
-      "title": "Fenêtre d’utilisation",
-      "description": "Affichage de l’utilisation de {from} à {to}.",
-      "inputTokens": "Jetons d’entrée",
-      "outputTokens": "Jetons de sortie",
-      "usageEvents": "Événements d’utilisation",
-      "seriesPoints": "Points de série"
+      "title": "Derniers documents"
     },
     "billing": {
-      "active": "La facturation est active",
-      "activeDescription": "Votre abonnement est à jour.",
       "trialing": "Essai bientôt terminé",
       "trialingDescription": "Votre essai se termine le {date}.",
       "trialingDescriptionAlt": "Votre espace de travail est actuellement en période d’essai.",
@@ -2482,18 +2388,22 @@
       "pastDueDescription": "Vérifiez les paramètres de facturation pour éviter une interruption du service.",
       "cancelled": "Abonnement annulé",
       "cancelledDescription": "L’accès au plan peut changer lors du prochain renouvellement.",
-      "free": "Forfait gratuit",
-      "freeDescription": "Vous êtes sur l’offre gratuite. Passez à une offre supérieure dans les paramètres de facturation lorsque vous serez prêt.",
-      "selfHosted": "Déploiement auto-hébergé",
-      "selfHostedDescription": "La facturation est gérée en dehors de Rudix pour ce déploiement.",
-      "unknown": "État de facturation inconnu",
-      "unknownDescription": "L’état de facturation actuel n’a pas pu être déterminé.",
       "openBilling": "Ouvrir la facturation"
     },
-    "pagination": {
-      "page": "Page {current} sur {total}",
-      "showing": "Affichage de {from}-{to} sur {count} {label}."
-    }
+    "figures": {
+      "questions": "Vos questions",
+      "chats": "Vos chats",
+      "documents": "Documents",
+      "ready": "Prêts pour les réponses"
+    },
+    "empty": {
+      "chats": "Posez votre première question dans le chat.",
+      "documents": "Les documents apparaissent ici après un import ou une synchronisation."
+    },
+    "recentChats": "Chats récents",
+    "openChat": "Ouvrir le chat",
+    "openDocuments": "Tous les documents",
+    "untitledChat": "Chat sans titre"
   },
   "documents": {
     "title": "Documents",
@@ -10534,10 +10444,108 @@
         "deleteTitle": "Supprimer le chat ?",
         "deleteDescription": "« {title} » et ses réponses seront supprimés. Cette action est définitive.",
         "failed": "Cela n’a pas fonctionné. Réessayez."
-      },
-      "overview": {
-        "description": "Tout ce que vous pouvez gérer, par tâche."
       }
+    }
+  },
+  "adminOverview": {
+    "description": "Ce qui demande votre attention, l’usage de Rudix et où le modifier.",
+    "details": "Détails",
+    "notLoaded": "Chargement impossible",
+    "period": {
+      "label": "Période",
+      "7d": "7 derniers jours",
+      "30d": "30 derniers jours",
+      "90d": "90 derniers jours"
+    },
+    "change": {
+      "points": "{value} points",
+      "none": "Inchangé"
+    },
+    "figures": {
+      "questions": "Questions posées",
+      "people": "Personnes actives",
+      "answered": "Questions avec réponse",
+      "documents": "Documents prêts",
+      "cost": "Coût estimé"
+    },
+    "empty": {
+      "questions": "Apparaît après la première question dans le chat.",
+      "people": "Apparaît dès que des personnes utilisent Rudix.",
+      "documents": "Importez un document ou connectez une source.",
+      "cost": "Apparaît après la première utilisation d’un modèle payant."
+    },
+    "attention": {
+      "title": "À traiter",
+      "none": "Rien à traiter pour le moment.",
+      "retry": "Réessayer",
+      "incomplete": "{count, plural, one {Une vérification n’a pas pu être chargée.} other {# vérifications n’ont pas pu être chargées.}}",
+      "items": {
+        "incidents": {
+          "label": "{count, plural, one {1 incident ouvert} other {# incidents ouverts}}",
+          "hint": "Mettez-le à jour ou marquez-le comme résolu."
+        },
+        "limitsReached": {
+          "label": "{count, plural, one {1 limite dépassée} other {# limites dépassées}}",
+          "hint": "Des personnes peuvent être bloquées jusqu’à son augmentation ou sa remise à zéro."
+        },
+        "limitsNear": {
+          "label": "{count, plural, one {1 limite presque atteinte} other {# limites presque atteintes}}",
+          "hint": "Vérifiez l’usage ou augmentez la limite."
+        },
+        "payment": {
+          "label": "Paiement en retard",
+          "hint": "Mettez à jour le paiement pour éviter une interruption."
+        },
+        "failedJobs": {
+          "label": "{count, plural, one {1 tâche en échec} other {# tâches en échec}}",
+          "hint": "Relancez-les ou ignorez-les."
+        },
+        "sources": {
+          "label": "{count, plural, one {1 source a un problème} other {# sources ont un problème}}",
+          "hint": "Du contenu récent peut manquer dans les réponses."
+        },
+        "approvals": {
+          "label": "{count, plural, one {1 approbation en attente} other {# approbations en attente}}",
+          "hint": "Une tâche d’agent reprend après votre décision."
+        },
+        "conflicts": {
+          "label": "{count, plural, one {1 conflit dans les règles d’accès} other {# conflits dans les règles d’accès}}",
+          "hint": "Quelqu’un voit peut-être trop ou pas assez."
+        },
+        "feedback": {
+          "label": "{count, plural, one {1 nouveau commentaire} other {# nouveaux commentaires}}",
+          "hint": "Voyez quelles réponses n’ont pas aidé."
+        }
+      }
+    },
+    "charts": {
+      "day": "Jour",
+      "week": "Semaine du",
+      "questions": "Questions dans le temps",
+      "questionsPeak": {
+        "day": "Maximum le {day} : {count, plural, one {1 question} other {# questions}}.",
+        "week": "Maximum la semaine du {day} : {count, plural, one {1 question} other {# questions}}."
+      },
+      "people": "Personnes actives dans le temps",
+      "peoplePeak": {
+        "day": "Maximum le {day} : {count, plural, one {1 personne} other {# personnes}}.",
+        "week": "Maximum la semaine du {day} : {count, plural, one {1 personne} other {# personnes}}."
+      },
+      "cost": "Coût dans le temps",
+      "costTop": "{model} représente {share} du coût des modèles.",
+      "quality": "Qualité des réponses",
+      "qualitySummary": "{answered} avec réponse, {trust} avec une confiance élevée.",
+      "highTrust": "Confiance élevée"
+    },
+    "gaps": {
+      "title": "Questions sans bonne réponse",
+      "open": "Ouvrir la liste",
+      "showAll": "Tout afficher ({count, number})",
+      "times": "{count, plural, one {Posée une fois} other {Posée # fois}}",
+      "empty": "Aucun sujet ouvert pour le moment."
+    },
+    "links": {
+      "title": "Tous les réglages"
     }
   }
 }

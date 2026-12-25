@@ -130,12 +130,14 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - async delete and re-index actions with role-based enablement
   - polling while documents are in transitional states (`uploaded`, `processing`, `deleting`)
   - detail and chunk preview inspector with loading/empty/error states
-- Dashboard page behavior:
-  - KPI cards for total documents, indexed documents, total chunks, questions asked, average confidence, average latency, indexing success, and estimated cost (admin/owner only)
-  - data sourced from typed document, chat, and admin usage clients with fallback handling where backend metrics are unavailable
-  - admin-only usage window selector (7d / 30d / 90d) for `/admin/usage` aggregation when enabled
-  - explicit loading/error states with retry actions for each KPI card
-  - empty state with document/chat call-to-actions when no activity exists
+- Overview for everyone (`/insights`, `components/dashboard/`):
+  - the user's own questions and chats, the documents they can open, documents that need work, recent chats, and latest documents
+  - "Upload document" only for users who may upload; a payment notice only when a payment is overdue
+  - each block loads on its own: a failed request shows its own retry and never empties the page
+- Admin overview (`/admin`, `components/admin/overview/`):
+  - "Needs attention" first (incidents, failed jobs, limits, payments, sources, approvals, access conflicts, feedback); checks the role may not read are left out, and "nothing needs your attention" is shown only when every check answered
+  - five figures with the change against the previous period, four charts, open questions, then task links; one period (`?period=7d|30d|90d`) for all of it, passed on to the pages behind the figures
+  - figures without data say "No data yet"; charts are hidden for a new organization
 - Reports area behavior:
   - `/reports/answer-quality` is reviewer/admin/owner-only and provides confidence/citation trends,
     warning and feedback patterns, a detailed answer table, and a permission-safe inspection drawer
@@ -545,8 +547,7 @@ No list silently stops at one page: each shows a count ("Showing 20 of 45") or a
   read every page through `fetchAllCollectionDocuments` instead of one 200-row request.
 - Counts that used to scan 200 rows now read `total` of one-row pages: onboarding
   (documents and indexed documents) and the security center (members, admins, owners).
-  The dashboard keeps its `NEXT_PUBLIC_DASHBOARD_MAX_DOCUMENT_ROWS` cap for summing chunk
-  counts and says "Based on the first N of M documents" when it applies.
+  The overview (`/insights`) reads only totals and no longer sums chunk counts.
 - Chat citation preview loads the cited chunk with the `chunk_id` filter of
   `GET /documents/{document_id}/chunks`.
 - R07-10 part 1: `DocumentDetailPage.tsx`, `DocumentsPage.tsx` and `CollectionsPage.tsx`
@@ -850,25 +851,10 @@ from the shared state components). Strings live in `agentWorkspace.progress` and
 - **Packages that add a page add it to `PUBLIC_PAGES` or `APP_PAGES` in `e2e/a11y.spec.ts`**
   and fix or allowlist (with a reason) what axe reports.
 
-## Dashboard Design Sample
+## Overview pages
 
-![Rudix Dashboard Sample](../docs/screenshots/dashboard_overview.png)
+`/insights` and `/admin` use `DashboardTemplate`: what needs attention, figures, charts, lists.
 
-This image shows the page before UI-02; it is `/insights` now.
-
-Dashboard behavior and structure:
-
-- Left navigation shell shared with all authenticated pages.
-- Top bar with global search, alerts/help icons, and user profile access.
-- System performance summary with primary CTAs (`Upload Document`, `New Chat`).
-- KPI cards for total documents, indexed documents, total chunks, and questions asked.
-- Performance panel showing confidence, latency, and index success trends.
-- Billing/usage card with quota progress and billing action.
-- Operational tables for recent activity and latest documents with status badges.
-
-Implementation notes:
-
-- Keep the same visual language as `/rag-pipeline` (spacing, color scale, card treatment).
 - Use typed API clients and show explicit loading, empty, and error states.
 - API errors are parsed by `src/lib/api/errors.ts`: `normalizeBackendError` reads the backend envelope (`error.code`, `error.message`, `error.request_id`, `error.details`) first, then falls back to the legacy `detail` alias and older shapes. `error.details` is preferred for validation lists.
 - Preserve permission-aware behavior for organization-scoped data.
@@ -1137,6 +1123,9 @@ NEXT_PUBLIC_ORGANIZATION_ONBOARDING_LOCAL_FALLBACK=true
 NEXT_PUBLIC_SUPPORT_URL=
 NEXT_PUBLIC_SUPPORT_EMAIL=
 ```
+
+`NEXT_PUBLIC_DASHBOARD_MAX_DOCUMENT_ROWS` and `NEXT_PUBLIC_DASHBOARD_ENABLE_ADMIN_USAGE` are still
+accepted but no longer read: organization figures moved from `/insights` to `/admin`.
 
 `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_APP_URL` are required and validated at startup/build time.
 Set `NEXT_PUBLIC_DEPLOYMENT_ENV=staging` or `production` for deployed builds; those environments require

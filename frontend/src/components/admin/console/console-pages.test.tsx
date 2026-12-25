@@ -341,33 +341,6 @@ describe("admin pages made of one section", () => {
 });
 
 describe("admin overview", () => {
-  it("lists every group and page an owner can open", () => {
-    render(<AdminOverviewPage />);
-    expect(
-      screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-    ).toEqual([
-      "People",
-      "Sources",
-      "AI and answers",
-      "Insights",
-      "Security",
-      "Developers",
-      "Organization",
-      "System",
-    ]);
-    expect(screen.getByRole("link", { name: /^Audit log/ })).toHaveAttribute(
-      "href",
-      "/admin/security/audit-log",
-    );
-  });
-
-  it("lists only what a narrow role can open", () => {
-    render(<AdminOverviewPage />, "billing_admin");
-    const links = screen.getAllByRole("link");
-    expect(links.length).toBeGreaterThan(0);
-    expect(screen.queryByRole("link", { name: /^Members/ })).toBeNull();
-  });
-
   it("renders nothing without a session", () => {
     const { container } = renderWithProviders(<AdminOverviewPage />);
     expect(container).toBeEmptyDOMElement();

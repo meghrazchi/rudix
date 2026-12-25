@@ -2373,106 +2373,12 @@
     }
   },
   "dashboard": {
-    "title": "داشبورد",
-    "description": "نمای کلی پایگاه دانش و فعالیت هوش مصنوعی شما",
-    "enterpriseRag": "RAG سازمانی",
-    "recentActivity": "فعالیت اخیر",
-    "quickActions": "اقدامات سریع",
-    "noActivity": "فعالیت اخیری وجود ندارد",
-    "commandCenter": "مرکز فرماندهی RAG سازمانی",
-    "commandCenterDescription": "توان عملیاتی ورود داده، کیفیت بازیابی و فعالیت گفت‌وگو را در یک نمای آگاه از فضای کاری دنبال کنید.",
-    "usageRange": "بازه استفاده",
-    "rangePresets": {
-      "7d": "۷ روز گذشته",
-      "30d": "۳۰ روز گذشته",
-      "90d": "۹۰ روز گذشته"
-    },
     "uploadDocument": "بارگذاری سند",
     "newChat": "گفت‌وگوی جدید",
-    "viewDocument": "مشاهده سند",
-    "evaluationRun": "اجرای ارزیابی",
-    "pipelineExplorer": "کاوشگر خط لوله",
-    "manageAll": "مدیریت همه {count} سند",
-    "kpi": {
-      "totalDocuments": "کل اسناد",
-      "totalDocumentsDescription": "اسنادی که در حال حاضر به سازمان شما اختصاص دارند.",
-      "indexedDocuments": "اسناد نمایه‌شده",
-      "indexedDocumentsDescription": "اسنادی که برای بازیابی و گفت‌وگو در دسترس‌اند.",
-      "totalChunks": "کل بخش‌ها",
-      "totalChunksNote": "تعداد بخش‌ها بر اساس اسناد نمونه‌برداری‌شده تخمین زده می‌شود.",
-      "totalChunksDescription": "بخش‌های نمایه‌شده در اسناد دریافت‌شده سازمان.",
-      "questionsAsked": "پرسش‌های مطرح‌شده",
-      "questionsAskedNote": "مجموع پرسش‌های مطرح‌شده در همه نشست‌های گفت‌وگو.",
-      "unableToLoad": "بارگذاری ممکن نیست"
-    },
-    "performance": {
-      "title": "عملکرد سیستم",
-      "description": "کیفیت بازیابی و کارایی پاسخ در بازه انتخاب‌شده.",
-      "quality": "کیفیت",
-      "efficiency": "کارایی",
-      "loading": "در حال بارگذاری معیارهای عملکرد...",
-      "averageConfidence": "میانگین اطمینان",
-      "indexingSuccess": "موفقیت نمایه‌سازی",
-      "latencyScore": "امتیاز تأخیر",
-      "averageLatency": "میانگین تأخیر"
-    },
-    "tokenCost": {
-      "title": "هزینه مصرف توکن",
-      "estimatedCost": "هزینه تخمینی",
-      "window": "بازه: {from} تا {to}",
-      "enableMetrics": "برای مشاهده تحلیل هزینه، معیارهای استفاده مدیریتی را فعال کنید.",
-      "inputTokenShare": "سهم توکن‌های ورودی"
-    },
-    "instances": {
-      "title": "نمونه‌های فعال",
-      "rudixApi": "API رودیکس",
-      "ingestionJobs": "کارهای ورود داده",
-      "healthy": "سالم",
-      "checking": "در حال بررسی",
-      "degraded": "دچار اختلال",
-      "idle": "بیکار",
-      "running": "در حال اجرا"
-    },
-    "activity": {
-      "loading": "در حال بارگذاری فعالیت اخیر...",
-      "noActivity": "هنوز فعالیت اخیری در دسترس نیست.",
-      "open": "باز کردن",
-      "events": "رویدادها",
-      "timeline": "خط زمانی",
-      "adminOnly": "فعالیت مدیریتی فقط برای نقش‌های مالک یا مدیر در دسترس است.",
-      "documentUploaded": "سند بارگذاری شد",
-      "documentProcessing": "سند در حال پردازش است",
-      "documentFailed": "پردازش سند ناموفق بود",
-      "documentUpdated": "سند به‌روزرسانی شد",
-      "chatQuestions": "پرسش‌های گفت‌وگو"
-    },
     "latestDocuments": {
-      "title": "جدیدترین اسناد",
-      "loading": "در حال بارگذاری جدیدترین اسناد...",
-      "noDocuments": "هنوز سندی بارگذاری نشده است.",
-      "filename": "نام فایل",
-      "status": "وضعیت",
-      "action": "اقدام",
-      "viewDocument": "مشاهده سند",
-      "paginatorLabel": "اسناد"
-    },
-    "emptyState": {
-      "title": "هنوز فعالیتی وجود ندارد",
-      "description": "برای این فضای کاری هیچ سند یا پرسش گفت‌وگویی یافت نشد. برای ایجاد معیارهای داشبورد، سند بارگذاری کنید یا یک گفت‌وگو آغاز کنید.",
-      "uploadDocuments": "بارگذاری اسناد",
-      "openChat": "باز کردن گفت‌وگو"
-    },
-    "usageWindow": {
-      "title": "بازه استفاده",
-      "description": "نمایش استفاده از {from} تا {to}.",
-      "inputTokens": "توکن‌های ورودی",
-      "outputTokens": "توکن‌های خروجی",
-      "usageEvents": "رویدادهای استفاده",
-      "seriesPoints": "نقاط سری داده"
+      "title": "جدیدترین اسناد"
     },
     "billing": {
-      "active": "صورتحساب فعال است",
-      "activeDescription": "اشتراک شما به‌روز است.",
       "trialing": "دوره آزمایشی به‌زودی پایان می‌یابد",
       "trialingDescription": "دوره آزمایشی شما در {date} پایان می‌یابد.",
       "trialingDescriptionAlt": "فضای کاری شما در حال حاضر در دوره آزمایشی است.",
@@ -2480,18 +2386,22 @@
       "pastDueDescription": "برای جلوگیری از وقفه سرویس، تنظیمات صورتحساب را بررسی کنید.",
       "cancelled": "اشتراک لغو شده است",
       "cancelledDescription": "ممکن است دسترسی طرح در زمان تمدید بعدی تغییر کند.",
-      "free": "طرح رایگان",
-      "freeDescription": "شما از سطح رایگان استفاده می‌کنید. هر زمان آماده بودید از تنظیمات صورتحساب ارتقا دهید.",
-      "selfHosted": "استقرار میزبانی‌شده توسط خودتان",
-      "selfHostedDescription": "صورتحساب این استقرار خارج از Rudix مدیریت می‌شود.",
-      "unknown": "وضعیت صورتحساب نامشخص است",
-      "unknownDescription": "وضعیت فعلی صورتحساب قابل تشخیص نبود.",
       "openBilling": "باز کردن صورتحساب"
     },
-    "pagination": {
-      "page": "صفحه {current} از {total}",
-      "showing": "نمایش {from} تا {to} از {count} {label}."
-    }
+    "figures": {
+      "questions": "پرسش‌های شما",
+      "chats": "گفتگوهای شما",
+      "documents": "سندها",
+      "ready": "آماده برای پاسخ"
+    },
+    "empty": {
+      "chats": "نخستین پرسش خود را در گفتگو بپرسید.",
+      "documents": "سندها پس از بارگذاری یا همگام‌سازی اینجا نمایش داده می‌شوند."
+    },
+    "recentChats": "گفتگوهای اخیر",
+    "openChat": "باز کردن گفتگو",
+    "openDocuments": "همه سندها",
+    "untitledChat": "گفتگوی بدون عنوان"
   },
   "documents": {
     "title": "اسناد",
@@ -10532,10 +10442,108 @@
         "deleteTitle": "گفت‌وگو حذف شود؟",
         "deleteDescription": "«{title}» و پاسخ‌های آن حذف می‌شوند. این کار بازگشت‌پذیر نیست.",
         "failed": "انجام نشد. دوباره تلاش کنید."
-      },
-      "overview": {
-        "description": "همه آنچه می‌توانید مدیریت کنید، بر اساس کار."
       }
+    }
+  },
+  "adminOverview": {
+    "description": "آنچه نیاز به رسیدگی دارد، نحوه استفاده از Rudix و محل تغییر آن.",
+    "details": "جزئیات",
+    "notLoaded": "بارگذاری نشد",
+    "period": {
+      "label": "بازه زمانی",
+      "7d": "7 روز گذشته",
+      "30d": "30 روز گذشته",
+      "90d": "90 روز گذشته"
+    },
+    "change": {
+      "points": "{value} واحد درصد",
+      "none": "بدون تغییر"
+    },
+    "figures": {
+      "questions": "پرسش‌های پرسیده‌شده",
+      "people": "افراد فعال",
+      "answered": "پرسش‌های پاسخ‌داده‌شده",
+      "documents": "سندهای آماده",
+      "cost": "هزینه تخمینی"
+    },
+    "empty": {
+      "questions": "پس از نخستین پرسش در گفتگو نمایش داده می‌شود.",
+      "people": "پس از شروع استفاده افراد از Rudix نمایش داده می‌شود.",
+      "documents": "یک سند بارگذاری یا یک منبع متصل کنید.",
+      "cost": "پس از نخستین استفاده از یک مدل پولی نمایش داده می‌شود."
+    },
+    "attention": {
+      "title": "نیازمند رسیدگی",
+      "none": "اکنون چیزی نیاز به رسیدگی ندارد.",
+      "retry": "تلاش دوباره",
+      "incomplete": "{count, plural, one {یک بررسی بارگذاری نشد.} other {# بررسی بارگذاری نشد.}}",
+      "items": {
+        "incidents": {
+          "label": "{count, plural, one {# رخداد باز} other {# رخداد باز}}",
+          "hint": "آن را به‌روز یا حل‌شده علامت بزنید."
+        },
+        "limitsReached": {
+          "label": "{count, plural, one {عبور از # محدودیت} other {عبور از # محدودیت}}",
+          "hint": "تا افزایش یا بازنشانی آن ممکن است افراد مسدود شوند."
+        },
+        "limitsNear": {
+          "label": "{count, plural, one {# محدودیت نزدیک به پایان} other {# محدودیت نزدیک به پایان}}",
+          "hint": "مصرف را بررسی یا محدودیت را افزایش دهید."
+        },
+        "payment": {
+          "label": "پرداخت عقب افتاده است",
+          "hint": "برای جلوگیری از قطع سرویس، پرداخت را به‌روز کنید."
+        },
+        "failedJobs": {
+          "label": "{count, plural, one {# کار ناموفق} other {# کار ناموفق}}",
+          "hint": "دوباره اجرا یا رد کنید."
+        },
+        "sources": {
+          "label": "{count, plural, one {# منبع مشکل دارد} other {# منبع مشکل دارند}}",
+          "hint": "ممکن است محتوای تازه در پاسخ‌ها نباشد."
+        },
+        "approvals": {
+          "label": "{count, plural, one {# تأیید در انتظار} other {# تأیید در انتظار}}",
+          "hint": "کار عامل پس از تصمیم شما ادامه می‌یابد."
+        },
+        "conflicts": {
+          "label": "{count, plural, one {# تعارض در قواعد دسترسی} other {# تعارض در قواعد دسترسی}}",
+          "hint": "ممکن است کسی بیش از حد یا کمتر از حد ببیند."
+        },
+        "feedback": {
+          "label": "{count, plural, one {# بازخورد تازه} other {# بازخورد تازه}}",
+          "hint": "ببینید کدام پاسخ‌ها کمک نکردند."
+        }
+      }
+    },
+    "charts": {
+      "day": "روز",
+      "week": "هفته",
+      "questions": "پرسش‌ها در طول زمان",
+      "questionsPeak": {
+        "day": "بیشترین در {day}: {count, plural, one {# پرسش} other {# پرسش}}.",
+        "week": "بیشترین در هفته {day}: {count, plural, one {# پرسش} other {# پرسش}}."
+      },
+      "people": "افراد فعال در طول زمان",
+      "peoplePeak": {
+        "day": "بیشترین در {day}: {count, plural, one {# نفر} other {# نفر}}.",
+        "week": "بیشترین در هفته {day}: {count, plural, one {# نفر} other {# نفر}}."
+      },
+      "cost": "هزینه در طول زمان",
+      "costTop": "{model} عامل {share} از هزینه مدل‌ها است.",
+      "quality": "کیفیت پاسخ‌ها",
+      "qualitySummary": "{answered} پاسخ‌داده‌شده، {trust} با اعتماد بالا.",
+      "highTrust": "اعتماد بالا"
+    },
+    "gaps": {
+      "title": "پرسش‌های بدون پاسخ مناسب",
+      "open": "باز کردن فهرست",
+      "showAll": "نمایش همه ({count, number})",
+      "times": "{count, plural, one {# بار پرسیده شده} other {# بار پرسیده شده}}",
+      "empty": "اکنون موضوع بازی نیست."
+    },
+    "links": {
+      "title": "همه تنظیمات"
     }
   }
 }

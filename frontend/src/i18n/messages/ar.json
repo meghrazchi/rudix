@@ -2369,106 +2369,12 @@
     }
   },
   "dashboard": {
-    "title": "لوحة المعلومات",
-    "description": "نظرة عامة على قاعدة معرفتك ونشاط الذكاء الاصطناعي",
-    "enterpriseRag": "RAG للمؤسسات",
-    "recentActivity": "النشاط الأخير",
-    "quickActions": "إجراءات سريعة",
-    "noActivity": "لا يوجد نشاط حديث",
-    "commandCenter": "مركز قيادة RAG للمؤسسات",
-    "commandCenterDescription": "تتبّع معدل الإدخال وجودة الاسترجاع ونشاط الدردشة في عرض واحد يراعي مساحة العمل.",
-    "usageRange": "نطاق الاستخدام",
-    "rangePresets": {
-      "7d": "آخر 7 أيام",
-      "30d": "آخر 30 يومًا",
-      "90d": "آخر 90 يومًا"
-    },
     "uploadDocument": "رفع مستند",
     "newChat": "دردشة جديدة",
-    "viewDocument": "عرض المستند",
-    "evaluationRun": "عملية تقييم",
-    "pipelineExplorer": "مستكشف مسار المعالجة",
-    "manageAll": "إدارة جميع المستندات البالغ عددها {count}",
-    "kpi": {
-      "totalDocuments": "إجمالي المستندات",
-      "totalDocumentsDescription": "المستندات المحددة حاليًا لمؤسستك.",
-      "indexedDocuments": "المستندات المفهرسة",
-      "indexedDocumentsDescription": "المستندات المتاحة للاسترجاع والدردشة.",
-      "totalChunks": "إجمالي المقاطع",
-      "totalChunksNote": "يُقدّر عدد المقاطع من عينة من المستندات.",
-      "totalChunksDescription": "المقاطع المفهرسة عبر مستندات المؤسسة المسترجعة.",
-      "questionsAsked": "الأسئلة المطروحة",
-      "questionsAskedNote": "إجمالي الأسئلة المطروحة عبر جميع جلسات الدردشة.",
-      "unableToLoad": "تعذر التحميل"
-    },
-    "performance": {
-      "title": "أداء النظام",
-      "description": "جودة الاسترجاع وكفاءة الاستجابة ضمن الفترة المحددة.",
-      "quality": "الجودة",
-      "efficiency": "الكفاءة",
-      "loading": "جارٍ تحميل مقاييس الأداء...",
-      "averageConfidence": "متوسط الثقة",
-      "indexingSuccess": "نجاح الفهرسة",
-      "latencyScore": "درجة زمن الاستجابة",
-      "averageLatency": "متوسط زمن الاستجابة"
-    },
-    "tokenCost": {
-      "title": "تكلفة استخدام الرموز",
-      "estimatedCost": "التكلفة المقدرة",
-      "window": "الفترة: من {from} إلى {to}",
-      "enableMetrics": "فعّل مقاييس استخدام المسؤول لعرض تحليلات التكلفة.",
-      "inputTokenShare": "نسبة رموز الإدخال"
-    },
-    "instances": {
-      "title": "المثيلات النشطة",
-      "rudixApi": "Rudix API",
-      "ingestionJobs": "مهام الإدخال",
-      "healthy": "سليم",
-      "checking": "جارٍ التحقق",
-      "degraded": "متدهور",
-      "idle": "خامل",
-      "running": "قيد التشغيل"
-    },
-    "activity": {
-      "loading": "جارٍ تحميل النشاط الأخير...",
-      "noActivity": "لا يتوفر نشاط حديث بعد.",
-      "open": "فتح",
-      "events": "أحداث",
-      "timeline": "الخط الزمني",
-      "adminOnly": "نشاط المسؤول متاح فقط لأدوار المالك والمسؤول.",
-      "documentUploaded": "تم رفع مستند",
-      "documentProcessing": "معالجة المستند",
-      "documentFailed": "فشل المستند",
-      "documentUpdated": "تم تحديث المستند",
-      "chatQuestions": "أسئلة الدردشة"
-    },
     "latestDocuments": {
-      "title": "أحدث المستندات",
-      "loading": "جارٍ تحميل أحدث المستندات...",
-      "noDocuments": "لم يتم رفع أي مستندات بعد.",
-      "filename": "اسم الملف",
-      "status": "الحالة",
-      "action": "الإجراء",
-      "viewDocument": "عرض المستند",
-      "paginatorLabel": "مستندات"
-    },
-    "emptyState": {
-      "title": "لا يوجد نشاط بعد",
-      "description": "لم يتم العثور على مستندات أو أسئلة دردشة لمساحة العمل هذه. ارفع مستندات أو ابدأ دردشة لإظهار مقاييس لوحة المعلومات.",
-      "uploadDocuments": "رفع المستندات",
-      "openChat": "فتح الدردشة"
-    },
-    "usageWindow": {
-      "title": "فترة الاستخدام",
-      "description": "يتم عرض الاستخدام من {from} إلى {to}.",
-      "inputTokens": "رموز الإدخال",
-      "outputTokens": "رموز الإخراج",
-      "usageEvents": "أحداث الاستخدام",
-      "seriesPoints": "نقاط السلسلة"
+      "title": "أحدث المستندات"
     },
     "billing": {
-      "active": "الفوترة نشطة",
-      "activeDescription": "اشتراكك محدّث.",
       "trialing": "ستنتهي الفترة التجريبية قريبًا",
       "trialingDescription": "تنتهي فترتك التجريبية في {date}.",
       "trialingDescriptionAlt": "مساحة عملك حاليًا ضمن فترة تجريبية.",
@@ -2476,18 +2382,22 @@
       "pastDueDescription": "راجع إعدادات الفوترة لمنع انقطاع الخدمة.",
       "cancelled": "تم إلغاء الاشتراك",
       "cancelledDescription": "قد يتغير الوصول إلى الخطة عند موعد التجديد التالي.",
-      "free": "الخطة المجانية",
-      "freeDescription": "أنت تستخدم المستوى المجاني. يمكنك الترقية من إعدادات الفوترة عندما تكون مستعدًا.",
-      "selfHosted": "نشر مستضاف ذاتيًا",
-      "selfHostedDescription": "تُدار الفوترة خارج Rudix لهذا النشر.",
-      "unknown": "حالة الفوترة غير معروفة",
-      "unknownDescription": "تعذر تحديد حالة الفوترة الحالية.",
       "openBilling": "فتح الفوترة"
     },
-    "pagination": {
-      "page": "الصفحة {current} من {total}",
-      "showing": "عرض {from}-{to} من أصل {count} {label}."
-    }
+    "figures": {
+      "questions": "أسئلتك",
+      "chats": "دردشاتك",
+      "documents": "المستندات",
+      "ready": "جاهزة للإجابات"
+    },
+    "empty": {
+      "chats": "اطرح سؤالك الأول في الدردشة.",
+      "documents": "تظهر المستندات هنا بعد الرفع أو المزامنة."
+    },
+    "recentChats": "الدردشات الأخيرة",
+    "openChat": "فتح الدردشة",
+    "openDocuments": "كل المستندات",
+    "untitledChat": "دردشة بلا عنوان"
   },
   "documents": {
     "title": "المستندات",
@@ -10528,10 +10438,108 @@
         "deleteTitle": "حذف الدردشة؟",
         "deleteDescription": "ستتم إزالة «{title}» وإجاباتها. لا يمكن التراجع عن ذلك.",
         "failed": "لم ينجح ذلك. حاول مرة أخرى."
-      },
-      "overview": {
-        "description": "كل ما يمكنك إدارته، حسب المهمة."
       }
+    }
+  },
+  "adminOverview": {
+    "description": "ما يحتاج إلى انتباهك، وكيف يُستخدم Rudix، وأين تغيّره.",
+    "details": "التفاصيل",
+    "notLoaded": "تعذّر التحميل",
+    "period": {
+      "label": "الفترة",
+      "7d": "آخر 7 أيام",
+      "30d": "آخر 30 يومًا",
+      "90d": "آخر 90 يومًا"
+    },
+    "change": {
+      "points": "{value} نقطة",
+      "none": "بلا تغيير"
+    },
+    "figures": {
+      "questions": "الأسئلة المطروحة",
+      "people": "الأشخاص النشطون",
+      "answered": "الأسئلة المُجاب عنها",
+      "documents": "المستندات الجاهزة",
+      "cost": "التكلفة التقديرية"
+    },
+    "empty": {
+      "questions": "يظهر بعد أول سؤال في الدردشة.",
+      "people": "يظهر عندما يبدأ الأشخاص باستخدام Rudix.",
+      "documents": "ارفع مستندًا أو اربط مصدرًا.",
+      "cost": "تظهر بعد أول استخدام لنموذج مدفوع."
+    },
+    "attention": {
+      "title": "يحتاج إلى انتباه",
+      "none": "لا شيء يحتاج إلى انتباهك الآن.",
+      "retry": "أعد المحاولة",
+      "incomplete": "{count, plural, one {تعذّر تحميل فحص واحد.} two {تعذّر تحميل فحصين.} few {تعذّر تحميل # فحوصات.} many {تعذّر تحميل # فحصًا.} other {تعذّر تحميل # فحص.}}",
+      "items": {
+        "incidents": {
+          "label": "{count, plural, one {حادث مفتوح واحد} two {حادثان مفتوحان} few {# حوادث مفتوحة} many {# حادثًا مفتوحًا} other {# حادث مفتوح}}",
+          "hint": "حدّثه أو ضع علامة تم الحل."
+        },
+        "limitsReached": {
+          "label": "{count, plural, one {تم تجاوز حد واحد} two {تم تجاوز حدّين} few {تم تجاوز # حدود} many {تم تجاوز # حدًا} other {تم تجاوز # حد}}",
+          "hint": "قد يُمنع الأشخاص حتى يُرفع الحد أو يُعاد ضبطه."
+        },
+        "limitsNear": {
+          "label": "{count, plural, one {حد واحد يوشك على النفاد} two {حدّان يوشكان على النفاد} few {# حدود توشك على النفاد} many {# حدًا يوشك على النفاد} other {# حد يوشك على النفاد}}",
+          "hint": "راجع الاستخدام أو ارفع الحد."
+        },
+        "payment": {
+          "label": "الدفع متأخر",
+          "hint": "حدّث الدفع لتجنّب الانقطاع."
+        },
+        "failedJobs": {
+          "label": "{count, plural, one {مهمة فاشلة واحدة} two {مهمتان فاشلتان} few {# مهام فاشلة} many {# مهمة فاشلة} other {# مهمة فاشلة}}",
+          "hint": "أعد محاولتها أو تجاهلها."
+        },
+        "sources": {
+          "label": "{count, plural, one {مصدر واحد به مشكلة} two {مصدران بهما مشكلة} few {# مصادر بها مشكلة} many {# مصدرًا به مشكلة} other {# مصدر به مشكلة}}",
+          "hint": "قد يغيب المحتوى الجديد عن الإجابات."
+        },
+        "approvals": {
+          "label": "{count, plural, one {موافقة واحدة قيد الانتظار} two {موافقتان قيد الانتظار} few {# موافقات قيد الانتظار} many {# موافقة قيد الانتظار} other {# موافقة قيد الانتظار}}",
+          "hint": "تستمر مهمة الوكيل بعد قرارك."
+        },
+        "conflicts": {
+          "label": "{count, plural, one {تعارض واحد في قواعد الوصول} two {تعارضان في قواعد الوصول} few {# تعارضات في قواعد الوصول} many {# تعارضًا في قواعد الوصول} other {# تعارض في قواعد الوصول}}",
+          "hint": "قد يرى أحدهم أكثر أو أقل مما ينبغي."
+        },
+        "feedback": {
+          "label": "{count, plural, one {ملاحظة جديدة واحدة} two {ملاحظتان جديدتان} few {# ملاحظات جديدة} many {# ملاحظة جديدة} other {# ملاحظة جديدة}}",
+          "hint": "اطّلع على الإجابات التي لم تكن مفيدة."
+        }
+      }
+    },
+    "charts": {
+      "day": "اليوم",
+      "week": "أسبوع",
+      "questions": "الأسئلة عبر الزمن",
+      "questionsPeak": {
+        "day": "الأكثر في {day}: {count, plural, one {سؤال واحد} two {سؤالان} few {# أسئلة} many {# سؤالًا} other {# سؤال}}.",
+        "week": "الأكثر في أسبوع {day}: {count, plural, one {سؤال واحد} two {سؤالان} few {# أسئلة} many {# سؤالًا} other {# سؤال}}."
+      },
+      "people": "الأشخاص النشطون عبر الزمن",
+      "peoplePeak": {
+        "day": "الأكثر في {day}: {count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}.",
+        "week": "الأكثر في أسبوع {day}: {count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}."
+      },
+      "cost": "التكلفة عبر الزمن",
+      "costTop": "يمثّل {model} نسبة {share} من تكلفة النماذج.",
+      "quality": "جودة الإجابات",
+      "qualitySummary": "{answered} مُجاب عنها، و{trust} بثقة عالية.",
+      "highTrust": "ثقة عالية"
+    },
+    "gaps": {
+      "title": "أسئلة بلا إجابة جيدة",
+      "open": "فتح القائمة",
+      "showAll": "عرض الكل ({count, number})",
+      "times": "{count, plural, one {طُرح مرة واحدة} two {طُرح مرتين} few {طُرح # مرات} many {طُرح # مرة} other {طُرح # مرة}}",
+      "empty": "لا موضوعات مفتوحة الآن."
+    },
+    "links": {
+      "title": "كل الإعدادات"
     }
   }
 }
