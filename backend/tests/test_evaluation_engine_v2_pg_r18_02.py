@@ -321,6 +321,7 @@ async def test_a_whole_run_completes_on_postgres(
     from app.workers import evaluation_tasks
     from app.workers.evaluation.engine.entry import drive
     from tests.evaluation_engine_support import ScriptedRetrieval
+    from tests.evaluation_pinned_support import _publish
     from tests.test_evaluation_worker import FakeLLMService
 
     org, run_id = await _seed(pg_session_factory, n=5, status="queued")
@@ -331,7 +332,8 @@ async def test_a_whole_run_completes_on_postgres(
                 await s.execute(select(EvaluationRun).where(EvaluationRun.id == run_id))
             ).scalar_one()
             run.config = {"run_engine": "v2", "rerank": False}
-            await s.commit()
+            # The engine only measures a published dataset version (R18-04).
+            await _publish(s, run, org)
         retrieval = ScriptedRetrieval(
             RetrievedCandidate(
                 document_id=uuid4(),

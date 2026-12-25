@@ -1,5 +1,8 @@
 """Human review of an item (R18-06): an override beside the judge score, never over it.
 
+The run row is locked only to store the override and, later, to write the aggregates; the
+aggregates are computed without the lock and off the event loop.
+
 ``summary.reviewed_metrics`` holds, per target, each judged metric with the overrides
 applied (``method: judge_with_review``); ``summary.metric_report`` keeps the judge's own
 numbers. Quality gates read the unreviewed keys.
@@ -7,6 +10,7 @@ numbers. Quality gates read the unreviewed keys.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
@@ -69,8 +73,8 @@ async def record_review(
     reason: str,
     reviewer_id: UUID | None,
 ) -> EvaluationItemReview:
-    """Store (or replace) a reviewer's override and refresh the reviewed aggregates; the
-    caller commits."""
+    """Store (or replace) a reviewer's override and refresh the reviewed aggregates. Commits
+    both."""
     reason = reason.strip()
     if metric not in JUDGE_METRICS:
         raise ReviewInvalidError("unknown metric")
@@ -121,15 +125,8 @@ async def record_review(
         resource_id=run_id,
         metadata={"run_item_id": str(item_id), "metric": metric},
     )
-    summary = (run.config or {}).get("metrics_summary")
-    if isinstance(summary, dict):
-        reviewed = await reviewed_metrics(session, organization_id=organization_id, run_id=run_id)
-        await _control.merge_config(
-            session,
-            organization_id=organization_id,
-            run_id=run_id,
-            patch={"metrics_summary": {**summary, "reviewed_metrics": reviewed}},
-        )
+    await session.commit()
+    await refresh_reviewed_metrics(session, organization_id=organization_id, run_id=run_id)
     logger.info(
         "evaluation.item.reviewed",
         organization_id=str(organization_id),
@@ -140,17 +137,58 @@ async def record_review(
     return review
 
 
-async def reviewed_metrics(
+REFRESH_ATTEMPTS = 3
+
+
+async def _overrides(
     session: AsyncSession, *, organization_id: UUID, run_id: UUID
-) -> list[dict[str, Any]]:
-    """Per target, each judged metric with the overrides applied: question means (trials
-    first), weighted by the question weight, with a bootstrap interval."""
-    reviews = {
+) -> dict[tuple[UUID, str], float]:
+    return {
         (review.run_item_id, review.metric): review.override_score
         for review in await _repo.list_reviews(
             session, organization_id=organization_id, run_id=run_id
         )
     }
+
+
+async def refresh_reviewed_metrics(
+    session: AsyncSession, *, organization_id: UUID, run_id: UUID
+) -> None:
+    """Recompute the reviewed aggregates and commit them. If another review arrived while
+    computing, compute again; the last attempt holds the run lock so that it must settle."""
+    for attempt in range(1, REFRESH_ATTEMPTS + 1):
+        if attempt == REFRESH_ATTEMPTS:
+            await _control.get(
+                session, organization_id=organization_id, run_id=run_id, for_update=True
+            )
+        seen = await _overrides(session, organization_id=organization_id, run_id=run_id)
+        reviewed = await reviewed_metrics(session, organization_id=organization_id, run_id=run_id)
+        run = await _control.get(
+            session, organization_id=organization_id, run_id=run_id, for_update=True
+        )
+        if run is None:
+            break
+        if await _overrides(session, organization_id=organization_id, run_id=run_id) != seen:
+            await session.rollback()
+            continue
+        summary = (run.config or {}).get("metrics_summary")
+        if isinstance(summary, dict):
+            await _control.merge_config(
+                session,
+                organization_id=organization_id,
+                run_id=run_id,
+                patch={"metrics_summary": {**summary, "reviewed_metrics": reviewed}},
+            )
+        break
+    await session.commit()
+
+
+async def reviewed_metrics(
+    session: AsyncSession, *, organization_id: UUID, run_id: UUID
+) -> list[dict[str, Any]]:
+    """Per target, each judged metric with the overrides applied: question means (trials
+    first), weighted by the question weight, with a bootstrap interval."""
+    reviews = await _overrides(session, organization_id=organization_id, run_id=run_id)
     rows = (
         await session.execute(
             select(
@@ -158,7 +196,7 @@ async def reviewed_metrics(
                 EvaluationRunItem.target_index,
                 EvaluationRunItem.evaluation_question_id,
                 EvaluationQuestion.weight,
-                EvaluationResult.details,
+                EvaluationResult.details[("judge", "metrics")],
             )
             .join(EvaluationResult, EvaluationResult.run_item_id == EvaluationRunItem.id)
             .join(
@@ -172,13 +210,21 @@ async def reviewed_metrics(
             )
         )
     ).all()
+    return await asyncio.to_thread(_aggregate, list(rows), reviews)
+
+
+def _aggregate(rows: list[Any], reviews: Mapping[tuple[UUID, str], float]) -> list[dict[str, Any]]:
     # target -> metric -> question -> (weight, values)
     values: dict[int, dict[str, dict[UUID, tuple[float, list[float]]]]] = {}
     overrides: dict[tuple[int, str], int] = {}
-    for item_id, target, question_id, weight, details in rows:
+    for item_id, target, question_id, weight, judged in rows:
         for metric in JUDGE_METRICS:
             override = reviews.get((item_id, metric))
-            value = override if override is not None else _judge_score(details, metric)
+            value = (
+                override
+                if override is not None
+                else _judge_score({"judge": {"metrics": judged}}, metric)
+            )
             if value is None:
                 continue
             if override is not None:

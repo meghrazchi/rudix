@@ -197,12 +197,13 @@ def parse_output(content: str) -> JudgeOutput:
         raise InvalidJudgeOutput(exc.__class__.__name__) from None
 
 
-def score_of(rubric: Rubric, output: JudgeOutput) -> float:
+def score_of(rubric: Rubric, output: JudgeOutput, *, expected_claims: int = 0) -> float:
     """Faithfulness and correctness count the claim verdicts; the model's own number is used
-    only when it listed none."""
+    only when it listed none. Fewer claims than ``expected_claims`` (the required facts)
+    leave the missing ones unsupported."""
     if rubric.score_from_claims and output.claims:
         supported = sum(1 for claim in output.claims if claim.supported)
-        return round(supported / len(output.claims), 4)
+        return round(supported / max(len(output.claims), expected_claims), 4)
     return round(output.score, 4)
 
 

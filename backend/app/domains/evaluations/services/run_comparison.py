@@ -11,6 +11,7 @@ import asyncio
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -193,6 +194,38 @@ async def changed_items(
     }
 
 
+async def _write_reference(
+    session: AsyncSession,
+    current: EvaluationReferenceRun | None,
+    *,
+    organization_id: UUID,
+    evaluation_set_id: UUID,
+    values: dict[str, Any],
+) -> EvaluationReferenceRun:
+    """Insert or update the dataset's one pin, also when two first pins race."""
+    if current is None:
+        try:
+            async with session.begin_nested():
+                row = EvaluationReferenceRun(
+                    organization_id=organization_id,
+                    evaluation_set_id=evaluation_set_id,
+                    **values,
+                )
+                session.add(row)
+                await session.flush()
+            return row
+        except IntegrityError:
+            current = await _repo.get_reference(
+                session, organization_id=organization_id, evaluation_set_id=evaluation_set_id
+            )
+            if current is None:
+                raise
+    for name, value in values.items():
+        setattr(current, name, value)
+    await session.flush()
+    return current
+
+
 async def pin_reference_run(
     session: AsyncSession,
     *,
@@ -218,13 +251,13 @@ async def pin_reference_run(
             raise ComparisonInvalidError("only a completed run can be the reference")
         if (run.config or {}).get("dataset_draft") is True:
             raise ComparisonInvalidError("a run on a draft dataset cannot be the reference")
-        row = current or EvaluationReferenceRun(
-            organization_id=organization_id, evaluation_set_id=evaluation_set_id
+        row = await _write_reference(
+            session,
+            current,
+            organization_id=organization_id,
+            evaluation_set_id=evaluation_set_id,
+            values={"run_id": run_id, "pinned_by_id": user_id},
         )
-        row.run_id = run_id
-        row.pinned_by_id = user_id
-        session.add(row)
-        await session.flush()
     await _usage.create_audit_log(
         session,
         organization_id=organization_id,

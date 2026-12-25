@@ -80,6 +80,7 @@ async def prepare_judge(ctx: RunContext) -> JudgeConfig | None:
             organization_id=org,
             evaluation_profile=ctx.resolved_profile,
             answer_model=(answering.provider_type, answering.base_model) if answering else None,
+            run_model=ctx.run_config.metric_options.judge_model_name,
         )
 
 

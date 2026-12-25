@@ -94,6 +94,11 @@ async def test_start_options_dry_run_and_idempotency(
     world = await _world(db_session, monkeypatch)
     assert (await _start(world.run_id))["status"] == "completed"
     url = f"{BASE}/run"
+    # A cost limit is only accepted for models with a price.
+    monkeypatch.setattr(
+        "app.core.config.settings.model_price_catalog",
+        '{"openai": {"*": {"input": 1, "output": 2}}}',
+    )
     body = _body(world, trials=2, dataset_version=1, max_cost_usd=5, split="all")
 
     judged = _body(world, trials=2, max_cost_usd=5, metric_options={"faithfulness": True})

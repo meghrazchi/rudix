@@ -19,6 +19,7 @@ from app.domains.chat.services.prompt_cache import untrusted_completion_request
 from app.domains.chat.services.untrusted_context import new_context_boundary
 from app.domains.evaluations.executors.errors import classify_error
 from app.domains.evaluations.fingerprint import hash_json
+from app.domains.evaluations.judge import METRIC_CORRECTNESS
 from app.domains.evaluations.judge.config import JudgeConfig
 from app.domains.evaluations.judge.rubrics import (
     RUBRICS,
@@ -74,6 +75,7 @@ def cache_digest(organization_id: UUID, config: JudgeConfig, metric: str, data: 
         {
             "organization_id": str(organization_id),
             "rubric": rubric.version,
+            "prompt_version": config.prompt_version,
             "provider": config.provider,
             "model": config.model,
             "max_output_tokens": config.max_output_tokens,
@@ -88,6 +90,11 @@ def cache_digest(organization_id: UUID, config: JudgeConfig, metric: str, data: 
             else [],
         }
     )
+
+
+def _expected_claims(metric: str, data: JudgeInput) -> int:
+    """Correctness judges every required fact, so a reply that lists fewer is not complete."""
+    return len(data.required_facts) if metric == METRIC_CORRECTNESS else 0
 
 
 async def _call(provider: Any, config: JudgeConfig, metric: str, data: JudgeInput) -> MetricVerdict:
@@ -128,7 +135,7 @@ async def _call(provider: Any, config: JudgeConfig, metric: str, data: JudgeInpu
             return MetricVerdict(metric, None, error_code=ERROR_INVALID_OUTPUT)
         return MetricVerdict(
             metric,
-            score_of(rubric, output),
+            score_of(rubric, output, expected_claims=_expected_claims(metric, data)),
             rationale=output.rationale,
             claims=tuple(claim.model_dump() for claim in output.claims),
         )

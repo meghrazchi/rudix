@@ -147,20 +147,38 @@ class JudgeRepository:
         example_count: int,
         agreement: dict[str, Any],
     ) -> None:
+        values: dict[str, Any] = {
+            "judge_provider": judge_provider,
+            "judge_model": judge_model,
+            "prompt_version": prompt_version,
+            "example_count": example_count,
+            "agreement": agreement,
+            "computed_at": datetime.now(UTC),
+        }
         row = await self.get_calibration(
             session, organization_id=organization_id, config_digest=config_digest
         )
         if row is None:
-            row = EvaluationJudgeCalibration(
-                organization_id=organization_id, config_digest=config_digest
-            )
-            session.add(row)
-        row.judge_provider = judge_provider
-        row.judge_model = judge_model
-        row.prompt_version = prompt_version
-        row.example_count = example_count
-        row.agreement = agreement
-        row.computed_at = datetime.now(UTC)
+            try:
+                async with session.begin_nested():
+                    session.add(
+                        EvaluationJudgeCalibration(
+                            organization_id=organization_id,
+                            config_digest=config_digest,
+                            **values,
+                        )
+                    )
+                    await session.flush()
+                return
+            except IntegrityError:
+                # Another delivery wrote the first row in between.
+                row = await self.get_calibration(
+                    session, organization_id=organization_id, config_digest=config_digest
+                )
+                if row is None:
+                    raise
+        for name, value in values.items():
+            setattr(row, name, value)
         await session.flush()
 
     # -- item reviews --------------------------------------------------------------------

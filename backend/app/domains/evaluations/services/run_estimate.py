@@ -2,7 +2,8 @@
 
 ``basis: history`` scales what recent results of the same dataset booked; ``basis:
 heuristic`` scales the assumed sizes below. Both are estimates, not quotes: the figure is
-labelled as such, and the cost is ``null`` when history holds tokens but no price.
+labelled as such. The cost is ``null`` when history holds tokens but no price, and when a
+model of the run has no known price (``unpriced: true``).
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.domains.ai.pricing import estimate_cost
+from app.domains.ai.pricing import estimate_cost, is_priced
 from app.domains.evaluations.judge import METRIC_FAITHFULNESS, METRIC_RELEVANCE
 from app.models.evaluation import EvaluationResult, EvaluationRun
 
@@ -82,7 +83,9 @@ async def estimate_run(
     judged = 0
     if judge_model is not None:
         judged = len((METRIC_FAITHFULNESS, METRIC_RELEVANCE)) + int(judge_correctness)
+    unpriced = not all(is_priced(*model) for model in (answer_model, judge_model) if model)
     out: dict[str, Any] = {
+        "unpriced": unpriced,
         "estimate": True,
         "items": items,
         # One query embedding and one answer per item, plus one call per judged metric.
@@ -93,7 +96,7 @@ async def estimate_run(
     )
     if rows:
         totals = sorted((i + o, i, o) for i, o, _c in rows)
-        costs = sorted(float(c) for _i, _o, c in rows if c is not None)
+        costs = sorted(float(c) for _i, _o, c in rows if c is not None and not unpriced)
         count = len(totals)
         out.update(
             basis=BASIS_HISTORY,
@@ -126,7 +129,7 @@ async def estimate_run(
         basis=BASIS_HEURISTIC,
         input_tokens=input_tokens,
         output_tokens=output_tokens,
-        cost_usd_low=_money(float(cost) * _LOW),
-        cost_usd_high=_money(float(cost) * _HIGH),
+        cost_usd_low=None if unpriced else _money(float(cost) * _LOW),
+        cost_usd_high=None if unpriced else _money(float(cost) * _HIGH),
     )
     return out

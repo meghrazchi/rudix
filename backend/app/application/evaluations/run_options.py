@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.domains.admin.services.feature_flag_service import FeatureFlagService
+from app.domains.ai.pricing import is_priced
 from app.domains.ai.profile.schemas import TaskType
 from app.domains.ai.profile.service import resolve_task_profile
 from app.domains.evaluations.executors.types import (
@@ -33,6 +34,7 @@ from app.domains.evaluations.schemas.evaluations import (
     RunEvaluationResponse,
 )
 from app.domains.evaluations.schemas.run_api import RunDryRunJudge, RunDryRunResponse
+from app.domains.evaluations.services.evaluation_metrics_service import EvaluationMetricsService
 from app.domains.evaluations.services.run_estimate import estimate_run
 from app.models.evaluation import (
     EvaluationDatasetVersion,
@@ -140,6 +142,41 @@ async def pinned_version(
     return version.id
 
 
+async def _require_priced_models(
+    session: AsyncSession, *, organization_id: UUID, config: EvaluationRunConfig
+) -> None:
+    """A cost limit on a model without a price would never trigger; a token limit still does."""
+    if settings.evaluation_max_run_tokens is not None:
+        return
+    profile = await resolve_task_profile(
+        session, organization_id=organization_id, task_type=TaskType.evaluations
+    )
+    answering = profile
+    if config.executor == EXECUTOR_CHAT_PIPELINE:
+        answering = await resolve_task_profile(
+            session, organization_id=organization_id, task_type=TaskType.chat
+        )
+    models = [(answering.provider_type, answering.base_model)]
+    options = EvaluationMetricsService.parse_metric_options(dict(config.metric_options))
+    if (
+        options.faithfulness_enabled
+        or options.answer_relevance_enabled
+        or config.metric_options.get("correctness") is True
+    ):
+        judge = await resolve_judge_config(
+            session,
+            organization_id=organization_id,
+            evaluation_profile=profile,
+            run_model=options.judge_model_name,
+        )
+        models.append((judge.provider, judge.model))
+    if not all(is_priced(*model) for model in models):
+        raise unprocessable(
+            "cost_limit_unpriced_model",
+            "max_cost_usd cannot be enforced: a model of this run has no configured price",
+        )
+
+
 async def resolve_run_options(
     session: AsyncSession,
     *,
@@ -167,6 +204,8 @@ async def resolve_run_options(
     agent_set = dataset_type_of(evaluation_set.scope_json) == DATASET_TYPE_AGENT_TASK
     if config.executor is not None and (config.executor == EXECUTOR_AGENT_TASK) != agent_set:
         raise unprocessable("executor_not_allowed", "The executor does not fit this dataset type")
+    if config.max_cost_usd is not None:
+        await _require_priced_models(session, organization_id=organization_id, config=config)
     reingests = config.chunking_profile_id is not None or (
         config.chunking_profile_config is not None
         or any(t.chunking_profile_config is not None for t in config.comparison_targets)
@@ -232,7 +271,10 @@ async def dry_run_response(
         or run_config.judge_correctness
     ):
         judge = await resolve_judge_config(
-            session, organization_id=organization_id, evaluation_profile=profile
+            session,
+            organization_id=organization_id,
+            evaluation_profile=profile,
+            run_model=metric_options.judge_model_name,
         )
     estimate = await estimate_run(
         session,

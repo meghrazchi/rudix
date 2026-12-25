@@ -1,6 +1,7 @@
 """The judge configuration of a run, resolved like other task profiles (R18-06).
 
-Order: the organization's ``evaluation_judge`` profile, else the deployment's
+Order: the run's ``metric_options.judge_model_name`` (on the evaluation profile's provider,
+as before engine v2), else the organization's ``evaluation_judge`` profile, else the deployment's
 ``EVALUATION_JUDGE_PROVIDER`` / ``EVALUATION_JUDGE_MODEL``, else the run's evaluation profile
 (what judged before this release). Retrieved text goes to the judge, so the organization's
 provider policy is checked first.
@@ -89,6 +90,7 @@ async def resolve_judge_config(
     organization_id: UUID,
     evaluation_profile: ResolvedTaskProfile | None,
     answer_model: tuple[str, str] | None = None,
+    run_model: str | None = None,
 ) -> JudgeConfig:
     """``answer_model`` is the ``(provider, model)`` that answers, to flag self-judging."""
     profile = await resolve_task_profile(
@@ -105,7 +107,11 @@ async def resolve_judge_config(
 
     blocked: str | None = None
     fallback = evaluation_profile or profile
-    if profile.source != ProfileSource.env_default:
+    if run_model:
+        provider, model = fallback.provider_type, run_model
+        if not allowed(provider):
+            blocked = ERROR_PROVIDER_NOT_ALLOWED
+    elif profile.source != ProfileSource.env_default:
         provider, model = profile.provider_type, profile.base_model
         if not allowed(provider):
             blocked = ERROR_PROVIDER_NOT_ALLOWED

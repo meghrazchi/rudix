@@ -135,6 +135,13 @@ def price_for(
     return _from_profile(cost_metadata) or _from_catalog(provider, model) or _legacy(kind)
 
 
+def is_priced(provider: str | None, model: str | None) -> bool:
+    """False when no rate is known for a chat model: its calls are booked at 0.0, which is
+    not the same as free (an explicit 0 in the catalogue is)."""
+    price = price_for(provider, model)
+    return price.source != "legacy_env" or price.input > 0 or price.output > 0
+
+
 def estimate_cost(
     provider: str | None,
     model: str | None,
