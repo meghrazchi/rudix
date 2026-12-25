@@ -44,6 +44,7 @@ from app.interfaces.http import (
     admin_webhooks,
     agent_runs,
     agent_workflows,
+    ai_security_insights,
     ai_security_issues,
     ai_security_policies,
     ai_security_settings,
@@ -128,6 +129,7 @@ protected_router.include_router(data_scopes.collections_router)
 protected_router.include_router(ai_security_settings.router)
 protected_router.include_router(ai_security_policies.router)
 protected_router.include_router(ai_security_issues.router)
+protected_router.include_router(ai_security_insights.router)
 protected_router.include_router(content_detectors.router)
 protected_router.include_router(data_scan.router)
 api_router.include_router(connectors.public_router)

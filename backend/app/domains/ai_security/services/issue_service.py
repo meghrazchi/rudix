@@ -37,6 +37,7 @@ from app.models.ai_security import (
     AiSecurityIssueNote,
     DetectorKey,
     IssueSeverity,
+    IssueSource,
     IssueStatus,
     ThreatType,
 )
@@ -58,6 +59,7 @@ def _summary(issue: AiSecurityIssue, names: dict[UUID, str | None]) -> IssueSumm
         title=issue.title,
         detector=DetectorKey(issue.detector),
         threat_type=ThreatType(issue.threat_type),
+        source=IssueSource(issue.source),
         severity=IssueSeverity(issue.severity),
         status=IssueStatus(issue.status),
         policy_id=issue.policy_id,

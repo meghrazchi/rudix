@@ -18,7 +18,13 @@ from app.models.ai_activity import (
     AudienceKind,
     DestinationType,
 )
-from app.models.ai_security import DetectorKey, IssueSeverity, IssueStatus, ThreatType
+from app.models.ai_security import (
+    DetectorKey,
+    IssueSeverity,
+    IssueSource,
+    IssueStatus,
+    ThreatType,
+)
 
 
 class PersonRef(BaseModel):
@@ -33,6 +39,7 @@ class IssueSummary(BaseModel):
     threat_type: ThreatType
     severity: IssueSeverity
     status: IssueStatus
+    source: IssueSource
     policy_id: UUID | None
     policy_version: int
     # Pseudonym of the actor, or null when the activity had none.

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Sequence
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -23,9 +24,21 @@ from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics_ai_security import ISSUE_ERRORS_TOTAL, ISSUES_TOTAL, count
 from app.domains.ai_security.detectors.base import Detector, EventFact, Match, distinct_documents
+from app.domains.ai_security.repositories.daily_stats import (
+    DailyStatsRepository,
+    StatKey,
+    utc_day,
+)
 from app.domains.ai_security.repositories.issue_writes import IssueWriteRepository
 from app.domains.ai_security.services.scope_resolver import resolve_document_labels
-from app.models.ai_security import AiSecurityIssue, AiSecurityPolicy, IssueSeverity, IssueStatus
+from app.models.ai_security import (
+    AiSecurityIssue,
+    AiSecurityPolicy,
+    IssueSeverity,
+    IssueSource,
+    IssueStatus,
+)
+from app.models.ai_security_stats import StatMetric
 
 # Document ids kept on an issue; the counts hold the real numbers.
 MAX_RESOURCE_IDS = 500
@@ -33,6 +46,7 @@ SEVERITY_ORDER = [item.value for item in IssueSeverity]
 
 _logger = get_logger("events.ai_security")
 _repository = IssueWriteRepository()
+_stats = DailyStatsRepository()
 
 
 @dataclass(frozen=True)
@@ -64,6 +78,13 @@ class Detection:
     def severity(self) -> str:
         level = SEVERITY_ORDER.index(self.policy.severity) + int(self.match.aggravated)
         return SEVERITY_ORDER[min(level, len(SEVERITY_ORDER) - 1)]
+
+
+def source_of_issue(event: EventFact) -> IssueSource:
+    if event.surface == "mcp":
+        return IssueSource.mcp
+    by_agent = event.agent_run_id is not None or event.kind.startswith("tool_")
+    return IssueSource.agent if by_agent else IssueSource.assistant
 
 
 def _union(stored: list[str], found: Sequence[UUID]) -> list[str]:
@@ -105,6 +126,8 @@ async def _record(
             severity_is_manual=False,
             status=IssueStatus.open.value,
             correlation_key=detection.key,
+            source=source_of_issue(event).value,
+            created_at=datetime.now(UTC),
             actor_user_id=await _repository.existing_user(session, event.actor_user_id),
             first_seen_at=evidence[0].occurred_at,
             last_seen_at=event.occurred_at,
@@ -137,6 +160,16 @@ async def _record(
     issue.out_of_scope_resource_count = max(issue.out_of_scope_resource_count, len(outside))
     issue.out_of_scope_resource_ids = outside[:MAX_RESOURCE_IDS]
     await session.flush()
+    if opened:
+        # Counted by the day it is opened, so the nightly recount finds the same number.
+        key = StatKey(
+            utc_day(issue.created_at),
+            StatMetric.issues_opened,
+            source=issue.source,
+            policy_id=issue.policy_id,
+            threat_type=issue.threat_type,
+        )
+        await _stats.add(session, organization_id=organization_id, counts={key: 1})
 
     room = settings.ai_security_issue_max_events - (
         0 if opened else await _repository.link_count(session, issue.id)

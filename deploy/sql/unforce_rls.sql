@@ -24,6 +24,7 @@ ALTER TABLE agent_tool_policy_overrides NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE agent_trace_retention_policies NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE agent_trace_share_tokens NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE ai_activity_events NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE ai_security_daily_stats NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE ai_security_engine_state NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE ai_security_issue_events NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE ai_security_issue_notes NO FORCE ROW LEVEL SECURITY;

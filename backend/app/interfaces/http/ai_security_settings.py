@@ -7,12 +7,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import require_permission
+from app.auth.dependencies import get_current_principal, require_permission
 from app.auth.models import AuthenticatedPrincipal
 from app.db.session import get_db_session
 from app.domains.ai_security.schemas.settings import (
     AiSecuritySettingsRequest,
     AiSecuritySettingsResponse,
+    MonitoringNoticeResponse,
 )
 from app.domains.ai_security.services.settings_service import AiSecuritySettingsService
 from app.interfaces.http.ai_security_common import (
@@ -56,3 +57,12 @@ async def update_ai_security_settings(
         )
     await session.commit()
     return response
+
+
+@router.get("/notice", response_model=MonitoringNoticeResponse)
+async def get_monitoring_notice(
+    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> MonitoringNoticeResponse:
+    """For every member: is AI activity monitored for security, and for how long is it kept."""
+    return await _service.notice(session, organization_id=organization_uuid(principal))

@@ -4174,7 +4174,7 @@ hold these permissions.
 
 | Method and path | Permission | Purpose |
 |---|---|---|
-| `GET /ai-security/issues` | `ai_security:view` | Issues, newest activity first. Filters `status`, `severity` (both repeatable), `threat_type`, `policy_id`, `seen_from`, `seen_to`; keyset `cursor`, `limit` 1 to 100 |
+| `GET /ai-security/issues` | `ai_security:view` | Issues, newest activity first. Filters `status`, `severity` (both repeatable), `threat_type`, `policy_id`, `source` (`assistant`, `agent`, `mcp`), `seen_from`, `seen_to`; keyset `cursor`, `limit` 1 to 100 |
 | `GET /ai-security/issues/{id}` | `ai_security:view` | Detail with the actor's name, `agent_run_id`, documents, counts, notes; audited |
 | `GET /ai-security/issues/{id}/timeline` | `ai_security:view` | Steps, oldest first; keyset `cursor`, `limit` 1 to 50. `include_content=true` also needs `ai_security:view_content` and is audited |
 | `PATCH /ai-security/issues/{id}` | `ai_security:manage` | `status`, `severity`, `assignee_user_id`, `resolution_note`; only the fields sent change, and an empty body is `422`. The answer is the detail, so it is audited like one |
@@ -4182,10 +4182,19 @@ hold these permissions.
 | `GET /ai-security/policies` | `ai_security:view` | All policies, the detectors with their threshold schema and the `actions` each can take, and `inline_guard_enabled` |
 | `POST /ai-security/policies` | `ai_security:manage` | Create a policy |
 | `PUT /ai-security/policies/{id}` | `ai_security:manage` | Replace a policy; `version` is the version the change is based on (`409 policy_changed` when it is old) |
-| `GET, PUT /ai-security/settings` | view, manage | Retention days of events and issues; `null` returns to the default |
+| `GET, PUT /ai-security/settings` | view, manage | Retention days of events and issues; `null` returns to the default. `show_monitoring_notice` (default true); `PUT` replaces all three |
+| `GET /ai-security/notice` | any member | `show`: monitoring is on and the notice is not switched off; `event_retention_days` |
+| `GET /ai-security/insights/trends` | `ai_security:view` | Issues by the day they were opened and by `threat_type` |
+| `GET /ai-security/insights/topics` | `ai_security:view` | Restricted topics in answers and outgoing content by day and confidence (`high`, `medium`), and the 20 most frequent topics |
+| `GET /ai-security/insights/agents` | `ai_security:view` | Issues by `source` with the policies each violated |
 | `GET, POST /data-scopes`, `GET, PUT /data-scopes/{id}` | view, manage | Scope labels, their connector sources, and metadata rules |
 | `GET, PUT /collections/{id}/scope-labels` | view, manage | Labels of a collection |
 
+- Insights cover the last `days` days (7 to 365, default 30), today included, in UTC. Every
+  answer has `first_day`, `last_day`, `total`, and `days_without_data`. A day with `state:
+  "no_data"` was not watched, and its counts are `null`; a zero means that nothing was found. An
+  answer about two topics counts once for each. `agent_id` is always `null`, because agents are
+  not records of their own yet. A `name` is `null` when the policy or topic is gone.
 - The list never names a person: `actor_label` is a pseudonym that is stable inside the
   organization. The list has no `agent_run_id`, because a run names its user to anyone who may
   open agent runs. `assignee` is a name, because the assignee is a reviewer.

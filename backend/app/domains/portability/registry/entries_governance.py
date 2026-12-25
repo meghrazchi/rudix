@@ -61,6 +61,11 @@ GOVERNANCE: tuple[TableEntry, ...] = (
     ),
     tenant("ai_security_issue_notes", users=("author_user_id",)),
     tenant("ai_security_engine_state", policy=Policy.SKIP, note="engine cursor, rebuilt"),
+    tenant(
+        "ai_security_daily_stats",
+        policy=Policy.SKIP,
+        note="counts of what the engine of this installation did",
+    ),
     # 1.9.0 (R19-05, R19-06): detectors, scan policies, and findings travel; rescans do not.
     tenant("content_detectors", users=("created_by_id", "updated_by_id")),
     tenant("content_findings", users=("reviewed_by_id",)),

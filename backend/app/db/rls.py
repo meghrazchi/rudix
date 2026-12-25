@@ -216,7 +216,8 @@ RLS_STRICT_TABLES_1_4_0: tuple[str, ...] = ("document_references",)
 
 # 1.9.0 (AI Protect): migration 20261220_0001 created the first three (scope labels, R19-01),
 # 20261220_0002 the activity events, engine state, and settings (R19-02), 20261220_0003 the
-# policies, issues, and evidence links (R19-03), 20261220_0004 the notes (R19-04).
+# policies, issues, and evidence links (R19-03), 20261220_0004 the notes (R19-04),
+# 20261220_0009 the daily counts (R19-08).
 RLS_STRICT_TABLES_1_9_0: tuple[str, ...] = (
     "data_scope_labels",
     "data_scope_assignments",
@@ -232,6 +233,7 @@ RLS_STRICT_TABLES_1_9_0: tuple[str, ...] = (
     "data_scan_policies",
     "content_findings",
     "data_scan_runs",
+    "ai_security_daily_stats",
 )
 
 RLS_STRICT_TABLES: tuple[str, ...] = (

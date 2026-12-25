@@ -10,7 +10,7 @@ referenced by the exported organization's members. `set after import` values are
 on every imported row whose secret was redacted or reissued. Secret columns are
 dropped, redacted, or reissued; secrets are never exported.
 
-Tables: 151. By scope: ephemeral 8, identity 4, instance 11, tenant 106, tenant_child 22. By policy: export 126, reference_only 5, skip 20.
+Tables: 152. By scope: ephemeral 8, identity 4, instance 11, tenant 107, tenant_child 22. By policy: export 126, reference_only 5, skip 21.
 
 | Table | Scope | Policy | Parent path | Column rules |
 |---|---|---|---|---|
@@ -27,6 +27,7 @@ Tables: 151. By scope: ephemeral 8, identity 4, instance 11, tenant 106, tenant_
 | `agent_trace_retention_policies` | tenant | export | - | remap_user: `updated_by_user_id` |
 | `agent_trace_share_tokens` | tenant | export | - | `token_hash`: reissue<br>remap_user: `created_by_user_id` |
 | `ai_activity_events` | tenant | skip | - | - |
+| `ai_security_daily_stats` | tenant | skip | - | - |
 | `ai_security_engine_state` | tenant | skip | - | - |
 | `ai_security_issue_events` | tenant | skip | - | - |
 | `ai_security_issue_notes` | tenant | export | - | remap_user: `author_user_id` |

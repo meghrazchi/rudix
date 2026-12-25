@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -45,16 +46,19 @@ from app.domains.ai_security.detectors.base import (
     Window,
 )
 from app.domains.ai_security.repositories.activity import ActivityRepository
+from app.domains.ai_security.repositories.daily_stats import DailyStatsRepository, utc_day
 from app.domains.ai_security.repositories.detection import DetectionRepository
 from app.domains.ai_security.repositories.policies import PolicyRepository
 from app.domains.ai_security.schemas.activity import ActivityEventPayload
 from app.domains.ai_security.services.policy_service import organization_policies
 from app.models.ai_security import AiSecurityPolicy, PolicyTarget
+from app.models.ai_security_stats import StatMetric
 
 _logger = get_logger("events.ai_security")
 _activity = ActivityRepository()
 _reads = DetectionRepository()
 _policies = PolicyRepository()
+_stats = DailyStatsRepository()
 
 SubjectRef = tuple[str, UUID]
 
@@ -303,6 +307,12 @@ async def evaluate_batch(
         active = active_policies(await organization_policies(session, _policies, organization_id))
         detections = await detect(session, organization_id, events, active) if active else []
         await record_detections(session, organization_id, detections)
+        await _stats.mark(
+            session,
+            organization_ids=[organization_id],
+            metric=StatMetric.engine_active,
+            days=[utc_day(datetime.now(UTC))],
+        )
         state.processed_sequence = events[-1].sequence
         if follow:
             state.topics_sequence = state.processed_sequence

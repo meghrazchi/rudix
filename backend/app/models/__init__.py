@@ -36,6 +36,7 @@ from app.models.ai_security import (
     AiSecurityIssueNote,
     AiSecurityPolicy,
 )
+from app.models.ai_security_stats import AiSecurityDailyStat
 from app.models.answer_share import AnswerShare
 from app.models.api_key import ApiKey
 from app.models.auth_one_time_token import AuthOneTimeToken
@@ -148,6 +149,7 @@ __all__ = [
     "AgentTraceRetentionPolicy",
     "AgentTraceShareToken",
     "AiActivityEvent",
+    "AiSecurityDailyStat",
     "AiSecurityEngineState",
     "AiSecurityIssue",
     "AiSecurityIssueEvent",

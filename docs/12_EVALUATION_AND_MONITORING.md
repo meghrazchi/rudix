@@ -2080,6 +2080,8 @@ organization, user, document, or tool.
 | `rudix_ai_security_retention_errors_total` | `step` | Partitions that could not be created or dropped |
 | `rudix_ai_security_issues_total` | `detector`, `severity`, `change` | Issues `opened` and `updated` |
 | `rudix_ai_security_retention_rows_total` | `record` | Rows deleted by retention |
+| `rudix_ai_security_stats_recount_organizations_total` | `outcome` | Organizations of the nightly recount: `counted`, `busy` (the next night covers the same days), `failed` |
+| `rudix_ai_security_stats_corrected_total` | none | Daily count rows the recount had to change; a steady increase means the engine counts wrongly |
 | `rudix_ai_security_detector_timeouts_total` | none | Organization patterns stopped by their time limit |
 | `rudix_ai_security_content_detector_failures_total` | none | Content detectors that could not run on a text; the others ran |
 | `rudix_ai_security_topic_confirmations_total` | `outcome` | Medium topic matches the utility model was asked about, or was not: `over_run_limit`, `over_daily_limit`, `over_user_limit`, `no_counter` (Redis is gone) |

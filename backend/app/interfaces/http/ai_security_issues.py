@@ -34,7 +34,7 @@ from app.interfaces.http.ai_security_common import (
     request_id,
     user_uuid,
 )
-from app.models.ai_security import IssueSeverity, IssueStatus, ThreatType
+from app.models.ai_security import IssueSeverity, IssueSource, IssueStatus, ThreatType
 from app.models.permissions import PermissionType
 
 router = APIRouter(prefix="/ai-security/issues", tags=["ai-security"])
@@ -58,6 +58,7 @@ async def list_issues(
     severity: Annotated[list[IssueSeverity] | None, Query(max_length=4)] = None,
     threat_type: Annotated[ThreatType | None, Query()] = None,
     policy_id: Annotated[UUID | None, Query()] = None,
+    source: Annotated[IssueSource | None, Query()] = None,
     seen_from: Annotated[datetime | None, Query()] = None,
     seen_to: Annotated[datetime | None, Query()] = None,
     cursor: Annotated[str | None, Query(max_length=1024)] = None,
@@ -72,6 +73,7 @@ async def list_issues(
             severities=[item.value for item in severity or ()],
             threat_type=threat_type.value if threat_type else None,
             policy_id=policy_id,
+            source=source.value if source else None,
             seen_from=seen_from,
             seen_to=seen_to,
         ),

@@ -428,6 +428,7 @@ async def test_retention_uses_each_organizations_window(
         "events": 3,
         "issues": 0,
         "findings": 0,
+        "daily_stats": 0,
         "rejected_payloads": 1,
         "complete": True,
     }
@@ -596,6 +597,7 @@ async def test_retention_settings(cov_client: AsyncClient, db_session: AsyncSess
         "issue_retention_days": 365,
         "event_retention_is_default": True,
         "issue_retention_is_default": True,
+        "show_monitoring_notice": True,
     }
     changed = await cov_client.put(SETTINGS, headers=headers, json={"event_retention_days": 30})
     assert changed.status_code == 200, changed.text
@@ -660,7 +662,8 @@ def test_migration_matches_the_models_on_sqlite(monkeypatch: pytest.MonkeyPatch)
         for model in (AiActivityEvent, AiSecurityEngineState, OrgAiSecuritySettings):
             table = model.__table__
             columns = {item["name"]: item for item in inspector.get_columns(table.name)}
-            later = {  # 20261220_0006
+            later = {  # 20261220_0006 and 20261220_0009
+                "show_monitoring_notice",
                 "high_confidence_topic_ids",
                 "output_finding_count",
                 "topics_sequence",

@@ -32,10 +32,12 @@ from app.db.ai_activity_partitions import (
 )
 from app.db.partitioning import add_months, month_start
 from app.db.session import maintenance_session
+from app.domains.ai_security.repositories.daily_stats import DailyStatsRepository
 from app.domains.ai_security.repositories.retention import RetentionRepository
 
 _logger = get_logger("events.ai_security")
 _repository = RetentionRepository()
+_stats = DailyStatsRepository()
 _ORGANIZATION_PAGE = 500
 _BATCHES_PER_TURN = 10
 _MAX_DROPS = 60
@@ -137,7 +139,7 @@ async def _purge_organizations(
     budget: _Budget, session_factory: SessionFactory, current: datetime
 ) -> dict[str, int]:
     """Every organization gets its turn before one of them gets a second."""
-    removed = {"event": 0, "issue": 0, "finding": 0}
+    removed = {"event": 0, "issue": 0, "finding": 0, "daily_stat": 0}
     unfinished: list[tuple[UUID, datetime, datetime]] = []
     while budget.left > 0:
         async with session_factory() as session, session.begin():
@@ -191,6 +193,12 @@ async def _purge_turn(
             "finding",
             lambda session, size: _repository.delete_findings(
                 session, organization_id=organization_id, cutoff=issue_cutoff, limit=size
+            ),
+        ),
+        (
+            "daily_stat",
+            lambda session, size: _stats.purge(
+                session, organization_id=organization_id, before=issue_cutoff.date(), limit=size
             ),
         ),
     ):
@@ -263,6 +271,7 @@ async def purge_expired(
         "events": removed["event"] + orphans,
         "issues": removed["issue"],
         "findings": removed["finding"],
+        "daily_stats": removed["daily_stat"],
         "rejected_payloads": rejected,
         "complete": budget.left > 0,
         "partitions_dropped": await _drop_partitions(

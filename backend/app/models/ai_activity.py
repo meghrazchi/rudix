@@ -16,6 +16,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import (
     JSON,
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -25,6 +26,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     func,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -209,6 +211,10 @@ class OrgAiSecuritySettings(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     event_retention_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     issue_retention_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Tells members in the interface that AI activity is monitored for security.
+    show_monitoring_notice: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
     updated_by_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

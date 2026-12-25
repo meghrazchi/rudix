@@ -23,6 +23,7 @@ from app.models.ai_security import (
     AiSecurityIssueNote,
     AiSecurityPolicy,
 )
+from app.models.ai_security_stats import AiSecurityDailyStat
 from app.models.data_scope import DataScopeMetadataRule
 from app.models.metadata import MetadataField
 from tests.ai_security_support import make_collection, make_document, make_label, make_org
@@ -45,6 +46,7 @@ TABLES = (
     "data_scan_policies",
     "content_findings",
     "data_scan_runs",
+    "ai_security_daily_stats",
 )
 
 
@@ -115,6 +117,13 @@ async def _fill(session: AsyncSession) -> UUID:
             ),
             DataScanRun(
                 organization_id=org.id, trigger="manual", idempotency_key="r", next_batch_at=now
+            ),
+            AiSecurityDailyStat(
+                organization_id=org.id,
+                day=now.date(),
+                metric="engine_active",
+                slot="engine_active:::::",
+                count=1,
             ),
         ]
     )

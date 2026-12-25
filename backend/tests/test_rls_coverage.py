@@ -37,6 +37,10 @@ MIGRATIONS_1_9_0 = tuple(
         "20261220_0003_ai_security_policies.py",
         "20261220_0004_ai_security_issue_notes.py",
         "20261220_0005_content_detectors.py",
+        "20261220_0006_restricted_topics_and_ai_restriction.py",
+        "20261220_0007_restricted_documents_index.py",
+        "20261220_0008_outbound_guard.py",
+        "20261220_0009_ai_security_daily_stats.py",
     )
 )
 MIGRATION_1_4_0_REFERENCES_PATH = MIGRATION_PATH.with_name("20261204_0002_document_references.py")
@@ -255,5 +259,5 @@ def test_1_9_0_migration_literals_match_the_1_9_0_list() -> None:
         migration = _load_migration(path)
         assert migration.down_revision == previous
         previous = migration.revision
-        created += tuple(migration.STRICT_TABLES)
+        created += tuple(getattr(migration, "STRICT_TABLES", ()))
     assert created == rls.RLS_STRICT_TABLES_1_9_0

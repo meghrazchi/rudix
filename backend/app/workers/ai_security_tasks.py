@@ -6,7 +6,9 @@
 - ``ai_security.activity.tag_topics``: adds restricted topics to one organization's stored
   activity; separate, because it calls models and must never hold back the detection;
 - ``ai_security.partitions.ensure`` and ``ai_security.retention.purge`` (daily): keep upcoming
-  monthly partitions in place and apply retention.
+  monthly partitions in place and apply retention;
+- ``ai_security.stats.mark_quiet`` (hourly) and ``ai_security.stats.recount`` (daily): keep the
+  daily counts of the insights honest.
 
 All are idempotent and safe under redelivery and a worker kill (see the application modules).
 """
@@ -16,6 +18,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
+from app.application.ai_security.daily_stats import mark_quiet_organizations, recount
 from app.application.ai_security.dispatch import dispatch_waiting, process_organization
 from app.application.ai_security.retention import ensure_partitions, purge_expired
 from app.application.ai_security.topic_tagging import dispatch_untagged, tag_organization
@@ -74,3 +77,13 @@ def ensure_activity_partitions(self: RudixTask) -> list[str]:
 @celery_app.task(name="ai_security.retention.purge", bind=True, base=RudixTask, ignore_result=True)
 def purge_activity(self: RudixTask) -> dict[str, Any]:
     return run_async(purge_expired())
+
+
+@celery_app.task(name="ai_security.stats.mark_quiet", bind=True, base=RudixTask, ignore_result=True)
+def mark_quiet_days(self: RudixTask) -> int:
+    return run_async(mark_quiet_organizations())
+
+
+@celery_app.task(name="ai_security.stats.recount", bind=True, base=RudixTask, ignore_result=True)
+def recount_stats(self: RudixTask) -> dict[str, int]:
+    return run_async(recount())

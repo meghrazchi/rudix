@@ -15,6 +15,7 @@ from app.domains.ai_security.errors import ConflictError
 from app.domains.ai_security.schemas.settings import (
     AiSecuritySettingsRequest,
     AiSecuritySettingsResponse,
+    MonitoringNoticeResponse,
 )
 from app.models.ai_activity import OrgAiSecuritySettings
 
@@ -46,6 +47,16 @@ class AiSecuritySettingsService:
             issue_retention_days=issue_days or settings.ai_security_issue_retention_days,
             event_retention_is_default=event_days is None,
             issue_retention_is_default=issue_days is None,
+            show_monitoring_notice=row.show_monitoring_notice if row else True,
+        )
+
+    async def notice(
+        self, session: AsyncSession, *, organization_id: UUID
+    ) -> MonitoringNoticeResponse:
+        current = await self.get(session, organization_id=organization_id)
+        show = current.monitoring_enabled and current.show_monitoring_notice
+        return MonitoringNoticeResponse(
+            show=show, event_retention_days=current.event_retention_days if show else None
         )
 
     async def update(
@@ -65,6 +76,7 @@ class AiSecuritySettingsService:
                     session.add(row)
                 row.event_retention_days = payload.event_retention_days
                 row.issue_retention_days = payload.issue_retention_days
+                row.show_monitoring_notice = payload.show_monitoring_notice
                 row.updated_by_id = user_id
         except IntegrityError as exc:
             raise ConflictError(

@@ -46,4 +46,7 @@ class AiSecuritySettings(BaseModel):
     ai_security_issue_retention_days: int = Field(default=365, ge=30, le=3650)
     ai_security_retention_batch_size: int = Field(default=2000, ge=100, le=20_000)
     ai_security_retention_max_batches: int = Field(default=500, ge=1, le=100_000)
+    # R19-08: the nightly task counts today and this many days before it again. Events are kept
+    # for at least 7 days, so their counts can always be found again.
+    ai_security_stats_recount_days: int = Field(default=3, ge=1, le=6)
     ai_security_partition_months_ahead: int = Field(default=2, ge=1, le=12)

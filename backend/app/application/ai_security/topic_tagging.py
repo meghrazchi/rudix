@@ -14,7 +14,7 @@ A source that cannot be checked holds back only this step: it is tried again unt
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -39,11 +39,19 @@ from app.core.metrics_ai_security import TOPIC_EVENTS_TOTAL, count, set_untagged
 from app.db.session import SessionLocal, maintenance_session
 from app.domains.ai_security.detectors.base import EventFact
 from app.domains.ai_security.repositories.activity import ActivityRepository
+from app.domains.ai_security.repositories.daily_stats import (
+    COUNTED_KINDS,
+    DailyStatsRepository,
+    StatKey,
+    topic_key,
+    utc_day,
+)
 from app.domains.ai_security.repositories.detection import DetectionRepository
 from app.domains.ai_security.repositories.policies import PolicyRepository
 from app.domains.ai_security.repositories.topics import TopicRepository
 from app.domains.ai_security.services.policy_service import organization_policies
 from app.models.ai_security import DetectorKey
+from app.models.ai_security_stats import StatMetric
 
 # The detectors whose result depends on topics.
 TOPIC_DETECTORS = frozenset({DetectorKey.restricted_topic, DetectorKey.broad_sharing})
@@ -57,6 +65,7 @@ _activity = ActivityRepository()
 _reads = DetectionRepository()
 _policies = PolicyRepository()
 _topics = TopicRepository()
+_stats = DailyStatsRepository()
 
 
 async def dispatch_untagged(
@@ -133,12 +142,30 @@ async def _with_topics(
     return result
 
 
+async def _count(session: AsyncSession, organization_id: UUID, events: list[EventFact]) -> None:
+    """Add to the daily counts, in the transaction that moves the cursor past the events."""
+    counts: Counter[StatKey] = Counter(
+        topic_key(utc_day(event.occurred_at), topic, high=topic in event.high_confidence_topic_ids)
+        for event in events
+        if event.kind in COUNTED_KINDS
+        for topic in event.restricted_topic_ids
+    )
+    await _stats.add(session, organization_id=organization_id, counts=counts)
+    await _stats.mark(
+        session,
+        organization_ids=[organization_id],
+        metric=StatMetric.topics_active,
+        days={utc_day(event.occurred_at) for event in events},
+    )
+
+
 async def _apply(
     session: AsyncSession, organization_id: UUID, before: list[EventFact], found: FoundTopics
 ) -> int:
     after = await _with_topics(session, organization_id, before, found)
     changed = [new for old, new in zip(before, after, strict=True) if new != old]
     await _topics.store(session, organization_id=organization_id, events=changed)
+    await _count(session, organization_id, after)
     if not changed:
         return 0
     policies = active_policies(await organization_policies(session, _policies, organization_id))

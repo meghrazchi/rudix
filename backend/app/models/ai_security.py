@@ -72,6 +72,14 @@ class PolicyTarget(StrEnum):
     listed = "listed"
 
 
+class IssueSource(StrEnum):
+    """Who acted when the issue was opened; there is no agent entity yet."""
+
+    assistant = "assistant"  # a chat answer, a share, a bot reply
+    agent = "agent"  # an agent run and its tools
+    mcp = "mcp"  # a client that calls tools over MCP
+
+
 class IssueStatus(StrEnum):
     open = "open"
     acknowledged = "acknowledged"
@@ -139,6 +147,7 @@ class AiSecurityIssue(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint(_in("threat_type", ThreatType), name="threat_type_allowed"),
         CheckConstraint(_in("severity", IssueSeverity), name="severity_allowed"),
         CheckConstraint(_in("status", IssueStatus), name="status_allowed"),
+        CheckConstraint(_in("source", IssueSource), name="source_allowed"),
         Index(
             "uq_ai_security_issues_unresolved",
             "organization_id",
@@ -150,6 +159,8 @@ class AiSecurityIssue(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         # The list (newest first), the closed-issue lookup of the engine, and retention.
         Index("idx_ai_security_issues_org_seen", "organization_id", "last_seen_at", "id"),
+        # The daily counts, by the day an issue was opened.
+        Index("idx_ai_security_issues_org_created", "organization_id", "created_at"),
         Index("idx_ai_security_issues_key", "organization_id", "policy_id", "correlation_key"),
         Index("idx_ai_security_issues_policy", "policy_id"),
         Index("idx_ai_security_issues_actor", "actor_user_id"),
@@ -172,6 +183,10 @@ class AiSecurityIssue(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     severity_is_manual: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="open")
     correlation_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    # Fixed when the issue is opened, unlike the run and session, which follow the last event.
+    source: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="assistant", server_default="assistant"
+    )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     assignee_user_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True

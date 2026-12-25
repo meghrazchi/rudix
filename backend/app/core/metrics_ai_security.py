@@ -75,6 +75,17 @@ RETENTION_ROWS_TOTAL = Counter(
     ["record"],
     registry=registry,
 )
+STATS_CORRECTED_TOTAL = Counter(
+    "rudix_ai_security_stats_corrected_total",
+    "Daily count rows that the nightly recount had to change",
+    registry=registry,
+)
+STATS_RECOUNT_ORGANIZATIONS_TOTAL = Counter(
+    "rudix_ai_security_stats_recount_organizations_total",
+    "Organizations of the nightly recount, by outcome",
+    ["outcome"],
+    registry=registry,
+)
 
 DETECTOR_TIMEOUTS_TOTAL = Counter(
     "rudix_ai_security_detector_timeouts_total",
@@ -218,6 +229,8 @@ for _point in ("bot", "share", "webhook", "tool", "external_tool", "answer"):
         "unchecked_blocked",
     ):
         OUTBOUND_CHECKS_TOTAL.labels(point=_point, outcome=_outcome)
+for _outcome in ("counted", "busy", "failed"):
+    STATS_RECOUNT_ORGANIZATIONS_TOTAL.labels(outcome=_outcome)
 for _step in ("ensure_partition", "drop_partition"):
     RETENTION_ERRORS_TOTAL.labels(step=_step)
 for _detector in DETECTORS:

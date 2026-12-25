@@ -3,7 +3,7 @@
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: In progress (R19-01 to R19-07 implemented, see section 8; the rest is planned)
+- `Status`: In progress (R19-01 to R19-09 implemented, see section 8; the rest is planned)
 - `Last Updated`: 2026-12-24
 - `Baseline`: `develop` at `7b47dcab` (`1.1.0` to `1.6.0` merged, `1.7.0` not merged)
 - `Related Docs`: [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md),
@@ -352,10 +352,10 @@ returns `404`.
 | Regex detectors with catastrophic backtracking | Length cap, time budget, required test strings |
 | `restrict_from_ai` filter weakens retrieval permissions by mistake | Filter is additive only; isolation and permission regression tests |
 
-## 8. Implementation notes (R19-01 to R19-07)
+## 8. Implementation notes (R19-01 to R19-12)
 
-Baseline of the branch: `develop` at `902c27cc`, after `1.7.0` merged. R19-05 to R19-12 are not
-built. D23 to D31 follow the recommended option unless a point below says otherwise.
+Baseline of the branch: `develop` at `902c27cc`, after `1.7.0` merged. D23 to D31 follow the
+recommended option unless a point below says otherwise.
 
 ### Section 2 facts, checked against that baseline
 
@@ -505,6 +505,26 @@ built. D23 to D31 follow the recommended option unless a point below says otherw
   unsigned. An imported or older webhook is unsigned until its secret is rotated.
 - Migration `20261220_0008` seeds `sensitive_output`, disabled, for organizations with built-in
   policies.
+
+### R19-08 - Insights
+
+- Migration `20261220_0009`. The engine adds to the counts in the transaction that opens the
+  issue or moves the topic cursor. The nightly recount replaces the last days under the same
+  lock and leaves out events whose topics are not found yet, so nothing is counted twice.
+- Issues count on the day they were opened, topics on the day of the activity. Only answers and
+  outgoing content count for topics; the question and the retrieval of an answer carry the same
+  topics.
+- "No data": a day needs a marker, written by the engine when it works, or every hour for an
+  organization with monitoring on and nothing waiting. An organization has markers from its
+  first activity on.
+- There is no agent entity, so "issues by agent" groups by who acted: `assistant`, `agent`, or
+  `mcp` (`ai_security_issues.source`, fixed when the issue is opened).
+
+### R19-09 - API
+
+- The routes of the table exist. Added: `GET /ai-security/notice`, the `source` filter of the
+  issue list, `GET, PUT /ai-security/settings`, and the read routes named under R19-01.
+- The planned issue filter "agent" is the `source` filter, for the reason above.
 
 ### Known limits
 

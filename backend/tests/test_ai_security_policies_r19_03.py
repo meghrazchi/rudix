@@ -289,10 +289,15 @@ def test_migration_on_sqlite_seeds_disabled_policies(monkeypatch: pytest.MonkeyP
         for model in (AiSecurityPolicy, AiSecurityIssue, AiSecurityIssueEvent):
             table = model.__table__
             columns = {item["name"]: item for item in inspector.get_columns(table.name)}
-            assert set(columns) == set(table.columns.keys())
-            assert all(columns[c.name]["nullable"] == c.nullable for c in table.columns)
+            later = {"source"} if model is AiSecurityIssue else set()  # 20261220_0009
+            assert set(columns) == set(table.columns.keys()) - later
+            assert all(
+                columns[c.name]["nullable"] == c.nullable
+                for c in table.columns
+                if c.name in columns
+            )
             assert {i["name"] for i in inspector.get_indexes(table.name)} == {
-                i.name for i in table.indexes
+                i.name for i in table.indexes if i.name != "idx_ai_security_issues_org_created"
             }
         migration.downgrade()
         assert set(sa.inspect(connection).get_table_names()) == {"organizations", "users"}
