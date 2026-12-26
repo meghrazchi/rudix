@@ -9,6 +9,8 @@ x-logging: &default-logging
 # and logging as the 0.5.0 single worker. Each pool adds its command and healthcheck.
 x-worker: &worker
   image: ${RUDIX_WORKER_IMAGE}
+  # Process 1 reaps page worker processes whose task process was killed.
+  init: true
   restart: unless-stopped
   # Long grace period so Celery can finish acknowledged (acks_late) tasks.
   stop_grace_period: 120s

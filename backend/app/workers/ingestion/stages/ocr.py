@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -96,16 +97,23 @@ async def run_ocr_step(
         },
     )
 
+    cancelled = threading.Event()
+
     async def python() -> Any:
-        return await run_cpu(
-            ocr_fn,
-            content,
-            detection.ocr_candidate_pages,
-            languages=languages,
-            dpi=settings.ocr_image_dpi,
-            page_timeout_seconds=settings.ocr_page_timeout_seconds,
-            max_pages=settings.ocr_max_pages,
-        )
+        try:
+            return await run_cpu(
+                ocr_fn,
+                content,
+                detection.ocr_candidate_pages,
+                languages=languages,
+                dpi=settings.ocr_image_dpi,
+                page_timeout_seconds=settings.ocr_page_timeout_seconds,
+                max_pages=settings.ocr_max_pages,
+                cancelled=cancelled,
+            )
+        finally:
+            # A cancelled stage leaves the thread behind; it stops after the current page.
+            cancelled.set()
 
     try:
         result = await run_with_engine(

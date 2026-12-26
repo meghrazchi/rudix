@@ -2,8 +2,9 @@
 
 The vector index is the cache: before a batch is sent to the provider, points of the same
 organisation and embedding model with the same ``chunk_hash`` are looked up with one
-scroll, and their vectors are reused. Only the misses are embedded. A failed lookup never
-fails ingestion; the batch is then embedded as before. Reused chunks cost no tokens.
+scroll, and their vectors are reused. Only the misses are embedded, and of several misses
+with the same text in one batch only the first; the others get its vector. A failed lookup
+never fails ingestion; the batch is then embedded. Reused chunks cost no tokens.
 """
 
 from __future__ import annotations
@@ -84,17 +85,27 @@ async def embed_with_reuse(
         vector = found.get(row.chunk_hash) if row.embedding_model == model else None
         if vector is not None and len(vector) == settings.qdrant_vector_size:
             reused[row.id] = vector
-    misses = [row for row in rows if row.id not in reused]
-    record_embedding_cache(len(reused), len(misses))
+    first_by_text: dict[str, Any] = {}
+    copies: list[tuple[Any, Any]] = []
+    for row in rows:
+        if row.id not in reused:
+            first = first_by_text.setdefault(row.text, row)
+            if first is not row:
+                copies.append((row, first))
+    misses = list(first_by_text.values())
+    reused_count = len(reused) + len(copies)
+    record_embedding_cache(reused_count, len(misses))
     if not misses:
         service = ctx.deps.embedding_service
-        first = next(iter(reused.values()))
+        first_vector = next(iter(reused.values()))
         summary: Any = ReusedOnlyResult(
             model_name=model,
             index_version=getattr(service, "index_version", None) or rows[0].index_version,
             provider_type=getattr(service, "provider_type", None),
-            vector_dimension=len(first),
+            vector_dimension=len(first_vector),
         )
         return reused, summary, len(reused)
     result = await embed(ctx, misses)
-    return {**reused, **result.vectors_by_chunk_id}, result, len(reused)
+    vectors = {**reused, **result.vectors_by_chunk_id}
+    vectors.update({row.id: vectors[first.id] for row, first in copies})
+    return vectors, result, reused_count

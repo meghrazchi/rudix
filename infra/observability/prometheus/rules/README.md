@@ -15,6 +15,7 @@ One owner per file. A task edits only its own file:
 | `database.yml` | C2 | Read replica lag alert from `rudix_db_replica_lag_seconds`, only with a lag sample younger than 300 s (`rudix_db_replica_lag_sample_timestamp_seconds`, D1 0.9.0) |
 | `graph.yml` | R14-10 | Document relation graph: p95 read latency (F291 ceiling), read failure ratio and sync failure ratio |
 | `portability.yml` | R17-12 | Failed organization export and import runs from `rudix_portability_jobs_total` |
+| `ingestion.yml` | ingestion throughput | Page worker processes that cannot start or keep ending (`rudix_ingest_page_worker_lost_total`), any page that could not be read (`rudix_ingest_pages_lost_total`), and a sustained embedding rate limit (`rudix_embedding_rate_limited_total`) |
 
 Every file must pass `backend/tests/test_prometheus_rules.py`:
 
