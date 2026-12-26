@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.pool import NullPool, StaticPool
 
-from tests import hermetic
+from tests import gc_pauses, hermetic
 
 # --- Hermetic environment (0.9.0, S1): before any application import. ---
 hermetic.pin_provider_environment()
@@ -72,6 +72,16 @@ def pytest_configure(config: pytest.Config) -> None:
         "both_dialects: run db_session tests on SQLite and, when TEST_DATABASE_URL is set, "
         "on a migrated PostgreSQL database",
     )
+
+
+def pytest_collection_finish() -> None:
+    gc_pauses.settle()
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_runtest_teardown(item: pytest.Item, nextitem: pytest.Item | None) -> None:
+    if gc_pauses.leaves_module(item, nextitem):
+        gc_pauses.settle()
 
 
 def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
