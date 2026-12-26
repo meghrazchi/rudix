@@ -273,8 +273,11 @@ Reuse, concurrency, and the run marker (R06-06):
   already replaced the chunk rows they reference: chat retrieval keeps only hits whose
   chunk row exists (`SourceProvenanceService.filter_active_chunks`, the same single
   statement as the active-source check), so no answer cites a replaced chunk.
-- `EMBEDDING_MAX_CONCURRENT_BATCHES` (default `1`, sequential) bounds both the embed batches
-  of one stage run and the provider batches inside one `EmbeddingService.embed_chunks` call;
+- `EMBEDDING_MAX_CONCURRENT_BATCHES` (default `4`; `1` is sequential) bounds the embed batches
+  of one stage run, the provider batches inside one `EmbeddingService.embed_chunks` call, and
+  the provider requests of one worker process together. A rate limit halves that last bound
+  (down to 1); runs of successful requests raise it again. Chunks with the same text in one
+  batch are embedded once;
   results keep their order and artifact parts stay keyed by batch index. A
   `ProviderQuotaExceededError` with a `Retry-After` (OpenAI and local adapters read
   `retry-after-ms` / `retry-after`) pauses every batch of the service until that deadline

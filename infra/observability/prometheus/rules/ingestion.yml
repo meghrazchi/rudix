@@ -1,0 +1,48 @@
+# Ingestion throughput alerts: page worker processes and embedding rate limits. Series come
+# from backend/app/core/metrics_ingest.py. Runbook: docs/27_INGESTION_AND_WORKERS_RUNBOOK.md
+# "Ingestion throughput".
+groups:
+  - name: rudix-ingestion-throughput
+    rules:
+      - alert: RudixPageWorkersUnavailable
+        expr: sum by (kind) (increase(rudix_ingest_page_worker_lost_total{reason="unavailable"}[15m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: ingestion
+        annotations:
+          summary: "Page workers for {{ $labels.kind }} could not start"
+          description: "Extraction fell back to one page at a time in the task process: output is unchanged, large documents are slow. Check the process and memory limits of the ingest workers and the log event ingestion.page_workers_unavailable (exception class in reason)."
+          runbook: "docs/27_INGESTION_AND_WORKERS_RUNBOOK.md#ingestion-throughput"
+
+      - alert: RudixPageWorkersLost
+        expr: sum by (kind, reason) (increase(rudix_ingest_page_worker_lost_total{reason=~"crashed|timed_out"}[30m])) > 5
+        for: 5m
+        labels:
+          severity: warning
+          service: ingestion
+        annotations:
+          summary: "Page workers for {{ $labels.kind }} keep ending ({{ $labels.reason }})"
+          description: "Their pages ran again in new processes. crashed usually means the container ran out of memory: lower INGEST_CPU_BUDGET or raise the memory limit. The log event ingestion.page_worker_lost names the document and the page."
+          runbook: "docs/27_INGESTION_AND_WORKERS_RUNBOOK.md#ingestion-throughput"
+
+      - alert: RudixPagesLost
+        expr: sum by (kind, reason) (increase(rudix_ingest_pages_lost_total[1h])) > 0
+        labels:
+          severity: warning
+          service: ingestion
+        annotations:
+          summary: "A page could not be read in {{ $labels.kind }} ({{ $labels.reason }})"
+          description: "crashed: the page ended two processes, and the stage failed and is retried. timed_out with INGEST_OCR_PAGE_TIMEOUT_SECONDS or INGEST_PDF_PAGE_TIMEOUT_SECONDS set: the page is stored without text in a document that is indexed. The log event ingestion.page_lost names the document and the page."
+          runbook: "docs/27_INGESTION_AND_WORKERS_RUNBOOK.md#ingestion-throughput"
+
+      - alert: RudixEmbeddingRateLimited
+        expr: sum(rate(rudix_embedding_rate_limited_total[15m])) > 0.1
+        for: 30m
+        labels:
+          severity: warning
+          service: ingestion
+        annotations:
+          summary: "The embedding provider keeps refusing ingestion requests"
+          description: "Each worker process already halves its concurrent requests after a refusal. A sustained rate means that the worker count times EMBEDDING_MAX_CONCURRENT_BATCHES is above the provider quota: raise the quota or lower the setting."
+          runbook: "docs/27_INGESTION_AND_WORKERS_RUNBOOK.md#ingestion-throughput"

@@ -16,6 +16,7 @@ One owner per file. A task edits only its own file:
 | `graph.yml` | R14-10 | Document relation graph: p95 read latency (F291 ceiling), read failure ratio and sync failure ratio |
 | `tokens.yml` | Token efficiency | Average model tokens per chat question and an alert on a sudden rise, from `rudix_chat_question_tokens` |
 | `portability.yml` | R17-12 | Failed organization export and import runs from `rudix_portability_jobs_total` |
+| `ingestion.yml` | ingestion throughput | Page worker processes that cannot start or keep ending (`rudix_ingest_page_worker_lost_total`), any page that could not be read (`rudix_ingest_pages_lost_total`), and a sustained embedding rate limit (`rudix_embedding_rate_limited_total`) |
 
 Every file must pass `backend/tests/test_prometheus_rules.py`:
 
