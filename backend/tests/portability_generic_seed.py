@@ -188,6 +188,9 @@ def build_row(
     for name, choice in check_choices(table).items():
         if name in values and isinstance(values[name], str):
             values[name] = choice
+    if table.name == "data_scope_assignments":  # exactly one of two optional targets
+        target = next(iter(table.c.collection_id.foreign_keys)).column
+        values["collection_id"] = _fk_value(target, seeded, table.name, "collection_id")
     values.update(OVERRIDES.get(table.name, {}))
     return values
 
