@@ -71,6 +71,8 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/admin/organization/email` (owner/admin roles only, 0.9.0 R09-05): provider status and last-24h counts (no secret values), test send (own address only in production), delivery log with status/type/recipient/date filters and pagination, and template preview in a fully sandboxed `srcDoc` iframe (`src/lib/api/admin-email.ts`, `src/components/admin/email/`)
   - Notification center preferences (0.9.0, R09-06): per-category email preferences from `GET/PUT /admin/email/preferences/me`; mandatory categories (invitations, security alerts) are locked with an explanation
   - `/admin/sources/connectors` catalogue (0.9.0, R09-06): the providers the API returns; registered keys get their brand presentation and an unknown key a generic card; no placeholder or "coming soon" entries
+  - `/admin/organization/features` (owner/admin roles only): every feature with a plain description, search, and a switch that asks for confirmation and an optional reason; features the server reserves for the operator are shown without a switch
+  - `/admin/system/troubleshooting` (`security_center:view`): one file for support about an answer, document, source update, quality test or failed job; private content is left out by default
   - `/admin/system/search-index` (owner/admin roles only): read-only vector index status - active embedding model, a running rebuild's progress for your organisation (polls only while building), legacy-mode notice; data from `GET /admin/vector-index/status` (`src/lib/api/vector-index.ts`)
   - `/admin/ai/models?tab=keys` (owner only, R11-11): the organization's own OpenAI, Anthropic, and Gemini keys, one card per provider (status, label, `••••last4`, last verified, last used) with set, rotate, verify, and remove, plus the "Use only our own keys" switch. The key field is write-only: masked, never pre-filled, cleared after every attempt, and never sent to error reporting (`api_key` is redacted by `src/lib/observability/redaction.ts`). Setting, rotating, and removing a key re-authenticate first: the MFA step-up (`useStepUp`) when it applies, otherwise a password check (`POST /auth/reauthenticate`, token sent as `X-Rudix-Reauth`, `components/admin/model-keys/useReauth.tsx`). Non-owners get the forbidden state and no card on `/admin`; `404` shows that organization keys are not enabled. Data from `/model-credentials` (`src/lib/api/model-credentials.ts`, Zod contract in `src/lib/schemas/model-credentials.ts`). `/admin/model-provider` and `/admin/model-profiles` suggest `openai`, `anthropic`, and `gemini` and show owners which key (organization or platform) a provider will use. 1.2.0 (R12-03) adds a fourth card, "Rerank API" (provider `rerank`), for the hosted endpoint of the dedicated reranker, and the "Source ranking" task on `/admin/model-profiles`, which suggests the adapters `llm_listwise`, `api`, and `local`.
 
@@ -407,10 +409,12 @@ path keeps its exports):
 - `components/settings/SecuritySettingsTab.tsx` -> `components/settings/security/`
   (one component per card plus shared helpers).
 - `components/settings/BillingSettingsTab.tsx` -> `components/settings/billing/`
-  (plan card, usage, quotas, invoices, contact and portal sections).
+  (plans and payments, plan, limits, usage, invoices and contact sections).
+- `components/admin/AdminFeatureFlagsPage.tsx` -> `components/admin/features/`
+  (groups, row and confirmation dialog).
 - `components/user/UserProfilePage.tsx` -> `components/user/profile/`
-  (`useUserProfileController` hook plus identity, preferences, RAG defaults,
-  dialogs, action bar, account actions and toast views).
+  (`useProfileForm` hook with one save bar, profile and answer fields, photo,
+  password dialog and account section).
 - `components/admin/AdminFeedbackReviewPage.tsx` -> `components/admin/feedback-review/`
   (controller hook, summary, filters, results, overlays, detail panel, convert modal).
 - `components/admin/AdminTeamPage.tsx` -> `components/admin/team/`

@@ -284,7 +284,8 @@ test.describe("Settings E2E smoke", () => {
     ).toBeVisible();
     const main = page.locator("main");
     await expect(main.getByText("admin@example.com")).toBeVisible();
-    await expect(main.getByText("Admin", { exact: true })).toBeVisible();
+    // The name made from the email address, and the role.
+    await expect(main.getByText("Admin", { exact: true })).toHaveCount(2);
     await expect(main.getByText("e2e-user-1")).toBeVisible();
   });
 
