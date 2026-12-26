@@ -116,7 +116,14 @@ test("a reader sees issues but no actions, text, or menu for others", async ({
 test("the area is closed without its permission", async ({ page }) => {
   await installProtectBackend(page, ["documents:view"]);
   await page.goto("/protect");
-  await expect(page.getByText("No access to AI Protect")).toBeVisible();
+  // Like every closed page: the guard sends the person to /forbidden.
+  await expect(page).toHaveURL(/\/forbidden$/, { timeout: 30_000 });
+
+  // Its menu group is open on this page and lists the neighbours only.
+  await page.goto("/admin/security/policy");
+  await expect(
+    page.locator('nav a[href="/admin/security/policy"][aria-current="page"]'),
+  ).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("link", { name: "AI Protect" })).toHaveCount(0);
 });
 
