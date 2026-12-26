@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { FormFooter } from "@/components/admin/kit/FormFooter";
-import { Notice } from "@/components/admin/kit/Notice";
+import { NotAppliedNotice, Notice } from "@/components/admin/kit/Notice";
 import { NumberField } from "@/components/admin/kit/NumberField";
 import { RoleChecks } from "@/components/admin/kit/RoleChecks";
 import { Disclosure, Section } from "@/components/admin/kit/Section";
@@ -84,6 +84,7 @@ export function McpAccessForm({ policy }: { policy: OrgMCPPolicy }) {
             checked={access.readOnly}
             onChange={(event) => set({ readOnly: event.target.checked })}
           />
+          <NotAppliedNotice />
           {access.enabled && !access.readOnly ? (
             <Notice tone="warning">{t("access.writes")}</Notice>
           ) : null}
@@ -137,6 +138,7 @@ export function McpAccessForm({ policy }: { policy: OrgMCPPolicy }) {
               checked={access.rateLimit}
               onChange={(event) => set({ rateLimit: event.target.checked })}
             />
+            <NotAppliedNotice />
             <div className="grid gap-5 sm:grid-cols-2">
               {access.rateLimit ? (
                 <>

@@ -253,3 +253,15 @@ it("does not bring back data that was cleared during the save", async () => {
     ).toBeUndefined(),
   );
 });
+
+it("says which rules are not applied yet, not the ones for models", async () => {
+  renderWithProviders(<AdminGovernancePage />);
+  await screen.findByText("Allowed tools");
+  const noted = (name: string) =>
+    within(screen.getByRole("region", { name })).queryByText(
+      /does not apply it yet/,
+    );
+  expect(noted("Agents")).toBeInTheDocument();
+  expect(noted("Allowed tools")).toBeInTheDocument();
+  expect(noted("Where models run")).toBeNull();
+});

@@ -43,6 +43,8 @@ export type DataTableProps<Row> = {
   paging?: TablePaging;
   /** Buttons for the selected rows; without it there are no select boxes. */
   bulkActions?: (selectedIds: string[], clear: () => void) => ReactNode;
+  /** False for small tables where nobody needs to hide a column. */
+  columnChoice?: boolean;
   /** Remembers the chosen columns in this browser. */
   storageKey?: string;
   isLoading?: boolean;
@@ -69,6 +71,7 @@ export function DataTable<Row>({
   onSortChange,
   paging,
   bulkActions,
+  columnChoice = true,
   storageKey,
   isLoading = false,
   error,
@@ -102,7 +105,7 @@ export function DataTable<Row>({
       <TableToolbar
         search={search}
         filters={filters}
-        columns={columns}
+        columns={columnChoice ? columns : []}
         hiddenColumns={hidden}
         onToggleColumn={toggleColumn}
         actions={toolbarActions}

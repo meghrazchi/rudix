@@ -9,7 +9,7 @@ import {
   useSaveGovernance,
 } from "@/components/admin/governance/use-governance";
 import { AdminTable } from "@/components/admin/kit/AdminTable";
-import { Notice } from "@/components/admin/kit/Notice";
+import { NotAppliedNotice, Notice } from "@/components/admin/kit/Notice";
 import type { MenuAction } from "@/components/admin/kit/RowMenu";
 import { Section } from "@/components/admin/kit/Section";
 import { Button } from "@/components/ui/Button";
@@ -110,6 +110,7 @@ function Servers({ data }: { data: GovernancePolicyResponse }) {
     <div className="space-y-8">
       <Section title={t("exposeTitle")}>
         <div className="max-w-[880px] space-y-4">
+          <NotAppliedNotice />
           <Switch
             label={t("expose")}
             description={t("exposeHint")}
@@ -133,6 +134,7 @@ function Servers({ data }: { data: GovernancePolicyResponse }) {
         }
       >
         <div className="space-y-4">
+          <NotAppliedNotice />
           {connects ? null : (
             <Notice tone="info">
               {t("notConnected")}{" "}

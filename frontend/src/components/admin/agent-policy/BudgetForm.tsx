@@ -8,6 +8,7 @@ import {
   useSaveGovernance,
 } from "@/components/admin/governance/use-governance";
 import { FormFooter } from "@/components/admin/kit/FormFooter";
+import { NotAppliedNotice } from "@/components/admin/kit/Notice";
 import { NumberField, readNumber } from "@/components/admin/kit/NumberField";
 import { SectionState } from "@/components/ui/SectionState";
 import type {
@@ -72,6 +73,7 @@ function Limits({ data }: { data: GovernancePolicyResponse }) {
       }}
       className="max-w-[880px] space-y-6"
     >
+      <NotAppliedNotice />
       <div className="grid gap-5 sm:grid-cols-2">
         {NAMES.map((name) => {
           const { optional, ...range }: Rule = FIELDS[name];

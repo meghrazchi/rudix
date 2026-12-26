@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { CollectionPicker } from "@/components/admin/bots/CollectionPicker";
+import { NotAppliedNotice } from "@/components/admin/kit/Notice";
 import type { McpAccess } from "@/components/admin/mcp/mcp-access";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
@@ -69,6 +70,7 @@ export function McpReach({
         [],
         collections.length,
         <>
+          <NotAppliedNotice />
           <p className="text-app-ink-muted text-sm">
             {t("collections.chosen", { count: collections.length })}
           </p>

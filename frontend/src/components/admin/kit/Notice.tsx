@@ -65,3 +65,9 @@ export function Notice({
     </div>
   );
 }
+
+/** For settings the server stores but does not act on yet. */
+export function NotAppliedNotice() {
+  const t = useTranslations("adminKit");
+  return <Notice tone="warning">{t("notApplied")}</Notice>;
+}

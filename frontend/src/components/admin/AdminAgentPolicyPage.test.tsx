@@ -266,3 +266,9 @@ it("goes back to the default after a question", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(m.remove).toHaveBeenLastCalledWith("documents.delete");
 });
+
+it("says that the limits are not applied yet, next to the limits only", async () => {
+  renderWithProviders(<AdminAgentPolicyPage />);
+  await screen.findByLabelText("Steps");
+  expect(screen.getAllByText(/does not apply it yet/)).toHaveLength(1);
+});

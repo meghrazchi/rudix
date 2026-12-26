@@ -10068,7 +10068,8 @@
     "saved": "Guardado. El cambio se aplica desde ahora.",
     "lastChange": "Último cambio",
     "discard": "Descartar cambios",
-    "numberRange": "Escriba un número de {min} a {max}."
+    "numberRange": "Escriba un número de {min} a {max}.",
+    "notApplied": "Su elección se guarda, pero Rudix todavía no la aplica."
   },
   "adminServiceAccounts": {
     "title": "Cuentas de servicio",
@@ -11041,7 +11042,8 @@
         "changes": "Los agentes reciben herramientas que pueden crear, cambiar o eliminar datos. Protéjalas con aprobaciones.",
         "cloud": "Las preguntas y fragmentos de documentos podrán enviarse a un proveedor externo de IA."
       }
-    }
+    },
+    "rulesNow": "Estas reglas se aplican ahora. Pueden haber cambiado desde que se ejecutó la tarea."
   },
   "adminMcp": {
     "explain": "Las aplicaciones de IA externas, como Claude Desktop o Cursor, pueden usar este espacio mediante MCP.",

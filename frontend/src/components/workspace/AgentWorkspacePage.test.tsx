@@ -444,7 +444,7 @@ describe("AgentWorkspacePage", () => {
       await user.click(screen.getByRole("tab", { name: /policy/i }));
       expect(
         screen.getByRole("tabpanel", { name: /policy/i }),
-      ).toHaveTextContent("Loading policy…");
+      ).toHaveTextContent("These rules apply now");
     });
 
     it("shows failed run error message with trace ID", async () => {

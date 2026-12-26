@@ -9941,7 +9941,8 @@
     "saved": "Saved. The change applies from now on.",
     "lastChange": "Last change",
     "discard": "Discard changes",
-    "numberRange": "Enter a number from {min} to {max}."
+    "numberRange": "Enter a number from {min} to {max}.",
+    "notApplied": "Your choice is saved, but Rudix does not apply it yet."
   },
   "adminServiceAccounts": {
     "title": "Service accounts",
@@ -10914,7 +10915,8 @@
         "changes": "Agents get tools that can create, change or delete data. Protect them with approvals.",
         "cloud": "Questions and passages from documents can then go to an outside AI provider."
       }
-    }
+    },
+    "rulesNow": "These rules apply now. They may have changed since the task ran."
   },
   "adminMcp": {
     "explain": "Outside AI apps, for example Claude Desktop or Cursor, can use this workspace through MCP.",

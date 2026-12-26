@@ -11,7 +11,7 @@ import {
 } from "@/components/admin/governance/agent-rules";
 import { useSaveGovernance } from "@/components/admin/governance/use-governance";
 import { FormFooter } from "@/components/admin/kit/FormFooter";
-import { Notice } from "@/components/admin/kit/Notice";
+import { NotAppliedNotice, Notice } from "@/components/admin/kit/Notice";
 import { Section } from "@/components/admin/kit/Section";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -95,6 +95,7 @@ export function AgentRulesForm({ data }: { data: GovernancePolicyResponse }) {
     >
       <Section title={t("agentsTitle")}>
         <div className="space-y-4">
+          <NotAppliedNotice />
           {flag("agents")}
           {flag("changes")}
         </div>
@@ -104,6 +105,7 @@ export function AgentRulesForm({ data }: { data: GovernancePolicyResponse }) {
           <p className="text-app-ink-subtle text-sm">{t("noTools")}</p>
         ) : (
           <div className="space-y-6">
+            <NotAppliedNotice />
             {toolGroup("read_only")}
             {toolGroup("side_effect")}
           </div>

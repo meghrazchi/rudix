@@ -10068,7 +10068,8 @@
     "saved": "Gespeichert. Die Änderung gilt ab jetzt.",
     "lastChange": "Letzte Änderung",
     "discard": "Änderungen verwerfen",
-    "numberRange": "Geben Sie eine Zahl von {min} bis {max} ein."
+    "numberRange": "Geben Sie eine Zahl von {min} bis {max} ein.",
+    "notApplied": "Ihre Auswahl wird gespeichert, aber Rudix wendet sie noch nicht an."
   },
   "adminServiceAccounts": {
     "title": "Dienstkonten",
@@ -11041,7 +11042,8 @@
         "changes": "Agenten erhalten Werkzeuge, die Daten anlegen, ändern oder löschen können. Schützen Sie sie mit Freigaben.",
         "cloud": "Fragen und Textstellen aus Dokumenten können dann an einen externen KI-Anbieter gehen."
       }
-    }
+    },
+    "rulesNow": "Diese Regeln gelten jetzt. Sie können sich seit der Aufgabe geändert haben."
   },
   "adminMcp": {
     "explain": "Externe KI-Apps, zum Beispiel Claude Desktop oder Cursor, können diesen Arbeitsbereich über MCP nutzen.",

@@ -556,3 +556,12 @@ it("removes a server after a question and keeps the others", async () => {
     external_mcp_servers: [{ server_id: "team-tools" }],
   });
 });
+
+it("says which settings are not applied yet", async () => {
+  await open();
+  const notes = () => screen.getAllByText(/does not apply it yet/).length;
+  // Read only, speed limit, tools for outside apps, outside servers.
+  expect(notes()).toBe(4);
+  toggle("All collections");
+  expect(notes()).toBe(5);
+});
