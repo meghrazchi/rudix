@@ -8,10 +8,10 @@ import { useRealtimeAwareInterval } from "@/lib/realtime/polling";
 import { useAuthSession } from "@/lib/use-auth-session";
 
 const SEVERITY_COLORS: Record<string, string> = {
-  critical: "bg-rose-600 text-white",
-  high: "bg-orange-500 text-white",
-  medium: "bg-amber-500 text-white",
-  low: "bg-sky-500 text-white",
+  critical: "bg-app-danger text-app-on-accent",
+  high: "bg-app-warning text-app-on-accent",
+  medium: "bg-app-warning text-app-on-accent",
+  low: "bg-app-accent text-app-on-accent",
 };
 
 export function ServiceStatusBanner() {
@@ -37,7 +37,7 @@ export function ServiceStatusBanner() {
   const isMaintenance = banner.has_active_maintenance;
   const severity = banner.highest_severity ?? "medium";
   const colorClass = isMaintenance
-    ? "bg-slate-700 text-white"
+    ? "bg-app-ink-subtle text-app-on-accent"
     : (SEVERITY_COLORS[severity] ?? SEVERITY_COLORS.medium);
 
   const label = isMaintenance ? "Maintenance" : "Incident";
@@ -53,7 +53,7 @@ export function ServiceStatusBanner() {
       aria-live="polite"
       className={`flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold ${colorClass}`}
     >
-      <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase">
+      <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase">
         {label}
       </span>
       <span>{message}</span>

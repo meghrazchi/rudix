@@ -82,6 +82,7 @@ UI-03 to UI-08 touch separate folders and can run side by side.
 - Every page reachable before is reachable by the same roles or redirects; none is reachable by a
   role that could not reach it. A test compares the route inventory per role.
 - No hard-coded colour is left in application components (public and legal pages excepted).
+  The evaluation pages follow after 1.8.0, which rewrites them.
 - Each role completes its task list from `V1_6_0_UI_FINDINGS.md` in the end-to-end tests.
 - Accessibility checks, bundle budgets, lint, types and the 100% coverage gate pass.
 

@@ -160,32 +160,32 @@ export function HelpCenterDrawer({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#17172a]/40" onClick={onClose}>
+    <div className="bg-app-overlay fixed inset-0 z-50" onClick={onClose}>
       <aside
         ref={containerRef as React.RefObject<HTMLElement>}
         role="dialog"
         aria-modal="true"
         aria-label={t("helpCenterTitle")}
-        className="absolute end-0 top-0 flex h-full w-full max-w-sm flex-col border-s border-[#d7d4e8] bg-white shadow-2xl sm:max-w-md"
+        className="border-app-border bg-app-surface absolute end-0 top-0 flex h-full w-full max-w-sm flex-col border-s shadow-2xl sm:max-w-md"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-[#ebe8f7] px-5 py-4">
-          <h2 className="text-lg font-bold text-[#2b2745]">
+        <div className="border-app-border flex shrink-0 items-center justify-between border-b px-5 py-4">
+          <h2 className="text-app-ink text-lg font-semibold">
             {t("helpCenterTitle")}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t("close")}
-            className="rounded border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none"
+            className="border-app-border text-app-ink hover:bg-app-muted focus-visible:ring-app-accent rounded border px-2 py-1 text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none"
           >
             Esc
           </button>
         </div>
 
         {/* Search */}
-        <div className="shrink-0 border-b border-[#ebe8f7] px-5 py-3">
+        <div className="border-app-border shrink-0 border-b px-5 py-3">
           <input
             type="search"
             data-overlay-autofocus="true"
@@ -193,18 +193,18 @@ export function HelpCenterDrawer({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("searchPlaceholder")}
             aria-label={t("searchAriaLabel")}
-            className="w-full rounded-lg border border-[#d9d4f0] bg-[#faf9ff] px-3 py-2 text-sm text-[#1f1e2a] placeholder:text-[#7d7896] focus:border-[#6355d5] focus:outline-none"
+            className="border-app-border bg-app-subtle text-app-ink placeholder:text-app-ink-subtle focus:border-app-accent w-full rounded-lg border px-3 py-2 text-sm focus:outline-none"
           />
         </div>
 
         {/* Articles */}
         <div className="flex-1 overflow-auto px-5 py-4">
-          <p className="mb-3 text-[11px] font-bold tracking-[0.12em] text-[#625d7e] uppercase">
+          <p className="text-app-ink-muted mb-3 text-[11px] font-semibold tracking-[0.12em] uppercase">
             {t("topicsLabel")}
           </p>
 
           {filtered.length === 0 ? (
-            <p className="rounded-lg border border-[#e4e1f2] bg-[#faf9ff] px-3 py-2 text-sm text-[#68647b]">
+            <p className="border-app-border bg-app-subtle text-app-ink-subtle rounded-lg border px-3 py-2 text-sm">
               {t("noArticles")}
             </p>
           ) : (
@@ -217,16 +217,16 @@ export function HelpCenterDrawer({
                     <Link
                       href={article.href}
                       onClick={onClose}
-                      className={`block rounded-xl border px-4 py-3 text-left transition hover:bg-[#f5f3ff] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none ${
+                      className={`hover:bg-app-subtle focus-visible:ring-app-accent block rounded-lg border px-4 py-3 text-left transition focus-visible:ring-2 focus-visible:outline-none ${
                         highlighted
-                          ? "border-[#b8b0f5] bg-[#f0eeff]"
-                          : "border-[#e8e5f5] bg-[#faf9ff]"
+                          ? "border-app-accent bg-app-accent-soft"
+                          : "border-app-border bg-app-subtle"
                       }`}
                     >
-                      <p className="text-sm font-semibold text-[#2f2a46]">
+                      <p className="text-app-ink text-sm font-semibold">
                         {article.title}
                       </p>
-                      <p className="mt-0.5 text-xs text-[#67637d]">
+                      <p className="text-app-ink-subtle mt-0.5 text-xs">
                         {article.description}
                       </p>
                     </Link>
@@ -237,8 +237,8 @@ export function HelpCenterDrawer({
           )}
 
           {/* Keyboard shortcuts entry */}
-          <div className="mt-6 space-y-2 border-t border-[#ebe8f7] pt-4">
-            <p className="text-[11px] font-bold tracking-[0.12em] text-[#625d7e] uppercase">
+          <div className="border-app-border mt-6 space-y-2 border-t pt-4">
+            <p className="text-app-ink-muted text-[11px] font-semibold tracking-[0.12em] uppercase">
               {t("resourcesLabel")}
             </p>
 
@@ -248,12 +248,12 @@ export function HelpCenterDrawer({
                 onClose();
                 onOpenShortcuts();
               }}
-              className="flex w-full items-center justify-between rounded-xl border border-[#e8e5f5] bg-[#faf9ff] px-4 py-3 text-left transition hover:bg-[#f5f3ff] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none"
+              className="border-app-border bg-app-subtle hover:bg-app-muted focus-visible:ring-app-accent flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left transition focus-visible:ring-2 focus-visible:outline-none"
             >
-              <span className="text-sm font-semibold text-[#2f2a46]">
+              <span className="text-app-ink text-sm font-semibold">
                 {t("keyboardShortcutsTitle")}
               </span>
-              <kbd className="rounded border border-[#d3cff0] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-[#5d58a8]">
+              <kbd className="border-app-border text-app-accent bg-app-surface rounded border px-1.5 py-0.5 text-[11px] font-semibold">
                 ?
               </kbd>
             </button>
@@ -270,15 +270,15 @@ export function HelpCenterDrawer({
                     onClick={onClose}
                     target={external ? "_blank" : undefined}
                     rel={external ? "noreferrer noopener" : undefined}
-                    className="flex items-center justify-between rounded-xl border border-[#e8e5f5] bg-[#faf9ff] px-4 py-3 transition hover:bg-[#f5f3ff] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none"
+                    className="border-app-border bg-app-subtle hover:bg-app-muted focus-visible:ring-app-accent flex items-center justify-between rounded-lg border px-4 py-3 transition focus-visible:ring-2 focus-visible:outline-none"
                   >
-                    <span className="text-sm font-semibold text-[#2f2a46]">
+                    <span className="text-app-ink text-sm font-semibold">
                       {item.label}
                     </span>
                     {external && (
                       <span
                         aria-hidden="true"
-                        className="material-symbols-outlined text-[16px] text-[#8880b0]"
+                        className="material-symbols-outlined text-app-ink-subtle text-[16px]"
                       >
                         open_in_new
                       </span>
@@ -289,12 +289,12 @@ export function HelpCenterDrawer({
           </div>
 
           {/* Support section with opt-in diagnostic metadata */}
-          <div className="mt-6 space-y-2 border-t border-[#ebe8f7] pt-4">
-            <p className="text-[11px] font-bold tracking-[0.12em] text-[#625d7e] uppercase">
+          <div className="border-app-border mt-6 space-y-2 border-t pt-4">
+            <p className="text-app-ink-muted text-[11px] font-semibold tracking-[0.12em] uppercase">
               {t("supportLabel")}
             </p>
 
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-[#3f3b58]">
+            <label className="text-app-ink flex cursor-pointer items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 checked={diagnosticConsent}
@@ -302,23 +302,23 @@ export function HelpCenterDrawer({
                   setDiagnosticConsent(e.target.checked);
                   setCopied(false);
                 }}
-                className="rounded border-[#c4bfdf] text-[#3525cd] focus:ring-[#3525cd]"
+                className="border-app-border text-app-accent focus:ring-app-accent rounded"
               />
               {t("includeDiagnosticInfo")}
             </label>
 
             {diagnosticConsent && (
-              <div className="rounded-lg border border-[#e4e1f2] bg-[#f7f5ff] px-3 py-2">
-                <p className="mb-1.5 text-[11px] text-[#7a7594]">
+              <div className="border-app-border bg-app-subtle rounded-lg border px-3 py-2">
+                <p className="text-app-ink-subtle mb-1.5 text-[11px]">
                   {t("diagnosticInfoNote")}
                 </p>
-                <code className="block font-mono text-[11px] break-all text-[#4a456b]">
+                <code className="text-app-ink-muted block font-mono text-[11px] break-all">
                   {buildDiagnosticText(session)}
                 </code>
                 <button
                   type="button"
                   onClick={() => void copyDiagnosticInfo()}
-                  className="mt-2 rounded border border-[#d3cff0] bg-white px-2 py-1 text-[11px] font-semibold text-[#5d58a8] hover:bg-[#f0eeff] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none"
+                  className="border-app-border text-app-accent hover:bg-app-subtle focus-visible:ring-app-accent bg-app-surface mt-2 rounded border px-2 py-1 text-[11px] font-semibold focus-visible:ring-2 focus-visible:outline-none"
                 >
                   {copied ? t("copied") : t("copyDiagnosticInfo")}
                 </button>

@@ -163,7 +163,7 @@ export function ingestionToForm(
 export function DeploymentControlledBadge({ label }: { label: string }) {
   return (
     <span
-      className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600"
+      className="border-app-border bg-app-muted text-app-ink-muted inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold"
       aria-label="Deployment-controlled"
     >
       {label}
@@ -181,7 +181,7 @@ export function FieldLabel({
   return (
     <label
       htmlFor={htmlFor}
-      className="block text-[10px] font-semibold tracking-widest text-[#464555] uppercase"
+      className="text-app-ink-muted block text-[10px] font-semibold tracking-widest uppercase"
     >
       {children}
     </label>
@@ -199,10 +199,10 @@ export function ReadOnlyField({
 }) {
   return (
     <div className="space-y-1">
-      <p className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase">
+      <p className="text-app-ink-muted text-[10px] font-semibold tracking-widest uppercase">
         {label}
       </p>
-      <div className="rounded-xl border border-[#c7c4d8] bg-[#f5f2ff] px-4 py-2 text-sm text-[#464555]">
+      <div className="border-app-border bg-app-subtle text-app-ink-muted rounded-lg border px-4 py-2 text-sm">
         {value || notAvailableLabel}
       </div>
     </div>
@@ -213,8 +213,8 @@ export function SaveFeedback({ state }: { state: SaveState }) {
   if (!state) return null;
   const cls =
     state.tone === "success"
-      ? "rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
-      : "rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800";
+      ? "rounded-lg border border-app-success bg-app-success-soft px-3 py-2 text-sm text-app-success"
+      : "rounded-lg border border-app-danger bg-app-danger-soft px-3 py-2 text-sm text-app-danger";
   return <p className={cls}>{state.message}</p>;
 }
 
@@ -239,13 +239,13 @@ export function ToggleSwitch({
       onClick={() => onChange(!checked)}
       className={[
         "relative flex h-6 w-12 shrink-0 items-center rounded-full px-1 transition-colors",
-        checked ? "bg-[#3525cd]" : "bg-[#c7c4d8]",
+        checked ? "bg-app-accent" : "bg-app-ink-subtle",
         disabled ? "cursor-not-allowed opacity-60" : "",
       ].join(" ")}
     >
       <div
         className={[
-          "h-4 w-4 rounded-full bg-white shadow-sm transition-transform",
+          "bg-app-surface h-4 w-4 rounded-full transition-transform",
           checked ? "translate-x-6" : "translate-x-0",
         ].join(" ")}
       />
@@ -266,15 +266,17 @@ export function UnavailableRow({
 }) {
   return (
     <div
-      className="flex items-start justify-between gap-4 rounded-xl border border-dashed border-[#c7c4d8] px-4 py-3 opacity-70"
+      className="border-app-border flex items-start justify-between gap-4 rounded-lg border border-dashed px-4 py-3 opacity-70"
       aria-label={`${label} unavailable`}
     >
       <div>
-        <p className="text-sm font-semibold text-[#1b1b24]">{label}</p>
-        {description && <p className="text-xs text-[#464555]">{description}</p>}
-        <p className="mt-1 text-xs text-[#777587]">{notAvailableMsg}</p>
+        <p className="text-app-ink text-sm font-semibold">{label}</p>
+        {description && (
+          <p className="text-app-ink-muted text-xs">{description}</p>
+        )}
+        <p className="text-app-ink-subtle mt-1 text-xs">{notAvailableMsg}</p>
       </div>
-      <span className="shrink-0 rounded-xl border border-dashed border-[#c7c4d8] px-3 py-1.5 text-sm text-[#777587]">
+      <span className="border-app-border text-app-ink-subtle shrink-0 rounded-lg border border-dashed px-3 py-1.5 text-sm">
         {unavailableLabel}
       </span>
     </div>

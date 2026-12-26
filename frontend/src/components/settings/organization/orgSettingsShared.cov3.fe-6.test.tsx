@@ -94,8 +94,8 @@ describe("organization settings helpers", () => {
     const view = render(<SaveFeedback state={null} />);
     expect(view.container).toBeEmptyDOMElement();
     view.rerender(<SaveFeedback state={{ tone: "error", message: "No" }} />);
-    expect(screen.getByText("No")).toHaveClass("text-rose-800");
+    expect(screen.getByText("No")).toHaveClass("text-app-danger");
     view.rerender(<SaveFeedback state={{ tone: "success", message: "Ok" }} />);
-    expect(screen.getByText("Ok")).toHaveClass("text-emerald-800");
+    expect(screen.getByText("Ok")).toHaveClass("text-app-success");
   });
 });

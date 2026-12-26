@@ -45,12 +45,12 @@ beforeEach(() => {
 
 describe("ServiceStatusBanner cov2", () => {
   it.each([
-    ["critical", "bg-rose-600"],
-    ["high", "bg-orange-500"],
-    ["medium", "bg-amber-500"],
-    ["low", "bg-sky-500"],
-    ["unheard-of", "bg-amber-500"],
-    [null, "bg-amber-500"],
+    ["critical", "bg-app-danger"],
+    ["high", "bg-app-warning"],
+    ["medium", "bg-app-warning"],
+    ["low", "bg-app-accent"],
+    ["unheard-of", "bg-app-warning"],
+    [null, "bg-app-warning"],
   ])("colours an incident of severity %s", async (severity, cls) => {
     m.banner.mockResolvedValue(banner({ highest_severity: severity }));
     renderBanner();
@@ -70,7 +70,7 @@ describe("ServiceStatusBanner cov2", () => {
     );
     renderBanner();
     const status = await screen.findByRole("status");
-    expect(status).toHaveClass("bg-slate-700");
+    expect(status).toHaveClass("bg-app-ink-subtle");
     expect(status).toHaveTextContent("Maintenance");
     expect(status).toHaveTextContent("Scheduled maintenance is in progress.");
   });

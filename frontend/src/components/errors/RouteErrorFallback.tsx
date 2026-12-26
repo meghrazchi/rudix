@@ -18,7 +18,7 @@ type RouteErrorFallbackProps = {
 };
 
 const LINK_CLASS =
-  "rounded-md border border-[#cbc8e6] px-4 py-2 text-sm font-semibold text-[#342f5c] hover:bg-[#f7f6ff]";
+  "rounded-md border border-app-border px-4 py-2 text-sm font-semibold text-app-ink hover:bg-app-subtle";
 
 export default function RouteErrorFallback({
   error,
@@ -30,15 +30,15 @@ export default function RouteErrorFallback({
   useReportRouteError(error);
 
   const card = (
-    <section className="w-full max-w-xl rounded-2xl border border-[#dad8ef] bg-white p-8 shadow-sm">
-      <h1 className="text-2xl font-bold text-[#29263f]">
+    <section className="border-app-border bg-app-surface w-full max-w-xl rounded-lg border p-8">
+      <h1 className="text-app-ink text-2xl font-semibold">
         {t("routeBoundary.title")}
       </h1>
-      <p className="mt-3 text-sm text-[#5f5b76]">
+      <p className="text-app-ink-muted mt-3 text-sm">
         {t("routeBoundary.description")}
       </p>
       {error.digest ? (
-        <p className="mt-2 text-xs text-[#7a7692]">
+        <p className="text-app-ink-subtle mt-2 text-xs">
           {t("routeBoundary.reference")}:{" "}
           <span className="font-mono font-semibold">{error.digest}</span>
         </p>
@@ -47,7 +47,7 @@ export default function RouteErrorFallback({
         <button
           type="button"
           onClick={reset}
-          className="rounded-md bg-[#3346d3] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2b3cc0]"
+          className="bg-app-accent hover:bg-app-accent-hover text-app-on-accent rounded-lg px-4 py-2 text-sm font-semibold"
         >
           {t("routeBoundary.retry")}
         </button>
@@ -75,7 +75,7 @@ export default function RouteErrorFallback({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f5f4ff] px-6">
+    <main className="bg-app-subtle flex min-h-screen items-center justify-center px-6">
       {card}
     </main>
   );

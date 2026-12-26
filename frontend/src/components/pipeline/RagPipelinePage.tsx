@@ -678,7 +678,7 @@ export function RagPipelinePage() {
 
   return (
     <div className="flex h-[calc(100vh-85px)] min-h-[700px] flex-col lg:flex-row">
-      <section className="relative flex-1 overflow-hidden border-b border-[#d8d5e8] bg-white lg:border-r lg:border-b-0">
+      <section className="border-app-border bg-app-surface relative flex-1 overflow-hidden border-b lg:border-r lg:border-b-0">
         <div
           className="absolute inset-0 opacity-25"
           style={{
@@ -694,20 +694,20 @@ export function RagPipelinePage() {
               event.preventDefault();
               void loadGraph();
             }}
-            className="flex flex-wrap items-center gap-2 border-b border-[#dad7ea] bg-white/95 px-4 py-3 lg:flex-nowrap"
+            className="border-app-border flex flex-wrap items-center gap-2 border-b bg-white/95 px-4 py-3 lg:flex-nowrap"
           >
             <input
               value={runId}
               onChange={(event) => setRunId(event.target.value)}
               placeholder={t("filters.runId")}
-              className="h-10 min-w-[180px] flex-1 rounded-lg border border-[#d2cee6] px-3 text-sm ring-[#3525cd]/20 outline-none focus:ring"
+              className="border-app-border ring-app-accent/20 h-10 min-w-[180px] flex-1 rounded-lg border px-3 text-sm outline-none focus:ring"
             />
             <select
               value={runTypeFilter}
               onChange={(event) =>
                 setRunTypeFilter(event.target.value as RunTypeFilter)
               }
-              className="h-10 min-w-[142px] rounded-lg border border-[#d2cee6] px-3 text-sm ring-[#3525cd]/20 outline-none focus:ring"
+              className="border-app-border ring-app-accent/20 h-10 min-w-[142px] rounded-lg border px-3 text-sm outline-none focus:ring"
             >
               {RUN_TYPE_FILTER_OPTIONS.map((option) => (
                 <option key={option} value={option}>
@@ -719,13 +719,13 @@ export function RagPipelinePage() {
               value={documentFilter}
               onChange={(event) => setDocumentFilter(event.target.value)}
               placeholder={t("filters.document")}
-              className="h-10 min-w-[150px] flex-1 rounded-lg border border-[#d2cee6] px-3 text-sm ring-[#3525cd]/20 outline-none focus:ring"
+              className="border-app-border ring-app-accent/20 h-10 min-w-[150px] flex-1 rounded-lg border px-3 text-sm outline-none focus:ring"
             />
             <div className="ml-auto flex shrink-0 gap-2">
               <button
                 type="submit"
                 disabled={loadingGraph}
-                className="h-10 rounded-lg bg-[#3525cd] px-5 text-sm font-semibold whitespace-nowrap text-white transition hover:bg-[#2b1fa8] disabled:opacity-60"
+                className="bg-app-accent hover:bg-app-accent-hover text-app-on-accent h-10 rounded-lg px-5 text-sm font-semibold whitespace-nowrap transition disabled:opacity-60"
               >
                 {loadingGraph ? t("loading") : t("loadRun")}
               </button>
@@ -733,14 +733,14 @@ export function RagPipelinePage() {
                 type="button"
                 onClick={refreshGraph}
                 disabled={loadingGraph}
-                className="h-10 rounded-lg border border-[#d2cee6] bg-white px-4 text-sm font-semibold whitespace-nowrap text-[#3525cd] transition hover:bg-[#f5f3ff] disabled:opacity-60"
+                className="border-app-border text-app-accent hover:bg-app-subtle bg-app-surface h-10 rounded-lg border px-4 text-sm font-semibold whitespace-nowrap transition disabled:opacity-60"
               >
                 {t("refresh")}
               </button>
             </div>
           </form>
 
-          <div className="flex flex-wrap items-center gap-3 border-b border-[#e8e4f5] bg-[#f8f6ff] px-4 py-2 text-xs font-semibold tracking-wide text-[#5f5b72] uppercase">
+          <div className="border-app-border bg-app-subtle text-app-ink-muted flex flex-wrap items-center gap-3 border-b px-4 py-2 text-xs font-semibold tracking-wide uppercase">
             <span>
               {t("run")}: {runLabel}
             </span>
@@ -757,11 +757,11 @@ export function RagPipelinePage() {
           </div>
 
           {deepLinkDetails.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2 border-b border-[#e8e4f5] bg-[#faf9ff] px-4 py-2 text-xs text-[#5f5b72]">
+            <div className="border-app-border bg-app-subtle text-app-ink-muted flex flex-wrap items-center gap-2 border-b px-4 py-2 text-xs">
               {deepLinkDetails.map((detail) => (
                 <span
                   key={detail}
-                  className="rounded border border-[#ddd7f2] bg-white px-2 py-1 font-medium"
+                  className="border-app-border bg-app-surface rounded border px-2 py-1 font-medium"
                 >
                   {detail}
                 </span>
@@ -770,7 +770,7 @@ export function RagPipelinePage() {
           ) : null}
 
           {forbiddenState ? (
-            <div className="border-b border-[#e8e4f5] bg-[#f5f3ff] p-3">
+            <div className="border-app-border bg-app-subtle border-b p-3">
               <ForbiddenState
                 compact
                 title={t("errors.actionBlocked")}
@@ -781,7 +781,7 @@ export function RagPipelinePage() {
           ) : null}
 
           {errorText ? (
-            <div className="border-b border-[#e8e4f5] bg-[#f2efff] px-4 py-2 text-sm text-[#4f46a7]">
+            <div className="border-app-border bg-app-subtle text-app-accent border-b px-4 py-2 text-sm">
               {errorText}
             </div>
           ) : null}
@@ -817,15 +817,15 @@ export function RagPipelinePage() {
         </div>
       </section>
 
-      <aside className="w-full max-w-full border-t border-[#d8d5e8] bg-white lg:w-[420px] lg:border-t-0">
-        <div className="border-b border-[#d8d5e8] px-5 py-4">
-          <div className="mb-2 text-xs font-bold tracking-wide text-[#3525cd] uppercase">
+      <aside className="border-app-border bg-app-surface w-full max-w-full border-t lg:w-[420px] lg:border-t-0">
+        <div className="border-app-border border-b px-5 py-4">
+          <div className="text-app-accent mb-2 text-xs font-semibold tracking-wide uppercase">
             {t("node.selected")}
           </div>
-          <h3 className="text-xl font-bold text-[#2d2a3f]">
+          <h3 className="text-app-ink text-xl font-semibold">
             {displayedNodeDetail.title}
           </h3>
-          <p className="mt-1 text-sm text-[#626074]">
+          <p className="text-app-ink-muted mt-1 text-sm">
             {displayedNodeDetail.description}
           </p>
         </div>
@@ -870,11 +870,11 @@ export function RagPipelinePage() {
           />
 
           <section>
-            <h4 className="mb-2 text-xs font-bold tracking-wide text-[#66637a] uppercase">
+            <h4 className="text-app-ink-subtle mb-2 text-xs font-semibold tracking-wide uppercase">
               {t("node.logs")}
             </h4>
             <div
-              className="space-y-1 rounded-xl bg-[#2f2b3f] p-3 text-xs text-[#efeefe]"
+              className="bg-app-subtle text-app-ink space-y-1 rounded-lg p-3 text-xs"
               style={{
                 fontFamily:
                   "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace",
@@ -884,7 +884,7 @@ export function RagPipelinePage() {
                 <LoadingState
                   compact
                   title={t("node.loading")}
-                  className="rounded bg-[#2f2b3f] px-0 py-0 text-xs text-[#efeefe]"
+                  className="rounded px-0 py-0 text-xs"
                 />
               ) : null}
               {displayedNodeDetail.logs.length === 0 && !loadingNode ? (
@@ -897,11 +897,11 @@ export function RagPipelinePage() {
           </section>
 
           {displayedNodeDetail.error_message ? (
-            <section className="rounded-xl border border-rose-200 bg-rose-50 p-3">
-              <h4 className="mb-1 text-xs font-bold tracking-wide text-rose-700 uppercase">
+            <section className="border-app-danger bg-app-danger-soft rounded-lg border p-3">
+              <h4 className="text-app-danger mb-1 text-xs font-semibold tracking-wide uppercase">
                 {t("node.error")}
               </h4>
-              <p className="text-sm text-rose-800">
+              <p className="text-app-danger text-sm">
                 {displayedNodeDetail.error_message}
               </p>
             </section>
@@ -920,12 +920,12 @@ type MetricCardProps = {
 
 function MetricCard({ label, value, mono = false }: MetricCardProps) {
   return (
-    <div className="rounded-xl border border-[#e0dced] bg-[#f8f6ff] p-3">
-      <p className="mb-1 text-[11px] font-bold tracking-wide text-[#6a667f] uppercase">
+    <div className="border-app-border bg-app-subtle rounded-lg border p-3">
+      <p className="text-app-ink-subtle mb-1 text-[11px] font-semibold tracking-wide uppercase">
         {label}
       </p>
       <p
-        className={`text-sm font-semibold text-[#27233a] ${mono ? "break-all" : ""}`}
+        className={`text-app-ink text-sm font-semibold ${mono ? "break-all" : ""}`}
         style={{
           fontFamily: mono
             ? "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
@@ -948,10 +948,10 @@ function KeyValueSection({ title, values }: KeyValueSectionProps) {
   const entries = Object.entries(values);
   return (
     <section>
-      <h4 className="mb-2 text-xs font-bold tracking-wide text-[#66637a] uppercase">
+      <h4 className="text-app-ink-subtle mb-2 text-xs font-semibold tracking-wide uppercase">
         {title}
       </h4>
-      <div className="overflow-hidden rounded-xl border border-[#dcd7ea] bg-white">
+      <div className="border-app-border bg-app-surface overflow-hidden rounded-lg border">
         {entries.length === 0 ? (
           <div className="p-2">
             <EmptyState compact title={t("node.noData")} />
@@ -960,13 +960,13 @@ function KeyValueSection({ title, values }: KeyValueSectionProps) {
           entries.map(([key, value]) => (
             <div
               key={key}
-              className="grid grid-cols-2 gap-2 border-b border-[#ece8f6] px-3 py-2 last:border-b-0"
+              className="border-app-border grid grid-cols-2 gap-2 border-b px-3 py-2 last:border-b-0"
             >
-              <span className="text-xs font-semibold tracking-wide text-[#7b7890] uppercase">
+              <span className="text-app-ink-subtle text-xs font-semibold tracking-wide uppercase">
                 {key}
               </span>
               <span
-                className="text-xs text-[#2d2940]"
+                className="text-app-ink text-xs"
                 style={{
                   fontFamily:
                     "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace",

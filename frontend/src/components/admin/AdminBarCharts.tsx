@@ -26,7 +26,7 @@ export function HorizontalBarChart({
     <div className="h-52 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ left: 4, right: 16 }}>
-          <CartesianGrid horizontal={false} stroke="#ece9f7" />
+          <CartesianGrid horizontal={false} stroke="var(--app-chart-grid)" />
           <XAxis type="number" hide domain={[0, "dataMax"]} />
           <YAxis
             type="category"
@@ -34,10 +34,10 @@ export function HorizontalBarChart({
             width={labelWidth}
             axisLine={false}
             tickLine={false}
-            tick={{ fill: "#5f5b72", fontSize: 11 }}
+            tick={{ fill: "var(--app-ink-muted)", fontSize: 11 }}
           />
           <Tooltip
-            contentStyle={{ borderRadius: 8, borderColor: "#dfdced" }}
+            contentStyle={{ borderRadius: 8, borderColor: "var(--app-border)" }}
             formatter={(value) =>
               formatValue ? formatValue(Number(value)) : value
             }
@@ -46,7 +46,7 @@ export function HorizontalBarChart({
             dataKey="value"
             radius={[0, 6, 6, 0]}
             barSize={12}
-            fill="#3525cd"
+            fill="var(--app-chart-1)"
           />
         </BarChart>
       </ResponsiveContainer>

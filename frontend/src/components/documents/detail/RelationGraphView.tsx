@@ -85,7 +85,7 @@ export function RelationGraphView({ graph }: { graph: RelationGraphResponse }) {
               y1={from.y}
               x2={to.x}
               y2={to.y}
-              stroke="#b9b3dd"
+              stroke="var(--app-border-control)"
               strokeWidth={1.5}
             />
           );
@@ -99,8 +99,8 @@ export function RelationGraphView({ graph }: { graph: RelationGraphResponse }) {
                 cx={point.x}
                 cy={point.y}
                 r={node.is_seed ? 9 : 6}
-                fill={node.is_seed ? "#3525cd" : "#ffffff"}
-                stroke="#3525cd"
+                fill={node.is_seed ? "var(--app-accent)" : "var(--app-surface)"}
+                stroke="var(--app-accent)"
                 strokeWidth={1.5}
               />
               <text

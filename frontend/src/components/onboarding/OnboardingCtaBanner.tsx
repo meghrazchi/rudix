@@ -26,10 +26,10 @@ export function OnboardingCtaBanner({
   secondaryHref,
 }: OnboardingCtaBannerProps) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-[#d9d4f0] bg-[#f5f3ff] px-4 py-3">
-      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#ece9ff]">
+    <div className="border-app-border bg-app-subtle flex items-start gap-3 rounded-lg border px-4 py-3">
+      <span className="bg-app-subtle mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
         <svg
-          className="h-3.5 w-3.5 text-[#3525cd]"
+          className="text-app-accent h-3.5 w-3.5"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -43,13 +43,13 @@ export function OnboardingCtaBanner({
         </svg>
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-[#2a2640]">{title}</p>
-        <p className="mt-0.5 text-xs text-[#68647b]">{description}</p>
+        <p className="text-app-ink text-sm font-semibold">{title}</p>
+        <p className="text-app-ink-subtle mt-0.5 text-xs">{description}</p>
         <div className="mt-2 flex flex-wrap gap-3">
           {actionHref ? (
             <Link
               href={actionHref}
-              className="text-xs font-semibold text-[#3525cd] hover:underline"
+              className="text-app-accent text-xs font-semibold hover:underline"
             >
               {actionLabel} →
             </Link>
@@ -57,7 +57,7 @@ export function OnboardingCtaBanner({
             <button
               type="button"
               onClick={onAction}
-              className="text-xs font-semibold text-[#3525cd] hover:underline"
+              className="text-app-accent text-xs font-semibold hover:underline"
             >
               {actionLabel} →
             </button>
@@ -65,7 +65,7 @@ export function OnboardingCtaBanner({
           {secondaryLabel && secondaryHref ? (
             <Link
               href={secondaryHref}
-              className="text-xs text-[#68647b] hover:underline"
+              className="text-app-ink-subtle text-xs hover:underline"
             >
               {secondaryLabel}
             </Link>
