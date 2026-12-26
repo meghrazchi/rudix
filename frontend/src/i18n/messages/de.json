@@ -4873,7 +4873,7 @@
         "everyHours": "{count, plural, one {Jede Stunde} other {Alle # Stunden}}",
         "everyDays": "{count, plural, one {Jeden Tag} other {Alle # Tage}}",
         "everyWeek": "Jede Woche",
-        "next": "nächste Synchronisierung {date}",
+        "next": "Nächste Synchronisierung {date}",
         "off": "Aus",
         "more": "{count, plural, one {und 1 weiterer} other {und # weitere}}",
         "menu": "Aktionen für \"{name}\"",

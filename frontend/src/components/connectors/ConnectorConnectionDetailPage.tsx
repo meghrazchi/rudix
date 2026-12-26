@@ -46,19 +46,20 @@ function ScheduleFact({
   const t = useTranslations("connectors.detail");
   const frequencyLabel = useFrequencyLabel();
   if (!job) return <>{t("schedule.none")}</>;
+  const label = frequencyLabel(job);
+  const state =
+    job.status === "active"
+      ? null
+      : t.has(`statuses.${job.status}`)
+        ? t(`statuses.${job.status}`)
+        : job.status;
   return (
     <>
-      {frequencyLabel(job)}
+      {label}
       <span className="text-app-ink-muted block">
-        <bdi>{job.name}</bdi>
-        {job.status === "active" ? null : (
-          <>
-            {", "}
-            {t.has(`statuses.${job.status}`)
-              ? t(`statuses.${job.status}`)
-              : job.status}
-          </>
-        )}
+        {job.name === label ? null : <bdi>{job.name}</bdi>}
+        {state && job.name !== label ? ", " : null}
+        {state}
       </span>
       {more > 0 ? (
         <span className="text-app-ink-muted block">

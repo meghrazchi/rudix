@@ -158,13 +158,13 @@ describe("schedules of a connection", () => {
     const section = await schedules();
     expect(
       await section.findByRole("switch", { name: "Every hour" }),
-    ).toHaveAccessibleDescription(/^Team wiki, next sync .+20\d\d/);
+    ).toHaveAccessibleDescription(/^Next sync .+20\d\d.+, Team wiki$/);
     expect(
       section.getByRole("switch", { name: "Every 2 days" }),
     ).toHaveAccessibleDescription("Due now");
     const paused = section.getByRole("switch", { name: "Every week" });
     expect(paused).not.toBeChecked();
-    expect(paused).toHaveAccessibleDescription("Team wiki, Off");
+    expect(paused).toHaveAccessibleDescription("Off, Team wiki");
     expect(
       section.getByRole("switch", { name: "Manual only" }),
     ).toHaveAccessibleDescription("Team wiki");
@@ -176,6 +176,17 @@ describe("schedules of a connection", () => {
     // The header counts the other active ones and shows the first planned sync.
     expect(screen.getByText("and 2 more")).toBeInTheDocument();
     expect(screen.getAllByText("Due now")).not.toHaveLength(0);
+  });
+
+  it("shows a name that repeats the interval only once", async () => {
+    setJobs(makeJob({ name: "Every hour", status: "paused" }));
+    renderPage();
+    expect(
+      await screen.findByRole("switch", { name: "Every hour" }),
+    ).toHaveAccessibleDescription("Off");
+    expect(
+      screen.getByText("Schedule", { selector: "dt" }).nextElementSibling,
+    ).toHaveTextContent(/^Every hourPaused$/);
   });
 
   it("counts the next sync from the last scheduled start", async () => {
@@ -245,6 +256,10 @@ describe("schedules of a connection", () => {
     renderPage();
     await click("button", "Add schedule");
     const dialog = within(await screen.findByRole("dialog"));
+    // The dialog moves the focus once it is painted; typing starts after that.
+    await waitFor(() =>
+      expect(dialog.getByLabelText("How often")).toHaveFocus(),
+    );
     await userEvent.type(dialog.getByLabelText("Name"), " Nightly ");
     await userEvent.click(dialog.getByRole("button", { name: "Add schedule" }));
     expect(await dialog.findByRole("alert")).toHaveTextContent(

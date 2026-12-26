@@ -40,7 +40,6 @@ export function ScheduleRow({
   const isOn = job.status === "active";
   const next = nextSyncAt(job, runs);
   const facts = [
-    job.name === label ? null : job.name,
     !isOn
       ? t("schedule.off")
       : !next
@@ -48,6 +47,7 @@ export function ScheduleRow({
         : new Date(next) <= new Date()
           ? t("time.dueNow")
           : t("schedule.next", { date: formatDateTime(next, locale) }),
+    job.name === label ? null : job.name,
   ].filter(Boolean);
 
   return (
