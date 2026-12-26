@@ -15,6 +15,8 @@ export type TableColumn<Row> = {
   align?: "start" | "end";
   /** Hidden until chosen in "Columns". */
   defaultHidden?: boolean;
+  /** Left out on narrow screens; the row's drawer still has to show it. */
+  hideOnPhone?: boolean;
 };
 
 /** One filter with a fixed list of values, shown as a chip. */

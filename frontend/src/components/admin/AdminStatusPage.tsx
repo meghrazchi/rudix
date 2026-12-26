@@ -82,6 +82,7 @@ export function AdminStatusPage() {
     },
     {
       id: "severity",
+      hideOnPhone: true,
       header: t("fields.severity"),
       cell: (row) => (
         <span
@@ -97,16 +98,19 @@ export function AdminStatusPage() {
     },
     {
       id: "services",
+      hideOnPhone: true,
       header: t("table.affected"),
       cell: (row) => row.affected_services.join(", ") || "-",
     },
     {
       id: "public",
+      hideOnPhone: true,
       header: t("table.shownTo"),
       cell: (row) => t(row.is_public ? "table.everyone" : "table.admins"),
     },
     {
       id: "started",
+      hideOnPhone: true,
       header: t("fields.started"),
       cell: (row) => <RelativeDate value={row.started_at} />,
     },

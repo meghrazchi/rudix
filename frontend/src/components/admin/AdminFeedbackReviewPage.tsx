@@ -96,12 +96,14 @@ export function AdminFeedbackReviewPage() {
     },
     {
       id: "category",
+      hideOnPhone: true,
       header: t("fields.category"),
       cell: ({ feedback }) =>
         feedback?.category ? categoryLabel(feedback.category) : "-",
     },
     {
       id: "severity",
+      hideOnPhone: true,
       header: t("fields.severity"),
       cell: ({ severity }) => (
         <span className={severity === "high" ? "text-app-danger" : undefined}>
@@ -116,6 +118,7 @@ export function AdminFeedbackReviewPage() {
     },
     {
       id: "submitted",
+      hideOnPhone: true,
       header: t("table.submitted"),
       cell: ({ feedback, created_at }) => (
         <RelativeDate value={feedback?.submitted_at ?? created_at} />

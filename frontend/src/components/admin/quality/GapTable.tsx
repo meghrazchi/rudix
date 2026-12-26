@@ -66,17 +66,20 @@ export function GapTable({ window }: { window: DateWindow }) {
     },
     {
       id: "reason",
+      hideOnPhone: true,
       header: t("reason"),
       cell: (row) => t(`types.${row.gap_type}`),
     },
     {
       id: "asked",
+      hideOnPhone: true,
       header: t("asked"),
       align: "end",
       cell: (row) => figures.number(row.occurrence_count),
     },
     {
       id: "confidence",
+      hideOnPhone: true,
       header: t("confidence"),
       align: "end",
       cell: (row) =>

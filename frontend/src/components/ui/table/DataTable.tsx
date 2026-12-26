@@ -172,6 +172,7 @@ export function DataTable<Row>({
                       }
                       className={clsx(
                         "px-4 py-2.5 font-medium whitespace-nowrap",
+                        column.hideOnPhone && "max-sm:hidden",
                         column.align === "end" ? "text-end" : "text-start",
                       )}
                     >
@@ -232,6 +233,7 @@ export function DataTable<Row>({
                         key={column.id}
                         className={clsx(
                           "px-4 py-3",
+                          column.hideOnPhone && "max-sm:hidden",
                           column.align === "end" && "text-end tabular-nums",
                           index === 0 ? "text-app-ink" : "text-app-ink-muted",
                         )}

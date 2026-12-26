@@ -128,6 +128,7 @@ export function AdminSafetyEvalPage() {
     },
     {
       id: "started",
+      hideOnPhone: true,
       header: t("started"),
       cell: (run) => <RelativeDate value={run.started_at ?? run.created_at} />,
     },

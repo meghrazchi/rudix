@@ -69,6 +69,22 @@ describe("DataTable", () => {
     expect(sortRows(PEOPLE, COLUMNS, sort)).toBe(PEOPLE);
   });
 
+  it("leaves out a column on phones, heading and cells alike", () => {
+    render(
+      <DataTable
+        {...BASE}
+        columns={[COLUMNS[0], { ...COLUMNS[1], hideOnPhone: true }]}
+      />,
+    );
+    const hidden = "max-sm:hidden";
+    const [name, questions] = screen.getAllByRole("columnheader");
+    expect(questions).toHaveClass(hidden);
+    expect(name).not.toHaveClass(hidden);
+    const cells = within(screen.getAllByRole("row")[1]).getAllByRole("cell");
+    expect(cells[1]).toHaveClass(hidden);
+    expect(cells[0]).not.toHaveClass(hidden);
+  });
+
   it("hands sorting to the server when asked to", async () => {
     const onSortChange = vi.fn();
     const columns: TableColumn<Person>[] = [

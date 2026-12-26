@@ -81,7 +81,7 @@ own theme and are not scanned.
 | `Badge`, `StatusBadge` | A status always has its word: `<StatusBadge tone="success" label={t("ready")} />` |
 | `PageHeader` | The only `<h1>`; `description`, `status`, `actions`, `back`. The templates render it |
 | `Tabs` | Active tab in the URL (`?tab=`); the content of other tabs is not mounted |
-| `DataTable` | Search, filter chips, sorting, column choice, bulk bar, paging (`pages` or `more`), row opens a drawer, all states |
+| `DataTable` | Search, filter chips, sorting, column choice, bulk bar, paging (`pages` or `more`), row opens a drawer, all states; `hideOnPhone` leaves a column out on narrow screens |
 | `Dialog`, `Drawer`, `ConfirmDialog`, `Popover` | Focus trap, Escape, focus returns. `typeToConfirm` for important deletions |
 | `StatTile` | `value: null` shows "No data yet" and `emptyHint`; never pass an invented 0 |
 | `ChartFrame` | `kind` line or bar, up to five series, a one-sentence `summary`, table view; Recharts loads on demand |
