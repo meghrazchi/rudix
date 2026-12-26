@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext, useLayoutEffect } from "react";
 
 /** Lets a mounted PageHeader tell the shell that the page owns the <h1>. */
 export const PageHeadingContext = createContext<
@@ -9,7 +9,8 @@ export const PageHeadingContext = createContext<
 
 export function usePageHeading(): void {
   const setOwned = useContext(PageHeadingContext);
-  useEffect(() => {
+  // Before the paint, so the page never shows two <h1> elements for a moment.
+  useLayoutEffect(() => {
     if (!setOwned) return;
     setOwned(true);
     return () => setOwned(false);
