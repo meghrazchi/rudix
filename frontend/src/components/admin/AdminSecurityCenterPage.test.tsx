@@ -126,6 +126,7 @@ describe("AdminSecurityCenterPage", () => {
       retention_days: null,
       source_download: "all",
     });
+    m.posture.mockResolvedValue({ tenant_isolation: false });
     m.audit.mockResolvedValue({
       items: [
         event("admin.updated", { result: "failure", severity: " High " }),
@@ -145,6 +146,10 @@ describe("AdminSecurityCenterPage", () => {
       screen.getByText(/login and logout, token refresh failures/),
     ).toBeInTheDocument();
     expect(screen.getByText("All")).toBeInTheDocument();
+    // Only the server decides this, so there is no setting to open.
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(
+      screen.getAllByRole("link", { name: /^Open: / }).length + 1,
+    );
     expect(screen.getByText("No limit")).toBeInTheDocument();
     expect(screen.getByText(/1 failed, 1 severe/)).toBeInTheDocument();
   });

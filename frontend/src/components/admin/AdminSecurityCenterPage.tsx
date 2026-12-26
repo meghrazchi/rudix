@@ -144,10 +144,11 @@ function Overview({ organizationId }: { organizationId: string | undefined }) {
     organization: organizationQuery.data,
     audit: events,
   });
+  const missingKinds = missingAuditKinds(events ?? []);
   const todoText = (id: string) =>
     id === "audit-control-gaps"
       ? t("warnings.audit-control-gaps.description", {
-          controls: missingAuditKinds(events ?? [])
+          controls: missingKinds
             .map((kind) => t(`auditRules.${kind}`))
             .join(", "),
         })

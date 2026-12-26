@@ -47,6 +47,8 @@ const RESULTS = ["success", "failure", "unknown"] as const;
 const DEFAULT_RANGE: DashboardRangePreset = "30d";
 type Row = AuditLogListItemResponse;
 
+const labelOf = (row: Row) => eventName(row.action);
+
 export function AdminAuditLogsPage() {
   const t = useTranslations("adminAuditLogs");
   const session = useAuthSession().state.session;
@@ -106,7 +108,7 @@ function AuditLog({ organizationId }: { organizationId: string | undefined }) {
       {
         id: "event",
         header: t("event"),
-        cell: (row) => eventName(row.action),
+        cell: labelOf,
       },
       {
         id: "actor",
@@ -204,7 +206,7 @@ function AuditLog({ organizationId }: { organizationId: string | undefined }) {
           columns={columns}
           rows={auditQuery.data?.items ?? []}
           rowId={(row) => row.audit_log_id}
-          rowLabel={(row) => eventName(row.action)}
+          rowLabel={labelOf}
           onRowOpen={setSelected}
           isLoading={auditQuery.isLoading}
           error={auditQuery.error}

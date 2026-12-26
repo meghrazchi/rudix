@@ -233,8 +233,16 @@ describe("AdminAuditLogsPage", () => {
     await waitFor(() =>
       expect(screen.queryByText("Too many events")).toBeNull(),
     );
-    m.download.mockResolvedValue(new Blob(["x"]));
+    let finish = (_file: Blob) => {};
+    m.download.mockReturnValue(
+      new Promise<Blob>((resolve) => (finish = resolve)),
+    );
     press("Export JSON");
+    // One download at a time.
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Export CSV" })).toBeDisabled(),
+    );
+    finish(new Blob(["x"]));
     await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
     const [format, filters] = m.download.mock.lastCall ?? [];
     expect(format).toBe("json");
