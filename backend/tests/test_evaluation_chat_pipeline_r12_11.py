@@ -47,6 +47,7 @@ from app.workers.evaluation import run as run_module
 from app.workers.evaluation.principal import EvaluationPrincipal
 from app.workers.evaluation.question import EvaluationQuestionComputation
 from app.workers.evaluation.target import RunContext, uses_chat_pipeline
+from tests.ai_content_support import stub_ai_restriction
 
 DOC = uuid4()
 CHUNK = uuid4()
@@ -536,6 +537,7 @@ async def test_run_uses_the_chat_pipeline_with_overrides(monkeypatch: pytest.Mon
 
 @pytest.mark.asyncio
 async def test_legacy_run_records_its_pipeline(monkeypatch: pytest.MonkeyPatch) -> None:
+    stub_ai_restriction(monkeypatch)
     repo = _repo()
     _wire(monkeypatch, repo)
     result = await evaluation_tasks._run_evaluation_async(str(uuid4()))

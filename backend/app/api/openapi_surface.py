@@ -35,6 +35,8 @@ AUDIENCE_BY_TAG: dict[str, Audience] = {
     "admin-status": "internal",
     "agent": "internal",
     "agent-workflows": "internal",
+    # 1.9.0 (AI Protect): issues, policies, and settings of the security team.
+    "ai-security": "admin",
     "analytics": "internal",
     "auth": "internal",
     "auth-account": "internal",
@@ -46,6 +48,8 @@ AUDIENCE_BY_TAG: dict[str, Audience] = {
     "collections": "internal",
     "connector-discovery": "internal",
     "connectors": "internal",
+    # 1.9.0 (AI Protect, R19-01): scope labels.
+    "data-scopes": "admin",
     # 1.4.0 (R14-08): document relations, path, and neighbourhood reads; used by the web app.
     "document-relations": "internal",
     "documents": "internal",

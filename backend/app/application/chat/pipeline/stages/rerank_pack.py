@@ -23,6 +23,7 @@ from app.application.chat.pipeline.stages._related_expansion import (
     apply_related_document_expansion,
 )
 from app.application.chat.pipeline.stages._retrieval_quality import not_found_threshold
+from app.application.chat.pipeline.stages._topics import topic_blocks_context
 from app.application.chat.pipeline.stages.policies import record_stage_degradation, run_with_budget
 from app.core.config import settings
 from app.core.logging import log_query_event
@@ -87,6 +88,8 @@ class RerankPackStage:
         # R14-09: chunks of related documents join an answer that goes ahead.
         await apply_related_document_expansion(ctx)
         apply_parent_context_expansion(ctx)
+        if await topic_blocks_context(ctx):
+            return
         if ret.selected_chunks and not ctx.generation.not_found:
             await self._detect_conflicts(ctx)
 

@@ -10,6 +10,7 @@ export const AUTHENTICATED_APP_ROUTE_SEGMENTS = [
   "evaluations",
   "graph",
   "knowledge",
+  "protect",
   "rag-pipeline",
   "reports",
   "settings",

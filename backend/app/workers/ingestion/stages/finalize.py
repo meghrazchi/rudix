@@ -11,9 +11,11 @@ from __future__ import annotations
 
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import select
 
+from app.application.ai_security.rescan import settle_ingestion
 from app.core.logging import get_logger
 from app.models.document import Document
 from app.models.enums import DocumentStatus
@@ -50,7 +52,7 @@ async def _write_document_state(ctx: StageContext, session: Any, embed: dict[str
         embedding_vector_dimension=embed.get("vector_dimension"),
     )
     chunk = ctx.metrics[StageName.chunk]
-    return await repository.update_document_status(
+    updated = await repository.update_document_status(
         session,
         document_id=ctx.document_id,
         status=DocumentStatus.indexed.value,
@@ -62,6 +64,14 @@ async def _write_document_state(ctx: StageContext, session: Any, embed: dict[str
         chunking_config_snapshot=chunking_snapshot(ctx, embed),
         clear_processing_claim=True,
     )
+    if updated is not None:
+        await settle_ingestion(
+            session,
+            organization_id=UUID(ctx.organization_id),
+            document_id=ctx.document_id,
+            scanned=ctx.metrics.get(StageName.dlp, {}),
+        )
+    return updated
 
 
 async def _record_usage(ctx: StageContext, session: Any, document: Any, embed: dict) -> None:

@@ -224,6 +224,33 @@ async def test_a_final_answer_that_is_not_stored_is_not_waited_for(
     assert leading == [True, False]
 
 
+async def test_an_answer_with_unchecked_topics_is_not_shared(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R19-05: a question nobody could check for restricted topics is answered per person."""
+
+    class UncheckedGuard:
+        unchecked = True
+
+        async def check(self, _texts: list[str], *, stage: str) -> None:
+            return None
+
+    install_fake_redis(monkeypatch)
+    real_run = RetrieveStage.run
+
+    async def run(self: Any, ctx: Any) -> Any:
+        ctx.config.topic_guard = UncheckedGuard()
+        return await real_run(self, ctx)
+
+    monkeypatch.setattr(RetrieveStage, "run", run)
+    world = await make_world(db_session, monkeypatch)
+    leading = _leading_at_start_of(monkeypatch, RetrieveStage, GenerateStage, PersistStage)
+    await run_pipeline(db_session, world.principal)
+    await run_pipeline(db_session, world.principal)
+    assert leading == [True, False, False] * 2
+    assert world.calls("answer") == 2
+
+
 async def test_switched_off_nobody_leads(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

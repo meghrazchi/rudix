@@ -9,6 +9,9 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.activity_sources import emit_tool_activity
+from app.application.ai_security.outbound_guard import Verdict
+from app.application.ai_security.outbound_points import check_tool_call
 from app.auth.errors import AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
 from app.core.llm_call_context import llm_task, llm_usage_ledger
@@ -30,6 +33,12 @@ from app.domains.agents.schemas import (
 )
 from app.domains.agents.services.tool_argument_guard import ensure_call_context
 from app.domains.agents.services.tool_call_reuse import reusable_result
+from app.domains.agents.services.tool_content_check import (
+    ContentRefusedError,
+    approval_claim,
+    covers_content,
+    needs_approval,
+)
 from app.domains.agents.services.tool_errors import ToolUnavailableError
 from app.domains.agents.services.tool_policy_overrides import (
     ToolDisabledError,
@@ -117,6 +126,7 @@ class AgentToolExecutor:
         handler = registered.handler
 
         persisted_call_id: UUID | None = None
+        checked: Verdict | None = None
         started_at_dt = datetime.now(tz=UTC)
         started_at_perf = perf_counter()
 
@@ -142,12 +152,20 @@ class AgentToolExecutor:
             if reused is not None:
                 return reused
             await self._enforce_call_budget(session=session, call=call, spec=spec)
+            # R19-07: the arguments are checked in the same step that runs the tool, also when
+            # the call comes back with an approval.
+            checked = await check_tool_call(
+                session, spec=spec, call=call, principal=principal, request_id=request_id
+            )
+            if checked is not None and checked.refused:
+                raise ContentRefusedError(checked)
             await self._enforce_approval_requirement(
                 session=session,
                 call=call,
                 spec=spec,
                 principal=principal,
                 request_id=request_id,
+                checked=checked,
             )
 
             persisted_call_id = await self._persist_started_tool_call(
@@ -225,9 +243,18 @@ class AgentToolExecutor:
                 error_code=None,
                 latency_ms=result.latency_ms,
             )
+            await emit_tool_activity(
+                session,
+                spec=spec,
+                call=call,
+                result=result,
+                principal=principal,
+                checked=checked.event if checked is not None else None,
+            )
             return result
         except (
             ApprovalRequiredError,
+            ContentRefusedError,
             ToolDisabledError,
             ToolUnavailableError,
             ValueError,
@@ -286,6 +313,14 @@ class AgentToolExecutor:
                 success=False,
                 error_code=result.error.code.value if result.error else None,
                 latency_ms=result.latency_ms,
+            )
+            await emit_tool_activity(
+                session,
+                spec=spec,
+                call=call,
+                result=result,
+                principal=principal,
+                checked=checked.event if checked is not None else None,
             )
             return result
         except Exception as exc:
@@ -353,6 +388,14 @@ class AgentToolExecutor:
                 error_code=result.error.code.value if result.error else None,
                 latency_ms=result.latency_ms,
             )
+            await emit_tool_activity(
+                session,
+                spec=spec,
+                call=call,
+                result=result,
+                principal=principal,
+                checked=checked.event if checked is not None else None,
+            )
             return result
 
     async def _run_with_timeout(
@@ -407,8 +450,10 @@ class AgentToolExecutor:
         spec: ToolSpec,
         principal: AuthenticatedPrincipal,
         request_id: str | None,
+        checked: Verdict | None = None,
     ) -> None:
-        if not spec.approval_required:
+        by_content = needs_approval(checked)
+        if not spec.approval_required and not by_content:
             return
         if session is None:
             raise AuthorizationError("Approval validation requires an active database session")
@@ -417,57 +462,66 @@ class AgentToolExecutor:
         user_uuid = _parse_uuid(call.user_id)
         if run_uuid is None or org_uuid is None:
             raise AuthorizationError("run_id/organization_id must be valid UUID values")
-        if call.approval_id is None:
-            approval = await self._repository.create_agent_approval(
-                session,
-                organization_id=org_uuid,
-                agent_run_id=run_uuid,
-                status=AgentApprovalStatus.pending.value,
-                requested_by_user_id=user_uuid,
-                request_summary=f"Approval required for {call.tool_name}",
-                request_payload={
-                    "tool_name": call.tool_name,
-                    "surface": call.surface.value,
-                    "arguments": redact_tool_payload(spec, call.arguments, is_output=False),
-                },
-            )
-            await self._audit_service.record(
-                session,
-                organization_id=org_uuid,
-                user_id=user_uuid,
-                action="agent.approval.requested",
-                resource_type="agent_approval",
-                resource_id=approval.id,
-                request_id=request_id,
-                metadata={
-                    "tool_name": call.tool_name,
-                    "run_id": call.run_id,
-                    "principal_user_id": principal.user_id,
-                    "principal_org_id": principal.organization_id,
-                },
-                required=False,
-            )
-            log_agent_event(
-                event="agent.approval.requested",
-                organization_id=call.organization_id,
-                user_id=call.user_id,
-                run_id=call.run_id,
-                tool_name=call.tool_name,
-                approval_id=str(approval.id),
-            )
-            await self._record_approval_usage_event(
-                session=session,
-                organization_id=org_uuid,
-                user_id=user_uuid,
-                run_id=run_uuid,
-                approval_id=approval.id,
-                status=AgentApprovalStatus.pending.value,
-                request_id=request_id,
-                tool_name=call.tool_name,
-            )
-            raise ApprovalRequiredError(approval_id=str(approval.id))
+        if call.approval_id is not None:
+            payload = await self._approved_request(session, call, org_uuid, run_uuid)
+            if not by_content or covers_content(payload, call):
+                return
+            # Approved for other arguments, or before a policy asked for it.
+        approval = await self._repository.create_agent_approval(
+            session,
+            organization_id=org_uuid,
+            agent_run_id=run_uuid,
+            status=AgentApprovalStatus.pending.value,
+            requested_by_user_id=user_uuid,
+            request_summary=f"Approval required for {call.tool_name}",
+            request_payload={
+                "tool_name": call.tool_name,
+                "surface": call.surface.value,
+                "arguments": redact_tool_payload(spec, call.arguments, is_output=False),
+                **approval_claim(call, checked),
+            },
+        )
+        await self._audit_service.record(
+            session,
+            organization_id=org_uuid,
+            user_id=user_uuid,
+            action="agent.approval.requested",
+            resource_type="agent_approval",
+            resource_id=approval.id,
+            request_id=request_id,
+            metadata={
+                "tool_name": call.tool_name,
+                "run_id": call.run_id,
+                "principal_user_id": principal.user_id,
+                "principal_org_id": principal.organization_id,
+            },
+            required=False,
+        )
+        log_agent_event(
+            event="agent.approval.requested",
+            organization_id=call.organization_id,
+            user_id=call.user_id,
+            run_id=call.run_id,
+            tool_name=call.tool_name,
+            approval_id=str(approval.id),
+        )
+        await self._record_approval_usage_event(
+            session=session,
+            organization_id=org_uuid,
+            user_id=user_uuid,
+            run_id=run_uuid,
+            approval_id=approval.id,
+            status=AgentApprovalStatus.pending.value,
+            request_id=request_id,
+            tool_name=call.tool_name,
+        )
+        raise ApprovalRequiredError(approval_id=str(approval.id))
 
-        approval_uuid = _parse_uuid(call.approval_id)
+    async def _approved_request(
+        self, session: AsyncSession, call: ToolCall, org_uuid: UUID, run_uuid: UUID
+    ) -> dict[str, Any]:
+        """The request of the call's approval; raises when it does not allow the call."""
+        approval_uuid = _parse_uuid(call.approval_id or "")
         if approval_uuid is None:
             raise AuthorizationError("approval_id must be a valid UUID value")
         existing_approval = await self._repository.get_agent_approval(
@@ -493,6 +547,7 @@ class AgentToolExecutor:
         approved_tool = (existing_approval.request_payload_json or {}).get("tool_name")
         if approved_tool != call.tool_name:
             raise AuthorizationError("Approval does not cover this tool")
+        return existing_approval.request_payload_json or {}
 
     async def _persist_started_tool_call(
         self,
@@ -714,6 +769,19 @@ class AgentToolExecutor:
                     "approval_id": exc.approval_id,
                     "tool_name": call.tool_name,
                 },
+                latency_ms=latency_ms,
+            )
+        if isinstance(exc, ContentRefusedError):
+            open_check = exc.verdict.unchecked
+            return build_safe_tool_error_result(
+                call,
+                code=ToolErrorCode.tool_unavailable
+                if open_check
+                else ToolErrorCode.authorization_failed,
+                safe_message=exc.verdict.message,
+                request_id=request_id,
+                retryable=open_check,
+                details={"error": exc.verdict.code, "tool_name": call.tool_name},
                 latency_ms=latency_ms,
             )
         if isinstance(exc, ToolDisabledError):

@@ -3760,6 +3760,1556 @@
         }
       }
     },
+    "/api/v1/data-scopes": {
+      "get": {
+        "tags": ["data-scopes"],
+        "summary": "List Data Scopes",
+        "operationId": "list_data_scopes_api_v1_data_scopes_get",
+        "parameters": [
+          {
+            "name": "scope_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scope Type"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataScopeListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["data-scopes"],
+        "summary": "Create Data Scope",
+        "operationId": "create_data_scope_api_v1_data_scopes_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataScopeCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataScopeDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-scopes/{label_id}": {
+      "get": {
+        "tags": ["data-scopes"],
+        "summary": "Get Data Scope",
+        "operationId": "get_data_scope_api_v1_data_scopes__label_id__get",
+        "parameters": [
+          {
+            "name": "label_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Label Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataScopeDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["data-scopes"],
+        "summary": "Update Data Scope",
+        "operationId": "update_data_scope_api_v1_data_scopes__label_id__put",
+        "parameters": [
+          {
+            "name": "label_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Label Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataScopeUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataScopeDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collections/{collection_id}/scope-labels": {
+      "get": {
+        "tags": ["data-scopes"],
+        "summary": "Get Collection Scope Labels",
+        "operationId": "get_collection_scope_labels_api_v1_collections__collection_id__scope_labels_get",
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Collection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionScopeLabelsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["data-scopes"],
+        "summary": "Set Collection Scope Labels",
+        "operationId": "set_collection_scope_labels_api_v1_collections__collection_id__scope_labels_put",
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Collection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionScopeLabelsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionScopeLabelsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-security/settings": {
+      "get": {
+        "tags": ["ai-security"],
+        "summary": "Get Ai Security Settings",
+        "operationId": "get_ai_security_settings_api_v1_ai_security_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSecuritySettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["ai-security"],
+        "summary": "Update Ai Security Settings",
+        "operationId": "update_ai_security_settings_api_v1_ai_security_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiSecuritySettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSecuritySettingsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-security/notice": {
+      "get": {
+        "tags": ["ai-security"],
+        "summary": "Get Monitoring Notice",
+        "description": "For every member: is AI activity monitored for security, and for how long is it kept.",
+        "operationId": "get_monitoring_notice_api_v1_ai_security_notice_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringNoticeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-security/policies": {
+      "get": {
+        "tags": ["ai-security"],
+        "summary": "List Policies",
+        "description": "All policies (bounded by ``AI_SECURITY_MAX_POLICIES``) and the detector catalogue.",
+        "operationId": "list_policies_api_v1_ai_security_policies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["ai-security"],
+        "summary": "Create Policy",
+        "operationId": "create_policy_api_v1_ai_security_policies_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-security/policies/{policy_id}": {
+      "put": {
+        "tags": ["ai-security"],
+        "summary": "Update Policy",
+        "operationId": "update_policy_api_v1_ai_security_policies__policy_id__put",
+        "parameters": [
+          {
+            "name": "policy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Policy Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-security/issues": {
+      "get": {
+        "tags": ["ai-security"],
+        "summary": "List Issues",
+        "description": "Newest activity first. The actor is a pseudonym here (D27).",
+        "operationId": "list_issues_api_v1_ai_security_issues_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IssueStatus"
+                  },
+                  "maxItems": 4
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IssueSeverity"
+                  },
+                  "maxItems": 4
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "name": "threat_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ThreatType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Threat Type"
+            }
+          },
+          {
+            "name": "policy_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Policy Id"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/IssueSource"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "name": "seen_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seen From"
+            }
+          },
+          {
+            "name": "seen_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seen To"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-security/issues/{issue_id}": {
+      "get": {
+        "tags": ["ai-security"],
+        "summary": "Get Issue",
+        "operationId": "get_issue_api_v1_ai_security_issues__issue_id__get",
+        "parameters": [
+          {
+            "name": "issue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Issue Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["ai-security"],
+        "summary": "Update Issue",
+        "operationId": "update_issue_api_v1_ai_security_issues__issue_id__patch",
+        "parameters": [
+          {
+            "name": "issue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Issue Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-security/issues/{issue_id}/timeline": {
+      "get": {
+        "tags": ["ai-security"],
+        "summary": "Get Issue Timeline",
+        "operationId": "get_issue_timeline_api_v1_ai_security_issues__issue_id__timeline_get",
+        "parameters": [
+          {
+            "name": "issue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Issue Id"
+            }
+          },
+          {
+            "name": "include_content",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Content"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelineResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-security/issues/{issue_id}/notes": {
+      "post": {
+        "tags": ["ai-security"],
+        "summary": "Add Issue Note",
+        "operationId": "add_issue_note_api_v1_ai_security_issues__issue_id__notes_post",
+        "parameters": [
+          {
+            "name": "issue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Issue Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueNoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueNote"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-security/insights/trends": {
+      "get": {
+        "tags": ["ai-security"],
+        "summary": "Issue Trends",
+        "description": "Issues by the day they were opened and by threat type.",
+        "operationId": "issue_trends_api_v1_ai_security_insights_trends_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 7,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-security/insights/topics": {
+      "get": {
+        "tags": ["ai-security"],
+        "summary": "Topic Trends",
+        "description": "Restricted topics in answers and outgoing content, by confidence.",
+        "operationId": "topic_trends_api_v1_ai_security_insights_topics_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 7,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-security/insights/agents": {
+      "get": {
+        "tags": ["ai-security"],
+        "summary": "Issues By Agent",
+        "description": "Issues by who acted, with the policies each violated.",
+        "operationId": "issues_by_agent_api_v1_ai_security_insights_agents_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 7,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/content-detectors": {
+      "get": {
+        "tags": ["ai-security"],
+        "summary": "List Detectors",
+        "description": "All detectors, bounded by ``AI_SECURITY_MAX_CONTENT_DETECTORS``; the built-in one first.",
+        "operationId": "list_detectors_api_v1_content_detectors_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDetectorListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["ai-security"],
+        "summary": "Create Detector",
+        "operationId": "create_detector_api_v1_content_detectors_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetectorCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDetectorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/content-detectors/{detector_id}": {
+      "put": {
+        "tags": ["ai-security"],
+        "summary": "Update Detector",
+        "operationId": "update_detector_api_v1_content_detectors__detector_id__put",
+        "parameters": [
+          {
+            "name": "detector_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Detector Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetectorUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDetectorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/content-detectors/{detector_id}/test": {
+      "post": {
+        "tags": ["ai-security"],
+        "summary": "Test Detector",
+        "description": "Run one detector on the given text. The text is not stored or logged, and the response\nhas counts only. A topic uses the organization's models (usage events are written).",
+        "operationId": "test_detector_api_v1_content_detectors__detector_id__test_post",
+        "parameters": [
+          {
+            "name": "detector_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Detector Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetectorTestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetectorTestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-scan/policies": {
+      "get": {
+        "tags": ["ai-security"],
+        "summary": "List Policies",
+        "description": "All policies, bounded by ``AI_SECURITY_MAX_DATA_SCAN_POLICIES``.",
+        "operationId": "list_policies_api_v1_data_scan_policies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataScanPolicyListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["ai-security"],
+        "summary": "Create Policy",
+        "operationId": "create_policy_api_v1_data_scan_policies_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataScanPolicyCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataScanPolicyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-scan/policies/{policy_id}": {
+      "put": {
+        "tags": ["ai-security"],
+        "summary": "Update Policy",
+        "operationId": "update_policy_api_v1_data_scan_policies__policy_id__put",
+        "parameters": [
+          {
+            "name": "policy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Policy Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataScanPolicyUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataScanPolicyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-scan/findings": {
+      "get": {
+        "tags": ["ai-security"],
+        "summary": "List Findings",
+        "description": "Newest first, keyset pages.",
+        "operationId": "list_findings_api_v1_data_scan_findings_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FindingStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "detector_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Detector Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "confidence",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ConfidenceBand"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Confidence"
+            }
+          },
+          {
+            "name": "over_shared",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Over Shared"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindingListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-scan/findings/{finding_id}": {
+      "patch": {
+        "tags": ["ai-security"],
+        "summary": "Review Finding",
+        "operationId": "review_finding_api_v1_data_scan_findings__finding_id__patch",
+        "parameters": [
+          {
+            "name": "finding_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Finding Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-scan/insights": {
+      "get": {
+        "tags": ["ai-security"],
+        "summary": "Data Scan Insights",
+        "operationId": "data_scan_insights_api_v1_data_scan_insights_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataScanInsightsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-scan/rescan": {
+      "post": {
+        "tags": ["ai-security"],
+        "summary": "Rescan",
+        "description": "Scan every indexed document again. The same key returns the same run.",
+        "operationId": "rescan_api_v1_data_scan_rescan_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescanResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key."
+          },
+          "409": {
+            "description": "The feature is off, or a rescan is already running."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/connectors/health": {
       "get": {
         "tags": ["connector-platform"],
@@ -30665,6 +32215,30 @@
         "required": ["date", "active_users"],
         "title": "ActiveUsersPoint"
       },
+      "ActivityKind": {
+        "type": "string",
+        "enum": [
+          "prompt",
+          "retrieve",
+          "generate",
+          "tool_read",
+          "tool_write",
+          "tool_delete",
+          "send",
+          "share"
+        ],
+        "title": "ActivityKind"
+      },
+      "ActivityOutcome": {
+        "type": "string",
+        "enum": ["succeeded", "failed", "denied"],
+        "title": "ActivityOutcome"
+      },
+      "ActivitySurface": {
+        "type": "string",
+        "enum": ["web", "api", "bot", "mcp"],
+        "title": "ActivitySurface"
+      },
       "AdaptiveStageRecord": {
         "properties": {
           "stage": {
@@ -33767,6 +35341,44 @@
         "required": ["token_id", "token", "expires_at", "share_url"],
         "title": "AgentTraceShareResponse"
       },
+      "AgentsResponse": {
+        "properties": {
+          "first_day": {
+            "type": "string",
+            "format": "date",
+            "title": "First Day"
+          },
+          "last_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Day"
+          },
+          "days_without_data": {
+            "type": "integer",
+            "title": "Days Without Data"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceIssues"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_day",
+          "last_day",
+          "days_without_data",
+          "total",
+          "sources"
+        ],
+        "title": "AgentsResponse"
+      },
       "AiResponsePolicyListResponse": {
         "properties": {
           "items": {
@@ -33973,6 +35585,83 @@
           "updated_at"
         ],
         "title": "AiResponsePolicyResponse"
+      },
+      "AiSecuritySettingsRequest": {
+        "properties": {
+          "event_retention_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 730.0,
+                "minimum": 7.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Retention Days"
+          },
+          "issue_retention_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3650.0,
+                "minimum": 30.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Retention Days"
+          },
+          "show_monitoring_notice": {
+            "type": "boolean",
+            "title": "Show Monitoring Notice",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AiSecuritySettingsRequest",
+        "description": "``null`` goes back to the installation default."
+      },
+      "AiSecuritySettingsResponse": {
+        "properties": {
+          "monitoring_enabled": {
+            "type": "boolean",
+            "title": "Monitoring Enabled"
+          },
+          "event_retention_days": {
+            "type": "integer",
+            "title": "Event Retention Days"
+          },
+          "issue_retention_days": {
+            "type": "integer",
+            "title": "Issue Retention Days"
+          },
+          "event_retention_is_default": {
+            "type": "boolean",
+            "title": "Event Retention Is Default"
+          },
+          "issue_retention_is_default": {
+            "type": "boolean",
+            "title": "Issue Retention Is Default"
+          },
+          "show_monitoring_notice": {
+            "type": "boolean",
+            "title": "Show Monitoring Notice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "monitoring_enabled",
+          "event_retention_days",
+          "issue_retention_days",
+          "event_retention_is_default",
+          "issue_retention_is_default",
+          "show_monitoring_notice"
+        ],
+        "title": "AiSecuritySettingsResponse"
       },
       "AnalyticsActivationSummaryResponse": {
         "properties": {
@@ -35599,6 +37288,11 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ArchiveSummary"
+      },
+      "AudienceKind": {
+        "type": "string",
+        "enum": ["users", "organization", "channel", "external", "public"],
+        "title": "AudienceKind"
       },
       "AuditEventItem": {
         "properties": {
@@ -37601,6 +39295,18 @@
               }
             ],
             "title": "Label"
+          },
+          "scope_label_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Label Id"
           }
         },
         "additionalProperties": false,
@@ -43463,6 +45169,26 @@
         "required": ["items", "total", "limit", "offset"],
         "title": "CollectionDocumentsResponse"
       },
+      "CollectionFindings": {
+        "properties": {
+          "collection_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Collection Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": ["collection_id", "name", "documents"],
+        "title": "CollectionFindings"
+      },
       "CollectionListItemResponse": {
         "properties": {
           "collection_id": {
@@ -43974,6 +45700,42 @@
         ],
         "title": "CollectionRulesResponse"
       },
+      "CollectionScopeLabelsRequest": {
+        "properties": {
+          "label_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Label Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["label_ids"],
+        "title": "CollectionScopeLabelsRequest"
+      },
+      "CollectionScopeLabelsResponse": {
+        "properties": {
+          "collection_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Collection Id"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/DataScopeResponse"
+            },
+            "type": "array",
+            "title": "Labels"
+          }
+        },
+        "type": "object",
+        "required": ["collection_id", "labels"],
+        "title": "CollectionScopeLabelsResponse"
+      },
       "ComparisonItem": {
         "properties": {
           "question_id": {
@@ -44070,6 +45832,11 @@
         "type": "object",
         "required": ["items"],
         "title": "ComparisonItemListResponse"
+      },
+      "ConfidenceBand": {
+        "type": "string",
+        "enum": ["low", "medium", "high"],
+        "title": "ConfidenceBand"
       },
       "ConfidenceReasonRecord": {
         "properties": {
@@ -45486,6 +47253,81 @@
         "type": "object",
         "required": ["credential_status", "scopes", "expires_at"],
         "title": "ConnectorRefreshResponse"
+      },
+      "ContentDetectorKind": {
+        "type": "string",
+        "enum": ["builtin_pii", "regex", "keywords", "topic"],
+        "title": "ContentDetectorKind"
+      },
+      "ContentDetectorListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContentDetectorResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": ["items"],
+        "title": "ContentDetectorListResponse"
+      },
+      "ContentDetectorResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ContentDetectorKind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "blocks_answers": {
+            "type": "boolean",
+            "title": "Blocks Answers"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "config",
+          "enabled",
+          "blocks_answers",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ContentDetectorResponse"
       },
       "ContextInjectionRecord": {
         "properties": {
@@ -47785,6 +49627,581 @@
         ],
         "title": "CustomRoleResponse"
       },
+      "DataScanInsightsResponse": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "documents_total": {
+            "type": "integer",
+            "title": "Documents Total"
+          },
+          "documents_scanned": {
+            "type": "integer",
+            "title": "Documents Scanned"
+          },
+          "documents_restricted": {
+            "type": "integer",
+            "title": "Documents Restricted"
+          },
+          "documents_over_shared": {
+            "type": "integer",
+            "title": "Documents Over Shared"
+          },
+          "documents_failed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documents Failed"
+          },
+          "oldest_scan_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Scan At"
+          },
+          "last_full_scan_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Full Scan At"
+          },
+          "active_rescan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RescanResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "by_detector": {
+            "items": {
+              "$ref": "#/components/schemas/DetectorFindings"
+            },
+            "type": "array",
+            "title": "By Detector"
+          },
+          "by_collection": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionFindings"
+            },
+            "type": "array",
+            "title": "By Collection"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "documents_total",
+          "documents_scanned",
+          "documents_restricted",
+          "documents_over_shared",
+          "documents_failed",
+          "oldest_scan_at",
+          "last_full_scan_at",
+          "active_rescan",
+          "by_detector",
+          "by_collection"
+        ],
+        "title": "DataScanInsightsResponse",
+        "description": "Open findings only; ``documents_*`` count indexed documents, except\n``documents_failed``: those that the last complete rescan could not scan to the end\n(null before the first one)."
+      },
+      "DataScanPolicyCreateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "detector_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Detector Ids"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScanScope",
+            "default": "all"
+          },
+          "collection_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Collection Ids"
+          },
+          "source_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Source Ids"
+          },
+          "action": {
+            "$ref": "#/components/schemas/ScanAction"
+          },
+          "min_findings": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Min Findings",
+            "default": 1
+          },
+          "min_confidence": {
+            "type": "string",
+            "enum": ["medium", "high"],
+            "title": "Min Confidence",
+            "default": "medium"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["name", "detector_ids", "action"],
+        "title": "DataScanPolicyCreateRequest"
+      },
+      "DataScanPolicyListResponse": {
+        "properties": {
+          "enforced": {
+            "type": "boolean",
+            "title": "Enforced"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DataScanPolicyResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": ["enforced", "items"],
+        "title": "DataScanPolicyListResponse"
+      },
+      "DataScanPolicyResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "detector_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Detector Ids"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScanScope"
+          },
+          "collection_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Collection Ids"
+          },
+          "source_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Source Ids"
+          },
+          "action": {
+            "$ref": "#/components/schemas/ScanAction"
+          },
+          "min_findings": {
+            "type": "integer",
+            "title": "Min Findings"
+          },
+          "min_confidence": {
+            "$ref": "#/components/schemas/ConfidenceBand"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "enabled",
+          "detector_ids",
+          "scope",
+          "collection_ids",
+          "source_ids",
+          "action",
+          "min_findings",
+          "min_confidence",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DataScanPolicyResponse"
+      },
+      "DataScanPolicyUpdateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "detector_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Detector Ids"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScanScope",
+            "default": "all"
+          },
+          "collection_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Collection Ids"
+          },
+          "source_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Source Ids"
+          },
+          "action": {
+            "$ref": "#/components/schemas/ScanAction"
+          },
+          "min_findings": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Min Findings",
+            "default": 1
+          },
+          "min_confidence": {
+            "type": "string",
+            "enum": ["medium", "high"],
+            "title": "Min Confidence",
+            "default": "medium"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["name", "detector_ids", "action", "version"],
+        "title": "DataScanPolicyUpdateRequest",
+        "description": "``version`` is the version the change is based on."
+      },
+      "DataScopeCreateRequest": {
+        "properties": {
+          "scope_type": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "title": "Scope Type"
+          },
+          "scope_value": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Scope Value"
+          },
+          "display_name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "external_source_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "External Source Ids"
+          },
+          "metadata_rules": {
+            "items": {
+              "$ref": "#/components/schemas/MetadataRule"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Metadata Rules"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["scope_type", "scope_value", "display_name"],
+        "title": "DataScopeCreateRequest"
+      },
+      "DataScopeDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "scope_type": {
+            "type": "string",
+            "title": "Scope Type"
+          },
+          "scope_value": {
+            "type": "string",
+            "title": "Scope Value"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "collection_count": {
+            "type": "integer",
+            "title": "Collection Count"
+          },
+          "external_source_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "External Source Ids"
+          },
+          "metadata_rules": {
+            "items": {
+              "$ref": "#/components/schemas/MetadataRule"
+            },
+            "type": "array",
+            "title": "Metadata Rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "scope_type",
+          "scope_value",
+          "display_name",
+          "is_active",
+          "created_at",
+          "updated_at",
+          "collection_count",
+          "external_source_ids",
+          "metadata_rules"
+        ],
+        "title": "DataScopeDetailResponse"
+      },
+      "DataScopeListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DataScopeResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": ["items"],
+        "title": "DataScopeListResponse"
+      },
+      "DataScopeResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "scope_type": {
+            "type": "string",
+            "title": "Scope Type"
+          },
+          "scope_value": {
+            "type": "string",
+            "title": "Scope Value"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "scope_type",
+          "scope_value",
+          "display_name",
+          "is_active",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DataScopeResponse"
+      },
+      "DataScopeUpdateRequest": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "external_source_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Source Ids"
+          },
+          "metadata_rules": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MetadataRule"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata Rules"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["display_name"],
+        "title": "DataScopeUpdateRequest",
+        "description": "``scope_type`` and ``scope_value`` identify the label and never change. A list left out\nkeeps the stored one; an empty list clears it."
+      },
       "DatasetValidationIssue": {
         "properties": {
           "evaluation_question_id": {
@@ -47823,6 +50240,11 @@
           "detail"
         ],
         "title": "DatasetValidationIssue"
+      },
+      "DayState": {
+        "type": "string",
+        "enum": ["data", "no_data"],
+        "title": "DayState"
       },
       "DefaultRunBudget": {
         "properties": {
@@ -47928,6 +50350,18 @@
         "required": ["deleted"],
         "title": "DeleteResponse"
       },
+      "DestinationType": {
+        "type": "string",
+        "enum": [
+          "bot_channel",
+          "answer_share",
+          "chat_share",
+          "agent_trace_share",
+          "webhook",
+          "mcp_server"
+        ],
+        "title": "DestinationType"
+      },
       "DetectGapsRequest": {
         "properties": {
           "from_date": {
@@ -47989,6 +50423,253 @@
         "type": "object",
         "required": ["detected", "created", "skipped_duplicates"],
         "title": "DetectGapsResponse"
+      },
+      "DetectorCreateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "maxProperties": 10,
+            "title": "Config"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "blocks_answers": {
+            "type": "boolean",
+            "title": "Blocks Answers",
+            "default": false
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ContentDetectorKind"
+          },
+          "converted_from_blocked_topic": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted From Blocked Topic"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["name", "kind"],
+        "title": "DetectorCreateRequest"
+      },
+      "DetectorFindings": {
+        "properties": {
+          "detector_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Detector Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ContentDetectorKind"
+          },
+          "findings": {
+            "type": "integer",
+            "title": "Findings"
+          },
+          "over_shared": {
+            "type": "integer",
+            "title": "Over Shared"
+          }
+        },
+        "type": "object",
+        "required": ["detector_id", "name", "kind", "findings", "over_shared"],
+        "title": "DetectorFindings"
+      },
+      "DetectorKey": {
+        "type": "string",
+        "enum": [
+          "cross_scope_exposure",
+          "mass_destructive_writes",
+          "data_harvesting",
+          "broad_sharing",
+          "restricted_topic",
+          "sensitive_output"
+        ],
+        "title": "DetectorKey"
+      },
+      "DetectorResponse": {
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/DetectorKey"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "threat_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreatType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IssueSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_thresholds": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Default Thresholds"
+          },
+          "threshold_schema": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Threshold Schema"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyAction"
+            },
+            "type": "array",
+            "title": "Actions"
+          }
+        },
+        "type": "object",
+        "required": ["key", "available"],
+        "title": "DetectorResponse"
+      },
+      "DetectorTestRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["text"],
+        "title": "DetectorTestRequest"
+      },
+      "DetectorTestResponse": {
+        "properties": {
+          "detector_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Detector Id"
+          },
+          "detector_version": {
+            "type": "integer",
+            "title": "Detector Version"
+          },
+          "matched": {
+            "type": "boolean",
+            "title": "Matched"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfidenceBand"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categories": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Categories"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detector_id",
+          "detector_version",
+          "matched",
+          "count",
+          "confidence",
+          "categories",
+          "error"
+        ],
+        "title": "DetectorTestResponse",
+        "description": "Counts only: the matched text and its position are not returned."
+      },
+      "DetectorUpdateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "maxProperties": 10,
+            "title": "Config"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "blocks_answers": {
+            "type": "boolean",
+            "title": "Blocks Answers",
+            "default": false
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["name", "version"],
+        "title": "DetectorUpdateRequest",
+        "description": "The kind never changes. ``version`` is the version the change is based on."
       },
       "DocumentChunkPreviewResponse": {
         "properties": {
@@ -54611,6 +57292,218 @@
         "required": ["document_ids"],
         "title": "FilterDocumentsResponse"
       },
+      "FindingListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FindingResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": ["items", "next_cursor"],
+        "title": "FindingListResponse"
+      },
+      "FindingLocation": {
+        "properties": {
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "chunk_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Index"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": ["page", "chunk_index", "count"],
+        "title": "FindingLocation"
+      },
+      "FindingResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "document_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Name"
+          },
+          "document_version_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Version Id"
+          },
+          "document_restricted_from_ai": {
+            "type": "boolean",
+            "title": "Document Restricted From Ai"
+          },
+          "detector_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Detector Id"
+          },
+          "detector_name": {
+            "type": "string",
+            "title": "Detector Name"
+          },
+          "detector_kind": {
+            "$ref": "#/components/schemas/ContentDetectorKind"
+          },
+          "detector_version": {
+            "type": "integer",
+            "title": "Detector Version"
+          },
+          "match_count": {
+            "type": "integer",
+            "title": "Match Count"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/ConfidenceBand"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/FindingLocation"
+            },
+            "type": "array",
+            "title": "Locations"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FindingStatus"
+          },
+          "over_shared": {
+            "type": "boolean",
+            "title": "Over Shared"
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Seen At"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          },
+          "reviewed_by_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By Id"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_id",
+          "document_name",
+          "document_version_id",
+          "document_restricted_from_ai",
+          "detector_id",
+          "detector_name",
+          "detector_kind",
+          "detector_version",
+          "match_count",
+          "confidence",
+          "locations",
+          "status",
+          "over_shared",
+          "first_seen_at",
+          "last_seen_at",
+          "reviewed_by_id",
+          "reviewed_at"
+        ],
+        "title": "FindingResponse",
+        "description": "Counts and places only: matched text is never stored. ``document_name`` is null when\nthe caller may not open the document."
+      },
+      "FindingStatus": {
+        "type": "string",
+        "enum": ["open", "accepted", "remediated"],
+        "title": "FindingStatus"
+      },
+      "FindingUpdateRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["open", "accepted"],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["status"],
+        "title": "FindingUpdateRequest",
+        "description": "``accepted``: the finding is known and right; policies ignore it until it grows.\n``remediated`` is set by a scan that no longer finds anything, never by hand."
+      },
       "FollowUp": {
         "properties": {
           "code": {
@@ -58258,6 +61151,473 @@
         "required": ["code", "severity", "message"],
         "title": "Issue"
       },
+      "IssueDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detector": {
+            "$ref": "#/components/schemas/DetectorKey"
+          },
+          "threat_type": {
+            "$ref": "#/components/schemas/ThreatType"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/IssueSeverity"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IssueStatus"
+          },
+          "source": {
+            "$ref": "#/components/schemas/IssueSource"
+          },
+          "policy_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Id"
+          },
+          "policy_version": {
+            "type": "integer",
+            "title": "Policy Version"
+          },
+          "actor_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Label"
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Seen At"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          },
+          "event_count": {
+            "type": "integer",
+            "title": "Event Count"
+          },
+          "resource_count": {
+            "type": "integer",
+            "title": "Resource Count"
+          },
+          "out_of_scope_resource_count": {
+            "type": "integer",
+            "title": "Out Of Scope Resource Count"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agent_run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Run Id"
+          },
+          "chat_session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Session Id"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "resources": {
+            "items": {
+              "$ref": "#/components/schemas/IssueResource"
+            },
+            "type": "array",
+            "title": "Resources"
+          },
+          "hidden_resource_count": {
+            "type": "integer",
+            "title": "Hidden Resource Count"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/IssueNote"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "detector",
+          "threat_type",
+          "severity",
+          "status",
+          "source",
+          "policy_id",
+          "policy_version",
+          "actor_label",
+          "assignee",
+          "first_seen_at",
+          "last_seen_at",
+          "event_count",
+          "resource_count",
+          "out_of_scope_resource_count",
+          "actor",
+          "agent_run_id",
+          "chat_session_id",
+          "resolution_note",
+          "resolved_at",
+          "created_at",
+          "updated_at",
+          "resources",
+          "hidden_resource_count",
+          "notes"
+        ],
+        "title": "IssueDetail"
+      },
+      "IssueListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IssueSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": ["items"],
+        "title": "IssueListResponse"
+      },
+      "IssueNote": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": ["id", "author", "body", "created_at"],
+        "title": "IssueNote"
+      },
+      "IssueNoteRequest": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["body"],
+        "title": "IssueNoteRequest"
+      },
+      "IssueResource": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "out_of_scope": {
+            "type": "boolean",
+            "title": "Out Of Scope"
+          }
+        },
+        "type": "object",
+        "required": ["document_id", "title", "out_of_scope"],
+        "title": "IssueResource"
+      },
+      "IssueSeverity": {
+        "type": "string",
+        "enum": ["low", "medium", "high", "critical"],
+        "title": "IssueSeverity"
+      },
+      "IssueSource": {
+        "type": "string",
+        "enum": ["assistant", "agent", "mcp"],
+        "title": "IssueSource",
+        "description": "Who acted when the issue was opened; there is no agent entity yet."
+      },
+      "IssueStatus": {
+        "type": "string",
+        "enum": ["open", "acknowledged", "resolved", "false_positive"],
+        "title": "IssueStatus"
+      },
+      "IssueSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detector": {
+            "$ref": "#/components/schemas/DetectorKey"
+          },
+          "threat_type": {
+            "$ref": "#/components/schemas/ThreatType"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/IssueSeverity"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IssueStatus"
+          },
+          "source": {
+            "$ref": "#/components/schemas/IssueSource"
+          },
+          "policy_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Id"
+          },
+          "policy_version": {
+            "type": "integer",
+            "title": "Policy Version"
+          },
+          "actor_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Label"
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Seen At"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          },
+          "event_count": {
+            "type": "integer",
+            "title": "Event Count"
+          },
+          "resource_count": {
+            "type": "integer",
+            "title": "Resource Count"
+          },
+          "out_of_scope_resource_count": {
+            "type": "integer",
+            "title": "Out Of Scope Resource Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "detector",
+          "threat_type",
+          "severity",
+          "status",
+          "source",
+          "policy_id",
+          "policy_version",
+          "actor_label",
+          "assignee",
+          "first_seen_at",
+          "last_seen_at",
+          "event_count",
+          "resource_count",
+          "out_of_scope_resource_count"
+        ],
+        "title": "IssueSummary"
+      },
+      "IssueUpdateRequest": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IssueStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IssueSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignee_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee User Id"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "IssueUpdateRequest",
+        "description": "Only the fields that are sent change; ``assignee_user_id: null`` removes the assignee."
+      },
       "JobAcceptedResponse": {
         "properties": {
           "job": {
@@ -59855,6 +63215,26 @@
         ],
         "title": "MetadataFieldResponse"
       },
+      "MetadataRule": {
+        "properties": {
+          "field_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Field Id"
+          },
+          "match_value": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Match Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["field_id", "match_value"],
+        "title": "MetadataRule",
+        "description": "Documents whose metadata field ``field_id`` has ``match_value`` carry the label."
+      },
       "MetadataValueIn": {
         "properties": {
           "field_id": {
@@ -61358,6 +64738,29 @@
           "updated_at"
         ],
         "title": "ModelProviderSettingsResponse"
+      },
+      "MonitoringNoticeResponse": {
+        "properties": {
+          "show": {
+            "type": "boolean",
+            "title": "Show"
+          },
+          "event_retention_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Retention Days"
+          }
+        },
+        "type": "object",
+        "required": ["show", "event_retention_days"],
+        "title": "MonitoringNoticeResponse",
+        "description": "For every member: whether to show the notice, and how long activity is kept."
       },
       "NotificationListResponse": {
         "properties": {
@@ -63972,6 +67375,29 @@
         ],
         "title": "PermissionsAccessSummaryResponse"
       },
+      "PersonRef": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "required": ["user_id", "display_name"],
+        "title": "PersonRef"
+      },
       "PipelineDepthRecord": {
         "properties": {
           "question_complexity": {
@@ -64471,6 +67897,50 @@
         "title": "PlannerCriticRecord",
         "description": "Planner strategy classification, critic warnings, and refiner outcome (F339).\n\nPopulated when feature_enable_planner_critic_refiner is active and the\nquestion strategy (or mode=always) triggers the critic+refiner pass."
       },
+      "PolicyAction": {
+        "type": "string",
+        "enum": ["record", "alert", "require_approval", "block"],
+        "title": "PolicyAction"
+      },
+      "PolicyCreateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "severity": {
+            "$ref": "#/components/schemas/IssueSeverity"
+          },
+          "thresholds": {
+            "additionalProperties": true,
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Thresholds"
+          },
+          "applies_to": {
+            "$ref": "#/components/schemas/PolicyTarget",
+            "default": "all"
+          },
+          "action": {
+            "$ref": "#/components/schemas/PolicyAction",
+            "default": "record"
+          },
+          "detector": {
+            "$ref": "#/components/schemas/DetectorKey"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["name", "severity", "detector"],
+        "title": "PolicyCreateRequest"
+      },
       "PolicyEnforcementRecord": {
         "properties": {
           "applied": {
@@ -64704,6 +68174,32 @@
         ],
         "title": "PolicyEvaluationLogResponse"
       },
+      "PolicyListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "detectors": {
+            "items": {
+              "$ref": "#/components/schemas/DetectorResponse"
+            },
+            "type": "array",
+            "title": "Detectors"
+          },
+          "inline_guard_enabled": {
+            "type": "boolean",
+            "title": "Inline Guard Enabled",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": ["items", "detectors"],
+        "title": "PolicyListResponse"
+      },
       "PolicyPreviewRequest": {
         "properties": {
           "question": {
@@ -64836,6 +68332,125 @@
           "disclaimer_position"
         ],
         "title": "PolicyPreviewResponse"
+      },
+      "PolicyResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "detector": {
+            "$ref": "#/components/schemas/DetectorKey"
+          },
+          "threat_type": {
+            "$ref": "#/components/schemas/ThreatType"
+          },
+          "is_builtin": {
+            "type": "boolean",
+            "title": "Is Builtin"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/IssueSeverity"
+          },
+          "thresholds": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Thresholds"
+          },
+          "applies_to": {
+            "$ref": "#/components/schemas/PolicyTarget"
+          },
+          "action": {
+            "$ref": "#/components/schemas/PolicyAction"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "detector",
+          "threat_type",
+          "is_builtin",
+          "enabled",
+          "severity",
+          "thresholds",
+          "applies_to",
+          "action",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PolicyResponse"
+      },
+      "PolicyTarget": {
+        "type": "string",
+        "enum": ["all", "agents", "assistant", "listed"],
+        "title": "PolicyTarget"
+      },
+      "PolicyUpdateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "severity": {
+            "$ref": "#/components/schemas/IssueSeverity"
+          },
+          "thresholds": {
+            "additionalProperties": true,
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Thresholds"
+          },
+          "applies_to": {
+            "$ref": "#/components/schemas/PolicyTarget",
+            "default": "all"
+          },
+          "action": {
+            "$ref": "#/components/schemas/PolicyAction",
+            "default": "record"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["name", "severity", "version"],
+        "title": "PolicyUpdateRequest",
+        "description": "The detector never changes. ``version`` is the version the change is based on."
       },
       "PortabilityJobListResponse": {
         "properties": {
@@ -70583,6 +74198,77 @@
         ],
         "title": "ReportTableRow"
       },
+      "RescanResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RescanStatus"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/RescanTrigger"
+          },
+          "documents_total": {
+            "type": "integer",
+            "title": "Documents Total"
+          },
+          "documents_scanned": {
+            "type": "integer",
+            "title": "Documents Scanned"
+          },
+          "documents_failed": {
+            "type": "integer",
+            "title": "Documents Failed"
+          },
+          "restart_requested": {
+            "type": "boolean",
+            "title": "Restart Requested"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "trigger",
+          "documents_total",
+          "documents_scanned",
+          "documents_failed",
+          "restart_requested",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "RescanResponse"
+      },
+      "RescanStatus": {
+        "type": "string",
+        "enum": ["queued", "running", "completed", "failed"],
+        "title": "RescanStatus"
+      },
+      "RescanTrigger": {
+        "type": "string",
+        "enum": ["manual", "policy_changed", "detector_changed"],
+        "title": "RescanTrigger"
+      },
       "ResendInvitationResponse": {
         "properties": {
           "invitation_id": {
@@ -73338,6 +77024,11 @@
         ],
         "title": "SafetyEvalRunResponse"
       },
+      "ScanAction": {
+        "type": "string",
+        "enum": ["allow", "warn", "restrict_from_ai", "quarantine", "reject"],
+        "title": "ScanAction"
+      },
       "ScanResult": {
         "properties": {
           "conflicts_detected": {
@@ -73375,6 +77066,11 @@
           "scanned_acl_mappings"
         ],
         "title": "ScanResult"
+      },
+      "ScanScope": {
+        "type": "string",
+        "enum": ["all", "collections", "connector_sources"],
+        "title": "ScanScope"
       },
       "ScheduleCreateRequest": {
         "properties": {
@@ -75233,6 +78929,39 @@
         "title": "SourceHealthSummaryResponse",
         "description": "Org-scoped counters for the top-of-dashboard metric cards."
       },
+      "SourceIssues": {
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/IssueSource"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "issues": {
+            "type": "integer",
+            "title": "Issues"
+          },
+          "policies": {
+            "items": {
+              "$ref": "#/components/schemas/SourcePolicy"
+            },
+            "type": "array",
+            "title": "Policies"
+          }
+        },
+        "type": "object",
+        "required": ["source", "agent_id", "issues", "policies"],
+        "title": "SourceIssues"
+      },
       "SourcePermissionSnapshotResponse": {
         "properties": {
           "id": {
@@ -75271,6 +79000,50 @@
           "permissions"
         ],
         "title": "SourcePermissionSnapshotResponse"
+      },
+      "SourcePolicy": {
+        "properties": {
+          "policy_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "detector": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DetectorKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "issues": {
+            "type": "integer",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": ["policy_id", "name", "detector", "issues"],
+        "title": "SourcePolicy"
       },
       "SourceScopeRequest": {
         "properties": {
@@ -76701,6 +80474,322 @@
         "required": ["sent", "provider"],
         "title": "TestSendResponse"
       },
+      "ThreatType": {
+        "type": "string",
+        "enum": [
+          "sensitive_data_exfiltration",
+          "mass_destructive_writes",
+          "data_harvesting",
+          "broad_sharing",
+          "restricted_topic",
+          "sensitive_data_in_output"
+        ],
+        "title": "ThreatType"
+      },
+      "TimelineContent": {
+        "properties": {
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "tool_arguments": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Arguments"
+          },
+          "tool_output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Output"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "TimelineContent",
+        "description": "Text read from the source record for this request; never stored with the issue."
+      },
+      "TimelineDocument": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": ["document_id", "title"],
+        "title": "TimelineDocument"
+      },
+      "TimelineResponse": {
+        "properties": {
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "agent_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimelineRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "content_included": {
+            "type": "boolean",
+            "title": "Content Included",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": ["steps"],
+        "title": "TimelineResponse"
+      },
+      "TimelineRun": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "surface": {
+            "type": "string",
+            "title": "Surface"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "tool_call_count": {
+            "type": "integer",
+            "title": "Tool Call Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "surface",
+          "started_at",
+          "completed_at",
+          "tool_call_count"
+        ],
+        "title": "TimelineRun",
+        "description": "The agent run behind the issue, from its trace; no objective and no text."
+      },
+      "TimelineStep": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "default": true
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "surface": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivitySurface"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tool_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Name"
+          },
+          "destination_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DestinationType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audience_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AudienceKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audience_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience Size"
+          },
+          "document_count": {
+            "type": "integer",
+            "title": "Document Count",
+            "default": 0
+          },
+          "sensitive_finding_count": {
+            "type": "integer",
+            "title": "Sensitive Finding Count",
+            "default": 0
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimelineContent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": ["event_id", "sequence", "occurred_at", "tag"],
+        "title": "TimelineStep"
+      },
       "ToolOrchestrationRecord": {
         "properties": {
           "enabled": {
@@ -77030,6 +81119,213 @@
           "estimated_cost_usd"
         ],
         "title": "TopUserUsageResponse"
+      },
+      "TopicDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DayState"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "medium": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medium"
+          }
+        },
+        "type": "object",
+        "required": ["day", "state", "high", "medium"],
+        "title": "TopicDay"
+      },
+      "TopicTotal": {
+        "properties": {
+          "topic_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Topic Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "high": {
+            "type": "integer",
+            "title": "High"
+          },
+          "medium": {
+            "type": "integer",
+            "title": "Medium"
+          }
+        },
+        "type": "object",
+        "required": ["topic_id", "name", "high", "medium"],
+        "title": "TopicTotal"
+      },
+      "TopicsResponse": {
+        "properties": {
+          "first_day": {
+            "type": "string",
+            "format": "date",
+            "title": "First Day"
+          },
+          "last_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Day"
+          },
+          "days_without_data": {
+            "type": "integer",
+            "title": "Days Without Data"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/TopicDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicTotal"
+            },
+            "type": "array",
+            "title": "Topics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_day",
+          "last_day",
+          "days_without_data",
+          "total",
+          "days",
+          "topics"
+        ],
+        "title": "TopicsResponse",
+        "description": "An answer about two topics counts once for each of them."
+      },
+      "TrendDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DayState"
+          },
+          "issues": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issues"
+          },
+          "by_threat_type": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "propertyNames": {
+                  "$ref": "#/components/schemas/ThreatType"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Threat Type"
+          }
+        },
+        "type": "object",
+        "required": ["day", "state", "issues", "by_threat_type"],
+        "title": "TrendDay"
+      },
+      "TrendsResponse": {
+        "properties": {
+          "first_day": {
+            "type": "string",
+            "format": "date",
+            "title": "First Day"
+          },
+          "last_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Day"
+          },
+          "days_without_data": {
+            "type": "integer",
+            "title": "Days Without Data"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "by_threat_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/ThreatType"
+            },
+            "type": "object",
+            "title": "By Threat Type"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/TrendDay"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_day",
+          "last_day",
+          "days_without_data",
+          "total",
+          "by_threat_type",
+          "days"
+        ],
+        "title": "TrendsResponse"
       },
       "TriageFeedbackRequest": {
         "properties": {
@@ -82089,6 +86385,11 @@
             "type": "string",
             "title": "Secret Prefix"
           },
+          "is_signed": {
+            "type": "boolean",
+            "title": "Is Signed",
+            "default": false
+          },
           "event_types": {
             "items": {
               "type": "string"
@@ -82334,6 +86635,11 @@
           "secret_prefix": {
             "type": "string",
             "title": "Secret Prefix"
+          },
+          "is_signed": {
+            "type": "boolean",
+            "title": "Is Signed",
+            "default": false
           },
           "event_types": {
             "items": {

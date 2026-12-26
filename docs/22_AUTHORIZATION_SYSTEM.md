@@ -98,6 +98,9 @@ Rudix uses a **stateless, 11-rule policy engine** (`PolicyEngine`) that evaluate
 | `team:manage`                 | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
 | `graph:view`                  | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | -             | -              |
 | `graph:manage`                | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `ai_security:view`            | ✓     | ✓     | -      | -      | -        | -         | -             | ✓              |
+| `ai_security:manage`          | ✓     | -     | -      | -      | -        | -         | -             | ✓              |
+| `ai_security:view_content`    | -     | -     | -      | -      | -        | -         | -             | ✓              |
 
 ---
 
@@ -134,6 +137,18 @@ user through the normal chat pipeline, so that user's roles, collection policies
 grants and denies, and document access still decide what is retrieved and cited. A
 document listed in a channel mapping that the mapped user cannot see is dropped like any
 other inaccessible document.
+
+**AI Protect (1.9.0).** `ai_security:view_content` lets a person read other users' prompts and
+answers inside an issue. Only `security_admin` has it by default, not even the owner; grant it
+through a custom role. The three `ai_security:*` permissions cannot be given to API keys or
+service accounts. Naming the actor of an issue and reading its text are both audited
+(`ai_security.issue.viewed`, `ai_security.issue.content_viewed`). `ai_security:view` and
+`ai_security:manage` also cover content detectors and data scans; the name of a document with a
+finding is shown only to people who may open it.
+
+Two things are no permissions and hold for every role: a document with `restricted_from_ai` is
+never given to the assistant or an agent, and a policy with the action `block` stops a share, a
+bot answer, or a tool call of an owner as well.
 
 ---
 

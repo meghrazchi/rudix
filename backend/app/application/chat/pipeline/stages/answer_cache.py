@@ -241,6 +241,7 @@ def _ruled_out(ctx: ChatContext) -> bool:
         or ctx.stage_degradations
         or ctx.degradations
         or (injection is not None and injection.flagged_count > 0)
+        or (ctx.config.topic_guard is not None and ctx.config.topic_guard.unchecked)
     )
 
 

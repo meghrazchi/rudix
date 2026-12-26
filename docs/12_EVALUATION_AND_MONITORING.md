@@ -757,7 +757,7 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   `metadata.conversation_history`. Many `fallback` runs point at the helper model (reasons
   `error`, `invalid_output`) or at injection-like history (`injection`); a budget fallback
   also appears in `rudix_chat_stage_skipped_total{stage="condense"}`.
-  `rudix_chat_history_summary_total{outcome}` counts summary task runs (`updated`,
+  `rudix_chat_history_summary_total{outcome}` counts summary task runs (`updated`, `restricted`,
   `up_to_date`, `conflict`, `session_missing`, `failed`); summary tokens are
   `chat.history_summary` usage events (runs that end as `conflict` or `failed` after a
   completed call carry `metadata.outcome`). R12-11 compares accuracy on follow-up questions
@@ -2400,6 +2400,63 @@ Alert `RudixPortabilityJobsFailing` (`infra/observability/prometheus/rules/porta
 promtool test `infra/observability/prometheus/tests/portability.test.yml`): warning when any
 run of a kind ended `failed` within 30 minutes. A failed import leaves its organization
 `import_failed`; resume or roll it back (`docs/38_ORGANIZATION_EXPORT_IMPORT.md`).
+
+### AI Protect (1.9.0)
+
+Series from `backend/app/core/metrics_ai_security.py`. Labels are fixed words, never an
+organization, user, document, or tool.
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_ai_activity_events_total` | `surface`, `kind` | Events stored |
+| `rudix_ai_activity_emit_failures_total` | `source` | Events that could not be recorded; the user's action went on |
+| `rudix_ai_activity_ingest_total` | `outcome` | Events taken from the outbox: `stored`, `duplicate`, or `rejected` |
+| `rudix_ai_security_lag_seconds` | none | Age of the oldest activity that is not evaluated, 0 when none waits |
+| `rudix_ai_security_events_evaluated_total` | none | Events that went through the detectors |
+| `rudix_ai_security_detector_errors_total` | `detector` | Detector failures; the event is skipped for that detector |
+| `rudix_ai_security_issue_errors_total` | `detector`, `step` | Matches whose issue could not be written (`write`) or announced (`announce`) |
+| `rudix_ai_security_window_caps_total` | `detector` | Subjects with more scope labels than a detector reads (500) |
+| `rudix_ai_security_retention_errors_total` | `step` | Partitions that could not be created or dropped |
+| `rudix_ai_security_issues_total` | `detector`, `severity`, `change` | Issues `opened` and `updated` |
+| `rudix_ai_security_retention_rows_total` | `record` | Rows deleted by retention |
+| `rudix_ai_security_stats_recount_organizations_total` | `outcome` | Organizations of the nightly recount: `counted`, `busy` (the next night covers the same days), `failed` |
+| `rudix_ai_security_stats_corrected_total` | none | Daily count rows the recount had to change; a steady increase means the engine counts wrongly |
+| `rudix_ai_security_detector_timeouts_total` | none | Organization patterns stopped by their time limit |
+| `rudix_ai_security_content_detector_failures_total` | none | Content detectors that could not run on a text; the others ran |
+| `rudix_ai_security_topic_confirmations_total` | `outcome` | Medium topic matches the utility model was asked about, or was not: `over_run_limit`, `over_daily_limit`, `over_user_limit`, `no_counter` (Redis is gone) |
+| `rudix_ai_security_topic_cost_usd_total` | `stage` | Estimated cost of finding topics: `embedding` or `confirmation`; the same amounts are in the usage events tagged `ai_security`. A model without a price in the catalog is costed at the configured default rates |
+| `rudix_ai_security_topic_errors_total` | `reason` | Topic checks that did not finish: `failed` or `timeout` |
+| `rudix_ai_security_topic_events_total` | `outcome` | Stored events that got a topic (`tagged`), or were left without a check (`given_up`) |
+| `rudix_ai_security_untagged_events` | none | Evaluated events that still wait for their topics |
+| `rudix_ai_security_answer_topic_checks_total` | `stage`, `outcome` | Topic checks of the question, the context, and the answer |
+| `rudix_ai_security_outbound_checks_total` | `point`, `outcome` | Checks before content leaves: `allowed`, `redacted`, `needs_approval`, `blocked`, `unchecked_allowed`, `unchecked_blocked` |
+| `rudix_ai_security_outbound_check_seconds` | `point` | How long they take |
+| `rudix_ai_security_data_scan_documents_total` | `source`, `outcome` | Documents judged by a data scan policy, at ingestion or in a rescan |
+| `rudix_ai_security_rescan_runs_total` | `outcome` | Rescans that ended |
+| `rudix_ai_security_rescan_document_errors_total` | none | Documents a rescan passed over after an error; scans that did not finish are in `documents_failed` only |
+
+Alerts (`infra/observability/prometheus/rules/ai_security.yml`):
+
+| Alert | Fires when | What to do |
+|---|---|---|
+| `RudixAiSecurityDetectionLagHigh` | Activity waits for more than 15 minutes | Nothing is lost. Check `worker-default` and beat, then failures of `ai_security.activity.process` |
+| `RudixAiSecurityDetectorErrors` | A detector failed within 30 minutes | Search for `ai_security.detector_failed`; the event is not evaluated again by that detector |
+| `RudixAiSecurityIssueErrors` | A match could not be written or announced within 30 minutes | Search for `ai_security.issue_step_failed`. With `step=write` there is no issue: look at the event it names |
+| `RudixAiSecurityWindowCapped` | A detector did not read a whole history within an hour | Search for `ai_security.window_capped`; look at that organization's scope labels |
+| `RudixAiSecurityRetentionFailing` | A partition step failed within 26 hours | Read the `hint` of `ai_security.partition_step_failed`: a missing right, or a lock that stayed taken |
+| `RudixAiSecurityActivityLost` | An event could not be written or was rejected within 30 minutes | Search for `ai_security.emit_failed` and `ai_security.activity_rejected`; detection has a gap |
+| `RudixAiSecurityAnswersUnchecked` | More than 5 answers could not be checked for topics within 15 minutes | People are told to try again. `ai_security.answer_topic_check_incomplete`: `failed` or `timeout` is the model, `unconfirmed` is used-up calls |
+| `RudixAiSecurityTopicCallsUsedUp` | Confirmation calls were refused within an hour | Raise the limit named by `outcome`, or make the topic's examples clearer. `no_counter`: Redis is not reachable |
+| `RudixAiSecurityTopicChecksFailing` | More than 5 topic checks failed within 15 minutes | Search for `ai_security.topic_check_failed` and `ai_security.topic_confirm_failed` |
+| `RudixAiSecurityTopicsBehind` | More than 5000 events wait for topics, or some were given up | Check `ai_security.activity.tag_topics` on `worker-default`; other detectors are not affected |
+| `RudixAiSecurityContentDetectorFailing` | A detector could not run within 30 minutes | `ai_security.content_detector_failed` and `ai_security.content_detector_timeout` name it: test it and save it again |
+| `RudixAiSecurityRescanFailing` | A rescan failed or passed over documents within an hour | Search for `ai_security.rescan`, then start a new rescan |
+| `RudixAiSecurityOutboundUnchecked` | More than 5 checks of outgoing content did not finish within 15 minutes | Search for `ai_security.outbound_check_failed`. `unchecked_blocked`: deliveries are held back. `unchecked_allowed`: content left unchecked |
+
+Log events: `ai_security.issue_opened`, `ai_security.issue_updated`,
+`ai_security.organization_busy`, `ai_security.retention_completed`, `ai_security.document_scanned`,
+`ai_security.rescan_finished`, `ai_security.outbound_checked`, `webhooks.event_delivery`, with
+identifiers and counts only.
 
 ## Scheduled evaluation runs (1.8.0, R18-11)
 

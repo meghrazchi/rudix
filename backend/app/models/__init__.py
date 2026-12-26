@@ -14,11 +14,29 @@ from app.models.agent import (
     AgentTraceShareToken,
 )
 from app.models.agent_policy import AgentToolPolicyOverride
+from app.models.ai_activity import (
+    AiActivityEvent,
+    AiSecurityEngineState,
+    OrgAiSecuritySettings,
+)
+from app.models.ai_content import (
+    ContentDetector,
+    ContentFinding,
+    DataScanPolicy,
+    DataScanRun,
+)
 from app.models.ai_response_policy import (
     CollectionAiResponsePolicyOverride,
     OrgAiResponsePolicy,
     PolicyEvaluationLog,
 )
+from app.models.ai_security import (
+    AiSecurityIssue,
+    AiSecurityIssueEvent,
+    AiSecurityIssueNote,
+    AiSecurityPolicy,
+)
+from app.models.ai_security_stats import AiSecurityDailyStat
 from app.models.answer_share import AnswerShare
 from app.models.api_key import ApiKey
 from app.models.auth_one_time_token import AuthOneTimeToken
@@ -57,6 +75,7 @@ from app.models.connector_source import ExternalItemTombstone, SourceDocument, S
 from app.models.connector_sync import ConnectorSyncJob, ConnectorSyncRun, SyncConflict
 from app.models.contact import ContactSubmission
 from app.models.custom_role import CustomRole, CustomRolePermission
+from app.models.data_scope import DataScopeAssignment, DataScopeLabel, DataScopeMetadataRule
 from app.models.document import Document, DocumentChunk, DocumentPage
 from app.models.document_processing import DocumentProcessingStage, DocumentStageArtifact
 from app.models.document_reference import DocumentReference, ReferenceMatchKind, ReferenceStatus
@@ -138,6 +157,13 @@ __all__ = [
     "AgentToolPolicyOverride",
     "AgentTraceRetentionPolicy",
     "AgentTraceShareToken",
+    "AiActivityEvent",
+    "AiSecurityDailyStat",
+    "AiSecurityEngineState",
+    "AiSecurityIssue",
+    "AiSecurityIssueEvent",
+    "AiSecurityIssueNote",
+    "AiSecurityPolicy",
     "AnswerShare",
     "ApiKey",
     "AuditLog",
@@ -168,8 +194,15 @@ __all__ = [
     "ConnectorSyncJob",
     "ConnectorSyncRun",
     "ContactSubmission",
+    "ContentDetector",
+    "ContentFinding",
     "CustomRole",
     "CustomRolePermission",
+    "DataScanPolicy",
+    "DataScanRun",
+    "DataScopeAssignment",
+    "DataScopeLabel",
+    "DataScopeMetadataRule",
     "Document",
     "DocumentChunk",
     "DocumentMetadata",
@@ -206,6 +239,7 @@ __all__ = [
     "MetadataField",
     "Notification",
     "OrgAiResponsePolicy",
+    "OrgAiSecuritySettings",
     "OrgDomainVerification",
     "OrgEmbeddingGeneration",
     "OrgEmbeddingGenerationDocument",

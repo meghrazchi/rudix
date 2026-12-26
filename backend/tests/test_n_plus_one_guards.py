@@ -144,6 +144,7 @@ async def test_shared_session_constant(
             await seed_turns(db_session, chat_session, turns=5, document=document, chunk=chunks[0])
             await db_session.commit()
 
+        await measure()  # the first request also reads the guard flag, which is then remembered
         await _assert_constant(measure, grow, MAX_SHARED_SESSION)
 
 

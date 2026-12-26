@@ -30,6 +30,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.answer_topics import load_answer_guard, topic_grounding
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.policy_engine import Action
 from app.core.config import settings
@@ -54,6 +55,7 @@ from app.domains.ai_response_policy.services.policy_engine import (
     AiResponsePolicyEngine,
     EffectivePolicy,
 )
+from app.domains.ai_security.schemas.activity import as_uuid
 from app.domains.chat.schemas.chat import ChatCitationResponse
 from app.domains.chat.services.answer_output import ParsedCitation
 from app.domains.chat.services.aux_stage_routing import profile_for_stage
@@ -144,7 +146,11 @@ class ToolLoopFinalAnswer:
         request = self._request(
             question=question, chunks=chunks, organization_id=organization_id, config=config
         )
+        request.topic_guard = await load_answer_guard(
+            session, organization_id, user_id=as_uuid(principal.user_id)
+        )
         if draft is not None:
+            # The tool checked its own question and context, the guard of this run the answer.
             result = await self._generator.finalize(
                 request,
                 answer=str(draft.output.get(answer_key(mode), "")),
@@ -319,6 +325,7 @@ def _final(
             # Set when the verifier gave no verdict (strict mode then refused the answer).
             **({"verification_degraded": failure} if failure is not None else {}),
             "policy_blocked": bool(result.policy_result and result.policy_result.blocked),
+            **topic_grounding(result.topic_refusal),
         },
     }
     if isinstance(debug, dict):

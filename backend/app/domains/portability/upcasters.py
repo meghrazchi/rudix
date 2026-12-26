@@ -152,3 +152,15 @@ no_change(
     "evaluation_reference_runs",
     "new table; earlier archives have no rows for it",
 )
+
+
+# 1.9.0 (R19-03) creates the table and seeds the built-in rows; no archived row is older.
+no_change("20261220_0003", "ai_security_policies", "table created and seeded")
+no_change("20261220_0006", "ai_security_policies", "built-in restricted_topic policy seeded")
+no_change("20261220_0006", "documents", "two columns added, both with a default")
+no_change("20261220_0007", "documents", "one index added")
+no_change("20261220_0008", "ai_security_policies", "built-in sensitive_output policy seeded")
+no_change("20261220_0008", "chat_shares", "one nullable column added")
+no_change("20261220_0008", "webhooks", "four nullable columns added, dropped on export")
+no_change("20261220_0009", "ai_security_issues", "one column with a default and an index added")
+no_change("20261220_0009", "org_ai_security_settings", "one column with a default added")

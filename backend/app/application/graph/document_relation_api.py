@@ -12,12 +12,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.chat.permission_fingerprint import readable_document_ids
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
+from app.domains.documents.services.ai_restriction import visible_to_ai
 from app.domains.graph.schemas.document_relation_api import (
     DocumentRef,
     GraphEdge,
@@ -53,7 +54,7 @@ class InvalidRelationRequestError(Exception):
 
 
 async def _refs(
-    session: AsyncSession, organization_id: UUID, ids: Sequence[str]
+    session: AsyncSession, organization_id: UUID, ids: Sequence[str], *, for_ai: bool
 ) -> dict[str, DocumentRef]:
     """File names of the given documents; only active documents of the organization."""
     uuids: list[UUID] = []
@@ -69,6 +70,7 @@ async def _refs(
             Document.organization_id == organization_id,
             Document.id.in_(uuids),
             Document.status.not_in(INACTIVE_DOCUMENT_STATUSES),
+            visible_to_ai() if for_ai else true(),
         )
     )
     return {
@@ -78,8 +80,17 @@ async def _refs(
 
 
 class DocumentRelationApiService:
-    def __init__(self, reads: DocumentRelationReadService | None = None) -> None:
+    def __init__(
+        self, reads: DocumentRelationReadService | None = None, *, for_ai: bool = False
+    ) -> None:
         self._reads = reads or DocumentRelationReadService()
+        # R19-06: the agent tools leave out documents that are kept from the assistant.
+        self._for_ai = for_ai
+
+    async def _refs(
+        self, session: AsyncSession, organization_id: UUID, ids: Sequence[str]
+    ) -> dict[str, DocumentRef]:
+        return await _refs(session, organization_id, ids, for_ai=self._for_ai)
 
     def _require_graph(self) -> None:
         if not self._reads.is_available():
@@ -145,7 +156,7 @@ class DocumentRelationApiService:
             )
         except ValueError as exc:
             raise InvalidRelationRequestError(str(exc)) from exc
-        refs = await _refs(session, organization_id, [r.document_id for r in found])
+        refs = await self._refs(session, organization_id, [r.document_id for r in found])
         known = [r for r in found if r.document_id in refs]
         page = known[offset : offset + limit]
         by_type: dict[DocumentRelationType, list[RelatedDocumentItem]] = {}
@@ -194,7 +205,7 @@ class DocumentRelationApiService:
         except ValueError as exc:
             raise InvalidRelationRequestError(str(exc)) from exc
         seeds = set(hood.seed_document_ids)
-        refs = await _refs(
+        refs = await self._refs(
             session,
             organization_id,
             [*hood.seed_document_ids, *(n.document_id for n in hood.nodes)],
@@ -232,7 +243,7 @@ class DocumentRelationApiService:
         if from_document_id == to_document_id:
             raise InvalidRelationRequestError("the two documents must differ")
         ends = [from_document_id, to_document_id]
-        refs = await _refs(session, organization_id, [str(d) for d in ends])
+        refs = await self._refs(session, organization_id, [str(d) for d in ends])
         allowed = await self._allowed(session, principal, organization_id, user_id, [], ends)
         # Both ends must exist and be readable; the answer never tells which one is not.
         if len(refs) != 2 or (allowed is not None and not {str(d) for d in ends} <= set(allowed)):
@@ -258,7 +269,7 @@ class DocumentRelationApiService:
         )
         if found is None:
             return base
-        path_refs = await _refs(session, organization_id, found.document_ids)
+        path_refs = await self._refs(session, organization_id, found.document_ids)
         if len(path_refs) != len(set(found.document_ids)):
             return base  # a document on the path is unknown to Postgres: report no path
         return base.model_copy(

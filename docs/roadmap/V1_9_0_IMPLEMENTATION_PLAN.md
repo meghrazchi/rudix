@@ -3,8 +3,8 @@
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: Planned (nothing in this plan is implemented)
-- `Last Updated`: 2026-12-15
+- `Status`: Implemented on `feat/v1.9.0-ai-protect`, all flags off (R19-01 to R19-12, see section 8). Not released, and not verified in staging
+- `Last Updated`: 2026-12-26
 - `Baseline`: `develop` at `7b47dcab` (`1.1.0` to `1.6.0` merged, `1.7.0` not merged)
 - `Related Docs`: [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md),
   [V1_3_0_IMPLEMENTATION_PLAN.md](./V1_3_0_IMPLEMENTATION_PLAN.md) (agent tool calls, approvals),
@@ -351,3 +351,246 @@ returns `404`.
 | Scope labels are incomplete, so cross-customer exposure is missed | Collection-level fallback (D23), coverage shown in insights, metadata-field rule |
 | Regex detectors with catastrophic backtracking | Length cap, time budget, required test strings |
 | `restrict_from_ai` filter weakens retrieval permissions by mistake | Filter is additive only; isolation and permission regression tests |
+
+## 8. Implementation notes (R19-01 to R19-12)
+
+Baseline of the branch: `develop` at `902c27cc`, after `1.7.0` merged. D23 to D31 follow the
+recommended option unless a point below says otherwise.
+
+### Section 2 facts, checked against that baseline
+
+- Facts 1, 2, 3, 6, 9, 11, 13, and 14 hold. Facts 4, 5, 7, 8, 12, and 15 were not checked again.
+- Fact 10 is only partly true: webhooks could be configured and tested, but nothing sent an
+  application event to them. R19-04 adds the first dispatcher. Only a hash of the signing secret
+  is stored, so these events cannot be signed.
+- The portability registry exists now. Every new table is classified: scope labels, policies,
+  issues, notes, and settings travel; activity events, evidence links, and the engine cursor do
+  not.
+- Helpers for monthly partitions existed, but no table used them. `ai_activity_events` is the
+  first partitioned table.
+- There is no agent entity, only agent runs. `agent_id` is always null, `applies_to = listed`
+  is refused. The run of an issue is in its audited detail only.
+- MCP tool calls run without a database session and are not stored anywhere else.
+
+### R19-01 - Scope labels
+
+- Migration `20261220_0001`. Metadata rules are a third table (`data_scope_metadata_rules`).
+- Two read routes were added to the planned ones: `GET /data-scopes/{id}` and
+  `GET /collections/{id}/scope-labels`. Reads need `ai_security:view`, writes
+  `ai_security:manage`.
+- A label's type and value never change. A label is deactivated, not deleted.
+
+### R19-02 - Activity events
+
+- Migration `20261220_0002`. One outbox row per user action, in a SAVEPOINT of the transaction
+  the action already has open. The row is parked (its `available_at` lies 4000 years ahead), so
+  the relay never publishes it; a worker drains the rows of one organization in batches. That
+  replaces one broker message per event.
+- The parked time also gives the order. `created_at` is the start of the transaction, so the
+  events of one long transaction would tie on it.
+- The request path stores only ids it already holds. Labels, collections, finding counts, and
+  audience sizes are looked up in the worker. An event therefore shows the labels at the time it
+  was stored, a few seconds after the action.
+- With the flag off, the chat pipeline uses the flag map it has already loaded. The other
+  surfaces read the flag once per organization, process, and
+  `AI_SECURITY_FLAG_MEMO_SECONDS`. A flag change needs up to that long to take effect.
+- MCP events wait in a bounded memory buffer. They are lost when the process dies, and dropped
+  and counted when the buffer is full.
+- Not recorded: evaluation runs, and tool calls that only wait for approval.
+- Three upcoming partitions are created by a daily task. A default partition takes rows for a
+  month that has none, so an insert never fails. Every partition has strict RLS. The two functions
+  that create and drop partitions are `SECURITY DEFINER` and executable by `rudix_maintenance`
+  only.
+- `GET, PUT /ai-security/settings` (not in the R19-09 table) sets the retention of D29 per
+  organization.
+
+- `organization_id` of the events has no foreign key, because partition changes would lock
+  `organizations`. Retention deletes the events of organizations that are gone.
+
+### R19-03 - Policies and engine
+
+- Migration `20261220_0003` creates the policies, and also the issues and evidence links, because
+  an engine without a place for its result cannot be tested. Notes follow in `20261220_0004`.
+- Deviation: windows are bounded, indexed PostgreSQL queries, not Redis counters. Losing Redis
+  changes no result, and there is nothing to rebuild.
+- Exactly-once effect: one batch reads the events after a cursor, evaluates them, writes the
+  issues, and moves the cursor in one transaction under a row lock per organization.
+- Deviation: `mass_destructive_writes` and `data_harvesting` correlate by actor, not by run or
+  session, so splitting the work over many sessions neither hides it nor opens one issue each.
+- A labelled destination counts as one of the scope values and raises the severity by one level.
+- `tool_write` counts as leaving Rudix only when it has an external destination. A write counts
+  as destructive when its tool name contains an overwrite word (`update`, `replace`, and so on);
+  that is a heuristic.
+- The size of a bot channel or of an external system is unknown, so `broad_sharing` does not
+  match those; `cross_scope_exposure` covers them.
+- After an issue is closed, only later events can open a new one for the same subject.
+- `restricted_topic` and `sensitive_output` were added by R19-05 and R19-07.
+- `require_approval` and `block` are accepted only while `ai_security_inline_guard` is on.
+- Organizations that existed at the migration get the built-in policies disabled. A new
+  organization gets them enabled in `record` mode on first use.
+- The routes are not gated by the flag; the flag governs what is recorded and detected.
+- Defaults: scope values 2 in 1440 minutes; 20 destructive operations in 30 minutes; 200
+  documents, 20 collections, or 10 scope values in 240 minutes; audience 50 with 1 finding in
+  1440 minutes. R19-11 raised the second and third window (from 10 and 60 minutes).
+
+### R19-04 - Issues, timeline, triage
+
+- The pseudonym is an HMAC over organization and user with `APP_AUTH_SECRET`. Rotating that
+  secret changes every pseudonym.
+- `GET /ai-security/issues/{id}` names the actor. It writes a required audit row: without the row
+  there is no answer.
+- The timeline is the linked evidence, tagged by its detector, plus the other events of the same
+  run or session. Text needs `include_content=true` and `ai_security:view_content`. It is read
+  live, redacted under the organization's trace policy, cut to 2000 characters per field, and
+  audited.
+- An event past its retention stays in the timeline as a time and a tag (`available: false`).
+- A new issue notifies active owners, admins, and security admins (at most 50) in-app and by
+  email from `AI_SECURITY_NOTIFY_MIN_SEVERITY` on, or always when the policy's action is `alert`.
+  Email is limited to one per person, detector, and hour.
+- The webhook event `ai_security.issue_opened` holds identifiers and fixed words. It is delivered
+  at least once, and signed since R19-07.
+- Issues are deleted by `last_seen_at`, whatever their status.
+- The realtime event `ai_security.issue` is published; the interface refreshes
+  the issue list with it.
+
+### R19-05 - Detectors and restricted topics
+
+- Migration `20261220_0005` creates the detectors, data scan policies, findings, and rescans;
+  `0006` and `0007` add the columns and the index of the document restriction and the topic
+  cursor.
+- The five DLP patterns stay in `dlp_service.py` and are used by both paths, so the results are
+  the same by construction and by test.
+- Topics of stored activity are found in a step of their own after the evaluation, with a cursor,
+  a lease, and a time limit. A slow or failing model delays topics and nothing else.
+- Confirmation calls are shared fairly between topics, the most similar passage first, run in
+  parallel, and are cached one by one. The answer check has its own daily calls and a limit per
+  user. A match that cannot be confirmed is `unconfirmed`.
+- Decision: an answer that cannot be checked is withheld with a message of its own and never
+  cached; `AI_SECURITY_TOPIC_UNCHECKED_ACTION=allow` lets it pass.
+- The guard covers the chat (question, context, answer) and agents (final answers and grounded
+  document tools). A withheld answer clears the verifier claims and the conflict summary, because
+  both repeat its text.
+
+### R19-06 - Data scan policies and findings
+
+- Deviation: `documents.restricted_from_ai` in PostgreSQL decides on every path; there is no
+  payload field in Qdrant and no backfill. Vector search leaves out up to
+  `AI_SECURITY_SEARCH_EXCLUDE_MAX` restricted ids up front, and the check on the result holds for
+  all of them.
+- Decision: a rescan never quarantines or rejects a document in use. It restricts the document and
+  records `warn`.
+- A restriction outlives the flag. Only a later scan lifts it.
+- Decision: the stricter action of a policy and the `DLP_*` settings wins, so an organization can
+  add to the installation's rule but not weaken it. The same holds for the fixed rule of the
+  connector bridge, which does not depend on `DLP_ENABLED`. Without a policy, or with the flag
+  off, results and payloads are the ones from before; a regression test holds this.
+- The connector bridge scans patterns and words; topics are left to the ingestion of the document.
+- The scan of a new version can only set a restriction. `finalize` lifts it in the transaction that
+  writes `indexed`, and queues a scan instead when policies, detectors, places, or accepted
+  findings changed since. A block restricts as well, because old chunks may still be served.
+- A rescan stores nothing when the document was indexed again or its policies changed since it
+  was read; it then queues the document again.
+- Not done: `source_provenance._active_chunk_pairs` does not require an indexed document. While a
+  document is reindexed its old chunks are served; requiring `indexed` would hide them, also with
+  the flags off.
+- Migration `20261220_0010` counts the tries of the document a rescan works on.
+- With `CHAT_HISTORY_MODE=condense`, turns that cite a restricted document are left out, and the
+  session summary is neither used nor extended while an older turn cites one.
+
+### R19-07 - Checks before content leaves Rudix
+
+- `outbound_guard.check` is the checkpoint and `outbound_points.py` has one function per exit.
+  `tests/test_ai_outbound_exits_r19_07.py` reads the source and fails for a sender that asks
+  nobody.
+- Policies that look at history need `ai_security_monitoring`. The check also reads events that
+  wait in the outbox, committed or not, in one statement with the position of the store, so
+  nothing is missed or counted twice while the worker stores them.
+- The content that was checked is the content that is sent. The digest of an approval is an HMAC
+  with `APP_AUTH_SECRET` over tool, organization, run, and arguments; rotating that secret makes
+  waiting approvals ask again.
+- Decision: `require_approval` refuses where no agent run can wait.
+- Decision: redaction is a threshold of `sensitive_output` (`redact_personal_data`), works with
+  every action, and only where the text can change: bot answers, and chat answers when those are
+  checked.
+- External MCP tools that only read are checked too; one that took sensitive content along is
+  recorded as `send`.
+- Ids and decimal fractions in arguments are not searched, and the guard counts a card number only
+  with a valid check digit. Document scans keep the DLP patterns unchanged.
+- Failure (D28): `block` policies hold deliveries to the outside, everything else goes on with an
+  audit row. When not even the policies can be read, deliveries are held.
+- Decision: signing secrets of webhooks are stored under the key ring of 1.1.0 instead of staying
+  unsigned. An imported or older webhook is unsigned until its secret is rotated.
+- Migration `20261220_0008` seeds `sensitive_output`, disabled, for organizations with built-in
+  policies.
+
+### R19-08 - Insights
+
+- Migration `20261220_0009`. The engine adds to the counts in the transaction that opens the
+  issue or moves the topic cursor. The nightly recount replaces the last days under the same
+  lock and leaves out events whose topics are not found yet, so nothing is counted twice.
+- Issues count on the day they were opened, topics on the day of the activity. Only answers and
+  outgoing content count for topics; the question and the retrieval of an answer carry the same
+  topics.
+- "No data": a day needs a marker, written by the engine when it works, or every hour for an
+  organization with monitoring on and nothing waiting. An organization has markers from its
+  first activity on.
+- There is no agent entity, so "issues by agent" groups by who acted: `assistant`, `agent`, or
+  `mcp` (`ai_security_issues.source`, fixed when the issue is opened).
+
+### R19-09 - API
+
+- The routes of the table exist. Added: `GET /ai-security/notice`, the `source` filter of the
+  issue list, `GET, PUT /ai-security/settings`, and the read routes named under R19-01.
+- The planned issue filter "agent" is the `source` filter, for the reason above.
+
+### R19-10 - Frontend
+
+- The area is `/protect`, not `/admin/...`: the role `security_admin` cannot open `/admin`. The
+  permission `ai_security:view` decides, so custom roles work.
+- Issues have filters but no text search. The API has none, and titles are fixed templates.
+- A scan policy for connector sources cannot be created in the interface, because no route lists
+  external sources by name. Such a policy can be edited and keeps its sources.
+- `security_admin` may lack `collections:view`; the collection picker then shows the forbidden state.
+- `useInfiniteList` passed `retry: undefined`, which replaced the rule of the query client. A refused
+  list waited through three retries. Fixed for every paged list.
+- `frontend/openapi.json` and the generated types do not hold these routes until the next export.
+
+### R19-11 - Detection quality and performance
+
+- Built before R19-10. Sessions are in `backend/tests/ai_replay/`; results, errors, tuning, and
+  timings are in `V1_9_0_DETECTION_BASELINE.md`, and CI compares with the JSON file next to it.
+- The two alerts on lag and on unchecked content were already added by R19-03 and R19-07.
+- The cost metric adds the same estimate that the usage event holds.
+
+### R19-12 - Tests, documentation, rollout
+
+- `backend/tests/test_ai_routes_access_r19_12.py` takes every AI Protect route from the OpenAPI
+  schema and checks strangers, roles, and ids of another organization, so a new route is covered or
+  fails.
+- `frontend/e2e/protect.spec.ts` covers triage, policy creation, findings, a reader, a member
+  without permission, and the notice, against a mocked API. axe runs on the Protect pages.
+- That uploads behave as before without a policy was already covered by the recorded results in
+  `test_ai_scan_ingestion_r19_06.py`.
+- Rollout, rollback, and the privacy notes are in `V1_9_0_ROLLOUT.md`. The record-only cycle in
+  staging has not taken place.
+
+### Known limits
+
+- Topic thresholds are starting points. The replay set uses stand-in models, so nothing about their
+  quality was measured.
+- Answers given before a topic was blocked stay in the chat history and can be read there.
+- Links made while the guard was off are not checked later; a chat link then shows no message from
+  after the guard was switched on. The title of a shared session can still be changed.
+- A document whose reindex failed or was held back keeps its old text searchable. Rescans cover it
+  and can restrict it; only a successful ingestion lifts that. When a policy changes while a
+  document is processed and that ingestion fails, no rescan starts for it by itself.
+- A check looks at one run, session, or person, like the detectors, and at most at the newest 500
+  waiting outbox rows.
+- An imported detector whose configuration is not valid is switched off.
+- Events are ordered by when they were stored. A read that commits after the send that used it
+  is not evaluated again.
+- A subject is one run, one session, or one user. Reading in one session and sending from another
+  is not seen by `cross_scope_exposure` or `broad_sharing`.
+- A detector that is skipped because of its own error does not look at those events again.
+- Precision and recall come from a small synthetic set and will differ in real organizations; the
+  known errors are in `V1_9_0_DETECTION_BASELINE.md`.

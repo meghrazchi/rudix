@@ -17,6 +17,13 @@ from app.domains.agents.services import document_intelligence_tools as tools
 from app.domains.ai.profile.schemas import ProfileSource, ResolvedTaskProfile, TaskType
 from app.domains.chat.services.answer_output import ParsedCitation
 from app.domains.chat.services.llm_service import LLMAnswerResult
+from tests.ai_content_support import stub_ai_restriction
+
+
+@pytest.fixture(autouse=True)
+def _no_restrictions(monkeypatch: pytest.MonkeyPatch) -> None:
+    stub_ai_restriction(monkeypatch)
+
 
 ORG = uuid4()
 DOC = uuid4()

@@ -4,7 +4,8 @@ Questions run inside an ``asyncio.Semaphore`` of ``EVALUATION_MAX_CONCURRENT_QUE
 (1 = one after the other, the pre-0.6.0 behaviour). The LLM answer and judge calls happen
 inside the bound. Results of the first target are written in question order, each in its
 own short session, while the question still holds its slot; no session is shared between
-questions or held across a provider call.
+questions or held across a provider call. The questions' own short read takes the same lock as
+the writes, so a run of the ``legacy`` pipeline uses one connection at a time.
 """
 
 from __future__ import annotations
@@ -160,6 +161,7 @@ async def _compute_question(
     index_version: str,
     retrieval_service: Any | None,
     offload_blocking: bool,
+    db_lock: asyncio.Lock | None = None,
 ) -> EvaluationQuestionComputation:
     """One question through its executor (R18-03: ``legacy_rag`` or ``chat_pipeline``),
     with the run's own settings: the single task engine does not pin temperature, seed or
@@ -169,6 +171,7 @@ async def _compute_question(
         index_version=index_version,
         retrieval_service=retrieval_service,
         offload_blocking=offload_blocking,
+        db_lock=db_lock,
     )
     return await executor.compute(ctx, question, target)
 
@@ -181,6 +184,7 @@ async def _evaluate_one(
     question: EvaluationQuestion,
     retrieval_service: Any | None,
     offload_blocking: bool,
+    db_lock: asyncio.Lock | None = None,
 ) -> tuple[EvaluationQuestionComputation, bool]:
     started = perf_counter()
     common: dict[str, Any] = {
@@ -202,6 +206,7 @@ async def _evaluate_one(
                 index_version=index_version,
                 retrieval_service=retrieval_service,
                 offload_blocking=offload_blocking,
+                db_lock=db_lock,
             )
     except Exception as exc:
         computed = _failed_computation(ctx, question, exc, started)
@@ -265,14 +270,14 @@ async def _evaluate_questions(
     """Evaluate every question within the bound; returns results in question order."""
     bound = settings.evaluation_max_concurrent_questions
     semaphore = asyncio.Semaphore(bound)
-    write_lock = asyncio.Lock()
+    db_lock = asyncio.Lock()
     retrieval_service = retrieval_service_for(index_version)
     results: dict[int, tuple[EvaluationQuestionComputation, bool]] = {}
     written = 0
 
     async def flush_in_order() -> None:
         nonlocal written
-        async with write_lock:
+        async with db_lock:
             while written in results:
                 if persist:
                     await _persist_result(ctx, ctx.questions[written], results[written][0])
@@ -289,6 +294,7 @@ async def _evaluate_questions(
                     question=question,
                     retrieval_service=retrieval_service,
                     offload_blocking=bound > 1,
+                    db_lock=db_lock,
                 )
             finally:
                 record_evaluation_question_in_flight(-1)

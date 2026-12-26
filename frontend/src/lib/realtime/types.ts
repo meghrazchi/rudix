@@ -46,6 +46,11 @@ export type EvaluationRunEvent = Envelope<
   { run_id: string; status: string }
 >;
 
+export type AiSecurityIssueEvent = Envelope<
+  "ai_security.issue",
+  { issue_id: string; status: string }
+>;
+
 export type RealtimeEvent =
   | EvaluationRunEvent
   | DocumentStatusEvent
@@ -53,7 +58,8 @@ export type RealtimeEvent =
   | NotificationCreatedEvent
   | ConnectorSyncEvent
   | AgentRunEvent
-  | IncidentEvent;
+  | IncidentEvent
+  | AiSecurityIssueEvent;
 
 export type RealtimeEventType = RealtimeEvent["type"];
 
@@ -65,6 +71,7 @@ const PAYLOAD_KEYS: Record<RealtimeEventType, readonly string[]> = {
   "agent.run": ["run_id", "status"],
   incident: ["incident_id", "status"],
   "evaluation.run": ["run_id", "status"],
+  "ai_security.issue": ["issue_id", "status"],
 };
 
 export const REALTIME_EVENT_TYPES = Object.keys(

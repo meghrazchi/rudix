@@ -188,3 +188,10 @@ async def test_evaluation_questions_run_bound_to_the_run_organization(
     assert ok and seen == [(ORG, ORG)]
     assert computed.details["chunking_target"]["label"] == "baseline"
     assert get_current_tenant_id() is None
+
+
+def test_topic_detectors_embed_with_the_provider_of_the_target() -> None:
+    provider: Any = object()
+    assert (
+        QueryRetrievalService(embedding_provider=provider).target_embedding_provider() is provider
+    )

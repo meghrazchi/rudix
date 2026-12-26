@@ -122,7 +122,9 @@ def build_chat_query_response(ctx: ChatContext) -> ChatQueryResponse:
             else None
         ),
         policy_applied=policy_applied,
-        policy_outcome=ver.ai_policy_result.outcome if policy_applied else None,
+        policy_outcome=(
+            ver.ai_policy_result.outcome if policy_applied or ver.ai_policy_result.blocked else None
+        ),
         policy_violated_rules=ver.ai_policy_result.violated_rules,
         policy_warning_flags=ver.ai_policy_result.warning_flags,
         policy_disclaimer=ver.ai_policy_result.disclaimer_text

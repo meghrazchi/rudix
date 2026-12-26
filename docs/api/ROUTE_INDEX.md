@@ -15,7 +15,7 @@ cd backend && .venv/bin/python scripts/export_route_index.py
 
 CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 
-618 routes: 21 public, 234 internal, 363 admin.
+649 routes: 21 public, 234 internal, 394 admin.
 
 | Method | Path | Audience | Tag | Deprecated |
 |---|---|---|---|---|
@@ -284,6 +284,20 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | POST | `/api/v1/agent/runs/{run_id}/trace/share` | internal | agent |  |
 | GET | `/api/v1/agent/traces/shared/{token}` | internal | agent |  |
 | POST | `/api/v1/agent/workflows/preview` | internal | agent-workflows |  |
+| GET | `/api/v1/ai-security/insights/agents` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/insights/topics` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/insights/trends` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/issues` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/issues/{issue_id}` | admin | ai-security |  |
+| PATCH | `/api/v1/ai-security/issues/{issue_id}` | admin | ai-security |  |
+| POST | `/api/v1/ai-security/issues/{issue_id}/notes` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/issues/{issue_id}/timeline` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/notice` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/policies` | admin | ai-security |  |
+| POST | `/api/v1/ai-security/policies` | admin | ai-security |  |
+| PUT | `/api/v1/ai-security/policies/{policy_id}` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/settings` | admin | ai-security |  |
+| PUT | `/api/v1/ai-security/settings` | admin | ai-security |  |
 | POST | `/api/v1/analytics/events` | internal | analytics |  |
 | GET | `/api/v1/analytics/summary` | internal | analytics |  |
 | GET | `/api/v1/auth/effective-permissions` | internal | auth |  |
@@ -366,6 +380,8 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | PUT | `/api/v1/collections/{collection_id}/rules` | internal | collections |  |
 | POST | `/api/v1/collections/{collection_id}/rules/preview` | internal | collections |  |
 | POST | `/api/v1/collections/{collection_id}/rules/refresh` | internal | collections |  |
+| GET | `/api/v1/collections/{collection_id}/scope-labels` | admin | data-scopes |  |
+| PUT | `/api/v1/collections/{collection_id}/scope-labels` | admin | data-scopes |  |
 | GET | `/api/v1/configz` | internal | health |  |
 | GET | `/api/v1/connectors/available` | internal | connectors |  |
 | GET | `/api/v1/connectors/connections` | internal | connectors |  |
@@ -396,6 +412,21 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | POST | `/api/v1/connectors/{connection_id}/sync/full` | internal | connectors |  |
 | POST | `/api/v1/connectors/{connection_id}/sync/now` | internal | connectors |  |
 | POST | `/api/v1/contact` | internal | public-contact |  |
+| GET | `/api/v1/content-detectors` | admin | ai-security |  |
+| POST | `/api/v1/content-detectors` | admin | ai-security |  |
+| PUT | `/api/v1/content-detectors/{detector_id}` | admin | ai-security |  |
+| POST | `/api/v1/content-detectors/{detector_id}/test` | admin | ai-security |  |
+| GET | `/api/v1/data-scan/findings` | admin | ai-security |  |
+| PATCH | `/api/v1/data-scan/findings/{finding_id}` | admin | ai-security |  |
+| GET | `/api/v1/data-scan/insights` | admin | ai-security |  |
+| GET | `/api/v1/data-scan/policies` | admin | ai-security |  |
+| POST | `/api/v1/data-scan/policies` | admin | ai-security |  |
+| PUT | `/api/v1/data-scan/policies/{policy_id}` | admin | ai-security |  |
+| POST | `/api/v1/data-scan/rescan` | admin | ai-security |  |
+| GET | `/api/v1/data-scopes` | admin | data-scopes |  |
+| POST | `/api/v1/data-scopes` | admin | data-scopes |  |
+| GET | `/api/v1/data-scopes/{label_id}` | admin | data-scopes |  |
+| PUT | `/api/v1/data-scopes/{label_id}` | admin | data-scopes |  |
 | GET | `/api/v1/documents` | public | documents |  |
 | POST | `/api/v1/documents/bulk-delete` | internal | documents |  |
 | GET | `/api/v1/documents/relations/path` | internal | document-relations |  |

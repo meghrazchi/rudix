@@ -3176,6 +3176,7 @@ only with `NEXT_PUBLIC_REALTIME_ENABLED=true` and keeps polling otherwise.
 | `connector.sync` | `connection_id`, `run_id`, `status` | owners, admins, the connection's creator |
 | `agent.run` | `run_id`, `status` | the run's user, owners, admins |
 | `incident` | `incident_id`, `status` | every member |
+| `ai_security.issue` | `issue_id`, `status` | owners, admins, and security admins |
 
 `document.status` is also sent when `graph_extraction_status` changes (the payload carries
 the document status). Payloads carry ids and statuses only, never filenames, text, or
@@ -4275,6 +4276,149 @@ Responses: `204` accepted; `404` disabled; `422` invalid body; `429` more than
 and `RATE_LIMIT_REDIS_FAILURE_MODE` behaviour as the contact form: `closed` answers `503` when
 Redis is unavailable, `open` lets the request through). Metrics and dashboards:
 `docs/12_EVALUATION_AND_MONITORING.md` "Frontend Web Vitals (R07-11)".
+
+## AI Protect (1.9.0)
+
+Security review of assistant and agent activity: scope labels, detection policies, and issues
+with a timeline. Collection of activity is off until the feature flag `ai_security_monitoring`
+is on; the routes work either way. Errors use `detail: {"code", "message"}`. A record of another
+organization answers `404`, like a missing one. No API key, service account, or MCP client can
+hold these permissions.
+
+| Method and path | Permission | Purpose |
+|---|---|---|
+| `GET /ai-security/issues` | `ai_security:view` | Issues, newest activity first. Filters `status`, `severity` (both repeatable), `threat_type`, `policy_id`, `source` (`assistant`, `agent`, `mcp`), `seen_from`, `seen_to`; keyset `cursor`, `limit` 1 to 100 |
+| `GET /ai-security/issues/{id}` | `ai_security:view` | Detail with the actor's name, `agent_run_id`, documents, counts, notes; audited |
+| `GET /ai-security/issues/{id}/timeline` | `ai_security:view` | Steps, oldest first; keyset `cursor`, `limit` 1 to 50. `include_content=true` also needs `ai_security:view_content` and is audited |
+| `PATCH /ai-security/issues/{id}` | `ai_security:manage` | `status`, `severity`, `assignee_user_id`, `resolution_note`; only the fields sent change, and an empty body is `422`. The answer is the detail, so it is audited like one |
+| `POST /ai-security/issues/{id}/notes` | `ai_security:manage` | Add a triage note |
+| `GET /ai-security/policies` | `ai_security:view` | All policies, the detectors with their threshold schema and the `actions` each can take, and `inline_guard_enabled` |
+| `POST /ai-security/policies` | `ai_security:manage` | Create a policy |
+| `PUT /ai-security/policies/{id}` | `ai_security:manage` | Replace a policy; `version` is the version the change is based on (`409 policy_changed` when it is old) |
+| `GET, PUT /ai-security/settings` | view, manage | Retention days of events and issues; `null` returns to the default. `show_monitoring_notice` (default true); `PUT` replaces all three |
+| `GET /ai-security/notice` | any member | `show`: monitoring is on and the notice is not switched off; `event_retention_days` |
+| `GET /ai-security/insights/trends` | `ai_security:view` | Issues by the day they were opened and by `threat_type` |
+| `GET /ai-security/insights/topics` | `ai_security:view` | Restricted topics in answers and outgoing content by day and confidence (`high`, `medium`), and the 20 most frequent topics |
+| `GET /ai-security/insights/agents` | `ai_security:view` | Issues by `source` with the policies each violated |
+| `GET, POST /data-scopes`, `GET, PUT /data-scopes/{id}` | view, manage | Scope labels, their connector sources, and metadata rules |
+| `GET, PUT /collections/{id}/scope-labels` | view, manage | Labels of a collection |
+
+- Insights cover the last `days` days (7 to 365, default 30), today included, in UTC. Every
+  answer has `first_day`, `last_day`, `total`, and `days_without_data`. A day with `state:
+  "no_data"` was not watched, and its counts are `null`; a zero means that nothing was found. An
+  answer about two topics counts once for each. `agent_id` is always `null`, because agents are
+  not records of their own yet. A `name` is `null` when the policy or topic is gone.
+- The list never names a person: `actor_label` is a pseudonym that is stable inside the
+  organization. The list has no `agent_run_id`, because a run names its user to anyone who may
+  open agent runs. `assignee` is a name, because the assignee is a reviewer.
+- Documents are listed by title only when the caller may open them. The others are counted in
+  `hidden_resource_count`.
+- Timeline steps hold no text. With `include_content=true`, `content` carries the prompt, the
+  answer, or the tool arguments and output, redacted and cut to 2000 characters per field.
+- `available: false` marks a step whose event is past its retention.
+- Actions are `record`, `alert`, `require_approval`, and `block`. The last two need the flag
+  `ai_security_inline_guard` and a detector that can judge one action before it happens (every
+  one except `data_harvesting`); else `422 action_unavailable`. A policy that already has such an
+  action can still be changed or switched off while the flag is off.
+- Other codes: `422 invalid_thresholds`, `agents_not_listable`, `assignee_not_found`;
+  `409 policy_exists`, `policy_limit`, `note_limit`, `issue_superseded` (a newer unresolved issue
+  exists for the same activity).
+
+Webhook event `ai_security.issue_opened` (Admin, Webhooks): `data` holds `issue_id`, `detector`,
+`threat_type`, `severity`, and `opened_at`. It is sent at least once, with the same
+`X-Rudix-Delivery-ID` on a repeat. Failed deliveries follow the webhook's retry policy (at most
+5 attempts).
+
+**Signature.** A webhook answers `is_signed`. When it is true, every delivery and every test has
+`X-Rudix-Signature-256: sha256=<hex>`, the HMAC-SHA256 of `{X-Rudix-Timestamp}.{raw body}` with
+the signing secret. Compare it in constant time and refuse an old timestamp. A webhook created
+before 1.9.0, imported, or created while `MODEL_CREDENTIAL_ENCRYPTION_KEYS` is empty has
+`is_signed: false` and no such header until `POST /admin/webhooks/{id}/rotate-secret` is called
+with a key ring configured. Treat an unsigned event as a hint and read the issue through the API.
+
+### Content detectors
+
+A detector finds something in text: personal data, a pattern, words, or a topic. Data scans, the
+restricted topics of answers, and the checks before content leaves Rudix use the same detectors.
+Permissions are `ai_security:view` to read and `ai_security:manage` for the rest.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /content-detectors` | `items`: `id`, `kind`, `name`, `config`, `enabled`, `blocks_answers`, `version`, times. The built-in one is created on first use |
+| `POST /content-detectors` | Create (`201`). `converted_from_blocked_topic` names an entry of `blocked_topics` of the AI response policy; the entry itself stays |
+| `PUT /content-detectors/{id}` | Replace; `version` is the version the change is based on (`409 detector_changed`). The kind never changes |
+| `POST /content-detectors/{id}/test` | Run it on `text` (at most 20,000 characters). Answers `matched`, `count`, `confidence`, `categories`, `error`; never the matched text, and nothing is stored |
+
+| Kind | `config` | Matches |
+|---|---|---|
+| `builtin_pii` | empty | The patterns of the DLP scan: email address, US phone number, SSN, credit card, IBAN |
+| `regex` | `pattern`, `ignore_case`, 1 to 20 `positive_examples` and `negative_examples` | Tried on the examples in a thread before it is saved; a pattern that is too slow or fails an example is `422` |
+| `keywords` | `terms` (1 to 200), `min_count`, `within_words` | Case, Unicode form, invisible characters, and Arabic and Persian letter variants do not matter. In scripts without spaces, and in Korean, a term matches inside a word |
+| `topic` | `description`, 3 to 20 `examples` | By meaning. `blocks_answers` keeps the topic out of answers |
+
+- A topic match is `high` or `medium`. `medium` is confirmed by the organization's utility model.
+  The similarity thresholds are not tuned: the replay set of 1.9.0 may not call a real model.
+- With `blocks_answers` and `ai_security_inline_guard` on, the question, the selected context, and
+  the answer are checked in the chat and in agent answers. A match gives the refusal message of
+  the AI response policy. A text that could not be checked is withheld with "could not be
+  checked, try again" and is not cached; `AI_SECURITY_TOPIC_UNCHECKED_ACTION=allow` lets it pass.
+- Codes: `422 invalid_config`, `invalid_pattern`, `pattern_test_failed`, `pattern_too_slow`,
+  `blocks_answers_needs_topic`, `blocked_topic_not_found`,
+  `builtin_detector`; `409 detector_exists`, `detector_limit`; `404 detector_not_found`.
+
+### Data scans
+
+Policies say what happens to a document in which detectors find something. They apply while the
+flag `data_scan_policies_v2` is on, in addition to the `DLP_*` settings of the installation: the
+stricter action wins, so a policy never weakens them.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /data-scan/policies` | `items`, and `enforced`: whether the flag is on |
+| `POST, PUT /data-scan/policies` | `name`, `enabled`, `detector_ids`, `scope` (`all`, `collections` with `collection_ids`, `connector_sources` with `source_ids`), `action`, `min_findings`, `min_confidence`; `PUT .../{id}` also `version`. A change starts a rescan |
+| `GET /data-scan/findings` | Filters `status`, `detector_id`, `document_id`, `confidence`, `over_shared`; keyset `cursor`, `limit` 1 to 100. Counts and places (page, chunk), never the matched text. `document_name` is null when the caller may not open the document |
+| `PATCH /data-scan/findings/{id}` | `status` `open` or `accepted`. Policies ignore an accepted finding until it grows. `remediated` is set by a scan that finds nothing any more |
+| `GET /data-scan/insights` | Coverage, restricted and over-shared documents, open findings by detector and by the 20 most affected collections, the running rescan. `documents_failed`: documents the last complete rescan could not scan to the end, null before the first one |
+| `POST /data-scan/rescan` | Scan every document with stored text again (`202`). Needs `Idempotency-Key`; the same key returns the same run. `409 rescan_running`, `data_scan_disabled` |
+
+- Actions, from weak to strong: `allow`, `warn`, `restrict_from_ai`, `quarantine`, `reject`; the
+  strongest one wins. With `restrict_from_ai` people who may open the document still find and
+  read it, and the assistant and agents never do, also after the flag is turned off.
+- A rescan does not quarantine or reject a document that is in use: it restricts it and records
+  `warn`. It passes over a document that ended its worker three times. `documents_failed` counts
+  these and the documents that could not be scanned to the end; `documents_scanned` includes them.
+- A rescan covers indexed documents, and `failed`, `quarantined`, and `blocked` ones with stored
+  text, because the assistant may still read the text from before a failed reindex. For those it
+  may restrict the document and open or raise a finding. It never lifts a restriction, ends a
+  finding, touches an accepted one, or changes the status. The next ingestion that succeeds does.
+- A new version of a document is scanned before it is indexed. A restriction that the new text
+  does not need ends when the new text replaces the old one, not before.
+- A document that joins or leaves a collection is scanned again when a policy covers
+  collections. More than 50 documents at once start one rescan of the organization.
+- A document that could not be scanned completely does not count as scanned, and its restriction
+  is not lifted.
+
+### Checks before content leaves Rudix
+
+With `ai_security_inline_guard` on, a policy with `require_approval` or `block` is asked before
+content leaves: a bot answer, an answer, chat, or trace link, a webhook that carries content, a
+tool with side effects, and every tool of an external MCP server, also one that only reads.
+
+| Exit | Refused | Not checked in time, with a `block` policy |
+|---|---|---|
+| `POST` of an answer, chat, or trace share | `403` `content_blocked` or `content_needs_approval` | `503 content_unchecked` |
+| Bot answer | The reply says so; `error.code` as above | the same with `content_unchecked` |
+| Webhook delivery | `failed`, no retry | retried under the retry policy |
+| Agent tool, inside Rudix | `authorization_failed`; `require_approval` waits for an approval | runs, recorded as not checked |
+| Agent tool of an external MCP server | the same | `tool_unavailable`, may be retried |
+
+- `detail` is `{"code", "message"}`; it names no policy and repeats no text.
+- An approval covers exactly the arguments that were checked. Other arguments need another one.
+- `POST /agent/runs/{id}/trace/share` answers `409 run_not_finished` while the guard is on and
+  the run still works. A chat link made with the guard on shows the messages that existed then.
+  One from before shows no message from after the organization switched the guard on; when it is
+  on by the installation's default, the first visit sets the limit.
+- Object keys count as content. A number counts as a card number only with a valid check digit.
 
 ## Status codes
 

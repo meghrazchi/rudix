@@ -36,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.domains.chat.services.language_service import detect_language
+from app.domains.documents.services.ai_restriction import visible_to_ai
 from app.domains.documents.services.fts_config import fts_config_for_language
 from app.models.document import Document, DocumentChunk
 
@@ -116,7 +117,7 @@ def build_keyword_search_statement(
     candidates = (
         select(DocumentChunk.id.label("candidate_id"))
         .join(Document, DocumentChunk.document_id == Document.id)
-        .where(tenant_filter, Document.status == "indexed", match)
+        .where(tenant_filter, Document.status == "indexed", visible_to_ai(), match)
     )
     if document_ids is not None:
         candidates = candidates.where(DocumentChunk.document_id.in_(document_ids))

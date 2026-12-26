@@ -22,6 +22,7 @@ from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.controls import _build_rerank_settings
 from app.application.chat.pipeline.stage_gates import apply_stage_gate, gate_for, load_stage_gate
 from app.application.chat.pipeline.stages._embedding import start_embedding_prefetch
+from app.application.chat.pipeline.stages._topics import load_topics, topic_blocks_question
 from app.application.chat.scope_inventory import _is_scope_inventory_question
 from app.core.config import settings
 from app.core.logging import log_query_event
@@ -57,10 +58,13 @@ class ResolveConfigStage:
             # R09-09: plan stage limits and org-resolved flags, before anything can start
             # a provider call (the prefetch below included).
             await self._resolve_gate(ctx, db_session)
+            await load_topics(ctx, db_session)
             # R05-04: the original question's embedding overlaps the rest of stage 2 to 4
             # when no later stage can change the retrieval query (stages/_embedding.py).
             start_embedding_prefetch(ctx)
             await self._plan(ctx, db_session)
+        # R19-05: a model call, so after the session block; refuses like the policy above.
+        await topic_blocks_question(ctx, ctx.question)
         self._resolve_language(ctx)
         await self._emit_steps(ctx)
 

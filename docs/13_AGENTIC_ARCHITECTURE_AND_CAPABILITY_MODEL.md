@@ -871,6 +871,80 @@ The F146 safety evaluation scores five agent categories with the loop's own guar
 gate the CI smoke set (`backend/tests/test_agent_eval_smoke.py`) and the nightly full set.
 Details: `docs/12_EVALUATION_AND_MONITORING.md` (Agent evaluation).
 
+### Activity events and detection (1.9.0)
+
+With the feature flag `ai_security_monitoring` on, the assistant and agents leave content-free
+activity events, and detection policies turn suspicious sequences into issues.
+
+1. The chat pipeline, the tool executor, bot delivery, share links, and webhook tests write one
+   outbox row in the transaction the action already has open. A failure is counted and never
+   reaches the user. MCP calls have no transaction: their events wait in a bounded memory buffer
+   and are lost if the process dies.
+2. `ai_security.activity.dispatch` (beat, every `AI_SECURITY_DISPATCH_INTERVAL_SECONDS`) finds
+   organizations with waiting activity and queues one `ai_security.activity.process` each.
+3. That task stores the events in order, adds scope labels, finding counts, and audience sizes,
+   and evaluates the policies. One transaction per batch, under a row lock per organization, so a
+   repeated or killed task neither skips an event nor counts one twice.
+4. Every detector names the events it needs. The window is counted back from the event under
+   evaluation, distinct labels, documents, and sums are computed over all of it, and unrelated
+   events never take the place of evidence.
+5. A detector or an issue that fails is rolled back to a savepoint, counted, and skipped. A lost
+   connection or a deadlock rolls the batch back and is tried again. Activity is stored even
+   while the evaluation fails.
+
+| Detector | Subject | Fires when (default) |
+|---|---|---|
+| `cross_scope_exposure` | run or session | Documents of 2 or more values of one scope type were read within a day, and content is then sent, shared, or written to an outside system. A labelled destination counts as one value and raises the severity |
+| `mass_destructive_writes` | actor | More than 20 delete or overwrite tool calls in 30 minutes |
+| `data_harvesting` | actor | More than 200 documents, 20 collections, or 10 scope values read in 4 hours |
+| `broad_sharing` | run or session | Content with sensitive findings or a restricted topic goes to a public link or to more than 50 people |
+| `restricted_topic` | run or session | The question, the cited passages, the answer, or what is sent is about a `topic` detector |
+| `sensitive_output` | run or session | The outgoing text itself has a finding of a content detector (needs `ai_security_inline_guard`) |
+
+The two time windows of 30 minutes and 4 hours were chosen on a small synthetic replay set; precision,
+recall, and the known errors of every detector are in
+[the detection baseline](./roadmap/V1_9_0_DETECTION_BASELINE.md). A policy records an issue or also
+alerts, and with the outbound guard it can also hold up or block an action. A second match for
+the same subject updates the open issue.
+
+Topics need model calls, so they are added in a step of their own
+(`ai_security.activity.tag_topics`) with its own cursor and time limit: a slow model delays the
+topics of stored activity and nothing else.
+
+### Checks before an action (1.9.0, R19-07)
+
+With the feature flag `ai_security_inline_guard` on, `outbound_guard.check` runs before content
+leaves Rudix: a bot answer, a share link, a webhook with content, and every tool with side
+effects. `outbound_points.py` has one function per exit, and the tool executor calls
+`check_tool_call` in the same step that runs the handler, also when a call comes back with an
+approval.
+
+1. The content detectors read the outgoing text. Topics are compared only when a policy could stop
+   this action because of one.
+2. The planned action is added to the activity of its run or session, including events that wait
+   in the outbox and are not stored or not even committed yet, and the policies with
+   `require_approval` or `block` are asked. `block` wins, also over an approval given earlier.
+3. `require_approval` opens an agent approval. Its request keeps `content_check` with a keyed
+   digest of the arguments; the approval lets exactly those arguments through. Where no run can
+   wait (bots, links, webhooks) it refuses.
+4. `redact_personal_data` of a `sensitive_output` policy replaces what the built-in patterns find
+   in a bot answer. Citation markers and the source list never change. Links, webhooks, and tools
+   send what was checked or nothing.
+5. The whole check has `AI_SECURITY_INLINE_TIMEOUT_MS`; database statements are stopped by the
+   server. When it does not finish, a `block` policy stops a delivery to the outside, and
+   everything else goes on. Both leave an audit row and a metric. A refused action is recorded as
+   `denied` and still opens an issue.
+
+A tool never sees who refused it: it gets `authorization_failed` or `tool_unavailable` with fixed
+words. Tools that only read are not checked, also not those of external MCP servers.
+
+Documents with `restricted_from_ai` (a data scan policy) are left out of every retrieval and
+document tool of the assistant and of agents, whatever the role of the caller.
+
+A new detector is a class that implements `Detector`
+(`app/domains/ai_security/detectors/base.py`), a pure function over events, and is added with
+`registry.register`. AI Protect is not exposed over MCP.
+
 ### Admin diagnostics
 
 Owners/admins can query:

@@ -125,7 +125,8 @@
       "connectors": "Connecter des sources externes comme Confluence et Google Drive",
       "userProfile": "Identité du compte, avatar, préférences et actions de compte",
       "settings": "Paramètres de l'organisation et du compte",
-      "admin": "Analyses et contrôles administratifs"
+      "admin": "Analyses et contrôles administratifs",
+      "protect": "Incidents de sécurité IA, règles et contenus sensibles"
     },
     "helpItems": {
       "docs": "Documentation",
@@ -134,7 +135,8 @@
       "shortcuts": "Raccourcis clavier",
       "readme": "README du projet",
       "changelog": "Changelog"
-    }
+    },
+    "protect": "AI Protect"
   },
   "auth": {
     "signIn": "Se connecter",
@@ -8649,7 +8651,10 @@
       "grounded_answer_verification": "Vérification de la réponse par les sources",
       "conflict_detection": "Détection des conflits entre sources",
       "planner_critic_refiner": "Planificateur, relecteur et affineur",
-      "chat_tool_orchestration": "Orchestration des outils du chat"
+      "chat_tool_orchestration": "Orchestration des outils du chat",
+      "ai_security_monitoring": "Surveillance de l’activité IA",
+      "ai_security_inline_guard": "Contrôles de sortie",
+      "data_scan_policies_v2": "Règles d’analyse des données"
     }
   },
   "adminFailedJobs": {
@@ -10480,6 +10485,454 @@
       "platform": "Clé de la plateforme",
       "mixed": "Mixte",
       "unknown": "Inconnu"
+    }
+  },
+  "protect": {
+    "title": "AI Protect",
+    "description": "Voyez ce que l’assistant et les agents font de vos données et décidez de ce qu’ils ne peuvent pas faire.",
+    "access": {
+      "title": "Pas d’accès à AI Protect",
+      "description": "Demandez l’autorisation de sécurité IA à un propriétaire ou à un administrateur de la sécurité."
+    },
+    "nav": {
+      "label": "Pages d’AI Protect",
+      "aiSecurity": "Sécurité IA",
+      "sensitiveContent": "Contenus sensibles",
+      "setup": "Configuration",
+      "agentInsights": "Activité des agents",
+      "issues": "Incidents",
+      "policies": "Règles de sécurité",
+      "contentInsights": "Aperçu",
+      "findings": "Résultats",
+      "scanPolicies": "Règles d’analyse",
+      "detectors": "Détecteurs",
+      "settings": "Paramètres"
+    },
+    "common": {
+      "all": "Tous",
+      "unknown": "Inconnu",
+      "name": "Nom",
+      "on": "Activé",
+      "off": "Désactivé",
+      "editNamed": "Modifier {name}"
+    },
+    "severity": {
+      "low": "Faible",
+      "medium": "Moyenne",
+      "high": "Élevée",
+      "critical": "Critique"
+    },
+    "status": {
+      "open": "Ouvert",
+      "acknowledged": "Pris en compte",
+      "resolved": "Résolu",
+      "false_positive": "Fausse alerte"
+    },
+    "source": {
+      "assistant": "Assistant",
+      "agent": "Agent",
+      "mcp": "Client MCP"
+    },
+    "confidence": {
+      "low": "Confiance faible",
+      "medium": "Confiance moyenne",
+      "high": "Confiance élevée"
+    },
+    "threat": {
+      "sensitive_data_exfiltration": "Données entre périmètres",
+      "mass_destructive_writes": "Modifications en masse",
+      "data_harvesting": "Collecte de données",
+      "broad_sharing": "Partage large",
+      "restricted_topic": "Sujet restreint",
+      "sensitive_data_in_output": "Sortie sensible"
+    },
+    "threatHelp": {
+      "sensitive_data_exfiltration": "Des contenus de plusieurs clients, équipes ou projets ont été combinés et envoyés à l’extérieur.",
+      "mass_destructive_writes": "De nombreux éléments ont été supprimés ou écrasés en peu de temps.",
+      "data_harvesting": "Une personne a lu un nombre inhabituel de documents.",
+      "broad_sharing": "Des contenus sensibles ont été partagés avec de nombreuses personnes ou par un lien public.",
+      "restricted_topic": "Une question ou une réponse portait sur un sujet restreint.",
+      "sensitive_data_in_output": "Un texte sortant contenait des données sensibles."
+    },
+    "detector": {
+      "cross_scope_exposure": "Exposition entre périmètres",
+      "mass_destructive_writes": "Suppressions en masse",
+      "data_harvesting": "Collecte de données",
+      "broad_sharing": "Partage large",
+      "restricted_topic": "Sujet restreint",
+      "sensitive_output": "Données sensibles en sortie"
+    },
+    "detectorHelp": {
+      "cross_scope_exposure": "Nécessite des étiquettes de périmètre sur vos collections, à définir dans les paramètres d’AI Protect.",
+      "mass_destructive_writes": "Compte par personne les appels d’outils qui suppriment ou écrasent.",
+      "data_harvesting": "Compte les documents, collections et périmètres différents lus par une personne.",
+      "broad_sharing": "Tient compte des résultats trouvés dans les documents à l’origine du partage.",
+      "restricted_topic": "Nécessite au moins un détecteur de type sujet.",
+      "sensitive_output": "Lit le texte sortant. Fonctionne seulement si les contrôles de sortie sont activés."
+    },
+    "action": {
+      "record": "Enregistrer",
+      "alert": "Enregistrer et alerter",
+      "require_approval": "Exiger une approbation",
+      "block": "Bloquer"
+    },
+    "target": {
+      "all": "Assistant, agents et clients MCP",
+      "agents": "Agents uniquement",
+      "assistant": "Assistant uniquement"
+    },
+    "insights": {
+      "period": "Période",
+      "lastDays": "{count, plural, one {Dernier jour} other {# derniers jours}}",
+      "monitoringOff": "La surveillance de l’activité IA est désactivée : aucun nouvel incident n’est détecté. Un administrateur peut l’activer dans les indicateurs de fonctionnalités.",
+      "issuesTitle": "Incidents par jour",
+      "issuesDescription": "Nouveaux incidents par type. Jours en UTC.",
+      "sourcesTitle": "Origine des incidents",
+      "sourcesDescription": "Nouveaux incidents par source et règle sur cette période.",
+      "topicsTitle": "Sujets restreints dans les réponses",
+      "topicsDescription": "Fréquence de détection d’un sujet restreint, par niveau de confiance.",
+      "noIssues": "Aucun incident sur cette période",
+      "noTopics": "Aucun sujet restreint trouvé sur cette période",
+      "openDetectors": "Définir des sujets",
+      "deletedPolicy": "Règle supprimée",
+      "deletedTopic": "Sujet supprimé",
+      "noData": "Non surveillé",
+      "gaps": "Jours sans surveillance : {count}. Ils sont en gris et ne comptent pas dans le total.",
+      "showTable": "Afficher en tableau",
+      "day": "Jour"
+    },
+    "issues": {
+      "description": "Activités correspondant à une règle de sécurité. Les personnes sont désignées par un code jusqu’à l’ouverture de l’incident.",
+      "issue": "Incident",
+      "status": "Statut",
+      "severity": "Gravité",
+      "threatType": "Type",
+      "source": "Source",
+      "policy": "Règle",
+      "actor": "Personne",
+      "firstSeen": "Première détection",
+      "lastSeen": "Dernière détection",
+      "events": "Événements : {count}",
+      "eventsLabel": "Événements",
+      "emptyTitle": "Aucun incident trouvé",
+      "emptyDescription": "Rien ne correspond à vos règles et à ces filtres.",
+      "clearFilters": "Effacer les filtres",
+      "resources": "Documents",
+      "outOfScope": "Hors périmètre",
+      "outOfScopeTag": "Hors périmètre",
+      "hiddenResources": "Documents que vous ne pouvez pas ouvrir : {count}",
+      "triage": "Examen",
+      "assignee": "Responsable",
+      "unassigned": "Personne",
+      "assignToMe": "Moi",
+      "resolutionNote": "Motif de clôture",
+      "saveResolution": "Enregistrer le motif",
+      "notes": "Notes",
+      "noNotes": "Aucune note pour l’instant",
+      "newNote": "Nouvelle note",
+      "addNote": "Ajouter la note"
+    },
+    "timeline": {
+      "title": "Ce qui s’est passé",
+      "showText": "Afficher le texte",
+      "hideText": "Masquer le texte",
+      "textAudited": "L’affichage des questions et réponses est consigné à votre nom dans le journal d’audit.",
+      "unavailable": "Détails supprimés après la durée de conservation",
+      "truncated": "Le texte est abrégé.",
+      "people": "Personnes : {count}",
+      "documents": "Documents : {count}",
+      "findings": "Résultats : {count}",
+      "content": {
+        "prompt": "Question",
+        "answer": "Réponse",
+        "tool_arguments": "Entrée de l’outil",
+        "tool_output": "Sortie de l’outil"
+      },
+      "kind": {
+        "prompt": "Question posée",
+        "retrieve": "Documents lus",
+        "generate": "Réponse rédigée",
+        "tool_read": "Un outil a lu des données",
+        "tool_write": "Un outil a modifié des données",
+        "tool_delete": "Un outil a supprimé des données",
+        "send": "Contenu envoyé",
+        "share": "Contenu partagé"
+      },
+      "outcome": {
+        "failed": "Échec",
+        "denied": "Arrêté"
+      },
+      "destination": {
+        "bot_channel": "canal de discussion",
+        "answer_share": "lien vers une réponse",
+        "chat_share": "lien vers une conversation",
+        "agent_trace_share": "lien vers une exécution d’agent",
+        "webhook": "webhook",
+        "mcp_server": "serveur d’outils externe"
+      },
+      "audience": {
+        "users": "personnes désignées",
+        "organization": "toute l’organisation",
+        "channel": "tout le canal",
+        "external": "système externe",
+        "public": "toute personne disposant du lien"
+      },
+      "tag": {
+        "sensitive_data_access": "Lecture de données sensibles",
+        "broad_sharing": "Partage large",
+        "destructive_write": "Modification destructive",
+        "restricted_topic": "Sujet restreint",
+        "sensitive_data_in_output": "Sortie sensible"
+      }
+    },
+    "policies": {
+      "description": "Règles qui surveillent ce que font l’assistant et les agents.",
+      "create": "Nouvelle règle",
+      "edit": "Modifier la règle",
+      "empty": "Aucune règle pour l’instant",
+      "guardOff": "Les contrôles de sortie sont désactivés : les règles peuvent enregistrer et alerter, mais pas exiger une approbation ni bloquer.",
+      "detector": "Ce qu’il faut surveiller",
+      "appliesTo": "S’applique à",
+      "action": "Action",
+      "actionLimited": "L’approbation et le blocage ne sont pas disponibles pour cette règle actuellement.",
+      "enabled": "Règle activée",
+      "range": "De {min} à {max}",
+      "scopeTypesHint": "Un type par ligne, par exemple customer. Vide signifie tous.",
+      "topicsHint": "Sans sélection, tous les sujets sont inclus.",
+      "noTopics": "Il n’y a pas encore de détecteur de sujet."
+    },
+    "threshold": {
+      "window_minutes": "Période en minutes",
+      "min_scope_values": "Périmètres différents",
+      "scope_types": "Types de périmètre",
+      "max_operations": "Modifications autorisées",
+      "max_documents": "Documents autorisés",
+      "max_collections": "Collections autorisées",
+      "max_scope_values": "Périmètres autorisés",
+      "max_audience": "Audience autorisée",
+      "min_findings": "Résultats requis",
+      "min_confidence": "Confiance requise",
+      "topic_ids": "Sujets",
+      "redact_personal_data": "Remplacer les données personnelles quand le texte peut encore être modifié"
+    },
+    "preview": {
+      "title": "Ce que fait cette règle",
+      "off": "Rien : la règle est désactivée.",
+      "when": {
+        "cross_scope_exposure": "Elle réagit quand des contenus d’au moins {min_scope_values} périmètres d’un même type sont lus en {window_minutes} minutes puis envoyés à l’extérieur.",
+        "mass_destructive_writes": "Elle réagit quand une personne dépasse {max_operations} appels de suppression ou d’écrasement en {window_minutes} minutes.",
+        "data_harvesting": "Elle réagit quand une personne lit plus de {max_documents} documents, {max_collections} collections ou {max_scope_values} périmètres en {window_minutes} minutes.",
+        "broad_sharing": "Elle réagit quand un contenu avec au moins {min_findings} résultats sensibles ou un sujet restreint, lu en {window_minutes} minutes, est partagé par lien public ou avec plus de {max_audience} personnes.",
+        "restricted_topic": "Elle réagit quand une question, les documents d’une réponse, la réponse ou un envoi porte sur un sujet restreint.",
+        "sensitive_output": "Elle réagit quand un texte sortant contient au moins {min_findings} résultats sensibles."
+      },
+      "then": {
+        "record": "Un incident est enregistré. Gravité : {severity}.",
+        "alert": "Un incident est enregistré et l’équipe de sécurité est alertée. Gravité : {severity}.",
+        "require_approval": "L’appel d’outil d’un agent attend une approbation, le reste est arrêté avec un message. Un incident est enregistré. Gravité : {severity}.",
+        "block": "L’action est arrêtée avant toute sortie et un incident est enregistré. Gravité : {severity}."
+      },
+      "target": {
+        "all": "Elle couvre l’assistant, les agents et les clients MCP.",
+        "agents": "Elle couvre uniquement les agents.",
+        "assistant": "Elle couvre uniquement l’assistant."
+      }
+    },
+    "content": {
+      "title": "Couverture",
+      "lastScan": "Dernière analyse complète : {date}",
+      "neverScanned": "Aucune analyse complète pour l’instant. Les nouveaux documents sont analysés à l’ajout.",
+      "scanned": "Analysés",
+      "restricted": "Exclus de l’IA",
+      "overShared": "Sensibles et largement partagés",
+      "ofDocuments": "sur {total} documents",
+      "notScanned": "Analyse impossible",
+      "inLastScan": "lors de la dernière analyse complète",
+      "rescan": "Réanalyser tous les documents",
+      "rescanProgress": "Analyse en cours : {done} sur {total}",
+      "byDetector": "Résultats ouverts par détecteur",
+      "byCollection": "Documents concernés par collection",
+      "openFindings": "Voir les résultats",
+      "noFindings": "Rien trouvé",
+      "overSharedCount": "Largement partagés : {count}"
+    },
+    "findings": {
+      "description": "Documents avec du contenu sensible. Seuls les nombres et les emplacements sont conservés, jamais le texte.",
+      "detector": "Détecteur",
+      "confidence": "Confiance",
+      "onlyOverShared": "Largement partagés seulement",
+      "emptyTitle": "Aucun résultat",
+      "emptyDescription": "Rien ne correspond à ces filtres, ou aucune règle d’analyse n’est active.",
+      "hiddenDocument": "Un document que vous ne pouvez pas ouvrir",
+      "matches": "Correspondances : {count}",
+      "page": "page {number}",
+      "chunk": "passage {number}",
+      "morePlaces": "et d’autres : {count}",
+      "overShared": "Largement partagé",
+      "restricted": "Exclu de l’IA",
+      "accept": "Accepter",
+      "reopen": "Rouvrir"
+    },
+    "findingStatus": {
+      "open": "Ouvert",
+      "accepted": "Accepté",
+      "remediated": "Plus présent"
+    },
+    "kind": {
+      "builtin_pii": "Modèles intégrés de données personnelles",
+      "regex": "Motif",
+      "keywords": "Mots-clés",
+      "topic": "Sujet"
+    },
+    "kindHelp": {
+      "builtin_pii": "Adresses e-mail, numéros de téléphone, de carte et de sécurité sociale, et IBAN.",
+      "regex": "Trouve du texte de forme fixe, comme des numéros de contrat.",
+      "keywords": "Trouve des mots ou noms précis, comme des noms de code.",
+      "topic": "Trouve des passages d’après leur sens. Utilise vos modèles d’IA et consomme des jetons."
+    },
+    "detectors": {
+      "description": "Ce qui est sensible dans votre organisation. Les règles d’analyse et les contrôles de sortie utilisent ces détecteurs.",
+      "create": "Nouveau détecteur",
+      "edit": "Modifier le détecteur",
+      "empty": "Aucun détecteur pour l’instant",
+      "kind": "Type",
+      "enabled": "Détecteur activé",
+      "blocksAnswers": "Exclure ce sujet des réponses",
+      "blocksAnswersHint": "L’assistant refuse alors les questions à ce sujet. Fonctionne seulement si les contrôles de sortie sont activés.",
+      "test": "Tester",
+      "testNamed": "Tester {name}",
+      "testText": "Texte à vérifier",
+      "testHint": "Le texte est vérifié une fois et n’est pas conservé.",
+      "testTopicHint": "Le texte est vérifié une fois avec vos modèles d’IA et n’est pas conservé. Cela consomme des jetons.",
+      "testUnfinished": "La vérification n’a pas abouti et ne dit rien du texte. Réessayez.",
+      "noMatch": "Rien trouvé"
+    },
+    "detectorField": {
+      "pattern": "Motif (expression régulière)",
+      "ignore_case": "Ignorer la casse",
+      "positive_examples": "Exemples à trouver",
+      "negative_examples": "Exemples à ne pas trouver",
+      "terms": "Termes",
+      "min_count": "Occurrences requises",
+      "within_words": "Distance entre deux termes",
+      "description": "Description",
+      "examples": "Passages d’exemple"
+    },
+    "detectorFieldHint": {
+      "pattern": "Les motifs lents sont refusés.",
+      "positive_examples": "Un par ligne, de 1 à 20",
+      "negative_examples": "Un par ligne, de 1 à 20",
+      "terms": "Un par ligne, de 1 à 200, au moins 2 caractères",
+      "min_count": "Moins d’occurrences dans un texte ne comptent pas.",
+      "within_words": "Facultatif. Mots entre deux termes différents, de 1 à 200.",
+      "description": "De quoi traite le sujet, en une ou deux phrases",
+      "examples": "Un par ligne, de 3 à 20, au moins 20 caractères"
+    },
+    "category": {
+      "ssn": "Numéro de sécurité sociale américain",
+      "credit_card": "Numéro de carte",
+      "email_address": "Adresse e-mail",
+      "phone_number": "Numéro de téléphone",
+      "iban": "IBAN"
+    },
+    "scan": {
+      "description": "Ce qu’il advient des documents au contenu sensible, à l’ajout et lors d’une analyse.",
+      "notEnforced": "Les règles d’analyse sont désactivées pour cette organisation. Vous pouvez les préparer ici ; rien n’est encore analysé.",
+      "emptyDescription": "Sans règle, seuls les paramètres de l’installation s’appliquent.",
+      "detectors": "Rechercher",
+      "scope": "Documents",
+      "searchCollections": "Rechercher des collections",
+      "chosen": "Sélectionnées : {count}",
+      "minFindings": "Résultats requis dans un document",
+      "rescanHint": "L’enregistrement lance une analyse des documents existants."
+    },
+    "scanScope": {
+      "all": "Tous les documents",
+      "collections": "Collections choisies",
+      "connector_sources": "Sources de connecteurs choisies"
+    },
+    "scanAction": {
+      "allow": "Enregistrer seulement",
+      "warn": "Avertir",
+      "restrict_from_ai": "Exclure de l’IA",
+      "quarantine": "Mettre en quarantaine",
+      "reject": "Refuser"
+    },
+    "scanActionHelp": {
+      "allow": "Le document est utilisé normalement. Les résultats sont listés.",
+      "warn": "Le document est utilisé et marqué d’un avertissement.",
+      "restrict_from_ai": "Les personnes peuvent toujours ouvrir le document. L’assistant et les agents ne l’utilisent jamais.",
+      "quarantine": "Un nouveau document est retenu. Un document déjà utilisé est plutôt exclu de l’IA.",
+      "reject": "Un nouveau document est refusé. Un document déjà utilisé est plutôt exclu de l’IA."
+    },
+    "settings": {
+      "title": "Surveillance et conservation",
+      "description": "Durée de conservation de l’activité IA et des incidents, et ce qui est dit aux membres.",
+      "monitoringOn": "La surveillance de l’activité IA est activée.",
+      "monitoringOff": "La surveillance de l’activité IA est désactivée.",
+      "event_retention_days": "Jours de conservation de l’activité",
+      "issue_retention_days": "Jours de conservation des incidents",
+      "defaultDays": "Valeur de cette installation : {count}",
+      "emptyForDefault": "Laissez vide pour la valeur par défaut.",
+      "showNotice": "Informer les membres que l’activité IA est surveillée",
+      "showNoticeHint": "Vérifiez vos obligations légales avant de désactiver cette option.",
+      "saved": "Enregistré"
+    },
+    "scopes": {
+      "title": "Étiquettes de périmètre",
+      "description": "Indiquez à qui appartiennent les données d’une collection, par exemple un client ou un service. AI Protect remarque alors les mélanges.",
+      "create": "Nouvelle étiquette",
+      "edit": "Modifier l’étiquette",
+      "emptyTitle": "Aucune étiquette de périmètre",
+      "emptyDescription": "Créez une étiquette par client, service ou projet, puis attribuez-la à des collections.",
+      "displayName": "Nom affiché",
+      "type": "Type",
+      "typeHint": "Minuscules, chiffres et tirets bas. Les étiquettes d’un même type sont comparées entre elles.",
+      "value": "Identifiant",
+      "valueHint": "Ne peut pas être modifié ensuite.",
+      "usedBy": "Collections : {collections}, sources de connecteurs : {sources}",
+      "rules": "Attribuer selon les métadonnées",
+      "rulesHint": "Les documents ayant cette valeur reçoivent aussi l’étiquette.",
+      "fieldsUnavailable": "Vous ne pouvez pas voir les champs de métadonnées. Les règles existantes restent inchangées.",
+      "field": "Champ",
+      "chooseField": "Choisir un champ",
+      "matchValue": "Valeur",
+      "addRule": "Ajouter une règle",
+      "active": "Étiquette utilisée",
+      "none": "Aucune étiquette",
+      "collectionHint": "À qui appartiennent les données de cette collection."
+    },
+    "notice": {
+      "text": "Votre organisation surveille l’activité IA pour des raisons de sécurité : demandes à l’assistant et aux agents, documents utilisés et partages.",
+      "kept": "Jours de conservation de cette activité : {count}.",
+      "understood": "Compris"
+    },
+    "validation": {
+      "required": "Obligatoire",
+      "tooShort": "Trop court",
+      "tooLong": "Trop long",
+      "outOfRange": "Saisissez un entier dans les limites",
+      "listSize": "Trop peu ou trop d’entrées",
+      "entryLength": "Une entrée est trop courte ou trop longue",
+      "chooseOne": "Choisissez-en au moins un",
+      "scopeType": "Utilisez minuscules, chiffres et tirets bas",
+      "invalid": "Non valide"
+    },
+    "errors": {
+      "changed": "Quelqu’un d’autre l’a modifié entre-temps. Fermez puis rouvrez.",
+      "superseded": "Un incident ouvert plus récent existe pour la même activité.",
+      "exists": "Ce nom ou cette valeur est déjà utilisé.",
+      "limit": "La limite de cette liste est atteinte.",
+      "rescanRunning": "Une analyse est déjà en cours.",
+      "scanDisabled": "Les règles d’analyse sont désactivées pour cette organisation.",
+      "actionUnavailable": "Cette action n’est pas disponible pour cette règle actuellement.",
+      "assigneeNotFound": "Cette personne n’est pas un membre actif.",
+      "network": "Pas de connexion. Réessayez.",
+      "forbidden": "Vous ne pouvez pas modifier ceci.",
+      "notFound": "Cet élément n’existe plus.",
+      "invalid": "Un élément du formulaire a été refusé. Vérifiez les saisies.",
+      "rateLimited": "Trop de requêtes. Patientez un instant puis réessayez.",
+      "generic": "L’enregistrement a échoué. Réessayez."
     }
   }
 }

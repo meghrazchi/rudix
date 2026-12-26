@@ -19,6 +19,8 @@ WEBHOOK_EVENT_TYPES = frozenset(
         "feedback.created",
         "connector.sync_failed",
         "quota.reached",
+        # 1.9.0 (R19-04): the first event that is delivered (webhooks/services/event_delivery.py).
+        "ai_security.issue_opened",
     }
 )
 
@@ -37,8 +39,14 @@ class Webhook(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     url: Mapped[str] = mapped_column(String(2048), nullable=False)
     # First 16 chars of raw secret — safe to show in UI
     secret_prefix: Mapped[str] = mapped_column(String(32), nullable=False)
-    # SHA-256 hex digest of the signing secret — only value stored long-term
+    # SHA-256 hex digest of the signing secret, not enough to sign with
     secret_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    # The secret itself, encrypted under the model credential key ring (R19-07). Empty: created
+    # before 1.9.0 or without a key ring, and not signed until the secret is rotated.
+    encrypted_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    encryption_key_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    encryption_algorithm: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    secret_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
     event_types: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
     # e.g. {"max_attempts": 5, "backoff_seconds": 60}

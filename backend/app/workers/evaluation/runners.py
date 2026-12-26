@@ -34,6 +34,7 @@ async def run_legacy_rag(
         resolved_profile=ctx.resolved_profile,
         retrieval_service=target.retrieval_service,
         offload_blocking=target.offload_blocking,
+        db_lock=target.db_lock,
     )
     computed.details.setdefault("pipeline", PIPELINE_LEGACY)
     return computed

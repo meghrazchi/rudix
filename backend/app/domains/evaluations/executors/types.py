@@ -11,6 +11,7 @@ result row) next to the typed view of it, so the existing scoring and storage do
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
@@ -71,12 +72,16 @@ def snapshot_of(question: QuestionLike) -> QuestionSnapshot:
 
 @dataclass(frozen=True)
 class ExecutionTarget:
-    """Where the question is answered: one chunking target's index and its search client."""
+    """Where the question is answered: one chunking target's index and its search client.
+
+    ``db_lock`` is the lock under which the single task engine reads and writes, so a run uses
+    one connection at a time; run engine v2 has none, its items hold their own short sessions."""
 
     label: str = ""
     index_version: str = ""
     retrieval_service: Any | None = None
     offload_blocking: bool = False
+    db_lock: asyncio.Lock | None = None
 
 
 @dataclass(frozen=True)

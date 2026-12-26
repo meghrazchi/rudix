@@ -43,6 +43,12 @@ FeatureFlagName = Literal[
     # 1.8.0 (R18-02): batched, resumable evaluation run engine.
     "evaluation_run_engine_v2",
     "evaluation_schedules",
+    # 1.9.0 (R19-02 to R19-04): AI Protect activity events, detection, and issues.
+    "ai_security_monitoring",
+    # 1.9.0 (R19-05, R19-06): content detectors, restricted topics, data scan policies.
+    "data_scan_policies_v2",
+    # 1.9.0 (R19-07): checks before content leaves Rudix.
+    "ai_security_inline_guard",
 ]
 
 ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
@@ -78,6 +84,9 @@ ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
     "organization_full_export",
     "evaluation_run_engine_v2",
     "evaluation_schedules",
+    "ai_security_monitoring",
+    "data_scan_policies_v2",
+    "ai_security_inline_guard",
 )
 
 

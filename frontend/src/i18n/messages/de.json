@@ -125,7 +125,8 @@
       "connectors": "Externe Quellen wie Confluence und Google Drive verbinden",
       "userProfile": "Kontoinformationen, Avatar, Einstellungen und Kontaktionen",
       "settings": "Organisations- und Kontoeinstellungen",
-      "admin": "Administrative Analysen und Steuerungen"
+      "admin": "Administrative Analysen und Steuerungen",
+      "protect": "KI-Sicherheitsvorfälle, Richtlinien und sensible Inhalte"
     },
     "helpItems": {
       "docs": "Dokumentation",
@@ -134,7 +135,8 @@
       "shortcuts": "Tastenkürzel",
       "readme": "Projekt-README",
       "changelog": "Changelog"
-    }
+    },
+    "protect": "AI Protect"
   },
   "auth": {
     "signIn": "Anmelden",
@@ -8649,7 +8651,10 @@
       "grounded_answer_verification": "Prüfung der Antwort an den Quellen",
       "conflict_detection": "Erkennung von Quellenkonflikten",
       "planner_critic_refiner": "Planer, Prüfer und Überarbeitung",
-      "chat_tool_orchestration": "Werkzeugsteuerung im Chat"
+      "chat_tool_orchestration": "Werkzeugsteuerung im Chat",
+      "ai_security_monitoring": "Überwachung der KI-Aktivität",
+      "ai_security_inline_guard": "Ausgangsprüfung von Inhalten",
+      "data_scan_policies_v2": "Scan-Richtlinien"
     }
   },
   "adminFailedJobs": {
@@ -10480,6 +10485,454 @@
       "platform": "Plattformschlüssel",
       "mixed": "Gemischt",
       "unknown": "Unbekannt"
+    }
+  },
+  "protect": {
+    "title": "AI Protect",
+    "description": "Sehen Sie, was der Assistent und die Agenten mit Ihren Daten tun, und legen Sie fest, was sie nicht dürfen.",
+    "access": {
+      "title": "Kein Zugriff auf AI Protect",
+      "description": "Bitten Sie einen Inhaber oder Sicherheitsadministrator um die Berechtigung für KI-Sicherheit."
+    },
+    "nav": {
+      "label": "Seiten von AI Protect",
+      "aiSecurity": "KI-Sicherheit",
+      "sensitiveContent": "Sensible Inhalte",
+      "setup": "Einrichtung",
+      "agentInsights": "Agenten-Übersicht",
+      "issues": "Vorfälle",
+      "policies": "Sicherheitsrichtlinien",
+      "contentInsights": "Übersicht",
+      "findings": "Funde",
+      "scanPolicies": "Scan-Richtlinien",
+      "detectors": "Detektoren",
+      "settings": "Einstellungen"
+    },
+    "common": {
+      "all": "Alle",
+      "unknown": "Unbekannt",
+      "name": "Name",
+      "on": "Ein",
+      "off": "Aus",
+      "editNamed": "{name} bearbeiten"
+    },
+    "severity": {
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch",
+      "critical": "Kritisch"
+    },
+    "status": {
+      "open": "Offen",
+      "acknowledged": "In Prüfung",
+      "resolved": "Gelöst",
+      "false_positive": "Fehlalarm"
+    },
+    "source": {
+      "assistant": "Assistent",
+      "agent": "Agent",
+      "mcp": "MCP-Client"
+    },
+    "confidence": {
+      "low": "Geringe Sicherheit",
+      "medium": "Mittlere Sicherheit",
+      "high": "Hohe Sicherheit"
+    },
+    "threat": {
+      "sensitive_data_exfiltration": "Daten über Bereiche hinweg",
+      "mass_destructive_writes": "Massenänderungen",
+      "data_harvesting": "Datensammeln",
+      "broad_sharing": "Breites Teilen",
+      "restricted_topic": "Gesperrtes Thema",
+      "sensitive_data_in_output": "Sensible Ausgabe"
+    },
+    "threatHelp": {
+      "sensitive_data_exfiltration": "Inhalte mehrerer Kunden, Teams oder Projekte wurden zusammengeführt und nach außen gegeben.",
+      "mass_destructive_writes": "In kurzer Zeit wurden viele Einträge gelöscht oder überschrieben.",
+      "data_harvesting": "Eine Person hat ungewöhnlich viele Dokumente gelesen.",
+      "broad_sharing": "Sensible Inhalte gingen an viele Personen oder an einen öffentlichen Link.",
+      "restricted_topic": "Eine Frage oder Antwort betraf ein gesperrtes Thema.",
+      "sensitive_data_in_output": "Ausgehender Text enthielt sensible Daten."
+    },
+    "detector": {
+      "cross_scope_exposure": "Bereichsübergreifende Weitergabe",
+      "mass_destructive_writes": "Massenhafte Löschungen",
+      "data_harvesting": "Datensammeln",
+      "broad_sharing": "Breites Teilen",
+      "restricted_topic": "Gesperrtes Thema",
+      "sensitive_output": "Sensible Daten in Ausgaben"
+    },
+    "detectorHelp": {
+      "cross_scope_exposure": "Braucht Bereichslabels an Ihren Sammlungen. Sie legen sie in den AI-Protect-Einstellungen an.",
+      "mass_destructive_writes": "Zählt Lösch- und Überschreibaufrufe von Agentenwerkzeugen je Person.",
+      "data_harvesting": "Zählt die verschiedenen Dokumente, Sammlungen und Bereiche, die eine Person liest.",
+      "broad_sharing": "Berücksichtigt die Funde in den Dokumenten hinter dem Geteilten.",
+      "restricted_topic": "Braucht mindestens einen Detektor der Art Thema.",
+      "sensitive_output": "Liest ausgehenden Text. Funktioniert nur bei eingeschalteter Ausgangsprüfung."
+    },
+    "action": {
+      "record": "Aufzeichnen",
+      "alert": "Aufzeichnen und benachrichtigen",
+      "require_approval": "Genehmigung verlangen",
+      "block": "Blockieren"
+    },
+    "target": {
+      "all": "Assistent, Agenten und MCP-Clients",
+      "agents": "Nur Agenten",
+      "assistant": "Nur Assistent"
+    },
+    "insights": {
+      "period": "Zeitraum",
+      "lastDays": "{count, plural, one {Letzter Tag} other {Letzte # Tage}}",
+      "monitoringOff": "Die Überwachung der KI-Aktivität ist aus, daher werden keine neuen Vorfälle erkannt. Ein Plattformadministrator kann sie bei den Feature-Flags einschalten.",
+      "issuesTitle": "Vorfälle pro Tag",
+      "issuesDescription": "Neue Vorfälle nach Art. Tage in UTC.",
+      "sourcesTitle": "Woher Vorfälle kommen",
+      "sourcesDescription": "Neue Vorfälle nach Quelle und Richtlinie in diesem Zeitraum.",
+      "topicsTitle": "Gesperrte Themen in Antworten",
+      "topicsDescription": "Wie oft ein gesperrtes Thema erkannt wurde, nach Sicherheit.",
+      "noIssues": "Keine Vorfälle in diesem Zeitraum",
+      "noTopics": "In diesem Zeitraum wurde kein gesperrtes Thema gefunden",
+      "openDetectors": "Themen festlegen",
+      "deletedPolicy": "Gelöschte Richtlinie",
+      "deletedTopic": "Gelöschtes Thema",
+      "noData": "Nicht überwacht",
+      "gaps": "Tage ohne Überwachung: {count}. Sie sind im Diagramm grau und zählen nicht zur Summe.",
+      "showTable": "Als Tabelle anzeigen",
+      "day": "Tag"
+    },
+    "issues": {
+      "description": "Aktivitäten, auf die eine Sicherheitsrichtlinie zutraf. Personen erscheinen als Code, bis Sie einen Vorfall öffnen.",
+      "issue": "Vorfall",
+      "status": "Status",
+      "severity": "Schweregrad",
+      "threatType": "Art",
+      "source": "Quelle",
+      "policy": "Richtlinie",
+      "actor": "Person",
+      "firstSeen": "Zuerst gesehen",
+      "lastSeen": "Zuletzt gesehen",
+      "events": "Ereignisse: {count}",
+      "eventsLabel": "Ereignisse",
+      "emptyTitle": "Keine Vorfälle gefunden",
+      "emptyDescription": "Nichts entspricht Ihren Richtlinien und diesen Filtern.",
+      "clearFilters": "Filter löschen",
+      "resources": "Dokumente",
+      "outOfScope": "Außerhalb des Bereichs",
+      "outOfScopeTag": "Außerhalb des Bereichs",
+      "hiddenResources": "Dokumente, die Sie nicht öffnen dürfen: {count}",
+      "triage": "Prüfung",
+      "assignee": "Zuständig",
+      "unassigned": "Niemand",
+      "assignToMe": "Ich",
+      "resolutionNote": "Grund für den Abschluss",
+      "saveResolution": "Grund speichern",
+      "notes": "Notizen",
+      "noNotes": "Noch keine Notizen",
+      "newNote": "Neue Notiz",
+      "addNote": "Notiz hinzufügen"
+    },
+    "timeline": {
+      "title": "Was passiert ist",
+      "showText": "Text anzeigen",
+      "hideText": "Text ausblenden",
+      "textAudited": "Das Anzeigen von Fragen und Antworten wird unter Ihrem Namen im Audit-Protokoll vermerkt.",
+      "unavailable": "Details wurden nach der Aufbewahrungsfrist gelöscht",
+      "truncated": "Der Text ist gekürzt.",
+      "people": "Personen: {count}",
+      "documents": "Dokumente: {count}",
+      "findings": "Funde: {count}",
+      "content": {
+        "prompt": "Frage",
+        "answer": "Antwort",
+        "tool_arguments": "Werkzeugeingabe",
+        "tool_output": "Werkzeugausgabe"
+      },
+      "kind": {
+        "prompt": "Frage gestellt",
+        "retrieve": "Dokumente gelesen",
+        "generate": "Antwort erstellt",
+        "tool_read": "Werkzeug hat Daten gelesen",
+        "tool_write": "Werkzeug hat Daten geändert",
+        "tool_delete": "Werkzeug hat Daten gelöscht",
+        "send": "Inhalt gesendet",
+        "share": "Inhalt geteilt"
+      },
+      "outcome": {
+        "failed": "Fehlgeschlagen",
+        "denied": "Gestoppt"
+      },
+      "destination": {
+        "bot_channel": "Chatkanal",
+        "answer_share": "Link zu einer Antwort",
+        "chat_share": "Link zu einem Chat",
+        "agent_trace_share": "Link zu einem Agentenlauf",
+        "webhook": "Webhook",
+        "mcp_server": "externer Werkzeugserver"
+      },
+      "audience": {
+        "users": "benannte Personen",
+        "organization": "gesamte Organisation",
+        "channel": "alle im Kanal",
+        "external": "externes System",
+        "public": "alle mit dem Link"
+      },
+      "tag": {
+        "sensitive_data_access": "Sensible Daten gelesen",
+        "broad_sharing": "Breites Teilen",
+        "destructive_write": "Zerstörende Änderung",
+        "restricted_topic": "Gesperrtes Thema",
+        "sensitive_data_in_output": "Sensible Ausgabe"
+      }
+    },
+    "policies": {
+      "description": "Regeln, die beobachten, was Assistent und Agenten tun.",
+      "create": "Neue Richtlinie",
+      "edit": "Richtlinie bearbeiten",
+      "empty": "Noch keine Richtlinien",
+      "guardOff": "Ausgangsprüfungen sind aus. Richtlinien können aufzeichnen und benachrichtigen, aber weder Genehmigungen verlangen noch blockieren.",
+      "detector": "Worauf achten",
+      "appliesTo": "Gilt für",
+      "action": "Aktion",
+      "actionLimited": "Genehmigung und Blockieren sind für diese Richtlinie derzeit nicht verfügbar.",
+      "enabled": "Richtlinie ist aktiv",
+      "range": "Von {min} bis {max}",
+      "scopeTypesHint": "Ein Typ pro Zeile, zum Beispiel customer. Leer heißt: alle Typen.",
+      "topicsHint": "Ohne Auswahl gelten alle Themen.",
+      "noTopics": "Es gibt noch keine Themendetektoren."
+    },
+    "threshold": {
+      "window_minutes": "Zeitraum in Minuten",
+      "min_scope_values": "Verschiedene Bereiche",
+      "scope_types": "Bereichstypen",
+      "max_operations": "Erlaubte Änderungen",
+      "max_documents": "Erlaubte Dokumente",
+      "max_collections": "Erlaubte Sammlungen",
+      "max_scope_values": "Erlaubte Bereiche",
+      "max_audience": "Erlaubte Empfängerzahl",
+      "min_findings": "Nötige Funde",
+      "min_confidence": "Nötige Sicherheit",
+      "topic_ids": "Themen",
+      "redact_personal_data": "Personenbezogene Daten ersetzen, wo der Text noch änderbar ist"
+    },
+    "preview": {
+      "title": "Was diese Richtlinie tut",
+      "off": "Nichts: Die Richtlinie ist aus.",
+      "when": {
+        "cross_scope_exposure": "Sie reagiert, wenn innerhalb von {window_minutes} Minuten Inhalte aus {min_scope_values} oder mehr Bereichen eines Typs gelesen und dann nach außen gegeben werden.",
+        "mass_destructive_writes": "Sie reagiert, wenn eine Person innerhalb von {window_minutes} Minuten mehr als {max_operations} Lösch- oder Überschreibaufrufe auslöst.",
+        "data_harvesting": "Sie reagiert, wenn eine Person innerhalb von {window_minutes} Minuten mehr als {max_documents} Dokumente, {max_collections} Sammlungen oder {max_scope_values} Bereiche liest.",
+        "broad_sharing": "Sie reagiert, wenn Inhalte mit {min_findings} oder mehr sensiblen Funden oder einem gesperrten Thema, gelesen innerhalb von {window_minutes} Minuten, an einen öffentlichen Link oder an mehr als {max_audience} Personen gehen.",
+        "restricted_topic": "Sie reagiert, wenn eine Frage, die Dokumente hinter einer Antwort, die Antwort oder eine Sendung ein gesperrtes Thema betrifft.",
+        "sensitive_output": "Sie reagiert, wenn ausgehender Text {min_findings} oder mehr sensible Funde enthält."
+      },
+      "then": {
+        "record": "Ein Vorfall wird aufgezeichnet. Schweregrad: {severity}.",
+        "alert": "Ein Vorfall wird aufgezeichnet und das Sicherheitsteam benachrichtigt. Schweregrad: {severity}.",
+        "require_approval": "Ein Werkzeugaufruf eines Agenten wartet auf eine Genehmigung, alles andere wird mit einer Meldung gestoppt. Ein Vorfall wird aufgezeichnet. Schweregrad: {severity}.",
+        "block": "Die Aktion wird gestoppt, bevor etwas nach außen geht, und ein Vorfall wird aufgezeichnet. Schweregrad: {severity}."
+      },
+      "target": {
+        "all": "Sie gilt für Assistent, Agenten und MCP-Clients.",
+        "agents": "Sie gilt nur für Agenten.",
+        "assistant": "Sie gilt nur für den Assistenten."
+      }
+    },
+    "content": {
+      "title": "Abdeckung",
+      "lastScan": "Letzter vollständiger Scan: {date}",
+      "neverScanned": "Es gab noch keinen vollständigen Scan. Neue Dokumente werden beim Hinzufügen gescannt.",
+      "scanned": "Gescannt",
+      "restricted": "Für KI gesperrt",
+      "overShared": "Sensibel und breit geteilt",
+      "ofDocuments": "von {total} Dokumenten",
+      "notScanned": "Nicht scannbar",
+      "inLastScan": "beim letzten vollständigen Scan",
+      "rescan": "Alle Dokumente neu scannen",
+      "rescanProgress": "Scan läuft: {done} von {total}",
+      "byDetector": "Offene Funde nach Detektor",
+      "byCollection": "Betroffene Dokumente nach Sammlung",
+      "openFindings": "Funde öffnen",
+      "noFindings": "Nichts gefunden",
+      "overSharedCount": "Breit geteilt: {count}"
+    },
+    "findings": {
+      "description": "Dokumente mit sensiblen Inhalten. Gespeichert werden nur Anzahl und Stelle, nie der Text selbst.",
+      "detector": "Detektor",
+      "confidence": "Sicherheit",
+      "onlyOverShared": "Nur breit geteilte",
+      "emptyTitle": "Keine Funde",
+      "emptyDescription": "Nichts entspricht diesen Filtern, oder keine Scan-Richtlinie ist aktiv.",
+      "hiddenDocument": "Ein Dokument, das Sie nicht öffnen dürfen",
+      "matches": "Treffer: {count}",
+      "page": "Seite {number}",
+      "chunk": "Abschnitt {number}",
+      "morePlaces": "und weitere: {count}",
+      "overShared": "Breit geteilt",
+      "restricted": "Für KI gesperrt",
+      "accept": "Akzeptieren",
+      "reopen": "Wieder öffnen"
+    },
+    "findingStatus": {
+      "open": "Offen",
+      "accepted": "Akzeptiert",
+      "remediated": "Nicht mehr gefunden"
+    },
+    "kind": {
+      "builtin_pii": "Eingebaute Muster für personenbezogene Daten",
+      "regex": "Muster",
+      "keywords": "Stichwörter",
+      "topic": "Thema"
+    },
+    "kindHelp": {
+      "builtin_pii": "E-Mail-Adressen, Telefon-, Karten- und Sozialversicherungsnummern sowie IBANs.",
+      "regex": "Findet Text mit fester Form, etwa Vertragsnummern.",
+      "keywords": "Findet feste Wörter oder Namen, etwa Projekt-Codenamen.",
+      "topic": "Findet Abschnitte nach Bedeutung. Nutzt Ihre KI-Modelle und verbraucht Token."
+    },
+    "detectors": {
+      "description": "Was in Ihrer Organisation als sensibel gilt. Scan-Richtlinien und Ausgangsprüfungen nutzen diese Detektoren.",
+      "create": "Neuer Detektor",
+      "edit": "Detektor bearbeiten",
+      "empty": "Noch keine Detektoren",
+      "kind": "Art",
+      "enabled": "Detektor ist aktiv",
+      "blocksAnswers": "Thema aus Antworten heraushalten",
+      "blocksAnswersHint": "Der Assistent lehnt Fragen dazu ab. Wirkt nur bei eingeschalteter Ausgangsprüfung.",
+      "test": "Testen",
+      "testNamed": "{name} testen",
+      "testText": "Zu prüfender Text",
+      "testHint": "Der Text wird einmal geprüft und nicht gespeichert.",
+      "testTopicHint": "Der Text wird einmal mit Ihren KI-Modellen geprüft und nicht gespeichert. Das verbraucht Token.",
+      "testUnfinished": "Die Prüfung wurde nicht fertig und sagt nichts über den Text. Versuchen Sie es erneut.",
+      "noMatch": "Nichts gefunden"
+    },
+    "detectorField": {
+      "pattern": "Muster (regulärer Ausdruck)",
+      "ignore_case": "Groß- und Kleinschreibung ignorieren",
+      "positive_examples": "Beispiele, die gefunden werden müssen",
+      "negative_examples": "Beispiele, die nicht gefunden werden dürfen",
+      "terms": "Begriffe",
+      "min_count": "Nötige Treffer",
+      "within_words": "Abstand zwischen zwei Begriffen",
+      "description": "Beschreibung",
+      "examples": "Beispielabschnitte"
+    },
+    "detectorFieldHint": {
+      "pattern": "Langsame Muster werden abgelehnt.",
+      "positive_examples": "Einer pro Zeile, 1 bis 20",
+      "negative_examples": "Einer pro Zeile, 1 bis 20",
+      "terms": "Einer pro Zeile, 1 bis 200, je mindestens 2 Zeichen",
+      "min_count": "Weniger Treffer in einem Text zählen nicht.",
+      "within_words": "Optional. Wörter zwischen zwei verschiedenen Begriffen, 1 bis 200.",
+      "description": "Worum es geht, in ein oder zwei Sätzen",
+      "examples": "Einer pro Zeile, 3 bis 20, je mindestens 20 Zeichen"
+    },
+    "category": {
+      "ssn": "US-Sozialversicherungsnummer",
+      "credit_card": "Kartennummer",
+      "email_address": "E-Mail-Adresse",
+      "phone_number": "Telefonnummer",
+      "iban": "IBAN"
+    },
+    "scan": {
+      "description": "Was mit Dokumenten mit sensiblen Inhalten passiert, beim Hinzufügen und bei einem Scan.",
+      "notEnforced": "Scan-Richtlinien sind für diese Organisation aus. Sie können sie hier vorbereiten, gescannt wird noch nichts.",
+      "emptyDescription": "Ohne Richtlinie gelten nur die Einstellungen der Installation.",
+      "detectors": "Suchen nach",
+      "scope": "Dokumente",
+      "searchCollections": "Sammlungen suchen",
+      "chosen": "Ausgewählt: {count}",
+      "minFindings": "Nötige Funde in einem Dokument",
+      "rescanHint": "Beim Speichern startet ein Scan der vorhandenen Dokumente."
+    },
+    "scanScope": {
+      "all": "Alle Dokumente",
+      "collections": "Ausgewählte Sammlungen",
+      "connector_sources": "Ausgewählte Connector-Quellen"
+    },
+    "scanAction": {
+      "allow": "Nur aufzeichnen",
+      "warn": "Warnen",
+      "restrict_from_ai": "Für KI sperren",
+      "quarantine": "In Quarantäne",
+      "reject": "Ablehnen"
+    },
+    "scanActionHelp": {
+      "allow": "Das Dokument wird normal genutzt. Funde werden aufgelistet.",
+      "warn": "Das Dokument wird genutzt und mit einer Warnung markiert.",
+      "restrict_from_ai": "Personen können das Dokument weiter öffnen. Assistent und Agenten nutzen es nie.",
+      "quarantine": "Ein neues Dokument wird zurückgehalten. Ein bereits genutztes wird stattdessen für KI gesperrt.",
+      "reject": "Ein neues Dokument wird abgelehnt. Ein bereits genutztes wird stattdessen für KI gesperrt."
+    },
+    "settings": {
+      "title": "Überwachung und Aufbewahrung",
+      "description": "Wie lange KI-Aktivität und Vorfälle aufbewahrt werden und was Mitglieder erfahren.",
+      "monitoringOn": "Die Überwachung der KI-Aktivität ist an.",
+      "monitoringOff": "Die Überwachung der KI-Aktivität ist aus.",
+      "event_retention_days": "Aufbewahrung der Aktivität in Tagen",
+      "issue_retention_days": "Aufbewahrung der Vorfälle in Tagen",
+      "defaultDays": "Standard dieser Installation: {count}",
+      "emptyForDefault": "Leer lassen für den Standard.",
+      "showNotice": "Mitglieder über die Überwachung der KI-Aktivität informieren",
+      "showNoticeHint": "Prüfen Sie Ihre rechtlichen Pflichten, bevor Sie das ausschalten.",
+      "saved": "Gespeichert"
+    },
+    "scopes": {
+      "title": "Bereichslabels",
+      "description": "Legen Sie fest, wessen Daten eine Sammlung enthält, etwa eines Kunden oder einer Abteilung. AI Protect erkennt dann, wenn sie vermischt werden.",
+      "create": "Neues Label",
+      "edit": "Label bearbeiten",
+      "emptyTitle": "Noch keine Bereichslabels",
+      "emptyDescription": "Legen Sie je Kunde, Abteilung oder Projekt ein Label an und weisen Sie es Sammlungen zu.",
+      "displayName": "Angezeigter Name",
+      "type": "Typ",
+      "typeHint": "Kleinbuchstaben, Ziffern und Unterstriche. Labels eines Typs werden miteinander verglichen.",
+      "value": "Kennung",
+      "valueHint": "Später nicht änderbar.",
+      "usedBy": "Sammlungen: {collections}, Connector-Quellen: {sources}",
+      "rules": "Durch Metadaten setzen",
+      "rulesHint": "Dokumente mit diesem Feldwert erhalten das Label ebenfalls.",
+      "fieldsUnavailable": "Sie können die Metadatenfelder nicht sehen. Bestehende Regeln bleiben unverändert.",
+      "field": "Feld",
+      "chooseField": "Feld wählen",
+      "matchValue": "Wert",
+      "addRule": "Regel hinzufügen",
+      "active": "Label wird verwendet",
+      "none": "Kein Label",
+      "collectionHint": "Wessen Daten diese Sammlung enthält."
+    },
+    "notice": {
+      "text": "Ihre Organisation überwacht KI-Aktivitäten aus Sicherheitsgründen: Anfragen an Assistent und Agenten, genutzte Dokumente und Geteiltes.",
+      "kept": "Aufbewahrung dieser Aktivität in Tagen: {count}.",
+      "understood": "Verstanden"
+    },
+    "validation": {
+      "required": "Pflichtfeld",
+      "tooShort": "Zu kurz",
+      "tooLong": "Zu lang",
+      "outOfRange": "Ganze Zahl innerhalb der Grenzen eingeben",
+      "listSize": "Zu wenige oder zu viele Einträge",
+      "entryLength": "Ein Eintrag ist zu kurz oder zu lang",
+      "chooseOne": "Mindestens eines wählen",
+      "scopeType": "Kleinbuchstaben, Ziffern und Unterstriche verwenden",
+      "invalid": "Ungültig"
+    },
+    "errors": {
+      "changed": "Jemand anderes hat dies inzwischen geändert. Schließen Sie es und öffnen Sie es erneut.",
+      "superseded": "Es gibt einen neueren offenen Vorfall zur selben Aktivität.",
+      "exists": "Dieser Name oder Wert wird bereits verwendet.",
+      "limit": "Das Limit für diese Liste ist erreicht.",
+      "rescanRunning": "Ein Scan läuft bereits.",
+      "scanDisabled": "Scan-Richtlinien sind für diese Organisation aus.",
+      "actionUnavailable": "Diese Aktion ist für diese Richtlinie derzeit nicht verfügbar.",
+      "assigneeNotFound": "Diese Person ist kein aktives Mitglied.",
+      "network": "Keine Verbindung. Versuchen Sie es erneut.",
+      "forbidden": "Sie dürfen dies nicht ändern.",
+      "notFound": "Es existiert nicht mehr.",
+      "invalid": "Etwas im Formular wurde nicht akzeptiert. Prüfen Sie die Eingaben.",
+      "rateLimited": "Zu viele Anfragen. Warten Sie kurz und versuchen Sie es erneut.",
+      "generic": "Es wurde nicht gespeichert. Versuchen Sie es erneut."
     }
   }
 }

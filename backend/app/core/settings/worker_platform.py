@@ -63,6 +63,9 @@ DEFAULT_TASK_TIME_LIMITS: dict[str, dict[str, int]] = {
     "safety_evals.run": dict(_LONG),
     "connectors.sync.run": dict(_LONG),
     "maintenance.retention.purge": dict(_LONG),
+    "ai_security.activity.process": {"soft": 240, "hard": 270},
+    "ai_security.retention.purge": dict(_LONG),
+    "ai_security.stats.recount": dict(_LONG),
 }
 
 

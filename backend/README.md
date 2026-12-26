@@ -1593,6 +1593,33 @@ python scripts/org_import.py resume|rollback|status --organization-id <uuid> --j
 - Metrics `rudix_portability_*` and the alert `RudixPortabilityJobsFailing`:
   `docs/12_EVALUATION_AND_MONITORING.md`.
 
+## AI Protect (1.9.0)
+
+Activity events, detection policies, and issues. How it works: `docs/13` "Activity events and
+detection (1.9.0)"; API: `docs/07` "AI Protect (1.9.0)". Code:
+
+- `app/application/ai_security/`: emit, ingest, detection, issues, timeline, alerts, retention,
+  topics (`answer_topics`, `topic_tagging`), data scans (`data_scan`, `rescan`), and the check
+  before content leaves (`outbound_guard`, one function per exit in `outbound_points`);
+- `app/domains/ai_security/`: detectors, services, repositories, schemas;
+- `app/workers/ai_security_tasks.py` (default queue) and `app/interfaces/http/ai_security_*.py`.
+
+Beat runs `ai_security.activity.dispatch` every `AI_SECURITY_DISPATCH_INTERVAL_SECONDS`,
+`ai_security.partitions.ensure` daily at 02:20 UTC, and `ai_security.retention.purge` daily at
+02:40 UTC. Without beat, activity waits in `outbox_messages` and no issue is opened.
+
+To try it, set the flag `ai_security_monitoring` for one organization
+(`FEATURE_ENABLE_AI_SECURITY_MONITORING=true` turns it on for all) and enable policies with
+`PUT /api/v1/ai-security/policies/{id}`. All settings are in `.env.example` (`AI_SECURITY_*`,
+code: `app/core/settings/ai_security.py` and `ai_content.py`). The webhook dispatcher
+(`app/domains/webhooks/services/event_delivery.py`, task `webhooks.deliver_event`) carries
+`ai_security.issue_opened`; deliveries are signed when `MODEL_CREDENTIAL_ENCRYPTION_KEYS` was set
+at the time the webhook's secret was made.
+
+Two more flags are off by default: `data_scan_policies_v2` (policies at ingestion, `/data-scan`)
+and `ai_security_inline_guard` (blocked topics in answers, and the check before content leaves).
+A rescan runs on the default queue as `ai_security.rescan.run`.
+
 ## Prometheus & Grafana Observability
 
 - Enable application metrics with `METRICS_ENABLED=true` in `.env`.

@@ -35,6 +35,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.data_scan import scan_connector_text
 from app.core.logging import get_logger
 from app.domains.documents.services.archive_limits import (
     ArchiveLimitError,
@@ -412,7 +413,14 @@ class ConnectorIngestionBridge:
         # 4. DLP scan (on raw bytes interpreted as text where possible)
         # ------------------------------------------------------------------
         dlp_text = _extract_text_for_dlp(content, extension)
-        dlp_result = _run_dlp(dlp_text)
+        dlp_result = await _dlp_decision(
+            session,
+            organization_id=organization_id,
+            collection_id=collection_id,
+            external_item_id=external_item_id,
+            document_id=None,
+            text=dlp_text,
+        )
         dlp_dict = dlp_result.to_dict()
 
         if dlp_result.action in {"quarantine", "reject"}:
@@ -824,7 +832,14 @@ class ConnectorIngestionBridge:
         }
 
         dlp_text = _extract_text_for_dlp(content, extension)
-        dlp_result = _run_dlp(dlp_text)
+        dlp_result = await _dlp_decision(
+            session,
+            organization_id=organization_id,
+            collection_id=None,
+            external_item_id=external_item_id,
+            document_id=existing_src.document_id,
+            text=dlp_text,
+        )
         dlp_dict = dlp_result.to_dict()
 
         # Determine final Document status before touching storage.
@@ -999,6 +1014,27 @@ def _extract_text_for_dlp(content: bytes, extension: str) -> str:
         except Exception:
             return ""
     return ""
+
+
+async def _dlp_decision(
+    session: AsyncSession,
+    *,
+    organization_id: UUID,
+    collection_id: UUID | None,
+    external_item_id: UUID,
+    document_id: UUID | None,
+    text: str,
+) -> DlpScanResult:
+    """The connector's rule, or a stricter data scan policy of the organization (R19-06)."""
+    return await scan_connector_text(
+        session,
+        organization_id=organization_id,
+        collection_id=collection_id,
+        external_item_id=external_item_id,
+        document_id=document_id,
+        text=text,
+        installation=_run_dlp(text),
+    )
 
 
 def _run_dlp(text: str) -> DlpScanResult:

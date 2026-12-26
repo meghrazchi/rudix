@@ -244,6 +244,8 @@ def test_only_the_cache_module_reads_the_cache_client() -> None:
         "core/cache.py",
         "core/lifespan.py",
         "api/health.py",
+        # Cached topic results, also in a worker; its call counters use the state client.
+        "application/ai_security/topic_cache.py",
     }
     pattern = re.compile(r"cache_redis_client|init_cache_redis|check_cache_redis_health")
     users = {

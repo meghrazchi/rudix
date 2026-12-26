@@ -24,6 +24,7 @@ from app.domains.bots.schemas.bots import (
 )
 from app.domains.chat.schemas.chat import ChatQueryRequest, SourceScopeRequest
 from app.models.collection import Collection, CollectionDocument
+from app.models.data_scope import DataScopeLabel
 from app.models.document import Document
 
 logger = get_logger("bots.channel_scopes")
@@ -136,6 +137,21 @@ async def validate_scope_targets(
             raise ChannelScopeValidationError(
                 "unknown_document",
                 "One or more documents were not found in this organization.",
+                sorted(str(item) for item in unknown),
+            )
+    label_ids = {scope.scope_label_id for scope in config.channel_scopes if scope.scope_label_id}
+    if label_ids:
+        rows = await session.execute(
+            select(DataScopeLabel.id).where(
+                DataScopeLabel.id.in_(label_ids),
+                DataScopeLabel.organization_id == organization_id,
+            )
+        )
+        unknown = label_ids - set(rows.scalars().all())
+        if unknown:
+            raise ChannelScopeValidationError(
+                "unknown_scope_label",
+                "One or more scope labels were not found in this organization.",
                 sorted(str(item) for item in unknown),
             )
 

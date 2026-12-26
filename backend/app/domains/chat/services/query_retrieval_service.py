@@ -17,6 +17,7 @@ from app.core.tracing_context import operation_span, tracing_active
 from app.db.tenant_context import tenant_context_scope
 from app.domains.ai.providers.protocols import EmbeddingProvider, EmbeddingRequest
 from app.domains.chat.services import query_index_target
+from app.domains.documents.services.ai_restriction import search_exclusions
 from app.domains.documents.services.qdrant_filters import build_organization_filter
 from app.domains.vector_index.services.generation_service import cached_read_target
 
@@ -147,6 +148,10 @@ class QueryRetrievalService:
             return self._qdrant_collection
         return query_index_target.search_collection(query_vector)
 
+    def target_embedding_provider(self) -> EmbeddingProvider:
+        """The provider that embeds with ``embedding_model`` (topic detectors, R19-05)."""
+        return self._provider_for_target()
+
     def _provider_for_target(self) -> EmbeddingProvider:
         """The tenant's own generation's provider when it is not the platform embedding
         provider (R11-08), else the usual resolution (injected, proxy, or factory)."""
@@ -226,6 +231,7 @@ class QueryRetrievalService:
             else None,
             index_version=index_version,
             index_versions=index_versions,
+            exclude_document_ids=search_exclusions(),
         )
 
     def retrieve_candidates(

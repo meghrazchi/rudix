@@ -171,6 +171,7 @@ describe("unlabelled installations and channels", () => {
             {
               channel_id: "C5",
               label: null,
+              scope_label_id: null,
               collection_ids: [],
               document_ids: [UUID],
             },

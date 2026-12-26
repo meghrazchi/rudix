@@ -32,6 +32,7 @@ CONNECTOR_SYNC = "connector.sync"
 AGENT_RUN = "agent.run"
 INCIDENT = "incident"
 EVALUATION_RUN = "evaluation.run"
+AI_SECURITY_ISSUE = "ai_security.issue"
 
 PAYLOAD_KEYS: dict[str, frozenset[str]] = {
     DOCUMENT_STATUS: frozenset({"document_id", "status"}),
@@ -41,6 +42,7 @@ PAYLOAD_KEYS: dict[str, frozenset[str]] = {
     AGENT_RUN: frozenset({"run_id", "status"}),
     INCIDENT: frozenset({"incident_id", "status"}),
     EVALUATION_RUN: frozenset({"run_id", "status", "items_done", "items_total"}),
+    AI_SECURITY_ISSUE: frozenset({"issue_id", "status"}),
 }
 EVENT_TYPES: frozenset[str] = frozenset(PAYLOAD_KEYS)
 

@@ -14,6 +14,7 @@ One owner per file. A task edits only its own file:
 | `beat.yml` | B2 | Celery beat heartbeat alert from `rudix_beat_heartbeat_timestamp_seconds` |
 | `database.yml` | C2 | Read replica lag alert from `rudix_db_replica_lag_seconds`, only with a lag sample younger than 300 s (`rudix_db_replica_lag_sample_timestamp_seconds`, D1 0.9.0) |
 | `graph.yml` | R14-10 | Document relation graph: p95 read latency (F291 ceiling), read failure ratio and sync failure ratio |
+| `ai_security.yml` | R19-04 | AI Protect: detection lag, detector errors, issues that could not be written or announced, capped windows, failing partition upkeep, activity that could not be recorded |
 | `evaluation.yml` | R18-08 | Stuck evaluation runs and high item error rate from `rudix_evaluation_*` |
 | `tokens.yml` | Token efficiency | Average model tokens per chat question and an alert on a sudden rise, from `rudix_chat_question_tokens` |
 | `portability.yml` | R17-12 | Failed organization export and import runs from `rudix_portability_jobs_total` |

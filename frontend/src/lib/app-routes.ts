@@ -16,6 +16,7 @@ export type AppRouteKey =
   | "reports"
   | "pipeline"
   | "connectors"
+  | "protect"
   | "settings"
   | "admin"
   | "user-profile";
@@ -31,6 +32,8 @@ export type AppRouteMeta = {
   // When set, the user must also hold this permission (on top of the role check).
   requiredPermission?: string;
   hideInNav?: boolean;
+  // Not in the menu at all for a user who may not open it.
+  hideWhenDenied?: boolean;
 };
 
 export type RouteAccessReason =
@@ -171,6 +174,18 @@ export const APP_ROUTES: AppRouteMeta[] = [
     allowedRoles: ["owner", "admin"],
   },
   {
+    key: "protect",
+    href: "/protect",
+    label: "Protect",
+    description: "AI security issues, policies, and sensitive content",
+    matchPrefixes: ["/protect"],
+    requiresOrganization: true,
+    // The permission decides, so that custom roles can be given access.
+    allowedRoles: ALL_ROLES,
+    requiredPermission: "ai_security:view",
+    hideWhenDenied: true,
+  },
+  {
     key: "user-profile",
     href: "/user/profile",
     label: "User Profile",
@@ -277,7 +292,10 @@ export function buildNavigationItems(
           normalizedPathname === prefix ||
           normalizedPathname.startsWith(`${prefix}/`),
       ),
-      hidden: isMissingOrganization || (route.hideInNav ?? false),
+      hidden:
+        isMissingOrganization ||
+        (route.hideInNav ?? false) ||
+        (!access.allowed && (route.hideWhenDenied ?? false)),
       disabled: !access.allowed && !isMissingOrganization,
       disabledReason:
         access.allowed || isMissingOrganization ? null : access.reason,
