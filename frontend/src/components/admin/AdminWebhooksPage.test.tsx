@@ -70,6 +70,7 @@ function makeWebhook(overrides: Partial<Webhook> = {}): Webhook {
     name: "Doc Events",
     description: null,
     url: "https://example.com/hook",
+    is_signed: true,
     secret_prefix: "whsec_abc",
     event_types: ["document.indexed"],
     status: "active",

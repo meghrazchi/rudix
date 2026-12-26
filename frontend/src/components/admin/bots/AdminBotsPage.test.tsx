@@ -322,6 +322,7 @@ describe("AdminBotsPage configuration", () => {
           {
             channel_id: "C-HR",
             label: "HR",
+            scope_label_id: null,
             collection_ids: ["col-1"],
             document_ids: [],
           },

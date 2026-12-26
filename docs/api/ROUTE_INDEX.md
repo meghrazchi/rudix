@@ -15,7 +15,7 @@ cd backend && .venv/bin/python scripts/export_route_index.py
 
 CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 
-624 routes: 21 public, 234 internal, 369 admin.
+628 routes: 21 public, 234 internal, 373 admin.
 
 | Method | Path | Audience | Tag | Deprecated |
 |---|---|---|---|---|
@@ -284,11 +284,15 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | POST | `/api/v1/agent/runs/{run_id}/trace/share` | internal | agent |  |
 | GET | `/api/v1/agent/traces/shared/{token}` | internal | agent |  |
 | POST | `/api/v1/agent/workflows/preview` | internal | agent-workflows |  |
+| GET | `/api/v1/ai-security/insights/agents` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/insights/topics` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/insights/trends` | admin | ai-security |  |
 | GET | `/api/v1/ai-security/issues` | admin | ai-security |  |
 | GET | `/api/v1/ai-security/issues/{issue_id}` | admin | ai-security |  |
 | PATCH | `/api/v1/ai-security/issues/{issue_id}` | admin | ai-security |  |
 | POST | `/api/v1/ai-security/issues/{issue_id}/notes` | admin | ai-security |  |
 | GET | `/api/v1/ai-security/issues/{issue_id}/timeline` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/notice` | admin | ai-security |  |
 | GET | `/api/v1/ai-security/policies` | admin | ai-security |  |
 | POST | `/api/v1/ai-security/policies` | admin | ai-security |  |
 | PUT | `/api/v1/ai-security/policies/{policy_id}` | admin | ai-security |  |

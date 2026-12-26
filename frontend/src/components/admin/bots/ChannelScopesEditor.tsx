@@ -78,6 +78,7 @@ function ChannelScopeForm({
     onAdd({
       channel_id: channel,
       label: label.trim() || null,
+      scope_label_id: null,
       collection_ids: collectionIds,
       document_ids: documents,
     });

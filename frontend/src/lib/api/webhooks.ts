@@ -86,6 +86,7 @@ function normalizeWebhook(value: unknown): Webhook {
     url: typeof raw.url === "string" ? raw.url : "",
     secret_prefix:
       typeof raw.secret_prefix === "string" ? raw.secret_prefix : "",
+    is_signed: raw.is_signed === true,
     event_types: Array.isArray(raw.event_types)
       ? (raw.event_types as unknown[]).filter(
           (e): e is string => typeof e === "string",

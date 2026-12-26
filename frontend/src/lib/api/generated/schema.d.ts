@@ -1175,6 +1175,439 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/data-scopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Data Scopes */
+        get: operations["list_data_scopes_api_v1_data_scopes_get"];
+        put?: never;
+        /** Create Data Scope */
+        post: operations["create_data_scope_api_v1_data_scopes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-scopes/{label_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Data Scope */
+        get: operations["get_data_scope_api_v1_data_scopes__label_id__get"];
+        /** Update Data Scope */
+        put: operations["update_data_scope_api_v1_data_scopes__label_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collections/{collection_id}/scope-labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Collection Scope Labels */
+        get: operations["get_collection_scope_labels_api_v1_collections__collection_id__scope_labels_get"];
+        /** Set Collection Scope Labels */
+        put: operations["set_collection_scope_labels_api_v1_collections__collection_id__scope_labels_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-security/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ai Security Settings */
+        get: operations["get_ai_security_settings_api_v1_ai_security_settings_get"];
+        /** Update Ai Security Settings */
+        put: operations["update_ai_security_settings_api_v1_ai_security_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-security/notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Monitoring Notice
+         * @description For every member: is AI activity monitored for security, and for how long is it kept.
+         */
+        get: operations["get_monitoring_notice_api_v1_ai_security_notice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-security/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Policies
+         * @description All policies (bounded by ``AI_SECURITY_MAX_POLICIES``) and the detector catalogue.
+         */
+        get: operations["list_policies_api_v1_ai_security_policies_get"];
+        put?: never;
+        /** Create Policy */
+        post: operations["create_policy_api_v1_ai_security_policies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-security/policies/{policy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Policy */
+        put: operations["update_policy_api_v1_ai_security_policies__policy_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-security/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Issues
+         * @description Newest activity first. The actor is a pseudonym here (D27).
+         */
+        get: operations["list_issues_api_v1_ai_security_issues_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-security/issues/{issue_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Issue */
+        get: operations["get_issue_api_v1_ai_security_issues__issue_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Issue */
+        patch: operations["update_issue_api_v1_ai_security_issues__issue_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/ai-security/issues/{issue_id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Issue Timeline */
+        get: operations["get_issue_timeline_api_v1_ai_security_issues__issue_id__timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-security/issues/{issue_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Issue Note */
+        post: operations["add_issue_note_api_v1_ai_security_issues__issue_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-security/insights/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Issue Trends
+         * @description Issues by the day they were opened and by threat type.
+         */
+        get: operations["issue_trends_api_v1_ai_security_insights_trends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-security/insights/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Topic Trends
+         * @description Restricted topics in answers and outgoing content, by confidence.
+         */
+        get: operations["topic_trends_api_v1_ai_security_insights_topics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-security/insights/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Issues By Agent
+         * @description Issues by who acted, with the policies each violated.
+         */
+        get: operations["issues_by_agent_api_v1_ai_security_insights_agents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content-detectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Detectors
+         * @description All detectors, bounded by ``AI_SECURITY_MAX_CONTENT_DETECTORS``; the built-in one first.
+         */
+        get: operations["list_detectors_api_v1_content_detectors_get"];
+        put?: never;
+        /** Create Detector */
+        post: operations["create_detector_api_v1_content_detectors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content-detectors/{detector_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Detector */
+        put: operations["update_detector_api_v1_content_detectors__detector_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content-detectors/{detector_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Detector
+         * @description Run one detector on the given text. The text is not stored or logged, and the response
+         *     has counts only. A topic uses the organization's models (usage events are written).
+         */
+        post: operations["test_detector_api_v1_content_detectors__detector_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-scan/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Policies
+         * @description All policies, bounded by ``AI_SECURITY_MAX_DATA_SCAN_POLICIES``.
+         */
+        get: operations["list_policies_api_v1_data_scan_policies_get"];
+        put?: never;
+        /** Create Policy */
+        post: operations["create_policy_api_v1_data_scan_policies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-scan/policies/{policy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Policy */
+        put: operations["update_policy_api_v1_data_scan_policies__policy_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-scan/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Findings
+         * @description Newest first, keyset pages.
+         */
+        get: operations["list_findings_api_v1_data_scan_findings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-scan/findings/{finding_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Review Finding */
+        patch: operations["review_finding_api_v1_data_scan_findings__finding_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/data-scan/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Data Scan Insights */
+        get: operations["data_scan_insights_api_v1_data_scan_insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-scan/rescan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rescan
+         * @description Scan every indexed document again. The same key returns the same run.
+         */
+        post: operations["rescan_api_v1_data_scan_rescan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/connectors/health": {
         parameters: {
             query?: never;
@@ -8857,6 +9290,21 @@ export interface components {
             active_users: number;
         };
         /**
+         * ActivityKind
+         * @enum {string}
+         */
+        ActivityKind: "prompt" | "retrieve" | "generate" | "tool_read" | "tool_write" | "tool_delete" | "send" | "share";
+        /**
+         * ActivityOutcome
+         * @enum {string}
+         */
+        ActivityOutcome: "succeeded" | "failed" | "denied";
+        /**
+         * ActivitySurface
+         * @enum {string}
+         */
+        ActivitySurface: "web" | "api" | "bot" | "mcp";
+        /**
          * AdaptiveStageRecord
          * @description One adaptive decision. On ``query_rewriting`` (``ran``) and ``query_decomposition``
          *     (``capped``: fewer sub-queries than configured) ``max_sub_queries`` is the sub-query cap
@@ -9968,6 +10416,25 @@ export interface components {
             /** Share Url */
             share_url: string;
         };
+        /** AgentsResponse */
+        AgentsResponse: {
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Days Without Data */
+            days_without_data: number;
+            /** Total */
+            total: number;
+            /** Sources */
+            sources: components["schemas"]["SourceIssues"][];
+        };
         /** AiResponsePolicyListResponse */
         AiResponsePolicyListResponse: {
             /** Items */
@@ -10040,6 +10507,36 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * AiSecuritySettingsRequest
+         * @description ``null`` goes back to the installation default.
+         */
+        AiSecuritySettingsRequest: {
+            /** Event Retention Days */
+            event_retention_days?: number | null;
+            /** Issue Retention Days */
+            issue_retention_days?: number | null;
+            /**
+             * Show Monitoring Notice
+             * @default true
+             */
+            show_monitoring_notice: boolean;
+        };
+        /** AiSecuritySettingsResponse */
+        AiSecuritySettingsResponse: {
+            /** Monitoring Enabled */
+            monitoring_enabled: boolean;
+            /** Event Retention Days */
+            event_retention_days: number;
+            /** Issue Retention Days */
+            issue_retention_days: number;
+            /** Event Retention Is Default */
+            event_retention_is_default: boolean;
+            /** Issue Retention Is Default */
+            issue_retention_is_default: boolean;
+            /** Show Monitoring Notice */
+            show_monitoring_notice: boolean;
         };
         /** AnalyticsActivationSummaryResponse */
         AnalyticsActivationSummaryResponse: {
@@ -10616,6 +11113,11 @@ export interface components {
             /** Ciphertext Sha256 */
             ciphertext_sha256?: string | null;
         };
+        /**
+         * AudienceKind
+         * @enum {string}
+         */
+        AudienceKind: "users" | "organization" | "channel" | "external" | "public";
         /** AuditEventItem */
         AuditEventItem: {
             /** Id */
@@ -11200,6 +11702,8 @@ export interface components {
             document_ids?: string[];
             /** Label */
             label?: string | null;
+            /** Scope Label Id */
+            scope_label_id?: string | null;
         };
         /** BotChannelScopesResponse */
         BotChannelScopesResponse: {
@@ -13318,6 +13822,18 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** CollectionFindings */
+        CollectionFindings: {
+            /**
+             * Collection Id
+             * Format: uuid
+             */
+            collection_id: string;
+            /** Name */
+            name: string;
+            /** Documents */
+            documents: number;
+        };
         /** CollectionListItemResponse */
         CollectionListItemResponse: {
             /** Collection Id */
@@ -13468,6 +13984,26 @@ export interface components {
             /** Matched Count */
             matched_count: number;
         };
+        /** CollectionScopeLabelsRequest */
+        CollectionScopeLabelsRequest: {
+            /** Label Ids */
+            label_ids: string[];
+        };
+        /** CollectionScopeLabelsResponse */
+        CollectionScopeLabelsResponse: {
+            /**
+             * Collection Id
+             * Format: uuid
+             */
+            collection_id: string;
+            /** Labels */
+            labels: components["schemas"]["DataScopeResponse"][];
+        };
+        /**
+         * ConfidenceBand
+         * @enum {string}
+         */
+        ConfidenceBand: "low" | "medium" | "high";
         /**
          * ConfidenceReasonRecord
          * @description Single explainable signal that contributed to the confidence score (F310).
@@ -13991,6 +14527,47 @@ export interface components {
             scopes: string[];
             /** Expires At */
             expires_at: string | null;
+        };
+        /**
+         * ContentDetectorKind
+         * @enum {string}
+         */
+        ContentDetectorKind: "builtin_pii" | "regex" | "keywords" | "topic";
+        /** ContentDetectorListResponse */
+        ContentDetectorListResponse: {
+            /** Items */
+            items: components["schemas"]["ContentDetectorResponse"][];
+        };
+        /** ContentDetectorResponse */
+        ContentDetectorResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["ContentDetectorKind"];
+            /** Name */
+            name: string;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Enabled */
+            enabled: boolean;
+            /** Blocks Answers */
+            blocks_answers: boolean;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * ContextInjectionRecord
@@ -14714,6 +15291,237 @@ export interface components {
              */
             is_builtin: boolean;
         };
+        /**
+         * DataScanInsightsResponse
+         * @description Open findings only; ``documents_*`` count indexed documents.
+         */
+        DataScanInsightsResponse: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Documents Total */
+            documents_total: number;
+            /** Documents Scanned */
+            documents_scanned: number;
+            /** Documents Restricted */
+            documents_restricted: number;
+            /** Documents Over Shared */
+            documents_over_shared: number;
+            /** Oldest Scan At */
+            oldest_scan_at: string | null;
+            /** Last Full Scan At */
+            last_full_scan_at: string | null;
+            active_rescan: components["schemas"]["RescanResponse"] | null;
+            /** By Detector */
+            by_detector: components["schemas"]["DetectorFindings"][];
+            /** By Collection */
+            by_collection: components["schemas"]["CollectionFindings"][];
+        };
+        /** DataScanPolicyCreateRequest */
+        DataScanPolicyCreateRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Detector Ids */
+            detector_ids: string[];
+            /** @default all */
+            scope: components["schemas"]["ScanScope"];
+            /** Collection Ids */
+            collection_ids?: string[];
+            /** Source Ids */
+            source_ids?: string[];
+            action: components["schemas"]["ScanAction"];
+            /**
+             * Min Findings
+             * @default 1
+             */
+            min_findings: number;
+            /**
+             * Min Confidence
+             * @default medium
+             * @enum {string}
+             */
+            min_confidence: "medium" | "high";
+        };
+        /** DataScanPolicyListResponse */
+        DataScanPolicyListResponse: {
+            /** Enforced */
+            enforced: boolean;
+            /** Items */
+            items: components["schemas"]["DataScanPolicyResponse"][];
+        };
+        /** DataScanPolicyResponse */
+        DataScanPolicyResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Detector Ids */
+            detector_ids: string[];
+            scope: components["schemas"]["ScanScope"];
+            /** Collection Ids */
+            collection_ids: string[];
+            /** Source Ids */
+            source_ids: string[];
+            action: components["schemas"]["ScanAction"];
+            /** Min Findings */
+            min_findings: number;
+            min_confidence: components["schemas"]["ConfidenceBand"];
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * DataScanPolicyUpdateRequest
+         * @description ``version`` is the version the change is based on.
+         */
+        DataScanPolicyUpdateRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Detector Ids */
+            detector_ids: string[];
+            /** @default all */
+            scope: components["schemas"]["ScanScope"];
+            /** Collection Ids */
+            collection_ids?: string[];
+            /** Source Ids */
+            source_ids?: string[];
+            action: components["schemas"]["ScanAction"];
+            /**
+             * Min Findings
+             * @default 1
+             */
+            min_findings: number;
+            /**
+             * Min Confidence
+             * @default medium
+             * @enum {string}
+             */
+            min_confidence: "medium" | "high";
+            /** Version */
+            version: number;
+        };
+        /** DataScopeCreateRequest */
+        DataScopeCreateRequest: {
+            /** Scope Type */
+            scope_type: string;
+            /** Scope Value */
+            scope_value: string;
+            /** Display Name */
+            display_name: string;
+            /** External Source Ids */
+            external_source_ids?: string[];
+            /** Metadata Rules */
+            metadata_rules?: components["schemas"]["MetadataRule"][];
+        };
+        /** DataScopeDetailResponse */
+        DataScopeDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Scope Type */
+            scope_type: string;
+            /** Scope Value */
+            scope_value: string;
+            /** Display Name */
+            display_name: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Collection Count */
+            collection_count: number;
+            /** External Source Ids */
+            external_source_ids: string[];
+            /** Metadata Rules */
+            metadata_rules: components["schemas"]["MetadataRule"][];
+        };
+        /** DataScopeListResponse */
+        DataScopeListResponse: {
+            /** Items */
+            items: components["schemas"]["DataScopeResponse"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** DataScopeResponse */
+        DataScopeResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Scope Type */
+            scope_type: string;
+            /** Scope Value */
+            scope_value: string;
+            /** Display Name */
+            display_name: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * DataScopeUpdateRequest
+         * @description ``scope_type`` and ``scope_value`` identify the label and never change. A list left out
+         *     keeps the stored one; an empty list clears it.
+         */
+        DataScopeUpdateRequest: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** External Source Ids */
+            external_source_ids?: string[] | null;
+            /** Metadata Rules */
+            metadata_rules?: components["schemas"]["MetadataRule"][] | null;
+        };
         /** DatasetValidationIssue */
         DatasetValidationIssue: {
             /** Evaluation Question Id */
@@ -14728,6 +15536,11 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /**
+         * DayState
+         * @enum {string}
+         */
+        DayState: "data" | "no_data";
         /**
          * DefaultRunBudget
          * @description Environment defaults a run starts with (``AGENT_*`` settings); a request may lower them.
@@ -14779,6 +15592,11 @@ export interface components {
             /** Deleted */
             deleted: boolean;
         };
+        /**
+         * DestinationType
+         * @enum {string}
+         */
+        DestinationType: "bot_channel" | "answer_share" | "chat_share" | "agent_trace_share" | "webhook" | "mcp_server";
         /** DetectGapsRequest */
         DetectGapsRequest: {
             /** From Date */
@@ -14804,6 +15622,119 @@ export interface components {
             created: number;
             /** Skipped Duplicates */
             skipped_duplicates: number;
+        };
+        /** DetectorCreateRequest */
+        DetectorCreateRequest: {
+            /** Name */
+            name: string;
+            /** Config */
+            config?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Blocks Answers
+             * @default false
+             */
+            blocks_answers: boolean;
+            kind: components["schemas"]["ContentDetectorKind"];
+            /** Converted From Blocked Topic */
+            converted_from_blocked_topic?: string | null;
+        };
+        /** DetectorFindings */
+        DetectorFindings: {
+            /**
+             * Detector Id
+             * Format: uuid
+             */
+            detector_id: string;
+            /** Name */
+            name: string;
+            kind: components["schemas"]["ContentDetectorKind"];
+            /** Findings */
+            findings: number;
+            /** Over Shared */
+            over_shared: number;
+        };
+        /**
+         * DetectorKey
+         * @enum {string}
+         */
+        DetectorKey: "cross_scope_exposure" | "mass_destructive_writes" | "data_harvesting" | "broad_sharing" | "restricted_topic" | "sensitive_output";
+        /** DetectorResponse */
+        DetectorResponse: {
+            key: components["schemas"]["DetectorKey"];
+            /** Available */
+            available: boolean;
+            threat_type?: components["schemas"]["ThreatType"] | null;
+            default_severity?: components["schemas"]["IssueSeverity"] | null;
+            /** Default Thresholds */
+            default_thresholds?: {
+                [key: string]: unknown;
+            };
+            /** Threshold Schema */
+            threshold_schema?: {
+                [key: string]: unknown;
+            };
+            /** Actions */
+            actions?: components["schemas"]["PolicyAction"][];
+        };
+        /** DetectorTestRequest */
+        DetectorTestRequest: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * DetectorTestResponse
+         * @description Counts only: the matched text and its position are not returned.
+         */
+        DetectorTestResponse: {
+            /**
+             * Detector Id
+             * Format: uuid
+             */
+            detector_id: string;
+            /** Detector Version */
+            detector_version: number;
+            /** Matched */
+            matched: boolean;
+            /** Count */
+            count: number;
+            confidence: components["schemas"]["ConfidenceBand"] | null;
+            /** Categories */
+            categories: {
+                [key: string]: number;
+            };
+            /** Error */
+            error: string | null;
+        };
+        /**
+         * DetectorUpdateRequest
+         * @description The kind never changes. ``version`` is the version the change is based on.
+         */
+        DetectorUpdateRequest: {
+            /** Name */
+            name: string;
+            /** Config */
+            config?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Blocks Answers
+             * @default false
+             */
+            blocks_answers: boolean;
+            /** Version */
+            version: number;
         };
         /** DocumentChunkPreviewResponse */
         DocumentChunkPreviewResponse: {
@@ -16707,6 +17638,94 @@ export interface components {
             /** Document Ids */
             document_ids: string[];
         };
+        /** FindingListResponse */
+        FindingListResponse: {
+            /** Items */
+            items: components["schemas"]["FindingResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** FindingLocation */
+        FindingLocation: {
+            /** Page */
+            page: number | null;
+            /** Chunk Index */
+            chunk_index: number | null;
+            /** Count */
+            count: number;
+        };
+        /**
+         * FindingResponse
+         * @description Counts and places only: matched text is never stored. ``document_name`` is null when
+         *     the caller may not open the document.
+         */
+        FindingResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Document Name */
+            document_name: string | null;
+            /** Document Version Id */
+            document_version_id: string | null;
+            /** Document Restricted From Ai */
+            document_restricted_from_ai: boolean;
+            /**
+             * Detector Id
+             * Format: uuid
+             */
+            detector_id: string;
+            /** Detector Name */
+            detector_name: string;
+            detector_kind: components["schemas"]["ContentDetectorKind"];
+            /** Detector Version */
+            detector_version: number;
+            /** Match Count */
+            match_count: number;
+            confidence: components["schemas"]["ConfidenceBand"];
+            /** Locations */
+            locations: components["schemas"]["FindingLocation"][];
+            status: components["schemas"]["FindingStatus"];
+            /** Over Shared */
+            over_shared: boolean;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Reviewed By Id */
+            reviewed_by_id: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+        };
+        /**
+         * FindingStatus
+         * @enum {string}
+         */
+        FindingStatus: "open" | "accepted" | "remediated";
+        /**
+         * FindingUpdateRequest
+         * @description ``accepted``: the finding is known and right; policies ignore it until it grows.
+         *     ``remediated`` is set by a scan that no longer finds anything, never by hand.
+         */
+        FindingUpdateRequest: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "accepted";
+        };
         /**
          * FollowUp
          * @description An action the owner must take after the import (the importer cannot do it).
@@ -18044,6 +19063,175 @@ export interface components {
             /** Count */
             count?: number | null;
         };
+        /** IssueDetail */
+        IssueDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            detector: components["schemas"]["DetectorKey"];
+            threat_type: components["schemas"]["ThreatType"];
+            severity: components["schemas"]["IssueSeverity"];
+            status: components["schemas"]["IssueStatus"];
+            source: components["schemas"]["IssueSource"];
+            /** Policy Id */
+            policy_id: string | null;
+            /** Policy Version */
+            policy_version: number;
+            /** Actor Label */
+            actor_label: string | null;
+            assignee: components["schemas"]["PersonRef"] | null;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Event Count */
+            event_count: number;
+            /** Resource Count */
+            resource_count: number;
+            /** Out Of Scope Resource Count */
+            out_of_scope_resource_count: number;
+            actor: components["schemas"]["PersonRef"] | null;
+            /** Agent Run Id */
+            agent_run_id: string | null;
+            /** Chat Session Id */
+            chat_session_id: string | null;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Resources */
+            resources: components["schemas"]["IssueResource"][];
+            /** Hidden Resource Count */
+            hidden_resource_count: number;
+            /** Notes */
+            notes: components["schemas"]["IssueNote"][];
+        };
+        /** IssueListResponse */
+        IssueListResponse: {
+            /** Items */
+            items: components["schemas"]["IssueSummary"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** IssueNote */
+        IssueNote: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            author: components["schemas"]["PersonRef"] | null;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** IssueNoteRequest */
+        IssueNoteRequest: {
+            /** Body */
+            body: string;
+        };
+        /** IssueResource */
+        IssueResource: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Title */
+            title: string;
+            /** Out Of Scope */
+            out_of_scope: boolean;
+        };
+        /**
+         * IssueSeverity
+         * @enum {string}
+         */
+        IssueSeverity: "low" | "medium" | "high" | "critical";
+        /**
+         * IssueSource
+         * @description Who acted when the issue was opened; there is no agent entity yet.
+         * @enum {string}
+         */
+        IssueSource: "assistant" | "agent" | "mcp";
+        /**
+         * IssueStatus
+         * @enum {string}
+         */
+        IssueStatus: "open" | "acknowledged" | "resolved" | "false_positive";
+        /** IssueSummary */
+        IssueSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            detector: components["schemas"]["DetectorKey"];
+            threat_type: components["schemas"]["ThreatType"];
+            severity: components["schemas"]["IssueSeverity"];
+            status: components["schemas"]["IssueStatus"];
+            source: components["schemas"]["IssueSource"];
+            /** Policy Id */
+            policy_id: string | null;
+            /** Policy Version */
+            policy_version: number;
+            /** Actor Label */
+            actor_label: string | null;
+            assignee: components["schemas"]["PersonRef"] | null;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Event Count */
+            event_count: number;
+            /** Resource Count */
+            resource_count: number;
+            /** Out Of Scope Resource Count */
+            out_of_scope_resource_count: number;
+        };
+        /**
+         * IssueUpdateRequest
+         * @description Only the fields that are sent change; ``assignee_user_id: null`` removes the assignee.
+         */
+        IssueUpdateRequest: {
+            status?: components["schemas"]["IssueStatus"] | null;
+            severity?: components["schemas"]["IssueSeverity"] | null;
+            /** Assignee User Id */
+            assignee_user_id?: string | null;
+            /** Resolution Note */
+            resolution_note?: string | null;
+        };
         /** JobAcceptedResponse */
         JobAcceptedResponse: {
             job: components["schemas"]["PortabilityJobResponse"];
@@ -18580,6 +19768,19 @@ export interface components {
             updated_at: string;
         };
         /**
+         * MetadataRule
+         * @description Documents whose metadata field ``field_id`` has ``match_value`` carry the label.
+         */
+        MetadataRule: {
+            /**
+             * Field Id
+             * Format: uuid
+             */
+            field_id: string;
+            /** Match Value */
+            match_value: string;
+        };
+        /**
          * MetadataValueIn
          * @description A single field-value pair in a set-metadata request.
          */
@@ -19109,6 +20310,16 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * MonitoringNoticeResponse
+         * @description For every member: whether to show the notice, and how long activity is kept.
+         */
+        MonitoringNoticeResponse: {
+            /** Show */
+            show: boolean;
+            /** Event Retention Days */
+            event_retention_days: number | null;
         };
         /** NotificationListResponse */
         NotificationListResponse: {
@@ -19959,6 +21170,16 @@ export interface components {
              */
             generated_at: string;
         };
+        /** PersonRef */
+        PersonRef: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Display Name */
+            display_name: string | null;
+        };
         /**
          * PipelineDepthRecord
          * @description The question's complexity level and signals, and the adaptive decisions taken.
@@ -20197,6 +21418,31 @@ export interface components {
             refiner_latency_ms: number;
         };
         /**
+         * PolicyAction
+         * @enum {string}
+         */
+        PolicyAction: "record" | "alert" | "require_approval" | "block";
+        /** PolicyCreateRequest */
+        PolicyCreateRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            severity: components["schemas"]["IssueSeverity"];
+            /** Thresholds */
+            thresholds?: {
+                [key: string]: unknown;
+            };
+            /** @default all */
+            applies_to: components["schemas"]["PolicyTarget"];
+            /** @default record */
+            action: components["schemas"]["PolicyAction"];
+            detector: components["schemas"]["DetectorKey"];
+        };
+        /**
          * PolicyEnforcementRecord
          * @description AI response policy outcomes (F268).
          */
@@ -20275,6 +21521,18 @@ export interface components {
              */
             created_at: string;
         };
+        /** PolicyListResponse */
+        PolicyListResponse: {
+            /** Items */
+            items: components["schemas"]["PolicyResponse"][];
+            /** Detectors */
+            detectors: components["schemas"]["DetectorResponse"][];
+            /**
+             * Inline Guard Enabled
+             * @default false
+             */
+            inline_guard_enabled: boolean;
+        };
         /**
          * PolicyPreviewRequest
          * @description Simulate policy evaluation for a hypothetical chat scenario.
@@ -20329,6 +21587,70 @@ export interface components {
              * @enum {string}
              */
             disclaimer_position: "prepend" | "append";
+        };
+        /** PolicyResponse */
+        PolicyResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            detector: components["schemas"]["DetectorKey"];
+            threat_type: components["schemas"]["ThreatType"];
+            /** Is Builtin */
+            is_builtin: boolean;
+            /** Enabled */
+            enabled: boolean;
+            severity: components["schemas"]["IssueSeverity"];
+            /** Thresholds */
+            thresholds: {
+                [key: string]: unknown;
+            };
+            applies_to: components["schemas"]["PolicyTarget"];
+            action: components["schemas"]["PolicyAction"];
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PolicyTarget
+         * @enum {string}
+         */
+        PolicyTarget: "all" | "agents" | "assistant" | "listed";
+        /**
+         * PolicyUpdateRequest
+         * @description The detector never changes. ``version`` is the version the change is based on.
+         */
+        PolicyUpdateRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            severity: components["schemas"]["IssueSeverity"];
+            /** Thresholds */
+            thresholds?: {
+                [key: string]: unknown;
+            };
+            /** @default all */
+            applies_to: components["schemas"]["PolicyTarget"];
+            /** @default record */
+            action: components["schemas"]["PolicyAction"];
+            /** Version */
+            version: number;
         };
         /** PortabilityJobListResponse */
         PortabilityJobListResponse: {
@@ -22460,6 +23782,41 @@ export interface components {
             /** Source Id */
             source_id: string | null;
         };
+        /** RescanResponse */
+        RescanResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["RescanStatus"];
+            trigger: components["schemas"]["RescanTrigger"];
+            /** Documents Total */
+            documents_total: number;
+            /** Documents Scanned */
+            documents_scanned: number;
+            /** Documents Failed */
+            documents_failed: number;
+            /** Restart Requested */
+            restart_requested: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /**
+         * RescanStatus
+         * @enum {string}
+         */
+        RescanStatus: "queued" | "running" | "completed" | "failed";
+        /**
+         * RescanTrigger
+         * @enum {string}
+         */
+        RescanTrigger: "manual" | "policy_changed" | "detector_changed";
         /** ResendInvitationResponse */
         ResendInvitationResponse: {
             /** Invitation Id */
@@ -23385,6 +24742,11 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * ScanAction
+         * @enum {string}
+         */
+        ScanAction: "allow" | "warn" | "restrict_from_ai" | "quarantine" | "reject";
         /** ScanResult */
         ScanResult: {
             /** Conflicts Detected */
@@ -23400,6 +24762,11 @@ export interface components {
             /** Scanned Acl Mappings */
             scanned_acl_mappings: number;
         };
+        /**
+         * ScanScope
+         * @enum {string}
+         */
+        ScanScope: "all" | "collections" | "connector_sources";
         /** ScopeWarningResponse */
         ScopeWarningResponse: {
             /** Code */
@@ -24006,6 +25373,16 @@ export interface components {
              */
             generated_at: string;
         };
+        /** SourceIssues */
+        SourceIssues: {
+            source: components["schemas"]["IssueSource"];
+            /** Agent Id */
+            agent_id: string | null;
+            /** Issues */
+            issues: number;
+            /** Policies */
+            policies: components["schemas"]["SourcePolicy"][];
+        };
         /** SourcePermissionSnapshotResponse */
         SourcePermissionSnapshotResponse: {
             /** Id */
@@ -24022,6 +25399,16 @@ export interface components {
             permissions: {
                 [key: string]: unknown;
             };
+        };
+        /** SourcePolicy */
+        SourcePolicy: {
+            /** Policy Id */
+            policy_id: string | null;
+            /** Name */
+            name: string | null;
+            detector: components["schemas"]["DetectorKey"] | null;
+            /** Issues */
+            issues: number;
         };
         /** SourceScopeRequest */
         SourceScopeRequest: {
@@ -24562,6 +25949,118 @@ export interface components {
             detail?: string | null;
         };
         /**
+         * ThreatType
+         * @enum {string}
+         */
+        ThreatType: "sensitive_data_exfiltration" | "mass_destructive_writes" | "data_harvesting" | "broad_sharing" | "restricted_topic" | "sensitive_data_in_output";
+        /**
+         * TimelineContent
+         * @description Text read from the source record for this request; never stored with the issue.
+         */
+        TimelineContent: {
+            /** Prompt */
+            prompt?: string | null;
+            /** Answer */
+            answer?: string | null;
+            /** Tool Arguments */
+            tool_arguments?: string | null;
+            /** Tool Output */
+            tool_output?: string | null;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+        };
+        /** TimelineDocument */
+        TimelineDocument: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Title */
+            title: string;
+        };
+        /** TimelineResponse */
+        TimelineResponse: {
+            /** Steps */
+            steps: components["schemas"]["TimelineStep"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            agent_run?: components["schemas"]["TimelineRun"] | null;
+            /**
+             * Content Included
+             * @default false
+             */
+            content_included: boolean;
+        };
+        /**
+         * TimelineRun
+         * @description The agent run behind the issue, from its trace; no objective and no text.
+         */
+        TimelineRun: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Surface */
+            surface: string;
+            /** Started At */
+            started_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
+            /** Tool Call Count */
+            tool_call_count: number;
+        };
+        /** TimelineStep */
+        TimelineStep: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Sequence */
+            sequence: number;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Tag */
+            tag: string | null;
+            /**
+             * Available
+             * @default true
+             */
+            available: boolean;
+            kind?: components["schemas"]["ActivityKind"] | null;
+            surface?: components["schemas"]["ActivitySurface"] | null;
+            outcome?: components["schemas"]["ActivityOutcome"] | null;
+            /** Tool Name */
+            tool_name?: string | null;
+            destination_type?: components["schemas"]["DestinationType"] | null;
+            audience_kind?: components["schemas"]["AudienceKind"] | null;
+            /** Audience Size */
+            audience_size?: number | null;
+            /**
+             * Document Count
+             * @default 0
+             */
+            document_count: number;
+            /**
+             * Sensitive Finding Count
+             * @default 0
+             */
+            sensitive_finding_count: number;
+            /** Documents */
+            documents?: components["schemas"]["TimelineDocument"][];
+            content?: components["schemas"]["TimelineContent"] | null;
+        };
+        /**
          * ToolOrchestrationRecord
          * @description Aggregated result of the permission-aware adaptive tool orchestration step (F342).
          *
@@ -24704,6 +26203,95 @@ export interface components {
             output_tokens: number;
             /** Estimated Cost Usd */
             estimated_cost_usd: number;
+        };
+        /** TopicDay */
+        TopicDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            state: components["schemas"]["DayState"];
+            /** High */
+            high: number | null;
+            /** Medium */
+            medium: number | null;
+        };
+        /** TopicTotal */
+        TopicTotal: {
+            /**
+             * Topic Id
+             * Format: uuid
+             */
+            topic_id: string;
+            /** Name */
+            name: string | null;
+            /** High */
+            high: number;
+            /** Medium */
+            medium: number;
+        };
+        /**
+         * TopicsResponse
+         * @description An answer about two topics counts once for each of them.
+         */
+        TopicsResponse: {
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Days Without Data */
+            days_without_data: number;
+            /** Total */
+            total: number;
+            /** Days */
+            days: components["schemas"]["TopicDay"][];
+            /** Topics */
+            topics: components["schemas"]["TopicTotal"][];
+        };
+        /** TrendDay */
+        TrendDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            state: components["schemas"]["DayState"];
+            /** Issues */
+            issues: number | null;
+            /** By Threat Type */
+            by_threat_type: {
+                [key: string]: number;
+            } | null;
+        };
+        /** TrendsResponse */
+        TrendsResponse: {
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Days Without Data */
+            days_without_data: number;
+            /** Total */
+            total: number;
+            /** By Threat Type */
+            by_threat_type: {
+                [key: string]: number;
+            };
+            /** Days */
+            days: components["schemas"]["TrendDay"][];
         };
         /** TriageFeedbackRequest */
         TriageFeedbackRequest: {
@@ -26305,6 +27893,11 @@ export interface components {
             url: string;
             /** Secret Prefix */
             secret_prefix: string;
+            /**
+             * Is Signed
+             * @default false
+             */
+            is_signed: boolean;
             /** Event Types */
             event_types: string[];
             /** Status */
@@ -26395,6 +27988,11 @@ export interface components {
             url: string;
             /** Secret Prefix */
             secret_prefix: string;
+            /**
+             * Is Signed
+             * @default false
+             */
+            is_signed: boolean;
             /** Event Types */
             event_types: string[];
             /** Status */
@@ -29112,6 +30710,981 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DocumentCollectionsResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_data_scopes_api_v1_data_scopes_get: {
+        parameters: {
+            query?: {
+                scope_type?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataScopeListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_data_scope_api_v1_data_scopes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataScopeCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataScopeDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_data_scope_api_v1_data_scopes__label_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                label_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataScopeDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_data_scope_api_v1_data_scopes__label_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                label_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataScopeUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataScopeDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_collection_scope_labels_api_v1_collections__collection_id__scope_labels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionScopeLabelsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_collection_scope_labels_api_v1_collections__collection_id__scope_labels_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectionScopeLabelsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionScopeLabelsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ai_security_settings_api_v1_ai_security_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSecuritySettingsResponse"];
+                };
+            };
+        };
+    };
+    update_ai_security_settings_api_v1_ai_security_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSecuritySettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSecuritySettingsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_monitoring_notice_api_v1_ai_security_notice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringNoticeResponse"];
+                };
+            };
+        };
+    };
+    list_policies_api_v1_ai_security_policies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyListResponse"];
+                };
+            };
+        };
+    };
+    create_policy_api_v1_ai_security_policies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_policy_api_v1_ai_security_policies__policy_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_issues_api_v1_ai_security_issues_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["IssueStatus"][] | null;
+                severity?: components["schemas"]["IssueSeverity"][] | null;
+                threat_type?: components["schemas"]["ThreatType"] | null;
+                policy_id?: string | null;
+                source?: components["schemas"]["IssueSource"] | null;
+                seen_from?: string | null;
+                seen_to?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_issue_api_v1_ai_security_issues__issue_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_issue_api_v1_ai_security_issues__issue_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_issue_timeline_api_v1_ai_security_issues__issue_id__timeline_get: {
+        parameters: {
+            query?: {
+                include_content?: boolean;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_issue_note_api_v1_ai_security_issues__issue_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueNote"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_trends_api_v1_ai_security_insights_trends_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrendsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    topic_trends_api_v1_ai_security_insights_topics_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issues_by_agent_api_v1_ai_security_insights_agents_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_detectors_api_v1_content_detectors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentDetectorListResponse"];
+                };
+            };
+        };
+    };
+    create_detector_api_v1_content_detectors_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DetectorCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentDetectorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_detector_api_v1_content_detectors__detector_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                detector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DetectorUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentDetectorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_detector_api_v1_content_detectors__detector_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                detector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DetectorTestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetectorTestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_policies_api_v1_data_scan_policies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataScanPolicyListResponse"];
+                };
+            };
+        };
+    };
+    create_policy_api_v1_data_scan_policies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataScanPolicyCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataScanPolicyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_policy_api_v1_data_scan_policies__policy_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataScanPolicyUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataScanPolicyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_findings_api_v1_data_scan_findings_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["FindingStatus"] | null;
+                detector_id?: string | null;
+                document_id?: string | null;
+                confidence?: components["schemas"]["ConfidenceBand"] | null;
+                over_shared?: boolean | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_finding_api_v1_data_scan_findings__finding_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    data_scan_insights_api_v1_data_scan_insights_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataScanInsightsResponse"];
+                };
+            };
+        };
+    };
+    rescan_api_v1_data_scan_rescan_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RescanResponse"];
+                };
+            };
+            /** @description Missing or invalid Idempotency-Key. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The feature is off, or a rescan is already running. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -253,21 +253,16 @@ describe("AllowedScopesControl", () => {
 
 describe("CollectionPicker", () => {
   it("retries a failed list, searches and toggles selection", async () => {
-    // The list hook keeps TanStack's default retries: fail all four attempts.
-    for (let i = 0; i < 4; i += 1) {
-      mocks.listCollections.mockRejectedValueOnce(apiError(500));
-    }
+    mocks.listCollections.mockRejectedValueOnce(apiError(500));
     mocks.listCollections.mockResolvedValue({
       items: [{ collection_id: "c1", name: "Policies" }],
       total: 1,
       limit: 20,
       offset: 0,
     });
-    vi.useFakeTimers({ shouldAdvanceTime: true });
     const onChange = vi.fn();
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const user = userEvent.setup();
     renderWithClient(<CollectionPicker selectedIds={[]} onChange={onChange} />);
-    await vi.advanceTimersByTimeAsync(10_000);
     await user.click(await screen.findByRole("button", { name: "Retry" }));
     await user.click(await screen.findByRole("checkbox", { name: "Policies" }));
     expect(onChange).toHaveBeenCalledWith(["c1"], { c1: "Policies" });
