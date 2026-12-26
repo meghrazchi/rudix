@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.core.config import settings
+from app.core.token_profile import token_flag
 from app.domains.chat.services.answer_output import ParsedCitation
 from app.domains.chat.services.answer_prompt_layout import (
     ANSWER_SYSTEM_TEMPLATE,
@@ -193,7 +193,7 @@ class PromptService:
         R12-05: with ``CHAT_LEAN_PROMPT_ENABLED`` the default template is sent in its lean
         version (``_lean_layout``), in either layout.
         """
-        if settings.chat_lean_prompt_enabled and _is_default_template(template):
+        if token_flag("chat_lean_prompt_enabled") and _is_default_template(template):
             return self._lean_layout(
                 question=question,
                 chunks=chunks,

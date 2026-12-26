@@ -63,6 +63,7 @@ class _FakeResponse:
     prompt_tokens: int = 60
     completion_tokens: int = 40
     total_tokens: int = 100
+    stop_reason: str = "end_turn"
 
 
 def _make_service() -> GroundedAnswerVerifier:

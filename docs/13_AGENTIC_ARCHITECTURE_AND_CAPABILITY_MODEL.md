@@ -537,6 +537,15 @@ Compact results, truncation, and compaction (R13-03):
   (`utility`) call is used. Trade-off: a message is rewritten when it moves past the keep
   window, so the prompt prefix changes once per step after that point and provider prompt
   caching only covers the stable prefix before the rewritten message.
+- History breakpoint: `AGENT_HISTORY_CACHE_HINT_ENABLED` (default `true`) marks the end of the
+  part the next call repeats unchanged (before the result compacted next) as a prompt-cache
+  breakpoint. Providers with explicit caching (Anthropic) use it; others ignore it. The last
+  call the step budget allows gets no mark. A run that ends earlier because the model asks for
+  no more tools pays one cache write nobody reads (`docs/roadmap/TOKEN_EFFICIENCY_PLAN.md`).
+- Lean results: `AGENT_LEAN_TOOL_RESULTS_ENABLED` (default `false`, on in the `balanced` and
+  `economy` token profiles, docs/03) leaves `debug`, the confidence explanation, and `null`
+  fields out of the results the model reads. IDs, texts, paging, scores, and empty lists stay;
+  stored steps, evidence, and usage come from the whole output.
 
 One iteration:
 
@@ -618,7 +627,7 @@ verification as chat, fed only with the chunks the run retrieved:
   layout with untrusted-context boundaries, the R12-04 cache layout and key, R12-05 lean
   citation references, R12-06 repair on the repair profile; citation validation; confidence;
   the grounded-answer verifier (unsupported claims removed, strict mode refuses weak or
-  conflicting support); the AI response policy post-check and disclaimer.
+  conflicting support, or an answer without a verdict); the AI response policy post-check and disclaimer.
 - An answer without a valid model citation (a fake or foreign chunk ID) becomes a not-found
   answer, so the loop never answers from model memory. No evidence is a not-found answer;
   a not-found tool answer stays not-found.
@@ -628,8 +637,10 @@ verification as chat, fed only with the chunks the run retrieved:
   evaluated (the post-check sees no stale sources).
 - The outcome keeps its shape; the stored output adds `grounding` (`source`: `tool_answer`
   or `final_generation`, a not-found `reason`, `invalid_citation_count`,
-  `verification_failed`, `policy_blocked`). The final generation's and verifier's tokens and
-  cost are added to the run totals. A failed final generation fails the run with
+  `verification_failed`, `policy_blocked`, and `verification_degraded`, also
+  in the log event `agent.tool_loop.final_answer`, when the verifier gave no verdict:
+  `output_truncated`, `invalid_output`, or `call_failed`). The final generation's and
+  verifier's tokens and cost are added to the run totals. A failed final generation fails the run with
   `final_answer_failed` and no details (the error class goes to the
   `agent.tool_loop.final_answer_failed` log only); a database error while the final answer
   reads chunks, policy, or profiles is rolled back to a savepoint first, so the failure is

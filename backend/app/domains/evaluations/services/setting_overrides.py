@@ -28,6 +28,7 @@ from pydantic import TypeAdapter, ValidationError
 from app.core.config import Settings, settings
 from app.core.settings.rag import validate_rag_thresholds
 from app.core.settings.rerank import validate_rerank_adapters
+from app.core.token_profile import pin_settings
 
 SettingValue = bool | int | float | str
 
@@ -60,6 +61,14 @@ OVERRIDABLE_SETTINGS: Final[frozenset[str]] = frozenset(
         # R12-10: retrieval quality defaults.
         "chat_query_filters_enabled",
         "chat_near_duplicate_collapse_enabled",
+        # Token efficiency: a whole profile, or one of its settings.
+        "token_profile",
+        "rerank_compact_prompt_enabled",
+        "rerank_skip_impossible_output_enabled",
+        "rerank_default_candidate_chars",
+        "chat_parent_context_dedupe_enabled",
+        "agent_lean_tool_results_enabled",
+        "agent_history_keep_recent_results",
     }
 )
 MAX_SETTING_OVERRIDES: Final = 32
@@ -137,7 +146,9 @@ def apply_setting_overrides(overrides: Mapping[str, object]) -> Iterator[None]:
     try:
         for name, value in overrides.items():
             setattr(settings, name, value)
-        yield
+        # An override wins over the token profile and the organization's choice of one.
+        with pin_settings(overrides):
+            yield
     finally:
         for name, value in previous.items():
             setattr(settings, name, value)

@@ -6,6 +6,7 @@ from app.application.chat.pipeline.stage_gates import gate_for
 from app.core.config import settings
 from app.core.logging import log_query_event
 from app.core.metrics import record_chat_context_injection_flagged
+from app.core.token_profile import token_flag
 from app.domains.chat.services.context_injection_scan import scan_retrieved_chunks
 from app.domains.chat.services.context_packer_service import ContextPackerConfig
 from app.domains.rag_profiles.schemas.rag_profiles import RagProfileConfig
@@ -112,6 +113,7 @@ def apply_parent_context_expansion(ctx: ChatContext) -> None:
         chunks=ret.selected_chunks,
         enabled=enabled,
         max_tokens_per_chunk=max_tokens,
+        dedupe=token_flag("chat_parent_context_dedupe_enabled"),
     )
     ret.parent_expansion_result = expansion
     ret.parent_context_map = expansion.context_map
@@ -128,4 +130,5 @@ def apply_parent_context_expansion(ctx: ChatContext) -> None:
             child_hit_count=ret.parent_context_child_hit_count,
             expanded_count=ret.parent_context_expanded_count,
             tokens_used=ret.parent_context_tokens_used,
+            repeated_parent_count=expansion.repeated_parent_count,
         )

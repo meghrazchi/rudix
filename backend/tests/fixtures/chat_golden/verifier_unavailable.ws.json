@@ -286,7 +286,13 @@
           "override_source": null
         },
         "schema_version": "1",
-        "stage_degradations": [],
+        "stage_degradations": [
+          {
+            "action": "skipped",
+            "reason": "error",
+            "stage": "verify"
+          }
+        ],
         "stage_skips": [
           {
             "reason": "flag_off",

@@ -223,6 +223,16 @@ auto-merge into a fuzzy variant first seen in the same document (exact duplicate
 merge through their deterministic ids; matches against earlier documents are
 unchanged). Resolution is off by default.
 
+### Token use of the extraction calls
+
+A document's text is sent twice by default: once for entities, once for relations. Two
+switches, set one by one or by the token profile (docs/03, "Token profiles"):
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `GRAPH_EXTRACTION_SKIP_UNLINKABLE_CHUNKS` | `false` | The relation pass leaves out chunks with fewer than two known entities. Fewer chunks also changes which chunks share a batch. |
+| `GRAPH_EXTRACTION_COMBINED_ENABLED` | `false` | One call per batch returns entities and relations. Relations pass the same validation and entity lookup; a batch with invalid relations keeps its entities. |
+
 ### Provenance on graph rows (1.4.0, R14-01)
 
 Entity, alias, evidence and relation rows written by ingestion carry:

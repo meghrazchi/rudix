@@ -632,6 +632,39 @@ the embedding and answer tokens.
   instruction-like text; the log event `chat.context.injection_flagged` carries the action and
   counts, and the answer's trust metadata (`context_injection`) lists the chunk ids.
 
+### Token use per question
+
+Written once per persisted chat run, from the token ledger (`app/core/metrics_tokens.py`).
+Labels are fixed codes; organizations, users, and models are never labels.
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_chat_question_tokens` (histogram) | `profile` (`standard`, `balanced`, `economy`) | Prompt and completion tokens of one question, all stages. |
+| `rudix_chat_question_model_calls` (histogram) | `profile` | Provider calls of one question. |
+| `rudix_chat_model_calls_total` | `stage` | Provider calls by ledger stage. |
+| `rudix_chat_single_flight_total` | `result` (`shared`, `not_reusable`, `timeout`) | Questions that waited for an identical running one. |
+
+- Tokens by stage: `sum by (stage) (rate(rudix_chat_tokens_total{kind="prompt"}[1h]))`.
+- Provider-cached share of the input: `sum(rate(rudix_chat_tokens_total{kind="cached"}[1h])) /
+  sum(rate(rudix_chat_tokens_total{kind="prompt"}[1h]))`.
+- `RudixChatTokensPerQuestionRise` (`infra/observability/prometheus/rules/tokens.yml`) fires
+  when the 30-minute average is more than 1.5 times the average of the day before, for 15
+  minutes, with more than 20 questions in the window. What to do: compare
+  `rudix_chat_tokens_total` and `rudix_chat_model_calls_total` by stage with the day before;
+  then check the last deployment, a changed token profile or RAG profile (more or larger
+  chunks), a newly enabled helper stage, and a falling answer cache hit rate. A rise in
+  `not_reusable` or `timeout` of the single flight costs latency, not tokens.
+- `rerank.output_cap_too_small` in the logs: the LLM reranker was skipped
+  (`RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED`, off by default, on in `balanced` and `economy`)
+  because its answer cannot fit its output cap; the vector order was used. With the switch off,
+  `rerank.failed` on most reranked questions means the provider cuts the answer at the cap: the
+  call is paid for and gives nothing (docs/03, "Token profiles").
+- CI: `backend/tests/test_token_budget.py` runs the pipelines offline against recorded token
+  counts and fails above the recorded value plus 2 percent, or with one more model call.
+  `make token-accounting` prints the tables; after a deliberate change run
+  `make token-accounting-update` and review the diff of `tests/fixtures/token_accounting`.
+  The answers are canned: these are token counts, not a measure of answer quality.
+
 ### Provider resilience and chat resume (R05-06, R05-13)
 
 Every chat provider call passes a circuit breaker per provider and model and, when
@@ -835,7 +868,7 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
 |---|---|---|
 | `rudix_chat_query_embedding_cache_total` | `result` (`hit`, `miss`) | Query-embedding lookups; a miss calls the embedding provider (also when Redis is down or `CACHE_ENABLED=false`). |
 | `rudix_chat_verified_answer_shortcut_total` | `result` (`hit`, `no_match`, `citation_rejected`, `over_cap`) | Stage 4 evaluations when `CHAT_VERIFIED_ANSWER_SHORTCUT_ENABLED=true` (shadow mode: a hit is not returned yet). |
-| `rudix_chat_stage_skipped_total` | `stage`, `reason` (`deadline`, `budget`, `error`) | Optional stages cut short by `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS`. |
+| `rudix_chat_stage_skipped_total` | `stage`, `reason` (`deadline`, `budget`, `error`) | Optional stages cut short by `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS`; `verify` and `conflict` with `error` also when the helper call gave no usable result. In strict mode each such `verify` is a withheld answer: check the provider and its output limit. |
 | `rudix_cache_hits_total`, `rudix_cache_misses_total`, `rudix_cache_errors_total` | `namespace` | Existing R04-05 cache metrics, now also for `ai_policy`, `rag_profile`, `answer_prompt`, `model_profile`, `chat_tool_policy`, `quota_policy`, `verified_answer_candidates`, `query_embedding`. |
 
 - Embedding hit rate: `sum(rate(rudix_chat_query_embedding_cache_total{result="hit"}[1h])) /
