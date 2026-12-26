@@ -1,6 +1,5 @@
 "use client";
 
-import { z } from "zod";
 import { type TeamMember } from "@/lib/api/team";
 import { type OrganizationInvitation } from "@/lib/api/team-invitations";
 
@@ -23,13 +22,6 @@ export function roleKey(role: string): string {
   if (role === "billing_admin") return "roles.billingAdmin";
   return `roles.${role}`;
 }
-
-export const inviteSchema = z.object({
-  email: z.string().trim().min(1).email(),
-  name: z.string().trim().max(255).optional(),
-  role: z.enum(INVITE_ROLES),
-});
-export type InviteValues = z.infer<typeof inviteSchema>;
 
 export type ConfirmAction =
   | { kind: "remove"; member: TeamMember }

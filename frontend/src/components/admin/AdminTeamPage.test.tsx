@@ -315,7 +315,7 @@ describe("AdminTeamPage", () => {
     await user.click(inviteBtn);
 
     expect(
-      screen.getByRole("dialog", { name: /invite team member/i }),
+      await screen.findByRole("dialog", { name: /invite team member/i }),
     ).toBeDefined();
   });
 
@@ -371,7 +371,7 @@ describe("AdminTeamPage", () => {
       await screen.findByRole("button", { name: /invite member/i }),
     );
     await user.type(
-      screen.getByPlaceholderText(/colleague@company.com/i),
+      await screen.findByPlaceholderText(/colleague@company.com/i),
       "new@example.com",
     );
     await user.click(screen.getByRole("button", { name: /send invite/i }));
@@ -405,7 +405,7 @@ describe("AdminTeamPage", () => {
       await screen.findByRole("button", { name: /invite member/i }),
     );
     await user.type(
-      screen.getByPlaceholderText(/colleague@company.com/i),
+      await screen.findByPlaceholderText(/colleague@company.com/i),
       "not-an-email",
     );
     await user.click(screen.getByRole("button", { name: /send invite/i }));

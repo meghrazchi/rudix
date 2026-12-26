@@ -105,7 +105,7 @@ export function DataTable<Row>({
       <TableToolbar
         search={search}
         filters={filters}
-        columns={columnChoice ? columns : []}
+        columns={columnChoice && rows.length > 0 ? columns : []}
         hiddenColumns={hidden}
         onToggleColumn={toggleColumn}
         actions={toolbarActions}

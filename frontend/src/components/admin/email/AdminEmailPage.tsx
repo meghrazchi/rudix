@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -7,7 +8,6 @@ import { useTranslations } from "next-intl";
 import { DeliveryLog } from "@/components/admin/email/DeliveryLog";
 import { SenderFacts } from "@/components/admin/email/SenderFacts";
 import { TemplatePreview } from "@/components/admin/email/TemplatePreview";
-import { TestSendDialog } from "@/components/admin/email/TestSendDialog";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { PageContainer } from "@/components/templates/PageContainer";
 import { Button } from "@/components/ui/Button";
@@ -19,6 +19,14 @@ import { queryKeys } from "@/lib/api/query";
 import { canViewAdminUsage } from "@/lib/dashboard";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 import { useAuthSession } from "@/lib/use-auth-session";
+
+const TestSendDialog = dynamic(
+  () =>
+    import("@/components/admin/email/TestSendDialog").then(
+      (module) => module.TestSendDialog,
+    ),
+  { ssr: false },
+);
 
 /** Whether messages arrive, what was sent, and how the messages look. */
 export function AdminEmailPage() {

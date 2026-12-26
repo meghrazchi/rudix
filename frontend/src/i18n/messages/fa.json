@@ -9065,7 +9065,7 @@
     "typeToConfirm": "برای تأیید «{text}» را بنویسید",
     "loading": "در حال بارگذاری",
     "noDataYet": "هنوز داده‌ای نیست",
-    "vsPreviousPeriod": "در مقایسه با دوره قبل",
+    "vsPreviousPeriod": "نسبت به دوره قبل",
     "chart": {
       "showChart": "نمایش نمودار",
       "showTable": "نمایش به صورت جدول"
@@ -9312,7 +9312,7 @@
       },
       "organizationProfile": {
         "label": "سازمان",
-        "description": "نام، نشان و طرح اشتراک",
+        "description": "نام و طرح اشتراک",
         "synonyms": "شرکت، فضای کار، لوگو"
       },
       "workspaceDefaults": {

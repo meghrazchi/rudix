@@ -9061,7 +9061,7 @@
     "typeToConfirm": "اكتب «{text}» للتأكيد",
     "loading": "جارٍ التحميل",
     "noDataYet": "لا توجد بيانات بعد",
-    "vsPreviousPeriod": "مقارنةً بالفترة السابقة",
+    "vsPreviousPeriod": "مقارنة بالسابق",
     "chart": {
       "showChart": "عرض الرسم البياني",
       "showTable": "عرض كجدول"
@@ -9308,7 +9308,7 @@
       },
       "organizationProfile": {
         "label": "المؤسسة",
-        "description": "الاسم والشعار والخطة",
+        "description": "الاسم والخطة",
         "synonyms": "شركة، مساحة عمل، شعار"
       },
       "workspaceDefaults": {

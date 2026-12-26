@@ -458,7 +458,9 @@ describe("team management controller", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Send an invite" }),
     );
-    const dialog = screen.getByRole("dialog", { name: "Invite team member" });
+    const dialog = await screen.findByRole("dialog", {
+      name: "Invite team member",
+    });
     click("Close", dialog);
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -469,9 +471,12 @@ describe("team management controller", () => {
     renderPage();
 
     click("Invite member");
-    fireEvent.change(screen.getByPlaceholderText("colleague@company.com"), {
-      target: { value: "New@Example.com" },
-    });
+    fireEvent.change(
+      await screen.findByPlaceholderText("colleague@company.com"),
+      {
+        target: { value: "New@Example.com" },
+      },
+    );
     click("Send invite");
 
     expect(await screen.findByText("Invitation sent.")).toBeInTheDocument();
@@ -483,7 +488,9 @@ describe("team management controller", () => {
     renderPage();
 
     await chooseRowAction("Set password");
-    let dialog = screen.getByRole("dialog", { name: "Set member password" });
+    let dialog = await screen.findByRole("dialog", {
+      name: "Set member password",
+    });
     click("Cancel", dialog);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 

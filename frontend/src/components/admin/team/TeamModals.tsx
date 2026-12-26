@@ -1,13 +1,29 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { ChangeRoleDialog } from "@/components/admin/team/ChangeRoleDialog";
-import { InviteDialog } from "@/components/admin/team/InviteDialog";
 import { ResetMfaDialog } from "@/components/admin/team/ResetMfaDialog";
-import { SetPasswordDialog } from "@/components/admin/team/SetPasswordDialog";
 import type { ConfirmAction } from "@/components/admin/team/teamShared";
 import type { TeamController } from "@/components/admin/team/useTeamController";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { queryKeys } from "@/lib/api/query";
+
+// The dialogs with a form bring the form library; it loads with them.
+const InviteDialog = dynamic(
+  () =>
+    import("@/components/admin/team/InviteDialog").then(
+      (module) => module.InviteDialog,
+    ),
+  { ssr: false },
+);
+
+const SetPasswordDialog = dynamic(
+  () =>
+    import("@/components/admin/team/SetPasswordDialog").then(
+      (module) => module.SetPasswordDialog,
+    ),
+  { ssr: false },
+);
 
 /** Title, text and button of a confirmation. */
 function confirmText(t: TeamController["t"], action: ConfirmAction) {

@@ -9067,7 +9067,7 @@
     "typeToConfirm": "Escribe «{text}» para confirmar",
     "loading": "Cargando",
     "noDataYet": "Aún no hay datos",
-    "vsPreviousPeriod": "en comparación con el periodo anterior",
+    "vsPreviousPeriod": "vs. periodo anterior",
     "chart": {
       "showChart": "Mostrar gráfico",
       "showTable": "Mostrar como tabla"
@@ -9314,7 +9314,7 @@
       },
       "organizationProfile": {
         "label": "Organización",
-        "description": "Nombre, logotipo y plan",
+        "description": "Nombre y plan",
         "synonyms": "empresa, espacio de trabajo, logotipo"
       },
       "workspaceDefaults": {

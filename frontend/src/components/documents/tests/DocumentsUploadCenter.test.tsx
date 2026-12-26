@@ -355,6 +355,12 @@ describe("DocumentsUploadModal (upload center)", () => {
           onFilesSelected={onFilesSelected}
         />,
       );
+      // The dialog takes the focus one frame after it opens; typing starts after.
+      await vi.waitFor(() =>
+        expect(screen.getByRole("dialog")).toContainElement(
+          document.activeElement as HTMLElement,
+        ),
+      );
       await userEvent.click(
         screen.getByRole("button", { name: /upload details/i }),
       );

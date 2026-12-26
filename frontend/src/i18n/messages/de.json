@@ -9067,7 +9067,7 @@
     "typeToConfirm": "Zum Bestätigen „{text}“ eingeben",
     "loading": "Wird geladen",
     "noDataYet": "Noch keine Daten",
-    "vsPreviousPeriod": "verglichen mit dem Zeitraum davor",
+    "vsPreviousPeriod": "ggü. Vorzeitraum",
     "chart": {
       "showChart": "Diagramm anzeigen",
       "showTable": "Als Tabelle anzeigen"
@@ -9314,7 +9314,7 @@
       },
       "organizationProfile": {
         "label": "Organisation",
-        "description": "Name, Logo und Tarif",
+        "description": "Name und Tarif",
         "synonyms": "unternehmen, arbeitsbereich, logo"
       },
       "workspaceDefaults": {

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -17,9 +18,16 @@ import {
   type NotificationSeverity,
 } from "@/lib/api/notification-center";
 import { queryKeys } from "@/lib/api/query";
-import { NotificationPreferences } from "@/components/layout/NotificationPreferences";
 import { useRealtimeAwareInterval } from "@/lib/realtime/polling";
 import { isExternalHref } from "@/lib/public-site/links";
+
+const NotificationPreferences = dynamic(
+  () =>
+    import("@/components/layout/NotificationPreferences").then(
+      (module) => module.NotificationPreferences,
+    ),
+  { ssr: false },
+);
 
 // ---------------------------------------------------------------------------
 // Severity styling

@@ -66,7 +66,7 @@ const openTest = async () => {
   });
   await waitFor(() => expect(button).toBeEnabled());
   fireEvent.click(button);
-  return within(screen.getByRole("dialog"));
+  return within(await screen.findByRole("dialog"));
 };
 
 beforeEach(() => {

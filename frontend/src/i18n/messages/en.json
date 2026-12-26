@@ -8940,7 +8940,7 @@
     "typeToConfirm": "Type “{text}” to confirm",
     "loading": "Loading",
     "noDataYet": "No data yet",
-    "vsPreviousPeriod": "compared with the period before",
+    "vsPreviousPeriod": "vs. previous period",
     "chart": {
       "showChart": "Show chart",
       "showTable": "Show as table"
@@ -9187,7 +9187,7 @@
       },
       "organizationProfile": {
         "label": "Organization",
-        "description": "Name, logo and plan",
+        "description": "Name and plan",
         "synonyms": "company, workspace, logo"
       },
       "workspaceDefaults": {

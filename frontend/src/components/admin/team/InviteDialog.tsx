@@ -7,18 +7,20 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useTranslations } from "next-intl";
 
-import {
-  INVITE_ROLES,
-  inviteSchema,
-  roleKey,
-  type InviteValues,
-} from "@/components/admin/team/teamShared";
+import { INVITE_ROLES, roleKey } from "@/components/admin/team/teamShared";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input, Select } from "@/components/ui/Input";
 import { Dialog } from "@/components/ui/Overlay";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { inviteTeamMember } from "@/lib/api/team";
+
+const inviteSchema = z.object({
+  email: z.string().trim().min(1).email(),
+  name: z.string().trim().max(255).optional(),
+  role: z.enum(INVITE_ROLES),
+});
+type InviteValues = z.infer<typeof inviteSchema>;
 
 export function InviteDialog({
   onClose,

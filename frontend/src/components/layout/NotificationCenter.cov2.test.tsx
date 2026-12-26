@@ -259,7 +259,7 @@ describe("NotificationCenter header and states", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Notification preferences" }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "close-prefs" }));
+    fireEvent.click(await screen.findByRole("button", { name: "close-prefs" }));
     expect(screen.queryByRole("button", { name: "close-prefs" })).toBeNull();
   });
 
