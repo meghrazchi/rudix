@@ -358,14 +358,13 @@ test.describe("Settings E2E smoke", () => {
     await page.goto("/settings?tab=billing");
     await waitForSessionBootstrap(page);
 
-    // No billing URL env vars in E2E → deployment-controlled fallback
+    // No billing URL env vars in E2E: the page says so
     await expect(
-      page.getByText(/Plan details are not available/),
+      page.getByText("This installation does not show billing details here."),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/organization\/billing$/);
-    // Billing Alerts section always renders
     await expect(
-      page.getByRole("heading", { name: "Billing Alerts" }),
+      page.getByRole("heading", { level: 1, name: "Billing" }),
     ).toBeVisible();
   });
 
@@ -382,7 +381,7 @@ test.describe("Settings E2E smoke", () => {
 
     await expect(page).toHaveURL(/\/user\/profile$/);
     await expect(
-      page.getByRole("heading", { name: "Billing Alerts" }),
+      page.getByRole("heading", { level: 1, name: "Billing" }),
     ).toHaveCount(0);
 
     await page.goto("/admin/organization/billing");

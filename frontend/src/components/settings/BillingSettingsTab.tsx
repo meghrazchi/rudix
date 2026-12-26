@@ -1,162 +1,116 @@
 "use client";
 
-import { ExternalLink, FileText } from "lucide-react";
-import { useMemo } from "react";
+import { ExternalLink } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ErrorState } from "@/components/states/ErrorState";
+
+import { ContactSection } from "@/components/settings/billing/ContactSection";
+import { InvoiceSection } from "@/components/settings/billing/InvoiceSection";
+import {
+  LimitsSection,
+  PlanLimits,
+} from "@/components/settings/billing/LimitsSection";
+import { PaymentsSection } from "@/components/settings/billing/PaymentsSection";
+import { PlanSection } from "@/components/settings/billing/PlanSection";
+import { UsageSection } from "@/components/settings/billing/UsageSection";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
-import { LoadingState } from "@/components/states/LoadingState";
-import { RateLimitState } from "@/components/states/RateLimitState";
-import { getApiErrorMessage, isApiClientError } from "@/lib/api/errors";
+import { PageContainer } from "@/components/templates/PageContainer";
+import { buttonClass } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 import {
   getBillingCapabilities,
   getBillingPlanInfo,
-  isBillingEndpointUnavailableError,
+  getBillingSubscription,
 } from "@/lib/api/billing";
-import { usePermissions } from "@/lib/use-permissions";
-import {
-  trimToNull,
-  DeploymentControlledBadge,
-} from "@/components/settings/billing/billingShared";
 import { queryKeys } from "@/lib/api/query";
-import { PlanCard } from "@/components/settings/billing/BillingPlanCard";
-import { UsageSummarySection } from "@/components/settings/billing/UsageSummarySection";
-import { QuotaSection } from "@/components/settings/billing/QuotaSection";
-import { InvoiceSection } from "@/components/settings/billing/InvoiceSection";
-import { PaymentsSection } from "@/components/settings/billing/PaymentsSection";
-import {
-  BillingContactSection,
-  BillingPortalFallback,
-  BillingNotificationsInfo,
-} from "@/components/settings/billing/BillingContactSection";
 import { publicEnv } from "@/lib/public-env";
+import { usePermissions } from "@/lib/use-permissions";
 
+/** Payments, plan, limits, usage, invoices and the billing contact. */
 export function BillingSettingsTab() {
   const t = useTranslations("settings.billing");
+  const tNav = useTranslations("nav.items.billing");
   const { hasPermission } = usePermissions();
-  const canViewBilling =
-    hasPermission("billing:view") || hasPermission("billing:manage");
-  const canManageBilling = hasPermission("billing:manage");
+  const canManage = hasPermission("billing:manage");
+  const canView = canManage || hasPermission("billing:view");
+  const capabilities = getBillingCapabilities();
+  const portalUrl = publicEnv(
+    "NEXT_PUBLIC_SETTINGS_BILLING_URL",
+    process.env.NEXT_PUBLIC_SETTINGS_BILLING_URL,
+  )?.trim();
 
-  const capabilities = useMemo(() => getBillingCapabilities(), []);
-
-  const billingPortalUrl = trimToNull(
-    publicEnv(
-      "NEXT_PUBLIC_SETTINGS_BILLING_URL",
-      process.env.NEXT_PUBLIC_SETTINGS_BILLING_URL,
-    ),
-  );
-
-  const planQuery = useQuery({
+  const subscription = useQuery({
+    queryKey: queryKeys.billing.subscription,
+    queryFn: getBillingSubscription,
+    enabled: canView,
+    retry: false,
+  });
+  const plan = useQuery({
     queryKey: queryKeys.billing.plan,
     queryFn: getBillingPlanInfo,
-    enabled: capabilities.planEnabled && canViewBilling,
+    enabled: capabilities.planEnabled && canView,
     retry: false,
   });
 
-  if (!canViewBilling) {
+  if (!canView) {
     return (
-      <ForbiddenState
-        compact
-        title={t("restricted")}
-        description={t("restrictedDesc")}
-        backHref="/dashboard"
-        backLabel={t("backToDashboard")}
-      />
+      <PageContainer>
+        <ForbiddenState
+          title={t("restricted")}
+          description={t("restrictedDesc")}
+        />
+      </PageContainer>
     );
   }
-
+  const withoutProvider = subscription.data?.payments_enabled === false;
+  const nothingToShow =
+    !capabilities.planEnabled &&
+    !capabilities.usageEnabled &&
+    !capabilities.quotasEnabled &&
+    !capabilities.invoicesEnabled &&
+    !capabilities.billingContactEnabled;
   return (
-    <div className="space-y-6">
-      {/* Payments (0.9.0): renders nothing unless a payment provider is configured. */}
-      <PaymentsSection canManage={canManageBilling} />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left column: Plan + Alerts + Contact */}
-        <div className="space-y-6 lg:col-span-4">
-          {capabilities.planEnabled ? (
-            planQuery.isLoading ? (
-              <section className="rounded-2xl border border-[#c7c4d8] bg-white p-6 shadow-sm">
-                <LoadingState compact title={t("plan.loading")} />
-              </section>
-            ) : planQuery.isError ? (
-              <section className="rounded-2xl border border-[#c7c4d8] bg-white p-6 shadow-sm">
-                {isApiClientError(planQuery.error) &&
-                planQuery.error.status === 429 ? (
-                  <RateLimitState
-                    compact
-                    onRetry={() => {
-                      void planQuery.refetch();
-                    }}
-                  />
-                ) : isBillingEndpointUnavailableError(planQuery.error) ? (
-                  <BillingPortalFallback
-                    portalUrl={billingPortalUrl}
-                    deploymentControlledLabel={t("deploymentControlled")}
-                  />
-                ) : (
-                  <ErrorState
-                    compact
-                    error={planQuery.error}
-                    description={getApiErrorMessage(planQuery.error)}
-                    onRetry={() => {
-                      void planQuery.refetch();
-                    }}
-                  />
-                )}
-              </section>
-            ) : planQuery.data ? (
-              <PlanCard
-                plan={planQuery.data}
-                canManageBilling={canManageBilling}
-                billingPortalUrl={billingPortalUrl}
-                deploymentControlledLabel={t("deploymentControlled")}
-              />
-            ) : null
-          ) : (
-            <section className="rounded-2xl border border-[#c7c4d8] bg-white p-6 shadow-sm">
-              <div className="mb-3 flex items-center gap-3">
-                <FileText
-                  size={20}
-                  className="text-[#3525cd]"
-                  aria-hidden="true"
-                />
-                <h2 className="text-lg font-semibold text-[#1b1b24]">
-                  {t("plan.title")}
-                </h2>
-                <DeploymentControlledBadge label={t("deploymentControlled")} />
-              </div>
-              <p className="text-sm text-[#777587]">{t("plan.unavailable")}</p>
-              {billingPortalUrl && (
-                <a
-                  href={billingPortalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#d2cee6] px-4 py-2 text-sm font-semibold text-[#3525cd] transition-colors hover:bg-[#f5f3ff]"
-                >
-                  {t("plan.openBillingPortal")}
-                  <ExternalLink size={14} aria-hidden="true" />
-                </a>
-              )}
-            </section>
-          )}
-
-          <BillingNotificationsInfo />
-          <BillingContactSection
-            capabilities={capabilities}
-            canViewBilling={canViewBilling}
-          />
-        </div>
-
-        {/* Right column: Usage + Quotas */}
-        <div className="space-y-6 lg:col-span-8">
-          <UsageSummarySection capabilities={capabilities} />
-          <QuotaSection capabilities={capabilities} />
-        </div>
+    <PageContainer>
+      <PageHeader
+        title={tNav("label")}
+        description={tNav("description")}
+        actions={
+          portalUrl ? (
+            <a
+              href={portalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClass()}
+            >
+              <ExternalLink aria-hidden="true" className="h-4 w-4" />
+              {t("openPortal")}
+            </a>
+          ) : null
+        }
+      />
+      <div className="space-y-10">
+        <PaymentsSection canManage={canManage} />
+        {nothingToShow ? (
+          <p className="text-app-ink-muted text-sm">
+            {portalUrl ? t("inPortal") : t("notHere")}
+          </p>
+        ) : null}
+        {capabilities.planEnabled ? (
+          <PlanSection query={plan} withoutProvider={withoutProvider} />
+        ) : null}
+        {capabilities.quotasEnabled ? (
+          <LimitsSection />
+        ) : plan.data ? (
+          <PlanLimits plan={plan.data} />
+        ) : null}
+        {capabilities.usageEnabled ? <UsageSection /> : null}
+        {capabilities.invoicesEnabled ? (
+          <InvoiceSection estimated={withoutProvider} />
+        ) : null}
+        {capabilities.billingContactEnabled ? (
+          <ContactSection withoutProvider={withoutProvider} />
+        ) : null}
       </div>
-
-      {/* Invoices — full width */}
-      <InvoiceSection capabilities={capabilities} />
-    </div>
+    </PageContainer>
   );
 }

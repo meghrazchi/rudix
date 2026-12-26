@@ -1,11 +1,6 @@
-import { SectionPage } from "@/components/admin/console/SectionPage";
 import { BillingSettingsTab } from "@/components/settings/BillingSettingsTab";
 
-/** Plan, invoices and usage. */
+/** Plan, limits, usage and invoices. */
 export function BillingPage() {
-  return (
-    <SectionPage>
-      <BillingSettingsTab />
-    </SectionPage>
-  );
+  return <BillingSettingsTab />;
 }

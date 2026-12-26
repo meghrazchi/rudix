@@ -1,712 +1,391 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BillingSettingsTab } from "@/components/settings/BillingSettingsTab";
-import type { SessionState } from "@/lib/auth-session";
-import type {
-  BillingCapabilities,
-  BillingPlanInfo,
-  BillingUsageSummary,
-  BillingQuota,
-  Invoice,
-} from "@/lib/api/billing";
+import { BillingPage } from "@/components/admin/console/BillingPage";
+import type { AppRole } from "@/lib/auth-session";
+import { apiFailure, createFakeApi } from "@/test/fake-api";
+import { renderWithProviders } from "@/test/render";
+import { testSession } from "@/test/session";
 
-// ── Mock: auth session ────────────────────────────────────────────────────────
-
-const mockAuth = vi.hoisted(() => ({
-  state: { status: "authenticated", session: null } as SessionState,
+const { api } = vi.hoisted(() => ({
+  api: { current: null as unknown as ReturnType<typeof createFakeApi> },
+}));
+vi.mock("@/lib/api/request", async (original) => ({
+  ...(await original<object>()),
+  apiRequest: (...args: Parameters<typeof api.current.request>) =>
+    api.current.request(...args),
 }));
 
-vi.mock("@/lib/use-auth-session", () => ({
-  useAuthSession: () => ({ state: mockAuth.state }),
-}));
+const ENDPOINTS = {
+  PLAN: "/billing/plan",
+  USAGE: "/billing/usage",
+  QUOTAS: "/billing/quotas",
+  INVOICES: "/billing/invoices",
+  CONTACT: "/billing/contact",
+} as const;
 
-// ── Mock: runtime config ──────────────────────────────────────────────────────
-
-vi.mock("@/lib/runtime-config", () => ({
-  getFrontendRuntimeConfig: () => ({
-    apiUrl: "http://localhost:8000/api/v1",
-    appUrl: "http://localhost:3000",
-    authProvider: "app",
-    authProviderRaw: "app",
-    features: {
-      developerMode: false,
-      feedback: false,
-      exports: false,
-      unavailableBackendEndpoints: false,
-    },
-  }),
-}));
-
-// ── Mock: billing API ─────────────────────────────────────────────────────────
-
-const mockBillingApi = vi.hoisted(() => ({
-  capabilities: {
-    planEnabled: false,
-    usageEnabled: false,
-    quotasEnabled: false,
-    invoicesEnabled: false,
-    billingContactEnabled: false,
-    updateBillingContactEnabled: false,
-    portalSessionEnabled: false,
-  } as BillingCapabilities,
-  getBillingPlanInfo: vi.fn(),
-  getBillingUsageSummary: vi.fn(),
-  getBillingQuotas: vi.fn(),
-  getInvoices: vi.fn(),
-  getBillingContact: vi.fn(),
-  updateBillingContact: vi.fn(),
-}));
-
-vi.mock("@/lib/api/billing", async (importOriginal) => ({
-  // Pure helpers (redirect checks, live-status checks) stay real.
-  ...(await importOriginal<typeof import("@/lib/api/billing")>()),
-  // 0.9.0: payments are off (BILLING_PROVIDER=none), so the tab looks as before.
-  getBillingSubscription: () =>
-    Promise.resolve({
-      provider: "none",
-      payments_enabled: false,
-      subscription: null,
-    }),
-  getBillingPlans: () =>
-    Promise.resolve({ provider: "none", payments_enabled: false, plans: [] }),
-  getBillingCapabilities: () => mockBillingApi.capabilities,
-  getBillingPlanInfo: (...args: unknown[]) =>
-    mockBillingApi.getBillingPlanInfo(...args),
-  getBillingUsageSummary: (...args: unknown[]) =>
-    mockBillingApi.getBillingUsageSummary(...args),
-  getBillingQuotas: (...args: unknown[]) =>
-    mockBillingApi.getBillingQuotas(...args),
-  getInvoices: (...args: unknown[]) => mockBillingApi.getInvoices(...args),
-  getBillingContact: (...args: unknown[]) =>
-    mockBillingApi.getBillingContact(...args),
-  updateBillingContact: (...args: unknown[]) =>
-    mockBillingApi.updateBillingContact(...args),
-  isBillingEndpointUnavailableError: () => false,
-}));
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function makeQueryClient() {
-  return new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-}
-
-function renderTab() {
-  const qc = makeQueryClient();
-  return render(
-    <QueryClientProvider client={qc}>
-      <BillingSettingsTab />
-    </QueryClientProvider>,
-  );
-}
-
-function ownerSession(): SessionState {
-  return {
-    status: "authenticated",
-    session: {
-      userId: "u1",
-      email: "owner@example.com",
-      role: "owner",
-      organizationId: "org1",
-      organizationName: "Acme",
-      accessToken: "tok",
-      refreshToken: null,
-    },
-  };
-}
-
-function memberSession(): SessionState {
-  return {
-    status: "authenticated",
-    session: {
-      userId: "u2",
-      email: "member@example.com",
-      role: "member",
-      organizationId: "org1",
-      organizationName: "Acme",
-      accessToken: "tok",
-      refreshToken: null,
-    },
-  };
-}
-
-function billingAdminSession(): SessionState {
-  return {
-    status: "authenticated",
-    session: {
-      userId: "u4",
-      email: "billing@example.com",
-      role: "billing_admin",
-      organizationId: "org1",
-      organizationName: "Acme",
-      accessToken: "tok",
-      refreshToken: null,
-    },
-  };
-}
-
-const basePlan: BillingPlanInfo = {
-  plan_name: "Enterprise Pro",
+const plan = (over: Record<string, unknown> = {}) => ({
+  plan_name: "Team",
   status: "active",
   billing_cycle: "monthly",
-  renewal_date: "2024-11-01T00:00:00Z",
+  renewal_date: "2027-01-01T12:00:00Z",
   trial_end_date: null,
-  seats_used: 24,
+  seats_used: 42,
   seats_included: 50,
-  storage_used_gb: 842,
-  storage_included_gb: 2048,
-  monthly_questions_used: 458291,
-  monthly_questions_included: 1000000,
-  token_allowance_used: 1200000000,
-  token_allowance_included: 2500000000,
-  evaluation_allowance_used: null,
-  evaluation_allowance_included: null,
-  agent_allowance_used: null,
-  agent_allowance_included: null,
-  connector_allowance_used: null,
-  connector_allowance_included: null,
+  storage_used_gb: 128,
+  storage_included_gb: 200,
+  monthly_questions_used: 4210,
+  monthly_questions_included: 5000,
   can_manage_subscription: true,
   can_cancel_plan: true,
-};
+  ...over,
+});
+const usage = (over: Record<string, unknown> = {}) => ({
+  range: { from: "2026-11-26", to: "2026-12-26" },
+  documents_uploaded: 310,
+  indexed_documents: 302,
+  storage_used_gb: 12,
+  total_chunks: 48210,
+  questions_asked: 4321,
+  avg_confidence: 0.81,
+  avg_latency_ms: 2340,
+  input_tokens: 7_100_000,
+  output_tokens: 1_100_000,
+  estimated_llm_cost_usd: 109.4,
+  evaluation_runs: 14,
+  agent_runs: 86,
+  connector_sync_jobs: 212,
+  failed_indexing_jobs: 3,
+  ...over,
+});
+const quota = (resource: string, used: number, limit: number | null) => ({
+  resource,
+  label: resource,
+  used,
+  limit,
+  unit: "",
+});
+const invoice = (over: Record<string, unknown> = {}) => ({
+  id: "INV-12",
+  date: "2026-12-01T12:00:00Z",
+  amount_usd: 49,
+  status: "paid",
+  download_url: "https://pay.example.com/12",
+  ...over,
+});
+const contact = (over: Record<string, unknown> = {}) => ({
+  email: "accounts@example.com",
+  name: "Example Ltd",
+  address_line1: "Main street 4",
+  address_line2: null,
+  city: "Berlin",
+  state: null,
+  postal_code: "10115",
+  country: "DE",
+  tax_id: null,
+  payment_method_summary: null,
+  ...over,
+});
+const payments = (enabled: boolean) => ({
+  provider: enabled ? "stripe" : "none",
+  payments_enabled: enabled,
+  subscription: null,
+});
 
-const baseUsage: BillingUsageSummary = {
-  range: { from: "2024-10-01", to: "2024-10-31" },
-  documents_uploaded: 1200,
-  indexed_documents: 1190,
-  storage_used_gb: 42.1,
-  total_chunks: 58000,
-  questions_asked: 458291,
-  avg_confidence: 0.9998,
-  avg_latency_ms: 242,
-  input_tokens: 900000000,
-  output_tokens: 300000000,
-  estimated_llm_cost_usd: 1284.42,
-  evaluation_runs: 35,
-  agent_runs: 120,
-  connector_sync_jobs: 48,
-  failed_indexing_jobs: 2,
-};
-
-const baseQuotas: BillingQuota[] = [
-  { resource: "seats", label: "Seats", used: 24, limit: 50, unit: "seats" },
-  {
-    resource: "storage",
-    label: "Storage",
-    used: 842,
-    limit: 2048,
-    unit: "GB",
-  },
-  {
-    resource: "questions",
-    label: "Monthly Questions",
-    used: 900000,
-    limit: 1000000,
-    unit: "",
-  },
-];
-
-const baseInvoices: Invoice[] = [
-  {
-    id: "INV-2024-1001",
-    date: "2024-10-01T00:00:00Z",
-    amount_usd: 2450.0,
-    status: "paid",
-    download_url: "https://example.com/invoices/1001.pdf",
-  },
-  {
-    id: "INV-2024-0901",
-    date: "2024-09-01T00:00:00Z",
-    amount_usd: 2450.0,
-    status: "paid",
-    download_url: null,
-  },
-];
-
-// ── Tests ─────────────────────────────────────────────────────────────────────
+function configure(names: (keyof typeof ENDPOINTS)[]) {
+  for (const name of names) {
+    vi.stubEnv(`NEXT_PUBLIC_BILLING_${name}_URL`, ENDPOINTS[name]);
+  }
+}
+const open = (role: AppRole = "owner") =>
+  renderWithProviders(<BillingPage />, { session: testSession(role) });
+const section = async (name: string) =>
+  (await screen.findByRole("heading", { name })).closest("section")!;
 
 beforeEach(() => {
-  mockAuth.state = { status: "authenticated", session: null };
-  mockBillingApi.capabilities = {
-    planEnabled: false,
-    usageEnabled: false,
-    quotasEnabled: false,
-    invoicesEnabled: false,
-    billingContactEnabled: false,
-    updateBillingContactEnabled: false,
-    portalSessionEnabled: false,
-  };
-  vi.clearAllMocks();
+  api.current = createFakeApi();
+  api.current.reply({
+    "/billing/subscription": payments(true),
+    "/billing/plans": { ...payments(true), plans: [] },
+    [ENDPOINTS.PLAN]: plan(),
+    [ENDPOINTS.USAGE]: usage(),
+    [ENDPOINTS.QUOTAS]: [quota("seats", 42, 50)],
+    [ENDPOINTS.INVOICES]: [invoice()],
+    [ENDPOINTS.CONTACT]: contact(),
+  });
+  configure(["PLAN", "USAGE", "QUOTAS", "INVOICES", "CONTACT"]);
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe("who can open billing", () => {
+  it.each(["member", "viewer"] as const)("refuses a %s", (role) => {
+    open(role);
+    expect(
+      screen.getByText("Billing is for owners and billing admins"),
+    ).toBeInTheDocument();
+    expect(api.current.calls).toEqual([]);
+  });
+
+  it("opens for a billing admin", async () => {
+    open("billing_admin");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Billing" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Team")).toBeInTheDocument();
+  });
 });
 
-describe("BillingSettingsTab — access control", () => {
-  it("shows forbidden state for member role", () => {
-    mockAuth.state = memberSession();
-    renderTab();
+describe("without billing addresses", () => {
+  beforeEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("says that the installation shows no details", async () => {
+    open();
     expect(
-      screen.getByText(
-        /billing settings are available to billing admins and owners/i,
-      ),
+      screen.getByText("This installation does not show billing details here."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Open billing portal" }),
+    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        api.current.calls.every((call) =>
+          ["/billing/subscription", "/billing/plans"].includes(call.path),
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it("links to the billing portal in a new tab", () => {
+    vi.stubEnv("NEXT_PUBLIC_SETTINGS_BILLING_URL", "https://pay.example.com");
+    open();
+    const link = screen.getByRole("link", { name: "Open billing portal" });
+    expect(link).toHaveAttribute("href", "https://pay.example.com");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(
+      screen.getByText("Plan, usage and invoices are in the billing portal."),
     ).toBeInTheDocument();
   });
 
-  it("shows forbidden state for viewer role", () => {
-    mockAuth.state = {
-      status: "authenticated",
-      session: {
-        userId: "u3",
-        email: "viewer@example.com",
-        role: "viewer",
-        organizationId: "org1",
-        organizationName: "Acme",
-        accessToken: "tok",
-        refreshToken: null,
-      },
-    };
-    renderTab();
+  it("shows the limits of the plan when there is no list of limits", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS", "true");
+    configure(["PLAN"]);
+    api.current.reply({
+      [ENDPOINTS.PLAN]: plan({
+        monthly_questions_used: null,
+        monthly_questions_included: null,
+      }),
+    });
+    open();
+    const limits = await section("Limits");
+    expect(within(limits).getByText("42 of 50")).toBeInTheDocument();
+    expect(within(limits).getByText("128 GB of 200 GB")).toBeInTheDocument();
+    expect(within(limits).getByText("0, no limit")).toBeInTheDocument();
+  });
+});
+
+describe("plan", () => {
+  it("names the plan, its cycle and the renewal date", async () => {
+    open();
+    const part = await section("Your plan");
+    expect(await within(part).findByText("Team")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        /billing settings are available to billing admins and owners/i,
-      ),
+      within(part).getByText("Active and paid up to date."),
     ).toBeInTheDocument();
+    expect(within(part).getByText("Monthly")).toBeInTheDocument();
+    expect(within(part).getByText("Renews on")).toBeInTheDocument();
+    expect(within(part).getByText(/2027/)).toBeInTheDocument();
   });
 
-  it("allows billing admins to access billing settings", () => {
-    mockAuth.state = billingAdminSession();
-    renderTab();
+  it("shows the end of a trial instead of a renewal", async () => {
+    api.current.reply({
+      [ENDPOINTS.PLAN]: plan({
+        status: "trialing",
+        trial_end_date: "2026-12-30T12:00:00Z",
+      }),
+    });
+    open();
+    expect(await screen.findByText("Trial ends")).toBeInTheDocument();
+    expect(screen.getByText("You are trying this plan.")).toBeInTheDocument();
+    expect(screen.queryByText("Renews on")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["past_due", "A payment is missing. Check the payment method."],
+    ["cancelled", "This subscription has ended."],
+    ["free", "Free of charge."],
+    ["self_hosted", "Run by your organization, without billing in Rudix."],
+  ])("explains the state %s without dates", async (status, text) => {
+    api.current.reply({
+      [ENDPOINTS.PLAN]: plan({
+        status,
+        billing_cycle: null,
+        renewal_date: null,
+      }),
+    });
+    open();
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByText("Billed")).not.toBeInTheDocument();
+  });
+
+  it("does not show invented data without a payment provider", async () => {
+    api.current.reply({ "/billing/subscription": payments(false) });
+    open();
     expect(
-      screen.queryByText(
-        /billing settings are available to billing admins and owners/i,
-      ),
+      await screen.findByText("No payment provider connected"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Team")).not.toBeInTheDocument();
+    expect(screen.queryByText("Renews on")).not.toBeInTheDocument();
+    const costs = await section("Estimated cost per month");
+    expect(await within(costs).findByText("December 2026")).toBeInTheDocument();
+    expect(within(costs).getByText("$49.00")).toBeInTheDocument();
+    expect(within(costs).queryByText("Paid")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Worked out from usage. These are not invoices."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/changed at the payment provider/),
     ).not.toBeInTheDocument();
   });
 });
 
-describe("BillingSettingsTab — portal fallback", () => {
-  beforeEach(() => {
-    mockAuth.state = ownerSession();
+describe("limits", () => {
+  it("shows how much is used and warns from 80 percent", async () => {
+    api.current.reply({
+      [ENDPOINTS.QUOTAS]: [
+        quota("uploads", 79, 100),
+        quota("seats", 80, 100),
+        quota("questions", 5000, 5000),
+        quota("tokens", 0, 0),
+        quota("connectors", 3, null),
+      ],
+    });
+    open();
+    const part = await section("Limits");
+    const uploads = await within(part).findByRole("progressbar", {
+      name: "Uploads",
+    });
+    expect(uploads).toHaveAttribute("aria-valuenow", "79");
+    expect(within(part).getByText("79%")).not.toHaveClass("text-app-warning");
+    expect(within(part).getByText("80%")).toHaveClass("text-app-warning");
+    expect(within(part).getAllByText("Reached")).toHaveLength(2);
+    expect(within(part).getByText("3, no limit")).toBeInTheDocument();
+    expect(within(part).getAllByRole("progressbar")).toHaveLength(4);
   });
 
-  it("shows deployment-controlled plan section when no billing API is available", () => {
-    renderTab();
-    expect(
-      screen.getByText(/plan details are not available/i),
-    ).toBeInTheDocument();
-  });
-
-  it("renders portal link when NEXT_PUBLIC_SETTINGS_BILLING_URL is set", () => {
-    const original = process.env.NEXT_PUBLIC_SETTINGS_BILLING_URL;
-    process.env.NEXT_PUBLIC_SETTINGS_BILLING_URL =
-      "https://billing.example.com";
-    renderTab();
-    expect(
-      screen.getByRole("link", { name: /open billing portal/i }),
-    ).toHaveAttribute("href", "https://billing.example.com");
-    process.env.NEXT_PUBLIC_SETTINGS_BILLING_URL = original;
-  });
-
-  it("shows no portal link when URL is not configured", () => {
-    const original = process.env.NEXT_PUBLIC_SETTINGS_BILLING_URL;
-    delete process.env.NEXT_PUBLIC_SETTINGS_BILLING_URL;
-    renderTab();
-    expect(
-      screen.queryByRole("link", { name: /open billing portal/i }),
-    ).not.toBeInTheDocument();
-    process.env.NEXT_PUBLIC_SETTINGS_BILLING_URL = original;
+  it("says when there are none", async () => {
+    api.current.reply({ [ENDPOINTS.QUOTAS]: [] });
+    open();
+    expect(await screen.findByText("No limits are set")).toBeInTheDocument();
   });
 });
 
-describe("BillingSettingsTab — plan card", () => {
-  beforeEach(() => {
-    mockAuth.state = ownerSession();
-    mockBillingApi.capabilities = {
-      planEnabled: true,
-      usageEnabled: true,
-      quotasEnabled: true,
-      invoicesEnabled: true,
-      billingContactEnabled: false,
-      updateBillingContactEnabled: false,
-      portalSessionEnabled: false,
-    };
-    mockBillingApi.getBillingUsageSummary.mockResolvedValue(baseUsage);
-    mockBillingApi.getBillingQuotas.mockResolvedValue(baseQuotas);
-    mockBillingApi.getInvoices.mockResolvedValue(baseInvoices);
-  });
-
-  it("renders plan name and active status", async () => {
-    mockBillingApi.getBillingPlanInfo.mockResolvedValue(basePlan);
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText("Enterprise Pro")).toBeInTheDocument();
-      expect(screen.getByText("Active")).toBeInTheDocument();
+describe("usage", () => {
+  it("shows the figures and loads another period", async () => {
+    open();
+    const part = await section("Usage");
+    expect(await within(part).findByText("$109.40")).toBeInTheDocument();
+    expect(within(part).getByText("4,321")).toBeInTheDocument();
+    expect(within(part).getByText("12 GB")).toBeInTheDocument();
+    expect(within(part).getByText("7.1M")).toBeInTheDocument();
+    expect(within(part).getByText("81%")).toBeInTheDocument();
+    fireEvent.change(within(part).getByLabelText("Period"), {
+      target: { value: "7d" },
     });
-  });
-
-  it("renders trial badge when status is trialing", async () => {
-    mockBillingApi.getBillingPlanInfo.mockResolvedValue({
-      ...basePlan,
-      status: "trialing",
-      trial_end_date: "2024-11-15T00:00:00Z",
-    });
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText("Trial")).toBeInTheDocument();
-    });
-  });
-
-  it("renders past_due badge", async () => {
-    mockBillingApi.getBillingPlanInfo.mockResolvedValue({
-      ...basePlan,
-      status: "past_due",
-    });
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText("Past due")).toBeInTheDocument();
-    });
-  });
-
-  it("renders free badge", async () => {
-    mockBillingApi.getBillingPlanInfo.mockResolvedValue({
-      ...basePlan,
-      status: "free",
-      can_manage_subscription: false,
-      can_cancel_plan: false,
-    });
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText("Free")).toBeInTheDocument();
-    });
-  });
-
-  it("renders self-hosted badge", async () => {
-    mockBillingApi.getBillingPlanInfo.mockResolvedValue({
-      ...basePlan,
-      status: "self_hosted",
-      can_manage_subscription: false,
-      can_cancel_plan: false,
-    });
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText("Self-hosted")).toBeInTheDocument();
-    });
-  });
-
-  it("shows manage subscription button linking to portal URL", async () => {
-    mockBillingApi.getBillingPlanInfo.mockResolvedValue(basePlan);
-    const original = process.env.NEXT_PUBLIC_SETTINGS_BILLING_URL;
-    process.env.NEXT_PUBLIC_SETTINGS_BILLING_URL =
-      "https://billing.example.com";
-    renderTab();
-    await waitFor(() => {
-      expect(
-        screen.getByRole("link", { name: /manage subscription/i }),
-      ).toHaveAttribute("href", "https://billing.example.com");
-    });
-    process.env.NEXT_PUBLIC_SETTINGS_BILLING_URL = original;
-  });
-
-  it("shows loading state while plan is fetching", () => {
-    mockBillingApi.getBillingPlanInfo.mockImplementation(
-      () => new Promise(() => {}),
-    );
-    renderTab();
-    expect(screen.getByText(/loading plan info/i)).toBeInTheDocument();
-  });
-
-  it("shows error state when plan fetch fails", async () => {
-    mockBillingApi.getBillingPlanInfo.mockRejectedValue(
-      new Error("Network error"),
-    );
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText(/unable to load/i)).toBeInTheDocument();
-    });
-  });
-
-  it("renders billing contact and payment method placeholder", async () => {
-    mockBillingApi.capabilities = {
-      planEnabled: true,
-      usageEnabled: false,
-      quotasEnabled: false,
-      invoicesEnabled: false,
-      billingContactEnabled: true,
-      updateBillingContactEnabled: false,
-      portalSessionEnabled: false,
-    };
-    mockBillingApi.getBillingPlanInfo.mockResolvedValue(basePlan);
-    mockBillingApi.getBillingContact.mockResolvedValue({
-      email: "billing@example.com",
-      name: "Acme Billing",
-      address_line1: "1 Billing Way",
-      address_line2: null,
-      city: "Berlin",
-      state: null,
-      postal_code: "10115",
-      country: "DE",
-      tax_id: null,
-      payment_method_summary: "Visa ending 4242",
-    });
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText(/visa ending 4242/i)).toBeInTheDocument();
-      expect(
-        screen.getByText(/payment details are managed in the billing portal/i),
-      ).toBeInTheDocument();
-    });
-  });
-});
-
-describe("BillingSettingsTab — usage summary", () => {
-  beforeEach(() => {
-    mockAuth.state = ownerSession();
-    mockBillingApi.capabilities = {
-      planEnabled: false,
-      usageEnabled: true,
-      quotasEnabled: false,
-      invoicesEnabled: false,
-      billingContactEnabled: false,
-      updateBillingContactEnabled: false,
-      portalSessionEnabled: false,
-    };
-    mockBillingApi.getBillingQuotas.mockResolvedValue([]);
-    mockBillingApi.getInvoices.mockResolvedValue([]);
-  });
-
-  it("renders usage metrics", async () => {
-    mockBillingApi.getBillingUsageSummary.mockResolvedValue(baseUsage);
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText("458.3K")).toBeInTheDocument();
-    });
-  });
-
-  it("shows estimated cost label", async () => {
-    mockBillingApi.getBillingUsageSummary.mockResolvedValue(baseUsage);
-    renderTab();
-    await waitFor(() => {
-      expect(
-        screen.getByText(/llm cost values are estimates only/i),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("switches date range and refetches", async () => {
-    mockBillingApi.getBillingUsageSummary.mockResolvedValue(baseUsage);
-    const user = userEvent.setup();
-    renderTab();
     await waitFor(() =>
-      expect(mockBillingApi.getBillingUsageSummary).toHaveBeenCalledWith("30d"),
-    );
-    await user.click(screen.getByRole("button", { name: "7 days" }));
-    await waitFor(() =>
-      expect(mockBillingApi.getBillingUsageSummary).toHaveBeenCalledWith("7d"),
+      expect(api.current.callsTo(ENDPOINTS.USAGE)).toHaveLength(2),
     );
   });
 
-  it("shows loading state while usage is fetching", () => {
-    mockBillingApi.getBillingUsageSummary.mockImplementation(
-      () => new Promise(() => {}),
-    );
-    renderTab();
-    expect(screen.getByText(/loading usage data/i)).toBeInTheDocument();
+  it("says when no cost was recorded", async () => {
+    api.current.reply({
+      [ENDPOINTS.USAGE]: usage({
+        estimated_llm_cost_usd: null,
+        avg_latency_ms: null,
+      }),
+    });
+    open();
+    expect(await screen.findByText("No cost was recorded")).toBeInTheDocument();
   });
 });
 
-describe("BillingSettingsTab — quota warnings", () => {
-  beforeEach(() => {
-    mockAuth.state = ownerSession();
-    mockBillingApi.capabilities = {
-      planEnabled: false,
-      usageEnabled: false,
-      quotasEnabled: true,
-      invoicesEnabled: false,
-      billingContactEnabled: false,
-      updateBillingContactEnabled: false,
-      portalSessionEnabled: false,
-    };
-    mockBillingApi.getBillingUsageSummary.mockResolvedValue(baseUsage);
-    mockBillingApi.getInvoices.mockResolvedValue([]);
-  });
-
-  it("shows no warning for quota below 80%", async () => {
-    mockBillingApi.getBillingQuotas.mockResolvedValue([
-      { resource: "seats", label: "Seats", used: 20, limit: 50, unit: "seats" },
-    ]);
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText("Seats")).toBeInTheDocument();
-    });
-    expect(screen.queryByText(/approaching limit/i)).not.toBeInTheDocument();
-  });
-
-  it("shows warning at 80% usage", async () => {
-    mockBillingApi.getBillingQuotas.mockResolvedValue([
-      { resource: "seats", label: "Seats", used: 40, limit: 50, unit: "seats" },
-    ]);
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText(/approaching limit/i)).toBeInTheDocument();
-    });
-  });
-
-  it("shows critical warning at 90% usage", async () => {
-    mockBillingApi.getBillingQuotas.mockResolvedValue([
-      { resource: "seats", label: "Seats", used: 46, limit: 50, unit: "seats" },
-    ]);
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText(/quota almost exhausted/i)).toBeInTheDocument();
-    });
-  });
-
-  it("shows quota reached warning at 100% usage", async () => {
-    mockBillingApi.getBillingQuotas.mockResolvedValue([
-      { resource: "seats", label: "Seats", used: 50, limit: 50, unit: "seats" },
-    ]);
-    renderTab();
-    await waitFor(() => {
-      expect(
-        screen.getByText(/quota reached — upgrade or reduce usage/i),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("quota progress bars are accessible with progressbar role", async () => {
-    mockBillingApi.getBillingQuotas.mockResolvedValue([
-      { resource: "seats", label: "Seats", used: 24, limit: 50, unit: "seats" },
-    ]);
-    renderTab();
-    await waitFor(() => {
-      const bars = screen.getAllByRole("progressbar");
-      expect(bars.length).toBeGreaterThan(0);
-      expect(bars[0]).toHaveAttribute("aria-valuenow");
-    });
-  });
-});
-
-describe("BillingSettingsTab — invoices", () => {
-  beforeEach(() => {
-    mockAuth.state = ownerSession();
-    mockBillingApi.capabilities = {
-      planEnabled: false,
-      usageEnabled: false,
-      quotasEnabled: false,
-      invoicesEnabled: true,
-      billingContactEnabled: false,
-      updateBillingContactEnabled: false,
-      portalSessionEnabled: false,
-    };
-    mockBillingApi.getBillingUsageSummary.mockResolvedValue(baseUsage);
-    mockBillingApi.getBillingQuotas.mockResolvedValue([]);
-  });
-
-  it("renders invoice rows", async () => {
-    mockBillingApi.getInvoices.mockResolvedValue(baseInvoices);
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText("INV-2024-1001")).toBeInTheDocument();
-      expect(screen.getByText("INV-2024-0901")).toBeInTheDocument();
-    });
-  });
-
-  it("renders download link when download_url is present", async () => {
-    mockBillingApi.getInvoices.mockResolvedValue(baseInvoices);
-    renderTab();
-    await waitFor(() => {
-      expect(
-        screen.getByRole("link", {
-          name: /download invoice INV-2024-1001/i,
+describe("invoices", () => {
+  it("lists them and only links to safe addresses", async () => {
+    api.current.reply({
+      [ENDPOINTS.INVOICES]: [
+        invoice(),
+        invoice({
+          id: "INV-11",
+          status: "open",
+          download_url: "http://unsafe.example.com/11",
         }),
-      ).toHaveAttribute("href", "https://example.com/invoices/1001.pdf");
+        invoice({ id: "INV-10", status: "void", download_url: null }),
+      ],
     });
-  });
-
-  it("shows empty state when no invoices", async () => {
-    mockBillingApi.getInvoices.mockResolvedValue([]);
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText(/no invoices found/i)).toBeInTheDocument();
-    });
-  });
-
-  it("shows unavailable message when invoices not enabled", async () => {
-    mockBillingApi.capabilities = {
-      planEnabled: false,
-      usageEnabled: false,
-      quotasEnabled: true,
-      invoicesEnabled: false,
-      billingContactEnabled: false,
-      updateBillingContactEnabled: false,
-      portalSessionEnabled: false,
-    };
-    mockBillingApi.getBillingQuotas.mockResolvedValue([]);
-    mockBillingApi.getInvoices.mockResolvedValue([]);
-    renderTab();
+    open();
+    const part = await section("Invoices");
     expect(
-      screen.getByText(/invoice history is not available/i),
-    ).toBeInTheDocument();
+      await within(part).findByRole("link", {
+        name: "Download invoice INV-12",
+      }),
+    ).toHaveAttribute("href", "https://pay.example.com/12");
+    expect(within(part).getAllByRole("link")).toHaveLength(1);
+    expect(within(part).getByText("Paid")).toBeInTheDocument();
+    expect(within(part).getByText("Open")).toBeInTheDocument();
+    expect(within(part).getByText("Void")).toBeInTheDocument();
+  });
+
+  it("says when there are none", async () => {
+    api.current.reply({ [ENDPOINTS.INVOICES]: [] });
+    open();
+    expect(await screen.findByText("Nothing here yet")).toBeInTheDocument();
   });
 });
 
-describe("BillingSettingsTab — sensitive data safety", () => {
-  const RAW_CARD_NUMBERS = [
-    "4111111111111111",
-    "5500005555555559",
-    "378282246310005",
-    "4242424242424242",
-  ];
-
-  beforeEach(() => {
-    mockAuth.state = ownerSession();
-    mockBillingApi.capabilities = {
-      planEnabled: true,
-      usageEnabled: true,
-      quotasEnabled: true,
-      invoicesEnabled: true,
-      billingContactEnabled: false,
-      updateBillingContactEnabled: false,
-      portalSessionEnabled: false,
-    };
-    mockBillingApi.getBillingPlanInfo.mockResolvedValue(basePlan);
-    mockBillingApi.getBillingUsageSummary.mockResolvedValue(baseUsage);
-    mockBillingApi.getBillingQuotas.mockResolvedValue(baseQuotas);
-    mockBillingApi.getInvoices.mockResolvedValue(baseInvoices);
-  });
-
-  it("never renders raw card numbers after plan data loads", async () => {
-    renderTab();
-    await waitFor(() => {
-      expect(screen.getByText("Enterprise Pro")).toBeInTheDocument();
+describe("billing contact", () => {
+  it("shows name, address and where to change them, never card details", async () => {
+    api.current.reply({
+      [ENDPOINTS.CONTACT]: contact({
+        payment_method_summary: "Visa 4242 4242 4242 4242",
+      }),
     });
-    for (const cardNumber of RAW_CARD_NUMBERS) {
-      expect(document.body.textContent?.includes(cardNumber)).toBe(false);
-    }
+    const { container } = open();
+    const part = await section("Billing contact");
+    expect(
+      await within(part).findByText("Main street 4, 10115 Berlin, DE"),
+    ).toBeInTheDocument();
+    expect(
+      within(part).getByText(/changed at the payment provider/),
+    ).toBeInTheDocument();
+    expect(container.textContent).not.toContain("4242");
   });
+});
 
-  it("never renders raw card numbers in the unavailable state", () => {
-    mockBillingApi.capabilities = {
-      planEnabled: false,
-      usageEnabled: false,
-      quotasEnabled: false,
-      invoicesEnabled: false,
-      billingContactEnabled: false,
-      updateBillingContactEnabled: false,
-      portalSessionEnabled: false,
-    };
-    renderTab();
-    for (const cardNumber of RAW_CARD_NUMBERS) {
-      expect(document.body.textContent?.includes(cardNumber)).toBe(false);
-    }
-  });
-
-  it("never renders raw card numbers for a member role forbidden state", () => {
-    mockAuth.state = memberSession();
-    renderTab();
-    for (const cardNumber of RAW_CARD_NUMBERS) {
-      expect(document.body.textContent?.includes(cardNumber)).toBe(false);
+describe("errors", () => {
+  it("lets each part be loaded again on its own", async () => {
+    const paths = Object.values(ENDPOINTS);
+    api.current.reply(
+      Object.fromEntries(
+        [...paths, "/billing/plans"].map((path) => [path, apiFailure(503)]),
+      ),
+    );
+    open();
+    for (const [name, path] of [
+      ["Plans", "/billing/plans"],
+      ["Your plan", ENDPOINTS.PLAN],
+      ["Limits", ENDPOINTS.QUOTAS],
+      ["Usage", ENDPOINTS.USAGE],
+      ["Invoices", ENDPOINTS.INVOICES],
+      ["Billing contact", ENDPOINTS.CONTACT],
+    ] as const) {
+      const part = await section(name);
+      const [retry] = await within(part).findAllByRole("button", {
+        name: /^(Retry|Try again)$/,
+      });
+      fireEvent.click(retry!);
+      await waitFor(() => expect(api.current.callsTo(path)).toHaveLength(2));
     }
   });
 });

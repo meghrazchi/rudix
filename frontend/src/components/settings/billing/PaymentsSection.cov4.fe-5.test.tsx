@@ -72,6 +72,8 @@ describe("PaymentsSection incomplete data", () => {
       expect(api.createCheckoutSession).toHaveBeenCalledTimes(1),
     );
     expect(screen.getByRole("button", { name: "Subscribe" })).toBeEnabled();
-    expect(screen.queryByText("Opening secure checkout…")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Subscribe" }),
+    ).not.toHaveAttribute("aria-busy", "true");
   });
 });

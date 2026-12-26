@@ -22,11 +22,12 @@ const ZERO_DECIMAL = new Set([
 export function formatMinorAmount(
   amountMinor: number,
   currency: string,
+  locale?: string,
 ): string {
   const code = currency.toLowerCase();
   const major = ZERO_DECIMAL.has(code) ? amountMinor : amountMinor / 100;
   try {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat(locale, {
       style: "currency",
       currency: code.toUpperCase(),
     }).format(major);

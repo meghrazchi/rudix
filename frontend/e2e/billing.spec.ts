@@ -214,7 +214,7 @@ test.describe("Billing payments", () => {
       .getByTestId("plan-card-business")
       .getByRole("button", { name: "Switch to Business" })
       .click();
-    const dialog = page.getByTestId("change-plan-dialog");
+    const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("$75.00")).toBeVisible();
     await expect(dialog.getByText("$134.27")).toBeVisible();
     await dialog.getByRole("button", { name: "Confirm change" }).click();
@@ -232,7 +232,7 @@ test.describe("Billing payments", () => {
     const state: BillingState = { subscription: subscription(), calls: [] };
     await openBillingTab(page, "owner", state);
     await page.getByRole("button", { name: "Cancel subscription" }).click();
-    const dialog = page.getByTestId("cancel-subscription-dialog");
+    const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Cancel at period end" }).click();
     await expect(page.getByTestId("billing-canceling-banner")).toContainText(
       "Your subscription ends on",
