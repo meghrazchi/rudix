@@ -330,12 +330,8 @@ test.describe("Settings E2E smoke", () => {
   // ── Old addresses ───────────────────────────────────────────────────────────
 
   for (const [from, to, heading] of [
-    ["/settings", "/admin/organization", "Organization Profile"],
-    [
-      "/settings?tab=organization",
-      "/admin/organization",
-      "Organization Profile",
-    ],
+    ["/settings", "/admin/organization", "Organization"],
+    ["/settings?tab=organization", "/admin/organization", "Organization"],
     ["/settings?tab=profile", "/user/profile", "Sign-in and account"],
     [
       "/settings?tab=security",

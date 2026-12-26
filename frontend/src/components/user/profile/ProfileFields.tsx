@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { CopyableId } from "@/components/admin/insights/CopyableId";
+import { Details } from "@/components/admin/insights/Details";
 import { useRoleLabel } from "@/components/admin/insights/use-role-label";
 import { ContextualHelpLink } from "@/components/help/ContextualHelpLink";
 import { ErrorState } from "@/components/states/ErrorState";
 import { LoadingState } from "@/components/states/LoadingState";
-import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { FormSection } from "@/components/ui/FormSection";
 import { Input, Select } from "@/components/ui/Input";
@@ -20,32 +20,6 @@ import type { ProfileForm } from "@/components/user/profile/use-profile-form";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { LANGUAGE_OPTIONS, TIMEZONE_OPTIONS } from "@/lib/schemas/settings";
 import { useAuthSession } from "@/lib/use-auth-session";
-
-function UserId({ value }: { value: string }) {
-  const t = useTranslations("settings.profile");
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  return (
-    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span dir="ltr" className="font-mono text-[13px] break-all">
-        {value}
-      </span>
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={() =>
-          void navigator.clipboard.writeText(value).then(() => setCopied(true))
-        }
-      >
-        {copied ? t("copied") : t("copyId")}
-      </Button>
-    </span>
-  );
-}
 
 /** Photo, name and the parts of the account a person cannot change. */
 export function AboutYouSection({
@@ -61,11 +35,11 @@ export function AboutYouSection({
   const email = session?.email ?? "";
   const name = form.savedName || deriveDisplayName(email);
   const facts = [
-    form.canEditName ? null : { label: t("fullName"), value: name || "-" },
-    { label: t("emailAddress"), value: email || "-" },
+    form.canEditName ? null : { label: t("fullName"), value: name },
+    { label: t("emailAddress"), value: email },
     { label: t("role"), value: roleLabel(session?.role ?? "member") },
     session?.userId
-      ? { label: t("userId"), value: <UserId value={session.userId} /> }
+      ? { label: t("userId"), value: <CopyableId value={session.userId} /> }
       : null,
   ].filter((fact) => fact !== null);
   return (
@@ -98,16 +72,7 @@ export function AboutYouSection({
       ) : form.canEditName ? (
         <LoadingState compact title={t("fullName")} />
       ) : null}
-      <dl className="grid gap-4 sm:grid-cols-2">
-        {facts.map((fact) => (
-          <div key={fact.label} className="min-w-0 last:sm:col-span-2">
-            <dt className="text-app-ink-muted text-sm">{fact.label}</dt>
-            <dd className="text-app-ink mt-0.5 text-sm break-words">
-              {fact.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <Details items={facts} />
     </FormSection>
   );
 }
