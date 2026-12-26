@@ -88,7 +88,7 @@ found in the page component.
 | `/admin/developers/webhooks` | AdminWebhooksPage | webhooks | admin sidebar | by permission and `webhooks:list` | webhooks:create, webhooks:delete, webhooks:list, ForbiddenState | - | Notify other systems about events |
 | `/admin/error-probe` | - | adminFallback | a link in a page | owner, admin | - | - | - |
 | `/admin/insights/adoption` | AdminUsageAdoptionPage | adoption | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | Who uses Rudix and how often |
-| `/admin/insights/feedback` | AdminFeedbackReviewPage | feedbackReview | admin sidebar | owner, admin, reviewer | ForbiddenState | - | Ratings and comments to work through |
+| `/admin/insights/feedback` | AdminFeedbackReviewPage | feedbackReview | admin sidebar | owner, admin, reviewer | canViewAdminUsage, canViewFeedbackReview, ForbiddenState | - | Ratings and comments to work through |
 | `/admin/insights/graph` | AdminGraphObservabilityPage | graphHealth | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | State of the knowledge graph |
 | `/admin/insights/quality` | AnswerQualityPage | answerQuality | admin sidebar | owner, admin | - | - | Trust in answers and questions without an answer |
 | `/admin/insights/safety` | AdminSafetyEvalPage | safetyTests | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | Check answers against attacks and misuse |
@@ -99,21 +99,21 @@ found in the page component.
 | `/admin/organization/features` | AdminFeatureFlagsPage | features | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | Turn features on or off |
 | `/admin/organization/limits` | AdminQuotasPage | limits | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | How much the organization may use |
 | `/admin/organization` | OrganizationPage | organizationProfile | admin sidebar | owner, admin | - | - | Name, logo and plan |
-| `/admin` | AdminOverviewPage | adminOverview | admin sidebar | anyone with an admin page | - | - | What needs attention and where to change it |
+| `/admin` | AdminOverviewPage | adminOverview | admin sidebar | anyone with an admin page | canOpen | - | What needs attention and where to change it |
 | `/admin/people/access` | AccessCheckerPage | accessChecker | admin sidebar | by permission and `security_center:view` | - | - | Why someone can or cannot see something |
 | `/admin/people/members` | AdminTeamPage | members | admin sidebar | owner, admin, security_admin and `team:view` | ForbiddenState | - | People in the organization and invitations |
 | `/admin/people/roles` | RolesConsolePage | roles | admin sidebar | owner, admin and `roles:view` | - | - | Who may do what, and exceptions |
 | `/admin/people/sso` | SignInPage | sso | admin sidebar | owner, admin | - | - | Sign-in and automatic accounts |
-| `/admin/security/audit-log` | AdminAuditLogsPage | auditLog | admin sidebar | owner, admin | ForbiddenState | - | Who changed what, and when |
+| `/admin/security/audit-log` | AdminAuditLogsPage | auditLog | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | Who changed what, and when |
 | `/admin/security/data` | DataPage | dataExport | admin sidebar | owner, admin | - | - | Export, import, transfer or close the organization |
 | `/admin/security` | AdminSecurityCenterPage | securityOverview | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | Risks and recent security events |
 | `/admin/security/policy` | SecurityPolicyPage | securityPolicy | admin sidebar | owner, admin | - | - | Sign-in rules, two-step sign-in and sessions |
-| `/admin/sources/connectors` | ConnectorsPage | manageConnectors | admin sidebar | owner, admin | redirects | - | Connect sources and control their sync |
+| `/admin/sources/connectors` | ConnectorsPage | manageConnectors | admin sidebar | owner, admin | - | - | Connect sources and control their sync |
 | `/admin/sources/health` | SourceHealthPage | sourceHealth | admin sidebar | owner, admin | - | - | Outdated, failing and duplicate content |
 | `/admin/sources/memory` | AdminOrgMemoryPage | memory | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | Facts every answer may use |
 | `/admin/sources/metadata` | AdminTaxonomyPage | metadata | admin sidebar | owner, admin | ForbiddenState | - | Fields that describe documents |
 | `/admin/sources/processing` | ProcessingPage | processing | admin sidebar | owner, admin | - | - | Processing rules, failed jobs and deletions |
-| `/admin/sources/verified-answers` | AdminVerifiedAnswersPage | verifiedAnswers | admin sidebar | owner, admin | knowledge_card:manage, ForbiddenState | - | Review and approve official answers |
+| `/admin/sources/verified-answers` | AdminVerifiedAnswersPage | verifiedAnswers | admin sidebar | owner, admin | ForbiddenState | - | Review and approve official answers |
 | `/admin/system/health` | SystemHealthPage | health | admin sidebar | owner, admin | - | - | Services, speed and errors |
 | `/admin/system/incidents` | AdminStatusPage | incidents | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | Report disruptions on the status page |
 | `/admin/system/search-index` | AdminVectorIndexPage | searchIndex | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | State and rebuild of the search index |
@@ -122,7 +122,7 @@ found in the page component.
 | `/chat` | ChatPage | chat | sidebar | owner, admin, member, viewer, reviewer, developer and `chat:use` | isAdminLikeRole, ForbiddenState | - | Ask questions and get answers with sources |
 | `/chat/shared/[token]` | SharedSessionPage | chat | a link in a page | owner, admin, member, viewer, reviewer, developer and `chat:use` | ForbiddenState | - | Shared session |
 | `/collections` | CollectionsPage | collections | sidebar | owner, admin, member, viewer, reviewer, developer and `collections:view` | ForbiddenState | - | Group documents by topic or team |
-| `/connectors/[connectionId]` | ConnectorConnectionDetailPage | manageConnectors | a link in a page | owner, admin | redirects | - | Connector connection detail |
+| `/connectors/[connectionId]` | ConnectorConnectionDetailPage | manageConnectors | a link in a page | owner, admin | - | - | Connector connection detail |
 | `/connectors/new/[providerKey]` | ConnectorNewPage | manageConnectors | a link in a page | owner, admin | - | - | Connector new |
 | `/connectors` | ConnectedSourcesPage | connectors | sidebar | owner, admin, member, viewer, reviewer, developer and `documents:view` | - | - | Sources your answers can draw on |
 | `/dev/components` | - | none | a link in a page | - | - | - | - |
@@ -132,12 +132,12 @@ found in the page component.
 | `/evaluations` | EvaluationsPage | evaluations | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | ForbiddenState, redirects | - | Measure answer quality with test questions |
 | `/evaluations/runs/[runId]` | EvaluationsPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | ForbiddenState, redirects | - | Evaluations |
 | `/graph/entities/[entityId]` | GraphEntityDetailPage | graph | a link in a page | owner, admin, member, viewer, reviewer, developer and `graph:view` | ForbiddenState | - | Graph entity detail |
-| `/graph` | GraphExplorerPage | graph | sidebar | owner, admin, member, viewer, reviewer, developer and `graph:view` | ForbiddenState | - | People, topics and how they connect |
-| `/insights` | DashboardPage | insights | sidebar | owner, admin, member, viewer, reviewer, developer | canViewAdminUsage, billing:manage, billing:view | NEXT_PUBLIC_DASHBOARD_ENABLE_ADMIN_USAGE | Activity and results at a glance |
+| `/graph` | GraphExplorerPage | graph | sidebar | owner, admin, member, viewer, reviewer, developer and `graph:view` | - | - | People, topics and how they connect |
+| `/insights` | DashboardPage | insights | sidebar | owner, admin, member, viewer, reviewer, developer | - | - | Activity and results at a glance |
 | `/knowledge` | KnowledgePage | savedAnswers | sidebar | owner, admin, member, viewer, reviewer, developer | - | - | Answers worth using again |
 | `/rag-pipeline` | RagPipelinePage | pipeline | sidebar | owner, admin, member, viewer, reviewer, developer | ForbiddenState | - | Follow how a document or question is processed |
-| `/reports/[section]` | ReportSectionPage | reports | a link in a page | owner, admin, member, viewer, reviewer | canViewReportSection, ForbiddenState | - | Report section |
-| `/reports` | ReportSectionPage | reports | sidebar | owner, admin, member, viewer, reviewer | canViewReportSection, ForbiddenState | - | Quality, health, adoption and access trends |
+| `/reports/[section]` | ReportSectionPage | reports | a link in a page | owner, admin, member, viewer, reviewer | canViewAdminUsage, canViewReportSection, ForbiddenState | - | Report section |
+| `/reports` | ReportSectionPage | reports | sidebar | owner, admin, member, viewer, reviewer | canViewAdminUsage, canViewReportSection, ForbiddenState | - | Quality, health, adoption and access trends |
 | `/settings` | SettingsRedirect | settings | a link in a page | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | redirects | - | Moved to your profile and the admin console |
 | `/user/profile` | UserProfilePage | profile | profile menu | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | - | - | Your name, password, language and preferences |
 | `/workspace/agent/[runId]/trace` | AgentTraceReplayPage | agentTasks | a link in a page | owner, admin, member, viewer, reviewer, developer and `agents:use` | - | - | Agent trace replay |

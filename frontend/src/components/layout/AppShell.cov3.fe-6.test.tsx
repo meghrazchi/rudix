@@ -160,9 +160,9 @@ function chat(id: string, title: string | null) {
   };
 }
 
-function openSearch() {
+async function openSearch() {
   fireEvent.keyDown(document, { key: "k", metaKey: true });
-  return screen.getByRole("dialog", {
+  return screen.findByRole("dialog", {
     name: "Global search and quick navigation",
   });
 }
@@ -259,7 +259,7 @@ describe("AppShell navigation", () => {
     expect(mocks.clearAuthSensitiveQueryState).toHaveBeenCalledTimes(1);
   });
 
-  it("closes the mobile drawer from a link or backdrop but not from inside", () => {
+  it("closes the mobile drawer from a link or backdrop but not from inside", async () => {
     renderWithProviders(shell());
     const open = () =>
       fireEvent.click(
@@ -282,7 +282,7 @@ describe("AppShell navigation", () => {
     );
     expect(drawer()).toBeNull();
     expect(
-      screen.getByRole("dialog", { name: "Help Center" }),
+      await screen.findByRole("dialog", { name: "Help Center" }),
     ).toBeInTheDocument();
 
     open();
@@ -317,10 +317,10 @@ describe("AppShell navigation", () => {
 });
 
 describe("AppShell command menu", () => {
-  it("shows a loading message while results load", () => {
+  it("shows a loading message while results load", async () => {
     mocks.listDocuments.mockReturnValue(new Promise(() => undefined));
     renderWithProviders(shell());
-    const dialog = openSearch();
+    const dialog = await openSearch();
     expect(
       within(dialog).getByText("Loading search results..."),
     ).toBeInTheDocument();
@@ -332,7 +332,7 @@ describe("AppShell command menu", () => {
       const error = normalizeApiError({ status: 500, payload: {} });
       mocks[method].mockRejectedValue(error);
       renderWithProviders(shell());
-      const dialog = openSearch();
+      const dialog = await openSearch();
       expect(
         await within(dialog).findByText(
           getApiErrorMessage(error),
@@ -359,7 +359,7 @@ describe("AppShell command menu", () => {
       items: [chat("s1", "zeta questions"), chat("s2", null)],
     });
     renderWithProviders(shell());
-    const dialog = openSearch();
+    const dialog = await openSearch();
     const recent = await within(dialog).findByRole("region", {
       name: "Recent documents",
     });
@@ -379,7 +379,7 @@ describe("AppShell command menu", () => {
 
   it("finds admin pages by synonym for those who can open them", async () => {
     renderWithProviders(shell({ ...SESSION, role: "admin" }));
-    let dialog = openSearch();
+    let dialog = await openSearch();
     expect(
       within(dialog).queryByRole("link", { name: /Admin console/ }),
     ).toBeNull();
@@ -394,7 +394,7 @@ describe("AppShell command menu", () => {
     cleanup();
 
     renderWithProviders(shell());
-    dialog = openSearch();
+    dialog = await openSearch();
     search("scim");
     expect(
       await within(dialog).findByText(/^No matching results/),
@@ -403,7 +403,7 @@ describe("AppShell command menu", () => {
 
   it("moves through the results with the arrow keys", async () => {
     renderWithProviders(shell());
-    const dialog = openSearch();
+    const dialog = await openSearch();
     const input = screen.getByLabelText(
       "Search across pages, documents, and chats",
     );
@@ -421,7 +421,7 @@ describe("AppShell command menu", () => {
 
   it("filters by status only for a single status-like token", async () => {
     renderWithProviders(shell());
-    openSearch();
+    await openSearch();
     search("fail");
     await waitFor(() =>
       expect(mocks.listDocuments).toHaveBeenLastCalledWith(
@@ -438,7 +438,7 @@ describe("AppShell command menu", () => {
 
   it("asks for nothing a narrow role may not read", async () => {
     renderWithProviders(shell({ ...SESSION, role: "billing_admin" }));
-    openSearch();
+    await openSearch();
     await Promise.resolve();
     expect(mocks.listDocuments).not.toHaveBeenCalled();
     expect(mocks.listChatSessions).not.toHaveBeenCalled();
@@ -453,19 +453,19 @@ describe("AppShell command menu", () => {
     });
     renderWithProviders(shell());
 
-    let dialog = openSearch();
+    let dialog = await openSearch();
     fireEvent.click(dialog);
     expect(searchDialog()).not.toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Esc" }));
     expect(searchDialog()).toBeNull();
 
     for (const name of [/^Documents/, /plan\.pdf/, /Planning/]) {
-      dialog = openSearch();
+      dialog = await openSearch();
       fireEvent.click(await within(dialog).findByRole("link", { name }));
       expect(searchDialog()).toBeNull();
     }
 
-    dialog = openSearch();
+    dialog = await openSearch();
     fireEvent.click(screen.getByTestId("command-backdrop"));
     expect(searchDialog()).toBeNull();
   });
@@ -539,14 +539,14 @@ describe("AppShell top bar", () => {
     ).toBeNull();
   });
 
-  it("offers the first steps in the sidebar and never opens them itself", () => {
+  it("offers the first steps in the sidebar and never opens them itself", async () => {
     renderWithProviders(shell());
     const offer = () =>
       screen.queryByRole("button", { name: "Getting started" });
     expect(screen.queryByText("dismiss-checklist")).toBeNull();
 
     fireEvent.click(offer() as HTMLElement);
-    fireEvent.click(screen.getByText("close-checklist"));
+    fireEvent.click(await screen.findByText("close-checklist"));
     expect(screen.queryByText("dismiss-checklist")).toBeNull();
 
     fireEvent.click(offer() as HTMLElement);
@@ -567,11 +567,11 @@ describe("AppShell top bar", () => {
     expect(screen.queryByRole("menu", { name: "Help" })).toBeNull();
   });
 
-  it("closes the help center drawer", () => {
+  it("closes the help center drawer", async () => {
     renderWithProviders(shell());
     fireEvent.click(helpButton());
     fireEvent.click(screen.getByRole("menuitem", { name: "Help Center" }));
-    const drawer = screen.getByRole("dialog", { name: "Help Center" });
+    const drawer = await screen.findByRole("dialog", { name: "Help Center" });
     fireEvent.click(within(drawer).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog", { name: "Help Center" })).toBeNull();
   });

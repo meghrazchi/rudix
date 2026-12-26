@@ -1,11 +1,9 @@
 import { apiRequest } from "@/lib/api/request";
-import {
-  userProfileSchema,
-  userPreferencesSchema,
-  type UserProfile,
-  type UserPreferences,
-  type UpdateProfileFormValues,
-  type UpdatePreferencesFormValues,
+import type {
+  UserProfile,
+  UserPreferences,
+  UpdateProfileFormValues,
+  UpdatePreferencesFormValues,
 } from "@/lib/schemas/settings";
 import { publicEnv } from "@/lib/public-env";
 
@@ -106,7 +104,10 @@ function toRaw(payload: unknown): RawRecord {
     : {};
 }
 
-function normalizeUserProfile(payload: unknown): UserProfile {
+/** Every signed-in page asks for the profile; the form rules load after it. */
+const loadSchemas = () => import("@/lib/schemas/settings");
+
+async function normalizeUserProfile(payload: unknown): Promise<UserProfile> {
   const r = toRaw(payload);
   const raw = {
     id: typeof r.id === "string" ? r.id : "",
@@ -123,10 +124,13 @@ function normalizeUserProfile(payload: unknown): UserProfile {
         ? r.created_at.trim()
         : null,
   };
+  const { userProfileSchema } = await loadSchemas();
   return userProfileSchema.parse(raw);
 }
 
-function normalizeUserPreferences(payload: unknown): UserPreferences {
+async function normalizeUserPreferences(
+  payload: unknown,
+): Promise<UserPreferences> {
   const r = toRaw(payload);
   const raw = {
     language: typeof r.language === "string" ? r.language : undefined,
@@ -158,6 +162,7 @@ function normalizeUserPreferences(payload: unknown): UserPreferences {
           : undefined,
     digestFrequency: r.digest_frequency ?? r.digestFrequency,
   };
+  const { userPreferencesSchema } = await loadSchemas();
   const result = userPreferencesSchema.safeParse(raw);
   return result.success ? result.data : {};
 }

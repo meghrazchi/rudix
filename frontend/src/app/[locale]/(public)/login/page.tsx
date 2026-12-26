@@ -27,8 +27,7 @@ import {
   getAuthBoundaryMessageKey,
   type AuthenticatedSession,
 } from "@/lib/auth-session";
-import { HOME_HREF } from "@/lib/navigation/access";
-import { resolveSignedInTarget } from "@/lib/navigation/landing";
+import { HOME_HREF } from "@/lib/navigation/home";
 import { useAuthSession } from "@/lib/use-auth-session";
 
 // 0.9.0 (R09-02): the second step loads only when login asks for it.
@@ -129,10 +128,15 @@ function LoginPageContent() {
 
   useEffect(() => {
     if (state.status !== "authenticated" || !state.session) return;
+    const { session } = state;
     let current = true;
-    void resolveSignedInTarget(nextPath, state.session).then((target) => {
-      if (current) router.replace(target);
-    });
+    // The menu decides the first page; only signed-in people download it.
+    void import("@/lib/navigation/landing")
+      .then((landing) => landing.resolveSignedInTarget(nextPath, session))
+      .catch(() => HOME_HREF)
+      .then((target) => {
+        if (current) router.replace(target);
+      });
     return () => {
       current = false;
     };

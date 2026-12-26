@@ -1,3 +1,4 @@
+import { HOME_HREF } from "@/lib/navigation/home";
 import type { AuthenticatedSession, SessionState } from "@/lib/auth-session";
 import {
   ADMIN_GROUPS,
@@ -23,7 +24,7 @@ export type RouteDenial = RouteAccessReason | null;
 
 export { findNavItem, normalizePathname } from "@/lib/navigation/definition";
 
-export const HOME_HREF = "/chat";
+export { HOME_HREF };
 
 function hasOrganization(session: AuthenticatedSession): boolean {
   if (session.organizationId?.trim()) return true;

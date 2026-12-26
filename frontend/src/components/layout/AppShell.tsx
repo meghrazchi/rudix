@@ -12,11 +12,14 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { ServiceStatusBanner } from "@/components/admin/ServiceStatusBanner";
-import { HelpCenterDrawer } from "@/components/help/HelpCenterDrawer";
-import { KeyboardShortcutsModal } from "@/components/help/KeyboardShortcutsModal";
 import { SkipLink } from "@/components/layout/SkipLink";
-import { CommandPalette } from "@/components/layout/shell/CommandPalette";
 import { SectionTabs } from "@/components/layout/shell/SectionTabs";
+import {
+  CommandPalette,
+  HelpCenterDrawer,
+  KeyboardShortcutsModal,
+  OnboardingChecklist,
+} from "@/components/layout/shell/ShellOverlaysLazy";
 import {
   DesktopSidebar,
   MobileSidebar,
@@ -25,7 +28,6 @@ import { TopBar } from "@/components/layout/shell/TopBar";
 import { useNavigation } from "@/components/layout/shell/use-navigation";
 import { useShellShortcuts } from "@/components/layout/shell/use-shell-shortcuts";
 import { useTopBarMenus } from "@/components/layout/shell/use-top-bar-menus";
-import { OnboardingChecklist } from "@/components/onboarding/OnboardingChecklist";
 import { PageHeadingContext } from "@/components/ui/page-heading";
 import { trackPageView } from "@/lib/analytics";
 import { clearAuthSensitiveQueryState } from "@/lib/api/query";
@@ -236,17 +238,21 @@ export function AppShell({
           />
         </div>
       ) : null}
-      <HelpCenterDrawer
-        isOpen={helpOpen}
-        onClose={() => setHelpOpen(false)}
-        initialTopic={helpTopic}
-        onOpenShortcuts={openKeyboardShortcuts}
-        session={session}
-      />
-      <KeyboardShortcutsModal
-        isOpen={shortcutsOpen}
-        onClose={() => setShortcutsOpen(false)}
-      />
+      {helpOpen ? (
+        <HelpCenterDrawer
+          isOpen
+          onClose={() => setHelpOpen(false)}
+          initialTopic={helpTopic}
+          onOpenShortcuts={openKeyboardShortcuts}
+          session={session}
+        />
+      ) : null}
+      {shortcutsOpen ? (
+        <KeyboardShortcutsModal
+          isOpen
+          onClose={() => setShortcutsOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }
