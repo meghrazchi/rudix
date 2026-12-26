@@ -81,8 +81,18 @@ def test_trace_tags_include_fallback_and_trust_level(monkeypatch: pytest.MonkeyP
             trust_level="high",
             not_found=True,
             citation_validation_failed=True,
+            llm_provider="openai",
         )
     )
     tags = client.trace.call_args.kwargs["tags"]
     assert {"fallback_used", "not_found", "citation_validation_failed", "trust:high"} <= set(tags)
-    assert "model:gpt-4o-mini" in tags
+    assert "model:gpt-4o-mini" in tags and "provider:openai" in tags
+
+
+def test_a_trace_without_a_provider_has_no_provider_tag(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = MagicMock()
+    tracer._langfuse_client = client
+    monkeypatch.setattr(settings, "langfuse_sample_rate", 1.0)
+    tracer.trace_chat_query(_make_metadata(llm_provider=None))
+    tags = client.trace.call_args.kwargs["tags"]
+    assert not [tag for tag in tags if tag.startswith("provider:")]
