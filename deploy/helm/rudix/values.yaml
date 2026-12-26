@@ -378,6 +378,10 @@ workers:
     failureThreshold: 5
     startupPeriodSeconds: 20
     startupFailureThreshold: 15
+  # Process 1 of a worker pod is the pause process, which reaps ended page worker processes.
+  # A sidecar injected into the pod could then see the worker's processes; set it to false in
+  # that case and use an image with an init process instead.
+  shareProcessNamespace: true
   # Defaults for every pool; a pool's own `resources` replaces them.
   resources:
     requests:

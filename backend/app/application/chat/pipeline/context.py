@@ -99,6 +99,8 @@ class ScopeState:
 
 @dataclass
 class ConfigState:
+    # The token profile in force (``app.core.token_profile``), set by the resolve_config stage.
+    token_profile: str | None = None
     injection_check: InjectionCheckResult | None = None
     ai_policy_collection_id: UUID | None = None
     ai_effective_policy: EffectivePolicy | None = None

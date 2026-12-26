@@ -632,6 +632,39 @@ the embedding and answer tokens.
   instruction-like text; the log event `chat.context.injection_flagged` carries the action and
   counts, and the answer's trust metadata (`context_injection`) lists the chunk ids.
 
+### Token use per question
+
+Written once per persisted chat run, from the token ledger (`app/core/metrics_tokens.py`).
+Labels are fixed codes; organizations, users, and models are never labels.
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_chat_question_tokens` (histogram) | `profile` (`standard`, `balanced`, `economy`) | Prompt and completion tokens of one question, all stages. |
+| `rudix_chat_question_model_calls` (histogram) | `profile` | Provider calls of one question. |
+| `rudix_chat_model_calls_total` | `stage` | Provider calls by ledger stage. |
+| `rudix_chat_single_flight_total` | `result` (`shared`, `not_reusable`, `timeout`) | Questions that waited for an identical running one. |
+
+- Tokens by stage: `sum by (stage) (rate(rudix_chat_tokens_total{kind="prompt"}[1h]))`.
+- Provider-cached share of the input: `sum(rate(rudix_chat_tokens_total{kind="cached"}[1h])) /
+  sum(rate(rudix_chat_tokens_total{kind="prompt"}[1h]))`.
+- `RudixChatTokensPerQuestionRise` (`infra/observability/prometheus/rules/tokens.yml`) fires
+  when the 30-minute average is more than 1.5 times the average of the day before, for 15
+  minutes, with more than 20 questions in the window. What to do: compare
+  `rudix_chat_tokens_total` and `rudix_chat_model_calls_total` by stage with the day before;
+  then check the last deployment, a changed token profile or RAG profile (more or larger
+  chunks), a newly enabled helper stage, and a falling answer cache hit rate. A rise in
+  `not_reusable` or `timeout` of the single flight costs latency, not tokens.
+- `rerank.output_cap_too_small` in the logs: the LLM reranker was skipped
+  (`RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED`, off by default, on in `balanced` and `economy`)
+  because its answer cannot fit its output cap; the vector order was used. With the switch off,
+  `rerank.failed` on most reranked questions means the provider cuts the answer at the cap: the
+  call is paid for and gives nothing (docs/03, "Token profiles").
+- CI: `backend/tests/test_token_budget.py` runs the pipelines offline against recorded token
+  counts and fails above the recorded value plus 2 percent, or with one more model call.
+  `make token-accounting` prints the tables; after a deliberate change run
+  `make token-accounting-update` and review the diff of `tests/fixtures/token_accounting`.
+  The answers are canned: these are token counts, not a measure of answer quality.
+
 ### Provider resilience and chat resume (R05-06, R05-13)
 
 Every chat provider call passes a circuit breaker per provider and model and, when
@@ -835,7 +868,7 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
 |---|---|---|
 | `rudix_chat_query_embedding_cache_total` | `result` (`hit`, `miss`) | Query-embedding lookups; a miss calls the embedding provider (also when Redis is down or `CACHE_ENABLED=false`). |
 | `rudix_chat_verified_answer_shortcut_total` | `result` (`hit`, `no_match`, `citation_rejected`, `over_cap`) | Stage 4 evaluations when `CHAT_VERIFIED_ANSWER_SHORTCUT_ENABLED=true` (shadow mode: a hit is not returned yet). |
-| `rudix_chat_stage_skipped_total` | `stage`, `reason` (`deadline`, `budget`, `error`) | Optional stages cut short by `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS`. |
+| `rudix_chat_stage_skipped_total` | `stage`, `reason` (`deadline`, `budget`, `error`) | Optional stages cut short by `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS`; `verify` and `conflict` with `error` also when the helper call gave no usable result. In strict mode each such `verify` is a withheld answer: check the provider and its output limit. |
 | `rudix_cache_hits_total`, `rudix_cache_misses_total`, `rudix_cache_errors_total` | `namespace` | Existing R04-05 cache metrics, now also for `ai_policy`, `rag_profile`, `answer_prompt`, `model_profile`, `chat_tool_policy`, `quota_policy`, `verified_answer_candidates`, `query_embedding`. |
 
 - Embedding hit rate: `sum(rate(rudix_chat_query_embedding_cache_total{result="hit"}[1h])) /
@@ -909,6 +942,28 @@ after `finalize` on its own queue.
 - Alert ideas: `deferred` outbox count rising while `relayed` stays flat (broker down);
   `superseded` or `lease_held` rising (duplicate publications or competing claims).
 - No throughput or latency figure is recorded for the chain; the tests assert call counts.
+
+### Ingestion throughput
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_ingest_pages_total` | `kind` (`ocr`, `pdf`), `path` (`parallel`, `in_process`) | Pages handled by the Python engines. OCR that stays `in_process` for documents of several pages means a CPU budget of 1 or page workers that cannot start. |
+| `rudix_ingest_page_worker_lost_total` | `kind`, `reason` (`crashed`, `timed_out`, `unavailable`, `open_failed`) | Page worker processes that ended before answering, could not start, or could not open the user's file (`open_failed`, not alerted). |
+| `rudix_ingest_pages_lost_total` | `kind`, `reason` (`crashed`, `timed_out`) | Pages that ended two processes (the stage fails and is retried) or passed a configured page time limit (stored without text). Any increase alerts. |
+| `rudix_ingest_stage_handoffs_total` | `stage` (the next one), `path` (`continued`, `published`) | Whether the next stage ran in the same message (fast lane) or was queued. |
+| `rudix_embedding_rate_limited_total` | none | Document embedding requests the provider refused with a rate limit and that were retried. |
+
+- Alerts (`infra/observability/prometheus/rules/ingestion.yml`): `RudixPageWorkersUnavailable`,
+  `RudixPageWorkersLost`, `RudixPagesLost`, `RudixEmbeddingRateLimited` (all warnings). Actions: `docs/27`,
+  "Ingestion throughput".
+- With the fast lane one task covers several stages: compare stages with
+  `rudix_ingest_stage_seconds`, not with the task duration, and expect fewer messages in
+  `rudix_celery_queue_wait_seconds`.
+- Logs: `ingestion.page_worker_lost` (kind, reason, page count, first page number),
+  `ingestion.page_lost` (kind, reason, page number), `ingestion.page_workers_unavailable` and
+  `ingestion.page_workers_open_failed` (kind, exception class), all with document, organization,
+  and run ID; `ingestion.page_slots_unavailable`, `ingestion.stale_copies_removed` (counts).
+  Page workers log nothing themselves and their standard error is discarded.
 
 ### Vector writes, embedding reuse, and Qdrant clients (R06-02, R06-06, R06-07)
 

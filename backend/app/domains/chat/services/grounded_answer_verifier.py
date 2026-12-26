@@ -7,8 +7,11 @@ answer is refused (strict mode when verdict is "unsupported").
 Design constraints:
 - Raw chunk text is fed only to the LLM prompt and is NEVER stored or returned
   in the result (no source-text leakage through the verifier path).
-- On any LLM or parse failure, the service returns a safe fallback
-  (verdict=supported, original answer unchanged) so the caller can proceed.
+- On any LLM or parse failure, or an output cut at its token limit, the service returns
+  ``applied=False`` with a ``failure`` code and the original answer. There is no verdict then:
+  strict mode must withhold the answer, standard mode records a degraded verification.
+- The call has no output cap of its own: the output repeats the answer and lists every claim,
+  so its length follows the answer and a cut one is no verdict.
 - Verifier is skipped when answer is already a not_found signal or chunks are empty.
 - All chunk context is org-scoped; no cross-org data can reach the verifier.
 - removed_claims contains short excerpts from the ANSWER only, not from sources.
@@ -30,6 +33,8 @@ from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.ai.providers.protocols import ChatCompletionProvider
 from app.domains.chat.services.aux_llm import (
     AuxCallUsage,
+    complete_output,
+    output_was_cut,
     resolve_aux_route,
     usage_from_response,
 )
@@ -191,6 +196,7 @@ class GroundedVerifierResult:
 
     Callers must:
     - Use `final_answer` instead of the raw LLM answer when `applied` is True.
+    - Withhold the answer in strict mode when `failure` is set: nothing was verified.
     - Treat verdict="unsupported" in strict mode as a not_found signal.
     - Treat conflicting_claim_count > 0 as a verification_failed signal.
     - Never store or log raw chunk text obtained via the verifier path.
@@ -218,6 +224,9 @@ class GroundedVerifierResult:
     threshold: float = 0.7
     # Token usage of the provider call (``None`` when no call completed) (R05-07).
     usage: AuxCallUsage | None = None
+    # Why there is no verdict (``applied`` is False): ``output_truncated``,
+    # ``invalid_output``, or ``call_failed``; ``None`` when nothing had to be verified.
+    failure: str | None = None
 
 
 @dataclass(frozen=True)
@@ -456,8 +465,8 @@ class GroundedAnswerVerifier:
     revised answer; in strict mode a fully unsupported answer is blanked so
     the caller can substitute a not_found response.
 
-    On any error the service returns a safe fallback (verdict=supported,
-    original answer unchanged) so the caller never blocks on verifier failure.
+    On any error the service returns the original answer with `applied=False` and a
+    `failure` code; the caller decides by mode (`grounded_rules`).
     """
 
     def __init__(self, *, timeout_seconds: float | None = None) -> None:
@@ -483,6 +492,7 @@ class GroundedAnswerVerifier:
         mode: str = "standard",
         threshold: float = 0.7,
         usage: AuxCallUsage | None = None,
+        failure: str | None = None,
     ) -> GroundedVerifierResult:
         return GroundedVerifierResult(
             applied=False,
@@ -504,6 +514,7 @@ class GroundedAnswerVerifier:
             mode=mode,
             threshold=threshold,
             usage=usage,
+            failure=failure,
         )
 
     async def verify(
@@ -519,9 +530,8 @@ class GroundedAnswerVerifier:
     ) -> GroundedVerifierResult:
         """Verify that `answer` is grounded in `chunks`.
 
-        Always returns a valid `GroundedVerifierResult` — falls back to the
-        original answer (verdict=supported) on any error so the caller can
-        proceed safely.
+        Always returns a `GroundedVerifierResult`; on any error it has `applied=False`,
+        a `failure` code, and the original answer.
 
         Args:
             answer: The generated answer to verify.
@@ -540,6 +550,7 @@ class GroundedAnswerVerifier:
         route = resolve_aux_route(resolved_profile)
         boundary = context_boundary or new_context_boundary()
         usage: AuxCallUsage | None = None
+        failure = "call_failed"
         started = perf_counter()
         try:
             provider = (
@@ -557,11 +568,18 @@ class GroundedAnswerVerifier:
             with llm_task("answer_verification"):
                 response = await provider.complete(request)
             usage = usage_from_response(route, response)
-            raw_text = response.content or ""
-            parsed = self._parse_output(raw_text)
+            failure = "output_truncated" if output_was_cut(response) else "invalid_output"
+            parsed = self._parse_output(complete_output(response))
         except Exception as exc:
-            logger.warning("grounded_verifier failed, using original answer: %s", exc)
-            return self._fallback(answer, mode=mode, threshold=threshold, usage=usage)
+            # The class only: a validation error quotes the output, which holds the answer.
+            logger.warning(
+                "grounded_verifier failed, no verdict: failure=%s error=%s",
+                failure,
+                type(exc).__name__,
+            )
+            return self._fallback(
+                answer, mode=mode, threshold=threshold, usage=usage, failure=failure
+            )
 
         latency_ms = int((perf_counter() - started) * 1000)
 

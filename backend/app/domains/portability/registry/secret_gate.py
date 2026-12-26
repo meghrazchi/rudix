@@ -51,7 +51,7 @@ NON_SECRET_COLUMNS: dict[str, frozenset[str]] = {
         ["grounded_verification_mode", "grounded_verification_threshold"]
     ),
     "org_model_profiles": frozenset(["fallback_provider_key", "max_tokens"]),
-    "org_model_provider_settings": frozenset(["max_tokens", "own_keys_only"]),
+    "org_model_provider_settings": frozenset(["max_tokens", "own_keys_only", "token_profile"]),
     "org_provider_credential_events": frozenset(["credential_id"]),
     "org_sso_configs": frozenset(["idp_certificate"]),
     "organization_governance_policies": frozenset(["max_total_tokens"]),

@@ -15991,6 +15991,17 @@ export interface components {
             source: "org_override" | "system_default";
             /** Version */
             version: number;
+            /**
+             * Token Profile
+             * @enum {string}
+             */
+            token_profile: "standard" | "balanced" | "economy";
+            /** Token Settings */
+            token_settings: {
+                [key: string]: boolean | number | string;
+            };
+            /** Token Settings Held By Deployment */
+            token_settings_held_by_deployment: string[];
         };
         /**
          * EffectivePolicyResponse
@@ -19614,6 +19625,8 @@ export interface components {
             fallback_model?: string | null;
             /** Disabled Models */
             disabled_models: string[];
+            /** Token Profile */
+            token_profile?: ("standard" | "balanced" | "economy") | null;
             /** Llm Key Configured */
             llm_key_configured: boolean;
             /** Version */
@@ -26064,6 +26077,8 @@ export interface components {
             fallback_model?: string | null;
             /** Disabled Models */
             disabled_models?: string[] | null;
+            /** Token Profile */
+            token_profile?: ("inherit" | "standard" | "balanced" | "economy") | null;
             /** Change Note */
             change_note?: string | null;
         };

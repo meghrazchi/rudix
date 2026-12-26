@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from typing import TYPE_CHECKING, Any, Literal
 
-from app.core.config import settings
+from app.core.token_profile import token_flag
 from app.domains.ai.providers.protocols import CacheHint, ChatCompletionRequest, ResponseSchema
 from app.domains.chat.services.answer_prompt_layout import (
     LEAN_ANSWER_PROMPT_VERSION,
@@ -43,7 +43,7 @@ _CACHE_KEY_DIGEST_CHARS = 40
 
 
 def prompt_cache_layout_enabled() -> bool:
-    return settings.prompt_cache_layout_enabled
+    return token_flag("prompt_cache_layout_enabled")
 
 
 def prompt_cache_key(organization_id: object | None, system_message: str) -> str | None:

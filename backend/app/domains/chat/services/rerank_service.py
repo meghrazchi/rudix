@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 from app.core.config import settings
 from app.core.llm_call_context import llm_task
 from app.core.logging import get_logger
+from app.core.token_profile import token_flag, token_int
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.ai.providers.errors import (
     InvalidProviderResponseError,
@@ -31,6 +32,11 @@ from app.domains.chat.services.prompt_cache import untrusted_completion_request
 from app.domains.chat.services.rerank_dedicated import (
     DEDICATED_ADAPTERS,
     score_with_dedicated_reranker,
+)
+from app.domains.chat.services.rerank_prompt import (
+    BatchLabels,
+    batch_labels,
+    output_cannot_fit,
 )
 from app.domains.chat.services.rerank_results import (
     RerankCandidate,
@@ -83,6 +89,14 @@ class _ChatCompletionProviderFactory(Protocol):
 
 
 _SKIPPED_BATCH: object = object()
+OUTPUT_CAP_TOO_SMALL = "output_cap_too_small"
+
+
+def _labels(batch: list[RerankCandidate]) -> BatchLabels:
+    return batch_labels(
+        [candidate.key for candidate in batch],
+        compact=token_flag("rerank_compact_prompt_enabled"),
+    )
 
 
 def _scored_token_totals(
@@ -126,9 +140,7 @@ class RerankService:
         self.default_input_candidates = (
             default_input_candidates or settings.rerank_default_input_candidates
         )
-        self.default_candidate_chars = (
-            default_candidate_chars or settings.rerank_default_candidate_chars
-        )
+        self._configured_candidate_chars = default_candidate_chars
         self.default_fallback_behavior = (
             default_fallback_behavior or settings.rerank_default_fallback_behavior
         )
@@ -138,6 +150,11 @@ class RerankService:
         self.output_cost_per_million_tokens_usd = Decimal(
             str(settings.rerank_output_cost_per_million_tokens_usd)
         )
+
+    @property
+    def default_candidate_chars(self) -> int:
+        """Read per call: the organization's token profile may shorten the candidates."""
+        return self._configured_candidate_chars or token_int("rerank_default_candidate_chars")
 
     @property
     def candidate_count(self) -> int:
@@ -167,18 +184,29 @@ class RerankService:
         batch: list[RerankCandidate],
         max_chars: int,
         boundary: str | None = None,
+        labels: BatchLabels | None = None,
     ) -> str:
         # R05-09: the candidate text sits between the request's boundary markers; the key
         # and score lines stay outside so the output keys remain parseable.
         marker = boundary or new_context_boundary()
         candidate_blocks: list[str] = []
+        compact = labels is not None and labels.compact
         for candidate in batch:
+            # The compact prompt leaves out the retrieval rank and score: relevance is judged
+            # from the text.
+            header = (
+                [f"key: {labels.by_key[candidate.key]}"]
+                if labels is not None and compact
+                else [
+                    f"key: {candidate.key}",
+                    f"original_rank: {candidate.original_rank}",
+                    f"similarity_score: {candidate.similarity_score}",
+                ]
+            )
             candidate_blocks.append(
                 "\n".join(
                     [
-                        f"key: {candidate.key}",
-                        f"original_rank: {candidate.original_rank}",
-                        f"similarity_score: {candidate.similarity_score}",
+                        *header,
                         context_start(marker),
                         "text:",
                         neutralise_markers(self._truncate_text(candidate.text, max_chars)),
@@ -189,7 +217,7 @@ class RerankService:
 
         examples = (
             "Return JSON with this exact shape:\n"
-            '{ "scores": [ { "key": "chunk-1", "score": 0.91 } ] }\n'
+            f'{{ "scores": [ {{ "key": "{"c1" if compact else "chunk-1"}", "score": 0.91 }} ] }}\n'
             "Scores must be between 0 and 1, where higher means more relevant."
         )
         return (
@@ -220,15 +248,20 @@ class RerankService:
         provider_key: str = "",
     ) -> tuple[list[_BatchScore], int, int, int]:
         marker = boundary or new_context_boundary()
+        labels = _labels(batch)
         prompt = self._build_batch_prompt(
-            query=query, batch=batch, max_chars=max_candidate_chars, boundary=marker
+            query=query,
+            batch=batch,
+            max_chars=max_candidate_chars,
+            boundary=marker,
+            labels=labels,
         )
         request = untrusted_completion_request(
             prompt=prompt,
             system_message=_REQUEST_SYSTEM_MESSAGE,
             boundary=marker,
             model=model_name,
-            max_tokens=max(64, len(batch) * 8),
+            max_tokens=labels.max_tokens,
         )
 
         started = perf_counter()
@@ -261,7 +294,7 @@ class RerankService:
         if len(parsed.scores) != len(batch):
             raise ValueError("rerank provider returned a mismatched number of scores")
 
-        scores_by_key = {item.key: item for item in parsed.scores}
+        scores_by_key = {labels.key_for(item.key): item for item in parsed.scores}
         ordered_scores: list[_BatchScore] = []
         for candidate in batch:
             score = scores_by_key.get(candidate.key)
@@ -669,6 +702,37 @@ class RerankService:
             ordered_candidates[index : index + batch_size]
             for index in range(0, len(ordered_candidates), batch_size)
         ]
+        if token_flag("rerank_skip_impossible_output_enabled") and any(
+            output_cannot_fit(_labels(batch)) for batch in batches
+        ):
+            # With a provider that enforces the cap every batch is paid for and rejected.
+            logger.warning(
+                "rerank.output_cap_too_small provider_key=%s model=%s batch_size=%s",
+                provider_key,
+                model_name,
+                batch_size,
+            )
+            diagnostics = self._build_diagnostics(
+                enabled=True,
+                provider_key=provider_key,
+                model_name=model_name,
+                requested_count=len(candidates),
+                reranked_count=len(ordered_candidates),
+                selected_count=min(final_top_k, len(ordered_candidates)),
+                batch_count=0,
+                latency_ms=0,
+                prompt_tokens=0,
+                completion_tokens=0,
+                fallback_used=True,
+                fallback_reason=OUTPUT_CAP_TOO_SMALL,
+                timeout_seconds=timeout_seconds,
+                batch_size=batch_size,
+                max_input_candidates=input_limit,
+                max_candidate_chars=max_candidate_chars,
+            )
+            return fallback_result(
+                candidates=ordered_candidates, final_top_k=final_top_k, diagnostics=diagnostics
+            )
         started_batches: list[int] = []
         scored_batches: dict[int, tuple[list[_BatchScore], int, int, int]] = {}
         try:

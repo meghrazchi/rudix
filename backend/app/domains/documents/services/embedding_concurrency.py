@@ -1,10 +1,16 @@
-"""Bounded concurrency and a shared provider pause for embedding batches (R06-06)."""
+"""Bounded concurrency and a shared provider pause for embedding batches (R06-06).
+
+``AdaptiveLimit`` bounds the provider requests of one service (one worker process), whatever
+number of batches or documents asks for them, and backs off when the provider refuses some.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Awaitable, Callable
+from collections import deque
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager, suppress
 
 # A provider asking for a longer pause than this is capped; the retry loop's own backoff
 # and attempt limit still apply afterwards.
@@ -39,6 +45,66 @@ class ProviderPauseGate:
     async def wait(self) -> None:
         while (delay := self.remaining()) > 0:
             await asyncio.sleep(delay)
+
+
+class AdaptiveLimit:
+    """At most ``limit`` holders at once; additive increase, multiplicative decrease.
+
+    ``limited()`` (the provider answered with a rate limit) halves the limit, down to 1;
+    each run of ``limit`` successes raises it by 1, up to ``maximum``. Waiters are served in
+    order. Holds no event loop state between runs, because the service outlives loops.
+    """
+
+    def __init__(self, maximum: int) -> None:
+        self.maximum = max(1, maximum)
+        self.limit = self.maximum
+        self._active = 0
+        self._successes = 0
+        self._waiters: deque[asyncio.Future[None]] = deque()
+
+    def limited(self) -> None:
+        self.limit = max(1, self.limit // 2)
+        self._successes = 0
+
+    def succeeded(self) -> None:
+        self._successes += 1
+        if self._successes >= self.limit and self.limit < self.maximum:
+            self.limit += 1
+            self._successes = 0
+
+    @asynccontextmanager
+    async def slot(self) -> AsyncIterator[None]:
+        await self._acquire()
+        try:
+            yield
+        finally:
+            self._active -= 1
+            self._wake()
+
+    async def _acquire(self) -> None:
+        if self._active < self.limit and not self._waiters:
+            self._active += 1
+            return
+        waiter = asyncio.get_running_loop().create_future()
+        self._waiters.append(waiter)
+        try:
+            await waiter
+        except asyncio.CancelledError:
+            if waiter.cancelled():
+                # Already gone when a holder ended between the cancellation and this line.
+                with suppress(ValueError):
+                    self._waiters.remove(waiter)
+            else:  # granted at the moment of the cancellation: pass the place on
+                self._active -= 1
+                self._wake()
+            raise
+
+    def _wake(self) -> None:
+        while self._waiters and self._active < self.limit:
+            waiter = self._waiters.popleft()
+            if not waiter.done():
+                self._active += 1
+                waiter.set_result(None)
 
 
 async def run_bounded[T](factories: list[Callable[[], Awaitable[T]]], limit: int) -> list[T]:

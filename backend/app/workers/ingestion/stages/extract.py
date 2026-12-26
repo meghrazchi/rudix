@@ -19,7 +19,6 @@ from typing import Any
 
 from app.clients.docproc_client import DocprocError
 from app.core.config import settings
-from app.domains.documents.extraction.extraction_service import stream_document
 from app.domains.documents.extraction.models import (
     DocumentProfile,
     ExtractionResult,
@@ -28,7 +27,7 @@ from app.domains.documents.extraction.models import (
 )
 from app.domains.documents.services.ocr_detection import detect_ocr_need
 from app.domains.documents.services.ocr_language_config import resolve_ocr_tesseract_string
-from app.domains.documents.services.ocr_service import merge_ocr_with_sections, run_ocr
+from app.domains.documents.services.ocr_service import merge_ocr_with_sections
 from app.domains.documents.services.text_extraction import (
     ExtractedSection,
     iter_pdf_sections,
@@ -54,6 +53,7 @@ from app.workers.ingestion.errors import (
     DocumentPipelineTransientError,
 )
 from app.workers.ingestion.offload import iterate_cpu, run_cpu
+from app.workers.ingestion.page_workers.run import page_log_ids, run_ocr, stream_document
 from app.workers.ingestion.pages import PageWriter, page_record, table_to_dict
 from app.workers.ingestion.reference_links import store_reference_links
 from app.workers.ingestion.stages.base import StageName, StageOutcome
@@ -175,7 +175,8 @@ async def _advanced(
     try:
         _check_profile(stream.early_profile)
         try:
-            async with aclosing(iterate_cpu(iter(stream.pages()))) as pages:
+            steps = iterate_cpu(iter(stream.pages()), on_cancel=getattr(stream, "cancel", None))
+            async with aclosing(steps) as pages:
                 async for page in pages:
                     await sink.add(page_to_section(page), _page_extras(page))
         except ValueError as exc:
@@ -254,6 +255,13 @@ async def run(ctx: StageContext) -> StageOutcome:
     extraction: ExtractionResult | None = None
     ocr_result: Any | None = None
     with ExitStack() as stack:
+        stack.enter_context(
+            page_log_ids(
+                document_id=ctx.document_id_str,
+                organization_id=ctx.organization_id,
+                run_id=ctx.run_id,
+            )
+        )
         path = _source_file(stack, document)
 
         async def python() -> ExtractionResult | None:

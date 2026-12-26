@@ -103,7 +103,7 @@ def _seed(connection: sa.Connection) -> None:
 
 def test_revision_chain_and_model_parity() -> None:
     model, second = _model(), _backfill_rls()
-    assert (model.revision, model.down_revision) == ("20261216_0001", "20261215_0002")
+    assert (model.revision, model.down_revision) == ("20261216_0001", "20261224_0001")
     assert (second.revision, second.down_revision) == ("20261216_0002", "20261216_0001")
     assert set(model.RUN_COLUMN_NAMES) <= set(EvaluationRun.__table__.columns.keys())
     assert set(model.RESULT_COLUMN_NAMES) <= set(EvaluationResult.__table__.columns.keys())

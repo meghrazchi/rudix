@@ -23,6 +23,9 @@ from app.domains.documents.services.text_extraction import DocumentSource
 _ENGINE_NAME = "pymupdf"
 _TABLE_OVERLAP_THRESHOLD = 0.60
 
+# A page and the warning its failed extraction adds to the document (None when it succeeded).
+PageOutcome = tuple[PageExtractionResult, str | None]
+
 
 class PdfExtractionStream:
     """Page-by-page PDF extraction from bytes or a file path (R06-02).
@@ -74,22 +77,30 @@ class PdfExtractionStream:
                     f"Only {pages_to_process} of {self._page_count} pages extracted "
                     f"(limit: {self._max_pages})"
                 )
-        for page_idx in range(pages_to_process):
-            page_number = page_idx + 1
-            try:
-                page_result = _extract_page(
-                    self._doc[page_idx],
-                    page_number=page_number,
-                    min_chars_per_page=self._min_chars_per_page,
-                    enable_table_extraction=self._enable_tables,
-                    enable_image_extraction=self._enable_images,
-                )
-            except Exception as exc:
-                warning = f"Page {page_number} extraction failed: {exc}"
+        for page_result, warning in self._page_results(pages_to_process):
+            if warning is not None:
                 self._warnings.append(warning)
-                page_result = _empty_page_result(page_number, warning=warning)
             self._summaries.append(page_result.summary())
             yield page_result
+
+    def _page_results(self, count: int) -> Iterator[PageOutcome]:
+        """The first ``count`` pages in order (the page worker stream overrides this)."""
+        for page_number in range(1, count + 1):
+            yield self.extract_page(page_number)
+
+    def extract_page(self, page_number: int) -> PageOutcome:
+        """One page and its document-level warning, set when the extraction failed."""
+        try:
+            page_result = _extract_page(
+                self._doc[page_number - 1],
+                page_number=page_number,
+                min_chars_per_page=self._min_chars_per_page,
+                enable_table_extraction=self._enable_tables,
+                enable_image_extraction=self._enable_images,
+            )
+        except Exception as exc:
+            return failed_page_outcome(page_number, str(exc))
+        return page_result, None
 
     def result(self) -> ExtractionResult:
         """Profile, totals, and page summaries of the pages yielded so far."""
@@ -409,6 +420,11 @@ def _is_substantially_covered(
             if intersection.get_area() / block_area >= threshold:
                 return True
     return False
+
+
+def failed_page_outcome(page_number: int, reason: str) -> PageOutcome:
+    warning = f"Page {page_number} extraction failed: {reason}"
+    return _empty_page_result(page_number, warning=warning), warning
 
 
 def _empty_page_result(page_number: int, *, warning: str) -> PageExtractionResult:

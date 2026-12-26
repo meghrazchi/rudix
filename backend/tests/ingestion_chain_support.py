@@ -95,10 +95,20 @@ def chain_pg(ingestion_env_pg: IngestionEnv) -> Iterator[ChainHarness]:
     yield from _harness(ingestion_env_pg)
 
 
-def _harness(env: IngestionEnv) -> Iterator[ChainHarness]:
+@pytest.fixture
+def fast_chain(ingestion_env: IngestionEnv) -> Iterator[ChainHarness]:
+    """The chain with INGEST_FAST_LANE: a message runs the stages after its own one too."""
+    yield from _harness(ingestion_env, fast_lane=True)
+
+
+def _harness(env: IngestionEnv, *, fast_lane: bool = False) -> Iterator[ChainHarness]:
+    """``chain`` keeps one message per stage, the hand-off every stage must support."""
     harness = ChainHarness(env)
+    env.monkeypatch.setattr(settings, "ingest_fast_lane", fast_lane)
     env.monkeypatch.setattr(settings, "ingest_pipeline_mode", "chain")
     env.monkeypatch.setattr(settings, "ingest_embed_batch_chunks", 2)
+    # In order, so a test knows which batches were stored when the worker is killed.
+    env.monkeypatch.setattr(settings, "embedding_max_concurrent_batches", 1)
     env.monkeypatch.setattr(dispatch_module, "dispatch_stage", harness.dispatch)
     env.monkeypatch.setattr(stage_task_module, "dispatch_stage", harness.dispatch)
     always_eager = celery_app.conf.task_always_eager

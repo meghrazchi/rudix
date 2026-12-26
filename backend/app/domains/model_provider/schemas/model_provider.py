@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.core.settings.token_efficiency import TokenProfileName
+
 # ---------------------------------------------------------------------------
 # Update request
 # ---------------------------------------------------------------------------
@@ -21,6 +23,8 @@ class UpdateModelProviderSettingsRequest(BaseModel):
     max_retries: int | None = Field(default=None, ge=0, le=10)
     fallback_model: str | None = Field(default=None, max_length=255)
     disabled_models: list[str] | None = Field(default=None, max_length=50)
+    # Token efficiency: ``inherit`` returns to the deployment's TOKEN_PROFILE.
+    token_profile: Literal["inherit", "standard", "balanced", "economy"] | None = None
     change_note: str | None = Field(default=None, max_length=1000)
 
     @field_validator("provider")
@@ -96,6 +100,8 @@ class ModelProviderSettingsResponse(BaseModel):
     max_retries: int | None = None
     fallback_model: str | None = None
     disabled_models: list[str]
+    # None: the organization inherits the deployment's token profile.
+    token_profile: TokenProfileName | None = None
     # True when an LLM API key is present in the environment — never the key itself
     llm_key_configured: bool
     version: int
@@ -118,6 +124,11 @@ class EffectiveModelProviderPolicyResponse(BaseModel):
     llm_key_configured: bool
     source: Literal["org_override", "system_default"]
     version: int
+    # The token profile in force and every setting it covers, as they apply now.
+    token_profile: TokenProfileName
+    token_settings: dict[str, bool | int | float | str]
+    # Settings the profile would change but the deployment sets itself.
+    token_settings_held_by_deployment: list[str]
 
 
 class ModelProviderChangeLogEntryResponse(BaseModel):

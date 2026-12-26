@@ -4202,6 +4202,7 @@ RLS class: `strict`; organization column: yes.
 | `fallback_model` | VARCHAR(255) | yes | no |  |
 | `disabled_models` | JSONB | no | app |  |
 | `own_keys_only` | BOOLEAN | no | app+db |  |
+| `token_profile` | VARCHAR(16) | yes | no |  |
 | `version` | INTEGER | no | app |  |
 | `updated_by_id` | UUID | yes | no |  |
 | `id` | UUID | no | app | yes |
@@ -4219,6 +4220,7 @@ RLS class: `strict`; organization column: yes.
   - `ck_org_model_provider_settings_org_model_provider_settings_max_tokens_positive: max_tokens IS NULL OR max_tokens >= 1`
   - `ck_org_model_provider_settings_org_model_provider_settings_timeout_positive: timeout_seconds IS NULL OR timeout_seconds >= 1`
   - `ck_org_model_provider_settings_org_model_provider_settings_version_positive: version >= 1`
+  - `ck_org_model_provider_settings_token_profile_known: token_profile IS NULL OR token_profile IN ('standard', 'balanced', 'economy')`
 - Indexes:
   - `idx_org_model_provider_settings_org_id: (organization_id)`
 

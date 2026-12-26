@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, Field
 
-from app.core.config import settings
+from app.core.token_profile import token_int
 
 if TYPE_CHECKING:
     from app.domains.ai.profile.schemas import ResolvedTaskProfile
@@ -60,7 +60,7 @@ def answer_max_tokens(resolved_profile: ResolvedTaskProfile | None) -> int | Non
     ``CHAT_ANSWER_MAX_OUTPUT_TOKENS`` is ``0``, even when the chat model profile stores a
     ``max_tokens`` (stored but never sent before). Once the setting is above ``0``, the
     profile's own value wins, else the setting applies."""
-    cap = settings.chat_answer_max_output_tokens
+    cap = token_int("chat_answer_max_output_tokens")
     if not cap:
         return None
     if resolved_profile is not None and resolved_profile.max_tokens:

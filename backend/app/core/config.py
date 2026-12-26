@@ -97,6 +97,7 @@ from app.core.settings.storage import (
     StorageSettings,
     validate_upload_security,
 )
+from app.core.settings.token_efficiency import TokenEfficiencySettings
 from app.core.settings.tracing import TracingSettings
 from app.core.settings.workers import WorkersSettings
 
@@ -168,6 +169,8 @@ class Settings(
     BillingSettings,
     # 1.7.0 (R17-02): organization archive limits.
     PortabilitySettings,
+    # Token efficiency: one profile over the token switches.
+    TokenEfficiencySettings,
     BaseSettings,
 ):
     model_config = SettingsConfigDict(

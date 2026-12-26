@@ -188,6 +188,10 @@ class RudixTask(Task):
         with bind_worker_tenant(kwargs.get("organization_id")):
             return super().__call__(*args, **kwargs)
 
+    def failing_stage(self) -> str:
+        """The ingestion stage a failure of this task belongs to."""
+        return str(getattr(self, "stage", None) or "unknown")
+
     def failed_job_identity(
         self, kwargs: dict[str, Any], queue_name: str | None
     ) -> tuple[str, str | None, dict[str, Any]]:
@@ -350,9 +354,7 @@ class RudixTask(Task):
             )
         except Exception:
             self._logger.warning("failed_job.persist_error", exc_info=True)
-        _handle_time_limit(
-            self.name or "<unknown>", exc, str(getattr(self, "stage", None) or "unknown")
-        )
+        _handle_time_limit(self.name or "<unknown>", exc, self.failing_stage())
         with bind_worker_tenant(ctx["organization_id"]):
             self.on_terminal_failure(exc=exc, args=args, kwargs=kwargs)
         super().on_failure(exc, task_id, args, kwargs, einfo)

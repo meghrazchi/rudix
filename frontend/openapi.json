@@ -50673,6 +50673,38 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "token_profile": {
+            "type": "string",
+            "enum": ["standard", "balanced", "economy"],
+            "title": "Token Profile"
+          },
+          "token_settings": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Token Settings"
+          },
+          "token_settings_held_by_deployment": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Token Settings Held By Deployment"
           }
         },
         "type": "object",
@@ -50686,7 +50718,10 @@
           "disabled_models",
           "llm_key_configured",
           "source",
-          "version"
+          "version",
+          "token_profile",
+          "token_settings",
+          "token_settings_held_by_deployment"
         ],
         "title": "EffectiveModelProviderPolicyResponse",
         "description": "Merged view: org overrides applied on top of system defaults."
@@ -61276,6 +61311,18 @@
             },
             "type": "array",
             "title": "Disabled Models"
+          },
+          "token_profile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["standard", "balanced", "economy"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Profile"
           },
           "llm_key_configured": {
             "type": "boolean",
@@ -78849,6 +78896,18 @@
               }
             ],
             "title": "Disabled Models"
+          },
+          "token_profile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["inherit", "standard", "balanced", "economy"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Profile"
           },
           "change_note": {
             "anyOf": [

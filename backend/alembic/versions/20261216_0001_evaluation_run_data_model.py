@@ -1,7 +1,7 @@
 """Evaluation run data model: run items, counters, fingerprint, organization scope (1.8.0, R18-01)
 
 Revision ID: 20261216_0001
-Revises: 20261215_0002
+Revises: 20261224_0001
 Create Date: 2026-12-16 00:00:01.000000
 
 Adds:
@@ -51,7 +51,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261216_0001"
-down_revision: str | None = "20261215_0002"
+down_revision: str | None = "20261224_0001"
 branch_labels: Sequence[str] | None = None
 depends_on: Sequence[str] | None = None
 

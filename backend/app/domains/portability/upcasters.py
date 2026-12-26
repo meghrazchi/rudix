@@ -89,6 +89,14 @@ def upcast_row(row: EncodedRow, steps: Sequence[RowFn]) -> EncodedRow:
     return row
 
 
+# Registrations, oldest revision first.
+no_change(
+    "20261224_0001",
+    "org_model_provider_settings",
+    "new nullable column token_profile; older rows import as NULL (the deployment's profile)",
+)
+
+
 # --- 1.8.0 (R18-01): evaluation run data model --------------------------------------------
 # Archives written before this revision lack every new column. They are all nullable or
 # have a constant default, so the importer fills them with the model default; the tenant

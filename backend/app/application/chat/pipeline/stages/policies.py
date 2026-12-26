@@ -30,6 +30,9 @@ Every skip appends a ``StageDegradationRecord`` to ``ctx.stage_degradations`` (t
 ``stage_degradations``), increments ``rudix_chat_stage_skipped_total{stage,reason}``, and
 logs ``query.stage.degraded`` with the stage, reason, and action only.
 
+A failed ``verify`` or ``conflict`` call (error, cut or invalid output) is recorded the same way
+with reason ``error``; strict verification withholds the answer then too.
+
 With every budget at 0 and no deadline nothing here wraps a call, so behaviour is unchanged.
 """
 
@@ -94,6 +97,11 @@ def start_deadline(ctx: ChatContext, clock: Callable[[], float] = perf_counter) 
     ctx.budget_deadline = clock() + total_ms / 1000 if total_ms > 0 else None
 
 
+def remaining_seconds(ctx: ChatContext, clock: Callable[[], float] = perf_counter) -> float | None:
+    """What is left of the run deadline; ``None`` without one."""
+    return None if ctx.budget_deadline is None else max(0.0, ctx.budget_deadline - clock())
+
+
 def stage_budget(
     ctx: ChatContext, stage: str, clock: Callable[[], float] = perf_counter
 ) -> StageBudget | None:
@@ -103,7 +111,7 @@ def stage_budget(
     policy = OPTIONAL_STAGE_POLICIES[stage]
     own_ms = int(getattr(settings, policy.budget_setting))
     own = own_ms / 1000 if own_ms > 0 else None
-    remaining = None if ctx.budget_deadline is None else max(0.0, ctx.budget_deadline - clock())
+    remaining = remaining_seconds(ctx, clock)
     if own is None and remaining is None:
         return None
     if remaining is not None and (own is None or remaining < own):
