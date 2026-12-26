@@ -242,7 +242,7 @@ test.describe("responsive viewport smoke tests", () => {
 
     // Page title visible and not clipped
     await expect(
-      page.getByRole("heading", { name: "Upload Documents" }),
+      page.getByRole("heading", { name: "Documents", level: 1 }),
     ).toBeVisible();
 
     // Top-level shell width should not exceed viewport
@@ -307,7 +307,10 @@ test.describe("responsive viewport smoke tests", () => {
     await waitForBoot(page);
 
     await expect(
-      page.getByRole("heading", { name: "Conversation", level: 2 }),
+      page.getByRole("heading", {
+        name: "How can I help you today?",
+        level: 2,
+      }),
     ).toBeVisible();
     await expect(page.getByText("Test Chat Session")).toBeHidden();
 

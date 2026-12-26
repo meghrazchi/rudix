@@ -294,7 +294,7 @@ test.describe("Rich answers (R05-12)", () => {
     await page.goto("/chat");
 
     await page
-      .getByPlaceholder(/Type a message/i)
+      .getByPlaceholder(/Ask about your documents/i)
       .fill("How many days of annual leave do employees get?");
     await page.getByRole("button", { name: /Send message/i }).click();
 

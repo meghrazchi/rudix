@@ -730,7 +730,7 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await expect(page).toHaveURL(/\/documents$/);
 
     await expect(
-      page.getByRole("heading", { name: "Upload Documents" }),
+      page.getByRole("heading", { name: "Documents", level: 1 }),
     ).toBeVisible();
   });
 
@@ -744,7 +744,7 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/documents$/);
     await expect(
-      page.getByRole("heading", { name: "Upload Documents" }),
+      page.getByRole("heading", { name: "Documents", level: 1 }),
     ).toBeVisible();
 
     const values = await page.evaluate(() =>
@@ -777,7 +777,8 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await waitForSessionBootstrap(page);
     await expect(
       page.getByRole("heading", {
-        name: "Upload Documents",
+        name: "Documents",
+        level: 1,
       }),
     ).toBeVisible();
     await expect(page.getByText("Employee-Handbook.pdf")).toBeVisible();
@@ -785,7 +786,10 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await page.goto("/chat");
     await waitForSessionBootstrap(page);
     await expect(
-      page.getByRole("heading", { name: "Conversation", level: 2 }),
+      page.getByRole("heading", {
+        name: "How can I help you today?",
+        level: 2,
+      }),
     ).toBeVisible();
     await expect(page.getByText("Onboarding FAQ")).toBeVisible();
     await expect(
