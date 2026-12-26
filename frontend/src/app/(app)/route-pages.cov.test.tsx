@@ -35,10 +35,10 @@ describe("(app) route pages", () => {
     },
   );
 
-  it("wraps the user profile in its section container", () => {
-    render(<UserProfileRoute />);
-    const profile = screen.getByTestId("user-profile");
-    expect(profile.parentElement?.tagName).toBe("SECTION");
+  // The page brings its own container since the redesign.
+  it("renders the user profile without a wrapper of its own", () => {
+    const { container } = render(<UserProfileRoute />);
+    expect(screen.getByTestId("user-profile").parentElement).toBe(container);
   });
 
   it("passes the awaited run id to the evaluation run page", async () => {

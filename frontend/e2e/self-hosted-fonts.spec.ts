@@ -27,15 +27,20 @@ for (const path of ["/en", "/insights"]) {
       );
     }
 
-    const iconFont = page.waitForResponse(
-      (response) =>
-        response
-          .url()
-          .endsWith(
-            "/fonts/material-symbols/material-symbols-outlined.woff2",
-          ) && response.status() === 200,
-      { timeout: 30_000 },
-    );
+    // /insights draws its icons as SVG since UI-04, so only the public page
+    // still loads the icon font.
+    const iconFont =
+      path === "/insights"
+        ? null
+        : page.waitForResponse(
+            (response) =>
+              response
+                .url()
+                .endsWith(
+                  "/fonts/material-symbols/material-symbols-outlined.woff2",
+                ) && response.status() === 200,
+            { timeout: 30_000 },
+          );
     await page.goto(path);
     await iconFont;
     await page.waitForLoadState("networkidle");

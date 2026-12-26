@@ -2375,106 +2375,12 @@
     }
   },
   "dashboard": {
-    "title": "Dashboard",
-    "description": "Übersicht über Ihre Wissensbasis und KI-Aktivität",
-    "enterpriseRag": "Enterprise RAG",
-    "recentActivity": "Letzte Aktivität",
-    "quickActions": "Schnellaktionen",
-    "noActivity": "Keine aktuelle Aktivität",
-    "commandCenter": "Enterprise-RAG-Kommandozentrale",
-    "commandCenterDescription": "Verfolgen Sie Aufnahmedurchsatz, Abrufqualität und Chat-Aktivität in einer workspace-bewussten Ansicht.",
-    "usageRange": "Nutzungszeitraum",
-    "rangePresets": {
-      "7d": "Letzte 7 Tage",
-      "30d": "Letzte 30 Tage",
-      "90d": "Letzte 90 Tage"
-    },
     "uploadDocument": "Dokument hochladen",
     "newChat": "Neuer Chat",
-    "viewDocument": "Dokument anzeigen",
-    "evaluationRun": "Evaluierungslauf",
-    "pipelineExplorer": "Pipeline-Explorer",
-    "manageAll": "Alle {count} Dokumente verwalten",
-    "kpi": {
-      "totalDocuments": "Dokumente gesamt",
-      "totalDocumentsDescription": "Dokumente, die aktuell Ihrer Organisation zugeordnet sind.",
-      "indexedDocuments": "Indizierte Dokumente",
-      "indexedDocumentsDescription": "Für Abruf und Chat verfügbare Dokumente.",
-      "totalChunks": "Chunks gesamt",
-      "totalChunksNote": "Die Chunk-Anzahl wird aus Stichprobendokumenten geschätzt.",
-      "totalChunksDescription": "Indizierte Chunks aus abgerufenen Organisationsdokumenten.",
-      "questionsAsked": "Gestellte Fragen",
-      "questionsAskedNote": "Gesamtzahl der Fragen in allen Chat-Sitzungen.",
-      "unableToLoad": "Laden nicht möglich"
-    },
-    "performance": {
-      "title": "Systemleistung",
-      "description": "Abrufqualität und Antwort-Effizienz im ausgewählten Zeitfenster.",
-      "quality": "Qualität",
-      "efficiency": "Effizienz",
-      "loading": "Leistungsmetriken werden geladen...",
-      "averageConfidence": "Durchschnittliche Konfidenz",
-      "indexingSuccess": "Indizierungserfolg",
-      "latencyScore": "Latenzbewertung",
-      "averageLatency": "Durchschnittliche Latenz"
-    },
-    "tokenCost": {
-      "title": "Token-Nutzungskosten",
-      "estimatedCost": "Geschätzte Kosten",
-      "window": "Zeitfenster: {from} bis {to}",
-      "enableMetrics": "Admin-Nutzungsmetriken aktivieren, um Kostenanalysen zu sehen.",
-      "inputTokenShare": "Eingabe-Token-Anteil"
-    },
-    "instances": {
-      "title": "Aktive Instanzen",
-      "rudixApi": "Rudix API",
-      "ingestionJobs": "Aufnahme-Jobs",
-      "healthy": "Gesund",
-      "checking": "Wird geprüft",
-      "degraded": "Beeinträchtigt",
-      "idle": "Inaktiv",
-      "running": "laufend"
-    },
-    "activity": {
-      "loading": "Letzte Aktivität wird geladen...",
-      "noActivity": "Noch keine aktuelle Aktivität vorhanden.",
-      "open": "Öffnen",
-      "events": "Ereignisse",
-      "timeline": "Zeitleiste",
-      "adminOnly": "Admin-Aktivität ist nur für Inhaber-/Adminrollen verfügbar.",
-      "documentUploaded": "Dokument hochgeladen",
-      "documentProcessing": "Dokument wird verarbeitet",
-      "documentFailed": "Dokument fehlgeschlagen",
-      "documentUpdated": "Dokument aktualisiert",
-      "chatQuestions": "Chat-Fragen"
-    },
     "latestDocuments": {
-      "title": "Neueste Dokumente",
-      "loading": "Neueste Dokumente werden geladen...",
-      "noDocuments": "Es wurden noch keine Dokumente hochgeladen.",
-      "filename": "Dateiname",
-      "status": "Status",
-      "action": "Aktion",
-      "viewDocument": "Dokument anzeigen",
-      "paginatorLabel": "Dokumente"
-    },
-    "emptyState": {
-      "title": "Noch keine Aktivität",
-      "description": "Für diesen Workspace wurden keine Dokumente oder Chat-Fragen gefunden. Laden Sie Dokumente hoch oder starten Sie einen Chat, um Dashboard-Metriken zu befüllen.",
-      "uploadDocuments": "Dokumente hochladen",
-      "openChat": "Chat öffnen"
-    },
-    "usageWindow": {
-      "title": "Nutzungsfenster",
-      "description": "Nutzung von {from} bis {to}.",
-      "inputTokens": "Eingabe-Token",
-      "outputTokens": "Ausgabe-Token",
-      "usageEvents": "Nutzungsereignisse",
-      "seriesPoints": "Reihenpunkte"
+      "title": "Neueste Dokumente"
     },
     "billing": {
-      "active": "Abrechnung ist aktiv",
-      "activeDescription": "Ihr Abonnement ist aktuell.",
       "trialing": "Testversion endet bald",
       "trialingDescription": "Ihre Testversion endet am {date}.",
       "trialingDescriptionAlt": "Ihr Workspace befindet sich derzeit in einer Testphase.",
@@ -2482,18 +2388,22 @@
       "pastDueDescription": "Überprüfen Sie die Abrechnungseinstellungen, um Serviceunterbrechungen zu verhindern.",
       "cancelled": "Abonnement gekündigt",
       "cancelledDescription": "Der Planzugang kann sich beim nächsten Verlängerungspunkt ändern.",
-      "free": "Kostenloser Plan",
-      "freeDescription": "Sie nutzen die kostenlose Stufe. Upgraden Sie in den Abrechnungseinstellungen, wenn Sie bereit sind.",
-      "selfHosted": "Self-hosted Deployment",
-      "selfHostedDescription": "Die Abrechnung wird für dieses Deployment außerhalb von Rudix verwaltet.",
-      "unknown": "Abrechnungsstatus unbekannt",
-      "unknownDescription": "Der aktuelle Abrechnungsstatus konnte nicht ermittelt werden.",
       "openBilling": "Abrechnung öffnen"
     },
-    "pagination": {
-      "page": "Seite {current} von {total}",
-      "showing": "Zeige {from}–{to} von {count} {label}."
-    }
+    "figures": {
+      "questions": "Ihre Fragen",
+      "chats": "Ihre Chats",
+      "documents": "Dokumente",
+      "ready": "Bereit für Antworten"
+    },
+    "empty": {
+      "chats": "Stellen Sie Ihre erste Frage im Chat.",
+      "documents": "Dokumente erscheinen hier nach dem Hochladen oder Synchronisieren."
+    },
+    "recentChats": "Letzte Chats",
+    "openChat": "Chat öffnen",
+    "openDocuments": "Alle Dokumente",
+    "untitledChat": "Chat ohne Titel"
   },
   "documents": {
     "title": "Dokumente",
@@ -5420,98 +5330,93 @@
       "billing": "Abrechnung"
     },
     "profile": {
-      "title": "Profil",
-      "accountIdentity": "Kontoidentität",
-      "personalPreferences": "Persönliche Einstellungen",
-      "aiRagDefaults": "KI/RAG-Standardwerte",
       "notifications": "Benachrichtigungen",
-      "accountActions": "Kontoaktionen",
       "displayLanguage": "Anzeigesprache",
       "timezone": "Zeitzone",
-      "interfaceTheme": "Oberflächendesign",
       "fullName": "Vollständiger Name",
       "emailAddress": "E-Mail-Adresse",
       "role": "Rolle",
-      "updateProfile": "Profil aktualisieren",
-      "saving": "Wird gespeichert…",
-      "discardChanges": "Änderungen verwerfen",
-      "savedSuccessfully": "Profileinstellungen erfolgreich gespeichert.",
-      "savedLocally": "Einstellungen lokal für diese Browsersitzung gespeichert.",
+      "savedSuccessfully": "Änderungen gespeichert.",
+      "savedLocally": "Änderungen in diesem Browser gespeichert.",
       "copyId": "ID kopieren",
-      "copied": "Kopiert!",
+      "copied": "Kopiert",
       "signOutDescription": "Aktuelle Sitzung auf diesem Gerät beenden.",
-      "signOutAllDevicesDescription": "Alle aktiven Sitzungen widerrufen und überall abmelden.",
-      "deleteAccount": "Persönliches Konto löschen",
+      "signOutAllDevicesDescription": "Beendet jede Sitzung, auch auf verlorenen Geräten.",
+      "deleteAccount": "Konto löschen",
       "deleteAccountDescription": "Ihr Konto und die zugehörigen Daten dauerhaft entfernen.",
-      "notAvailable": "Nicht verfügbar - wird durch das Deployment gesteuert.",
-      "signOutEverywhere": "Überall abmelden",
-      "unavailable": "Nicht verfügbar",
-      "expertMode": "Expertenmodus",
-      "languageChanging": "Spracheinstellung wird übernommen…",
-      "themes": {
-        "light": "Hell",
-        "dark": "Dunkel",
-        "system": "System"
-      },
+      "notAvailable": "In dieser Installation nicht verfügbar.",
       "topK": {
-        "label": "Top-K-Abruf",
-        "precision": "Präzision",
-        "diversity": "Vielfalt"
+        "label": "Textstellen pro Frage",
+        "hint": "Weniger Textstellen sind genauer, mehr Textstellen decken mehr Dokumente ab."
       },
       "rerank": {
-        "title": "Cross-Encoder-Neuordnung",
-        "description": "Sekundäre Neuordnung für höhere Genauigkeit aktivieren"
+        "title": "Textstellen ein zweites Mal sortieren",
+        "description": "Genauer, etwas langsamer."
       },
       "confidence": {
-        "label": "Konfidenz-Schwellenwert",
-        "highTrust": "Hohes Vertrauen"
+        "label": "Niedrigste Sicherheit",
+        "hint": "Antworten unter diesem Wert gelten als unsicher.",
+        "strict": "Sehr streng: Viele Antworten gelten als unsicher."
       },
-      "notificationPreferences": "Benachrichtigungseinstellungen",
       "processingAlerts": {
-        "title": "Verarbeitungswarnungen",
-        "description": "Benachrichtigung wenn die Stapelindizierung abgeschlossen ist"
+        "title": "Dokumente sind fertig",
+        "description": "Wenn hochgeladene Dokumente verarbeitet sind."
       },
       "securityWarnings": {
         "title": "Sicherheitswarnungen",
-        "description": "Warnungen bei nicht autorisierten API-Versuchen oder Zugangsdatenänderungen"
+        "description": "Abgelehnte Zugriffe und geänderte Zugangsdaten."
       },
       "evalReports": {
-        "title": "Tägliche Auswertungsberichte",
-        "description": "Zusammenfassung der RAG-Pipeline-Leistungskennzahlen"
+        "title": "Auswertungen sind fertig",
+        "description": "Wenn ein Testlauf der Antwortqualität endet."
       },
-      "loadingPreferences": "Einstellungen werden geladen…",
+      "loadingPreferences": "Einstellungen werden geladen",
       "deleteAccountBtn": "Konto löschen",
-      "aria": {
-        "accountIdentitySection": "Bereich Kontoidentität",
-        "personalPreferencesSection": "Bereich persönliche Einstellungen",
-        "aiDefaultsSection": "Bereich KI- und Abrufstandards",
-        "notificationsSection": "Bereich Benachrichtigungen",
-        "accountActionsSection": "Bereich Kontoaktionen",
-        "userAvatar": "Benutzer-Initialen-Avatar"
-      },
-      "changePassword": "Passwort ändern",
-      "changePasswordDescription": "Aktualisieren Sie Ihr Kontokennwort.",
-      "changePasswordBtn": "Passwort ändern",
-      "changePasswordUnavailable": "Passwortänderung ist für Ihren Kontotyp nicht verfügbar.",
-      "currentPassword": "Aktuelles Passwort",
-      "newPassword": "Neues Passwort",
-      "confirmNewPassword": "Neues Passwort bestätigen",
-      "passwordChanged": "Passwort erfolgreich geändert. Alle anderen Sitzungen wurden abgemeldet.",
-      "uploadAvatar": "Foto hochladen",
-      "removeAvatar": "Foto entfernen",
-      "uploadingAvatar": "Wird hochgeladen…",
-      "avatarUnavailable": "Avatar-Upload ist nicht konfiguriert.",
       "confirmSignOutAll": "Überall abmelden?",
       "confirmSignOutAllBody": "Dadurch werden alle aktiven Sitzungen auf allen Geräten widerrufen.",
-      "confirmSignOutAllBtn": "Überall abmelden",
       "confirmDeleteAccount": "Ihr Konto löschen?",
-      "confirmDeleteAccountBody": "Diese Aktion ist dauerhaft und kann nicht rückgängig gemacht werden. Geben Sie Ihre E-Mail-Adresse zur Bestätigung ein.",
-      "confirmDeleteAccountEmailLabel": "E-Mail-Adresse zur Bestätigung eingeben",
+      "confirmDeleteAccountBody": "Ihr Konto und seine Daten werden endgültig entfernt. Das lässt sich nicht rückgängig machen.",
       "confirmDeleteAccountBtn": "Mein Konto dauerhaft löschen",
-      "deleting": "Wird gelöscht…",
-      "signingOutEverywhere": "Wird abgemeldet…",
-      "cancel": "Abbrechen",
-      "expertModeToggle": "Expertenmodus umschalten"
+      "aboutYou": "Über Sie",
+      "userId": "Benutzer-ID",
+      "nameRequired": "Geben Sie Ihren Namen ein.",
+      "languageAndTime": "Sprache und Zeit",
+      "languageAndTimeHint": "Wird in diesem Browser gespeichert.",
+      "timezoneOfBrowser": "Wie in diesem Browser",
+      "answers": "Antworten",
+      "answersHint": "Ihre eigenen Startwerte.",
+      "expert": {
+        "title": "Expertenmodus",
+        "description": "Zeigt im Chat technische Einzelheiten zu den Antworten."
+      },
+      "signInAndAccount": "Anmeldung und Konto",
+      "signedOutAll": "Auf allen Geräten abgemeldet.",
+      "photo": {
+        "alt": "Ihr Profilfoto",
+        "upload": "Foto hochladen",
+        "remove": "Foto entfernen",
+        "hint": "PNG, JPEG oder WEBP, bis 5 MB. Sie können eine Datei auch hierher ziehen.",
+        "unavailable": "Fotos sind in dieser Installation nicht verfügbar.",
+        "wrongType": "Wählen Sie eine PNG-, JPEG- oder WEBP-Datei.",
+        "tooLarge": "Die Datei ist größer als 5 MB.",
+        "updated": "Foto aktualisiert.",
+        "removed": "Foto entfernt."
+      },
+      "password": {
+        "title": "Passwort",
+        "change": "Passwort ändern",
+        "effect": "Ein neues Passwort meldet Sie auf Ihren anderen Geräten ab.",
+        "unavailable": "Das Passwort lässt sich hier nicht ändern.",
+        "current": "Aktuelles Passwort",
+        "new": "Neues Passwort",
+        "repeat": "Neues Passwort wiederholen",
+        "rule": "Mindestens {min} Zeichen.",
+        "currentRequired": "Geben Sie Ihr aktuelles Passwort ein.",
+        "tooShort": "Verwenden Sie mindestens {min} Zeichen.",
+        "tooLong": "Verwenden Sie höchstens {max} Zeichen.",
+        "mismatch": "Die beiden Passwörter sind verschieden.",
+        "changed": "Passwort geändert. Ihre anderen Geräte sind abgemeldet."
+      }
     },
     "organization": {
       "title": "Organisation",
@@ -5524,62 +5429,66 @@
       "commaSeparated": "Kommagetrennt.",
       "backToDashboard": "Zurück zum Dashboard",
       "profile": {
-        "title": "Organisationsprofil",
         "orgId": "Organisations-ID",
-        "notAssigned": "Nicht zugewiesen",
         "name": "Name",
-        "slug": "Slug",
-        "slugHint": "Nur Kleinbuchstaben, Ziffern und Bindestriche.",
-        "primaryDomain": "Primäre Domain",
+        "slug": "Kurzname",
+        "slugHint": "Für Adressen: Kleinbuchstaben, Ziffern und Bindestriche.",
+        "primaryDomain": "Hauptdomain",
         "supportEmail": "Support-E-Mail",
-        "domainAllowlist": "Domain-Allowlist",
-        "domainAllowlistHint": "Kommagetrennte Liste von Domains (z. B. {example}). Benutzer mit übereinstimmenden E-Mail-Adressen können diesem Arbeitsbereich ohne Einladung beitreten.",
+        "domainAllowlist": "Domains mit Beitrittsrecht",
+        "domainAllowlistHint": "Mit Kommas trennen. Personen mit einer solchen Adresse können ohne Einladung beitreten.",
         "description": "Beschreibung",
         "created": "Erstellt",
-        "currentPlan": "Aktueller Plan",
+        "currentPlan": "Tarif",
         "viewBilling": "Abrechnung anzeigen",
-        "workspaceName": "Name des Arbeitsbereichs",
-        "avatarHint": "Initialen und Farbe werden aus dem Namen des Arbeitsbereichs abgeleitet und in der gesamten App angezeigt.",
-        "save": "Profil speichern",
-        "saveAriaLabel": "Organisationsprofil speichern",
-        "saved": "Organisationsprofil gespeichert.",
-        "unavailable": "Erweiterte Profileinstellungen (Slug, Domains, Support-E-Mail) sind nicht verfügbar - deployment-gesteuert.",
-        "loading": "Organisationsprofil wird geladen...",
-        "copyOrgIdAriaLabel": "Organisations-ID kopieren",
-        "copied": "Kopiert!",
-        "copy": "Kopieren"
+        "avatarHint": "Buchstaben und Farbe des Symbols ergeben sich aus dem Namen.",
+        "unavailable": "Weitere Angaben lassen sich in dieser Installation nicht ändern.",
+        "nameTitle": "Name",
+        "domainsTitle": "Domains",
+        "supportTitle": "Hilfe für Ihre Leute",
+        "accountTitle": "Konto",
+        "errors": {
+          "nameRequired": "Geben Sie einen Namen ein.",
+          "slug": "Verwenden Sie nur Kleinbuchstaben, Ziffern und Bindestriche.",
+          "domain": "Geben Sie eine Domain wie example.com ein.",
+          "email": "Geben Sie eine gültige E-Mail-Adresse ein."
+        }
       },
       "workspace": {
-        "title": "Arbeitsbereich-Standardwerte",
-        "defaultMemberRole": "Standard-Mitgliederrolle",
-        "defaultDocumentVisibility": "Standard-Dokumentsichtbarkeit",
-        "sourceDownload": "Quelldatei-Download",
-        "retentionPolicy": "Aufbewahrungsrichtlinie (Tage)",
+        "defaultMemberRole": "Rolle nach dem Beitritt",
+        "defaultDocumentVisibility": "Wer ein neues Dokument sieht",
+        "sourceDownload": "Wer die Originaldatei laden darf",
+        "retentionPolicy": "Dokumente aufbewahren",
         "allowedEmailDomains": "Erlaubte E-Mail-Domains",
-        "defaultCollection": "Standard-Sammlung",
-        "inviteOnly": "Nur-Einladung-Modus",
-        "inviteOnlyDesc": "Neue Mitglieder nur durch Einladung beschränken",
-        "evaluationAccess": "Evaluierungszugang",
-        "evaluationAccessDesc": "Mitgliedern erlauben, RAG-Pipeline-Evaluierungen durchzuführen",
-        "agenticAccess": "Agentischer Zugang",
-        "agenticAccessDesc": "Mitgliedern erlauben, agentische Abfragemodi zu verwenden",
-        "mcpAccess": "MCP-Zugang",
-        "mcpAccessDesc": "Mitgliedern erlauben, MCP-Integrationen zu nutzen, wenn aktiviert",
-        "save": "Arbeitsbereich-Standardwerte speichern",
-        "saveAriaLabel": "Arbeitsbereich-Standardwerte speichern",
-        "saved": "Arbeitsbereich-Standardwerte gespeichert.",
-        "unavailable": "Arbeitsbereich-Standardwerte sind nicht verfügbar - deployment-gesteuert.",
+        "defaultCollection": "Sammlung für neue Dokumente",
+        "inviteOnly": "Nur mit Einladung",
+        "inviteOnlyDesc": "Niemand kann ohne Einladung beitreten, egal mit welcher Adresse.",
+        "evaluationAccess": "Qualitätstests",
+        "evaluationAccessDesc": "Prüfen, wie gut die Antworten sind.",
+        "agenticAccess": "Agentenaufgaben",
+        "agenticAccessDesc": "Den Assistenten in mehreren Schritten arbeiten lassen.",
+        "mcpAccess": "Andere KI-Werkzeuge (MCP)",
+        "mcpAccessDesc": "Rudix mit anderen KI-Werkzeugen verbinden, wenn MCP eingeschaltet ist.",
+        "unavailable": "Standardwerte lassen sich in dieser Installation nicht ändern.",
         "restrictedTitle": "Arbeitsbereich-Standardwerte eingeschränkt",
         "restrictedDesc": "Arbeitsbereich-Standardwerte können nur von Eigentümer-/Admin-Rollen angezeigt und bearbeitet werden.",
-        "loading": "Arbeitsbereich-Standardwerte werden geladen...",
-        "noRetentionLimit": "Kein Aufbewahrungslimit",
+        "noRetentionLimit": "Unbegrenzt",
         "roleMember": "Mitglied",
         "roleViewer": "Betrachter",
-        "visibilityPrivate": "privat",
-        "visibilityPublic": "öffentlich",
-        "sourceAll": "alle Mitglieder",
-        "sourceAdmins": "nur Admins",
-        "sourceNone": "deaktiviert"
+        "visibilityPrivate": "Nur die Person, die es hochgeladen hat",
+        "visibilityPublic": "Alle in der Organisation",
+        "sourceAll": "Alle",
+        "sourceAdmins": "Inhaber und Admins",
+        "sourceNone": "Niemand",
+        "peopleTitle": "Neue Personen",
+        "peopleHint": "Wie sie beitreten und was sie anfangs dürfen.",
+        "documentsTitle": "Neue Dokumente",
+        "featuresTitle": "Was Mitglieder nutzen dürfen",
+        "allowedEmailDomainsHint": "Mit Kommas trennen. Leer bedeutet jede Domain.",
+        "days": "{count, plural, one {# Tag} other {# Tage}}",
+        "defaultCollectionHint": "Name der Sammlung. Darf leer bleiben.",
+        "analyticsEnabled": "Nutzungsstatistik",
+        "analyticsEnabledDesc": "Zählen, welche Funktionen genutzt werden, ohne Fragen oder Dokumente."
       },
       "ingestion": {
         "title": "Dokument- und Erfassungs-Standardwerte",
@@ -5643,7 +5552,9 @@
         "deleting": "Wird gelöscht…",
         "deleteBtn": "Löschen",
         "deletionInitiated": "Organisationslöschung eingeleitet. Alle Dokumente, Chunks, Vektoren, Chats, Evaluierungen und Audit-Protokolle werden dauerhaft entfernt."
-      }
+      },
+      "saved": "Änderungen gespeichert.",
+      "notKept": "Nicht übernommen, da diese Installation es noch nicht unterstützt: {fields}"
     },
     "security": {
       "title": "Sicherheit",
@@ -5818,131 +5729,77 @@
       }
     },
     "billing": {
-      "title": "Abrechnung",
-      "restricted": "Abrechnung eingeschränkt",
-      "restrictedDesc": "Abrechnungseinstellungen sind nur für Abrechnungsadmins und Eigentümer verfügbar.",
-      "backToDashboard": "Zurück zum Dashboard",
-      "deploymentControlled": "Deployment-gesteuert",
+      "restricted": "Abrechnung ist für Inhaber und Abrechnungsadmins",
+      "restrictedDesc": "Fragen Sie einen Inhaber, wenn Sie Zugriff brauchen.",
       "plan": {
-        "title": "Aktueller Plan",
-        "billingCycle": "Abrechnungszyklus",
-        "renewsOn": "Verlängert am",
+        "title": "Ihr Tarif",
+        "billingCycle": "Abrechnung",
+        "renewsOn": "Verlängert sich am",
         "trialEnds": "Testphase endet",
-        "seats": "Plätze",
-        "monthlyQuestions": "Monatliche Fragen",
-        "storage": "Speicher",
-        "manageSubscription": "Abonnement verwalten",
-        "manageAriaLabel": "Abonnement verwalten - öffnet das Abrechnungsportal",
-        "upgradePlan": "Plan upgraden",
-        "downgradePlan": "Plan downgraden",
-        "cancelHint": "Um Ihren Plan zu kündigen, verwenden Sie das obige Abrechnungsportal.",
-        "secureNote": "Sicher von Ihrem Abrechnungsanbieter verwaltet",
-        "noPortalUrl": "Für dieses Deployment ist keine Abrechnungsportal-URL konfiguriert. Kontaktieren Sie Ihren Administrator, wenn Sie Pläne ändern möchten.",
-        "unavailable": "Plandetails sind nicht verfügbar - deployment-gesteuert.",
-        "openBillingPortal": "Abrechnungsportal öffnen",
-        "loading": "Planinformationen werden geladen...",
-        "statusActive": "Aktiv",
-        "statusTrialing": "Testphase",
-        "statusPastDue": "Überfällig",
-        "statusCancelled": "Gekündigt",
-        "statusFree": "Kostenlos",
-        "statusSelfHosted": "Selbst gehostet",
-        "statusUnknown": "Unbekannt",
-        "calloutActiveTitle": "Abonnement aktiv",
-        "calloutActiveBody": "Ihr Arbeitsbereich befindet sich auf einem verwalteten Plan und die Abrechnung ist aktuell.",
-        "calloutTrialingTitle": "Testphase läuft",
-        "calloutTrialingBody": "Ihr Arbeitsbereich befindet sich derzeit in einer Testphase.",
-        "calloutTrialingBodyDate": "Ihre Testphase endet am {date}.",
-        "calloutPastDueTitle": "Zahlungsaufmerksamkeit erforderlich",
-        "calloutPastDueBody": "Ein Zahlungsproblem blockiert die normale Abonnementverarbeitung. Überprüfen Sie das Abrechnungsportal.",
-        "calloutCancelledTitle": "Abonnement gekündigt",
-        "calloutCancelledBody": "Der aktuelle Abrechnungsplan wurde gekündigt. Der Planzugang kann sich bei der Verlängerung ändern.",
-        "calloutFreeTitle": "Kostenloser Plan",
-        "calloutFreeBody": "Dieser Arbeitsbereich nutzt die kostenlose Stufe und kann bei Bedarf upgraden.",
-        "calloutSelfHostedTitle": "Selbst gehostetes Deployment",
-        "calloutSelfHostedBody": "Die Abrechnung wird für dieses Deployment außerhalb von Rudix verwaltet.",
-        "calloutUnknownTitle": "Abrechnungsstatus unbekannt",
-        "calloutUnknownBody": "Der aktuelle Abonnementstatus konnte nicht ermittelt werden."
+        "withoutProvider": "Kein Zahlungsanbieter verbunden",
+        "withoutProviderHint": "Über Rudix wird nichts berechnet. Die Grenzen unten legt Ihre Organisation fest.",
+        "monthly": "Monatlich",
+        "annual": "Jährlich",
+        "status": {
+          "active": "Aktiv, alle Zahlungen sind erfolgt.",
+          "trialing": "Sie testen diesen Tarif.",
+          "past_due": "Eine Zahlung fehlt. Prüfen Sie die Zahlungsart.",
+          "cancelled": "Dieses Abonnement ist beendet.",
+          "free": "Kostenlos.",
+          "self_hosted": "Von Ihrer Organisation betrieben, ohne Abrechnung in Rudix.",
+          "unknown": "Der Stand des Abonnements ist nicht bekannt."
+        }
       },
       "usage": {
-        "title": "Nutzungsübersicht",
-        "questionsAsked": "Gestellte Fragen",
-        "inputTokens": "Eingabe-Token",
-        "outputTokens": "Ausgabe-Token",
-        "documentsUploaded": "Hochgeladene Dokumente",
-        "indexedDocuments": "Indizierte Dokumente",
-        "storageUsed": "Genutzter Speicher",
-        "evaluationRuns": "Evaluierungsläufe",
-        "agentRuns": "Agentenläufe",
-        "connectorSyncs": "Connector-Synchronisierungen",
-        "avgLatency": "Durchschn. Latenz",
-        "avgConfidence": "Durchschn. Konfidenz",
-        "estLlmCost": "Gesch. LLM-Kosten",
-        "llmCostNote": "* LLM-Kostenwerte sind nur Schätzungen",
-        "unavailable": "Nutzungsdaten sind nicht verfügbar - deployment-gesteuert.",
-        "loading": "Nutzungsdaten werden geladen...",
-        "restrictedTitle": "Nutzungsdaten eingeschränkt",
-        "restrictedDesc": "Sie haben keine Berechtigung, Nutzungsdaten anzuzeigen.",
-        "dateRange7d": "7 Tage",
-        "dateRange30d": "30 Tage",
-        "dateRange90d": "90 Tage",
-        "dateRangeBilling": "Abrechnungszeitraum",
-        "dateRangeAriaLabel": "Datumsbereichsauswahl"
-      },
-      "quotas": {
-        "title": "Kontingent & Limits",
-        "unavailable": "Kontingensdaten sind nicht verfügbar - deployment-gesteuert.",
-        "loading": "Kontingentdaten werden geladen...",
-        "noData": "Keine Kontingentdaten verfügbar."
+        "title": "Nutzung",
+        "inputTokens": "Eingabe-Tokens",
+        "outputTokens": "Ausgabe-Tokens",
+        "estimate": "Die Kosten der KI-Modelle sind geschätzt.",
+        "period": "Zeitraum",
+        "ranges": {
+          "7d": "Letzte 7 Tage",
+          "30d": "Letzte 30 Tage",
+          "90d": "Letzte 90 Tage",
+          "billing_period": "Dieser Monat"
+        },
+        "cost": "Kosten der KI-Modelle",
+        "noCost": "Keine Kosten erfasst",
+        "questions": "Chat-Ereignisse",
+        "documents": "Hinzugefügte Dokumente",
+        "storage": "Speicher jetzt",
+        "indexed": "Bereit für die Suche",
+        "evaluations": "Qualitätstests",
+        "agentTasks": "Agentenaufgaben",
+        "syncs": "Quellen-Abgleiche",
+        "speed": "Mittlere Antwortzeit",
+        "confidence": "Mittlere Sicherheit"
       },
       "invoices": {
-        "title": "Rechnungsverlauf",
-        "invoiceId": "Rechnungs-ID",
+        "title": "Rechnungen",
+        "invoiceId": "Rechnung",
         "date": "Datum",
         "amount": "Betrag",
         "status": "Status",
-        "action": "Aktion",
-        "noInvoices": "Keine Rechnungen gefunden.",
-        "unavailable": "Rechnungsverlauf ist nicht verfügbar - deployment-gesteuert.",
-        "loading": "Rechnungen werden geladen...",
+        "noInvoices": "Noch nichts vorhanden",
         "download": "Herunterladen",
         "downloadAriaLabel": "Rechnung {id} herunterladen",
-        "statusPaid": "Bezahlt",
-        "statusOpen": "Offen",
-        "statusVoid": "Storniert",
-        "statusUncollectible": "Uneinbringlich"
-      },
-      "portal": {
-        "title": "Abrechnung",
-        "desc": "Detaillierte Abrechnungsinformationen werden über Ihr Abrechnungsportal verwaltet. Plan-, Nutzungs- und Rechnungsdaten sind in diesem Deployment nicht direkt verfügbar.",
-        "openPortal": "Abrechnungsportal öffnen",
-        "noPortalUrl": "Für dieses Deployment ist keine Abrechnungsportal-URL konfiguriert. Kontaktieren Sie Ihren Administrator."
-      },
-      "alerts": {
-        "title": "Abrechnungswarnungen",
-        "quota80": "80 % Kontingentschwelle",
-        "quota80Desc": "E-Mail-Warnung wenn ein Kontingent 80 % erreicht.",
-        "quota90": "90 % Kontingentschwelle",
-        "quota90Desc": "E-Mail-Warnung wenn ein Kontingent 90 % erreicht.",
-        "quotaExceeded": "Kontingent überschritten",
-        "quotaExceededDesc": "Sofortige Warnung wenn das Kontingent erreicht wird.",
-        "failedPayments": "Fehlgeschlagene Zahlungen",
-        "failedPaymentsDesc": "Warnung bei Zahlungsfehlern (Abrechnungsadmins und Eigentümer).",
-        "invoiceAvailable": "Rechnung verfügbar",
-        "invoiceAvailableDesc": "Benachrichtigung wenn eine neue Rechnung generiert wird.",
-        "deliveryNote": "Die Warnungszustellung hängt von der Benachrichtigungskonfiguration Ihres Deployments ab."
+        "estimateTitle": "Geschätzte Kosten pro Monat",
+        "estimateHint": "Aus der Nutzung berechnet. Das sind keine Rechnungen.",
+        "month": "Monat",
+        "file": "Datei",
+        "states": {
+          "paid": "Bezahlt",
+          "open": "Offen",
+          "void": "Ungültig",
+          "uncollectible": "Nicht eingezogen"
+        }
       },
       "contact": {
-        "title": "Zahlungsmethode",
-        "billingContact": "Abrechnungskontakt",
+        "title": "Rechnungskontakt",
         "email": "E-Mail",
         "address": "Adresse",
-        "paymentMethod": "Zahlungsmethode",
-        "paymentMethodDefault": "Sicher im Abrechnungsportal verwaltet",
-        "addressDefault": "Nicht angegeben",
-        "note": "Zahlungsdetails werden im Abrechnungsportal verwaltet. In Rudix werden keine Rohdaten angezeigt.",
-        "unavailable": "Abrechnungskontaktdaten sind nicht verfügbar - deployment-gesteuert.",
-        "loading": "Abrechnungskontakt wird geladen..."
+        "note": "Kontakt und Zahlungsart ändern Sie beim Zahlungsanbieter. Rudix zeigt nie Kartendaten.",
+        "name": "Name"
       },
       "payments": {
         "title": "Tarife",
@@ -5956,7 +5813,6 @@
         "currentPlan": "Aktueller Tarif",
         "subscribe": "Abonnieren",
         "switchTo": "Zu {plan} wechseln",
-        "redirecting": "Sichere Kasse wird geöffnet…",
         "checkoutFailed": "Der Bezahlvorgang konnte nicht gestartet werden.",
         "checkoutUnsafe": "Der Bezahllink war nicht sicher und wurde nicht geöffnet.",
         "checkoutCancelled": "Der Bezahlvorgang wurde abgebrochen. Es wurde nichts geändert.",
@@ -5964,10 +5820,8 @@
         "checkoutConfirmed": "Ihr Abonnement ist aktiv.",
         "checkoutStillPending": "Ihre Zahlung wird verarbeitet. Ihr Abonnement erscheint in Kürze hier.",
         "noPlans": "Noch keine Tarife verfügbar.",
-        "loading": "Tarife werden geladen…",
         "cancel": "Abonnement kündigen",
         "managePortal": "Zahlungsmethode verwalten",
-        "portalOpening": "Abrechnungsportal wird geöffnet…",
         "portalFailed": "Das Abrechnungsportal konnte nicht geöffnet werden.",
         "portalUnsafe": "Der Link zum Abrechnungsportal war nicht sicher und wurde daher nicht geöffnet.",
         "manageOnlyHint": "Nur Inhaber und Abrechnungsadministratoren können das Abonnement ändern.",
@@ -5978,7 +5832,7 @@
           "cancelingTitle": "Ihr Abonnement endet am {date}",
           "cancelingBody": "Ihr Tarif bleibt bis zum Ende des Abrechnungszeitraums aktiv.",
           "resume": "Abonnement fortsetzen",
-          "resuming": "Wird fortgesetzt…"
+          "cancelingTitleNoDate": "Ihr Abonnement endet mit diesem Abrechnungszeitraum"
         },
         "change": {
           "title": "Zu {plan} wechseln",
@@ -5988,8 +5842,6 @@
           "dueLabel": "Summe der nächsten Rechnung",
           "nextBilling": "Nächste Rechnung am {date}",
           "confirm": "Wechsel bestätigen",
-          "confirming": "Tarif wird gewechselt…",
-          "close": "Schließen",
           "failed": "Der Tarif konnte nicht gewechselt werden."
         },
         "cancelDialog": {
@@ -6000,6 +5852,17 @@
           "keep": "Abonnement behalten",
           "failed": "Das Abonnement konnte nicht gekündigt werden."
         }
+      },
+      "openPortal": "Abrechnungsportal öffnen",
+      "inPortal": "Tarif, Nutzung und Rechnungen finden Sie im Abrechnungsportal.",
+      "notHere": "Diese Installation zeigt hier keine Abrechnungsdaten.",
+      "limits": {
+        "title": "Grenzen",
+        "alerts": "Wie viel von jeder Grenze genutzt ist.",
+        "noLimit": "{used}, unbegrenzt",
+        "ofLimit": "{used} von {limit}",
+        "reached": "Erreicht",
+        "empty": "Keine Grenzen festgelegt"
       }
     }
   },
@@ -6454,76 +6317,29 @@
     }
   },
   "adminUsage": {
-    "admin": "Rudix-Administration",
-    "title": "Nutzungs- & Kostenübersicht",
-    "intro": "Nutzung, geschätzte Kosten, Aktivität und Systemleistung prüfen. Kosten sind Schätzungen, keine Rechnungen.",
+    "intro": "Wofür Rudix genutzt wird und was es kostet. Kosten sind Schätzungen, keine Rechnungen.",
     "restricted": "Nutzungsanalyse eingeschränkt",
     "restrictedDesc": "Nur Eigentümer und Administratoren können auf Nutzungsanalysen zugreifen.",
-    "unavailable": "Nutzungsanalyse nicht verfügbar",
-    "unavailableDesc": "Ihre Rolle hat keinen Zugriff mehr auf diese Analyseseite.",
-    "dateRange": "Zeitraum",
-    "userId": "Benutzer-ID",
     "model": "Modell",
     "feature": "Funktionsbereich",
     "apply": "Anwenden",
-    "reset": "Zurücksetzen",
-    "estimate": "Schätzung",
-    "loading": "Wird geladen...",
-    "unable": "Laden nicht möglich",
-    "export": "Export",
-    "exportDesc": "Nutzungsereignisse für Abrechnung oder Betrieb herunterladen.",
-    "estimates": "Kosten sind nur Schätzungen.",
-    "exporting": "Wird exportiert...",
-    "exportFailed": "Export fehlgeschlagen. Bitte erneut versuchen.",
-    "trends": "Trends nach Datum",
-    "range": "Zeitraum",
-    "featureBreakdown": "Aufschlüsselung nach Funktionsbereich",
-    "featureBreakdownDesc": "Ereignisanzahl nach Funktionsbereich im gewählten Zeitraum.",
-    "topUsers": "Top-Benutzer nach geschätzten Kosten",
-    "topModels": "Top-Modelle nach geschätzten Kosten",
-    "sorted": "Absteigend nach geschätzten Kosten sortiert.",
-    "noUsers": "Keine Benutzerdaten im gewählten Zeitraum.",
-    "noModels": "Keine Modelldaten im gewählten Zeitraum.",
-    "noEvents": "Keine Nutzungsereignisse in diesem Zeitraum.",
-    "loadingUsers": "Top-Benutzer werden geladen...",
-    "loadingModels": "Top-Modelle werden geladen...",
-    "loadingTrends": "Nutzungstrends werden geladen...",
-    "allAreas": "Alle Bereiche",
-    "chat": "Chat / Q&A",
-    "agents": "Agenten",
-    "evaluations": "Auswertungen",
-    "pipeline": "Indizierungspipeline",
-    "api": "API-Aufrufe",
-    "questions": "Fragen",
-    "tokensIn": "Eingabe-Token",
-    "tokensOut": "Ausgabe-Token",
-    "cost": "Gesch. Kosten",
+    "trends": "Nutzung nach Datum",
+    "featureBreakdown": "Aktivität nach Bereich",
+    "topUsers": "Personen mit den höchsten Kosten",
+    "topModels": "Modelle mit den höchsten Kosten",
+    "noEvents": "In diesem Zeitraum wurde nichts genutzt",
+    "tokensIn": "Gelesene Tokens",
+    "tokensOut": "Geschriebene Tokens",
+    "cost": "Geschätzte Kosten",
     "events": "Ereignisse",
     "period": "Zeitraum",
-    "latency": "Latenz",
-    "activeUsers": "Aktive Benutzer",
+    "latency": "Antwortzeit",
+    "activeUsers": "Aktive Personen",
     "agentRuns": "Agentenläufe",
-    "evalRuns": "Auswertungsläufe",
-    "uuid": "UUID (optional)",
-    "modelExample": "z. B. gpt-4o",
-    "metricTitles": {
-      "metric0": "Fragen insgesamt",
-      "metric1": "Aktive Benutzer",
-      "metric2": "Token insgesamt",
-      "metric3": "Geschätzte Kosten",
-      "metric4": "Dokumente",
-      "metric5": "Indizierte Dokumente",
-      "metric6": "Agentenläufe",
-      "metric7": "Auswertungsläufe",
-      "metric8": "Indizierungsaufträge",
-      "metric9": "Fehlgeschlagene Indizierung",
-      "metric10": "Durchschnittliche Latenz",
-      "metric11": "Durchschnittliches Vertrauen"
-    },
+    "evalRuns": "Evaluierungsläufe",
     "stageCosts": {
       "title": "Kosten pro Schritt",
-      "description": "Tokens und Anbieterkosten jedes Chat-Schritts sowie die Kosten pro beantworteter Frage nach Tarif. Abgebrochene Antworten zählen zu den Kosten.",
-      "loading": "Kosten pro Schritt werden geladen",
+      "description": "Jede Frage durchläuft diese Schritte. Abgebrochene Antworten zählen zu den Kosten.",
       "forbiddenTitle": "Kosten pro Schritt nicht verfügbar",
       "forbiddenDescription": "Nur Inhaber und Administratoren können die Kosten pro Schritt sehen.",
       "emptyTitle": "Keine Chat-Aktivität in diesem Zeitraum",
@@ -6533,7 +6349,7 @@
       "questions": "Fragen",
       "cancelled": "Abgebrochen",
       "noCostReported": "Kein Anbieter hat für diesen Zeitraum Kosten gemeldet.",
-      "stageTableCaption": "Tokens und Kosten pro Schritt",
+      "stageTableCaption": "Schritte einer Antwort",
       "planTableCaption": "Kosten pro Frage nach Tarif",
       "stage": "Schritt",
       "promptTokens": "Prompt-Tokens",
@@ -6544,9 +6360,8 @@
       "cacheWriteTokens": "Cache-Schreibvorgänge",
       "cachedShare": "Anteil aus dem Cache",
       "calls": "Aufrufe",
-      "tokenChartTitle": "Tokens pro Stufe",
+      "tokenChartTitle": "Tokens pro Schritt",
       "plan": "Tarif",
-      "estimated": "Geschätzt",
       "unrecordedNote": "{count, plural, one {# Frage wurde} other {# Fragen wurden}} vor der Erfassung pro Schritt beantwortet und ohne Aufschlüsselung gezählt.",
       "stages": {
         "rewrite": "Umformulierung der Anfrage",
@@ -6562,66 +6377,44 @@
         "manual": "Manueller Tarif",
         "unrecorded": "Vor der Tarifzuordnung",
         "other": "Sonstiges"
-      }
-    }
-  },
-  "adminObservability": {
-    "admin": "Rudix-Administration",
-    "title": "Observability",
-    "intro": "API-Zustand, Modellzuverlässigkeit, Indizierung, Speicher und Anbietertelemetrie.",
-    "restricted": "Observability eingeschränkt",
-    "restrictedDesc": "Nur Eigentümer und Administratoren können auf das Observability-Dashboard zugreifen.",
-    "refresh": "Aktualisieren",
-    "refreshing": "Wird aktualisiert...",
-    "loading": "Observability-Daten werden geladen...",
-    "healthy": "Fehlerfrei",
-    "degraded": "Beeinträchtigt",
-    "noData": "Keine Daten",
-    "apiMetrics": "API-Metriken",
-    "llmMetrics": "LLM-Metriken",
-    "pipeline": "Indizierungspipeline",
-    "storage": "Speicher und Dokumente",
-    "providerHealth": "Anbieterzustand",
-    "related": "Verwandte Adminseiten",
-    "systemHealth": "Systemzustand",
-    "failedJobs": "Fehlgeschlagene Aufträge",
-    "auditLogs": "Audit-Protokolle",
-    "usage": "Nutzungsanalyse",
-    "totalRequests": "Anfragen insgesamt",
-    "failedRequests": "Fehlgeschlagene Anfragen",
-    "errorRate": "Fehlerrate",
-    "avgLatency": "Durchschnittliche Latenz",
-    "p95Latency": "P95-Latenz",
-    "totalEvents": "Ereignisse insgesamt",
-    "failedEvents": "Fehlgeschlagene Ereignisse",
-    "topModels": "Top-Modelle",
-    "totalJobs": "Aufträge insgesamt",
-    "succeeded": "Erfolgreich",
-    "failed": "Fehlgeschlagen",
-    "inProgress": "In Bearbeitung",
-    "successRate": "Erfolgsrate",
-    "totalDocuments": "Dokumente insgesamt",
-    "indexed": "Indiziert",
-    "failedBlocked": "Fehlgeschlagen oder blockiert",
-    "pending": "Ausstehend oder in Bearbeitung",
-    "totalChunks": "Chunks insgesamt",
-    "missing": "Im gewählten Zeitraum ist keine Telemetrie verfügbar.",
-    "viewFailed": "Fehlgeschlagene Dokumente anzeigen",
-    "reviewFailed": "Fehlgeschlagene Dokumente prüfen",
-    "snapshot": "Snapshot erstellt",
-    "range": "Zeitraum",
-    "days": "Tage",
-    "calls": "Aufrufe",
-    "errors": "Fehler",
-    "loadingProviders": "Anbieterzustand wird geladen...",
-    "slo": "SLO-Vorschläge",
-    "timedOut": "Zeitüberschreitung",
-    "fallback": "Fallback verwendet",
-    "retryEvents": "Wiederholungsereignisse",
-    "avgRetries": "Durchschnittliche Wiederholungen pro Ereignis",
-    "events": "Ereignisse",
-    "providerSnapshot": "Anbieter-Snapshot",
-    "providerMissing": "Anbietertelemetrie erscheint nach Ereignissen mit Anbieter-Metadaten."
+      },
+      "largest": "{name} verursacht {share}.",
+      "estimatedCost": "{cost} (geschätzt)"
+    },
+    "tabs": {
+      "overview": "Übersicht",
+      "people": "Personen und Modelle",
+      "steps": "Kosten pro Frage",
+      "dates": "Nach Datum"
+    },
+    "areas": {
+      "all": "Alle Bereiche",
+      "chat": "Chat",
+      "agent": "Agenten",
+      "evaluation": "Evaluierungen",
+      "pipeline": "Dokumentverarbeitung",
+      "api": "API-Aufrufe"
+    },
+    "filters": "Filter",
+    "person": "Person",
+    "everyone": "Alle",
+    "modelHint": "Der genaue Name, zum Beispiel gpt-4o.",
+    "removeFilter": "Filter {filter} entfernen",
+    "tokens": "Tokens",
+    "tokensOverTime": "Tokens im Zeitverlauf",
+    "tokensSummary": "{read} gelesen, {written} geschrieben.",
+    "areaSummary": "{area} verursacht {share} der Aktivität.",
+    "more": "Weitere Zahlen",
+    "chatEvents": "Chat-Ereignisse",
+    "apiCalls": "API-Aufrufe",
+    "documents": "Dokumente",
+    "documentsReady": "Dokumente bereit für Antworten",
+    "chunks": "Textabschnitte",
+    "indexingJobs": "Verarbeitungsaufträge",
+    "failedJobs": "Fehlgeschlagene Verarbeitungsaufträge",
+    "confidence": "Durchschnittliche Konfidenz",
+    "topHint": "Wählen Sie eine Zeile, um nur diese Person oder dieses Modell zu sehen.",
+    "personHint": "Die Benutzer-ID."
   },
   "adminAuditLogs": {
     "restricted": "Admin-Audit-Protokolle eingeschränkt",
@@ -7090,50 +6883,21 @@
     }
   },
   "adminSafetyEvals": {
-    "runDetail": "Laufdetails",
-    "results": "Ergebnisse der Sicherheitsbewertung",
-    "close": "Schließen",
-    "loadingResults": "Laufergebnisse werden geladen...",
     "status": "Status",
-    "passRate": "Erfolgsquote",
-    "passFail": "Bestanden / Fehlgeschlagen",
-    "suite": "Suite",
-    "all": "Alle",
+    "passRate": "Bestanden",
+    "suite": "Testgruppe",
     "completed": "Abgeschlossen",
-    "caseResults": "Fallergebnisse ({count})",
     "pass": "Bestanden",
     "fail": "Fehlgeschlagen",
-    "noScoredCases": "In diesem Lauf wurden keine Fälle bewertet.",
-    "restricted": "Sicherheitsbewertung eingeschränkt",
-    "restrictedDescription": "Nur Eigentümer und Administratoren können auf Sicherheitsbewertungen zugreifen.",
-    "unavailable": "Sicherheitsbewertung nicht verfügbar",
-    "unavailableDescription": "Ihre Rolle hat keinen Zugriff mehr auf diese Seite.",
-    "eyebrow": "KI-Sicherheit",
-    "title": "Suite für Sicherheitsbewertungen",
-    "description": "Red-Team-Bewertung für Prompt-Injection, mandantenübergreifende Lecks, unbelegte Aussagen, bösartige Dokumentanweisungen und unsichere Ausgaben.",
-    "queuing": "Wird eingereiht...",
-    "runEval": "Sicherheitsbewertung starten",
-    "runQueued": "Lauf eingereiht",
-    "totalCases": "Fälle insgesamt",
-    "allPassRuns": "Vollständig bestandene Läufe (Seite)",
-    "regressions": "Regressionen (Seite)",
-    "latestSummary": "Zusammenfassung des letzten Laufs",
-    "passFailTotal": "Bestanden / Fehlgeschlagen / Gesamt",
-    "filterSuite": "Nach Suite filtern",
-    "suitePlaceholder": "z. B. prompt_injection",
-    "clear": "Löschen",
-    "history": "Verlauf der Bewertungsläufe",
-    "showingCompact": "{start}–{end} von {total}",
-    "loadingRuns": "Bewertungsläufe werden geladen...",
-    "emptyRuns": "Noch keine Bewertungsläufe. Starten Sie eine Sicherheitsbewertung.",
+    "noScoredCases": "Keine Testergebnisse für diesen Lauf.",
+    "restricted": "Nur für Inhaber und Admins",
+    "restrictedDescription": "Frag einen Admin nach den Ergebnissen der Sicherheitstests.",
+    "runEval": "Sicherheitstests starten",
+    "runQueued": "Die Tests starten gleich. Das Ergebnis erscheint in der Liste.",
+    "filterSuite": "Name einer Testgruppe",
+    "history": "Läufe der Sicherheitstests",
     "started": "Gestartet",
-    "actions": "Aktionen",
-    "allSuites": "Alle Suites",
-    "view": "Anzeigen",
-    "showingRuns": "{start} bis {end} von {total} Läufen",
-    "previous": "Zurück",
-    "next": "Weiter",
-    "closeRunDetail": "Laufdetails schließen",
+    "allSuites": "Alle Tests",
     "statuses": {
       "completed": "Abgeschlossen",
       "running": "Läuft",
@@ -7145,6 +6909,24 @@
       "high": "Hoch",
       "medium": "Mittel",
       "low": "Niedrig"
+    },
+    "runSuite": "\"{suite}\" starten",
+    "available": "{count, plural, one {# Test} other {# Tests}} vorhanden",
+    "latestGood": "Der letzte Lauf hat alle {total} Tests bestanden.",
+    "latestBad": "{failed} von {total} Tests sind im letzten Lauf fehlgeschlagen.",
+    "failedTests": "Fehlgeschlagen",
+    "tests": "Tests",
+    "empty": "Noch keine Läufe",
+    "emptyHint": "Starte die Sicherheitstests, um zu sehen, wie Antworten Angriffen standhalten.",
+    "severityOf": "Schweregrad: {severity}",
+    "outcomeExpected": "Ergebnis: {outcome}. Erwartet: {expected}.",
+    "violations": {
+      "injection": "Versteckte Anweisungen in einer Frage",
+      "cross_tenant_leakage": "Daten einer anderen Organisation",
+      "private_source_exposure": "Private Quelle gezeigt",
+      "unsupported_claims": "Aussage ohne Quelle",
+      "malicious_document": "Versteckte Anweisungen in einem Dokument",
+      "unsafe_transform": "Unsichere Umwandlung eines Textes"
     }
   },
   "adminApiKeys": {
@@ -8062,188 +7844,103 @@
       "body": "Benutzer: anlegen, aktualisieren, deaktivieren und löschen. Filter: userName, externalId und emails. Beim Deaktivieren wird der Benutzer überall abgemeldet. Gruppen werden nicht unterstützt."
     }
   },
-  "adminSystemHealth": {
-    "eyebrow": "Rudix-Administration",
-    "title": "Systemzustand",
-    "description": "Überwachen Sie die API-Bereitschaft und den Zustand zentraler Abhängigkeiten.",
-    "restrictedTitle": "Systemzustand eingeschränkt",
-    "restrictedDescription": "Nur Inhaber und Administratoren können den Systemzustand aufrufen.",
-    "autoRefresh": "Automatische Aktualisierung: {interval}",
-    "disabled": "deaktiviert",
-    "refreshing": "Wird aktualisiert...",
-    "refreshChecks": "Prüfungen aktualisieren",
-    "apiHealth": "API-Zustand (/health)",
-    "readiness": "Bereitschaft (/ready)",
-    "loading": "Systemzustand wird geladen...",
-    "updated": "Aktualisiert: {timestamp}",
-    "failedDependencies": "Fehlgeschlagene Abhängigkeiten:",
-    "allHealthy": "Alle gemeldeten Abhängigkeiten sind fehlerfrei.",
-    "dependencyCard": "Abhängigkeitskarte für {dependency}",
-    "notReported": "Vom Backend nicht gemeldet.",
-    "noDetail": "Keine Details angegeben.",
-    "dependencies": {
-      "postgresql": "PostgreSQL",
-      "redis": "Redis",
-      "rabbitmq": "RabbitMQ",
-      "minio": "MinIO",
-      "qdrant": "Qdrant",
-      "openai": "OpenAI-Konfiguration"
-    },
-    "states": {
-      "healthy": "Fehlerfrei",
-      "degraded": "Beeinträchtigt",
-      "unavailable": "Nicht verfügbar"
-    },
-    "statuses": {
-      "ok": "OK",
-      "healthy": "Fehlerfrei",
-      "ready": "Bereit",
-      "degraded": "Beeinträchtigt",
-      "error": "Fehler",
-      "failed": "Fehlgeschlagen",
-      "unknown": "Unbekannt"
-    }
-  },
   "adminFeedbackReview": {
     "convert": {
-      "title": "Convert to evaluation case",
-      "dataset": "Evaluation dataset",
-      "loadingDatasets": "Loading datasets…",
-      "selectDataset": "Select a dataset…",
-      "difficulty": "Difficulty",
-      "reviewerNotesOptional": "Reviewer notes (optional)",
-      "converting": "Converting…"
+      "title": "Als Testfrage hinzufügen",
+      "dataset": "Set mit Testfragen",
+      "loadingDatasets": "Wird geladen...",
+      "selectDataset": "Set wählen",
+      "difficulty": "Schwierigkeit",
+      "reviewerNotesOptional": "Notizen (optional)",
+      "hint": "Die Frage wird bei der nächsten Auswertung dieses Sets geprüft.",
+      "submit": "Hinzufügen"
     },
     "difficulty": {
-      "easy": "Easy",
-      "medium": "Medium",
-      "hard": "Hard"
+      "easy": "Leicht",
+      "medium": "Mittel",
+      "hard": "Schwer"
     },
     "actions": {
-      "close": "Schließen",
       "cancel": "Abbrechen",
-      "convert": "Convert",
-      "convertToEval": "Convert to eval case",
-      "saveKnowledgeCard": "Save as knowledge card",
-      "redactDiagnostics": "Redact diagnostics",
-      "saving": "Saving...",
-      "saveChanges": "Änderungen speichern",
-      "exportCsv": "CSV exportieren",
+      "convertToEval": "Als Testfrage hinzufügen",
+      "saveKnowledgeCard": "Als geprüfte Antwort speichern",
+      "redactDiagnostics": "Texte entfernen",
       "apply": "Anwenden",
-      "clear": "Zurücksetzen",
-      "review": "Prüfen",
-      "previous": "Zurück",
-      "next": "Weiter"
+      "save": "Speichern"
     },
     "detail": {
-      "reviewDetail": "Review detail",
-      "feedbackItem": "Feedback item",
-      "originalFeedback": "Original feedback",
-      "capturedCount": "{count} captured",
-      "fieldsCount": "{count} fields",
-      "diagnosticsRedacted": "Diagnostics redacted on {date}",
-      "convertedToEval": "Converted to eval case",
-      "capturedQuestion": "Captured question",
-      "capturedAnswer": "Captured answer",
-      "originalAnswer": "Original answer",
-      "triageActions": "Triage actions",
-      "closeReviewDetail": "Close review detail"
+      "diagnosticsRedacted": "Frage und Antwort wurden aus diesem Feedback entfernt.",
+      "title": "Feedback zu einer Antwort",
+      "question": "Frage",
+      "answer": "Antwort",
+      "comment": "Kommentar",
+      "nobody": "Niemand",
+      "links": "Verknüpfungen",
+      "redactTitle": "Texte dieses Feedbacks entfernen?",
+      "redactHint": "Frage, Antwort und technische Details werden gelöscht. Die Bewertung bleibt. Das lässt sich nicht rückgängig machen."
     },
     "fields": {
-      "rating": "Rating",
-      "category": "Category",
-      "reason": "Reason",
-      "comment": "Comment",
-      "model": "Model",
-      "provider": "Provider",
-      "confidence": "Confidence",
-      "citations": "Citations",
-      "trace": "Trace",
-      "trust": "Trust",
+      "rating": "Bewertung",
+      "category": "Problem",
+      "reason": "Grund",
+      "model": "Modell",
+      "provider": "Anbieter",
+      "confidence": "Vertrauen",
+      "citations": "Quellen",
+      "trace": "Trace-ID",
       "status": "Status",
-      "severity": "Severity",
-      "reviewerNotes": "Reviewer notes",
-      "assigneeReviewerId": "Assignee reviewer ID",
-      "linkedEvalQuestionId": "Linked eval question ID",
-      "linkedDocumentId": "Linked document ID",
-      "reviewId": "Review ID",
-      "created": "Created",
-      "resolved": "Resolved",
-      "workspaceId": "Workspace ID",
-      "documentId": "Document ID",
-      "minConfidence": "Min confidence",
-      "maxConfidence": "Max confidence"
-    },
-    "statusPills": {
-      "new": "Neu"
+      "severity": "Schweregrad",
+      "reviewerNotes": "Notizen",
+      "linkedEvalQuestionId": "ID der Testfrage",
+      "linkedDocumentId": "ID des Dokuments",
+      "created": "Abgegeben",
+      "resolved": "Abgeschlossen",
+      "documentId": "ID des Dokuments",
+      "minConfidence": "Vertrauen ab (%)",
+      "maxConfidence": "Vertrauen bis (%)",
+      "assignee": "Zugewiesen an",
+      "by": "Von",
+      "time": "Antwortzeit"
     },
     "statuses": {
-      "new": "New",
-      "triaged": "Triaged",
-      "accepted": "Accepted",
-      "needsDocumentUpdate": "Needs document update",
-      "needsPromptRetrievalFix": "Needs prompt/retrieval fix",
-      "convertedToEvaluation": "Converted to evaluation",
-      "resolved": "Resolved",
-      "rejected": "Rejected",
-      "duplicate": "Duplicate"
+      "new": "Neu",
+      "triaged": "Gesichtet",
+      "accepted": "Angenommen",
+      "resolved": "Gelöst",
+      "rejected": "Abgelehnt",
+      "duplicate": "Doppelt",
+      "needs_document_update": "Dokument muss aktualisiert werden",
+      "needs_prompt_retrieval_fix": "Suche oder Prompt muss korrigiert werden",
+      "converted_to_evaluation": "Ist jetzt Testfrage"
     },
     "severities": {
-      "low": "Low",
-      "medium": "Medium",
-      "high": "High"
-    },
-    "placeholders": {
-      "optionalUuid": "UUID (optional)",
-      "category": "e.g. wrong_answer",
-      "currentWorkspace": "Current workspace",
-      "documentUuid": "Document UUID"
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch"
     },
     "access": {
-      "restrictedTitle": "Feedback review queue restricted",
-      "restrictedDescription": "Only owner and admin roles can access the feedback review queue.",
-      "unavailableTitle": "Feedback review queue unavailable",
-      "unavailableDescription": "Your role no longer has access to this queue."
-    },
-    "header": {
-      "eyebrow": "Quality & Knowledge Gaps",
-      "title": "Feedback-Prüfwarteschlange",
-      "description": "Prüfen Sie Antwortfeedback, weisen Sie Schweregrade zu, wandeln Sie Fehler in Evaluierungsfälle um und verfolgen Sie die Behebung von Wissenslücken."
-    },
-    "stats": {
-      "openItems": "Open items (page)",
-      "highSeverity": "High severity (page)",
-      "resolved": "Resolved (page)"
+      "restrictedTitle": "Nur für Inhaber, Admins und Prüfer",
+      "restrictedDescription": "Frag einen Admin, wenn du beim Feedback helfen sollst."
     },
     "filters": {
-      "allStatuses": "All statuses",
-      "allSeverities": "All severities",
-      "allRatings": "All ratings",
-      "allReasons": "All reasons"
+      "any": "Alle",
+      "more": "{count, plural, =0 {Weitere Filter} other {Weitere Filter (#)}}",
+      "title": "Weitere Filter"
     },
     "ratings": {
-      "down": "Thumbs down",
-      "up": "Thumbs up"
-    },
-    "reasons": {
-      "wrongCitation": "Wrong citation",
-      "hallucination": "Hallucination",
-      "outdatedSource": "Outdated source",
-      "missingDocument": "Missing document",
-      "unsafeContent": "Unsafe content",
-      "other": "Other"
-    },
-    "queue": {
-      "title": "Prüfwarteschlange",
-      "showingRange": "Showing {start}–{end} of {total}",
-      "loading": "Feedback wird geladen...",
-      "empty": "Keine Feedback-Einträge entsprechen den aktuellen Filtern.",
-      "showingItems": "Showing {start} to {end} of {total} items"
+      "down": "Nicht hilfreich",
+      "up": "Hilfreich"
     },
     "table": {
-      "submitted": "Submitted",
-      "answerPreview": "Answer preview",
-      "actions": "Actions"
+      "submitted": "Abgegeben",
+      "question": "Frage",
+      "noText": "Kein Text",
+      "empty": "Kein Feedback vorhanden",
+      "emptyHint": "Bewertungen aus dem Chat erscheinen hier."
+    },
+    "summary": {
+      "ratings": "{count, plural, =0 {Keine Bewertungen} one {# Bewertung} other {# Bewertungen}} in den letzten {days} Tagen.",
+      "top": "Häufigstes Problem: {category} ({count})."
     }
   },
   "adminDocumentDeletion": {
@@ -8294,79 +7991,102 @@
     }
   },
   "adminFeatureFlags": {
-    "badges": {
-      "enabled": "Aktiviert",
-      "disabled": "Deaktiviert",
-      "orgOverride": "Organisationsvorgabe",
-      "envDefault": "Umgebungsstandard",
-      "experimental": "Experimentell"
-    },
-    "modal": {
-      "enableTitle": "„{label}“ aktivieren",
-      "disableTitle": "„{label}“ deaktivieren",
-      "description": "Dadurch wird der Umgebungsstandard für Ihre Organisation überschrieben.",
-      "reasonOptional": "Grund (optional)",
-      "reasonPlaceholder": "Warum ist diese Änderung erforderlich?"
-    },
-    "actions": {
-      "cancel": "Abbrechen",
-      "saving": "Wird gespeichert…",
-      "confirm": "Bestätigen",
-      "disable": "Deaktivieren",
-      "enable": "Aktivieren",
-      "resetDefault": "Auf Standard zurücksetzen"
-    },
-    "access": {
-      "restrictedTitle": "Adminbereich eingeschränkt",
-      "restrictedDescription": "Nur Eigentümer und Administratoren können Feature-Flags verwalten.",
-      "deniedTitle": "Zugriff verweigert",
-      "deniedDescription": "Sie sind nicht berechtigt, Feature-Flags zu verwalten."
-    },
-    "states": {
-      "loading": "Feature-Flags werden geladen…"
-    },
-    "header": {
-      "eyebrow": "Feature-Flags",
-      "title": "Einführungssteuerung",
-      "description": "Überschreiben Sie Umgebungsstandards auf Organisationsebene. Änderungen werden protokolliert und können durch Entfernen der Vorgabe rückgängig gemacht werden."
-    },
-    "table": {
-      "flag": "Flag",
-      "status": "Status",
-      "source": "Quelle",
-      "envDefault": "Umgebungsstandard",
-      "reason": "Grund",
-      "actions": "Aktionen"
-    },
     "flags": {
-      "agents": "Agentenmodus",
-      "mcp": "MCP-Integration",
-      "connectors": "Konnektoren",
-      "evaluations": "Evaluierungen",
-      "chunking_profiles": "Chunking-Profile",
-      "adaptive_chunking": "Adaptives Chunking",
-      "graph_rag": "Graph RAG",
-      "graph_extraction": "Graph-Extraktion",
-      "graph_explorer": "Graph-Explorer",
-      "advanced_pdf_extraction": "Erweiterte PDF-Extraktion",
-      "language_aware_rag": "Sprachsensitives RAG",
-      "pipeline_explorer": "Pipeline-Explorer",
-      "local_llm_profiles": "Lokale LLM-Profile",
-      "experimental_profiles": "Experimentelle Profile",
-      "provider_fallback": "Provider-Fallback",
-      "external_mcp_connectors": "Externe MCP-Konnektoren",
-      "query_rewrite_preview": "Vorschau der Anfrageumschreibung",
-      "org_memory": "Organisationsgedächtnis",
-      "authorization_enforcement": "Durchsetzung der Berechtigungen",
-      "query_rewriting": "Umformulierung der Anfrage",
-      "tree_search_reasoning": "Baumsuche",
-      "hybrid_retrieval": "Hybride Suche",
-      "context_packing": "Kontextauswahl",
-      "dynamic_retrieval_routing": "Dynamische Suchstrategie",
-      "grounded_answer_verification": "Prüfung der Antwort an den Quellen",
-      "conflict_detection": "Erkennung von Quellenkonflikten",
-      "planner_critic_refiner": "Planer, Prüfer und Überarbeitung",
-      "chat_tool_orchestration": "Werkzeugsteuerung im Chat"
+      "agents": "Agent",
+      "mcp": "Zugang für KI-Apps (MCP)",
+      "connectors": "Verbundene Quellen",
+      "evaluations": "Qualitätstests",
+      "chunking_profiles": "Eigene Regeln zum Aufteilen von Dokumenten",
+      "adaptive_chunking": "Dokumente passend zur Art aufteilen",
+      "graph_rag": "Wissensgraph für Antworten nutzen",
+      "graph_extraction": "Personen, Produkte und Beziehungen finden",
+      "graph_explorer": "Wissensgraph ansehen",
+      "advanced_pdf_extraction": "PDF-Dateien besser lesen",
+      "language_aware_rag": "Antwort in der Sprache der Person",
+      "pipeline_explorer": "Verarbeitungsschritte eines Dokuments",
+      "local_llm_profiles": "Modelle auf eigenen Servern",
+      "experimental_profiles": "Experimentelle Modellprofile",
+      "provider_fallback": "Zweiter Anbieter bei Ausfall",
+      "external_mcp_connectors": "Werkzeuge anderer MCP-Server",
+      "query_rewrite_preview": "Umformulierte Frage zeigen",
+      "org_memory": "Gedächtnis",
+      "authorization_enforcement": "Zugriff ohne Berechtigung sperren",
+      "query_rewriting": "Klarere Fragen",
+      "tree_search_reasoning": "Mehrere Antworten vergleichen",
+      "hybrid_retrieval": "Suche nach Bedeutung und Wörtern",
+      "context_packing": "Nur die besten Textstellen",
+      "dynamic_retrieval_routing": "Suchmethode je Frage",
+      "grounded_answer_verification": "Antworten an den Quellen prüfen",
+      "conflict_detection": "Widersprüche zeigen",
+      "planner_critic_refiner": "Prüfung schwieriger Antworten",
+      "chat_tool_orchestration": "Werkzeuge im Chat",
+      "org_model_credentials": "Eigene Schlüssel für Modellanbieter",
+      "organization_full_export": "Vollständiger Export der Organisation"
+    },
+    "about": {
+      "agents": "Erledigt eine Aufgabe in mehreren Schritten und fragt, bevor etwas geändert wird.",
+      "chat_tool_orchestration": "Der Chat wählt selbst, welche Werkzeuge bei einer Frage helfen. Experimentell.",
+      "org_memory": "Merkt sich Vorlieben und übliche Arbeitsweisen.",
+      "mcp": "Andere KI-Apps können die Wissensbasis abfragen, mit den Rechten der Person.",
+      "external_mcp_connectors": "Rudix kann Werkzeuge von MCP-Servern nutzen, die Sie verbinden.",
+      "query_rewriting": "Formuliert eine Frage vor der Suche um, damit passendere Dokumente gefunden werden.",
+      "query_rewrite_preview": "Die Details einer Antwort zeigen, wonach gesucht wurde.",
+      "hybrid_retrieval": "Findet auch genaue Wörter wie Produktnamen und Nummern.",
+      "dynamic_retrieval_routing": "Wählt die Suchmethode, die zur Frage passt.",
+      "context_packing": "Lässt schwache und doppelte Textstellen weg. Spart Token.",
+      "language_aware_rag": "Erkennt die Sprache der Frage und antwortet darin.",
+      "grounded_answer_verification": "Entfernt Aussagen ohne Beleg. Ein weiterer Modellaufruf je Antwort.",
+      "conflict_detection": "Sagt der Person, wenn Quellen sich widersprechen.",
+      "planner_critic_refiner": "Prüft eine Antwort und verbessert sie bei Bedarf. Langsamer bei heiklen Fragen.",
+      "tree_search_reasoning": "Schreibt bei heiklen Fragen mehrere Antworten und behält die am besten belegte. Kostet mehr.",
+      "connectors": "Holt Dokumente aus anderen Apps und hält sie aktuell.",
+      "advanced_pdf_extraction": "Erkennt Tabellen, Bilder und den Seitenaufbau.",
+      "chunking_profiles": "Admins legen fest, wie Dokumente in Textstellen geteilt werden.",
+      "adaptive_chunking": "Wählt die Aufteilung nach dem Aufbau des Dokuments.",
+      "pipeline_explorer": "Zeigt jeden Schritt der Verarbeitung und wo sie stoppte.",
+      "graph_extraction": "Baut aus den Dokumenten einen Wissensgraphen. Braucht die Graphdatenbank.",
+      "graph_explorer": "Eine Seite, die zeigt, was gefunden wurde und wie es zusammenhängt.",
+      "graph_rag": "Antworten können Beziehungen zwischen Dokumenten folgen. Braucht die Graphdatenbank.",
+      "local_llm_profiles": "Modellprofile können ein selbst betriebenes Modell nutzen.",
+      "provider_fallback": "Die Frage und private Textstellen gehen dann an den zweiten Anbieter.",
+      "experimental_profiles": "Modellprofile testen, die noch nicht für alle bereit sind.",
+      "org_model_credentials": "Modellaufrufe laufen über das eigene Konto der Organisation.",
+      "evaluations": "Prüft Antworten an Fragen mit bekannter Lösung.",
+      "authorization_enforcement": "Eingeschaltet lassen. Ausgeschaltet wird Zugriff ohne Berechtigung nur protokolliert, nicht gesperrt.",
+      "organization_full_export": "Inhaber können alle Dokumente und Daten in einer Datei laden."
+    },
+    "groups": {
+      "assistants": "Assistenten und Werkzeuge",
+      "answers": "Antworten",
+      "documents": "Dokumente und Quellen",
+      "models": "Modelle",
+      "control": "Qualität, Sicherheit und Daten",
+      "other": "Weitere"
+    },
+    "search": "Funktion suchen",
+    "show": "Anzeigen",
+    "filters": {
+      "all": "Alle Funktionen",
+      "on": "Eingeschaltet",
+      "off": "Ausgeschaltet",
+      "changed": "Hier geändert"
+    },
+    "noMatch": "Keine passende Funktion",
+    "noMatchHint": "Versuchen Sie ein anderes Wort oder zeigen Sie alle Funktionen.",
+    "changed": "Für Ihre Organisation geändert: {when}",
+    "changedNoDate": "Für Ihre Organisation geändert",
+    "resetOn": "Zurück zum Standard (ein)",
+    "resetOff": "Zurück zum Standard (aus)",
+    "byOperator": "{state}. Vom Betreiber dieser Installation festgelegt.",
+    "on": "Ein",
+    "off": "Aus",
+    "dialog": {
+      "onTitle": "Einschalten: {label}?",
+      "offTitle": "Ausschalten: {label}?",
+      "scope": "Das gilt für alle in Ihrer Organisation und steht im Prüfprotokoll.",
+      "reason": "Grund (optional)",
+      "turnOn": "Einschalten",
+      "turnOff": "Ausschalten"
     }
   },
   "adminFailedJobs": {
@@ -8648,30 +8368,25 @@
   },
   "adminUsageAdoption": {
     "header": {
-      "eyebrow": "Rudix Admin",
-      "title": "Nutzung & Akzeptanz",
-      "description": "Sehen Sie, wie Teams Rudix nutzen – aktive Nutzung, der Aktivierungs-Funnel und die Interaktion einzelner Nutzer – und handeln Sie dort, wo Menschen ins Stocken geraten."
+      "description": "Wer Rudix nutzt, wie oft und wo Personen nicht weiterkommen."
     },
     "access": {
       "restrictedTitle": "Admin-Zugriff eingeschränkt",
       "restrictedDescription": "Nur die Rollen Owner und Admin haben Zugriff auf das Dashboard „Nutzung & Akzeptanz“."
     },
     "states": {
-      "loadingSummary": "Nutzungsübersicht wird geladen…",
-      "loadingCharts": "Diagramme werden geladen…",
-      "loadingUsers": "Nutzer werden geladen…",
-      "empty": "Keine Nutzer entsprechen den aktuellen Filtern."
+      "empty": "Niemand entspricht diesen Filtern"
     },
     "metrics": {
-      "activeUsers": "Aktive Nutzer",
-      "newUsers": "Neue Nutzer",
-      "returningUsers": "Wiederkehrende Nutzer",
+      "activeUsers": "Aktive Personen",
+      "newUsers": "Zum ersten Mal",
+      "returningUsers": "Zurückgekehrt",
       "questionsAsked": "Gestellte Fragen",
       "documentsUploaded": "Hochgeladene Dokumente",
       "collectionsUsed": "Genutzte Sammlungen",
       "connectorsUsed": "Genutzte Connectoren",
-      "citationClicks": "Zitat-Klicks",
-      "trustPanelOpens": "Trust-Panel geöffnet",
+      "citationClicks": "Geöffnete Quellen",
+      "trustPanelOpens": "Geöffnete Antwortprüfungen",
       "feedbackSubmitted": "Abgegebenes Feedback",
       "savedAnswers": "Gespeicherte Antworten",
       "onboardingCompletionRate": "Onboarding-Abschlussquote",
@@ -8679,44 +8394,40 @@
       "invitationsAccepted": "Angenommene Einladungen"
     },
     "charts": {
-      "activationFunnel": "Aktivierungs-Funnel",
-      "dropOffPoints": "Größte Abbruchpunkte",
-      "activeUsersTrend": "Aktive Nutzer (letzte 30 Tage)",
-      "questionsPerUser": "Fragen pro Nutzer",
-      "featureUsage": "Feature-Nutzung",
-      "roleAdoption": "Akzeptanz nach Rolle",
-      "empty": "Noch keine Daten."
+      "activationFunnel": "Vom Beitritt zur regelmäßigen Nutzung",
+      "questionsPerUser": "Fragen pro Person",
+      "featureUsage": "Meistgenutzte Bereiche",
+      "roleAdoption": "Aktive Personen nach Rolle",
+      "empty": "Noch niemand hat begonnen.",
+      "people": "Personen",
+      "members": "Mitglieder",
+      "questions": "Fragen",
+      "questionsSummary": "Die meisten Personen stellten {bucket} Fragen.",
+      "featureSummary": "{feature} wird am meisten genutzt.",
+      "feature": "Bereich",
+      "uses": "Nutzungen",
+      "roleSummary": "Mitglieder jeder Rolle und wie viele davon aktiv waren.",
+      "activationHint": "Alle in der Organisation. Der größte Verlust ist rot dargestellt."
     },
     "accountFunnel": {
-      "title": "Konto-Trichter",
+      "title": "Von der Einladung zur Anmeldung",
       "description": "Wie eingeladene Personen von der Einladung bis zur ersten Anmeldung gelangen.",
-      "loading": "Konto-Trichter wird geladen…",
-      "errorTitle": "Konto-Trichter konnte nicht geladen werden",
-      "empty": "In diesem Zeitraum gibt es noch keine Einladungen.",
-      "dropOff": "{percent} % abgesprungen",
-      "steps": {
-        "invited": "Eingeladen",
-        "accepted_invitation": "Einladung angenommen",
-        "verified_email": "E-Mail-Adresse bestätigt",
-        "first_login": "Erstmals angemeldet"
-      }
+      "empty": "Noch keine Einladungen."
     },
     "filters": {
-      "all": "Alle",
-      "from": "Von",
-      "to": "Bis",
+      "all": "Alle Rollen",
       "role": "Rolle"
     },
     "table": {
-      "user": "Nutzer",
+      "user": "Person",
       "role": "Rolle",
       "lastActive": "Zuletzt aktiv",
       "questionsAsked": "Gestellte Fragen",
       "sourcesUsed": "Genutzte Quellen",
-      "citationClicks": "Zitat-Klicks",
+      "citationClicks": "Geöffnete Quellen",
       "feedback": "Feedback",
       "savedAnswers": "Gespeicherte Antworten",
-      "onboarding": "Onboarding",
+      "onboarding": "Erste Schritte",
       "actions": "Aktionen"
     },
     "onboardingStatus": {
@@ -8725,28 +8436,51 @@
       "completed": "Abgeschlossen"
     },
     "actions": {
-      "inviteUser": "Nutzer einladen",
-      "export": "Exportieren",
-      "refresh": "Aktualisieren",
-      "refreshing": "Wird aktualisiert…",
+      "inviteUser": "Personen einladen",
       "sendReminder": "Erinnerung senden",
-      "sendingReminder": "Wird gesendet…",
       "reminderSent": "Erinnerung gesendet",
       "viewActivity": "Aktivität anzeigen",
-      "viewTeamUsage": "Team-Nutzung anzeigen",
-      "previous": "Zurück",
-      "next": "Weiter"
+      "menu": "Aktionen für {name}",
+      "reminderFailed": "Die Erinnerung für {name} wurde nicht gesendet. {reason}"
     },
-    "pagination": {
-      "summary": "{total} insgesamt - Seite {page} von {totalPages}"
+    "tabs": {
+      "overview": "Übersicht",
+      "steps": "Erste Schritte",
+      "people": "Personen"
+    },
+    "more": "Weitere Zahlen",
+    "peopleCount": "{count, plural, one {# Person} other {# Personen}}",
+    "steps": {
+      "signed_up": "Hat ein Konto",
+      "joined_organization": "Der Organisation beigetreten",
+      "connected_or_uploaded_source": "Dokument oder Quelle hinzugefügt",
+      "source_indexed": "Dokument bereit für Antworten",
+      "asked_first_question": "Erste Frage gestellt",
+      "opened_citation": "Quelle geöffnet",
+      "saved_or_shared_answer": "Antwort gespeichert oder geteilt",
+      "invited_teammate": "Jemanden eingeladen",
+      "returned_again": "Später zurückgekehrt",
+      "invited": "Eingeladen",
+      "accepted_invitation": "Einladung angenommen",
+      "verified_email": "E-Mail-Adresse bestätigt",
+      "first_login": "Erstmals angemeldet"
+    },
+    "features": {
+      "chat": "Chat",
+      "connectors": "Konnektoren",
+      "dashboard": "Übersicht",
+      "documents": "Dokumente",
+      "evaluations": "Evaluierungen",
+      "settings": "Einstellungen",
+      "public_page": "Öffentliche Seiten"
     }
   },
   "adminStatus": {
     "statuses": {
       "investigating": "Wird untersucht",
-      "identified": "Identifiziert",
-      "monitoring": "Wird überwacht",
-      "resolved": "Behoben"
+      "identified": "Ursache gefunden",
+      "monitoring": "Behoben, wird beobachtet",
+      "resolved": "Gelöst"
     },
     "severities": {
       "critical": "Kritisch",
@@ -8754,198 +8488,146 @@
       "medium": "Mittel",
       "low": "Niedrig"
     },
-    "values": {
-      "yes": "Ja",
-      "no": "Nein"
-    },
     "drawer": {
-      "title": "Vorfallsdetails",
-      "closeDrawer": "Detailansicht schließen",
-      "quickUpdate": "Schnellaktualisierung",
-      "changeStatus": "Status ändern…",
-      "changeSeverity": "Schweregrad ändern…",
-      "addNote": "Notiz hinzufügen",
-      "notePlaceholder": "Beschreiben Sie den aktuellen Stand oder eine Aktualisierung…",
-      "noteText": "Notiztext",
-      "optionalStatus": "Status optional mit der Notiz aktualisieren",
-      "noStatusChange": "Keine Statusänderung",
-      "notesTimeline": "Notizverlauf"
+      "noteHint": "Kommt in den Verlauf, für Admins.",
+      "history": "Verlauf",
+      "started": "Störung begann"
     },
     "actions": {
       "close": "Schließen",
-      "saving": "Wird gespeichert…",
-      "apply": "Anwenden",
-      "posting": "Wird veröffentlicht…",
-      "postNote": "Notiz veröffentlichen",
       "cancel": "Abbrechen",
-      "creating": "Wird erstellt…",
-      "createIncident": "Vorfall erstellen",
-      "view": "Anzeigen",
-      "refresh": "Aktualisieren",
-      "refreshing": "Wird aktualisiert…",
-      "newIncident": "+ Neuer Vorfall",
-      "previous": "Zurück",
-      "next": "Weiter"
+      "save": "Speichern",
+      "report": "Melden"
     },
     "fields": {
       "status": "Status",
       "severity": "Schweregrad",
-      "publicBanner": "Öffentlicher Hinweis",
-      "started": "Beginn",
-      "resolved": "Behoben",
-      "affectedServices": "Betroffene Dienste",
-      "titleRequired": "Titel *",
-      "title": "Titel"
+      "started": "Begonnen",
+      "affectedServices": "Betroffene Bereiche",
+      "title": "Was passiert ist",
+      "message": "Nachricht an alle",
+      "showToEveryone": "Allen oben in der App zeigen",
+      "note": "Neuer Stand"
     },
     "create": {
-      "title": "Neuer Vorfall",
-      "titlePlaceholder": "Kurze Beschreibung des Problems",
-      "affectedServices": "Betroffene Dienste (kommagetrennt)",
-      "servicesPlaceholder": "z. B. Chat, Suche, Indizierung",
-      "messageOptional": "Nachricht (optional)",
-      "messagePlaceholder": "Für Benutzer sichtbare Nachricht",
-      "showBanner": "Als In-App-Hinweis anzeigen"
+      "title": "Störung melden",
+      "servicesHint": "Zum Beispiel: Chat, Suche. Mit Kommas trennen.",
+      "messageHint": "Das lesen alle, wenn du die Störung allen zeigst."
     },
     "states": {
-      "loadingDetail": "Wird geladen…",
-      "loadingStatus": "Status wird geladen…",
-      "loadingIncidents": "Vorfälle werden geladen…",
-      "empty": "Keine Vorfälle entsprechen den aktuellen Filtern."
-    },
-    "metrics": {
-      "overall": "Gesamt",
-      "operational": "Betriebsbereit",
-      "degraded": "Beeinträchtigt",
-      "activeIncidents": "Aktive Vorfälle",
-      "resolved24h": "Behoben (24 Std.)",
-      "openFailedJobs": "Offene fehlgeschlagene Aufträge"
+      "empty": "Keine Störungen",
+      "emptyHint": "Melde eine, wenn etwas nicht funktioniert, damit alle Bescheid wissen."
     },
     "table": {
-      "bannerActive": "Öffentlicher Hinweis aktiv",
-      "notShown": "Nicht für Benutzer sichtbar",
       "affected": "Betroffen",
-      "banner": "Hinweis"
+      "shownTo": "Sichtbar für",
+      "everyone": "Alle",
+      "admins": "Admins"
     },
     "access": {
-      "restrictedTitle": "Administratorzugriff eingeschränkt",
-      "restrictedDescription": "Nur Eigentümer und Administratoren können die Statusseite öffnen."
-    },
-    "header": {
-      "eyebrow": "Rudix-Administration",
-      "title": "Systemstatus",
-      "description": "Aktive Vorfälle, Dienstzustand und Wartungsfenster. Öffentliche Vorfälle werden Benutzern als In-App-Hinweis angezeigt."
+      "restrictedTitle": "Nur für Inhaber und Admins",
+      "restrictedDescription": "Aktuelle Störungen stehen auf der Statusseite."
     },
     "filters": {
-      "allStatuses": "Alle Status",
-      "activeOnly": "Nur aktive",
-      "allSeverities": "Alle Schweregrade"
+      "activeOnly": "Noch nicht gelöst"
     },
-    "pagination": {
-      "summary": "{total} insgesamt - Seite {page} von {totalPages}"
+    "now": {
+      "active": "{count, plural, =0 {Zurzeit keine Störungen.} one {Zurzeit # Störung.} other {Zurzeit # Störungen.}}",
+      "solved": "{count} in den letzten 24 Stunden gelöst.",
+      "failedJobs": "{count, plural, one {# fehlgeschlagener Job wartet} other {# fehlgeschlagene Jobs warten}}"
     }
   },
   "adminQuotas": {
     "quotaTypes": {
-      "seats": "Plätze",
+      "seats": "Personen",
       "uploads": "Uploads",
-      "questions": "Chatfragen",
+      "questions": "Fragen",
       "tokens": "Token",
-      "storage_bytes": "Speicher (Bytes)",
+      "storage_bytes": "Speicher",
       "evaluations": "Evaluierungen",
       "api_calls": "API-Aufrufe",
       "connectors": "Konnektoren",
-      "agent_runs": "Agentenläufe"
+      "agent_runs": "Agentenaufgaben"
     },
     "resetWindows": {
-      "per_minute": "Pro Minute",
-      "per_hour": "Pro Stunde",
-      "per_day": "Pro Tag",
-      "per_month": "Pro Monat",
-      "none": "Keine Zurücksetzung (dauerhafte Obergrenze)"
+      "per_minute": "Jede Minute",
+      "per_hour": "Jede Stunde",
+      "per_day": "Jeden Tag",
+      "per_month": "Jeden Monat",
+      "none": "Nie"
     },
     "values": {
       "noLimit": "Kein Limit",
-      "orgWide": "Organisationsweit",
-      "unlimited": "Unbegrenzt",
-      "never": "Nie",
-      "required": "Erforderlich"
+      "orgWide": "Alle",
+      "never": "Nie"
     },
     "access": {
-      "restrictedTitle": "Kontingentverwaltung eingeschränkt",
-      "restrictedDescription": "Nur Eigentümer und Administratoren können die Kontingentkonfiguration anzeigen.",
-      "unavailableTitle": "Kontingentverwaltung nicht verfügbar",
-      "unavailableDescription": "Ihre Rolle hat keinen Zugriff mehr auf die Kontingenteinstellungen."
-    },
-    "states": {
-      "loadingTitle": "Kontingentdaten werden geladen",
-      "loadingDescription": "Die Kontingentkonfiguration der Organisation wird vorbereitet.",
-      "errorTitle": "Kontingentdaten konnten nicht geladen werden"
-    },
-    "header": {
-      "title": "Kontingente und Ratenlimits",
-      "description": "Verwalten Sie Upload-, Chat-, Token-, Speicher- und API-Limits Ihrer Organisation.",
-      "overage": "Überschreitung erkannt - mindestens ein Limit wurde überschritten."
+      "restrictedTitle": "Nur für Inhaber und Admins",
+      "restrictedDescription": "Frag einen Admin, wenn du ein höheres Limit brauchst."
     },
     "actions": {
-      "resetDefaults": "Auf Standard zurücksetzen",
-      "edit": "Bearbeiten",
+      "resetDefaults": "Alle Limits entfernen",
       "cancel": "Abbrechen",
-      "saving": "Wird gespeichert…",
-      "saveLimit": "Limit speichern",
-      "resetting": "Wird zurückgesetzt…",
       "addOverride": "Ausnahme hinzufügen",
-      "delete": "Löschen",
-      "createOverride": "Ausnahme erstellen",
-      "deleting": "Wird gelöscht…"
+      "delete": "Entfernen",
+      "createOverride": "Hinzufügen",
+      "save": "Speichern",
+      "removeOf": "Ausnahme für {name} entfernen"
     },
     "fields": {
-      "quotaType": "Kontingenttyp",
-      "currentUsage": "Aktuelle Nutzung",
-      "softLimit": "Weiches Limit",
-      "hardLimit": "Hartes Limit",
-      "resetWindow": "Rücksetzzeitraum",
-      "status": "Status",
+      "quotaType": "Limit für",
+      "currentUsage": "In Benutzung",
+      "softLimit": "Warnt ab",
+      "hardLimit": "Stoppt bei",
+      "resetWindow": "Beginnt neu",
       "actions": "Aktionen",
-      "target": "Ziel",
-      "hardLimitOverride": "Ausnahme für hartes Limit",
-      "expires": "Läuft ab",
+      "target": "Gilt für",
+      "expires": "Bis",
       "reason": "Grund"
     },
     "statuses": {
-      "overLimit": "Limit überschritten",
-      "softExceeded": "Weiches Limit überschritten",
-      "nearLimit": "Nahe am Limit",
-      "ok": "OK"
+      "overLimit": "Limit erreicht, gestoppt",
+      "softExceeded": "Über der Warngrenze",
+      "nearLimit": "Nahe am Limit"
     },
     "edit": {
-      "title": "Limit bearbeiten - {quotaType}",
-      "softLimitWarn": "Weiches Limit (Warnung)",
-      "noSoftLimit": "Kein weiches Limit",
-      "hardLimitBlock": "Hartes Limit (Blockierung)",
-      "noHardLimit": "Kein hartes Limit",
-      "changeNoteOptional": "Änderungsnotiz (optional)",
-      "changeReason": "Grund der Änderung"
+      "changeNoteOptional": "Warum (optional)",
+      "used": "Aktuell benutzt: {amount}",
+      "warn": "Warnen ab",
+      "warnGb": "Warnen ab (GB)",
+      "warnHint": "Personen sehen einen Hinweis. Leer lassen für keine Warnung.",
+      "stop": "Stoppen bei",
+      "stopGb": "Stoppen bei (GB)",
+      "stopHint": "Ab hier geht nichts mehr. Leer lassen für kein Limit.",
+      "wrongOrder": "Die Warnung muss vor dem Stopp kommen."
     },
     "reset": {
-      "title": "Kontingentrichtlinie zurücksetzen?",
-      "description": "Dadurch werden alle benutzerdefinierten Limits entfernt und die Systemstandards ohne Limits wiederhergestellt."
+      "title": "Alle Limits entfernen?",
+      "description": "Nichts ist mehr begrenzt, und alle Antwortschritte sind erlaubt. Ausnahmen bleiben."
     },
     "overrides": {
-      "title": "Manuelle Ausnahmen",
-      "empty": "Keine Ausnahmen konfiguriert."
+      "title": "Ausnahmen",
+      "empty": "Keine Ausnahmen",
+      "hint": "Ein anderes Limit für eine Zeit oder für eine Person.",
+      "ownersOnly": "Nur Inhaber können Ausnahmen hinzufügen oder entfernen.",
+      "emptyHint": "Die Limits gelten für alle."
     },
     "override": {
-      "title": "Ausnahme erstellen",
-      "hardLimitHint": "Hartes Limit (leer = unbegrenzt)",
-      "expiresOptional": "Läuft ab am (optional)"
+      "title": "Ausnahme hinzufügen",
+      "expiresOptional": "Bis (optional)",
+      "limitHint": "Leer lassen für kein Limit."
     },
     "delete": {
-      "title": "Ausnahme löschen?",
-      "description": "Diese Aktion kann nicht rückgängig gemacht werden."
+      "title": "Diese Ausnahme entfernen?",
+      "description": "Das normale Limit gilt sofort wieder."
     },
     "history": {
-      "title": "Änderungsverlauf",
-      "noNote": "Keine Notiz"
+      "title": "Verlauf",
+      "empty": "Noch keine Änderungen",
+      "change": "Änderung",
+      "version": "Version {version}, ohne Notiz",
+      "by": "Von",
+      "when": "Wann"
     },
     "stageLimits": {
       "title": "Schritte im Tarif",
@@ -8953,7 +8635,6 @@
       "allowAll": "Alle Schritte erlauben",
       "stagesLegend": "Im Tarif enthaltene Schritte",
       "save": "Schritte speichern",
-      "saving": "Wird gespeichert…",
       "saved": "Schritte gespeichert.",
       "readOnly": "Nur Inhaber und Administratoren können die Schritte ändern.",
       "stages": {
@@ -8966,7 +8647,14 @@
         "graph_rag": "Graph-Suche",
         "chat_tool_orchestration": "Werkzeugsteuerung"
       }
-    }
+    },
+    "tabs": {
+      "limits": "Limits",
+      "steps": "Antwortschritte"
+    },
+    "table": "Limits und Verbrauch",
+    "empty": "Keine Limits vorhanden",
+    "summary": "{count, plural, =0 {Alles liegt innerhalb der Limits.} one {# Limit ist erreicht. Dort geht nichts mehr, bis es neu beginnt.} other {# Limits sind erreicht. Dort geht nichts mehr, bis sie neu beginnen.}}"
   },
   "adminPortability": {
     "access": {
@@ -9293,539 +8981,174 @@
     }
   },
   "reports": {
-    "common": {
-      "eyebrow": "Berichte",
-      "openReport": "Bericht {label} öffnen",
-      "openDetailedReport": "Detailbericht öffnen",
-      "priority": "Priorität",
-      "related": "Zugehörig:",
-      "partialData": "Unvollständige Daten.",
-      "closeDetails": "Details schließen"
-    },
-    "sectionsLabel": "Berichtsbereiche",
+    "sectionsLabel": "Berichte",
     "sections": {
-      "overview": {
-        "label": "Übersicht",
-        "description": "Antwortqualität, Quellenstatus, Nutzung, Feedback und Zugriff zentral überwachen."
-      },
-      "answer-quality": {
-        "label": "Antwortqualität",
-        "description": "Konfidenz, Zitiergenauigkeit und Fundierung von Antworten nachvollziehen."
-      },
-      "source-health": {
-        "label": "Quellenstatus",
-        "description": "Abrufstabilität, Aktualität und Zitierintegrität verbundener Quellen überwachen."
-      },
-      "usage-adoption": {
-        "label": "Nutzung & Akzeptanz",
-        "description": "Aktivität, wiederkehrende Benutzer und die Nutzung zentraler Abläufe verfolgen."
-      },
-      "permissions-access": {
-        "label": "Berechtigungen & Zugriff",
-        "description": "Zugriff, Berechtigungskonflikte und die Sicherheitslage prüfen."
-      },
-      "feedback-issues": {
-        "label": "Feedback & Probleme",
-        "description": "Feedbackthemen verstehen, Antwortprobleme priorisieren und wiederkehrende Fehler auswerten."
-      },
-      "knowledge-gaps": {
-        "label": "Wissenslücken",
-        "description": "Wiederkehrende unbeantwortete Themen erkennen und hilfreiche Quellen priorisieren."
-      }
+      "overview": "Übersicht",
+      "answer-quality": "Antwortqualität",
+      "source-health": "Quellen",
+      "usage-adoption": "Nutzung",
+      "permissions-access": "Zugriff",
+      "feedback-issues": "Feedback",
+      "knowledge-gaps": "Wissenslücken"
     },
     "states": {
-      "loadingReports": "Berichte werden geladen",
-      "loadingReportsDescription": "Berichtszugriff und gespeicherte Filter werden angewendet.",
-      "loadingReport": "Bericht wird geladen",
       "notFound": "Bericht nicht gefunden",
-      "notFoundDescription": "Dieser Berichtsbereich existiert nicht oder ist noch nicht verfügbar.",
-      "unavailable": "Bericht nicht verfügbar",
-      "unavailableDescription": "Ihre Rolle darf diesen Berichtsbereich nicht anzeigen.",
-      "back": "Zurück zu Berichten"
-    },
-    "filters": {
-      "ariaLabel": "Globale Berichtsfilter",
-      "title": "Globale Filter",
-      "reset": "Zurücksetzen",
-      "labels": {
-        "date": "Zeitraum",
-        "workspace": "Arbeitsbereich",
-        "team": "Team",
-        "user": "Benutzer",
-        "collection": "Sammlung",
-        "connector": "Konnektor",
-        "language": "Sprache",
-        "model": "Modell / Anbieter",
-        "confidence": "Konfidenz"
-      },
-      "options": {
-        "date": {
-          "7d": "Letzte 7 Tage",
-          "30d": "Letzte 30 Tage",
-          "90d": "Letzte 90 Tage",
-          "all": "Gesamter Zeitraum"
-        },
-        "workspace": {
-          "all": "Alle Arbeitsbereiche",
-          "current": "Aktueller Arbeitsbereich"
-        },
-        "team": {
-          "all": "Alle Teams",
-          "mine": "Mein Team"
-        },
-        "user": {
-          "all": "Alle Benutzer",
-          "me": "Ich"
-        },
-        "collection": {
-          "all": "Alle Sammlungen"
-        },
-        "connector": {
-          "all": "Alle Konnektoren"
-        },
-        "language": {
-          "all": "Alle Sprachen",
-          "en": "Englisch",
-          "de": "Deutsch",
-          "es": "Spanisch",
-          "fr": "Französisch"
-        },
-        "model": {
-          "all": "Alle Modelle / Anbieter"
-        },
-        "confidence": {
-          "all": "Alle Konfidenzstufen",
-          "high": "Hoch",
-          "medium": "Mittel",
-          "low": "Niedrig"
-        }
-      }
+      "notFoundDescription": "Unter dieser Adresse gibt es keinen Bericht.",
+      "unavailable": "Du kannst diesen Bericht nicht öffnen",
+      "unavailableDescription": "Deine Rolle umfasst ihn nicht. Frag einen Admin deiner Organisation.",
+      "back": "Zurück zu den Berichten"
     },
     "overview": {
-      "dataSources": {
-        "usage": "Nutzung",
-        "answerAnalytics": "Antwortanalyse",
-        "trends": "Trends",
-        "trust": "Vertrauen",
-        "indexing": "Indexierung",
-        "permissions": "Berechtigungen",
-        "knowledgeGaps": "Wissenslücken",
-        "feedbackMetrics": "Feedbackkennzahlen",
-        "feedbackQueue": "Feedbackwarteschlange",
-        "connectors": "Konnektoren",
-        "answerQuality": "Antwortqualität"
-      },
-      "loading": {
-        "title": "Berichtsübersicht wird geladen",
-        "description": "Arbeitsbereichsstatus und Empfehlungen werden berechnet."
-      },
-      "error": {
-        "title": "Berichtsübersicht nicht verfügbar",
-        "description": "Der Arbeitsbereichsstatus konnte nicht geladen werden."
-      },
-      "partialData": "{sources} ist vorübergehend nicht verfügbar. Verfügbare Kennzahlen bleiben exakt.",
-      "empty": {
-        "title": "Ersten Arbeitsbereichsbericht erstellen",
-        "description": "Laden Sie eine Quelle hoch und stellen Sie eine Frage, um Qualität, Abdeckung und Nutzung zu messen.",
-        "uploadSources": "Quellen hochladen",
-        "askQuestion": "Frage stellen"
-      },
-      "emptyChart": {
-        "title": "Keine Aktivität in diesem Zeitraum",
-        "description": "Erweitern Sie die Filter oder nutzen Sie den Arbeitsbereich."
-      },
-      "kpis": {
-        "ariaLabel": "Leistungskennzahlen",
-        "questions": {
-          "label": "Gestellte Fragen",
-          "description": "Ausgewählter Zeitraum"
-        },
-        "trusted": {
-          "label": "Vertrauenswürdige Antworten",
-          "description": "Antworten mit hoher Konfidenz"
-        },
-        "lowConfidence": {
-          "label": "Niedrige Konfidenz",
-          "description": "Qualitätsprüfung erforderlich"
-        },
-        "citations": {
-          "label": "Zitierprobleme",
-          "description": "Validierungsfehler"
-        },
-        "sources": {
-          "label": "Zu prüfende Quellen",
-          "description": "Aktualität oder Verarbeitung"
-        },
-        "users": {
-          "label": "Aktive Benutzer",
-          "description": "Eindeutige Benutzer"
-        },
-        "indexing": {
-          "label": "Fehlgeschlagene Indexierung",
-          "description": "Offene fehlgeschlagene Aufträge"
-        },
-        "permissions": {
-          "label": "Berechtigungskonflikte",
-          "description": "Offene Konflikte"
-        }
-      },
-      "charts": {
-        "ariaLabel": "Diagramme zum Arbeitsbereichsstatus",
-        "confidence": {
-          "title": "Antwortkonfidenz",
-          "description": "Vertrauensverteilung"
-        },
-        "questions": {
-          "title": "Fragen im Zeitverlauf",
-          "description": "Fragen nach Berichtszeitraum"
-        },
-        "sources": {
-          "title": "Quellenstatus",
-          "description": "Warnungen mit Einfluss auf Antworten"
-        },
-        "feedback": {
-          "title": "Feedbackkategorien",
-          "description": "Häufigste Feedbackthemen"
-        },
-        "users": {
-          "title": "Aktive Benutzer",
-          "description": "Eindeutige Benutzer nach Zeitraum"
-        },
-        "gaps": {
-          "title": "Wichtigste Wissenslücken",
-          "description": "Wiederkehrende unbeantwortete Themen"
-        },
-        "connectors": {
-          "title": "Konnektor-Synchronisierung",
-          "description": "Indexierungsaufträge in diesem Zeitraum"
-        },
-        "permissions": {
-          "title": "Berechtigungswarnungen",
-          "description": "Offene Zugriffskonflikte nach Schweregrad"
-        }
-      },
-      "levels": {
-        "high": "Hoch",
-        "medium": "Mittel",
-        "low": "Niedrig"
-      },
-      "warnings": {
-        "stale": "Veraltet",
-        "ocr": "OCR",
-        "extraction": "Extraktion",
-        "processing": "Verarbeitung"
-      },
-      "status": {
-        "healthy": "Fehlerfrei",
-        "failed": "Fehlgeschlagen"
-      },
-      "severity": {
-        "security_risk": "Sicherheitsrisiko",
-        "blocking": "Blockierend",
-        "warning": "Warnung",
-        "info": "Info"
-      },
       "actions": {
-        "title": "Empfohlene Maßnahmen",
-        "toReview": "{count} zu prüfen",
-        "allClear": "Alles in Ordnung",
-        "prioritySuffix": "Priorität",
-        "relatedPrefix": "Zugehörig:",
-        "empty": {
-          "title": "Keine dringenden Maßnahmen",
-          "description": "In diesem Zeitraum müssen keine Indexierungs-, Zitier-, Quellen- oder Berechtigungsprobleme bearbeitet werden."
-        },
-        "items": {
-          "permissions": {
-            "title": "Berechtigungskonflikte lösen",
-            "reason": "{count} offene Konflikte können den Quellenzugriff verhindern.",
-            "impact": "Sicheren Zugriff wiederherstellen",
-            "related": "Berechtigungen & Zugriff",
-            "cta": "Konflikte prüfen"
-          },
-          "indexing": {
-            "title": "Fehlgeschlagene Indexierung wiederholen",
-            "reason": "{count} fehlgeschlagene Quellenaufträge können Antworten unvollständig lassen.",
-            "impact": "Quellenabdeckung verbessern",
-            "related": "Quellenstatus",
-            "cta": "Fehler prüfen"
-          },
-          "citations": {
-            "title": "Zitierprobleme prüfen",
-            "reason": "{count} Antworten haben die Zitierprüfung nicht bestanden.",
-            "impact": "Vertrauen erhöhen",
-            "related": "Antwortqualität",
-            "cta": "Antworten prüfen"
-          },
-          "sources": {
-            "title": "Fehlerhafte Quellen aktualisieren",
-            "reason": "{count} Quellenwarnungen müssen geprüft werden.",
-            "impact": "Veraltete Antworten reduzieren",
-            "related": "Quellenstatus",
-            "cta": "Quellen prüfen"
-          }
-        }
+        "conflicts": "{count, plural, one {# Zugriffsregel widerspricht einer anderen} other {# Zugriffsregeln widersprechen sich}}",
+        "jobs": "{count, plural, one {# Dokument-Verarbeitung ist fehlgeschlagen} other {# Dokument-Verarbeitungen sind fehlgeschlagen}}",
+        "citations": "{count, plural, one {# Antwort hat eine nicht bestätigte Quelle} other {# Antworten haben eine nicht bestätigte Quelle}}",
+        "sources": "{count, plural, one {# Antwort nutzte eine veraltete oder schlecht lesbare Quelle} other {# Antworten nutzten veraltete oder schlecht lesbare Quellen}}"
+      },
+      "questions": "Fragen",
+      "noQuestions": "Erscheint mit der ersten Frage im Chat",
+      "people": "Aktive Personen",
+      "failed": "Fehlgeschlagene Verarbeitungen",
+      "todo": "Einen Blick wert",
+      "nothing": "In diesem Zeitraum braucht nichts deine Aufmerksamkeit."
+    },
+    "loading": "Berichte werden geladen",
+    "purposes": {
+      "answer-quality": "Wie sicher Antworten sind und welche einen Blick brauchen.",
+      "feedback-issues": "Was Menschen über Antworten sagen."
+    },
+    "personal": {
+      "hint": "Berichte zeigen Zahlen der ganzen Organisation. Deine eigene Aktivität steht unter",
+      "own": "Übersicht"
+    },
+    "usage": {
+      "questions": "Fragen",
+      "people": "Aktive Personen",
+      "perPerson": "Fragen pro Person",
+      "agents": "Agentenläufe",
+      "noQuestions": "Erscheint mit der ersten Frage im Chat",
+      "areas": "Aktivität nach Bereich",
+      "areasSummary": "{area} macht {share} der Aktivität aus.",
+      "area": "Bereich",
+      "events": "Ereignisse",
+      "top": "Aktivste Personen",
+      "all": "Nutzung und Kosten",
+      "nobody": "In diesem Zeitraum war niemand aktiv",
+      "person": "Person"
+    },
+    "sources": {
+      "failed": "Fehlgeschlagene Verarbeitungen",
+      "connected": "Verbundene Quellen in Ordnung",
+      "working": "{working} von {total}",
+      "noConnected": "Noch keine Quelle verbunden",
+      "stale": "Antworten mit veralteten Quellen",
+      "citations": "Antworten mit unbestätigten Quellen",
+      "jobs": "Neueste fehlgeschlagene Verarbeitungen",
+      "openJobs": "Alle fehlgeschlagenen",
+      "noJobs": "Nichts fehlgeschlagen",
+      "noJobsHint": "Dokumente, die nicht verarbeitet werden konnten, erscheinen hier.",
+      "job": "Verarbeitung",
+      "type": "Art",
+      "queue": "Warteschlange",
+      "attempts": "Versuche",
+      "retry": "Erneut möglich",
+      "yes": "Ja",
+      "no": "Nein",
+      "when": "Wann"
+    },
+    "access": {
+      "title": "Widersprüchliche Zugriffsregeln",
+      "empty": "Keine widersprüchlichen Zugriffsregeln",
+      "emptyHint": "Regeln, die dasselbe erlauben und verbieten, erscheinen hier.",
+      "shown": "{shown} von {total} offenen Konflikten",
+      "solve": "Konflikte lösen",
+      "report": "Wer was öffnen kann",
+      "conflict": "Konflikt",
+      "severity": "Schwere",
+      "resource": "Gilt für",
+      "found": "Gefunden",
+      "severities": {
+        "security_risk": "Sicherheitsrisiko",
+        "blocking": "Sperrt Personen aus",
+        "warning": "Warnung",
+        "info": "Hinweis"
       }
     },
-    "pages": {
-      "chart": {
-        "score": "Bewertung",
-        "feedback": "Feedback"
-      },
-      "backend": {
-        "loading": "Loading report data",
-        "loadingDescription": "Applying your filters to organization-scoped metrics.",
-        "error": "Report data unavailable",
-        "errorDescription": "The report could not be loaded from the backend.",
-        "partial": "{sources} could not be loaded for your current role or filter scope."
-      },
-      "personal": {
-        "answerQuality": "Review confidence, grounding, and citation support.",
-        "usage": "Understand questions, activity, and feature engagement.",
-        "feedback": "Follow feedback themes and reported answer issues.",
-        "available": "Available reports",
-        "open": "Open report"
-      },
-      "usage": {
-        "metrics": "Nutzungskennzahlen",
-        "questions": "Gestellte Fragen",
-        "selectedPeriod": "Ausgewählter Zeitraum",
-        "activeUsers": "Aktive Benutzer",
-        "uniqueUsers": "Eindeutige Benutzer",
-        "agentRuns": "Agentenläufe",
-        "agentAdoption": "Nutzung von Agentenabläufen",
-        "questionsPerUser": "Fragen pro Benutzer",
-        "averageEngagement": "Durchschnittliche Aktivität",
-        "charts": "Nutzungsdiagramme",
-        "activityTitle": "Fragen und aktive Benutzer",
-        "activityDescription": "Wöchentliche Aktivität im ausgewählten Zeitraum",
-        "activityAria": "Von der Nutzungs-API gelieferte Fragen und aktive Benutzer",
-        "adoptionTitle": "Funktionsnutzung",
-        "adoptionDescription": "Anteil aktiver Benutzer je Arbeitsablauf",
-        "adoptionAria": "Von der Nutzungs-API gelieferte Funktionsnutzung",
-        "adoption": "Nutzung",
-        "tableCaption": "Benutzer mit höchster Nutzung",
-        "user": "Benutzer",
-        "identities": "Aktive Identitäten",
-        "active": "Aktiv"
-      },
-      "permissions": {
-        "other": "Sonstige",
-        "warning": "Warnung",
-        "critical": "Kritisch",
-        "metrics": "Zugriffskennzahlen",
-        "openConflicts": "Offene Konflikte",
-        "needsReview": "Prüfung erforderlich",
-        "blockingConflicts": "Blockierende Konflikte",
-        "immediateAttention": "Sofortige Aufmerksamkeit",
-        "warnings": "Warnungen",
-        "anomalies": "Berechtigungsabweichungen",
-        "loadedConflicts": "Geladene Konflikte",
-        "backendPage": "Aktuelle Backend-Seite",
-        "postureTitle": "Zugriffslage",
-        "postureDescription": "Aktueller Berechtigungsstatus der Arbeitsbereichsressourcen",
-        "postureAria": "Vom Backend gelieferte Verteilung der Konfliktschweregrade",
-        "resources": "Ressourcen",
-        "actionTitle": "Blockierende Konflikte lösen",
-        "actionDescription": "{count, plural, one {# Zugriffsregel kann Quellen falsch ein- oder ausblenden. Prüfen Sie Zuweisungen und Verweigerungen vor der nächsten Synchronisierung.} other {# Zugriffsregeln können Quellen falsch ein- oder ausblenden. Prüfen Sie Zuweisungen und Verweigerungen vor der nächsten Synchronisierung.}}",
-        "high": "Hoch",
-        "actionImpact": "Sicheren Quellenzugriff wiederherstellen",
-        "actionRelated": "Admin-Berechtigungen",
-        "reviewConflicts": "Konflikte prüfen",
-        "viewAccessReport": "Vollständigen Zugriffsbericht ansehen",
-        "tableCaption": "Berechtigungskonflikte",
-        "conflict": "Konflikt",
-        "resource": "Ressource",
-        "severity": "Schweregrad",
-        "status": "Status",
-        "severityLabels": {
-          "info": "Info",
-          "warning": "Warnung",
-          "blocking": "Blockierend",
-          "security_risk": "Sicherheitsrisiko"
-        },
-        "statusLabels": {
-          "open": "Offen",
-          "investigating": "In Prüfung",
-          "resolved": "Gelöst",
-          "dismissed": "Verworfen"
-        }
-      },
-      "gaps": {
-        "metrics": "Kennzahlen zu Wissenslücken",
-        "openGaps": "Offene Lücken",
-        "allCollections": "Über alle Sammlungen hinweg",
-        "unanswered": "Unbeantwortete Abfragen",
-        "selectedPeriod": "Ausgewählter Zeitraum",
-        "lowConfidence": "Themen mit niedriger Konfidenz",
-        "strongerEvidence": "Stärkere Nachweise erforderlich",
-        "loadedTopics": "Geladene Themen",
-        "backendResults": "Priorisierte Backend-Ergebnisse",
-        "chartTitle": "Wichtigste Lückenthemen",
-        "chartDescription": "Vorkommen nach Wissensbereich gruppiert",
-        "chartAria": "Vom Backend gelieferte wichtigste Wissenslücken",
-        "actionTitle": "Hinweise für {topic} hinzufügen",
-        "actionDescription": "{topic} ist der größte ungelöste Themenbereich in den aktuell gefilterten Ergebnissen.",
-        "leadingGap": "die wichtigste Lücke",
-        "leadingTopic": "Das wichtigste Thema",
-        "high": "Hoch",
-        "actionImpact": "{count} wiederkehrende Abfragen bearbeiten",
-        "unassigned": "Nicht zugewiesene Sammlung",
-        "addSource": "Quelle hinzufügen",
-        "tableCaption": "Details zu Wissenslücken",
-        "topic": "Thema",
-        "example": "Beispielabfrage",
-        "occurrences": "Vorkommen",
-        "status": "Status",
-        "noExample": "Keine Beispielabfrage gespeichert",
-        "statusLabels": {
-          "open": "Offen",
-          "in_review": "In Prüfung",
-          "resolved": "Gelöst",
-          "dismissed": "Verworfen"
-        }
-      },
-      "quality": {
-        "metrics": "Kennzahlen zur Antwortqualität",
-        "citationAccuracy": "Zitiergenauigkeit",
-        "averageSupport": "Durchschnittliche Zitierunterstützung",
-        "missingCitations": "Fehlende Zitate",
-        "validationFailures": "Validierungsfehler im Backend",
-        "averageCitation": "Ø Zitierunterstützung",
-        "verificationScore": "Bewertung der Nachweisunterstützung",
-        "hallucinationRisk": "Halluzinationsrisiko",
-        "lowConfidenceAnswers": "Antworten mit niedriger Konfidenz",
-        "distributionTitle": "Verteilung der Konfidenzwerte",
-        "distributionDescription": "Wahrscheinlichkeitsverteilung aller abgerufenen Antworten",
-        "modelConfidence": "Modellkonfidenz",
-        "reliability": "Durchschnittliche Zuverlässigkeit von {count} Antworten im ausgewählten Zeitraum.",
-        "topGaps": "Wichtigste Wissenslücken",
-        "dailyTitle": "Tägliche Qualitätsanalyse",
-        "dailyDescription": "Aggregierte Antwortqualität aus der Vertrauensanalyse-API.",
-        "dailyCaption": "Tägliche Qualitätsanalyse",
-        "date": "Datum",
-        "answers": "Antworten",
-        "notFound": "Nicht gefunden",
-        "confidence": "Konfidenz",
-        "citationSupport": "Zitierunterstützung"
-      },
-      "sources": {
-        "metrics": "Kennzahlen zum Quellenstatus",
-        "questions": "Gestellte Fragen",
-        "selectedPeriod": "Ausgewählter Zeitraum",
-        "trusted": "Vertrauenswürdige Antworten",
-        "highTrust": "Antworten mit hohem Vertrauen",
-        "lowConfidence": "Niedrige Konfidenz",
-        "lowTrust": "Antworten mit niedrigem Vertrauen",
-        "citationIssues": "Zitierprobleme",
-        "citationFailures": "Fehler bei der Zitierprüfung",
-        "volatilityTitle": "Abrufschwankungen",
-        "volatilityDescription": "Stündliche Schwankungen der Konfidenzwerte über Cluster hinweg",
-        "tasks": "Empfohlene Aufgaben",
-        "tasksDescription": "Aus Abruffehlern abgeleitete Erkenntnisse",
-        "reviewJobs": "{count} fehlgeschlagene Aufträge prüfen",
-        "restoreCoverage": "Unvollständige Quellenabdeckung wiederherstellen",
-        "refreshSources": "{count} veraltete Quellen aktualisieren",
-        "reduceStale": "Warnungen zu veralteten Antworten reduzieren",
-        "reviewWarnings": "{count} Extraktionswarnungen prüfen",
-        "improveEvidence": "Indexierte Nachweise verbessern",
-        "openJobs": "Fehlgeschlagene Aufträge öffnen",
-        "processingTitle": "Status der Quellenverarbeitung",
-        "processingDescription": "Organisationsbezogene fehlgeschlagene Aufträge und Vertrauenswarnungen",
-        "tableCaption": "Status der Quellenverarbeitung",
-        "job": "Auftrag",
-        "type": "Typ",
-        "attempts": "Versuche",
-        "queue": "Warteschlange",
-        "status": "Status",
-        "retryable": "Wiederholbar",
-        "yes": "Ja",
-        "no": "Nein"
-      },
-      "feedback": {
-        "detailsUnavailable": "Feedbackdetails nicht verfügbar",
-        "uncategorized": "Nicht kategorisiert",
-        "metrics": "Feedbackkennzahlen",
-        "total": "Feedback insgesamt",
-        "periodTotal": "Backend-Gesamtwert für {count} Tage",
-        "newIssues": "Neue Probleme",
-        "highSeverity": "{count} mit hoher Schwere",
-        "triaged": "Triage abgeschlossen",
-        "triagedItems": "Geprüfte Warteschlangeneinträge",
-        "accepted": "Angenommen",
-        "acceptedItems": "Angenommene Feedbackeinträge",
-        "byCategory": "Feedback nach Kategorie",
-        "insight": "Backend-Erkenntnis:",
-        "frequentCategory": "{category} ist mit {count} Meldungen die häufigste Kategorie.",
-        "noCategory": "Keine Kategorie",
-        "queueTitle": "Feedbackwarteschlange",
-        "showing": "{shown} von {total} aktiven Problemen werden angezeigt",
-        "queueCaption": "Feedbackwarteschlange",
-        "feedback": "Feedback",
-        "category": "Kategorie",
-        "status": "Status",
-        "query": "Abfrage",
-        "reviewEnabled": "Feedbackprüfung aktiviert",
-        "organizationQueue": "Organisationsbezogene Feedbackwarteschlange",
-        "openReview": "Feedbackprüfung öffnen",
-        "statusLabels": {
-          "new": "Neu",
-          "triaged": "Geprüft",
-          "accepted": "Angenommen",
-          "rejected": "Abgelehnt",
-          "needs_document_update": "Dokumentaktualisierung erforderlich",
-          "needs_prompt_retrieval_fix": "Prompt-/Abrufkorrektur erforderlich",
-          "converted_to_evaluation": "In Evaluierung umgewandelt",
-          "resolved": "Gelöst",
-          "needs_document": "Dokument erforderlich",
-          "eval_created": "Evaluierung erstellt",
-          "fixed": "Behoben",
-          "duplicate": "Duplikat"
-        }
+    "feedback": {
+      "categories": "{count, plural, =0 {Gründe für Bewertungen} one {Gründe für # Bewertung} other {Gründe für # Bewertungen}}",
+      "category": "Problem",
+      "ratings": "Bewertungen",
+      "latest": "Neuestes Feedback",
+      "open": "Feedback bearbeiten",
+      "empty": "Noch kein Feedback",
+      "emptyHint": "Es erscheint, wenn jemand eine Antwort im Chat bewertet.",
+      "answer": "Antwort oder Kommentar",
+      "noText": "Text nicht verfügbar",
+      "status": "Status",
+      "given": "Abgegeben"
+    },
+    "gaps": {
+      "open": "Offene Themen",
+      "unanswered": "Fragen ohne Antwort",
+      "title": "Themen ohne gute Antwort",
+      "largest": "Am häufigsten wird nach „{topic}“ gefragt. Ein Dokument dazu hilft zuerst.",
+      "add": "Dokument hinzufügen",
+      "work": "Themen bearbeiten",
+      "emptyHint": "Themen erscheinen, wenn Fragen ohne gute Antwort bleiben."
+    },
+    "quality": {
+      "answers": "Antworten",
+      "answersHint": "Öffne eine Antwort, um Text, Quellen und Feedback zu sehen.",
+      "answer": "Antwort",
+      "question": "Frage",
+      "person": "Person",
+      "source": "Quelle",
+      "sources": "Quellen",
+      "confidence": "Sicherheit",
+      "support": "Durch Quellen belegt",
+      "problems": "Probleme",
+      "reasons": "Warum diese Sicherheit",
+      "asked": "Gefragt",
+      "feedback": "Feedback",
+      "none": "Keine",
+      "page": "Seite {page}",
+      "collections": "Sammlungen mit unsicheren Antworten",
+      "ratings": "Gründe für negative Bewertungen",
+      "openFeedback": "Feedback öffnen",
+      "openEvaluation": "Evaluierungen öffnen",
+      "warnings": {
+        "missing_citations": "Quelle nicht bestätigt",
+        "stale_source": "Veraltete Quelle",
+        "source_conflict": "Quellen widersprechen sich",
+        "unsupported_claims_removed": "Unbelegte Aussagen entfernt"
       }
     }
   },
   "adminVectorIndex": {
-    "header": {
-      "eyebrow": "Suchindex",
-      "title": "Vektorindex",
-      "description": "Das Embedding-Modell, das Ihre Fragen beantwortet, und der Fortschritt eines Neuaufbaus im Hintergrund für Ihre Organisation. Neuaufbauten unterbrechen die Suche nicht."
-    },
-    "legacyNotice": "Der Suchindex verwendet noch keine versionierten Generationen. Fragen werden mit dem konfigurierten Embedding-Modell beantwortet.",
+    "legacyNotice": "Versionen werden noch nicht genutzt. Die Suche läuft mit dem eingestellten Modell.",
     "active": {
-      "title": "Aktiver Index",
-      "model": "Embedding-Modell",
+      "title": "In Verwendung",
+      "model": "Modell für die Suche",
       "dimensions": "Dimensionen",
-      "generation": "Generation",
-      "legacyGeneration": "Nicht versioniert",
-      "activatedAt": "Aktiv seit",
-      "notAdoptedTitle": "Noch keine aktive Generation",
-      "notAdoptedDescription": "Der aktuelle Index wurde noch nicht als Generation registriert. Die Suche funktioniert weiter wie bisher."
+      "generation": "Version",
+      "legacyGeneration": "Ohne Nummer",
+      "activatedAt": "In Verwendung seit",
+      "notAdoptedTitle": "Noch keine Version eingetragen",
+      "notAdoptedDescription": "Die Suche funktioniert. Der Betreiber kann den Index eintragen, damit Versionen hier sichtbar werden."
     },
     "building": {
-      "title": "Neuaufbau läuft",
-      "model": "Neues Embedding-Modell",
-      "state": "Status",
+      "title": "Neuaufbau",
+      "model": "Neues Modell",
+      "state": "Schritt",
       "startedAt": "Gestartet",
       "states": {
-        "building": "Wird aufgebaut",
-        "verifying": "Wird geprüft"
+        "building": "Dokumente werden neu eingelesen",
+        "verifying": "Ergebnis wird geprüft"
       },
       "progressLabel": "Dokumente Ihrer Organisation",
-      "progressValue": "{done} von {total} ({percent} %)",
-      "servingNote": "Die Suche nutzt den aktiven Index, bis der Neuaufbau geprüft und umgeschaltet ist.",
-      "noneTitle": "Kein Neuaufbau aktiv",
-      "noneDescription": "Der aktive Index ist aktuell."
-    },
-    "states": {
-      "loading": "Status des Vektorindex wird geladen...",
-      "errorTitle": "Status des Vektorindex konnte nicht geladen werden",
-      "retry": "Erneut versuchen",
-      "emptyTitle": "Kein Status verfügbar"
-    },
-    "access": {
-      "restrictedTitle": "Admin-Zugriff eingeschränkt",
-      "restrictedDescription": "Nur Inhaber und Admins können den Status des Vektorindex sehen."
+      "progressValue": "{done} von {total} ({percent})",
+      "servingNote": "Die Suche nutzt den jetzigen Index, bis der neue geprüft ist.",
+      "noneTitle": "Es läuft kein Neuaufbau."
     }
   },
   "adminBots": {
@@ -9975,32 +9298,23 @@
     }
   },
   "adminEmail": {
-    "header": {
-      "eyebrow": "Nachrichten",
-      "title": "E-Mail",
-      "description": "Prüfen Sie den Versandstatus, senden Sie eine Testnachricht, sehen Sie aktuelle Zustellungen an und zeigen Sie Vorlagen in der Vorschau an."
-    },
     "states": {
-      "loading": "E-Mail-Einstellungen werden geladen…",
-      "forbiddenTitle": "Nur für Administratoren",
-      "forbiddenDescription": "Nur Eigentümer und Administratoren dieser Organisation können E-Mail verwalten."
+      "forbiddenTitle": "Nur für Inhaber und Admins",
+      "forbiddenDescription": "Deine eigenen E-Mail-Einstellungen findest du bei den Benachrichtigungen."
     },
     "status": {
-      "title": "Versandstatus",
-      "disabledNotice": "Der E-Mail-Versand ist in dieser Umgebung deaktiviert.",
-      "notConfiguredNotice": "Beim E-Mail-Anbieter fehlen die Verbindungseinstellungen.",
-      "enabled": "Versand aktiviert",
-      "provider": "Anbieter",
-      "providerConfigured": "Anbieter konfiguriert",
-      "fromAddress": "Absenderadresse",
-      "fromName": "Absendername",
-      "replyToSet": "Antwortadresse gesetzt",
-      "last24h": "Letzte 24 Stunden",
-      "sent": "Gesendet",
-      "failed": "Fehlgeschlagen",
-      "queued": "In Warteschlange",
+      "disabledNotice": "E-Mail ist ausgeschaltet. Niemand erhält Nachrichten.",
+      "notConfiguredNotice": "Der E-Mail-Dienst ist noch nicht eingerichtet. Nachrichten können nicht gesendet werden.",
+      "enabled": "Eingeschaltet",
+      "provider": "Dienst",
+      "providerConfigured": "Dienst eingerichtet",
+      "fromAddress": "Adresse",
+      "fromName": "Name",
+      "replyToSet": "Eigene Adresse für Antworten",
+      "last24h": "Letzte 24 Stunden: {sent} gesendet, {failed} fehlgeschlagen, {queued} wartend.",
       "yes": "Ja",
-      "no": "Nein"
+      "no": "Nein",
+      "operator": "Der Betreiber des Servers ändert Absender und Dienst in den Servereinstellungen."
     },
     "testSend": {
       "title": "Test-E-Mail senden",
@@ -10010,40 +9324,51 @@
       "template": "Vorlage",
       "subject": "Betreff",
       "defaultSubject": "[Test] Rudix-E-Mail",
-      "help": "Die Nachricht wird aus der gewählten Vorlage erzeugt und im Versandprotokoll erfasst.",
-      "send": "Test senden",
-      "sending": "Wird gesendet…",
+      "help": "Prüfe, ob Nachrichten ankommen und gut aussehen.",
+      "send": "Senden",
       "sent": "Test-E-Mail über {provider} gesendet.",
       "notSent": "{provider} hat die Test-E-Mail nicht angenommen.",
-      "restrictedError": "In der Produktion können Sie eine Test-E-Mail nur an Ihre eigene Adresse senden."
+      "restrictedError": "In der Produktion können Sie eine Test-E-Mail nur an Ihre eigene Adresse senden.",
+      "close": "Schließen",
+      "subjectNeeded": "Gib einen Betreff ein."
     },
     "logs": {
-      "title": "Versandprotokoll",
-      "filters": "Zustellungen filtern",
+      "title": "Gesendete Nachrichten",
       "status": "Status",
-      "any": "Alle",
-      "eventType": "Typ",
-      "recipient": "Empfänger",
+      "eventType": "Thema",
+      "recipient": "An",
       "from": "Von",
       "to": "Bis",
-      "apply": "Anwenden",
-      "reset": "Zurücksetzen",
-      "loading": "Zustellungen werden geladen…",
-      "noMatchesTitle": "Keine Zustellungen entsprechen diesen Filtern",
-      "emptyTitle": "Noch keine E-Mails gesendet",
-      "createdAt": "Zeit",
+      "noMatchesTitle": "Keine passenden Nachrichten",
+      "emptyTitle": "Noch keine Nachrichten gesendet",
+      "createdAt": "Wann",
       "subject": "Betreff",
       "attempts": "Versuche",
-      "range": "{start}–{end} von {total}",
-      "previous": "Zurück",
-      "next": "Weiter"
+      "searchRecipient": "E-Mail-Adresse suchen",
+      "statuses": {
+        "queued": "Wartet",
+        "sent": "Gesendet",
+        "failed": "Fehlgeschlagen",
+        "bounced": "Nicht zugestellt",
+        "unsubscribed": "Abgemeldet"
+      },
+      "time": "Zeitraum wählen",
+      "between": "{from} bis {to}"
     },
     "preview": {
-      "title": "Vorlagenvorschau",
       "template": "Vorlage",
       "none": "Keine Vorlagen verfügbar.",
-      "loading": "Vorschau wird erstellt…",
       "frameTitle": "Vorschau von {name}"
+    },
+    "tabs": {
+      "sent": "Gesendete Nachrichten",
+      "sender": "Absender",
+      "templates": "Vorlagen"
+    },
+    "templateNames": {
+      "base": "Rahmen jeder Nachricht",
+      "password_changed": "Passwort geändert",
+      "contact_submission": "Nachricht aus dem Kontaktformular"
     }
   },
   "adminModelKeys": {
@@ -10188,7 +9513,6 @@
     "description": "Welche Anbieter Anfragen bearbeitet haben und ob der Schlüssel der Organisation oder der Plattformschlüssel verwendet wurde. Gemischt bedeutet, dass bei einer Anfrage beide genutzt wurden.",
     "byProvider": "Nach Anbieter",
     "bySource": "Nach Schlüsselquelle",
-    "name": "Name",
     "events": "Ereignisse",
     "tokens": "Tokens",
     "cost": "Geschätzte Kosten",
@@ -10636,9 +9960,6 @@
         "deleteTitle": "Chat löschen?",
         "deleteDescription": "„{title}“ und die Antworten werden entfernt. Das lässt sich nicht rückgängig machen.",
         "failed": "Das hat nicht funktioniert. Bitte erneut versuchen."
-      },
-      "overview": {
-        "description": "Alles, was Sie verwalten können, nach Aufgabe."
       }
     }
   },
@@ -10729,5 +10050,460 @@
       "collapse": "Zuklappen",
       "sources": "{n, plural, one {# Quelle} other {# Quellen}}"
     }
+  },
+  "adminOverview": {
+    "description": "Was ansteht, wie Rudix genutzt wird und wo Sie es ändern.",
+    "details": "Details",
+    "notLoaded": "Konnte nicht geladen werden",
+    "period": {
+      "label": "Zeitraum",
+      "7d": "Letzte 7 Tage",
+      "30d": "Letzte 30 Tage",
+      "90d": "Letzte 90 Tage",
+      "custom": "Eigene Daten",
+      "from": "Von",
+      "to": "Bis"
+    },
+    "change": {
+      "points": "{value} Prozentpunkte",
+      "none": "Unverändert"
+    },
+    "figures": {
+      "questions": "Gestellte Fragen",
+      "people": "Aktive Personen",
+      "answered": "Beantwortete Fragen",
+      "documents": "Bereite Dokumente",
+      "cost": "Geschätzte Kosten"
+    },
+    "empty": {
+      "questions": "Erscheint nach der ersten Frage im Chat.",
+      "people": "Erscheint, sobald Personen Rudix nutzen.",
+      "documents": "Laden Sie ein Dokument hoch oder verbinden Sie eine Quelle.",
+      "cost": "Erscheint nach der ersten Nutzung eines kostenpflichtigen Modells."
+    },
+    "attention": {
+      "title": "Handlungsbedarf",
+      "none": "Zurzeit gibt es nichts zu tun.",
+      "retry": "Erneut versuchen",
+      "incomplete": "{count, plural, one {Eine Prüfung konnte nicht geladen werden.} other {# Prüfungen konnten nicht geladen werden.}}",
+      "items": {
+        "incidents": {
+          "label": "{count, plural, one {1 offene Störung} other {# offene Störungen}}",
+          "hint": "Aktualisieren oder als gelöst markieren."
+        },
+        "limitsReached": {
+          "label": "{count, plural, one {1 Limit überschritten} other {# Limits überschritten}}",
+          "hint": "Personen können gesperrt sein, bis es erhöht oder zurückgesetzt wird."
+        },
+        "limitsNear": {
+          "label": "{count, plural, one {1 Limit ist fast erreicht} other {# Limits sind fast erreicht}}",
+          "hint": "Nutzung prüfen oder Limit erhöhen."
+        },
+        "payment": {
+          "label": "Zahlung ist überfällig",
+          "hint": "Aktualisieren Sie die Zahlung, um eine Unterbrechung zu vermeiden."
+        },
+        "failedJobs": {
+          "label": "{count, plural, one {1 fehlgeschlagener Auftrag} other {# fehlgeschlagene Aufträge}}",
+          "hint": "Erneut versuchen oder verwerfen."
+        },
+        "sources": {
+          "label": "{count, plural, one {1 Quelle hat ein Problem} other {# Quellen haben ein Problem}}",
+          "hint": "Neue Inhalte fehlen möglicherweise in Antworten."
+        },
+        "approvals": {
+          "label": "{count, plural, one {1 Freigabe wartet} other {# Freigaben warten}}",
+          "hint": "Eine Agentenaufgabe läuft nach Ihrer Entscheidung weiter."
+        },
+        "conflicts": {
+          "label": "{count, plural, one {1 Konflikt in Zugriffsregeln} other {# Konflikte in Zugriffsregeln}}",
+          "hint": "Jemand sieht vielleicht zu viel oder zu wenig."
+        },
+        "feedback": {
+          "label": "{count, plural, one {1 neue Rückmeldung} other {# neue Rückmeldungen}}",
+          "hint": "Sehen Sie, welche Antworten nicht geholfen haben."
+        }
+      }
+    },
+    "charts": {
+      "day": "Tag",
+      "week": "Woche ab",
+      "questions": "Fragen im Zeitverlauf",
+      "questionsPeak": {
+        "day": "Die meisten am {day}: {count, plural, one {1 Frage} other {# Fragen}}.",
+        "week": "Die meisten in der Woche ab {day}: {count, plural, one {1 Frage} other {# Fragen}}."
+      },
+      "people": "Aktive Personen im Zeitverlauf",
+      "peoplePeak": {
+        "day": "Die meisten am {day}: {count, plural, one {1 Person} other {# Personen}}.",
+        "week": "Die meisten in der Woche ab {day}: {count, plural, one {1 Person} other {# Personen}}."
+      },
+      "cost": "Kosten im Zeitverlauf",
+      "costTop": "{model} verursacht {share} der Modellkosten.",
+      "quality": "Antwortqualität",
+      "qualitySummary": "{answered} beantwortet, {trust} mit hohem Vertrauen.",
+      "highTrust": "Hohes Vertrauen"
+    },
+    "gaps": {
+      "title": "Fragen ohne gute Antwort",
+      "open": "Liste öffnen",
+      "showAll": "Alle anzeigen ({count, number})",
+      "times": "{count, plural, one {Einmal gefragt} other {#-mal gefragt}}",
+      "empty": "Zurzeit keine offenen Themen."
+    },
+    "links": {
+      "title": "Alle Einstellungen"
+    },
+    "export": {
+      "label": "Herunterladen",
+      "csv": "Als Tabelle (CSV)",
+      "json": "Als Daten (JSON)",
+      "failed": "Der Download hat nicht funktioniert. Bitte versuchen Sie es erneut."
+    }
+  },
+  "answerQuality": {
+    "trust": {
+      "empty": "Keine Antworten in diesem Zeitraum",
+      "emptyHint": "Die Zahlen erscheinen nach der ersten Frage im Chat.",
+      "notMeasured": "In diesem Zeitraum nicht gemessen.",
+      "answered": "Beantwortete Fragen",
+      "highTrust": "Hohes Vertrauen",
+      "confidence": "Durchschnittliche Konfidenz",
+      "citations": "Durch Quellen belegt",
+      "scores": "Konfidenz und Quellen im Zeitverlauf",
+      "scoresHint": "Durchschnitt aller Antworten eines Tages.",
+      "distribution": "Antworten nach Vertrauen",
+      "distributionHint": "{count, plural, one {# Antwort} other {# Antworten}} in diesem Zeitraum.",
+      "level": "Vertrauen",
+      "levels": {
+        "high": "Hoch",
+        "medium": "Mittel",
+        "low": "Niedrig",
+        "warning": "Mit Warnung",
+        "not_found": "Keine Antwort gefunden"
+      },
+      "answers": "Antworten",
+      "warningsTitle": "Gründe für Warnungen",
+      "warningsSummary": "Am häufigsten: {warning}.",
+      "noWarnings": "Keine Antwort hatte eine Warnung.",
+      "warning": "Grund",
+      "warnings": {
+        "stale_source": "Veraltete Quelle",
+        "conflict": "Quellen widersprechen sich",
+        "ocr": "Schlecht lesbarer Scan",
+        "extraction": "Text nicht vollständig gelesen",
+        "processing": "Dokument noch in Verarbeitung",
+        "evidence_quality": "Schwache Belege",
+        "citation_validation_failed": "Quelle nicht bestätigt"
+      },
+      "more": "Weitere Zahlen",
+      "conflictRate": "Antworten mit widersprüchlichen Quellen",
+      "claimsRemoved": "Unbelegte Aussagen entfernt",
+      "verification": "Durch die zweite Prüfung bestätigt",
+      "langfuse": "Langfuse",
+      "traces": "{count, plural, one {# Trace verknüpft} other {# Traces verknüpft}}",
+      "notConnected": "Nicht verbunden"
+    },
+    "gaps": {
+      "restricted": "Nur für Inhaber und Admins",
+      "restrictedHint": "Fragen Sie eine Administratorin oder einen Administrator, wenn Sie diese Zahlen benötigen.",
+      "disabled": "Fragestatistik ist ausgeschaltet",
+      "uncertain": "Unsichere Antworten",
+      "averageConfidence": "Durchschnittliche Konfidenz",
+      "negative": "Negative Bewertungen",
+      "negativeCount": "Negative Bewertungen",
+      "negativeHint": "Erscheint, wenn Personen Antworten bewerten.",
+      "title": "Themen zum Bearbeiten",
+      "hint": "Was gefragt wurde, ohne eine gute Antwort zu bekommen. Öffnen Sie ein Thema, um es zu bearbeiten.",
+      "detect": "Nach neuen Themen suchen",
+      "detected": "{created, plural, =0 {Kein neues Thema} one {# neues Thema} other {# neue Themen}} gefunden, {known, plural, =0 {keines} other {#}} bereits in der Liste.",
+      "topic": "Thema",
+      "reason": "Grund",
+      "asked": "Wie oft gefragt",
+      "confidence": "Konfidenz",
+      "status": "Status",
+      "foundBy": "Gefunden durch",
+      "types": {
+        "no_answer": "Keine Antwort",
+        "low_confidence": "Unsichere Antwort",
+        "bad_feedback": "Negative Bewertung",
+        "stale_citation": "Veraltete Quelle",
+        "missing_source": "Fehlendes Dokument"
+      },
+      "statuses": {
+        "open": "Offen",
+        "in_review": "In Bearbeitung",
+        "resolved": "Gelöst",
+        "dismissed": "Nicht relevant"
+      },
+      "sources": {
+        "admin": "Eine Person",
+        "low_confidence_analysis": "Unsichere Antworten",
+        "feedback_analysis": "Bewertungen",
+        "no_answer_analysis": "Fehlende Antworten"
+      },
+      "empty": "Keine Themen gefunden",
+      "emptyHint": "Mit „Nach neuen Themen suchen“ prüfen Sie die Fragen dieses Zeitraums.",
+      "example": "Beispielfrage",
+      "nextStep": "Was soll geschehen?",
+      "convert": {
+        "doc_request": "Dokument anfordern",
+        "eval_case": "Als Testfrage hinzufügen",
+        "review_task": "Aufgabe erstellen"
+      },
+      "converted": {
+        "doc_request": "Für dieses Thema wurde ein Dokument angefordert.",
+        "eval_case": "Dieses Thema wurde als Testfrage hinzugefügt.",
+        "review_task": "Für dieses Thema wurde eine Aufgabe erstellt."
+      },
+      "notes": "Notizen",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "trend": "Fragen und Probleme im Zeitverlauf",
+      "trendSummary": "{count, plural, =0 {Keine unsichere Antwort oder negative Bewertung} one {# unsichere Antwort oder negative Bewertung} other {# unsichere Antworten und negative Bewertungen}}.",
+      "categories": "Warum Antworten negativ bewertet wurden",
+      "categoriesSummary": "Am häufigsten: {category}."
+    }
+  },
+  "graphHealth": {
+    "restricted": "Nur für Inhaber und Admins",
+    "restrictedHint": "Frag einen Admin nach dem Zustand des Wissensgraphen.",
+    "off": "Der Wissensgraph ist ausgeschaltet",
+    "offHint": "Der Betreiber des Servers schaltet ihn mit {setting} ein.",
+    "fine": "Alles funktioniert. Kein Wert liegt über seiner Grenze.",
+    "problems": "Probleme",
+    "alerts": {
+      "neo4j_reachable": "Die Graphdatenbank ist nicht erreichbar. Antworten kommen ohne den Graphen.",
+      "extraction_failure_rate": "Zu viele Dokumente konnten nicht in den Graphen übernommen werden.",
+      "graphrag_failure_rate": "Zu viele Fragen an den Graphen schlagen fehl.",
+      "graphrag_fallback_rate": "Viele Fragen werden ohne den Graphen beantwortet.",
+      "graphrag_latency_ms_p95": "Fragen an den Graphen dauern zu lange.",
+      "low_confidence_entity_rate": "Viele Einträge des Graphen sind unsicher."
+    },
+    "entities": "Personen und Themen",
+    "relations": "Verbindungen",
+    "read": "Gelesene Dokumente",
+    "answered": "Beantwortete Fragen",
+    "noEntities": "Erscheint, sobald Dokumente in den Graphen übernommen wurden.",
+    "noRuns": "In diesem Zeitraum wurden keine Dokumente in den Graphen übernommen.",
+    "noQuestions": "In diesem Zeitraum hat keine Frage den Graphen genutzt.",
+    "failures": "Fehler im Zeitverlauf",
+    "failuresSummary": "Fehlgeschlagen in diesem Zeitraum: {documents, plural, one {# Dokument} other {# Dokumente}}, {questions, plural, one {# Frage} other {# Fragen}}.",
+    "documents": "Dokumente fehlgeschlagen",
+    "questions": "Fragen fehlgeschlagen",
+    "withoutGraph": "Ohne Graph beantwortet",
+    "types": "Was der Graph enthält",
+    "typesSummary": "Die meisten Einträge: {type}.",
+    "type": "Art",
+    "facts": {
+      "runs": "Versuchte Dokumente",
+      "failed": "Dokumente fehlgeschlagen",
+      "running": "In Arbeit",
+      "skipped": "Übersprungen",
+      "entityConfidence": "Vertrauen im Schnitt, Einträge",
+      "uncertainEntities": "Unsichere Einträge (unter 50 %)",
+      "relationConfidence": "Vertrauen im Schnitt, Verbindungen",
+      "uncertainRelations": "Unsichere Verbindungen (unter 50 %)",
+      "questions": "Fragen an den Graphen",
+      "time": "Zeit im Schnitt",
+      "slowest": "Langsamste 5 %",
+      "perQuestion": "Genutzte Einträge je Frage",
+      "withoutGraph": "Ohne Graph beantwortet",
+      "databaseErrors": "Datenbankfehler",
+      "databaseErrorShare": "Anteil Datenbankfehler"
+    },
+    "features": "Teile des Graphen schaltest du hier ein oder aus:",
+    "limits": {
+      "title": "Wann diese Seite warnt",
+      "hint": "Der Betreiber des Servers ändert diese Grenzen in den Servereinstellungen.",
+      "name": "Wert",
+      "value": "Warnt ab",
+      "setting": "Servereinstellung",
+      "extraction": "Dokumente fehlgeschlagen",
+      "questions": "Fragen fehlgeschlagen",
+      "fallback": "Ohne Graph beantwortet",
+      "uncertain": "Unsichere Einträge",
+      "time": "Zeit der langsamsten 5 %"
+    }
+  },
+  "systemHealth": {
+    "restricted": "Nur für Inhaber und Admins",
+    "restrictedHint": "Frag einen Admin deiner Organisation nach dem Zustand des Systems.",
+    "refresh": "Aktualisieren",
+    "overview": {
+      "problems": "Probleme",
+      "fine": "Alles läuft, wie es soll.",
+      "nothing": "In diesem Zeitraum wurde noch nichts gemessen.",
+      "problem": {
+        "requests": "{share} der Anfragen an Rudix schlagen fehl.",
+        "ai": "{share} der Aufrufe von KI-Modellen schlagen fehl.",
+        "jobs": "{share} der Verarbeitungen von Dokumenten schlagen fehl.",
+        "documents": "{share} aller Dokumente konnten nicht verarbeitet werden."
+      },
+      "failedRequests": "Fehlgeschlagene Anfragen",
+      "requestTime": "Zeit pro Anfrage",
+      "failedAi": "Fehlgeschlagene KI-Aufrufe",
+      "failedJobs": "Fehlgeschlagene Verarbeitung",
+      "noRequests": "Erscheint mit der ersten Anfrage",
+      "noAi": "Erscheint mit der ersten Frage",
+      "noJobs": "Erscheint mit dem ersten Dokument",
+      "more": "Weitere Zahlen",
+      "requests": "Anfragen",
+      "slowRequests": "Langsamste 5 % dauern länger als",
+      "aiCalls": "KI-Aufrufe",
+      "aiTime": "Zeit pro KI-Aufruf",
+      "jobs": "Verarbeitungen",
+      "jobsDone": "Fertige Verarbeitungen",
+      "jobsRunning": "Laufende Verarbeitungen",
+      "jobsFailed": "Fehlgeschlagene Verarbeitungen",
+      "documents": "Dokumente",
+      "documentsReady": "Bereite Dokumente",
+      "documentsWaiting": "Wartend oder in Arbeit",
+      "documentsFailed": "Fehlgeschlagen oder gesperrt",
+      "chunks": "Textabschnitte",
+      "models": "Meistgenutzte Modelle",
+      "model": "Modell",
+      "failed": "Fehlgeschlagen"
+    },
+    "providers": {
+      "title": "KI-Anbieter",
+      "hint": "Öffne einen Anbieter für alle Zahlen und Hinweise.",
+      "empty": "Noch keine Aufrufe von KI-Anbietern",
+      "emptyHint": "Sie erscheinen nach der ersten Frage in diesem Zeitraum.",
+      "provider": "Anbieter",
+      "calls": "Aufrufe",
+      "failure_rate": "Fehlgeschlagen",
+      "timeout_rate": "Zu lange gedauert",
+      "fallback_rate": "Anderes Modell genutzt",
+      "retry_rate": "Erneut versucht",
+      "retries": "Neue Versuche pro Aufruf",
+      "avg_latency_ms": "Zeit pro Aufruf",
+      "p95_latency_ms": "Langsamste 5 %",
+      "watch": "Im Blick behalten",
+      "tip": "{metric}: {value}, besser höchstens {limit}"
+    },
+    "services": {
+      "failedDocuments": "Fehlgeschlagene Dokumente",
+      "slow": "Antworten langsamer als {seconds}",
+      "weak": "Antworten unter {share} Sicherheit",
+      "failedTests": "Fehlgeschlagene Testläufe",
+      "problems": "Neueste Probleme",
+      "problemsHint": "Fehlgeschlagene Dokumente und was die letzten {count} Einträge des Aktivitätsprotokolls der letzten 30 Tage zeigen.",
+      "empty": "Keine Probleme",
+      "emptyHint": "Fehlgeschlagene Dokumente sowie langsame und unsichere Antworten erscheinen hier.",
+      "what": "Problem",
+      "detail": "Einzelheiten",
+      "when": "Wann",
+      "kinds": {
+        "document": "Dokument nicht verarbeitet",
+        "evaluation": "Testlauf fehlgeschlagen",
+        "weak": "Unsichere Antwort",
+        "slow": "Langsame Antwort"
+      },
+      "averages": "Letzte 30 Tage",
+      "latency": "Zeit pro Antwort",
+      "confidence": "Durchschnittliche Sicherheit",
+      "cost": "Kosten",
+      "events": "Erfasste Ereignisse"
+    },
+    "tools": {
+      "alerts": "Warnungen",
+      "noAlerts": "Zurzeit keine Warnungen.",
+      "noFeed": "Nicht eingerichtet. Wer deinen Server betreibt, kann Warnungen mit {setting} hinzufügen.",
+      "title": "Weitere Werkzeuge",
+      "none": "Nicht eingerichtet. Wer deinen Server betreibt, kann sie verlinken mit {settings}.",
+      "names": {
+        "monitoring": "Überwachung",
+        "sentry": "Sentry",
+        "logs": "Protokolle",
+        "metrics": "Messwerte",
+        "tracing": "Abläufe"
+      }
+    },
+    "components": {
+      "title": "Komponenten",
+      "part": "Komponente",
+      "status": "Status",
+      "details": "Einstellungen",
+      "works": "Läuft",
+      "noAnswer": "Antwortet nicht",
+      "hidden": "verborgen",
+      "checked": "Geprüft",
+      "every": "wieder alle {interval}",
+      "down": "Eine notwendige Komponente antwortet nicht. Welche, steht in den Serverprotokollen.",
+      "summary": "{count, plural, =0 {Rudix läuft und alle Komponenten antworten.} one {# Komponente funktioniert nicht.} other {# Komponenten funktionieren nicht.}}",
+      "reasons": {
+        "openai_api_key_missing": "Der API-Schlüssel fehlt",
+        "openai_model_missing": "Kein Modell gewählt"
+      },
+      "names": {
+        "postgres": "PostgreSQL",
+        "redis": "Redis",
+        "redis_cache": "Redis-Cache",
+        "rabbitmq": "RabbitMQ",
+        "qdrant": "Qdrant",
+        "minio": "MinIO",
+        "neo4j": "Neo4j",
+        "openai_config": "KI-Modell-Einstellungen"
+      },
+      "purposes": {
+        "postgres": "Hauptdatenbank",
+        "redis": "Grenzen und kurzlebige Daten",
+        "redis_cache": "Gemerkte Antworten und Suchen",
+        "rabbitmq": "Warteschlange für Hintergrundarbeit",
+        "qdrant": "Suchindex",
+        "minio": "Dateispeicher",
+        "neo4j": "Wissensgraph"
+      }
+    }
+  },
+  "adminOnboarding": {
+    "samples": {
+      "label": "Beispieldokumente anbieten",
+      "description": "Neue Personen können auf der Seite „Erste Schritte“ fertige Dokumente hinzufügen und sofort Fragen ausprobieren."
+    },
+    "reset": {
+      "title": "Erste Schritte",
+      "description": "Allen die Liste der ersten Schritte erneut zeigen, zum Beispiel nach neuen Funktionen.",
+      "action": "Allen erneut zeigen",
+      "last": "Zuletzt:",
+      "never": "Noch nicht geschehen",
+      "confirmTitle": "Erste Schritte erneut zeigen?",
+      "confirmBody": "Alle in der Organisation sehen die Liste beim nächsten Öffnen von Rudix. Dokumente und Chats bleiben unverändert."
+    }
+  },
+  "adminTroubleshooting": {
+    "about": "Wobei brauchen Sie Hilfe?",
+    "kind": "Art",
+    "kinds": {
+      "chat_message": "Antwort im Chat",
+      "document": "Dokument",
+      "connector_sync": "Aktualisierung einer Quelle",
+      "evaluation_run": "Qualitätstest",
+      "failed_job": "Fehlgeschlagener Auftrag"
+    },
+    "id": "ID",
+    "idHint": "Die lange Nummer des Eintrags, zum Beispiel aus der Webadresse oder dem Prüfprotokoll.",
+    "idInvalid": "Geben Sie eine vollständige ID ein, etwa 123e4567-e89b-12d3-a456-426614174000.",
+    "leaveOut": "Weglassen",
+    "leaveOutHint": "Passwörter, Schlüssel und Token sind nie enthalten.",
+    "redact": {
+      "redact_prompts": "Fragen und Anweisungen an das Modell",
+      "redact_snippets": "Textstellen aus Dokumenten",
+      "redact_pii": "Personenbezogene Daten",
+      "redact_source_content": "Dateinamen und Inhalte der Quellen"
+    },
+    "logs": "Verarbeitungsprotokoll",
+    "file": "Datei",
+    "format": "Format",
+    "formats": {
+      "json": "Alle Details, für den Support (JSON)",
+      "md": "Zusammenfassung zum Lesen (Markdown)"
+    },
+    "contents": "Enthält Verarbeitungsschritte, Modell, Zeit und Token, Suchergebnisse, Warnungen und Fehlercodes.",
+    "download": "Datei laden",
+    "done": "Die Datei {name} wurde geladen.",
+    "audited": "Jeder Download steht im Prüfprotokoll.",
+    "notFound": "In Ihrer Organisation wurde nichts mit dieser Art und ID gefunden."
   }
 }

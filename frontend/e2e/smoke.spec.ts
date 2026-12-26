@@ -764,9 +764,11 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await page.goto("/insights");
     await waitForSessionBootstrap(page);
     await expect(
-      page.getByRole("heading", { name: "Enterprise RAG Command Center" }),
+      page.getByRole("heading", { name: "Overview", level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText("Recent activity")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Latest documents" }),
+    ).toBeVisible();
   });
 
   test("loads documents and chat routes with mocked data", async ({ page }) => {

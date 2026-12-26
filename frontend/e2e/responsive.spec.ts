@@ -195,7 +195,7 @@ test.describe("responsive viewport smoke tests", () => {
       await page.goto("/reports");
       await waitForBoot(page);
       await expect(
-        page.getByRole("heading", { name: "Overview" }),
+        page.getByRole("heading", { name: "Reports", level: 1 }),
       ).toBeVisible();
       const main = page.locator("main").first();
       const box = await main.boundingBox();

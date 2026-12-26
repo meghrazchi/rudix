@@ -1,353 +1,251 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminFeatureFlagsPage } from "@/components/admin/AdminFeatureFlagsPage";
-import { ApiClientError } from "@/lib/api/errors";
-import type { SessionState } from "@/lib/auth-session";
-import type {
-  FeatureFlagDetail,
-  FeatureFlagsResponse,
-} from "@/lib/api/feature-flags";
+import type { AppRole } from "@/lib/auth-session";
+import { apiFailure, createFakeApi } from "@/test/fake-api";
+import { renderWithProviders } from "@/test/render";
+import { testSession } from "@/test/session";
 
-const mockState = vi.hoisted(() => ({
-  authState: { status: "unauthenticated", session: null } as SessionState,
+const { api } = vi.hoisted(() => ({
+  api: { current: null as unknown as ReturnType<typeof createFakeApi> },
+}));
+vi.mock("@/lib/api/request", async (original) => ({
+  ...(await original<object>()),
+  apiRequest: (...args: Parameters<typeof api.current.request>) =>
+    api.current.request(...args),
 }));
 
-const mockApi = vi.hoisted(() => ({
-  listAdminFeatureFlags: vi.fn(),
-  setAdminFeatureFlag: vi.fn(),
-  clearAdminFeatureFlag: vi.fn(),
-}));
-
-vi.mock("@/lib/use-auth-session", () => ({
-  useAuthSession: () => ({
-    state: mockState.authState,
-    setAuthenticatedSession: vi.fn(),
-    signOut: vi.fn(),
-  }),
-}));
-
-vi.mock("@/lib/api/feature-flags", async (importOriginal) => {
-  const original =
-    await importOriginal<typeof import("@/lib/api/feature-flags")>();
-  return {
-    ...original,
-    listAdminFeatureFlags: () => mockApi.listAdminFeatureFlags(),
-    setAdminFeatureFlag: (name: string, body: unknown) =>
-      mockApi.setAdminFeatureFlag(name, body),
-    clearAdminFeatureFlag: (name: string) =>
-      mockApi.clearAdminFeatureFlag(name),
-  };
-});
-
-function makeAdminSession(): SessionState {
-  return {
-    status: "authenticated",
-    session: {
-      userId: "user-1",
-      email: "admin@example.com",
-      organizationId: "org-1",
-      organizationName: "Org 1",
-      role: "admin",
-    },
-  };
-}
-
-function makeFlag(
+const FLAGS = "/admin/feature-flags";
+const flag = (
   name: string,
   enabled: boolean,
-  envDefault: boolean,
-  hasOverride = false,
-): FeatureFlagDetail {
-  return {
-    name,
-    enabled,
-    env_default: envDefault,
-    has_org_override: hasOverride,
-    override_enabled: hasOverride ? enabled : null,
-    override_reason: hasOverride ? "Test reason" : null,
-    overridden_by_user_id: hasOverride ? "user-1" : null,
-    overridden_at: hasOverride ? new Date().toISOString() : null,
-  };
-}
-
-const mockFlagsResponse: FeatureFlagsResponse = {
-  organization_id: "org-1",
-  flags: [
-    makeFlag("agents", false, false),
-    makeFlag("mcp", false, false),
-    makeFlag("connectors", true, true),
-    makeFlag("evaluations", false, true, true),
-    makeFlag("chunking_profiles", false, false),
-    makeFlag("adaptive_chunking", false, false),
-    makeFlag("graph_rag", false, false),
-    makeFlag("graph_extraction", true, false),
-    makeFlag("graph_explorer", true, true),
-    makeFlag("advanced_pdf_extraction", true, true),
-    makeFlag("language_aware_rag", true, true),
-    makeFlag("pipeline_explorer", true, true),
-    makeFlag("local_llm_profiles", false, false),
-    makeFlag("experimental_profiles", false, false),
-    makeFlag("provider_fallback", false, false),
-    makeFlag("external_mcp_connectors", false, false),
-    makeFlag("query_rewrite_preview", true, true),
-    makeFlag("org_memory", false, false),
-  ],
-};
-
-function makeQueryClient() {
-  return new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+  over: Record<string, unknown> = {},
+) => ({
+  name,
+  enabled,
+  env_default: enabled,
+  has_org_override: false,
+  override_enabled: null,
+  override_reason: null,
+  overridden_by_user_id: null,
+  overridden_at: null,
+  ...over,
+});
+const reply = (...flags: ReturnType<typeof flag>[]) =>
+  api.current.reply({ [FLAGS]: { organization_id: "org-1", flags } });
+const open = (role: AppRole = "admin") =>
+  renderWithProviders(<AdminFeatureFlagsPage />, {
+    session: testSession(role),
   });
-}
-
-function renderPage() {
-  const qc = makeQueryClient();
-  render(
-    <QueryClientProvider client={qc}>
-      <AdminFeatureFlagsPage />
-    </QueryClientProvider>,
-  );
-  return qc;
-}
+const AGENT = "Agent";
+const SOURCES = "Connected sources";
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  mockState.authState = makeAdminSession();
+  api.current = createFakeApi();
+  reply(
+    flag("agents", false),
+    flag("connectors", true, {
+      env_default: false,
+      has_org_override: true,
+      override_enabled: true,
+      override_reason: "Pilot team",
+      overridden_at: "2026-12-20T10:00:00Z",
+    }),
+    flag("org_model_credentials", false),
+    flag("newer_feature", true),
+  );
 });
 
-describe("AdminFeatureFlagsPage", () => {
-  it("shows loading state initially", () => {
-    mockApi.listAdminFeatureFlags.mockReturnValue(new Promise(() => {}));
-    renderPage();
-    expect(screen.getByText(/Loading feature flags/i)).toBeInTheDocument();
-  });
-
-  it("shows forbidden when user is not admin", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "u2",
-        email: "viewer@example.com",
-        organizationId: "org-1",
-        organizationName: "Org 1",
-        role: "viewer",
-      },
-    };
-    mockApi.listAdminFeatureFlags.mockResolvedValue(mockFlagsResponse);
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText(/Admin area restricted/i)).toBeInTheDocument(),
-    );
-  });
-
-  it("renders all flag rows after successful load", async () => {
-    mockApi.listAdminFeatureFlags.mockResolvedValue(mockFlagsResponse);
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Agentic mode")).toBeInTheDocument(),
-    );
-    expect(screen.getByText("Connectors")).toBeInTheDocument();
-    expect(screen.getByText("Evaluations")).toBeInTheDocument();
-    expect(screen.getByText("MCP integration")).toBeInTheDocument();
-    expect(screen.getByText("Query rewrite preview")).toBeInTheDocument();
-  });
-
-  it("lists every flag the server returns, with an experimental tag", async () => {
-    mockApi.listAdminFeatureFlags.mockResolvedValue({
-      ...mockFlagsResponse,
-      flags: [
-        ...mockFlagsResponse.flags,
-        makeFlag("query_rewriting", false, false),
-        makeFlag("chat_tool_orchestration", true, false, true),
-        makeFlag("future_flag_without_label", false, false),
-      ],
-    });
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Query rewriting")).toBeInTheDocument(),
-    );
-    const tools = screen.getByText("Chat tool orchestration").closest("tr");
-    expect(tools).not.toBeNull();
-    expect(tools).toHaveTextContent("Experimental");
+describe("who can open features", () => {
+  it("refuses a member without asking the server", () => {
+    open("member");
     expect(
-      screen.getByText("Query rewriting").closest("tr"),
-    ).not.toHaveTextContent("Experimental");
-    // A flag without a translation falls back to its name.
+      screen.getByRole("region", { name: "Forbidden state" }),
+    ).toBeInTheDocument();
+    expect(api.current.calls).toEqual([]);
+  });
+
+  it("shows the refusal of the server", async () => {
+    api.current.reply({ [FLAGS]: apiFailure(403) });
+    open();
     expect(
-      screen.getAllByText("future_flag_without_label").length,
-    ).toBeGreaterThan(0);
+      await screen.findByRole("region", { name: "Forbidden state" }),
+    ).toBeInTheDocument();
   });
+});
 
-  it("shows error state on API failure", async () => {
-    mockApi.listAdminFeatureFlags.mockRejectedValue(
-      new ApiClientError({
-        status: 500,
-        code: "unknown_error",
-        message: "Server error",
-        details: null,
-        requestId: null,
-        userMessage: "Something went wrong while contacting the API.",
-        actionMessage: "Try again.",
-        retryable: false,
-      }),
-    );
-    renderPage();
-    await waitFor(() =>
-      expect(
-        screen.getByText(/Something went wrong while contacting the API/i),
-      ).toBeInTheDocument(),
-    );
-  });
-
-  it("shows forbidden state on 403 response", async () => {
-    mockApi.listAdminFeatureFlags.mockRejectedValue(
-      new ApiClientError({
-        status: 403,
-        code: "forbidden",
-        message: "Forbidden",
-        details: null,
-        requestId: null,
-        userMessage: "You do not have permission for this action.",
-        actionMessage: "Switch organization or contact an administrator.",
-        retryable: false,
-      }),
-    );
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText(/Access denied/i)).toBeInTheDocument(),
+describe("feature list", () => {
+  it("groups the features and keeps one that this page does not know", async () => {
+    open();
+    expect(await screen.findByRole("switch", { name: AGENT })).toHaveAttribute(
+      "aria-checked",
+      "false",
     );
     expect(
-      screen.getByText(/You do not have permission to manage feature flags\./i),
+      screen.getByText(/asks before it changes anything/),
+    ).toBeInTheDocument();
+    const other = screen.getByRole("region", { name: "Other" });
+    expect(
+      within(other).getByRole("switch", { name: "newer_feature" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Answers" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows what the operator decides without a switch", async () => {
+    open();
+    expect(
+      await screen.findByText("Off. Set by the operator of this installation."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("switch", { name: "Own keys for model providers" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says that the operator turned a feature on", async () => {
+    reply(flag("org_model_credentials", true));
+    open();
+    expect(
+      await screen.findByText("On. Set by the operator of this installation."),
     ).toBeInTheDocument();
   });
 
-  it("shows inline error when set mutation fails", async () => {
-    mockApi.listAdminFeatureFlags.mockResolvedValue(mockFlagsResponse);
-    mockApi.setAdminFeatureFlag.mockRejectedValue(new Error("Save failed"));
-    const user = userEvent.setup();
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Connectors")).toBeInTheDocument(),
-    );
-
-    const disableButtons = screen.getAllByRole("button", {
-      name: /^Disable$/i,
-    });
-    await user.click(disableButtons[0]);
-    await user.click(screen.getByRole("button", { name: /Confirm/i }));
-
-    await waitFor(() =>
-      expect(screen.getByText(/Save failed/i)).toBeInTheDocument(),
-    );
+  it("finds by name and by what a feature does", async () => {
+    open();
+    await screen.findByRole("switch", { name: AGENT });
+    const search = screen.getByRole("searchbox", { name: "Find a feature" });
+    fireEvent.change(search, { target: { value: "other apps" } });
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    expect(screen.getByRole("switch", { name: SOURCES })).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "nothing like this" } });
+    expect(screen.getByText("No feature fits")).toBeInTheDocument();
   });
 
-  it("shows 'Reset to default' only for flags with org override", async () => {
-    mockApi.listAdminFeatureFlags.mockResolvedValue(mockFlagsResponse);
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Agentic mode")).toBeInTheDocument(),
-    );
-    const resetButtons = screen.getAllByRole("button", {
-      name: /Reset to default/i,
-    });
-    // Only "evaluations" has has_org_override=true in mockFlagsResponse
-    expect(resetButtons).toHaveLength(1);
-  });
-
-  it("opens confirm modal when Disable is clicked", async () => {
-    mockApi.listAdminFeatureFlags.mockResolvedValue(mockFlagsResponse);
-    const user = userEvent.setup();
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Connectors")).toBeInTheDocument(),
-    );
-
-    // connectors is enabled → should have "Disable" button
-    const disableButtons = screen.getAllByRole("button", {
-      name: /^Disable$/i,
-    });
-    await user.click(disableButtons[0]);
-
-    expect(screen.getByText(/Disable "Connectors"/i)).toBeInTheDocument();
+  it.each([
+    ["on", [SOURCES, "newer_feature"]],
+    ["off", [AGENT]],
+    ["changed", [SOURCES]],
+  ])("shows only the features that are %s", async (value, names) => {
+    open();
+    await screen.findByRole("switch", { name: AGENT });
+    fireEvent.change(screen.getByLabelText("Show"), { target: { value } });
     expect(
-      screen.getByRole("button", { name: /Confirm/i }),
+      screen
+        .getAllByRole("switch")
+        .map((entry) =>
+          document
+            .getElementById(entry.getAttribute("aria-labelledby")!)
+            ?.textContent?.trim(),
+        ),
+    ).toEqual(names);
+  });
+
+  it("can be loaded again after an error", async () => {
+    api.current.reply({ [FLAGS]: apiFailure(503) });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(api.current.callsTo(FLAGS)).toHaveLength(2));
+  });
+});
+
+describe("changing a feature", () => {
+  it("asks first, sends the reason and loads the list again", async () => {
+    api.current.reply({ [`PUT ${FLAGS}/agents`]: {} });
+    open();
+    fireEvent.click(await screen.findByRole("switch", { name: AGENT }));
+    const dialog = screen.getByRole("dialog", { name: "Turn on: Agent?" });
+    expect(api.current.callsTo(`${FLAGS}/agents`, "PUT")).toHaveLength(0);
+    fireEvent.change(within(dialog).getByLabelText("Reason (optional)"), {
+      target: { value: "  Trial  " },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Turn on" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    const [, options] = api.current.request.mock.calls.find(
+      ([path]) => path === `${FLAGS}/agents`,
+    )! as [string, { body?: string }];
+    expect(JSON.parse(options.body!)).toEqual({
+      enabled: true,
+      reason: "Trial",
+    });
+    expect(api.current.callsTo(FLAGS)).toHaveLength(2);
+  });
+
+  it("keeps the dialog with the error, and forgets it for the next one", async () => {
+    api.current.reply({
+      [`PUT ${FLAGS}/connectors`]: apiFailure(500, "Not saved"),
+    });
+    open();
+    fireEvent.click(await screen.findByRole("switch", { name: SOURCES }));
+    const dialog = screen.getByRole("dialog", {
+      name: "Turn off: Connected sources?",
+    });
+    const reason = within(dialog).getByLabelText("Reason (optional)");
+    expect(reason).toHaveValue("Pilot team");
+    fireEvent.change(reason, { target: { value: " " } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Turn off" }));
+    expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+    const [, options] = api.current.request.mock.calls.at(-1)! as [
+      string,
+      { body?: string },
+    ];
+    expect(JSON.parse(options.body!)).toEqual({ enabled: false, reason: null });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("switch", { name: AGENT }));
+    expect(
+      within(screen.getByRole("dialog")).queryByRole("alert"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("warns that access is not blocked when the check is turned off", async () => {
+    reply(flag("authorization_enforcement", true));
+    open();
+    fireEvent.click(await screen.findByRole("switch"));
+    expect(
+      within(screen.getByRole("dialog")).getByText(
+        /access without permission is only logged, not blocked/,
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Cancel/i })).toBeInTheDocument();
   });
 
-  it("calls setAdminFeatureFlag on confirm and dismisses modal", async () => {
-    const updatedFlag = makeFlag("connectors", false, true, true);
-    mockApi.listAdminFeatureFlags.mockResolvedValue(mockFlagsResponse);
-    mockApi.setAdminFeatureFlag.mockResolvedValue({
-      organization_id: "org-1",
-      flag: updatedFlag,
+  it("goes back to the default", async () => {
+    let finish: (value: unknown) => void = () => {};
+    api.current.reply({
+      [`DELETE ${FLAGS}/connectors`]: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
     });
-    const user = userEvent.setup();
-    renderPage();
+    open();
+    expect(
+      await screen.findByText(/^Changed for your organization .+: Pilot team$/),
+    ).toHaveAttribute("title", expect.stringContaining("2026"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Back to default (off)" }),
+    );
     await waitFor(() =>
-      expect(screen.getByText("Connectors")).toBeInTheDocument(),
+      expect(screen.getByRole("switch", { name: SOURCES })).toBeDisabled(),
     );
-
-    const disableButtons = screen.getAllByRole("button", {
-      name: /^Disable$/i,
-    });
-    await user.click(disableButtons[0]);
-
-    const reasonInput = screen.getByPlaceholderText(
-      /Why is this change needed/i,
-    );
-    await user.type(reasonInput, "Maintenance window");
-
-    await user.click(screen.getByRole("button", { name: /Confirm/i }));
-
-    await waitFor(() =>
-      expect(mockApi.setAdminFeatureFlag).toHaveBeenCalledWith("connectors", {
-        enabled: false,
-        reason: "Maintenance window",
-      }),
-    );
-    expect(screen.queryByRole("button", { name: /Confirm/i })).toBeNull();
+    expect(screen.getByRole("switch", { name: AGENT })).toBeEnabled();
+    finish({});
+    await waitFor(() => expect(api.current.callsTo(FLAGS)).toHaveLength(2));
   });
 
-  it("closes modal on Cancel without calling API", async () => {
-    mockApi.listAdminFeatureFlags.mockResolvedValue(mockFlagsResponse);
-    const user = userEvent.setup();
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Connectors")).toBeInTheDocument(),
-    );
-
-    const disableButtons = screen.getAllByRole("button", {
-      name: /^Disable$/i,
+  it("says why it could not go back to the default", async () => {
+    reply(flag("agents", false, { env_default: true, has_org_override: true }));
+    api.current.reply({
+      [`DELETE ${FLAGS}/agents`]: apiFailure(500, "Not reset"),
     });
-    await user.click(disableButtons[0]);
-    await user.click(screen.getByRole("button", { name: /Cancel/i }));
-
-    expect(mockApi.setAdminFeatureFlag).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: /Confirm/i })).toBeNull();
-  });
-
-  it("calls clearAdminFeatureFlag when Reset to default is clicked", async () => {
-    mockApi.listAdminFeatureFlags.mockResolvedValue(mockFlagsResponse);
-    mockApi.clearAdminFeatureFlag.mockResolvedValue({
-      organization_id: "org-1",
-      flag_name: "evaluations",
-      reverted_to_env_default: true,
-      env_default: true,
-    });
-    const user = userEvent.setup();
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Evaluations")).toBeInTheDocument(),
+    open();
+    expect(
+      await screen.findByText("Changed for your organization"),
+    ).not.toHaveAttribute("title");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Back to default (on)" }),
     );
-
-    await user.click(screen.getByRole("button", { name: /Reset to default/i }));
-
-    await waitFor(() =>
-      expect(mockApi.clearAdminFeatureFlag).toHaveBeenCalledWith("evaluations"),
-    );
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 });

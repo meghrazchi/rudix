@@ -255,11 +255,14 @@ export const LANDING_PAGE_OPTIONS = [
 export const THEME_OPTIONS = ["light", "dark", "system"] as const;
 export type ThemeOption = (typeof THEME_OPTIONS)[number];
 
+/**
+ * Kept in the browser. Older versions also stored a `theme` here; the app has
+ * one light theme now, and zod drops the unknown key while the rest is kept.
+ */
 export const profileUiPreferencesSchema = z.object({
   language: z.string().min(1),
   timezone: z.string(),
   dateFormat: z.string().min(1),
-  theme: z.enum(THEME_OPTIONS),
   landingPage: z.string().min(1),
   keyboardShortcutHints: z.boolean(),
 });
@@ -271,27 +274,33 @@ export function createDefaultProfileUiPreferences(): ProfileUiPreferences {
     language: "en",
     timezone: "",
     dateFormat: "MMM D, YYYY",
-    theme: "light",
     landingPage: "/chat",
     keyboardShortcutHints: true,
   };
+}
+
+/** Stored text to preferences; the defaults when it is missing or broken. */
+export function parseProfileUiPreferences(
+  raw: string | null,
+): ProfileUiPreferences {
+  if (!raw) {
+    return createDefaultProfileUiPreferences();
+  }
+  try {
+    const result = profileUiPreferencesSchema.safeParse(JSON.parse(raw));
+    return result.success ? result.data : createDefaultProfileUiPreferences();
+  } catch {
+    return createDefaultProfileUiPreferences();
+  }
 }
 
 export function loadProfileUiPreferences(): ProfileUiPreferences {
   if (typeof window === "undefined") {
     return createDefaultProfileUiPreferences();
   }
-  const raw = window.localStorage.getItem(PROFILE_UI_STORAGE_KEY);
-  if (!raw) {
-    return createDefaultProfileUiPreferences();
-  }
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    const result = profileUiPreferencesSchema.safeParse(parsed);
-    return result.success ? result.data : createDefaultProfileUiPreferences();
-  } catch {
-    return createDefaultProfileUiPreferences();
-  }
+  return parseProfileUiPreferences(
+    window.localStorage.getItem(PROFILE_UI_STORAGE_KEY),
+  );
 }
 
 export function saveProfileUiPreferences(prefs: ProfileUiPreferences): void {

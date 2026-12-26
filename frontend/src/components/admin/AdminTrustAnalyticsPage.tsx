@@ -1,468 +1,209 @@
 "use client";
 
-import { useState } from "react";
-
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 
-import { ErrorState } from "@/components/states/ErrorState";
+import { FactList } from "@/components/admin/insights/FactList";
+import { periodWindows } from "@/components/admin/insights/period";
+import {
+  PeriodSelect,
+  usePeriod,
+} from "@/components/admin/insights/PeriodSelect";
+import { Section } from "@/components/admin/insights/Section";
+import { useFigures } from "@/components/admin/insights/use-figures";
+import { shares, trendRows } from "@/components/admin/quality/quality-data";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
-import { LoadingState } from "@/components/states/LoadingState";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { ChartFrame } from "@/components/ui/ChartFrame";
+import { SectionState } from "@/components/ui/SectionState";
+import { StatTile } from "@/components/ui/StatTile";
 import { queryKeys } from "@/lib/api/query";
 import {
   getTrustAnalytics,
   type TrustAnalyticsResponse,
-  type TrustDistribution,
-  type WarningBreakdown,
 } from "@/lib/api/trust_analytics";
 import { isForbiddenError } from "@/lib/forbidden";
-import { useAuthSession } from "@/lib/use-auth-session";
-import { utcDayWindow } from "@/lib/utc-day-window";
 
-type TimeRangeOption = "7d" | "14d" | "30d" | "90d";
-
-const TIME_RANGE_OPTIONS: { label: string; value: TimeRangeOption }[] = [
-  { label: "7 days", value: "7d" },
-  { label: "14 days", value: "14d" },
-  { label: "30 days", value: "30d" },
-  { label: "90 days", value: "90d" },
-];
-
-function resolveQueryDates(range: TimeRangeOption): {
-  from: string;
-  to: string;
-} {
-  return utcDayWindow({ "7d": 7, "14d": 14, "30d": 30, "90d": 90 }[range]);
-}
-
-function formatPct(value: number | null | undefined): string {
-  if (value == null || !Number.isFinite(value)) return "—";
-  return `${(value * 100).toFixed(1)}%`;
-}
-
-function formatScore(value: number | null | undefined): string {
-  if (value == null || !Number.isFinite(value)) return "—";
-  return value.toFixed(3);
-}
-
-function formatCount(value: number): string {
-  return value.toLocaleString();
-}
-
-type TrustLevel = "high" | "medium" | "low" | "warning" | "not_found";
-
-function trustLevelBarColor(level: TrustLevel): string {
-  if (level === "high") return "bg-emerald-500";
-  if (level === "medium") return "bg-amber-400";
-  if (level === "low") return "bg-rose-400";
-  if (level === "warning") return "bg-orange-400";
-  return "bg-slate-400";
-}
-
-function trustLevelTextColor(level: TrustLevel): string {
-  if (level === "high") return "text-emerald-700";
-  if (level === "medium") return "text-amber-700";
-  if (level === "low") return "text-rose-700";
-  if (level === "warning") return "text-orange-700";
-  return "text-slate-600";
-}
-
-function MetricCard({
-  title,
-  value,
-  subtitle,
-  missing,
-}: {
-  title: string;
-  value: string;
-  subtitle: string;
-  missing?: boolean;
-}) {
-  return (
-    <article
-      className="rounded-2xl border border-[#d7d4e8] bg-white p-4 shadow-sm"
-      data-testid="trust-metric-card"
-    >
-      <p className="mb-1 text-xs font-bold tracking-[0.16em] text-[#6f6a8d] uppercase">
-        {title}
-      </p>
-      {missing ? (
-        <p className="text-xl font-bold text-[#9d98b5]">—</p>
-      ) : (
-        <p className="text-xl font-bold text-[#2f2a46]">{value}</p>
-      )}
-      <p className="mt-1 text-[11px] text-[#9d98b5]">{subtitle}</p>
-    </article>
-  );
-}
-
-function TrustDistributionSection({ dist }: { dist: TrustDistribution }) {
-  const levels: {
-    key: TrustLevel;
-    label: string;
-    count: number;
-    pct: number | null;
-  }[] = [
-    { key: "high", label: "High", count: dist.high_count, pct: dist.high_pct },
-    {
-      key: "medium",
-      label: "Medium",
-      count: dist.medium_count,
-      pct: dist.medium_pct,
-    },
-    { key: "low", label: "Low", count: dist.low_count, pct: dist.low_pct },
-    {
-      key: "warning",
-      label: "Warning",
-      count: dist.warning_count,
-      pct: dist.warning_pct,
-    },
-    {
-      key: "not_found",
-      label: "Not Found",
-      count: dist.not_found_count,
-      pct: dist.not_found_pct,
-    },
-  ];
-  return (
-    <section
-      className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm"
-      data-testid="trust-distribution-section"
-    >
-      <h3 className="mb-4 text-sm font-bold text-[#2f2a46]">
-        Trust Score Distribution
-      </h3>
-      <div className="space-y-2.5">
-        {levels.map(({ key, label, count, pct }) => (
-          <div key={key} className="flex items-center gap-3">
-            <span
-              className={`w-20 shrink-0 text-[11px] font-semibold ${trustLevelTextColor(key)}`}
-            >
-              {label}
-            </span>
-            <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-[#f0eef9]">
-              <div
-                className={`absolute top-0 left-0 h-full rounded-full ${trustLevelBarColor(key)}`}
-                style={{
-                  width: pct != null ? `${(pct * 100).toFixed(1)}%` : "0%",
-                }}
-              />
-            </div>
-            <span className="w-14 shrink-0 text-right text-[11px] text-[#6a6780]">
-              {formatCount(count)} ({formatPct(pct)})
-            </span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function WarningsSection({ warnings }: { warnings: WarningBreakdown }) {
-  const items: { label: string; count: number; icon: string }[] = [
-    {
-      label: "Stale sources",
-      count: warnings.stale_source_count,
-      icon: "schedule",
-    },
-    {
-      label: "Source conflicts",
-      count: warnings.conflict_count,
-      icon: "sync_problem",
-    },
-    {
-      label: "OCR quality issues",
-      count: warnings.ocr_count,
-      icon: "document_scanner",
-    },
-    {
-      label: "Extraction issues",
-      count: warnings.extraction_count,
-      icon: "error_outline",
-    },
-    {
-      label: "Processing incomplete",
-      count: warnings.processing_count,
-      icon: "hourglass_empty",
-    },
-    {
-      label: "Evidence quality",
-      count: warnings.evidence_quality_count,
-      icon: "quiz",
-    },
-    {
-      label: "Citation validation failed",
-      count: warnings.citation_validation_failed_count,
-      icon: "link_off",
-    },
-  ];
-  return (
-    <section
-      className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm"
-      data-testid="trust-warnings-section"
-    >
-      <h3 className="mb-4 text-sm font-bold text-[#2f2a46]">
-        Warning Type Breakdown
-      </h3>
-      <div className="divide-y divide-[#f0eef9]">
-        {items.map(({ label, count, icon }) => (
-          <div key={label} className="flex items-center gap-3 py-2">
-            <span
-              className="material-symbols-outlined text-[15px] text-[#9d98b5]"
-              aria-hidden="true"
-            >
-              {icon}
-            </span>
-            <span className="flex-1 text-[12px] text-[#2f2a46]">{label}</span>
-            <span
-              className={`text-[12px] font-semibold ${count > 0 ? "text-amber-700" : "text-[#9d98b5]"}`}
-            >
-              {formatCount(count)}
-            </span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function LangfuseStatusBadge({
-  enabled,
-  tracesLinked,
-}: {
-  enabled: boolean;
-  tracesLinked: number;
-}) {
-  if (!enabled) {
+/** How far answers can be trusted (tab of the answer quality page). */
+export function AdminTrustAnalyticsPage() {
+  const t = useTranslations("answerQuality.trust");
+  const [period, setPeriod] = usePeriod();
+  const { current, previous } = periodWindows(period);
+  const now = useQuery({
+    queryKey: queryKeys.admin.trustAnalytics(current),
+    queryFn: () => getTrustAnalytics(current),
+  });
+  const before = useQuery({
+    queryKey: queryKeys.admin.trustAnalytics(previous),
+    queryFn: () => getTrustAnalytics(previous),
+    enabled: now.isSuccess,
+  });
+  const share = shares(now.data);
+  if (isForbiddenError(now.error)) {
     return (
-      <div
-        className="flex items-center gap-1.5 rounded-full border border-[#e0dced] bg-[#faf9ff] px-3 py-1 text-[11px] text-[#9d98b5]"
-        data-testid="langfuse-status-badge"
-      >
-        <span
-          className="material-symbols-outlined text-[13px]"
-          aria-hidden="true"
-        >
-          link_off
-        </span>
-        Langfuse not configured
+      <div className="px-4 py-6 lg:px-8">
+        <ForbiddenState compact />
       </div>
     );
   }
   return (
-    <div
-      className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] text-emerald-800"
-      data-testid="langfuse-status-badge"
-    >
-      <span
-        className="material-symbols-outlined text-[13px]"
-        aria-hidden="true"
+    <div className="space-y-6 px-4 py-6 lg:px-8">
+      <PeriodSelect value={period} onChange={setPeriod} />
+      <SectionState
+        isLoading={now.isPending}
+        error={now.error}
+        onRetry={() => void now.refetch()}
+        isEmpty={now.data?.total_answers === 0}
+        emptyTitle={t("empty")}
+        emptyDescription={t("emptyHint")}
       >
-        link
-      </span>
-      Langfuse linked · {formatCount(tracesLinked)} trace
-      {tracesLinked !== 1 ? "s" : ""}
+        {share && now.data ? (
+          <Report now={now.data} share={share} earlier={shares(before.data)} />
+        ) : null}
+      </SectionState>
     </div>
   );
 }
 
-function TrustTrendsSection({ data }: { data: TrustAnalyticsResponse }) {
-  const hasData = data.daily_trends.some((p) => p.answer_count > 0);
-  return (
-    <section
-      className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm"
-      data-testid="trust-trends-section"
-    >
-      <h3 className="mb-1 text-sm font-bold text-[#2f2a46]">Daily Trends</h3>
-      <p className="mb-4 text-[11px] text-[#9d98b5]">
-        Answers answered per day with confidence and not-found signals.
-      </p>
-      {!hasData ? (
-        <p className="py-6 text-center text-[12px] text-[#9d98b5]">
-          No answer data in the selected range.
-        </p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-[11px]">
-            <thead>
-              <tr className="border-b border-[#f0eef9] text-[#9d98b5]">
-                <th className="py-1 pr-3 font-semibold">Date</th>
-                <th className="py-1 pr-3 font-semibold">Answers</th>
-                <th className="py-1 pr-3 font-semibold">Not-found rate</th>
-                <th className="py-1 pr-3 font-semibold">Avg confidence</th>
-                <th className="py-1 font-semibold">Avg citation support</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.daily_trends.map((point) => (
-                <tr
-                  key={point.date}
-                  className="border-b border-[#f9f8fd] hover:bg-[#faf9ff]"
-                >
-                  <td className="py-1 pr-3 font-medium text-[#2f2a46]">
-                    {point.date}
-                  </td>
-                  <td className="py-1 pr-3 text-[#6a6780]">
-                    {formatCount(point.answer_count)}
-                  </td>
-                  <td className="py-1 pr-3 text-[#6a6780]">
-                    {formatPct(point.not_found_rate)}
-                  </td>
-                  <td className="py-1 pr-3 text-[#6a6780]">
-                    {formatScore(point.avg_confidence_score)}
-                  </td>
-                  <td className="py-1 text-[#6a6780]">
-                    {formatScore(point.avg_citation_support_score)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
+function Report({
+  now,
+  share,
+  earlier,
+}: {
+  now: TrustAnalyticsResponse;
+  share: NonNullable<ReturnType<typeof shares>>;
+  earlier: ReturnType<typeof shares>;
+}) {
+  const t = useTranslations("answerQuality.trust");
+  const overview = useTranslations("adminOverview");
+  const figures = useFigures();
+  const rows = trendRows(now.daily_trends ?? [], figures.day);
+  const dayLabel = overview("charts.day");
+  const percent = (value: number | null | undefined) =>
+    value == null ? null : figures.percent(value);
+
+  const tile = (
+    key: "answered" | "highTrust" | "confidence" | "citations",
+    hint?: string,
+  ) => (
+    <StatTile
+      label={t(key)}
+      value={percent(share[key])}
+      change={figures.points(share[key], earlier?.[key] ?? null, "up")}
+      emptyHint={hint}
+    />
   );
-}
-
-export function AdminTrustAnalyticsPage() {
-  const { state } = useAuthSession();
-  const [timeRange, setTimeRange] = useState<TimeRangeOption>("30d");
-
-  const { from, to } = resolveQueryDates(timeRange);
-  const queryParams = { from, to };
-
-  const { data, isLoading, error } = useQuery({
-    queryKey: queryKeys.admin.trustAnalytics(queryParams),
-    queryFn: () => getTrustAnalytics(queryParams),
-    enabled: state.status === "authenticated",
-  });
-
-  if (isLoading) return <LoadingState />;
-  if (isForbiddenError(error)) return <ForbiddenState />;
-  if (error || !data)
-    return (
-      <ErrorState
-        description={
-          error ? getApiErrorMessage(error) : "Failed to load trust analytics."
-        }
-      />
-    );
-
-  const missing = data.telemetry_missing;
+  const levels = (
+    ["high", "medium", "low", "warning", "not_found"] as const
+  ).map((level) => ({
+    category: t(`levels.${level}`),
+    values: { answers: now.trust_distribution[`${level}_count`] },
+  }));
+  const warnings = (
+    [
+      "stale_source",
+      "conflict",
+      "ocr",
+      "extraction",
+      "processing",
+      "evidence_quality",
+      "citation_validation_failed",
+    ] as const
+  )
+    .map((kind) => ({
+      name: t(`warnings.${kind}`),
+      count: now.warnings[`${kind}_count`],
+    }))
+    .filter(({ count }) => count > 0)
+    .sort((left, right) => right.count - left.count);
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-[#2f2a46]">Trust Analytics</h2>
-          <p className="text-[12px] text-[#9d98b5]">
-            Answer trust trends, warning signals, and citation quality for your
-            organization.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <LangfuseStatusBadge
-            enabled={data.langfuse.enabled}
-            tracesLinked={data.langfuse.traces_linked_count}
-          />
-          {/* Time range picker */}
-          <div
-            className="inline-flex rounded-full border border-[#d7d4e8] bg-white p-0.5 text-[11px] font-semibold"
-            role="group"
-            aria-label="Time range"
-          >
-            {TIME_RANGE_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setTimeRange(opt.value)}
-                className={`rounded-full px-3 py-1.5 transition-colors ${
-                  timeRange === opt.value
-                    ? "bg-[#3525cd] text-white"
-                    : "text-[#6a6780] hover:text-[#3525cd]"
-                }`}
-                aria-pressed={timeRange === opt.value}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="grid gap-4 min-[420px]:grid-cols-2 xl:grid-cols-4">
+        {tile("answered")}
+        {tile("highTrust")}
+        {tile("confidence", t("notMeasured"))}
+        {tile("citations", t("notMeasured"))}
       </div>
-
-      {missing ? (
-        <div className="rounded-2xl border border-[#e0dced] bg-[#faf9ff] py-12 text-center">
-          <span
-            className="material-symbols-outlined text-[32px] text-[#9d98b5]"
-            aria-hidden="true"
-          >
-            analytics
-          </span>
-          <p className="mt-2 text-[13px] font-medium text-[#6a6780]">
-            No trust metrics yet
-          </p>
-          <p className="mt-1 text-[11px] text-[#9d98b5]">
-            Trust metrics are recorded automatically after each answered
-            question.
-          </p>
-        </div>
-      ) : (
-        <>
-          {/* Summary cards */}
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <MetricCard
-              title="Total answers"
-              value={formatCount(data.total_answers)}
-              subtitle={`${from} – ${to}`}
-            />
-            <MetricCard
-              title="Not-found rate"
-              value={formatPct(data.not_found_rate)}
-              subtitle="Questions with no relevant source"
-            />
-            <MetricCard
-              title="Avg confidence"
-              value={formatScore(data.avg_confidence_score)}
-              subtitle="Mean confidence score"
-            />
-            <MetricCard
-              title="Avg citation support"
-              value={formatScore(data.avg_citation_support_score)}
-              subtitle="Mean citation support score"
-            />
-          </div>
-
-          {/* Secondary stats */}
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <MetricCard
-              title="Conflict detection rate"
-              value={formatPct(data.conflict_detection_rate)}
-              subtitle="Answers with source conflicts"
-            />
-            <MetricCard
-              title="Unsupported claims removed"
-              value={formatCount(data.unsupported_claims_removed_total)}
-              subtitle="By grounded verifier (total)"
-            />
-            <MetricCard
-              title="Avg verification support"
-              value={formatScore(data.avg_verification_support_score)}
-              subtitle="Grounded verification score"
-              missing={data.avg_verification_support_score == null}
-            />
-          </div>
-
-          {/* Distribution + Warnings */}
-          <div className="grid gap-4 lg:grid-cols-2">
-            <TrustDistributionSection dist={data.trust_distribution} />
-            <WarningsSection warnings={data.warnings} />
-          </div>
-
-          {/* Daily trends */}
-          <TrustTrendsSection data={data} />
-        </>
-      )}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ChartFrame
+          kind="line"
+          title={overview("charts.quality")}
+          summary={overview("charts.qualitySummary", {
+            answered: figures.percent(share.answered),
+            trust: figures.percent(share.highTrust),
+          })}
+          categoryLabel={dayLabel}
+          series={[
+            { key: "answered", label: t("answered") },
+            { key: "highTrust", label: t("highTrust") },
+          ]}
+          rows={rows}
+          formatValue={figures.percent}
+        />
+        <ChartFrame
+          kind="line"
+          title={t("scores")}
+          summary={t("scoresHint")}
+          categoryLabel={dayLabel}
+          series={[
+            { key: "confidence", label: t("confidence") },
+            { key: "citations", label: t("citations") },
+          ]}
+          rows={rows}
+          formatValue={figures.percent}
+        />
+        <ChartFrame
+          kind="bar"
+          title={t("distribution")}
+          summary={t("distributionHint", { count: now.total_answers })}
+          categoryLabel={t("level")}
+          series={[{ key: "answers", label: t("answers") }]}
+          rows={levels}
+          formatValue={figures.number}
+        />
+        <ChartFrame
+          kind="bar"
+          title={t("warningsTitle")}
+          summary={
+            warnings.length > 0
+              ? t("warningsSummary", { warning: warnings[0].name })
+              : ""
+          }
+          categoryLabel={t("warning")}
+          series={[{ key: "answers", label: t("answers") }]}
+          rows={warnings.map(({ name, count }) => ({
+            category: name,
+            values: { answers: count },
+          }))}
+          formatValue={figures.number}
+          emptyHint={t("noWarnings")}
+        />
+      </div>
+      <Section title={t("more")}>
+        <FactList
+          facts={[
+            { label: t("answers"), value: figures.number(now.total_answers) },
+            {
+              label: t("conflictRate"),
+              value: percent(now.conflict_detection_rate),
+            },
+            {
+              label: t("claimsRemoved"),
+              value: figures.number(now.unsupported_claims_removed_total),
+            },
+            {
+              label: t("verification"),
+              value: percent(now.avg_verification_support_score),
+            },
+            {
+              label: t("langfuse"),
+              value: now.langfuse.enabled
+                ? t("traces", { count: now.langfuse.traces_linked_count })
+                : t("notConnected"),
+            },
+          ]}
+        />
+      </Section>
     </div>
   );
 }

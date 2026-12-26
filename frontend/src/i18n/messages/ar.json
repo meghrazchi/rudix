@@ -2369,106 +2369,12 @@
     }
   },
   "dashboard": {
-    "title": "لوحة المعلومات",
-    "description": "نظرة عامة على قاعدة معرفتك ونشاط الذكاء الاصطناعي",
-    "enterpriseRag": "RAG للمؤسسات",
-    "recentActivity": "النشاط الأخير",
-    "quickActions": "إجراءات سريعة",
-    "noActivity": "لا يوجد نشاط حديث",
-    "commandCenter": "مركز قيادة RAG للمؤسسات",
-    "commandCenterDescription": "تتبّع معدل الإدخال وجودة الاسترجاع ونشاط الدردشة في عرض واحد يراعي مساحة العمل.",
-    "usageRange": "نطاق الاستخدام",
-    "rangePresets": {
-      "7d": "آخر 7 أيام",
-      "30d": "آخر 30 يومًا",
-      "90d": "آخر 90 يومًا"
-    },
     "uploadDocument": "رفع مستند",
     "newChat": "دردشة جديدة",
-    "viewDocument": "عرض المستند",
-    "evaluationRun": "عملية تقييم",
-    "pipelineExplorer": "مستكشف مسار المعالجة",
-    "manageAll": "إدارة جميع المستندات البالغ عددها {count}",
-    "kpi": {
-      "totalDocuments": "إجمالي المستندات",
-      "totalDocumentsDescription": "المستندات المحددة حاليًا لمؤسستك.",
-      "indexedDocuments": "المستندات المفهرسة",
-      "indexedDocumentsDescription": "المستندات المتاحة للاسترجاع والدردشة.",
-      "totalChunks": "إجمالي المقاطع",
-      "totalChunksNote": "يُقدّر عدد المقاطع من عينة من المستندات.",
-      "totalChunksDescription": "المقاطع المفهرسة عبر مستندات المؤسسة المسترجعة.",
-      "questionsAsked": "الأسئلة المطروحة",
-      "questionsAskedNote": "إجمالي الأسئلة المطروحة عبر جميع جلسات الدردشة.",
-      "unableToLoad": "تعذر التحميل"
-    },
-    "performance": {
-      "title": "أداء النظام",
-      "description": "جودة الاسترجاع وكفاءة الاستجابة ضمن الفترة المحددة.",
-      "quality": "الجودة",
-      "efficiency": "الكفاءة",
-      "loading": "جارٍ تحميل مقاييس الأداء...",
-      "averageConfidence": "متوسط الثقة",
-      "indexingSuccess": "نجاح الفهرسة",
-      "latencyScore": "درجة زمن الاستجابة",
-      "averageLatency": "متوسط زمن الاستجابة"
-    },
-    "tokenCost": {
-      "title": "تكلفة استخدام الرموز",
-      "estimatedCost": "التكلفة المقدرة",
-      "window": "الفترة: من {from} إلى {to}",
-      "enableMetrics": "فعّل مقاييس استخدام المسؤول لعرض تحليلات التكلفة.",
-      "inputTokenShare": "نسبة رموز الإدخال"
-    },
-    "instances": {
-      "title": "المثيلات النشطة",
-      "rudixApi": "Rudix API",
-      "ingestionJobs": "مهام الإدخال",
-      "healthy": "سليم",
-      "checking": "جارٍ التحقق",
-      "degraded": "متدهور",
-      "idle": "خامل",
-      "running": "قيد التشغيل"
-    },
-    "activity": {
-      "loading": "جارٍ تحميل النشاط الأخير...",
-      "noActivity": "لا يتوفر نشاط حديث بعد.",
-      "open": "فتح",
-      "events": "أحداث",
-      "timeline": "الخط الزمني",
-      "adminOnly": "نشاط المسؤول متاح فقط لأدوار المالك والمسؤول.",
-      "documentUploaded": "تم رفع مستند",
-      "documentProcessing": "معالجة المستند",
-      "documentFailed": "فشل المستند",
-      "documentUpdated": "تم تحديث المستند",
-      "chatQuestions": "أسئلة الدردشة"
-    },
     "latestDocuments": {
-      "title": "أحدث المستندات",
-      "loading": "جارٍ تحميل أحدث المستندات...",
-      "noDocuments": "لم يتم رفع أي مستندات بعد.",
-      "filename": "اسم الملف",
-      "status": "الحالة",
-      "action": "الإجراء",
-      "viewDocument": "عرض المستند",
-      "paginatorLabel": "مستندات"
-    },
-    "emptyState": {
-      "title": "لا يوجد نشاط بعد",
-      "description": "لم يتم العثور على مستندات أو أسئلة دردشة لمساحة العمل هذه. ارفع مستندات أو ابدأ دردشة لإظهار مقاييس لوحة المعلومات.",
-      "uploadDocuments": "رفع المستندات",
-      "openChat": "فتح الدردشة"
-    },
-    "usageWindow": {
-      "title": "فترة الاستخدام",
-      "description": "يتم عرض الاستخدام من {from} إلى {to}.",
-      "inputTokens": "رموز الإدخال",
-      "outputTokens": "رموز الإخراج",
-      "usageEvents": "أحداث الاستخدام",
-      "seriesPoints": "نقاط السلسلة"
+      "title": "أحدث المستندات"
     },
     "billing": {
-      "active": "الفوترة نشطة",
-      "activeDescription": "اشتراكك محدّث.",
       "trialing": "ستنتهي الفترة التجريبية قريبًا",
       "trialingDescription": "تنتهي فترتك التجريبية في {date}.",
       "trialingDescriptionAlt": "مساحة عملك حاليًا ضمن فترة تجريبية.",
@@ -2476,18 +2382,22 @@
       "pastDueDescription": "راجع إعدادات الفوترة لمنع انقطاع الخدمة.",
       "cancelled": "تم إلغاء الاشتراك",
       "cancelledDescription": "قد يتغير الوصول إلى الخطة عند موعد التجديد التالي.",
-      "free": "الخطة المجانية",
-      "freeDescription": "أنت تستخدم المستوى المجاني. يمكنك الترقية من إعدادات الفوترة عندما تكون مستعدًا.",
-      "selfHosted": "نشر مستضاف ذاتيًا",
-      "selfHostedDescription": "تُدار الفوترة خارج Rudix لهذا النشر.",
-      "unknown": "حالة الفوترة غير معروفة",
-      "unknownDescription": "تعذر تحديد حالة الفوترة الحالية.",
       "openBilling": "فتح الفوترة"
     },
-    "pagination": {
-      "page": "الصفحة {current} من {total}",
-      "showing": "عرض {from}-{to} من أصل {count} {label}."
-    }
+    "figures": {
+      "questions": "أسئلتك",
+      "chats": "دردشاتك",
+      "documents": "المستندات",
+      "ready": "جاهزة للإجابات"
+    },
+    "empty": {
+      "chats": "اطرح سؤالك الأول في الدردشة.",
+      "documents": "تظهر المستندات هنا بعد الرفع أو المزامنة."
+    },
+    "recentChats": "الدردشات الأخيرة",
+    "openChat": "فتح الدردشة",
+    "openDocuments": "كل المستندات",
+    "untitledChat": "دردشة بلا عنوان"
   },
   "documents": {
     "title": "المستندات",
@@ -5414,98 +5324,93 @@
       "billing": "الفوترة"
     },
     "profile": {
-      "title": "الملف الشخصي",
-      "accountIdentity": "هوية الحساب",
-      "personalPreferences": "التفضيلات الشخصية",
-      "aiRagDefaults": "إعدادات الذكاء الاصطناعي وRAG الافتراضية",
       "notifications": "الإشعارات",
-      "accountActions": "إجراءات الحساب",
       "displayLanguage": "لغة العرض",
       "timezone": "المنطقة الزمنية",
-      "interfaceTheme": "سمة الواجهة",
       "fullName": "الاسم الكامل",
       "emailAddress": "عنوان البريد الإلكتروني",
       "role": "الدور",
-      "updateProfile": "تحديث الملف الشخصي",
-      "saving": "جارٍ الحفظ…",
-      "discardChanges": "تجاهل التغييرات",
-      "savedSuccessfully": "تم حفظ إعدادات الملف الشخصي بنجاح.",
-      "savedLocally": "تم حفظ التفضيلات محليًا لجلسة المتصفح هذه.",
+      "savedSuccessfully": "حُفظت التغييرات.",
+      "savedLocally": "حُفظت التغييرات في هذا المتصفح.",
       "copyId": "نسخ المعرّف",
-      "copied": "تم النسخ!",
+      "copied": "تم النسخ",
       "signOutDescription": "إنهاء جلستك الحالية على هذا الجهاز.",
-      "signOutAllDevicesDescription": "إلغاء جميع الجلسات النشطة وتسجيل الخروج من كل مكان.",
-      "deleteAccount": "حذف الحساب الشخصي",
+      "signOutAllDevicesDescription": "ينهي كل الجلسات، حتى على الأجهزة المفقودة.",
+      "deleteAccount": "حذف الحساب",
       "deleteAccountDescription": "إزالة حسابك والبيانات المرتبطة به نهائيًا.",
-      "notAvailable": "غير متاح - يتحكم به النشر.",
-      "signOutEverywhere": "تسجيل الخروج من كل مكان",
-      "unavailable": "غير متاح",
-      "expertMode": "الوضع المتقدم",
-      "languageChanging": "جارٍ تطبيق تفضيل اللغة…",
-      "themes": {
-        "light": "فاتح",
-        "dark": "داكن",
-        "system": "النظام"
-      },
+      "notAvailable": "غير متاح في هذا التثبيت.",
       "topK": {
-        "label": "استرجاع Top-K",
-        "precision": "الدقة",
-        "diversity": "التنوع"
+        "label": "المقاطع لكل سؤال",
+        "hint": "المقاطع الأقل أدق، والمقاطع الأكثر تغطي مستندات أكثر."
       },
       "rerank": {
-        "title": "إعادة ترتيب باستخدام Cross-Encoder",
-        "description": "تفعيل إعادة ترتيب ثانوية لتحسين الدقة"
+        "title": "ترتيب المقاطع مرة ثانية",
+        "description": "أدق، وأبطأ قليلًا."
       },
       "confidence": {
-        "label": "حد الثقة",
-        "highTrust": "ثقة عالية"
+        "label": "أدنى درجة ثقة",
+        "hint": "تُعد الإجابات دون هذه القيمة غير مؤكدة.",
+        "strict": "صارم جدًا: ستُعد إجابات كثيرة غير مؤكدة."
       },
-      "notificationPreferences": "تفضيلات الإشعارات",
       "processingAlerts": {
-        "title": "تنبيهات المعالجة",
-        "description": "تلقي إشعار عند اكتمال الفهرسة المجمعة"
+        "title": "المستندات جاهزة",
+        "description": "عند انتهاء معالجة المستندات المرفوعة."
       },
       "securityWarnings": {
         "title": "تحذيرات الأمان",
-        "description": "تنبيهات لمحاولات API غير المصرح بها أو تغييرات بيانات الاعتماد"
+        "description": "محاولات الوصول المرفوضة وتغيير بيانات الدخول."
       },
       "evalReports": {
-        "title": "تقارير التقييم اليومية",
-        "description": "ملخص مقاييس أداء مسار RAG"
+        "title": "اكتمال التقييمات",
+        "description": "عند انتهاء اختبار جودة الإجابات."
       },
-      "loadingPreferences": "جارٍ تحميل التفضيلات...",
+      "loadingPreferences": "جارٍ تحميل التفضيلات",
       "deleteAccountBtn": "حذف الحساب",
-      "aria": {
-        "accountIdentitySection": "قسم هوية الحساب",
-        "personalPreferencesSection": "قسم التفضيلات الشخصية",
-        "aiDefaultsSection": "قسم إعدادات الذكاء الاصطناعي والاسترجاع الافتراضية",
-        "notificationsSection": "قسم الإشعارات",
-        "accountActionsSection": "قسم إجراءات الحساب",
-        "userAvatar": "صورة رمزية بالأحرف الأولى للمستخدم"
-      },
-      "changePassword": "تغيير كلمة المرور",
-      "changePasswordDescription": "تحديث كلمة مرور حسابك.",
-      "changePasswordBtn": "تغيير كلمة المرور",
-      "changePasswordUnavailable": "تغيير كلمة المرور غير متاح لنوع حسابك.",
-      "currentPassword": "كلمة المرور الحالية",
-      "newPassword": "كلمة المرور الجديدة",
-      "confirmNewPassword": "تأكيد كلمة المرور الجديدة",
-      "passwordChanged": "تم تغيير كلمة المرور بنجاح. تم تسجيل الخروج من جميع الجلسات الأخرى.",
-      "uploadAvatar": "رفع صورة",
-      "removeAvatar": "إزالة الصورة",
-      "uploadingAvatar": "جارٍ الرفع…",
-      "avatarUnavailable": "رفع الصورة الرمزية غير مهيأ.",
       "confirmSignOutAll": "تسجيل الخروج من كل مكان؟",
       "confirmSignOutAllBody": "سيؤدي ذلك إلى إلغاء جميع الجلسات النشطة على كل الأجهزة. ستظل مسجلًا على هذا الجهاز حتى انتهاء هذه الجلسة.",
-      "confirmSignOutAllBtn": "تسجيل الخروج من كل مكان",
       "confirmDeleteAccount": "حذف حسابك؟",
-      "confirmDeleteAccountBody": "هذا الإجراء نهائي ولا يمكن التراجع عنه. اكتب عنوان بريدك الإلكتروني للتأكيد.",
-      "confirmDeleteAccountEmailLabel": "اكتب بريدك الإلكتروني للتأكيد",
+      "confirmDeleteAccountBody": "يُزال حسابك وبياناته نهائيًا. لا يمكن التراجع عن ذلك.",
       "confirmDeleteAccountBtn": "حذف حسابي نهائيًا",
-      "deleting": "جارٍ الحذف…",
-      "signingOutEverywhere": "جارٍ تسجيل الخروج…",
-      "cancel": "إلغاء",
-      "expertModeToggle": "تبديل الوضع المتقدم"
+      "aboutYou": "معلومات عنك",
+      "userId": "معرّف المستخدم",
+      "nameRequired": "أدخل اسمك.",
+      "languageAndTime": "اللغة والوقت",
+      "languageAndTimeHint": "تُحفظ في هذا المتصفح.",
+      "timezoneOfBrowser": "كما في هذا المتصفح",
+      "answers": "الإجابات",
+      "answersHint": "القيم الأولية الخاصة بك.",
+      "expert": {
+        "title": "وضع الخبير",
+        "description": "يعرض تفاصيل تقنية مع الإجابات في المحادثة."
+      },
+      "signInAndAccount": "الدخول والحساب",
+      "signedOutAll": "تم تسجيل الخروج من جميع الأجهزة.",
+      "photo": {
+        "alt": "صورة ملفك الشخصي",
+        "upload": "رفع صورة",
+        "remove": "إزالة الصورة",
+        "hint": "PNG أو JPEG أو WEBP حتى 5 ميغابايت. يمكنك أيضًا إفلات ملف هنا.",
+        "unavailable": "الصور غير متاحة في هذا التثبيت.",
+        "wrongType": "اختر ملف PNG أو JPEG أو WEBP.",
+        "tooLarge": "حجم الملف أكبر من 5 ميغابايت.",
+        "updated": "حُدّثت الصورة.",
+        "removed": "أُزيلت الصورة."
+      },
+      "password": {
+        "title": "كلمة المرور",
+        "change": "تغيير كلمة المرور",
+        "effect": "كلمة المرور الجديدة تسجّل خروجك من أجهزتك الأخرى.",
+        "unavailable": "لا يمكن تغيير كلمة المرور هنا.",
+        "current": "كلمة المرور الحالية",
+        "new": "كلمة المرور الجديدة",
+        "repeat": "كرر كلمة المرور الجديدة",
+        "rule": "{min} أحرف على الأقل.",
+        "currentRequired": "أدخل كلمة المرور الحالية.",
+        "tooShort": "استخدم {min} أحرف على الأقل.",
+        "tooLong": "استخدم {max} حرفًا على الأكثر.",
+        "mismatch": "كلمتا المرور مختلفتان.",
+        "changed": "تغيّرت كلمة المرور. سُجّل الخروج من أجهزتك الأخرى."
+      }
     },
     "organization": {
       "title": "المؤسسة",
@@ -5518,62 +5423,66 @@
       "commaSeparated": "مفصولة بفواصل.",
       "backToDashboard": "العودة إلى لوحة المعلومات",
       "profile": {
-        "title": "ملف المؤسسة",
         "orgId": "معرّف المؤسسة",
-        "notAssigned": "غير معيّن",
         "name": "الاسم",
         "slug": "الاسم المختصر",
-        "slugHint": "يُسمح فقط بالأحرف الإنجليزية الصغيرة والأرقام والواصلات.",
+        "slugHint": "للعناوين: أحرف لاتينية صغيرة وأرقام وشرطات.",
         "primaryDomain": "النطاق الرئيسي",
-        "supportEmail": "البريد الإلكتروني للدعم",
-        "domainAllowlist": "قائمة النطاقات المسموح بها",
-        "domainAllowlistHint": "قائمة نطاقات مفصولة بفواصل (مثل {example}). يمكن للمستخدمين الذين تتطابق عناوين بريدهم الإلكتروني الانضمام إلى مساحة العمل دون دعوة.",
+        "supportEmail": "بريد الدعم",
+        "domainAllowlist": "النطاقات المسموح لها بالانضمام",
+        "domainAllowlistHint": "افصل بينها بفواصل. يمكن لأصحاب هذه العناوين الانضمام دون دعوة.",
         "description": "الوصف",
         "created": "تاريخ الإنشاء",
-        "currentPlan": "الخطة الحالية",
+        "currentPlan": "الخطة",
         "viewBilling": "عرض الفوترة",
-        "workspaceName": "اسم مساحة العمل",
-        "avatarHint": "تُشتق الأحرف الأولى واللون من اسم مساحة العمل وتظهر في أنحاء التطبيق.",
-        "save": "حفظ الملف الشخصي",
-        "saveAriaLabel": "حفظ ملف المؤسسة",
-        "saved": "تم حفظ ملف المؤسسة.",
-        "unavailable": "إعدادات الملف الموسعة (الاسم المختصر والنطاقات وبريد الدعم) غير متاحة - يتحكم بها النشر.",
-        "loading": "جارٍ تحميل ملف المؤسسة...",
-        "copyOrgIdAriaLabel": "نسخ معرّف المؤسسة",
-        "copied": "تم النسخ!",
-        "copy": "نسخ"
+        "avatarHint": "تأتي حروف الرمز ولونه من الاسم.",
+        "unavailable": "لا يمكن تغيير التفاصيل الأخرى في هذا التثبيت.",
+        "nameTitle": "الاسم",
+        "domainsTitle": "النطاقات",
+        "supportTitle": "مساعدة فريقك",
+        "accountTitle": "الحساب",
+        "errors": {
+          "nameRequired": "أدخل اسمًا.",
+          "slug": "استخدم أحرفًا لاتينية صغيرة وأرقامًا وشرطات فقط.",
+          "domain": "أدخل نطاقًا مثل example.com.",
+          "email": "أدخل عنوان بريد صالحًا."
+        }
       },
       "workspace": {
-        "title": "الإعدادات الافتراضية لمساحة العمل",
-        "defaultMemberRole": "دور العضو الافتراضي",
-        "defaultDocumentVisibility": "رؤية المستند الافتراضية",
-        "sourceDownload": "تنزيل المصدر",
-        "retentionPolicy": "سياسة الاحتفاظ (بالأيام)",
-        "allowedEmailDomains": "نطاقات البريد الإلكتروني المسموح بها",
-        "defaultCollection": "المجموعة الافتراضية",
-        "inviteOnly": "وضع الدعوات فقط",
-        "inviteOnlyDesc": "قصر الأعضاء الجدد على المستخدمين المدعوين فقط",
-        "evaluationAccess": "الوصول إلى التقييمات",
-        "evaluationAccessDesc": "السماح للأعضاء بتشغيل تقييمات مسار RAG",
-        "agenticAccess": "الوصول الوكيلي",
-        "agenticAccessDesc": "السماح للأعضاء باستخدام أوضاع الاستعلام الوكيلية",
-        "mcpAccess": "الوصول إلى MCP",
-        "mcpAccessDesc": "السماح للأعضاء باستخدام تكاملات MCP عند تفعيلها",
-        "save": "حفظ إعدادات مساحة العمل الافتراضية",
-        "saveAriaLabel": "حفظ إعدادات مساحة العمل الافتراضية",
-        "saved": "تم حفظ إعدادات مساحة العمل الافتراضية.",
-        "unavailable": "إعدادات مساحة العمل الافتراضية غير متاحة - يتحكم بها النشر.",
+        "defaultMemberRole": "الدور بعد الانضمام",
+        "defaultDocumentVisibility": "من يرى المستند الجديد",
+        "sourceDownload": "من يمكنه تنزيل الملف الأصلي",
+        "retentionPolicy": "الاحتفاظ بالمستندات لمدة",
+        "allowedEmailDomains": "نطاقات البريد المسموح بها",
+        "defaultCollection": "مجموعة المستندات الجديدة",
+        "inviteOnly": "بدعوة فقط",
+        "inviteOnlyDesc": "لا يمكن لأحد الانضمام دون دعوة مهما كان عنوانه.",
+        "evaluationAccess": "اختبارات الجودة",
+        "evaluationAccessDesc": "اختبار مدى جودة الإجابات.",
+        "agenticAccess": "مهام الوكيل",
+        "agenticAccessDesc": "السماح للمساعد بالعمل على عدة خطوات.",
+        "mcpAccess": "أدوات ذكاء اصطناعي أخرى (MCP)",
+        "mcpAccessDesc": "ربط Rudix بأدوات ذكاء اصطناعي أخرى عند تفعيل MCP.",
+        "unavailable": "لا يمكن تغيير القيم الافتراضية في هذا التثبيت.",
         "restrictedTitle": "إعدادات مساحة العمل الافتراضية مقيّدة",
         "restrictedDesc": "لا يمكن عرض إعدادات مساحة العمل الافتراضية وتعديلها إلا لأدوار المالك والمسؤول.",
-        "loading": "جارٍ تحميل إعدادات مساحة العمل الافتراضية...",
-        "noRetentionLimit": "بلا حد للاحتفاظ",
+        "noRetentionLimit": "دون حد",
         "roleMember": "عضو",
         "roleViewer": "مشاهد",
-        "visibilityPrivate": "خاص",
-        "visibilityPublic": "عام",
-        "sourceAll": "جميع الأعضاء",
-        "sourceAdmins": "المسؤولون فقط",
-        "sourceNone": "معطل"
+        "visibilityPrivate": "من رفعه فقط",
+        "visibilityPublic": "كل من في المؤسسة",
+        "sourceAll": "الجميع",
+        "sourceAdmins": "المالكون والمديرون",
+        "sourceNone": "لا أحد",
+        "peopleTitle": "الأشخاص الجدد",
+        "peopleHint": "كيف ينضمون وما يمكنهم فعله أولًا.",
+        "documentsTitle": "المستندات الجديدة",
+        "featuresTitle": "ما يمكن للأعضاء استخدامه",
+        "allowedEmailDomainsHint": "افصل بينها بفواصل. الفراغ يعني كل النطاقات.",
+        "days": "{count, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
+        "defaultCollectionHint": "اسم المجموعة. يمكن تركه فارغًا.",
+        "analyticsEnabled": "إحصاءات الاستخدام",
+        "analyticsEnabledDesc": "عدّ الميزات المستخدمة دون الأسئلة أو المستندات."
       },
       "ingestion": {
         "title": "الإعدادات الافتراضية للمستندات والإدخال",
@@ -5637,7 +5546,9 @@
         "deleting": "جارٍ الحذف…",
         "deleteBtn": "حذف",
         "deletionInitiated": "تم بدء حذف المؤسسة. ستتم إزالة جميع المستندات والمقاطع والمتجهات والدردشات والتقييمات وسجلات التدقيق نهائيًا."
-      }
+      },
+      "saved": "حُفظت التغييرات.",
+      "notKept": "لم يُحفظ لأن هذا التثبيت لا يدعمه بعد: {fields}"
     },
     "security": {
       "title": "الأمان",
@@ -5812,131 +5723,77 @@
       }
     },
     "billing": {
-      "title": "الفوترة",
-      "restricted": "الفوترة مقيّدة",
-      "restrictedDesc": "إعدادات الفوترة متاحة فقط لمسؤولي الفوترة والمالكين.",
-      "backToDashboard": "العودة إلى لوحة المعلومات",
-      "deploymentControlled": "تتحكم به بيئة النشر",
+      "restricted": "الفوترة للمالكين ومديري الفوترة",
+      "restrictedDesc": "اطلب من أحد المالكين إذا احتجت إلى الوصول.",
       "plan": {
-        "title": "الخطة الحالية",
-        "billingCycle": "دورة الفوترة",
-        "renewsOn": "تتجدد في",
-        "trialEnds": "تنتهي الفترة التجريبية في",
-        "seats": "المقاعد",
-        "monthlyQuestions": "الأسئلة الشهرية",
-        "storage": "مساحة التخزين",
-        "manageSubscription": "إدارة الاشتراك",
-        "manageAriaLabel": "إدارة الاشتراك - تفتح بوابة الفوترة",
-        "upgradePlan": "ترقية الخطة",
-        "downgradePlan": "تخفيض الخطة",
-        "cancelHint": "لإلغاء خطتك، استخدم بوابة الفوترة أعلاه.",
-        "secureNote": "تتم المعالجة بأمان عبر مزود الفوترة لديك",
-        "noPortalUrl": "لم يتم إعداد عنوان URL لبوابة الفوترة في بيئة النشر هذه. تواصل مع المسؤول إذا كنت بحاجة إلى تغيير الخطط.",
-        "unavailable": "تفاصيل الخطة غير متاحة، إذ تتحكم بها بيئة النشر.",
-        "openBillingPortal": "فتح بوابة الفوترة",
-        "loading": "جارٍ تحميل معلومات الخطة...",
-        "statusActive": "نشط",
-        "statusTrialing": "تجريبي",
-        "statusPastDue": "متأخر السداد",
-        "statusCancelled": "ملغى",
-        "statusFree": "مجاني",
-        "statusSelfHosted": "مستضاف ذاتياً",
-        "statusUnknown": "غير معروف",
-        "calloutActiveTitle": "الاشتراك نشط",
-        "calloutActiveBody": "مساحة عملك مشتركة في خطة مُدارة، والفوترة محدّثة.",
-        "calloutTrialingTitle": "الفترة التجريبية جارية",
-        "calloutTrialingBody": "مساحة عملك حالياً ضمن فترة تجريبية.",
-        "calloutTrialingBodyDate": "تنتهي فترتك التجريبية في {date}.",
-        "calloutPastDueTitle": "يتطلب الدفع اهتمامك",
-        "calloutPastDueBody": "تمنع مشكلة في الدفع معالجة الاشتراك بصورة طبيعية. راجع بوابة الفوترة.",
-        "calloutCancelledTitle": "تم إلغاء الاشتراك",
-        "calloutCancelledBody": "تم إلغاء خطة الفوترة الحالية. قد تتغير صلاحيات الخطة عند موعد التجديد.",
-        "calloutFreeTitle": "الخطة المجانية",
-        "calloutFreeBody": "تستخدم مساحة العمل هذه الفئة المجانية ويمكن ترقيتها عندما تكون جاهزة.",
-        "calloutSelfHostedTitle": "نشر مستضاف ذاتياً",
-        "calloutSelfHostedBody": "تُدار الفوترة خارج Rudix في بيئة النشر هذه.",
-        "calloutUnknownTitle": "حالة الفوترة غير معروفة",
-        "calloutUnknownBody": "تعذر تحديد حالة الاشتراك الحالية."
+        "title": "خطتك",
+        "billingCycle": "الفوترة",
+        "renewsOn": "يتجدد في",
+        "trialEnds": "تنتهي التجربة",
+        "withoutProvider": "لا يوجد مزود دفع متصل",
+        "withoutProviderHint": "لا يُحصّل شيء عبر Rudix. تحدد مؤسستك الحدود أدناه.",
+        "monthly": "شهريًا",
+        "annual": "سنويًا",
+        "status": {
+          "active": "نشطة والمدفوعات محدّثة.",
+          "trialing": "أنت تجرب هذه الخطة.",
+          "past_due": "هناك دفعة ناقصة. تحقق من وسيلة الدفع.",
+          "cancelled": "انتهى هذا الاشتراك.",
+          "free": "مجانية.",
+          "self_hosted": "تديره مؤسستك دون فوترة في Rudix.",
+          "unknown": "حالة الاشتراك غير معروفة."
+        }
       },
       "usage": {
-        "title": "ملخص الاستخدام",
-        "questionsAsked": "الأسئلة المطروحة",
+        "title": "الاستخدام",
         "inputTokens": "رموز الإدخال",
         "outputTokens": "رموز الإخراج",
-        "documentsUploaded": "المستندات المرفوعة",
-        "indexedDocuments": "المستندات المفهرسة",
-        "storageUsed": "مساحة التخزين المستخدمة",
-        "evaluationRuns": "عمليات التقييم",
-        "agentRuns": "عمليات تشغيل الوكلاء",
-        "connectorSyncs": "عمليات مزامنة الموصلات",
-        "avgLatency": "متوسط زمن الاستجابة",
-        "avgConfidence": "متوسط الثقة",
-        "estLlmCost": "التكلفة التقديرية لنموذج اللغة الكبير",
-        "llmCostNote": "* قيم تكلفة نموذج اللغة الكبير تقديرية فقط",
-        "unavailable": "بيانات الاستخدام غير متاحة، إذ تتحكم بها بيئة النشر.",
-        "loading": "جارٍ تحميل بيانات الاستخدام...",
-        "restrictedTitle": "بيانات الاستخدام مقيّدة",
-        "restrictedDesc": "ليس لديك إذن لعرض بيانات الاستخدام.",
-        "dateRange7d": "7 أيام",
-        "dateRange30d": "30 يوماً",
-        "dateRange90d": "90 يوماً",
-        "dateRangeBilling": "فترة الفوترة",
-        "dateRangeAriaLabel": "محدد نطاق التاريخ"
-      },
-      "quotas": {
-        "title": "الحصة والحدود",
-        "unavailable": "بيانات الحصة غير متاحة، إذ تتحكم بها بيئة النشر.",
-        "loading": "جارٍ تحميل بيانات الحصة...",
-        "noData": "لا تتوفر بيانات للحصة."
+        "estimate": "تكلفة نماذج الذكاء الاصطناعي تقديرية.",
+        "period": "الفترة",
+        "ranges": {
+          "7d": "آخر 7 أيام",
+          "30d": "آخر 30 يومًا",
+          "90d": "آخر 90 يومًا",
+          "billing_period": "هذا الشهر"
+        },
+        "cost": "تكلفة نماذج الذكاء الاصطناعي",
+        "noCost": "لم تُسجّل أي تكلفة",
+        "questions": "أحداث المحادثة",
+        "documents": "المستندات المضافة",
+        "storage": "التخزين الآن",
+        "indexed": "جاهزة للبحث",
+        "evaluations": "اختبارات الجودة",
+        "agentTasks": "مهام الوكيل",
+        "syncs": "تحديثات المصادر",
+        "speed": "متوسط زمن الإجابة",
+        "confidence": "متوسط الثقة"
       },
       "invoices": {
-        "title": "سجل الفواتير",
-        "invoiceId": "معرّف الفاتورة",
+        "title": "الفواتير",
+        "invoiceId": "الفاتورة",
         "date": "التاريخ",
         "amount": "المبلغ",
         "status": "الحالة",
-        "action": "الإجراء",
-        "noInvoices": "لم يتم العثور على فواتير.",
-        "unavailable": "سجل الفواتير غير متاح، إذ تتحكم به بيئة النشر.",
-        "loading": "جارٍ تحميل الفواتير...",
+        "noInvoices": "لا شيء هنا بعد",
         "download": "تنزيل",
         "downloadAriaLabel": "تنزيل الفاتورة {id}",
-        "statusPaid": "مدفوعة",
-        "statusOpen": "مفتوحة",
-        "statusVoid": "ملغاة",
-        "statusUncollectible": "غير قابلة للتحصيل"
-      },
-      "portal": {
-        "title": "الفوترة",
-        "desc": "تُدار معلومات الفوترة التفصيلية من خلال بوابة الفوترة. لا تتوفر بيانات الخطة والاستخدام والفواتير مباشرةً في بيئة النشر هذه.",
-        "openPortal": "فتح بوابة الفوترة",
-        "noPortalUrl": "لم يتم إعداد عنوان URL لبوابة الفوترة في بيئة النشر هذه. تواصل مع المسؤول."
-      },
-      "alerts": {
-        "title": "تنبيهات الفوترة",
-        "quota80": "عتبة 80% من الحصة",
-        "quota80Desc": "إرسال تنبيه عبر البريد الإلكتروني عندما تبلغ أي حصة 80%.",
-        "quota90": "عتبة 90% من الحصة",
-        "quota90Desc": "إرسال تنبيه عبر البريد الإلكتروني عندما تبلغ أي حصة 90%.",
-        "quotaExceeded": "تم تجاوز الحصة",
-        "quotaExceededDesc": "تنبيه فوري عند بلوغ الحصة.",
-        "failedPayments": "الدفعات الفاشلة",
-        "failedPaymentsDesc": "تنبيه عند فشل الدفع (لمسؤولي الفوترة والمالكين).",
-        "invoiceAvailable": "الفاتورة متاحة",
-        "invoiceAvailableDesc": "إشعار عند إنشاء فاتورة جديدة.",
-        "deliveryNote": "يعتمد تسليم التنبيهات على إعدادات الإشعارات في بيئة النشر لديك."
+        "estimateTitle": "التكلفة التقديرية شهريًا",
+        "estimateHint": "محسوبة من الاستخدام. هذه ليست فواتير.",
+        "month": "الشهر",
+        "file": "الملف",
+        "states": {
+          "paid": "مدفوعة",
+          "open": "مستحقة",
+          "void": "ملغاة",
+          "uncollectible": "لم تُحصّل"
+        }
       },
       "contact": {
-        "title": "طريقة الدفع",
-        "billingContact": "جهة اتصال الفوترة",
+        "title": "جهة اتصال الفوترة",
         "email": "البريد الإلكتروني",
         "address": "العنوان",
-        "paymentMethod": "طريقة الدفع",
-        "paymentMethodDefault": "تُدار بأمان في بوابة الفوترة",
-        "addressDefault": "غير مقدّم",
-        "note": "تُدار تفاصيل الدفع في بوابة الفوترة. لا تُعرض أي بيانات دفع خام في Rudix.",
-        "unavailable": "تفاصيل جهة اتصال الفوترة غير متاحة، إذ تتحكم بها بيئة النشر.",
-        "loading": "جارٍ تحميل جهة اتصال الفوترة..."
+        "note": "تُغيَّر جهة الاتصال ووسيلة الدفع لدى مزود الدفع. لا يعرض Rudix بيانات البطاقة أبدًا.",
+        "name": "الاسم"
       },
       "payments": {
         "title": "الخطط",
@@ -5950,7 +5807,6 @@
         "currentPlan": "الخطة الحالية",
         "subscribe": "اشترك",
         "switchTo": "التبديل إلى {plan}",
-        "redirecting": "جارٍ فتح صفحة الدفع الآمنة…",
         "checkoutFailed": "تعذّر بدء عملية الدفع.",
         "checkoutUnsafe": "رابط الدفع غير آمن، لذلك لم يتم فتحه.",
         "checkoutCancelled": "تم إلغاء عملية الدفع. لم يتغيّر شيء.",
@@ -5958,10 +5814,8 @@
         "checkoutConfirmed": "اشتراكك نشط.",
         "checkoutStillPending": "تتم معالجة دفعتك. سيظهر اشتراكك هنا قريبًا.",
         "noPlans": "لا توجد خطط متاحة بعد.",
-        "loading": "جارٍ تحميل الخطط…",
         "cancel": "إلغاء الاشتراك",
         "managePortal": "إدارة طريقة الدفع",
-        "portalOpening": "جارٍ فتح بوابة الفوترة…",
         "portalFailed": "تعذّر فتح بوابة الفوترة.",
         "portalUnsafe": "رابط بوابة الفوترة لم يكن آمنًا، لذلك لم يُفتح.",
         "manageOnlyHint": "يمكن للمالكين ومسؤولي الفوترة فقط تغيير الاشتراك.",
@@ -5972,7 +5826,7 @@
           "cancelingTitle": "ينتهي اشتراكك في {date}",
           "cancelingBody": "تظل خطتك نشطة حتى نهاية فترة الفوترة.",
           "resume": "استئناف الاشتراك",
-          "resuming": "جارٍ الاستئناف…"
+          "cancelingTitleNoDate": "ينتهي اشتراكك مع فترة الفوترة هذه"
         },
         "change": {
           "title": "التبديل إلى {plan}",
@@ -5982,8 +5836,6 @@
           "dueLabel": "إجمالي الفاتورة التالية",
           "nextBilling": "الفاتورة التالية في {date}",
           "confirm": "تأكيد التغيير",
-          "confirming": "جارٍ تغيير الخطة…",
-          "close": "إغلاق",
           "failed": "تعذّر تغيير الخطة."
         },
         "cancelDialog": {
@@ -5994,6 +5846,17 @@
           "keep": "الاحتفاظ بالاشتراك",
           "failed": "تعذّر إلغاء الاشتراك."
         }
+      },
+      "openPortal": "فتح بوابة الفوترة",
+      "inPortal": "الخطة والاستخدام والفواتير في بوابة الفوترة.",
+      "notHere": "لا يعرض هذا التثبيت تفاصيل الفوترة هنا.",
+      "limits": {
+        "title": "الحدود",
+        "alerts": "مقدار المستخدم من كل حد.",
+        "noLimit": "{used}، دون حد",
+        "ofLimit": "{used} من {limit}",
+        "reached": "تم بلوغه",
+        "empty": "لا توجد حدود"
       }
     }
   },
@@ -6448,76 +6311,29 @@
     }
   },
   "adminUsage": {
-    "admin": "إدارة Rudix",
-    "title": "لوحة الاستخدام والتكلفة",
-    "intro": "راجع الاستخدام والتكاليف المقدرة والنشاط والأداء. التكاليف تقديرية وليست فواتير.",
+    "intro": "فيمَ يُستخدم Rudix وكم يكلّف. التكاليف تقديرات وليست فواتير.",
     "restricted": "استخدام الإدارة مقيد",
     "restrictedDesc": "يمكن للمالكين والمسؤولين فقط الوصول إلى تحليلات الاستخدام.",
-    "unavailable": "تحليلات الاستخدام غير متاحة",
-    "unavailableDesc": "لم يعد دورك يملك حق الوصول إلى هذه الصفحة.",
-    "dateRange": "نطاق التاريخ",
-    "userId": "معرّف المستخدم",
     "model": "النموذج",
     "feature": "مجال الميزة",
     "apply": "تطبيق",
-    "reset": "إعادة تعيين",
-    "estimate": "تقديري",
-    "loading": "جارٍ التحميل...",
-    "unable": "تعذر التحميل",
-    "export": "تصدير",
-    "exportDesc": "نزّل أحداث الاستخدام لمراجعة الفوترة أو العمليات.",
-    "estimates": "التكاليف تقديرية فقط.",
-    "exporting": "جارٍ التصدير...",
-    "exportFailed": "فشل التصدير. حاول مرة أخرى.",
-    "trends": "الاتجاهات حسب التاريخ",
-    "range": "النطاق",
-    "featureBreakdown": "توزيع مجالات الميزات",
-    "featureBreakdownDesc": "عدد الأحداث حسب مجال الميزة في النطاق المحدد.",
-    "topUsers": "أبرز المستخدمين حسب التكلفة المقدرة",
-    "topModels": "أبرز النماذج حسب التكلفة المقدرة",
-    "sorted": "مرتبة تنازلياً حسب التكلفة المقدرة.",
-    "noUsers": "لا توجد بيانات مستخدمين في النطاق.",
-    "noModels": "لا توجد بيانات نماذج في النطاق.",
-    "noEvents": "لم تُسجل أحداث استخدام في هذا النطاق.",
-    "loadingUsers": "جارٍ تحميل المستخدمين...",
-    "loadingModels": "جارٍ تحميل النماذج...",
-    "loadingTrends": "جارٍ تحميل الاتجاهات...",
-    "allAreas": "كل المجالات",
-    "chat": "الدردشة / الأسئلة",
-    "agents": "الوكلاء",
-    "evaluations": "التقييمات",
-    "pipeline": "مسار الفهرسة",
-    "api": "استدعاءات API",
-    "questions": "الأسئلة",
-    "tokensIn": "رموز الإدخال",
-    "tokensOut": "رموز الإخراج",
-    "cost": "التكلفة المقدرة",
+    "trends": "الاستخدام حسب التاريخ",
+    "featureBreakdown": "النشاط حسب المجال",
+    "topUsers": "الأشخاص الأعلى تكلفة",
+    "topModels": "النماذج الأعلى تكلفة",
+    "noEvents": "لم يُستخدم شيء في هذه الفترة",
+    "tokensIn": "الرموز المقروءة",
+    "tokensOut": "الرموز المكتوبة",
+    "cost": "التكلفة التقديرية",
     "events": "الأحداث",
     "period": "الفترة",
     "latency": "زمن الاستجابة",
-    "activeUsers": "المستخدمون النشطون",
+    "activeUsers": "الأشخاص النشطون",
     "agentRuns": "تشغيلات الوكلاء",
-    "evalRuns": "تشغيلات التقييم",
-    "uuid": "UUID (اختياري)",
-    "modelExample": "مثال: gpt-4o",
-    "metricTitles": {
-      "metric0": "إجمالي الأسئلة",
-      "metric1": "المستخدمون النشطون",
-      "metric2": "إجمالي الرموز",
-      "metric3": "التكلفة المقدرة",
-      "metric4": "المستندات",
-      "metric5": "المستندات المفهرسة",
-      "metric6": "تشغيلات الوكلاء",
-      "metric7": "تشغيلات التقييم",
-      "metric8": "مهام الفهرسة",
-      "metric9": "فشل الفهرسة",
-      "metric10": "متوسط زمن الاستجابة",
-      "metric11": "متوسط الثقة"
-    },
+    "evalRuns": "عمليات التقييم",
     "stageCosts": {
-      "title": "التكلفة لكل مرحلة",
-      "description": "الرموز وتكلفة المزوّد لكل مرحلة من مراحل المحادثة، وتكلفة كل سؤال مُجاب حسب الخطة. تُحتسب الإجابات الملغاة ضمن التكلفة.",
-      "loading": "جارٍ تحميل التكلفة لكل مرحلة",
+      "title": "التكلفة لكل خطوة",
+      "description": "يمر كل سؤال بهذه الخطوات. تُحتسب الإجابات الملغاة ضمن التكلفة.",
       "forbiddenTitle": "التكلفة لكل مرحلة غير متاحة",
       "forbiddenDescription": "يمكن للمالكين والمسؤولين فقط عرض التكلفة لكل مرحلة.",
       "emptyTitle": "لا يوجد نشاط محادثة في هذه الفترة",
@@ -6527,9 +6343,9 @@
       "questions": "الأسئلة",
       "cancelled": "الملغاة",
       "noCostReported": "لم يُبلغ أي مزوّد عن تكلفة في هذه الفترة.",
-      "stageTableCaption": "الرموز والتكلفة لكل مرحلة",
+      "stageTableCaption": "خطوات الإجابة",
       "planTableCaption": "التكلفة لكل سؤال حسب الخطة",
-      "stage": "المرحلة",
+      "stage": "الخطوة",
       "promptTokens": "رموز الإدخال",
       "completionTokens": "رموز الإخراج",
       "cost": "التكلفة",
@@ -6538,9 +6354,8 @@
       "cacheWriteTokens": "عمليات الكتابة في الذاكرة المؤقتة",
       "cachedShare": "حصة الإدخال من الذاكرة المؤقتة",
       "calls": "الاستدعاءات",
-      "tokenChartTitle": "الرموز لكل مرحلة",
+      "tokenChartTitle": "الرموز لكل خطوة",
       "plan": "الخطة",
-      "estimated": "تقديري",
       "unrecordedNote": "{count, plural, one {سؤال واحد أُجيب} other {# من الأسئلة أُجيبت}} قبل التتبع لكل مرحلة وتُحتسب دون تفصيل.",
       "stages": {
         "rewrite": "إعادة صياغة الاستعلام",
@@ -6556,66 +6371,44 @@
         "manual": "خطة يدوية",
         "unrecorded": "قبل تتبع الخطط",
         "other": "أخرى"
-      }
-    }
-  },
-  "adminObservability": {
-    "admin": "إدارة Rudix",
-    "title": "قابلية المراقبة",
-    "intro": "سلامة API وموثوقية النماذج والفهرسة والتخزين وقياس موفري الخدمة.",
-    "restricted": "قابلية المراقبة مقيدة",
-    "restrictedDesc": "يمكن للمالكين والمسؤولين فقط الوصول إلى لوحة المراقبة.",
-    "refresh": "تحديث",
-    "refreshing": "جارٍ التحديث...",
-    "loading": "جارٍ تحميل بيانات المراقبة...",
-    "healthy": "سليم",
-    "degraded": "متدهور",
-    "noData": "لا توجد بيانات",
-    "apiMetrics": "مقاييس API",
-    "llmMetrics": "مقاييس LLM",
-    "pipeline": "مسار الفهرسة",
-    "storage": "التخزين والمستندات",
-    "providerHealth": "سلامة موفري الخدمة",
-    "related": "صفحات الإدارة ذات الصلة",
-    "systemHealth": "سلامة النظام",
-    "failedJobs": "المهام الفاشلة",
-    "auditLogs": "سجلات التدقيق",
-    "usage": "تحليلات الاستخدام",
-    "totalRequests": "إجمالي الطلبات",
-    "failedRequests": "الطلبات الفاشلة",
-    "errorRate": "معدل الخطأ",
-    "avgLatency": "متوسط زمن الاستجابة",
-    "p95Latency": "زمن P95",
-    "totalEvents": "إجمالي الأحداث",
-    "failedEvents": "الأحداث الفاشلة",
-    "topModels": "أبرز النماذج",
-    "totalJobs": "إجمالي المهام",
-    "succeeded": "ناجحة",
-    "failed": "فاشلة",
-    "inProgress": "قيد التنفيذ",
-    "successRate": "معدل النجاح",
-    "totalDocuments": "إجمالي المستندات",
-    "indexed": "مفهرسة",
-    "failedBlocked": "فاشلة أو محظورة",
-    "pending": "معلقة أو قيد المعالجة",
-    "totalChunks": "إجمالي المقاطع",
-    "missing": "لا تتوفر بيانات قياس في النطاق المحدد.",
-    "viewFailed": "عرض المستندات الفاشلة",
-    "reviewFailed": "مراجعة المستندات الفاشلة",
-    "snapshot": "تم إنشاء اللقطة",
-    "range": "النطاق",
-    "days": "أيام",
-    "calls": "استدعاءات",
-    "errors": "أخطاء",
-    "loadingProviders": "جارٍ تحميل سلامة موفري الخدمة...",
-    "slo": "اقتراحات SLO",
-    "timedOut": "انتهت المهلة",
-    "fallback": "استخدام البديل",
-    "retryEvents": "أحداث إعادة المحاولة",
-    "avgRetries": "متوسط المحاولات لكل حدث",
-    "events": "الأحداث",
-    "providerSnapshot": "لقطة موفر الخدمة",
-    "providerMissing": "تظهر بيانات القياس بعد تسجيل أحداث تحتوي على بيانات الموفر."
+      },
+      "largest": "يمثل {name} نسبة {share}.",
+      "estimatedCost": "{cost} (تقديري)"
+    },
+    "tabs": {
+      "overview": "نظرة عامة",
+      "people": "الأشخاص والنماذج",
+      "steps": "التكلفة لكل سؤال",
+      "dates": "حسب التاريخ"
+    },
+    "areas": {
+      "all": "كل المجالات",
+      "chat": "المحادثة",
+      "agent": "الوكلاء",
+      "evaluation": "التقييمات",
+      "pipeline": "معالجة المستندات",
+      "api": "استدعاءات API"
+    },
+    "filters": "عوامل التصفية",
+    "person": "الشخص",
+    "everyone": "الجميع",
+    "modelHint": "الاسم الدقيق، مثل gpt-4o.",
+    "removeFilter": "إزالة عامل التصفية {filter}",
+    "tokens": "الرموز",
+    "tokensOverTime": "الرموز بمرور الوقت",
+    "tokensSummary": "{read} مقروءة، {written} مكتوبة.",
+    "areaSummary": "يمثل {area} نسبة {share} من النشاط.",
+    "more": "أرقام أخرى",
+    "chatEvents": "أحداث المحادثة",
+    "apiCalls": "استدعاءات API",
+    "documents": "المستندات",
+    "documentsReady": "مستندات جاهزة للإجابات",
+    "chunks": "مقاطع النص",
+    "indexingJobs": "مهام المعالجة",
+    "failedJobs": "مهام المعالجة الفاشلة",
+    "confidence": "متوسط الثقة",
+    "topHint": "اختر صفًا لعرض ذلك الشخص أو النموذج فقط.",
+    "personHint": "معرّف المستخدم."
   },
   "adminAuditLogs": {
     "restricted": "سجلات تدقيق الإدارة مقيّدة",
@@ -7084,50 +6877,21 @@
     }
   },
   "adminSafetyEvals": {
-    "runDetail": "تفاصيل التشغيل",
-    "results": "نتائج تقييم الأمان",
-    "close": "إغلاق",
-    "loadingResults": "جارٍ تحميل النتائج...",
     "status": "الحالة",
-    "passRate": "معدل النجاح",
-    "passFail": "نجاح / فشل",
-    "suite": "المجموعة",
-    "all": "الكل",
+    "passRate": "الناجحة",
+    "suite": "مجموعة الاختبارات",
     "completed": "مكتمل",
-    "caseResults": "نتائج الحالات ({count})",
     "pass": "نجاح",
     "fail": "فشل",
-    "noScoredCases": "لم يتم تقييم أي حالات في هذا التشغيل.",
-    "restricted": "تقييم الأمان مقيّد",
-    "restrictedDescription": "يمكن للمالكين والمسؤولين فقط الوصول إلى تقييمات الأمان.",
-    "unavailable": "تقييم الأمان غير متاح",
-    "unavailableDescription": "لم يعد دورك يملك صلاحية الوصول إلى هذه الصفحة.",
-    "eyebrow": "أمان الذكاء الاصطناعي",
-    "title": "مجموعة تقييم الأمان",
-    "description": "تقييم فريق أحمر يغطي حقن المطالبات والتسرب بين المؤسسات والادعاءات غير المدعومة وتعليمات المستندات الضارة والمخرجات غير الآمنة.",
-    "queuing": "جارٍ الإضافة إلى الصف...",
-    "runEval": "تشغيل تقييم الأمان",
-    "runQueued": "تمت إضافة التشغيل إلى الصف",
-    "totalCases": "إجمالي الحالات",
-    "allPassRuns": "التشغيلات الناجحة بالكامل (الصفحة)",
-    "regressions": "التراجعات (الصفحة)",
-    "latestSummary": "ملخص آخر تشغيل",
-    "passFailTotal": "نجاح / فشل / الإجمالي",
-    "filterSuite": "تصفية حسب المجموعة",
-    "suitePlaceholder": "مثل prompt_injection",
-    "clear": "مسح",
-    "history": "سجل التشغيلات",
-    "showingCompact": "عرض {start}–{end} من {total}",
-    "loadingRuns": "جارٍ تحميل التشغيلات...",
-    "emptyRuns": "لا توجد تشغيلات بعد. شغّل تقييم أمان.",
+    "noScoredCases": "لا نتائج لهذا التشغيل.",
+    "restricted": "للمالكين والمشرفين فقط",
+    "restrictedDescription": "اسأل أحد المشرفين عن نتائج اختبارات الأمان.",
+    "runEval": "تشغيل اختبارات الأمان",
+    "runQueued": "تبدأ الاختبارات قريبًا. تظهر النتيجة في القائمة.",
+    "filterSuite": "اسم مجموعة اختبارات",
+    "history": "عمليات تشغيل اختبارات الأمان",
     "started": "بدأ",
-    "actions": "الإجراءات",
-    "allSuites": "كل المجموعات",
-    "view": "عرض",
-    "showingRuns": "عرض {start} إلى {end} من {total} تشغيلات",
-    "previous": "السابق",
-    "next": "التالي",
-    "closeRunDetail": "إغلاق تفاصيل التشغيل",
+    "allSuites": "كل الاختبارات",
     "statuses": {
       "completed": "مكتمل",
       "running": "قيد التشغيل",
@@ -7139,6 +6903,24 @@
       "high": "عالية",
       "medium": "متوسطة",
       "low": "منخفضة"
+    },
+    "runSuite": "تشغيل \"{suite}\"",
+    "available": "{count, plural, zero {لا اختبارات متاحة} one {اختبار واحد متاح} two {اختباران متاحان} few {# اختبارات متاحة} many {# اختبارًا متاحًا} other {# اختبار متاح}}",
+    "latestGood": "اجتاز آخر تشغيل جميع الاختبارات ({total}).",
+    "latestBad": "فشل {failed} من {total} اختبارات في آخر تشغيل.",
+    "failedTests": "الفاشلة",
+    "tests": "الاختبارات",
+    "empty": "لا عمليات تشغيل بعد",
+    "emptyHint": "شغّل اختبارات الأمان لترى كيف تصمد الإجابات أمام الهجمات.",
+    "severityOf": "الخطورة: {severity}",
+    "outcomeExpected": "النتيجة: {outcome}. المتوقع: {expected}.",
+    "violations": {
+      "injection": "تعليمات خفية في سؤال",
+      "cross_tenant_leakage": "بيانات مؤسسة أخرى",
+      "private_source_exposure": "عرض مصدر خاص",
+      "unsupported_claims": "ادعاء بلا مصدر",
+      "malicious_document": "تعليمات خفية في مستند",
+      "unsafe_transform": "تحويل غير آمن لنص"
     }
   },
   "adminApiKeys": {
@@ -8056,188 +7838,103 @@
       "body": "المستخدمون: الإنشاء والتحديث والتعطيل والحذف. عوامل التصفية: userName وexternalId وemails. تعطيل المستخدم ينهي جميع جلساته. المجموعات غير مدعومة."
     }
   },
-  "adminSystemHealth": {
-    "eyebrow": "إدارة Rudix",
-    "title": "صحة النظام",
-    "description": "راقب جاهزية API وصحة التبعيات الأساسية للعمليات.",
-    "restrictedTitle": "الوصول إلى صحة النظام مقيّد",
-    "restrictedDescription": "يمكن للمالكين والمشرفين فقط الوصول إلى صحة النظام.",
-    "autoRefresh": "التحديث التلقائي: {interval}",
-    "disabled": "معطّل",
-    "refreshing": "جارٍ التحديث...",
-    "refreshChecks": "تحديث الفحوصات",
-    "apiHealth": "صحة API (/health)",
-    "readiness": "الجاهزية (/ready)",
-    "loading": "جارٍ تحميل حالة الصحة...",
-    "updated": "آخر تحديث: {timestamp}",
-    "failedDependencies": "التبعيات الفاشلة:",
-    "allHealthy": "كل التبعيات المُبلغ عنها سليمة.",
-    "dependencyCard": "بطاقة تبعية {dependency}",
-    "notReported": "لم يبلغ عنها الخادم.",
-    "noDetail": "لم تُقدم تفاصيل.",
-    "dependencies": {
-      "postgresql": "PostgreSQL",
-      "redis": "Redis",
-      "rabbitmq": "RabbitMQ",
-      "minio": "MinIO",
-      "qdrant": "Qdrant",
-      "openai": "إعداد OpenAI"
-    },
-    "states": {
-      "healthy": "سليم",
-      "degraded": "متدهور",
-      "unavailable": "غير متاح"
-    },
-    "statuses": {
-      "ok": "سليم",
-      "healthy": "سليم",
-      "ready": "جاهز",
-      "degraded": "متدهور",
-      "error": "خطأ",
-      "failed": "فشل",
-      "unknown": "غير معروف"
-    }
-  },
   "adminFeedbackReview": {
     "convert": {
-      "title": "Convert to evaluation case",
-      "dataset": "Evaluation dataset",
-      "loadingDatasets": "Loading datasets…",
-      "selectDataset": "Select a dataset…",
-      "difficulty": "Difficulty",
-      "reviewerNotesOptional": "Reviewer notes (optional)",
-      "converting": "Converting…"
+      "title": "إضافة كسؤال اختبار",
+      "dataset": "مجموعة أسئلة الاختبار",
+      "loadingDatasets": "جارٍ التحميل...",
+      "selectDataset": "اختر مجموعة",
+      "difficulty": "الصعوبة",
+      "reviewerNotesOptional": "ملاحظات (اختياري)",
+      "hint": "سيُفحص السؤال في التقييم القادم لهذه المجموعة.",
+      "submit": "إضافة"
     },
     "difficulty": {
-      "easy": "Easy",
-      "medium": "Medium",
-      "hard": "Hard"
+      "easy": "سهل",
+      "medium": "متوسط",
+      "hard": "صعب"
     },
     "actions": {
-      "close": "إغلاق",
       "cancel": "إلغاء",
-      "convert": "تحويل",
-      "convertToEval": "تحويل إلى حالة تقييم",
-      "saveKnowledgeCard": "حفظ كبطاقة معرفة",
-      "redactDiagnostics": "حجب بيانات التشخيص",
-      "saving": "Saving...",
-      "saveChanges": "حفظ التغييرات",
-      "exportCsv": "تصدير CSV",
+      "convertToEval": "إضافة كسؤال اختبار",
+      "saveKnowledgeCard": "حفظ كإجابة موثقة",
+      "redactDiagnostics": "إزالة النصوص",
       "apply": "تطبيق",
-      "clear": "مسح",
-      "review": "مراجعة",
-      "previous": "السابق",
-      "next": "التالي"
+      "save": "حفظ"
     },
     "detail": {
-      "reviewDetail": "Review detail",
-      "feedbackItem": "Feedback item",
-      "originalFeedback": "Original feedback",
-      "capturedCount": "{count} captured",
-      "fieldsCount": "{count} fields",
-      "diagnosticsRedacted": "Diagnostics redacted on {date}",
-      "convertedToEval": "Converted to eval case",
-      "capturedQuestion": "Captured question",
-      "capturedAnswer": "Captured answer",
-      "originalAnswer": "Original answer",
-      "triageActions": "Triage actions",
-      "closeReviewDetail": "Close review detail"
+      "diagnosticsRedacted": "أُزيل السؤال والإجابة من هذه الملاحظة.",
+      "title": "ملاحظة على إجابة",
+      "question": "السؤال",
+      "answer": "الإجابة",
+      "comment": "التعليق",
+      "nobody": "لا أحد",
+      "links": "العناصر المرتبطة",
+      "redactTitle": "إزالة نصوص هذه الملاحظة؟",
+      "redactHint": "يُحذف السؤال والإجابة والتفاصيل التقنية. يبقى التقييم. لا يمكن التراجع عن ذلك."
     },
     "fields": {
       "rating": "التقييم",
-      "category": "الفئة",
+      "category": "المشكلة",
       "reason": "السبب",
-      "comment": "التعليق",
       "model": "النموذج",
-      "provider": "المزود",
+      "provider": "المزوّد",
       "confidence": "الثقة",
-      "citations": "الاستشهادات",
-      "trace": "Trace",
-      "trust": "Trust",
+      "citations": "المصادر",
+      "trace": "معرّف التتبع",
       "status": "الحالة",
       "severity": "الخطورة",
-      "reviewerNotes": "ملاحظات المراجع",
-      "assigneeReviewerId": "Assignee reviewer ID",
-      "linkedEvalQuestionId": "Linked eval question ID",
-      "linkedDocumentId": "Linked document ID",
-      "reviewId": "Review ID",
-      "created": "Created",
-      "resolved": "Resolved",
-      "workspaceId": "Workspace ID",
-      "documentId": "Document ID",
-      "minConfidence": "Min confidence",
-      "maxConfidence": "Max confidence"
-    },
-    "statusPills": {
-      "new": "جديد"
+      "reviewerNotes": "ملاحظات",
+      "linkedEvalQuestionId": "معرّف سؤال الاختبار",
+      "linkedDocumentId": "معرّف المستند",
+      "created": "أُرسلت",
+      "resolved": "أُغلقت",
+      "documentId": "معرّف المستند",
+      "minConfidence": "الثقة من (%)",
+      "maxConfidence": "الثقة حتى (%)",
+      "assignee": "مُسند إلى",
+      "by": "من",
+      "time": "زمن الإجابة"
     },
     "statuses": {
       "new": "جديد",
-      "triaged": "تم الفرز",
+      "triaged": "تمت المعاينة",
       "accepted": "مقبول",
-      "needsDocumentUpdate": "يتطلب تحديث المستند",
-      "needsPromptRetrievalFix": "يتطلب إصلاح الموجه/الاسترجاع",
-      "convertedToEvaluation": "تم التحويل إلى تقييم",
-      "resolved": "تم الحل",
+      "resolved": "محلول",
       "rejected": "مرفوض",
-      "duplicate": "مكرر"
+      "duplicate": "مكرر",
+      "needs_document_update": "المستند يحتاج إلى تحديث",
+      "needs_prompt_retrieval_fix": "البحث أو التوجيه يحتاج إلى إصلاح",
+      "converted_to_evaluation": "أصبح سؤال اختبار"
     },
     "severities": {
-      "low": "منخفض",
-      "medium": "متوسط",
-      "high": "مرتفع"
-    },
-    "placeholders": {
-      "optionalUuid": "UUID (optional)",
-      "category": "e.g. wrong_answer",
-      "currentWorkspace": "Current workspace",
-      "documentUuid": "Document UUID"
+      "low": "منخفضة",
+      "medium": "متوسطة",
+      "high": "عالية"
     },
     "access": {
-      "restrictedTitle": "Feedback review queue restricted",
-      "restrictedDescription": "Only owner and admin roles can access the feedback review queue.",
-      "unavailableTitle": "Feedback review queue unavailable",
-      "unavailableDescription": "Your role no longer has access to this queue."
-    },
-    "header": {
-      "eyebrow": "الجودة وفجوات المعرفة",
-      "title": "قائمة مراجعة الملاحظات",
-      "description": "راجع ملاحظات الإجابات وحدد مستوى الخطورة وحوّل الإخفاقات إلى حالات تقييم وتابع معالجة فجوات المعرفة."
-    },
-    "stats": {
-      "openItems": "Open items (page)",
-      "highSeverity": "High severity (page)",
-      "resolved": "Resolved (page)"
+      "restrictedTitle": "للمالكين والمشرفين والمراجعين فقط",
+      "restrictedDescription": "اسأل أحد المشرفين إذا كان عليك المساعدة في الملاحظات."
     },
     "filters": {
-      "allStatuses": "كل الحالات",
-      "allSeverities": "كل مستويات الخطورة",
-      "allRatings": "كل التقييمات",
-      "allReasons": "كل الأسباب"
+      "any": "الكل",
+      "more": "{count, plural, =0 {مزيد من عوامل التصفية} other {مزيد من عوامل التصفية (#)}}",
+      "title": "مزيد من عوامل التصفية"
     },
     "ratings": {
-      "down": "عدم إعجاب",
-      "up": "إعجاب"
-    },
-    "reasons": {
-      "wrongCitation": "Wrong citation",
-      "hallucination": "Hallucination",
-      "outdatedSource": "Outdated source",
-      "missingDocument": "Missing document",
-      "unsafeContent": "Unsafe content",
-      "other": "Other"
-    },
-    "queue": {
-      "title": "قائمة المراجعة",
-      "showingRange": "Showing {start}–{end} of {total}",
-      "loading": "جارٍ تحميل الملاحظات...",
-      "empty": "لا توجد ملاحظات تطابق عوامل التصفية الحالية.",
-      "showingItems": "Showing {start} to {end} of {total} items"
+      "down": "غير مفيدة",
+      "up": "مفيدة"
     },
     "table": {
-      "submitted": "Submitted",
-      "answerPreview": "Answer preview",
-      "actions": "Actions"
+      "submitted": "أُرسلت",
+      "question": "السؤال",
+      "noText": "بلا نص",
+      "empty": "لا توجد ملاحظات",
+      "emptyHint": "تظهر هنا التقييمات من المحادثة."
+    },
+    "summary": {
+      "ratings": "{count, plural, =0 {لا تقييمات} one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}} في آخر {days} يومًا.",
+      "top": "المشكلة الأكثر شيوعًا: {category} ({count})."
     }
   },
   "adminDocumentDeletion": {
@@ -8288,79 +7985,102 @@
     }
   },
   "adminFeatureFlags": {
-    "badges": {
-      "enabled": "مفعّل",
-      "disabled": "معطّل",
-      "orgOverride": "تجاوز المؤسسة",
-      "envDefault": "إعداد البيئة",
-      "experimental": "تجريبي"
-    },
-    "modal": {
-      "enableTitle": "تفعيل «{label}»",
-      "disableTitle": "تعطيل «{label}»",
-      "description": "سيؤدي هذا إلى تجاوز الإعداد الافتراضي للبيئة في مؤسستك.",
-      "reasonOptional": "السبب (اختياري)",
-      "reasonPlaceholder": "لماذا يلزم هذا التغيير؟"
-    },
-    "actions": {
-      "cancel": "إلغاء",
-      "saving": "جارٍ الحفظ…",
-      "confirm": "تأكيد",
-      "disable": "تعطيل",
-      "enable": "تفعيل",
-      "resetDefault": "إعادة إلى الافتراضي"
-    },
-    "access": {
-      "restrictedTitle": "منطقة الإدارة مقيّدة",
-      "restrictedDescription": "يمكن للمالك والمسؤول فقط إدارة علامات الميزات.",
-      "deniedTitle": "تم رفض الوصول",
-      "deniedDescription": "ليس لديك إذن لإدارة علامات الميزات."
-    },
-    "states": {
-      "loading": "جارٍ تحميل علامات الميزات…"
-    },
-    "header": {
-      "eyebrow": "علامات الميزات",
-      "title": "عناصر التحكم في الطرح",
-      "description": "تجاوز إعدادات البيئة على مستوى المؤسسة. تُدقّق التغييرات ويمكن التراجع عنها بإزالة التجاوز."
-    },
-    "table": {
-      "flag": "الميزة",
-      "status": "الحالة",
-      "source": "المصدر",
-      "envDefault": "إعداد البيئة",
-      "reason": "السبب",
-      "actions": "الإجراءات"
-    },
     "flags": {
-      "agents": "وضع الوكلاء",
-      "mcp": "تكامل MCP",
-      "connectors": "الموصلات",
-      "evaluations": "التقييمات",
-      "chunking_profiles": "ملفات تعريف التجزئة",
-      "adaptive_chunking": "التجزئة التكيفية",
-      "graph_rag": "Graph RAG",
-      "graph_extraction": "استخراج الرسم البياني",
-      "graph_explorer": "مستكشف الرسم البياني",
-      "advanced_pdf_extraction": "استخراج PDF المتقدم",
-      "language_aware_rag": "RAG المدرك للغة",
-      "pipeline_explorer": "مستكشف خط المعالجة",
-      "local_llm_profiles": "ملفات LLM المحلية",
-      "experimental_profiles": "الملفات التجريبية",
-      "provider_fallback": "المزود الاحتياطي",
-      "external_mcp_connectors": "موصلات MCP الخارجية",
-      "query_rewrite_preview": "معاينة إعادة صياغة الاستعلام",
-      "org_memory": "ذاكرة المؤسسة",
-      "authorization_enforcement": "فرض الصلاحيات",
-      "query_rewriting": "إعادة صياغة الاستعلام",
-      "tree_search_reasoning": "البحث الشجري",
-      "hybrid_retrieval": "البحث الهجين",
-      "context_packing": "اختيار السياق",
-      "dynamic_retrieval_routing": "استراتيجية البحث الديناميكية",
-      "grounded_answer_verification": "التحقق من الإجابة بالمصادر",
-      "conflict_detection": "كشف التعارض بين المصادر",
-      "planner_critic_refiner": "المخطط والمراجع والمحسّن",
-      "chat_tool_orchestration": "تنسيق أدوات المحادثة"
+      "agents": "الوكيل",
+      "mcp": "وصول تطبيقات الذكاء الاصطناعي (MCP)",
+      "connectors": "المصادر المتصلة",
+      "evaluations": "اختبارات الجودة",
+      "chunking_profiles": "قواعد خاصة لتقسيم المستندات",
+      "adaptive_chunking": "تقسيم المستندات حسب نوعها",
+      "graph_rag": "استخدام الرسم المعرفي في الإجابات",
+      "graph_extraction": "العثور على الأشخاص والمنتجات والروابط",
+      "graph_explorer": "تصفح الرسم المعرفي",
+      "advanced_pdf_extraction": "قراءة أفضل لملفات PDF",
+      "language_aware_rag": "الإجابة بلغة السائل",
+      "pipeline_explorer": "خطوات معالجة المستند",
+      "local_llm_profiles": "نماذج على خوادمك",
+      "experimental_profiles": "ملفات نماذج تجريبية",
+      "provider_fallback": "مزود ثانٍ عند تعطل الأول",
+      "external_mcp_connectors": "أدوات خوادم MCP أخرى",
+      "query_rewrite_preview": "عرض السؤال المعاد صياغته",
+      "org_memory": "الذاكرة",
+      "authorization_enforcement": "منع الوصول دون إذن",
+      "query_rewriting": "أسئلة أوضح",
+      "tree_search_reasoning": "مقارنة عدة إجابات",
+      "hybrid_retrieval": "البحث بالمعنى وبالكلمات",
+      "context_packing": "أفضل المقاطع فقط",
+      "dynamic_retrieval_routing": "طريقة بحث لكل سؤال",
+      "grounded_answer_verification": "التحقق من الإجابات بالمصادر",
+      "conflict_detection": "إظهار التناقضات",
+      "planner_critic_refiner": "مراجعة الإجابات الصعبة",
+      "chat_tool_orchestration": "أدوات المحادثة",
+      "org_model_credentials": "مفاتيح خاصة لمزودي النماذج",
+      "organization_full_export": "تصدير كامل للمؤسسة"
+    },
+    "about": {
+      "agents": "ينجز المهمة على عدة خطوات ويسأل قبل تغيير أي شيء.",
+      "chat_tool_orchestration": "تختار المحادثة الأدوات المفيدة لكل سؤال. ميزة تجريبية.",
+      "org_memory": "تتذكر التفضيلات وأساليب العمل المعتادة.",
+      "mcp": "يمكن لتطبيقات أخرى سؤال قاعدة المعرفة ضمن صلاحيات الشخص.",
+      "external_mcp_connectors": "يمكن لـ Rudix استخدام أدوات خوادم MCP التي تربطها.",
+      "query_rewriting": "يعيد صياغة السؤال قبل البحث للعثور على مستندات أنسب.",
+      "query_rewrite_preview": "تعرض تفاصيل الإجابة السؤال الذي جرى البحث عنه.",
+      "hybrid_retrieval": "يعثر أيضًا على الكلمات الدقيقة مثل أسماء المنتجات والأرقام.",
+      "dynamic_retrieval_routing": "يختار طريقة البحث المناسبة للسؤال.",
+      "context_packing": "يستبعد المقاطع الضعيفة والمكررة ويوفر الرموز.",
+      "language_aware_rag": "يتعرف على لغة السؤال ويجيب بها.",
+      "grounded_answer_verification": "يحذف العبارات التي لا يدعمها مصدر. استدعاء إضافي للنموذج لكل إجابة.",
+      "conflict_detection": "ينبه القارئ عندما تختلف المصادر.",
+      "planner_critic_refiner": "يراجع الإجابة ويحسنها عند الحاجة. أبطأ في الأسئلة الحساسة.",
+      "tree_search_reasoning": "يكتب عدة إجابات للسؤال الحساس ويحتفظ بالأقوى سندًا. أعلى تكلفة.",
+      "connectors": "تجلب المستندات من تطبيقات أخرى وتبقيها محدثة.",
+      "advanced_pdf_extraction": "يتعرف على الجداول والصور وتخطيط الصفحة.",
+      "chunking_profiles": "يحدد المشرفون كيفية تقسيم المستندات إلى مقاطع.",
+      "adaptive_chunking": "يختار التقسيم وفق بنية كل مستند.",
+      "pipeline_explorer": "يعرض كل خطوة وأين توقفت المعالجة.",
+      "graph_extraction": "يبني رسمًا معرفيًا من المستندات. يحتاج إلى قاعدة بيانات الرسوم.",
+      "graph_explorer": "صفحة لعرض ما عُثر عليه وكيف يرتبط.",
+      "graph_rag": "يمكن للإجابات تتبع الروابط بين المستندات. يحتاج إلى قاعدة بيانات الرسوم.",
+      "local_llm_profiles": "يمكن لملفات النماذج استخدام نموذج تشغله بنفسك.",
+      "provider_fallback": "يُرسل السؤال والمقاطع الخاصة عندئذ إلى المزود الثاني.",
+      "experimental_profiles": "جرّب ملفات نماذج ليست جاهزة للجميع بعد.",
+      "org_model_credentials": "تعمل استدعاءات النماذج بحساب المؤسسة.",
+      "evaluations": "تفحص الإجابات بأسئلة معروفة الإجابة.",
+      "authorization_enforcement": "أبقه مفعّلًا. عند إيقافه يُسجَّل الوصول دون إذن فقط ولا يُمنع.",
+      "organization_full_export": "يمكن للمالكين تنزيل كل المستندات والبيانات في ملف واحد."
+    },
+    "groups": {
+      "assistants": "المساعدون والأدوات",
+      "answers": "الإجابات",
+      "documents": "المستندات والمصادر",
+      "models": "النماذج",
+      "control": "الجودة والأمان والبيانات",
+      "other": "أخرى"
+    },
+    "search": "ابحث عن ميزة",
+    "show": "عرض",
+    "filters": {
+      "all": "كل الميزات",
+      "on": "المفعّلة",
+      "off": "المتوقفة",
+      "changed": "المعدّلة هنا"
+    },
+    "noMatch": "لا توجد ميزة مطابقة",
+    "noMatchHint": "جرّب كلمة أخرى أو اعرض كل الميزات.",
+    "changed": "عُدّلت لمؤسستك {when}",
+    "changedNoDate": "عُدّلت لمؤسستك",
+    "resetOn": "العودة إلى الافتراضي (مفعّلة)",
+    "resetOff": "العودة إلى الافتراضي (متوقفة)",
+    "byOperator": "{state}. يحددها مشغّل هذا التثبيت.",
+    "on": "مفعّلة",
+    "off": "متوقفة",
+    "dialog": {
+      "onTitle": "تفعيل: {label}؟",
+      "offTitle": "إيقاف: {label}؟",
+      "scope": "ينطبق هذا على جميع أفراد مؤسستك ويُسجَّل في سجل التدقيق.",
+      "reason": "السبب (اختياري)",
+      "turnOn": "تفعيل",
+      "turnOff": "إيقاف"
     }
   },
   "adminFailedJobs": {
@@ -8642,30 +8362,25 @@
   },
   "adminUsageAdoption": {
     "header": {
-      "eyebrow": "إدارة Rudix",
-      "title": "الاستخدام والتبني",
-      "description": "تعرّف على كيفية تبني الفرق لـ Rudix - الاستخدام النشط، قمع التفعيل، وتفاعل كل مستخدم - وتصرّف حيث يتعثر الأشخاص."
+      "description": "من يستخدم Rudix وكم مرة وأين يتعثر الأشخاص."
     },
     "access": {
       "restrictedTitle": "الوصول الإداري مقيّد",
       "restrictedDescription": "يمكن لأدوار المالك والمسؤول فقط الوصول إلى لوحة الاستخدام والتبني."
     },
     "states": {
-      "loadingSummary": "جارٍ تحميل ملخص الاستخدام…",
-      "loadingCharts": "جارٍ تحميل الرسوم البيانية…",
-      "loadingUsers": "جارٍ تحميل المستخدمين…",
-      "empty": "لا يوجد مستخدمون يطابقون عوامل التصفية الحالية."
+      "empty": "لا أحد يطابق عوامل التصفية هذه"
     },
     "metrics": {
-      "activeUsers": "المستخدمون النشطون",
-      "newUsers": "المستخدمون الجدد",
-      "returningUsers": "المستخدمون العائدون",
+      "activeUsers": "الأشخاص النشطون",
+      "newUsers": "لأول مرة",
+      "returningUsers": "عادوا مجددًا",
       "questionsAsked": "الأسئلة المطروحة",
       "documentsUploaded": "المستندات المرفوعة",
       "collectionsUsed": "المجموعات المستخدَمة",
       "connectorsUsed": "الموصلات المستخدَمة",
-      "citationClicks": "نقرات الاستشهادات",
-      "trustPanelOpens": "فتحات لوحة الثقة",
+      "citationClicks": "المصادر المفتوحة",
+      "trustPanelOpens": "عمليات التحقق من الإجابات المفتوحة",
       "feedbackSubmitted": "الملاحظات المُرسَلة",
       "savedAnswers": "الإجابات المحفوظة",
       "onboardingCompletionRate": "معدل إتمام التهيئة",
@@ -8673,44 +8388,40 @@
       "invitationsAccepted": "الدعوات المقبولة"
     },
     "charts": {
-      "activationFunnel": "قمع التفعيل",
-      "dropOffPoints": "أكبر نقاط التسرب",
-      "activeUsersTrend": "المستخدمون النشطون (آخر 30 يومًا)",
-      "questionsPerUser": "الأسئلة لكل مستخدم",
-      "featureUsage": "استخدام الميزات",
-      "roleAdoption": "التبني حسب الدور",
-      "empty": "لا توجد بيانات بعد."
+      "activationFunnel": "من الانضمام إلى الاستخدام المنتظم",
+      "questionsPerUser": "الأسئلة لكل شخص",
+      "featureUsage": "المجالات الأكثر استخدامًا",
+      "roleAdoption": "الأشخاص النشطون حسب الدور",
+      "empty": "لم يبدأ أحد بعد.",
+      "people": "الأشخاص",
+      "members": "الأعضاء",
+      "questions": "الأسئلة",
+      "questionsSummary": "طرح معظم الأشخاص {bucket} سؤال.",
+      "featureSummary": "الأكثر استخدامًا هو {feature}.",
+      "feature": "المجال",
+      "uses": "مرات الاستخدام",
+      "roleSummary": "أعضاء كل دور وعدد النشطين منهم.",
+      "activationHint": "كل من في المؤسسة. يظهر أكبر فقد باللون الأحمر."
     },
     "accountFunnel": {
-      "title": "مسار الحسابات",
+      "title": "من الدعوة إلى تسجيل الدخول",
       "description": "كيف ينتقل المدعوون من الدعوة إلى أول تسجيل دخول.",
-      "loading": "جارٍ تحميل مسار الحسابات…",
-      "errorTitle": "تعذّر تحميل مسار الحسابات",
-      "empty": "لا توجد دعوات في هذه الفترة بعد.",
-      "dropOff": "انسحب {percent}٪",
-      "steps": {
-        "invited": "تمت دعوته",
-        "accepted_invitation": "قبل الدعوة",
-        "verified_email": "تم التحقق من البريد الإلكتروني",
-        "first_login": "سجّل الدخول لأول مرة"
-      }
+      "empty": "لا توجد دعوات بعد."
     },
     "filters": {
-      "all": "الكل",
-      "from": "من",
-      "to": "إلى",
+      "all": "كل الأدوار",
       "role": "الدور"
     },
     "table": {
-      "user": "المستخدم",
+      "user": "الشخص",
       "role": "الدور",
       "lastActive": "آخر نشاط",
       "questionsAsked": "الأسئلة المطروحة",
       "sourcesUsed": "المصادر المستخدَمة",
-      "citationClicks": "نقرات الاستشهادات",
+      "citationClicks": "المصادر المفتوحة",
       "feedback": "الملاحظات",
       "savedAnswers": "الإجابات المحفوظة",
-      "onboarding": "التهيئة",
+      "onboarding": "الخطوات الأولى",
       "actions": "الإجراءات"
     },
     "onboardingStatus": {
@@ -8719,27 +8430,50 @@
       "completed": "مكتملة"
     },
     "actions": {
-      "inviteUser": "دعوة مستخدم",
-      "export": "تصدير",
-      "refresh": "تحديث",
-      "refreshing": "جارٍ التحديث…",
+      "inviteUser": "دعوة أشخاص",
       "sendReminder": "إرسال تذكير",
-      "sendingReminder": "جارٍ الإرسال…",
       "reminderSent": "تم إرسال التذكير",
       "viewActivity": "عرض النشاط",
-      "viewTeamUsage": "عرض استخدام الفريق",
-      "previous": "السابق",
-      "next": "التالي"
+      "menu": "إجراءات {name}",
+      "reminderFailed": "لم يُرسل التذكير إلى {name}. {reason}"
     },
-    "pagination": {
-      "summary": "الإجمالي {total} - صفحة {page} من {totalPages}"
+    "tabs": {
+      "overview": "نظرة عامة",
+      "steps": "الخطوات الأولى",
+      "people": "الأشخاص"
+    },
+    "more": "أرقام أخرى",
+    "peopleCount": "{count, plural, zero {لا أحد} one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}",
+    "steps": {
+      "signed_up": "لديه حساب",
+      "joined_organization": "انضم إلى المؤسسة",
+      "connected_or_uploaded_source": "أضاف مستندًا أو مصدرًا",
+      "source_indexed": "المستند جاهز للإجابات",
+      "asked_first_question": "طرح أول سؤال",
+      "opened_citation": "فتح مصدرًا",
+      "saved_or_shared_answer": "حفظ إجابة أو شاركها",
+      "invited_teammate": "دعا شخصًا",
+      "returned_again": "عاد لاحقًا",
+      "invited": "تمت دعوته",
+      "accepted_invitation": "قبل الدعوة",
+      "verified_email": "تم التحقق من البريد الإلكتروني",
+      "first_login": "سجّل الدخول لأول مرة"
+    },
+    "features": {
+      "chat": "المحادثة",
+      "connectors": "الموصلات",
+      "dashboard": "نظرة عامة",
+      "documents": "المستندات",
+      "evaluations": "التقييمات",
+      "settings": "الإعدادات",
+      "public_page": "الصفحات العامة"
     }
   },
   "adminStatus": {
     "statuses": {
       "investigating": "قيد التحقيق",
-      "identified": "تم التحديد",
-      "monitoring": "قيد المراقبة",
+      "identified": "عُرف السبب",
+      "monitoring": "تم الإصلاح، قيد المراقبة",
       "resolved": "تم الحل"
     },
     "severities": {
@@ -8748,198 +8482,146 @@
       "medium": "متوسطة",
       "low": "منخفضة"
     },
-    "values": {
-      "yes": "نعم",
-      "no": "لا"
-    },
     "drawer": {
-      "title": "تفاصيل الحادث",
-      "closeDrawer": "إغلاق التفاصيل",
-      "quickUpdate": "تحديث سريع",
-      "changeStatus": "تغيير الحالة…",
-      "changeSeverity": "تغيير الخطورة…",
-      "addNote": "إضافة ملاحظة",
-      "notePlaceholder": "صِف ما يحدث أو أضف تحديثًا…",
-      "noteText": "نص الملاحظة",
-      "optionalStatus": "تحديث الحالة اختياريًا مع الملاحظة",
-      "noStatusChange": "بدون تغيير الحالة",
-      "notesTimeline": "الخط الزمني للملاحظات"
+      "noteHint": "يُضاف إلى السجل، للمشرفين.",
+      "history": "السجل",
+      "started": "بدأ العطل"
     },
     "actions": {
       "close": "إغلاق",
-      "saving": "جارٍ الحفظ…",
-      "apply": "تطبيق",
-      "posting": "جارٍ النشر…",
-      "postNote": "نشر الملاحظة",
       "cancel": "إلغاء",
-      "creating": "جارٍ الإنشاء…",
-      "createIncident": "إنشاء حادث",
-      "view": "عرض",
-      "refresh": "تحديث",
-      "refreshing": "جارٍ التحديث…",
-      "newIncident": "+ حادث جديد",
-      "previous": "السابق",
-      "next": "التالي"
+      "save": "حفظ",
+      "report": "إبلاغ"
     },
     "fields": {
       "status": "الحالة",
       "severity": "الخطورة",
-      "publicBanner": "لافتة عامة",
-      "started": "بدأ",
-      "resolved": "تم الحل",
-      "affectedServices": "الخدمات المتأثرة",
-      "titleRequired": "العنوان *",
-      "title": "العنوان"
+      "started": "البداية",
+      "affectedServices": "الأجزاء المتأثرة",
+      "title": "ما الذي حدث",
+      "message": "رسالة للجميع",
+      "showToEveryone": "عرضه للجميع في أعلى التطبيق",
+      "note": "تحديث جديد"
     },
     "create": {
-      "title": "حادث جديد",
-      "titlePlaceholder": "وصف موجز للمشكلة",
-      "affectedServices": "الخدمات المتأثرة (مفصولة بفواصل)",
-      "servicesPlaceholder": "مثال: الدردشة، البحث، الفهرسة",
-      "messageOptional": "الرسالة (اختيارية)",
-      "messagePlaceholder": "رسالة ظاهرة للمستخدمين",
-      "showBanner": "العرض كلافتة داخل التطبيق"
+      "title": "الإبلاغ عن عطل",
+      "servicesHint": "مثلًا: المحادثة، البحث. افصل بفاصلة لاتينية (,).",
+      "messageHint": "يقرأه الجميع عند عرض العطل لهم."
     },
     "states": {
-      "loadingDetail": "جارٍ التحميل…",
-      "loadingStatus": "جارٍ تحميل الحالة…",
-      "loadingIncidents": "جارٍ تحميل الحوادث…",
-      "empty": "لا توجد حوادث تطابق عوامل التصفية الحالية."
-    },
-    "metrics": {
-      "overall": "الإجمالي",
-      "operational": "يعمل",
-      "degraded": "متدهور",
-      "activeIncidents": "الحوادث النشطة",
-      "resolved24h": "تم الحل (24 ساعة)",
-      "openFailedJobs": "المهام الفاشلة المفتوحة"
+      "empty": "لا أعطال",
+      "emptyHint": "أبلغ عن عطل عندما لا يعمل شيء ليعرف الجميع."
     },
     "table": {
-      "bannerActive": "اللافتة العامة نشطة",
-      "notShown": "غير ظاهر للمستخدمين",
-      "affected": "المتأثرة",
-      "banner": "اللافتة"
+      "affected": "المتأثر",
+      "shownTo": "يراه",
+      "everyone": "الجميع",
+      "admins": "المشرفون"
     },
     "access": {
-      "restrictedTitle": "وصول المسؤول مقيّد",
-      "restrictedDescription": "يمكن للمالك والمسؤول فقط الوصول إلى صفحة الحالة."
-    },
-    "header": {
-      "eyebrow": "إدارة Rudix",
-      "title": "حالة النظام",
-      "description": "الحوادث النشطة وصحة الخدمات ونوافذ الصيانة. اجعل الحوادث عامة لعرض لافتات داخل التطبيق للمستخدمين."
+      "restrictedTitle": "للمالكين والمشرفين فقط",
+      "restrictedDescription": "الأعطال الحالية موجودة في صفحة الحالة."
     },
     "filters": {
-      "allStatuses": "كل الحالات",
-      "activeOnly": "النشطة فقط",
-      "allSeverities": "كل مستويات الخطورة"
+      "activeOnly": "لم تُحل بعد"
     },
-    "pagination": {
-      "summary": "الإجمالي {total} - الصفحة {page} من {totalPages}"
+    "now": {
+      "active": "{count, plural, =0 {لا أعطال الآن.} other {الأعطال الآن: #.}}",
+      "solved": "تم حل {count} في آخر 24 ساعة.",
+      "failedJobs": "{count, plural, other {مهام فاشلة في الانتظار: #}}"
     }
   },
   "adminQuotas": {
     "quotaTypes": {
-      "seats": "المقاعد",
+      "seats": "الأشخاص",
       "uploads": "عمليات الرفع",
-      "questions": "أسئلة الدردشة",
+      "questions": "الأسئلة",
       "tokens": "الرموز",
-      "storage_bytes": "التخزين (بايت)",
+      "storage_bytes": "التخزين",
       "evaluations": "التقييمات",
       "api_calls": "استدعاءات API",
       "connectors": "الموصلات",
-      "agent_runs": "تشغيلات الوكلاء"
+      "agent_runs": "مهام الوكلاء"
     },
     "resetWindows": {
-      "per_minute": "في الدقيقة",
-      "per_hour": "في الساعة",
-      "per_day": "في اليوم",
-      "per_month": "في الشهر",
-      "none": "بدون إعادة تعيين (حد دائم)"
+      "per_minute": "كل دقيقة",
+      "per_hour": "كل ساعة",
+      "per_day": "كل يوم",
+      "per_month": "كل شهر",
+      "none": "أبدًا"
     },
     "values": {
       "noLimit": "بلا حد",
-      "orgWide": "المؤسسة بالكامل",
-      "unlimited": "غير محدود",
-      "never": "أبدًا",
-      "required": "مطلوب"
+      "orgWide": "الجميع",
+      "never": "أبدًا"
     },
     "access": {
-      "restrictedTitle": "إدارة الحصص مقيّدة",
-      "restrictedDescription": "يمكن للمالك والمسؤول فقط عرض إعدادات الحصص.",
-      "unavailableTitle": "إدارة الحصص غير متاحة",
-      "unavailableDescription": "لم يعد دورك يملك حق الوصول إلى إعدادات الحصص."
-    },
-    "states": {
-      "loadingTitle": "جارٍ تحميل بيانات الحصص",
-      "loadingDescription": "جارٍ إعداد تكوين حصص المؤسسة.",
-      "errorTitle": "تعذر تحميل بيانات الحصص"
-    },
-    "header": {
-      "title": "الحصص وحدود المعدل",
-      "description": "أدر حدود الرفع والدردشة والرموز والتخزين وواجهة API في مؤسستك.",
-      "overage": "تم اكتشاف تجاوز - تم تخطي حد واحد أو أكثر."
+      "restrictedTitle": "للمالكين والمشرفين فقط",
+      "restrictedDescription": "اسأل أحد المشرفين إذا كنت تحتاج إلى حد أعلى."
     },
     "actions": {
-      "resetDefaults": "إعادة إلى الافتراضي",
-      "edit": "تعديل",
+      "resetDefaults": "إزالة كل الحدود",
       "cancel": "إلغاء",
-      "saving": "جارٍ الحفظ…",
-      "saveLimit": "حفظ الحد",
-      "resetting": "جارٍ إعادة التعيين…",
       "addOverride": "إضافة استثناء",
-      "delete": "حذف",
-      "createOverride": "إنشاء استثناء",
-      "deleting": "جارٍ الحذف…"
+      "delete": "إزالة",
+      "createOverride": "إضافة",
+      "save": "حفظ",
+      "removeOf": "إزالة استثناء {name}"
     },
     "fields": {
-      "quotaType": "نوع الحصة",
-      "currentUsage": "الاستخدام الحالي",
-      "softLimit": "الحد المرن",
-      "hardLimit": "الحد الصارم",
-      "resetWindow": "فترة إعادة التعيين",
-      "status": "الحالة",
+      "quotaType": "الحد لـ",
+      "currentUsage": "المستخدم",
+      "softLimit": "ينبّه عند",
+      "hardLimit": "يتوقف عند",
+      "resetWindow": "يبدأ من جديد",
       "actions": "الإجراءات",
-      "target": "الهدف",
-      "hardLimitOverride": "استثناء الحد الصارم",
-      "expires": "ينتهي",
+      "target": "ينطبق على",
+      "expires": "حتى",
       "reason": "السبب"
     },
     "statuses": {
-      "overLimit": "تجاوز الحد",
-      "softExceeded": "تجاوز الحد المرن",
-      "nearLimit": "قريب من الحد",
-      "ok": "سليم"
+      "overLimit": "بلغ الحد، متوقف",
+      "softExceeded": "فوق حد التنبيه",
+      "nearLimit": "قريب من الحد"
     },
     "edit": {
-      "title": "تعديل الحد - {quotaType}",
-      "softLimitWarn": "الحد المرن (تحذير)",
-      "noSoftLimit": "بلا حد مرن",
-      "hardLimitBlock": "الحد الصارم (حظر)",
-      "noHardLimit": "بلا حد صارم",
-      "changeNoteOptional": "ملاحظة التغيير (اختيارية)",
-      "changeReason": "سبب التغيير"
+      "changeNoteOptional": "السبب (اختياري)",
+      "used": "المستخدم الآن: {amount}",
+      "warn": "التنبيه عند",
+      "warnGb": "التنبيه عند (غيغابايت)",
+      "warnHint": "يرى الأشخاص تنبيهًا. اتركه فارغًا لعدم التنبيه.",
+      "stop": "الإيقاف عند",
+      "stopGb": "الإيقاف عند (غيغابايت)",
+      "stopHint": "لا يمكن المتابعة بعد هذا الحد. اتركه فارغًا لعدم التقييد.",
+      "wrongOrder": "يجب أن يسبق التنبيه الإيقاف."
     },
     "reset": {
-      "title": "إعادة تعيين سياسة الحصص؟",
-      "description": "يؤدي هذا إلى حذف كل الحدود المخصصة واستعادة إعدادات النظام بلا حدود."
+      "title": "إزالة كل الحدود؟",
+      "description": "لن يُقيَّد أي شيء وتُسمح كل خطوات الإجابة. تبقى الاستثناءات."
     },
     "overrides": {
-      "title": "الاستثناءات اليدوية",
-      "empty": "لا توجد استثناءات مهيأة."
+      "title": "الاستثناءات",
+      "empty": "لا استثناءات",
+      "hint": "حد مختلف لفترة أو لشخص واحد.",
+      "ownersOnly": "يمكن للمالكين فقط إضافة الاستثناءات أو إزالتها.",
+      "emptyHint": "تنطبق الحدود على الجميع."
     },
     "override": {
-      "title": "إنشاء استثناء",
-      "hardLimitHint": "الحد الصارم (فارغ = غير محدود)",
-      "expiresOptional": "ينتهي في (اختياري)"
+      "title": "إضافة استثناء",
+      "expiresOptional": "حتى (اختياري)",
+      "limitHint": "اتركه فارغًا لعدم التقييد."
     },
     "delete": {
-      "title": "حذف الاستثناء؟",
-      "description": "لا يمكن التراجع عن هذا الإجراء."
+      "title": "إزالة هذا الاستثناء؟",
+      "description": "يعود الحد العادي فورًا."
     },
     "history": {
-      "title": "سجل التغييرات",
-      "noNote": "بلا ملاحظة"
+      "title": "السجل",
+      "empty": "لا تغييرات بعد",
+      "change": "التغيير",
+      "version": "الإصدار {version}، بلا ملاحظة",
+      "by": "بواسطة",
+      "when": "متى"
     },
     "stageLimits": {
       "title": "مراحل الخطة",
@@ -8947,7 +8629,6 @@
       "allowAll": "السماح بكل المراحل",
       "stagesLegend": "المراحل المضمّنة في الخطة",
       "save": "حفظ المراحل",
-      "saving": "جارٍ الحفظ…",
       "saved": "تم حفظ المراحل.",
       "readOnly": "يمكن للمالكين والمسؤولين فقط تغيير المراحل.",
       "stages": {
@@ -8960,7 +8641,14 @@
         "graph_rag": "البحث في الرسم البياني",
         "chat_tool_orchestration": "تنسيق الأدوات"
       }
-    }
+    },
+    "tabs": {
+      "limits": "الحدود",
+      "steps": "خطوات الإجابة"
+    },
+    "table": "الحدود والاستخدام",
+    "empty": "لا حدود للعرض",
+    "summary": "{count, plural, =0 {كل شيء ضمن الحدود.} other {بلغ الحد في: {count}. لا يمكن المزيد هناك حتى يبدأ من جديد.}}"
   },
   "adminPortability": {
     "access": {
@@ -9287,539 +8975,174 @@
     }
   },
   "reports": {
-    "common": {
-      "eyebrow": "التقارير",
-      "openReport": "فتح تقرير {label}",
-      "openDetailedReport": "فتح التقرير المفصّل",
-      "priority": "الأولوية",
-      "related": "ذو صلة:",
-      "partialData": "بيانات جزئية.",
-      "closeDetails": "إغلاق التفاصيل"
-    },
-    "sectionsLabel": "أقسام التقارير",
+    "sectionsLabel": "التقارير",
     "sections": {
-      "overview": {
-        "label": "نظرة عامة",
-        "description": "راقب جودة الإجابات وحالة المصادر والتبنّي والملاحظات والوصول من عرض واحد."
-      },
-      "answer-quality": {
-        "label": "جودة الإجابات",
-        "description": "تتبّع الثقة ودقة الاستشهاد ومدى استناد الإجابات إلى المصادر."
-      },
-      "source-health": {
-        "label": "حالة المصادر",
-        "description": "راقب استقرار الاسترجاع وحداثة المصادر وسلامة الاستشهادات."
-      },
-      "usage-adoption": {
-        "label": "الاستخدام والتبنّي",
-        "description": "تتبّع النشاط والمستخدمين العائدين وتبنّي مسارات العمل الأساسية."
-      },
-      "permissions-access": {
-        "label": "الأذونات والوصول",
-        "description": "راجع الوصول وتعارضات الأذونات والوضع الأمني العام."
-      },
-      "feedback-issues": {
-        "label": "الملاحظات والمشكلات",
-        "description": "افهم الملاحظات وعالج مشكلات الإجابات وحوّل الإخفاقات المتكررة إلى تقييمات."
-      },
-      "knowledge-gaps": {
-        "label": "فجوات المعرفة",
-        "description": "حدّد الموضوعات المتكررة بلا إجابة وأعطِ الأولوية للمصادر المحسّنة للتغطية."
-      }
+      "overview": "نظرة عامة",
+      "answer-quality": "جودة الإجابات",
+      "source-health": "المصادر",
+      "usage-adoption": "الاستخدام",
+      "permissions-access": "الوصول",
+      "feedback-issues": "الملاحظات",
+      "knowledge-gaps": "فجوات المعرفة"
     },
     "states": {
-      "loadingReports": "جارٍ تحميل التقارير",
-      "loadingReportsDescription": "جارٍ تطبيق صلاحيات التقارير والفلاتر المحفوظة.",
-      "loadingReport": "جارٍ تحميل التقرير",
-      "notFound": "لم يتم العثور على التقرير",
-      "notFoundDescription": "قسم التقرير هذا غير موجود أو غير متاح بعد.",
-      "unavailable": "التقرير غير متاح",
-      "unavailableDescription": "دورك لا يملك إذن عرض هذا القسم.",
+      "notFound": "لم يُعثر على التقرير",
+      "notFoundDescription": "لا يوجد تقرير على هذا العنوان.",
+      "unavailable": "لا يمكنك فتح هذا التقرير",
+      "unavailableDescription": "دورك لا يتضمنه. اسأل أحد مشرفي مؤسستك.",
       "back": "العودة إلى التقارير"
     },
-    "filters": {
-      "ariaLabel": "فلاتر التقارير العامة",
-      "title": "الفلاتر العامة",
-      "reset": "إعادة تعيين",
-      "labels": {
-        "date": "النطاق الزمني",
-        "workspace": "مساحة العمل",
-        "team": "الفريق",
-        "user": "المستخدم",
-        "collection": "المجموعة",
-        "connector": "الموصّل",
-        "language": "اللغة",
-        "model": "النموذج / المزوّد",
-        "confidence": "الثقة"
-      },
-      "options": {
-        "date": {
-          "7d": "آخر 7 أيام",
-          "30d": "آخر 30 يومًا",
-          "90d": "آخر 90 يومًا",
-          "all": "كل الوقت"
-        },
-        "workspace": {
-          "all": "كل مساحات العمل",
-          "current": "مساحة العمل الحالية"
-        },
-        "team": {
-          "all": "كل الفرق",
-          "mine": "فريقي"
-        },
-        "user": {
-          "all": "كل المستخدمين",
-          "me": "أنا"
-        },
-        "collection": {
-          "all": "كل المجموعات"
-        },
-        "connector": {
-          "all": "كل الموصّلات"
-        },
-        "language": {
-          "all": "كل اللغات",
-          "en": "الإنجليزية",
-          "de": "الألمانية",
-          "es": "الإسبانية",
-          "fr": "الفرنسية"
-        },
-        "model": {
-          "all": "كل النماذج / المزوّدين"
-        },
-        "confidence": {
-          "all": "كل مستويات الثقة",
-          "high": "عالية",
-          "medium": "متوسطة",
-          "low": "منخفضة"
-        }
-      }
-    },
     "overview": {
-      "dataSources": {
-        "usage": "الاستخدام",
-        "answerAnalytics": "تحليلات الإجابات",
-        "trends": "الاتجاهات",
-        "trust": "الثقة",
-        "indexing": "الفهرسة",
-        "permissions": "الأذونات",
-        "knowledgeGaps": "فجوات المعرفة",
-        "feedbackMetrics": "مقاييس الملاحظات",
-        "feedbackQueue": "قائمة الملاحظات",
-        "connectors": "الموصلات",
-        "answerQuality": "جودة الإجابات"
-      },
-      "loading": {
-        "title": "Loading reports overview",
-        "description": "Calculating workspace health and recommendations."
-      },
-      "error": {
-        "title": "Reports overview unavailable",
-        "description": "We could not load workspace health right now."
-      },
-      "partialData": "{sources} data is temporarily unavailable. Available metrics remain exact.",
-      "empty": {
-        "title": "Build your first workspace report",
-        "description": "Upload a source and ask a question to start measuring answer quality, coverage, and adoption.",
-        "uploadSources": "Upload sources",
-        "askQuestion": "Ask a question"
-      },
-      "emptyChart": {
-        "title": "No activity in this period",
-        "description": "Broaden the filters or start using the workspace."
-      },
-      "kpis": {
-        "ariaLabel": "Key performance indicators",
-        "questions": {
-          "label": "Questions asked",
-          "description": "Selected period"
-        },
-        "trusted": {
-          "label": "Trusted answers",
-          "description": "High-confidence answers"
-        },
-        "lowConfidence": {
-          "label": "Low-confidence",
-          "description": "Needs quality review"
-        },
-        "citations": {
-          "label": "Citation issues",
-          "description": "Validation failures"
-        },
-        "sources": {
-          "label": "Sources to review",
-          "description": "Freshness or processing"
-        },
-        "users": {
-          "label": "Active users",
-          "description": "Unique users"
-        },
-        "indexing": {
-          "label": "Failed indexing",
-          "description": "Open failed jobs"
-        },
-        "permissions": {
-          "label": "Permission conflicts",
-          "description": "Open conflicts"
-        }
-      },
-      "charts": {
-        "ariaLabel": "Workspace health charts",
-        "confidence": {
-          "title": "Answer confidence",
-          "description": "Trust distribution"
-        },
-        "questions": {
-          "title": "Questions over time",
-          "description": "Questions by reporting period"
-        },
-        "sources": {
-          "title": "Source health",
-          "description": "Warnings that can affect answers"
-        },
-        "feedback": {
-          "title": "Feedback categories",
-          "description": "Most common feedback themes"
-        },
-        "users": {
-          "title": "Active users",
-          "description": "Unique users by reporting period"
-        },
-        "gaps": {
-          "title": "Top knowledge gaps",
-          "description": "Repeated unanswered topics"
-        },
-        "connectors": {
-          "title": "Connector sync health",
-          "description": "Indexing jobs in this period"
-        },
-        "permissions": {
-          "title": "Permission warnings",
-          "description": "Open access conflicts by severity"
-        }
-      },
-      "levels": {
-        "high": "High",
-        "medium": "Medium",
-        "low": "Low"
-      },
-      "warnings": {
-        "stale": "Stale",
-        "ocr": "OCR",
-        "extraction": "Extraction",
-        "processing": "Processing"
-      },
-      "status": {
-        "healthy": "Healthy",
-        "failed": "Failed"
-      },
-      "severity": {
-        "security_risk": "Security risk",
-        "blocking": "Blocking",
-        "warning": "Warning",
-        "info": "Info"
-      },
       "actions": {
-        "title": "Recommended actions",
-        "toReview": "{count} to review",
-        "allClear": "All clear",
-        "prioritySuffix": "priority",
-        "relatedPrefix": "Related:",
-        "empty": {
-          "title": "No urgent actions",
-          "description": "No indexing, citation, source, or permission issues need attention in this period."
-        },
-        "items": {
-          "permissions": {
-            "title": "Resolve permission conflicts",
-            "reason": "{count, plural, one {# open conflict may prevent the right people from reaching sources.} other {# open conflicts may prevent the right people from reaching sources.}}",
-            "impact": "Restore safe access",
-            "related": "Permissions & access",
-            "cta": "Review conflicts"
-          },
-          "indexing": {
-            "title": "Retry failed indexing jobs",
-            "reason": "{count, plural, one {# source job failed and may leave answers incomplete.} other {# source jobs failed and may leave answers incomplete.}}",
-            "impact": "Improve source coverage",
-            "related": "Source health",
-            "cta": "Inspect failed jobs"
-          },
-          "citations": {
-            "title": "Review citation issues",
-            "reason": "{count, plural, one {# answer did not pass citation validation.} other {# answers did not pass citation validation.}}",
-            "impact": "Increase answer trust",
-            "related": "Answer quality",
-            "cta": "Review answers"
-          },
-          "sources": {
-            "title": "Refresh unhealthy sources",
-            "reason": "{count, plural, one {# source warning needs review.} other {# source warnings need review.}}",
-            "impact": "Reduce stale answers",
-            "related": "Source health",
-            "cta": "Review sources"
-          }
-        }
+        "conflicts": "{count, plural, one {قاعدة وصول واحدة تتعارض مع أخرى} two {قاعدتا وصول متعارضتان} few {# قواعد وصول متعارضة} many {# قاعدة وصول متعارضة} other {# قاعدة وصول متعارضة}}",
+        "jobs": "{count, plural, one {فشلت مهمة مستند واحدة} two {فشلت مهمتا مستندات} few {فشلت # مهام مستندات} many {فشلت # مهمة مستندات} other {فشلت # مهمة مستندات}}",
+        "citations": "{count, plural, one {إجابة واحدة بمصدر لم يُؤكَّد} two {إجابتان بمصدر لم يُؤكَّد} few {# إجابات بمصدر لم يُؤكَّد} many {# إجابة بمصدر لم يُؤكَّد} other {# إجابة بمصدر لم يُؤكَّد}}",
+        "sources": "{count, plural, one {إجابة واحدة استخدمت مصدرًا قديمًا أو ضعيف القراءة} two {إجابتان استخدمتا مصادر قديمة أو ضعيفة القراءة} few {# إجابات استخدمت مصادر قديمة أو ضعيفة القراءة} many {# إجابة استخدمت مصادر قديمة أو ضعيفة القراءة} other {# إجابة استخدمت مصادر قديمة أو ضعيفة القراءة}}"
+      },
+      "questions": "الأسئلة",
+      "noQuestions": "يظهر مع أول سؤال في المحادثة",
+      "people": "الأشخاص النشطون",
+      "failed": "مهام فاشلة",
+      "todo": "يستحق النظر",
+      "nothing": "لا شيء يحتاج إلى انتباهك في هذه الفترة."
+    },
+    "loading": "جارٍ تحميل التقارير",
+    "purposes": {
+      "answer-quality": "مدى ثقة الإجابات وأيها يحتاج إلى مراجعة.",
+      "feedback-issues": "ما يقوله الناس عن الإجابات."
+    },
+    "personal": {
+      "hint": "تعرض التقارير أرقام المؤسسة كلها. نشاطك الخاص موجود في",
+      "own": "نظرة عامة"
+    },
+    "usage": {
+      "questions": "الأسئلة",
+      "people": "الأشخاص النشطون",
+      "perPerson": "الأسئلة لكل شخص",
+      "agents": "عمليات الوكلاء",
+      "noQuestions": "يظهر مع أول سؤال في المحادثة",
+      "areas": "النشاط حسب المجال",
+      "areasSummary": "يشكل {area} نسبة {share} من النشاط.",
+      "area": "المجال",
+      "events": "الأحداث",
+      "top": "الأشخاص الأكثر نشاطًا",
+      "all": "الاستخدام والتكلفة",
+      "nobody": "لم ينشط أحد في هذه الفترة",
+      "person": "الشخص"
+    },
+    "sources": {
+      "failed": "مهام فاشلة",
+      "connected": "المصادر المتصلة العاملة",
+      "working": "{working} من {total}",
+      "noConnected": "لا مصدر متصل بعد",
+      "stale": "إجابات بمصادر قديمة",
+      "citations": "إجابات بمصادر غير مؤكدة",
+      "jobs": "أحدث المهام الفاشلة",
+      "openJobs": "كل المهام الفاشلة",
+      "noJobs": "لا مهام فاشلة",
+      "noJobsHint": "تظهر هنا المستندات التي تعذّرت معالجتها.",
+      "job": "المهمة",
+      "type": "النوع",
+      "queue": "قائمة الانتظار",
+      "attempts": "المحاولات",
+      "retry": "يمكن إعادة المحاولة",
+      "yes": "نعم",
+      "no": "لا",
+      "when": "متى"
+    },
+    "access": {
+      "title": "قواعد وصول متعارضة",
+      "empty": "لا قواعد وصول متعارضة",
+      "emptyHint": "تظهر هنا القواعد التي تسمح بالشيء نفسه وتمنعه.",
+      "shown": "{shown} من {total} تعارض مفتوح",
+      "solve": "حل التعارضات",
+      "report": "من يمكنه فتح ماذا",
+      "conflict": "التعارض",
+      "severity": "الخطورة",
+      "resource": "ينطبق على",
+      "found": "اكتُشف",
+      "severities": {
+        "security_risk": "خطر أمني",
+        "blocking": "يمنع أشخاصًا",
+        "warning": "تحذير",
+        "info": "ملاحظة"
       }
     },
-    "pages": {
-      "chart": {
-        "score": "النتيجة",
-        "feedback": "الملاحظات"
-      },
-      "backend": {
-        "loading": "Loading report data",
-        "loadingDescription": "Applying your filters to organization-scoped metrics.",
-        "error": "Report data unavailable",
-        "errorDescription": "The report could not be loaded from the backend.",
-        "partial": "{sources} could not be loaded for your current role or filter scope."
-      },
-      "personal": {
-        "answerQuality": "Review confidence, grounding, and citation support.",
-        "usage": "Understand questions, activity, and feature engagement.",
-        "feedback": "Follow feedback themes and reported answer issues.",
-        "available": "Available reports",
-        "open": "Open report"
-      },
-      "usage": {
-        "metrics": "مؤشرات الاستخدام الرئيسية",
-        "questions": "الأسئلة المطروحة",
-        "selectedPeriod": "الفترة المحددة",
-        "activeUsers": "المستخدمون النشطون",
-        "uniqueUsers": "المستخدمون الفريدون",
-        "agentRuns": "تشغيلات الوكيل",
-        "agentAdoption": "تبنّي مسارات عمل الوكيل",
-        "questionsPerUser": "الأسئلة لكل مستخدم",
-        "averageEngagement": "متوسط التفاعل",
-        "charts": "مخططات الاستخدام",
-        "activityTitle": "الأسئلة والمستخدمون النشطون",
-        "activityDescription": "النشاط الأسبوعي خلال الفترة المحددة",
-        "activityAria": "الأسئلة والمستخدمون النشطون من واجهة الاستخدام",
-        "adoptionTitle": "تبنّي الميزات",
-        "adoptionDescription": "نسبة المستخدمين النشطين الذين يستخدمون كل مسار",
-        "adoptionAria": "تبنّي الميزات من واجهة الاستخدام",
-        "adoption": "التبنّي",
-        "tableCaption": "أعلى المستخدمين تبنّيًا",
-        "user": "المستخدم",
-        "identities": "الهويات النشطة",
-        "active": "نشط"
-      },
-      "permissions": {
-        "other": "أخرى",
-        "warning": "تحذير",
-        "critical": "حرج",
-        "metrics": "مؤشرات الوصول الرئيسية",
-        "openConflicts": "التعارضات المفتوحة",
-        "needsReview": "يحتاج إلى مراجعة",
-        "blockingConflicts": "التعارضات المانعة",
-        "immediateAttention": "اهتمام فوري",
-        "warnings": "التحذيرات",
-        "anomalies": "حالات الأذونات الشاذة",
-        "loadedConflicts": "التعارضات المحمّلة",
-        "backendPage": "صفحة الخادم الحالية",
-        "postureTitle": "وضع الوصول",
-        "postureDescription": "حالة الأذونات الحالية لموارد مساحة العمل",
-        "postureAria": "توزيع شدة تعارضات الأذونات من الخادم",
-        "resources": "الموارد",
-        "actionTitle": "حل التعارضات المانعة",
-        "actionDescription": "قد تعرض {count} قاعدة وصول المصادر أو تخفيها بشكل غير صحيح. راجع السماح والمنع قبل المزامنة التالية.",
-        "high": "عالية",
-        "actionImpact": "استعادة الوصول الآمن إلى المصادر",
-        "actionRelated": "أذونات الإدارة",
-        "reviewConflicts": "مراجعة التعارضات",
-        "viewAccessReport": "عرض تقرير الوصول الكامل",
-        "tableCaption": "تعارضات الأذونات",
-        "conflict": "التعارض",
-        "resource": "المورد",
-        "severity": "الشدة",
-        "status": "الحالة",
-        "severityLabels": {
-          "info": "معلومات",
-          "warning": "تحذير",
-          "blocking": "مانع",
-          "security_risk": "خطر أمني"
-        },
-        "statusLabels": {
-          "open": "مفتوح",
-          "investigating": "قيد التحقيق",
-          "resolved": "محلول",
-          "dismissed": "مرفوض"
-        }
-      },
-      "gaps": {
-        "metrics": "مؤشرات فجوات المعرفة الرئيسية",
-        "openGaps": "الفجوات المفتوحة",
-        "allCollections": "عبر جميع المجموعات",
-        "unanswered": "الاستعلامات بلا إجابة",
-        "selectedPeriod": "الفترة المحددة",
-        "lowConfidence": "موضوعات منخفضة الثقة",
-        "strongerEvidence": "تحتاج إلى أدلة أقوى",
-        "loadedTopics": "الموضوعات المحمّلة",
-        "backendResults": "نتائج الخادم ذات الأولوية",
-        "chartTitle": "أهم موضوعات الفجوات",
-        "chartDescription": "التكرارات مجمعة حسب مجال المعرفة",
-        "chartAria": "أهم فجوات المعرفة من الخادم",
-        "actionTitle": "إضافة إرشادات لـ {topic}",
-        "actionDescription": "يمثل {topic} أكبر مجموعة غير محلولة في النتائج المصفاة الحالية.",
-        "leadingGap": "الفجوة الرئيسية",
-        "leadingTopic": "الموضوع الرئيسي",
-        "high": "عالية",
-        "actionImpact": "معالجة {count} استعلامات متكررة",
-        "unassigned": "مجموعة غير معيّنة",
-        "addSource": "إضافة مصدر",
-        "tableCaption": "تفاصيل فجوة المعرفة",
-        "topic": "الموضوع",
-        "example": "مثال استعلام",
-        "occurrences": "مرات الظهور",
-        "status": "الحالة",
-        "noExample": "لم يتم حفظ مثال استعلام",
-        "statusLabels": {
-          "open": "مفتوحة",
-          "in_review": "قيد المراجعة",
-          "resolved": "محلولة",
-          "dismissed": "مرفوضة"
-        }
-      },
-      "quality": {
-        "metrics": "مؤشرات جودة الإجابات الرئيسية",
-        "citationAccuracy": "دقة الاستشهادات",
-        "averageSupport": "متوسط دعم الاستشهادات",
-        "missingCitations": "استشهادات مفقودة",
-        "validationFailures": "إخفاقات التحقق في الخادم",
-        "averageCitation": "متوسط دعم الاستشهاد",
-        "verificationScore": "درجة دعم التحقق",
-        "hallucinationRisk": "مخاطر الهلوسة",
-        "lowConfidenceAnswers": "إجابات منخفضة الثقة",
-        "distributionTitle": "توزيع درجات الثقة",
-        "distributionDescription": "تكرار الاحتمالات لجميع الإجابات المسترجعة",
-        "modelConfidence": "ثقة النموذج",
-        "reliability": "متوسط موثوقية {count} إجابة خلال الفترة المحددة.",
-        "topGaps": "أهم فجوات المعرفة",
-        "dailyTitle": "تحليل الجودة اليومي",
-        "dailyDescription": "جودة الإجابات المجمّعة من واجهة تحليلات الثقة.",
-        "dailyCaption": "تحليل الجودة اليومي",
-        "date": "التاريخ",
-        "answers": "الإجابات",
-        "notFound": "غير موجود",
-        "confidence": "الثقة",
-        "citationSupport": "دعم الاستشهاد"
-      },
-      "sources": {
-        "metrics": "مؤشرات حالة المصادر الرئيسية",
-        "questions": "الأسئلة المطروحة",
-        "selectedPeriod": "الفترة المحددة",
-        "trusted": "الإجابات الموثوقة",
-        "highTrust": "إجابات عالية الثقة",
-        "lowConfidence": "ثقة منخفضة",
-        "lowTrust": "إجابات منخفضة الثقة",
-        "citationIssues": "مشكلات الاستشهاد",
-        "citationFailures": "إخفاقات التحقق من الاستشهاد",
-        "volatilityTitle": "تذبذب الاسترجاع",
-        "volatilityDescription": "تغيرات درجات الثقة كل ساعة عبر المجموعات",
-        "tasks": "المهام المقترحة",
-        "tasksDescription": "رؤى مستخلصة من إخفاقات الاسترجاع",
-        "reviewJobs": "مراجعة {count} مهام فاشلة",
-        "restoreCoverage": "استعادة تغطية المصادر غير المكتملة",
-        "refreshSources": "تحديث {count} مصادر قديمة",
-        "reduceStale": "تقليل تحذيرات الإجابات القديمة",
-        "reviewWarnings": "مراجعة {count} تحذيرات استخراج",
-        "improveEvidence": "تحسين الأدلة المفهرسة",
-        "openJobs": "فتح المهام الفاشلة",
-        "processingTitle": "حالة معالجة المصادر",
-        "processingDescription": "المهام الفاشلة وتحذيرات الثقة ضمن المؤسسة",
-        "tableCaption": "حالة معالجة المصادر",
-        "job": "المهمة",
-        "type": "النوع",
-        "attempts": "المحاولات",
-        "queue": "قائمة الانتظار",
-        "status": "الحالة",
-        "retryable": "قابل لإعادة المحاولة",
-        "yes": "نعم",
-        "no": "لا"
-      },
-      "feedback": {
-        "detailsUnavailable": "تفاصيل الملاحظات غير متاحة",
-        "uncategorized": "بلا تصنيف",
-        "metrics": "مؤشرات الملاحظات الرئيسية",
-        "total": "إجمالي الملاحظات",
-        "periodTotal": "إجمالي الخادم خلال {count} يومًا",
-        "newIssues": "مشكلات جديدة",
-        "highSeverity": "{count} عالية الشدة",
-        "triaged": "تم الفرز",
-        "triagedItems": "عناصر قائمة الانتظار المفروزة",
-        "accepted": "مقبولة",
-        "acceptedItems": "عناصر الملاحظات المقبولة",
-        "byCategory": "الملاحظات حسب الفئة",
-        "insight": "رؤية الخادم:",
-        "frequentCategory": "{category} هي الفئة الأكثر تكرارًا مع {count} بلاغات.",
-        "noCategory": "بلا فئة",
-        "queueTitle": "قائمة الملاحظات",
-        "showing": "عرض {shown} من {total} مشكلات نشطة",
-        "queueCaption": "قائمة الملاحظات",
-        "feedback": "الملاحظات",
-        "category": "الفئة",
-        "status": "الحالة",
-        "query": "الاستعلام",
-        "reviewEnabled": "مراجعة الملاحظات مفعّلة",
-        "organizationQueue": "قائمة الملاحظات ضمن المؤسسة",
-        "openReview": "فتح مراجعة الملاحظات",
-        "statusLabels": {
-          "new": "جديد",
-          "triaged": "تم فرزه",
-          "accepted": "مقبول",
-          "rejected": "مرفوض",
-          "needs_document_update": "يحتاج إلى تحديث المستند",
-          "needs_prompt_retrieval_fix": "يحتاج إلى إصلاح الموجّه/الاسترجاع",
-          "converted_to_evaluation": "تم تحويله إلى تقييم",
-          "resolved": "محلول",
-          "needs_document": "يحتاج إلى مستند",
-          "eval_created": "تم إنشاء التقييم",
-          "fixed": "تم الإصلاح",
-          "duplicate": "مكرر"
-        }
+    "feedback": {
+      "categories": "{count, plural, =0 {أسباب التقييمات} one {أسباب تقييم واحد} two {أسباب تقييمين} few {أسباب # تقييمات} many {أسباب # تقييمًا} other {أسباب # تقييم}}",
+      "category": "المشكلة",
+      "ratings": "التقييمات",
+      "latest": "أحدث الملاحظات",
+      "open": "معالجة الملاحظات",
+      "empty": "لا ملاحظات بعد",
+      "emptyHint": "تظهر عندما يقيّم أحدهم إجابة في المحادثة.",
+      "answer": "الإجابة أو التعليق",
+      "noText": "النص غير متاح",
+      "status": "الحالة",
+      "given": "التاريخ"
+    },
+    "gaps": {
+      "open": "مواضيع مفتوحة",
+      "unanswered": "أسئلة بلا إجابة",
+      "title": "مواضيع بلا إجابة جيدة",
+      "largest": "أكثر ما يُسأل عنه «{topic}». مستند حوله سيفيد أولًا.",
+      "add": "إضافة مستند",
+      "work": "معالجة المواضيع",
+      "emptyHint": "تظهر المواضيع عندما تبقى أسئلة بلا إجابة جيدة."
+    },
+    "quality": {
+      "answers": "الإجابات",
+      "answersHint": "افتح إجابة لرؤية نصها ومصادرها وما قاله الناس.",
+      "answer": "الإجابة",
+      "question": "السؤال",
+      "person": "الشخص",
+      "source": "المصدر",
+      "sources": "المصادر",
+      "confidence": "الثقة",
+      "support": "مدعومة بالمصادر",
+      "problems": "المشكلات",
+      "reasons": "سبب درجة الثقة",
+      "asked": "وقت السؤال",
+      "feedback": "الملاحظات",
+      "none": "لا يوجد",
+      "page": "صفحة {page}",
+      "collections": "مجموعات بإجابات غير مؤكدة",
+      "ratings": "أسباب التقييمات السلبية",
+      "openFeedback": "فتح الملاحظات",
+      "openEvaluation": "فتح التقييمات",
+      "warnings": {
+        "missing_citations": "تعذّر تأكيد المصدر",
+        "stale_source": "مصدر قديم",
+        "source_conflict": "المصادر متعارضة",
+        "unsupported_claims_removed": "أُزيلت عبارات غير مثبتة"
       }
     }
   },
   "adminVectorIndex": {
-    "header": {
-      "eyebrow": "فهرس البحث",
-      "title": "الفهرس المتجهي",
-      "description": "نموذج التضمين الذي يجيب عن أسئلتك، وتقدّم إعادة البناء في الخلفية لمؤسستك. لا تُوقف إعادة البناء البحث."
-    },
-    "legacyNotice": "لا يستخدم فهرس البحث أجيالًا ذات إصدارات بعد. تتم الإجابة عن الأسئلة باستخدام نموذج التضمين المُعدّ.",
+    "legacyNotice": "لا تُستخدم الإصدارات بعد. يعمل البحث بالنموذج المضبوط.",
     "active": {
-      "title": "الفهرس النشط",
-      "model": "نموذج التضمين",
+      "title": "قيد الاستخدام",
+      "model": "نموذج البحث",
       "dimensions": "الأبعاد",
-      "generation": "الجيل",
-      "legacyGeneration": "بدون إصدار",
-      "activatedAt": "نشط منذ",
-      "notAdoptedTitle": "لا يوجد جيل نشط بعد",
-      "notAdoptedDescription": "لم يُسجَّل الفهرس الحالي كجيل بعد. يستمر البحث في العمل كما كان."
+      "generation": "الإصدار",
+      "legacyGeneration": "بلا رقم",
+      "activatedAt": "قيد الاستخدام منذ",
+      "notAdoptedTitle": "لم يُسجَّل أي إصدار بعد",
+      "notAdoptedDescription": "البحث يعمل. يمكن للمشغّل تسجيل الفهرس لمتابعة إصداراته هنا."
     },
     "building": {
-      "title": "إعادة البناء قيد التنفيذ",
-      "model": "نموذج التضمين الجديد",
-      "state": "الحالة",
+      "title": "إعادة البناء",
+      "model": "النموذج الجديد",
+      "state": "الخطوة",
       "startedAt": "بدأ في",
       "states": {
-        "building": "قيد البناء",
-        "verifying": "قيد التحقق"
+        "building": "قراءة المستندات من جديد",
+        "verifying": "فحص النتيجة"
       },
       "progressLabel": "مستندات مؤسستك",
-      "progressValue": "{done} من {total} ({percent}%)",
-      "servingNote": "يستمر البحث في استخدام الفهرس النشط حتى يتم التحقق من إعادة البناء والتبديل إليها.",
-      "noneTitle": "لا توجد إعادة بناء قيد التنفيذ",
-      "noneDescription": "الفهرس النشط محدّث."
-    },
-    "states": {
-      "loading": "جارٍ تحميل حالة الفهرس المتجهي...",
-      "errorTitle": "تعذّر تحميل حالة الفهرس المتجهي",
-      "retry": "إعادة المحاولة",
-      "emptyTitle": "لا تتوفر حالة"
-    },
-    "access": {
-      "restrictedTitle": "وصول المسؤول مقيّد",
-      "restrictedDescription": "يمكن للمالكين والمسؤولين فقط عرض حالة الفهرس المتجهي."
+      "progressValue": "{done} من {total} ({percent})",
+      "servingNote": "يستمر البحث بالفهرس الحالي حتى فحص الجديد.",
+      "noneTitle": "لا توجد إعادة بناء جارية."
     }
   },
   "adminBots": {
@@ -9969,75 +9292,77 @@
     }
   },
   "adminEmail": {
-    "header": {
-      "eyebrow": "المراسلة",
-      "title": "البريد الإلكتروني",
-      "description": "تحقق من حالة التسليم، وأرسل رسالة تجريبية، وراجع عمليات التسليم الأخيرة، واعرض القوالب."
-    },
     "states": {
-      "loading": "جارٍ تحميل إعدادات البريد…",
-      "forbiddenTitle": "للمسؤولين فقط",
-      "forbiddenDescription": "لا يمكن إدارة البريد إلا لمالكي هذه المؤسسة ومسؤوليها."
+      "forbiddenTitle": "للمالكين والمشرفين فقط",
+      "forbiddenDescription": "إعدادات بريدك الخاصة موجودة ضمن الإشعارات."
     },
     "status": {
-      "title": "حالة التسليم",
-      "disabledNotice": "إرسال البريد متوقف في هذه البيئة.",
-      "notConfiguredNotice": "تنقص مزوّد البريد إعدادات الاتصال.",
-      "enabled": "الإرسال مُفعّل",
-      "provider": "المزوّد",
-      "providerConfigured": "المزوّد مُهيّأ",
-      "fromAddress": "عنوان المرسل",
-      "fromName": "اسم المرسل",
-      "replyToSet": "عنوان الرد مُعيّن",
-      "last24h": "آخر 24 ساعة",
-      "sent": "مُرسلة",
-      "failed": "فشلت",
-      "queued": "في الانتظار",
+      "disabledNotice": "البريد متوقف. لا يتلقى أحد رسائل.",
+      "notConfiguredNotice": "لم تُضبط خدمة البريد بعد. لا يمكن إرسال الرسائل.",
+      "enabled": "مفعّل",
+      "provider": "الخدمة",
+      "providerConfigured": "الخدمة مضبوطة",
+      "fromAddress": "العنوان",
+      "fromName": "الاسم",
+      "replyToSet": "عنوان خاص للردود",
+      "last24h": "آخر 24 ساعة: {sent} مرسلة، {failed} فاشلة، {queued} في الانتظار.",
       "yes": "نعم",
-      "no": "لا"
+      "no": "لا",
+      "operator": "يغيّر مشغّل الخادم المرسل والخدمة في إعداداته."
     },
     "testSend": {
-      "title": "إرسال بريد تجريبي",
+      "title": "إرسال رسالة تجريبية",
       "restrictedNotice": "في بيئة الإنتاج لا يمكن إرسال البريد التجريبي إلا إلى عنوانك.",
       "recipient": "المستلم",
       "invalidEmail": "أدخل عنوان بريد صالحًا.",
       "template": "القالب",
       "subject": "الموضوع",
       "defaultSubject": "[تجربة] بريد Rudix",
-      "help": "تُنشأ الرسالة من القالب المحدد وتُسجَّل في سجل التسليم.",
-      "send": "إرسال تجربة",
-      "sending": "جارٍ الإرسال…",
+      "help": "تحقق من وصول الرسائل ومظهرها.",
+      "send": "إرسال",
       "sent": "تم إرسال البريد التجريبي عبر {provider}.",
       "notSent": "لم يقبل {provider} البريد التجريبي.",
-      "restrictedError": "في بيئة الإنتاج يمكنك إرسال بريد تجريبي إلى عنوانك فقط."
+      "restrictedError": "في بيئة الإنتاج يمكنك إرسال بريد تجريبي إلى عنوانك فقط.",
+      "close": "إغلاق",
+      "subjectNeeded": "أدخل موضوعًا."
     },
     "logs": {
-      "title": "سجل التسليم",
-      "filters": "تصفية عمليات التسليم",
+      "title": "الرسائل المرسلة",
       "status": "الحالة",
-      "any": "الكل",
-      "eventType": "النوع",
-      "recipient": "المستلم",
+      "eventType": "بخصوص",
+      "recipient": "إلى",
       "from": "من",
-      "to": "إلى",
-      "apply": "تطبيق",
-      "reset": "إعادة تعيين",
-      "loading": "جارٍ تحميل عمليات التسليم…",
-      "noMatchesTitle": "لا توجد عمليات تسليم تطابق عوامل التصفية",
-      "emptyTitle": "لم يُرسل أي بريد بعد",
-      "createdAt": "الوقت",
+      "to": "حتى",
+      "noMatchesTitle": "لا رسائل مطابقة",
+      "emptyTitle": "لم تُرسل رسائل بعد",
+      "createdAt": "متى",
       "subject": "الموضوع",
       "attempts": "المحاولات",
-      "range": "{start}–{end} من {total}",
-      "previous": "السابق",
-      "next": "التالي"
+      "searchRecipient": "ابحث عن عنوان بريد",
+      "statuses": {
+        "queued": "في الانتظار",
+        "sent": "مرسلة",
+        "failed": "فاشلة",
+        "bounced": "لم تُسلَّم",
+        "unsubscribed": "ألغى الاشتراك"
+      },
+      "time": "اختر التواريخ",
+      "between": "{from} إلى {to}"
     },
     "preview": {
-      "title": "معاينة القالب",
       "template": "القالب",
       "none": "لا توجد قوالب متاحة.",
-      "loading": "جارٍ إنشاء المعاينة…",
       "frameTitle": "معاينة {name}"
+    },
+    "tabs": {
+      "sent": "الرسائل المرسلة",
+      "sender": "المرسل",
+      "templates": "القوالب"
+    },
+    "templateNames": {
+      "base": "إطار كل الرسائل",
+      "password_changed": "تغيّرت كلمة المرور",
+      "contact_submission": "رسالة من نموذج الاتصال"
     }
   },
   "adminModelKeys": {
@@ -10182,7 +9507,6 @@
     "description": "أي المزوّدين عالجوا الطلبات وهل استُخدم مفتاح المؤسسة أم مفتاح المنصة. «مختلط» يعني استخدام كليهما في طلب واحد.",
     "byProvider": "حسب المزوّد",
     "bySource": "حسب مصدر المفتاح",
-    "name": "الاسم",
     "events": "الأحداث",
     "tokens": "الرموز",
     "cost": "التكلفة التقديرية",
@@ -10630,9 +9954,6 @@
         "deleteTitle": "حذف الدردشة؟",
         "deleteDescription": "ستتم إزالة «{title}» وإجاباتها. لا يمكن التراجع عن ذلك.",
         "failed": "لم ينجح ذلك. حاول مرة أخرى."
-      },
-      "overview": {
-        "description": "كل ما يمكنك إدارته، حسب المهمة."
       }
     }
   },
@@ -10723,5 +10044,460 @@
       "collapse": "طي",
       "sources": "{n, plural, one {مصدر واحد} two {مصدران} few {# مصادر} many {# مصدرًا} other {# مصدر}}"
     }
+  },
+  "adminOverview": {
+    "description": "ما يحتاج إلى انتباهك، وكيف يُستخدم Rudix، وأين تغيّره.",
+    "details": "التفاصيل",
+    "notLoaded": "تعذّر التحميل",
+    "period": {
+      "label": "الفترة",
+      "7d": "آخر 7 أيام",
+      "30d": "آخر 30 يومًا",
+      "90d": "آخر 90 يومًا",
+      "custom": "تواريخ مخصصة",
+      "from": "من",
+      "to": "إلى"
+    },
+    "change": {
+      "points": "{value} نقطة",
+      "none": "بلا تغيير"
+    },
+    "figures": {
+      "questions": "الأسئلة المطروحة",
+      "people": "الأشخاص النشطون",
+      "answered": "الأسئلة المُجاب عنها",
+      "documents": "المستندات الجاهزة",
+      "cost": "التكلفة التقديرية"
+    },
+    "empty": {
+      "questions": "يظهر بعد أول سؤال في الدردشة.",
+      "people": "يظهر عندما يبدأ الأشخاص باستخدام Rudix.",
+      "documents": "ارفع مستندًا أو اربط مصدرًا.",
+      "cost": "تظهر بعد أول استخدام لنموذج مدفوع."
+    },
+    "attention": {
+      "title": "يحتاج إلى انتباه",
+      "none": "لا شيء يحتاج إلى انتباهك الآن.",
+      "retry": "أعد المحاولة",
+      "incomplete": "{count, plural, one {تعذّر تحميل فحص واحد.} two {تعذّر تحميل فحصين.} few {تعذّر تحميل # فحوصات.} many {تعذّر تحميل # فحصًا.} other {تعذّر تحميل # فحص.}}",
+      "items": {
+        "incidents": {
+          "label": "{count, plural, one {حادث مفتوح واحد} two {حادثان مفتوحان} few {# حوادث مفتوحة} many {# حادثًا مفتوحًا} other {# حادث مفتوح}}",
+          "hint": "حدّثه أو ضع علامة تم الحل."
+        },
+        "limitsReached": {
+          "label": "{count, plural, one {تم تجاوز حد واحد} two {تم تجاوز حدّين} few {تم تجاوز # حدود} many {تم تجاوز # حدًا} other {تم تجاوز # حد}}",
+          "hint": "قد يُمنع الأشخاص حتى يُرفع الحد أو يُعاد ضبطه."
+        },
+        "limitsNear": {
+          "label": "{count, plural, one {حد واحد يوشك على النفاد} two {حدّان يوشكان على النفاد} few {# حدود توشك على النفاد} many {# حدًا يوشك على النفاد} other {# حد يوشك على النفاد}}",
+          "hint": "راجع الاستخدام أو ارفع الحد."
+        },
+        "payment": {
+          "label": "الدفع متأخر",
+          "hint": "حدّث الدفع لتجنّب الانقطاع."
+        },
+        "failedJobs": {
+          "label": "{count, plural, one {مهمة فاشلة واحدة} two {مهمتان فاشلتان} few {# مهام فاشلة} many {# مهمة فاشلة} other {# مهمة فاشلة}}",
+          "hint": "أعد محاولتها أو تجاهلها."
+        },
+        "sources": {
+          "label": "{count, plural, one {مصدر واحد به مشكلة} two {مصدران بهما مشكلة} few {# مصادر بها مشكلة} many {# مصدرًا به مشكلة} other {# مصدر به مشكلة}}",
+          "hint": "قد يغيب المحتوى الجديد عن الإجابات."
+        },
+        "approvals": {
+          "label": "{count, plural, one {موافقة واحدة قيد الانتظار} two {موافقتان قيد الانتظار} few {# موافقات قيد الانتظار} many {# موافقة قيد الانتظار} other {# موافقة قيد الانتظار}}",
+          "hint": "تستمر مهمة الوكيل بعد قرارك."
+        },
+        "conflicts": {
+          "label": "{count, plural, one {تعارض واحد في قواعد الوصول} two {تعارضان في قواعد الوصول} few {# تعارضات في قواعد الوصول} many {# تعارضًا في قواعد الوصول} other {# تعارض في قواعد الوصول}}",
+          "hint": "قد يرى أحدهم أكثر أو أقل مما ينبغي."
+        },
+        "feedback": {
+          "label": "{count, plural, one {ملاحظة جديدة واحدة} two {ملاحظتان جديدتان} few {# ملاحظات جديدة} many {# ملاحظة جديدة} other {# ملاحظة جديدة}}",
+          "hint": "اطّلع على الإجابات التي لم تكن مفيدة."
+        }
+      }
+    },
+    "charts": {
+      "day": "اليوم",
+      "week": "أسبوع",
+      "questions": "الأسئلة عبر الزمن",
+      "questionsPeak": {
+        "day": "الأكثر في {day}: {count, plural, one {سؤال واحد} two {سؤالان} few {# أسئلة} many {# سؤالًا} other {# سؤال}}.",
+        "week": "الأكثر في أسبوع {day}: {count, plural, one {سؤال واحد} two {سؤالان} few {# أسئلة} many {# سؤالًا} other {# سؤال}}."
+      },
+      "people": "الأشخاص النشطون عبر الزمن",
+      "peoplePeak": {
+        "day": "الأكثر في {day}: {count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}.",
+        "week": "الأكثر في أسبوع {day}: {count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}."
+      },
+      "cost": "التكلفة عبر الزمن",
+      "costTop": "يمثّل {model} نسبة {share} من تكلفة النماذج.",
+      "quality": "جودة الإجابات",
+      "qualitySummary": "{answered} مُجاب عنها، و{trust} بثقة عالية.",
+      "highTrust": "ثقة عالية"
+    },
+    "gaps": {
+      "title": "أسئلة بلا إجابة جيدة",
+      "open": "فتح القائمة",
+      "showAll": "عرض الكل ({count, number})",
+      "times": "{count, plural, one {طُرح مرة واحدة} two {طُرح مرتين} few {طُرح # مرات} many {طُرح # مرة} other {طُرح # مرة}}",
+      "empty": "لا موضوعات مفتوحة الآن."
+    },
+    "links": {
+      "title": "كل الإعدادات"
+    },
+    "export": {
+      "label": "تنزيل",
+      "csv": "كجدول (CSV)",
+      "json": "كبيانات (JSON)",
+      "failed": "لم ينجح التنزيل. يرجى المحاولة مرة أخرى."
+    }
+  },
+  "answerQuality": {
+    "trust": {
+      "empty": "لا توجد إجابات في هذه الفترة",
+      "emptyHint": "تظهر الأرقام بعد أول سؤال في المحادثة.",
+      "notMeasured": "لم يُقَس في هذه الفترة.",
+      "answered": "الأسئلة المُجابة",
+      "highTrust": "ثقة عالية",
+      "confidence": "متوسط الثقة",
+      "citations": "مدعوم بالمصادر",
+      "scores": "الثقة والمصادر بمرور الوقت",
+      "scoresHint": "متوسط جميع إجابات اليوم.",
+      "distribution": "الإجابات حسب الثقة",
+      "distributionHint": "{count, plural, zero {لا إجابات} one {إجابة واحدة} two {إجابتان} few {# إجابات} many {# إجابة} other {# إجابة}} في هذه الفترة.",
+      "level": "الثقة",
+      "levels": {
+        "high": "عالية",
+        "medium": "متوسطة",
+        "low": "منخفضة",
+        "warning": "مع تحذير",
+        "not_found": "لم يُعثر على إجابة"
+      },
+      "answers": "الإجابات",
+      "warningsTitle": "أسباب التحذيرات",
+      "warningsSummary": "الأكثر شيوعًا: {warning}.",
+      "noWarnings": "لم يكن لأي إجابة تحذير.",
+      "warning": "السبب",
+      "warnings": {
+        "stale_source": "مصدر قديم",
+        "conflict": "المصادر متعارضة",
+        "ocr": "مسح ضوئي ضعيف القراءة",
+        "extraction": "النص لم يُقرأ بالكامل",
+        "processing": "المستند لا يزال قيد المعالجة",
+        "evidence_quality": "أدلة ضعيفة",
+        "citation_validation_failed": "تعذر تأكيد المصدر"
+      },
+      "more": "أرقام أخرى",
+      "conflictRate": "إجابات بمصادر متعارضة",
+      "claimsRemoved": "عبارات غير مثبتة أُزيلت",
+      "verification": "مؤكد بالفحص الثاني",
+      "langfuse": "Langfuse",
+      "traces": "{count, plural, zero {لا آثار مرتبطة} one {أثر واحد مرتبط} two {أثران مرتبطان} few {# آثار مرتبطة} many {# أثرًا مرتبطًا} other {# أثر مرتبط}}",
+      "notConnected": "غير متصل"
+    },
+    "gaps": {
+      "restricted": "للمالكين والمسؤولين فقط",
+      "restrictedHint": "اطلب من أحد المسؤولين إذا احتجت إلى هذه الأرقام.",
+      "disabled": "إحصاءات الأسئلة متوقفة",
+      "uncertain": "إجابات غير مؤكدة",
+      "averageConfidence": "متوسط الثقة",
+      "negative": "التقييمات السلبية",
+      "negativeCount": "التقييمات السلبية",
+      "negativeHint": "يظهر عندما يقيّم الأشخاص الإجابات.",
+      "title": "مواضيع تحتاج إلى عمل",
+      "hint": "ما سأله الأشخاص دون الحصول على إجابة جيدة. افتح موضوعًا لاتخاذ إجراء.",
+      "detect": "البحث عن مواضيع جديدة",
+      "detected": "{created, plural, =0 {لا مواضيع جديدة} zero {لا مواضيع جديدة} one {موضوع جديد واحد} two {موضوعان جديدان} few {# مواضيع جديدة} many {# موضوعًا جديدًا} other {# موضوع جديد}}، و{known} موجودة مسبقًا.",
+      "topic": "الموضوع",
+      "reason": "السبب",
+      "asked": "عدد مرات السؤال",
+      "confidence": "الثقة",
+      "status": "الحالة",
+      "foundBy": "اكتُشف بواسطة",
+      "types": {
+        "no_answer": "لا إجابة",
+        "low_confidence": "إجابة غير مؤكدة",
+        "bad_feedback": "تقييم سلبي",
+        "stale_citation": "مصدر قديم",
+        "missing_source": "مستند مفقود"
+      },
+      "statuses": {
+        "open": "مفتوح",
+        "in_review": "قيد المراجعة",
+        "resolved": "تم الحل",
+        "dismissed": "غير مهم"
+      },
+      "sources": {
+        "admin": "شخص",
+        "low_confidence_analysis": "إجابات غير مؤكدة",
+        "feedback_analysis": "التقييمات",
+        "no_answer_analysis": "إجابات مفقودة"
+      },
+      "empty": "لم يُعثر على مواضيع",
+      "emptyHint": "استخدم «البحث عن مواضيع جديدة» لفحص أسئلة هذه الفترة.",
+      "example": "سؤال مثال",
+      "nextStep": "ما الذي ينبغي فعله؟",
+      "convert": {
+        "doc_request": "طلب مستند",
+        "eval_case": "إضافة كسؤال اختبار",
+        "review_task": "إنشاء مهمة"
+      },
+      "converted": {
+        "doc_request": "طُلب مستند لهذا الموضوع.",
+        "eval_case": "أُضيف هذا الموضوع كسؤال اختبار.",
+        "review_task": "أُنشئت مهمة لهذا الموضوع."
+      },
+      "notes": "ملاحظات",
+      "cancel": "إلغاء",
+      "save": "حفظ",
+      "trend": "الأسئلة والمشكلات بمرور الوقت",
+      "trendSummary": "{count, plural, =0 {لا إجابات غير مؤكدة أو تقييمات سلبية} other {إجابات غير مؤكدة وتقييمات سلبية: #}}.",
+      "categories": "لماذا قُيّمت الإجابات سلبًا",
+      "categoriesSummary": "الأكثر شيوعًا: {category}."
+    }
+  },
+  "graphHealth": {
+    "restricted": "للمالكين والمشرفين فقط",
+    "restrictedHint": "اسأل أحد المشرفين عن حالة الرسم المعرفي.",
+    "off": "الرسم المعرفي متوقف",
+    "offHint": "يشغّله مشغّل الخادم عبر {setting}.",
+    "fine": "كل شيء يعمل. لا قيمة تتجاوز حدّها.",
+    "problems": "المشكلات",
+    "alerts": {
+      "neo4j_reachable": "تعذّر الوصول إلى قاعدة بيانات الرسم. تأتي الإجابات بدونه.",
+      "extraction_failure_rate": "تعذّرت إضافة عدد كبير من المستندات إلى الرسم.",
+      "graphrag_failure_rate": "يفشل عدد كبير من الأسئلة الموجهة إلى الرسم.",
+      "graphrag_fallback_rate": "تُجاب أسئلة كثيرة بدون الرسم.",
+      "graphrag_latency_ms_p95": "تستغرق الأسئلة الموجهة إلى الرسم وقتًا طويلًا.",
+      "low_confidence_entity_rate": "كثير من مدخلات الرسم غير مؤكدة."
+    },
+    "entities": "الأشخاص والمواضيع",
+    "relations": "الروابط",
+    "read": "المستندات المقروءة",
+    "answered": "الأسئلة المجابة",
+    "noEntities": "يظهر بعد إضافة مستندات إلى الرسم.",
+    "noRuns": "لم تُضف مستندات إلى الرسم في هذه الفترة.",
+    "noQuestions": "لم يستخدم أي سؤال الرسم في هذه الفترة.",
+    "failures": "الإخفاقات بمرور الوقت",
+    "failuresSummary": "أخفق في هذه الفترة: المستندات {documents}، الأسئلة {questions}.",
+    "documents": "مستندات فاشلة",
+    "questions": "أسئلة فاشلة",
+    "withoutGraph": "أُجيبت بدون الرسم",
+    "types": "محتوى الرسم",
+    "typesSummary": "أكثر المدخلات: {type}.",
+    "type": "النوع",
+    "facts": {
+      "runs": "المستندات المعالجة",
+      "failed": "مستندات فاشلة",
+      "running": "قيد التنفيذ",
+      "skipped": "تم تخطيها",
+      "entityConfidence": "متوسط الثقة، المدخلات",
+      "uncertainEntities": "مدخلات غير مؤكدة (أقل من 50%)",
+      "relationConfidence": "متوسط الثقة، الروابط",
+      "uncertainRelations": "روابط غير مؤكدة (أقل من 50%)",
+      "questions": "الأسئلة الموجهة إلى الرسم",
+      "time": "متوسط الوقت",
+      "slowest": "أبطأ 5%",
+      "perQuestion": "المدخلات المستخدمة لكل سؤال",
+      "withoutGraph": "أُجيبت بدون الرسم",
+      "databaseErrors": "أخطاء قاعدة البيانات",
+      "databaseErrorShare": "نسبة أخطاء قاعدة البيانات"
+    },
+    "features": "شغّل أجزاء الرسم أو أوقفها ضمن",
+    "limits": {
+      "title": "متى تنبّه هذه الصفحة",
+      "hint": "يغيّر مشغّل الخادم هذه الحدود في إعداداته.",
+      "name": "القيمة",
+      "value": "ينبّه من",
+      "setting": "إعداد الخادم",
+      "extraction": "مستندات فاشلة",
+      "questions": "أسئلة فاشلة",
+      "fallback": "أُجيبت بدون الرسم",
+      "uncertain": "مدخلات غير مؤكدة",
+      "time": "زمن أبطأ 5%"
+    }
+  },
+  "systemHealth": {
+    "restricted": "للمالكين والمشرفين فقط",
+    "restrictedHint": "اسأل أحد مشرفي مؤسستك عن حالة النظام.",
+    "refresh": "تحديث",
+    "overview": {
+      "problems": "المشكلات",
+      "fine": "كل شيء يعمل كما ينبغي.",
+      "nothing": "لم يُقَس أي شيء في هذه الفترة بعد.",
+      "problem": {
+        "requests": "تفشل {share} من الطلبات إلى Rudix.",
+        "ai": "تفشل {share} من استدعاءات نماذج الذكاء الاصطناعي.",
+        "jobs": "تفشل {share} من مهام معالجة المستندات.",
+        "documents": "تعذّرت معالجة {share} من جميع المستندات."
+      },
+      "failedRequests": "الطلبات الفاشلة",
+      "requestTime": "الوقت لكل طلب",
+      "failedAi": "استدعاءات الذكاء الاصطناعي الفاشلة",
+      "failedJobs": "المعالجات الفاشلة",
+      "noRequests": "يظهر مع أول طلب",
+      "noAi": "يظهر مع أول سؤال",
+      "noJobs": "يظهر مع أول مستند",
+      "more": "أرقام أخرى",
+      "requests": "الطلبات",
+      "slowRequests": "أبطأ 5% تستغرق أكثر من",
+      "aiCalls": "استدعاءات الذكاء الاصطناعي",
+      "aiTime": "الوقت لكل استدعاء",
+      "jobs": "مهام المعالجة",
+      "jobsDone": "مهام مكتملة",
+      "jobsRunning": "مهام جارية",
+      "jobsFailed": "مهام فاشلة",
+      "documents": "المستندات",
+      "documentsReady": "مستندات جاهزة",
+      "documentsWaiting": "قيد الانتظار أو العمل",
+      "documentsFailed": "فاشلة أو محظورة",
+      "chunks": "مقاطع النص",
+      "models": "النماذج الأكثر استخدامًا",
+      "model": "النموذج",
+      "failed": "فاشلة"
+    },
+    "providers": {
+      "title": "مزودو الذكاء الاصطناعي",
+      "hint": "افتح مزودًا لرؤية كل الأرقام وما يجب مراقبته.",
+      "empty": "لا توجد استدعاءات للمزودين بعد",
+      "emptyHint": "تظهر هنا بعد أول سؤال في هذه الفترة.",
+      "provider": "المزود",
+      "calls": "الاستدعاءات",
+      "failure_rate": "فاشلة",
+      "timeout_rate": "استغرقت وقتًا طويلًا",
+      "fallback_rate": "استُخدم نموذج آخر",
+      "retry_rate": "أُعيدت المحاولة",
+      "retries": "إعادات المحاولة لكل استدعاء",
+      "avg_latency_ms": "الوقت لكل استدعاء",
+      "p95_latency_ms": "أبطأ 5%",
+      "watch": "يستحق المراقبة",
+      "tip": "{metric}: {value}، الأفضل ألا يتجاوز {limit}"
+    },
+    "services": {
+      "failedDocuments": "المستندات الفاشلة",
+      "slow": "إجابات أبطأ من {seconds}",
+      "weak": "إجابات بثقة أقل من {share}",
+      "failedTests": "اختبارات فاشلة",
+      "problems": "أحدث المشكلات",
+      "problemsHint": "المستندات الفاشلة وما تذكره آخر {count} من إدخالات سجل النشاط خلال 30 يومًا.",
+      "empty": "لا مشكلات",
+      "emptyHint": "تظهر هنا المستندات الفاشلة والإجابات البطيئة والضعيفة.",
+      "what": "المشكلة",
+      "detail": "التفاصيل",
+      "when": "متى",
+      "kinds": {
+        "document": "مستند لم يُعالج",
+        "evaluation": "فشل الاختبار",
+        "weak": "إجابة ضعيفة",
+        "slow": "إجابة بطيئة"
+      },
+      "averages": "آخر 30 يومًا",
+      "latency": "الوقت لكل إجابة",
+      "confidence": "متوسط الثقة",
+      "cost": "التكلفة",
+      "events": "الأحداث المسجلة"
+    },
+    "tools": {
+      "alerts": "التنبيهات",
+      "noAlerts": "لا تنبيهات الآن.",
+      "noFeed": "غير مُعدّ. يمكن لمسؤول الخادم إضافة التنبيهات عبر {setting}.",
+      "title": "أدوات أخرى",
+      "none": "غير مُعدّة. يمكن لمسؤول الخادم ربطها عبر {settings}.",
+      "names": {
+        "monitoring": "لوحة المراقبة",
+        "sentry": "Sentry",
+        "logs": "السجلات",
+        "metrics": "المقاييس",
+        "tracing": "التتبع"
+      }
+    },
+    "components": {
+      "title": "المكونات",
+      "part": "المكوّن",
+      "status": "الحالة",
+      "details": "الإعدادات",
+      "works": "يعمل",
+      "noAnswer": "لا يستجيب",
+      "hidden": "مخفي",
+      "checked": "آخر فحص",
+      "every": "ويتكرر كل {interval}",
+      "down": "مكوّن ضروري لا يستجيب. سجلات الخادم تبين أيها.",
+      "summary": "{count, plural, =0 {يعمل Rudix وتستجيب جميع المكونات.} one {مكوّن واحد لا يعمل.} two {مكوّنان لا يعملان.} few {# مكونات لا تعمل.} many {# مكونًا لا يعمل.} other {# مكون لا يعمل.}}",
+      "reasons": {
+        "openai_api_key_missing": "مفتاح API مفقود",
+        "openai_model_missing": "لم يُختر نموذج"
+      },
+      "names": {
+        "postgres": "PostgreSQL",
+        "redis": "Redis",
+        "redis_cache": "ذاكرة Redis المؤقتة",
+        "rabbitmq": "RabbitMQ",
+        "qdrant": "Qdrant",
+        "minio": "MinIO",
+        "neo4j": "Neo4j",
+        "openai_config": "إعدادات نموذج الذكاء الاصطناعي"
+      },
+      "purposes": {
+        "postgres": "قاعدة البيانات الرئيسية",
+        "redis": "الحدود والبيانات المؤقتة",
+        "redis_cache": "إجابات وعمليات بحث محفوظة",
+        "rabbitmq": "قائمة انتظار العمل في الخلفية",
+        "qdrant": "فهرس البحث",
+        "minio": "تخزين الملفات",
+        "neo4j": "الرسم البياني المعرفي"
+      }
+    }
+  },
+  "adminOnboarding": {
+    "samples": {
+      "label": "عرض مستندات نموذجية",
+      "description": "يمكن للأشخاص الجدد إضافة مستندات جاهزة من صفحة «البدء» وتجربة الأسئلة فورًا."
+    },
+    "reset": {
+      "title": "البدء",
+      "description": "إظهار قائمة الخطوات الأولى للجميع من جديد، مثلًا بعد إضافة ميزات.",
+      "action": "إظهارها للجميع من جديد",
+      "last": "آخر مرة:",
+      "never": "لم يحدث بعد",
+      "confirmTitle": "إظهار الخطوات الأولى من جديد؟",
+      "confirmBody": "سيرى كل من في المؤسسة القائمة عند فتح Rudix في المرة التالية. تبقى المستندات والمحادثات كما هي."
+    }
+  },
+  "adminTroubleshooting": {
+    "about": "ما الذي تحتاج المساعدة فيه؟",
+    "kind": "النوع",
+    "kinds": {
+      "chat_message": "إجابة في المحادثة",
+      "document": "مستند",
+      "connector_sync": "تحديث مصدر",
+      "evaluation_run": "اختبار جودة",
+      "failed_job": "مهمة فاشلة"
+    },
+    "id": "المعرّف",
+    "idHint": "الرقم الطويل للعنصر، مثلًا من عنوان الويب أو سجل التدقيق.",
+    "idInvalid": "أدخل معرّفًا كاملًا مثل 123e4567-e89b-12d3-a456-426614174000.",
+    "leaveOut": "استبعاد",
+    "leaveOutHint": "لا تُضمَّن كلمات المرور والمفاتيح والرموز أبدًا.",
+    "redact": {
+      "redact_prompts": "الأسئلة والتعليمات للنموذج",
+      "redact_snippets": "مقاطع من المستندات",
+      "redact_pii": "البيانات الشخصية",
+      "redact_source_content": "أسماء الملفات ومحتوى المصادر"
+    },
+    "logs": "سجل المعالجة",
+    "file": "الملف",
+    "format": "الصيغة",
+    "formats": {
+      "json": "كل التفاصيل للدعم (JSON)",
+      "md": "ملخص للقراءة (Markdown)"
+    },
+    "contents": "يحتوي على خطوات المعالجة والنموذج والوقت والرموز ونتائج البحث والتحذيرات ورموز الأخطاء.",
+    "download": "تنزيل الملف",
+    "done": "تم تنزيل الملف {name}.",
+    "audited": "يُسجَّل كل تنزيل في سجل التدقيق.",
+    "notFound": "لم يُعثر على شيء بهذا النوع والمعرّف في مؤسستك."
   }
 }

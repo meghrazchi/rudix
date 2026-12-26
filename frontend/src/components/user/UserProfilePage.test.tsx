@@ -1,972 +1,489 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UserProfilePage } from "@/components/user/UserProfilePage";
-import type { SessionState } from "@/lib/auth-session";
-import type { SettingsPreferences } from "@/lib/settings-preferences";
 import { ApiClientError } from "@/lib/api/errors";
-import type { ProfileCapabilities } from "@/lib/api/profile";
+import type { AuthenticatedSession } from "@/lib/auth-session";
+import { PROFILE_UI_STORAGE_KEY } from "@/lib/schemas/settings";
+import { apiFailure, createFakeApi } from "@/test/fake-api";
+import { renderWithProviders } from "@/test/render";
+import { testSession } from "@/test/session";
 
-const mockState = vi.hoisted(() => ({
-  authState: { status: "authenticated", session: null } as SessionState,
-  signOut: vi.fn(),
+const { api, logout, replace, refresh } = vi.hoisted(() => ({
+  api: { current: null as unknown as ReturnType<typeof createFakeApi> },
+  logout: vi.fn(),
   replace: vi.fn(),
   refresh: vi.fn(),
 }));
-
-const mockPreferencesApi = vi.hoisted(() => ({
-  loadSettingsPreferences: vi.fn(),
-  persistSettingsPreferences: vi.fn(),
+vi.mock("@/lib/api/request", async (original) => ({
+  ...(await original<object>()),
+  apiRequest: (...args: Parameters<typeof api.current.request>) =>
+    api.current.request(...args),
+  performLogout: logout,
+}));
+const router = vi.hoisted(() => ({ current: {} }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useRouter: () => router.current,
 }));
 
-const mockSchemas = vi.hoisted(() => ({
-  loadProfileUiPreferences: vi.fn(),
-  saveProfileUiPreferences: vi.fn(),
-}));
-
-const mockProfileApi = vi.hoisted(() => ({
-  capabilities: {
-    meEnabled: false,
-    preferencesEnabled: false,
-    signOutAllDevicesEnabled: false,
-    deleteAccountEnabled: false,
-    avatarEnabled: false,
-    changePasswordEnabled: false,
-  } as ProfileCapabilities,
-  getMe: vi.fn(),
-  updateMe: vi.fn(),
-  uploadAvatar: vi.fn(),
-  removeAvatar: vi.fn(),
-  signOutAllDevices: vi.fn(),
-  deletePersonalAccount: vi.fn(),
-  changePassword: vi.fn(),
-}));
-
-vi.mock("@/lib/use-auth-session", () => ({
-  useAuthSession: () => ({
-    state: mockState.authState,
-    setAuthenticatedSession: vi.fn(),
-    signOut: mockState.signOut,
-  }),
-}));
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    replace: mockState.replace,
-    refresh: mockState.refresh,
-  }),
-}));
-
-vi.mock("@/lib/settings-preferences", async () => {
-  const actual = await vi.importActual<
-    typeof import("@/lib/settings-preferences")
-  >("@/lib/settings-preferences");
-
-  return {
-    ...actual,
-    loadSettingsPreferences: () => mockPreferencesApi.loadSettingsPreferences(),
-    persistSettingsPreferences: (preferences: SettingsPreferences) =>
-      mockPreferencesApi.persistSettingsPreferences(preferences),
-  };
-});
-
-vi.mock("@/lib/schemas/settings", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/schemas/settings")>(
-    "@/lib/schemas/settings",
-  );
-
-  return {
-    ...actual,
-    loadProfileUiPreferences: () => mockSchemas.loadProfileUiPreferences(),
-    saveProfileUiPreferences: (...args: unknown[]) =>
-      mockSchemas.saveProfileUiPreferences(...args),
-  };
-});
-
-vi.mock("@/lib/api/profile", () => ({
-  getProfileCapabilities: () => mockProfileApi.capabilities,
-  getMe: () => mockProfileApi.getMe(),
-  updateMe: (...args: unknown[]) => mockProfileApi.updateMe(...args),
-  uploadAvatar: (...args: unknown[]) => mockProfileApi.uploadAvatar(...args),
-  removeAvatar: () => mockProfileApi.removeAvatar(),
-  signOutAllDevices: () => mockProfileApi.signOutAllDevices(),
-  deletePersonalAccount: () => mockProfileApi.deletePersonalAccount(),
-  changePassword: (...args: unknown[]) =>
-    mockProfileApi.changePassword(...args),
-}));
-
-const FULL_PREFERENCES: SettingsPreferences = {
-  defaultTopK: 5,
-  confidenceThreshold: 70,
-  rerankEnabled: true,
-  developerMode: false,
-  answerDetailLevel: "standard",
-  showConfidenceScore: false,
-  expandCitations: false,
-  notifications: {
-    productUpdates: true,
-    securityAlerts: true,
-    documentProcessing: true,
-    failedIndexing: true,
-    evaluationCompletion: true,
-    billingWarnings: true,
-  },
+const URLS = {
+  PROFILE_ME_URL: "/me",
+  PROFILE_AVATAR_URL: "/me/avatar",
+  PROFILE_SIGN_OUT_ALL_URL: "/me/sign-out-all",
+  PROFILE_DELETE_ACCOUNT_URL: "/me",
+  SECURITY_CHANGE_PASSWORD_URL: "/me/change-password",
+  SETTINGS_PREFERENCES_LOAD_URL: "/prefs",
+  SETTINGS_PREFERENCES_SAVE_URL: "/prefs",
 };
-
-function renderTab() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
+const configure = (urls: Partial<typeof URLS>) => {
+  for (const key of Object.keys(URLS)) {
+    vi.stubEnv(`NEXT_PUBLIC_${key}`, urls[key as keyof typeof URLS] ?? "");
+  }
+};
+const me = (over: Record<string, unknown> = {}) => ({
+  id: "u1",
+  email: "dana@example.com",
+  name: "Dana Ortiz",
+  avatar_url: null,
+  created_at: null,
+  ...over,
+});
+const render = (session: AuthenticatedSession | null = testSession("member")) =>
+  renderWithProviders(<UserProfilePage />, { session });
+const ready = async () => {
+  await screen.findByLabelText("Full name");
+  await screen.findByLabelText("Passages per question");
+};
+const button = (name: string) => screen.getByRole("button", { name });
+const press = (name: string) => fireEvent.click(button(name));
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const dialog = () => within(screen.getByRole("dialog"));
+const image = (size = 10, mime = "image/png") => {
+  const file = new File(["x"], "me.png", { type: mime });
+  Object.defineProperty(file, "size", { value: size });
+  return file;
+};
+const pick = (...files: File[]) =>
+  fireEvent.change(screen.getByLabelText("Upload photo"), {
+    target: { files },
   });
 
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <UserProfilePage />
-    </QueryClientProvider>,
-  );
-}
+beforeEach(() => {
+  window.localStorage.clear();
+  router.current = { replace, refresh };
+  replace.mockReset();
+  refresh.mockReset();
+  logout.mockReset().mockResolvedValue(undefined);
+  api.current = createFakeApi();
+  api.current.reply({ "/me": me(), "/prefs": {}, "POST /prefs": {} });
+  configure(URLS);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  document.documentElement.lang = "en";
+  document.documentElement.dir = "ltr";
+});
 
-describe("UserProfilePage", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockState.signOut.mockResolvedValue(undefined);
-    mockProfileApi.capabilities = {
-      meEnabled: false,
-      preferencesEnabled: false,
-      signOutAllDevicesEnabled: false,
-      deleteAccountEnabled: false,
-      avatarEnabled: false,
-      changePasswordEnabled: false,
-    };
-
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "user-123",
-        email: "alex.jones@example.com",
-        role: "member",
-        organizationId: "org-1",
-        organizationName: "Acme Corp",
-        accessToken: "secret-access-token",
-        refreshToken: "secret-refresh-token",
-      },
-    };
-
-    mockPreferencesApi.loadSettingsPreferences.mockResolvedValue(
-      FULL_PREFERENCES,
-    );
-
-    mockPreferencesApi.persistSettingsPreferences.mockResolvedValue({
-      preferences: { ...FULL_PREFERENCES, defaultTopK: 7 },
-      persistenceScope: "remote",
-    });
-
-    mockSchemas.loadProfileUiPreferences.mockReturnValue({
-      language: "en",
-      timezone: "",
-      dateFormat: "MMM D, YYYY",
-      theme: "light",
-      landingPage: "/dashboard",
-      keyboardShortcutHints: true,
-    });
-
-    mockProfileApi.getMe.mockResolvedValue({
-      id: "user-123",
-      email: "alex.jones@example.com",
-      name: "Alex Jones",
-      avatarUrl: null,
-      createdAt: null,
-    });
-
-    mockProfileApi.updateMe.mockResolvedValue({
-      id: "user-123",
-      email: "alex.jones@example.com",
-      name: "Alex Updated",
-      avatarUrl: null,
-      createdAt: null,
-    });
-
-    mockProfileApi.signOutAllDevices.mockResolvedValue(undefined);
-    mockProfileApi.deletePersonalAccount.mockResolvedValue(undefined);
-    mockProfileApi.changePassword.mockResolvedValue(undefined);
-    mockProfileApi.removeAvatar.mockResolvedValue(undefined);
-    mockProfileApi.uploadAvatar.mockResolvedValue({
-      id: "user-123",
-      email: "alex.jones@example.com",
-      name: "Alex Jones",
-      avatarUrl: "https://example.com/avatar.jpg",
-      createdAt: null,
-    });
-  });
-
-  // ── Account Identity ──────────────────────────────────────────────────────────
-
-  it("renders account identity section with session data", async () => {
-    renderTab();
-
+describe("identity", () => {
+  it("shows name, email, role and ID, and never a token", async () => {
+    const { container } = render();
+    await ready();
     expect(
-      await screen.findByRole("region", { name: "Account identity section" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByDisplayValue("alex.jones@example.com"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("user-123")).toBeInTheDocument();
-    expect(screen.getByText("Member")).toBeInTheDocument();
+      screen.getByRole("heading", { level: 1, name: "Profile" }),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Full name")).toHaveValue("Dana Ortiz");
+    expect(screen.getByText("dana@example.com")).toBeVisible();
+    expect(screen.getByText("Member")).toBeVisible();
+    expect(screen.getByText("u1")).toBeVisible();
+    expect(screen.getByText("DO")).toBeVisible();
+    expect(container.innerHTML).not.toContain('"token"');
+    expect(screen.queryByText("You have unsaved changes")).toBeNull();
   });
 
-  it("shows initials avatar derived from email when no me API", async () => {
-    renderTab();
-
-    const avatar = await screen.findByRole("button", {
-      name: /User initials avatar$/,
-    });
-    expect(avatar).toBeInTheDocument();
-    expect(avatar.textContent).toContain("AJ");
-  });
-
-  it("shows email input in account identity", async () => {
-    renderTab();
-
-    await screen.findByRole("region", { name: "Account identity section" });
-    expect(
-      screen.getByDisplayValue("alex.jones@example.com"),
-    ).toBeInTheDocument();
-  });
-
-  it("shows multilingual help link next to display language", async () => {
-    renderTab();
-
-    await screen.findByRole("region", { name: "Account identity section" });
-    expect(
-      screen.getByRole("button", { name: "Open help for this topic" }),
-    ).toBeInTheDocument();
-  });
-
-  it("never renders access token or refresh token values", async () => {
-    renderTab();
-
-    await screen.findByRole("region", { name: "Account identity section" });
-    expect(screen.queryByText("secret-access-token")).not.toBeInTheDocument();
-    expect(screen.queryByText("secret-refresh-token")).not.toBeInTheDocument();
-  });
-
-  it("copies user ID to clipboard when copy button clicked", async () => {
+  it("copies the user ID and says so for a moment", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", {
-      value: { writeText },
-      writable: true,
-      configurable: true,
+    Object.assign(navigator, { clipboard: { writeText } });
+    render();
+    await ready();
+    vi.useFakeTimers();
+    press("Copy ID");
+    await act(async () => {});
+    expect(writeText).toHaveBeenCalledWith("u1");
+    expect(button("Copied")).toBeVisible();
+    act(() => vi.advanceTimersByTime(2000));
+    expect(button("Copy ID")).toBeVisible();
+  });
+
+  it("derives the name from the email when the profile cannot be changed", async () => {
+    configure({});
+    render();
+    await screen.findByLabelText("Passages per question");
+    expect(screen.queryByLabelText("Full name")).toBeNull();
+    expect(screen.getByText("Dana")).toBeVisible();
+    expect(
+      screen.getByText("Photos are not offered by this installation."),
+    ).toBeVisible();
+    expect(
+      screen.getByText("The password cannot be changed here."),
+    ).toBeVisible();
+    expect(
+      screen.getAllByText("Not offered by this installation."),
+    ).toHaveLength(2);
+    for (const name of [
+      "Change password",
+      "Sign out everywhere",
+      "Delete account",
+    ])
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    // Dropping a file does nothing without photo storage.
+    fireEvent.dragOver(screen.getByTestId("photo-field"));
+    fireEvent.drop(screen.getByTestId("photo-field"), {
+      dataTransfer: { files: [image()] },
     });
-
-    renderTab();
-    await screen.findByRole("button", { name: "Copy ID" });
-
-    await userEvent.click(screen.getByRole("button", { name: "Copy ID" }));
-
-    expect(writeText).toHaveBeenCalledWith("user-123");
-    expect(
-      await screen.findByRole("button", { name: "Copied!" }),
-    ).toBeInTheDocument();
+    expect(api.current.calls).toHaveLength(0);
   });
 
-  it("shows account identity section when session fields are null", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "user-1",
-        email: null,
-        role: "viewer",
-        organizationId: null,
-        organizationName: null,
-      },
-    };
-
-    renderTab();
-
-    expect(
-      await screen.findByRole("region", { name: "Account identity section" }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByDisplayValue("").length).toBeGreaterThan(0);
+  it("copes without a session", async () => {
+    configure({});
+    render(null);
+    await screen.findByLabelText("Passages per question");
+    expect(screen.getAllByText("-")).toHaveLength(2);
+    expect(screen.getByText("?")).toBeVisible();
+    expect(screen.queryByText("User ID")).toBeNull();
   });
 
-  it("shows editable name input when meEnabled capability is on", async () => {
-    mockProfileApi.capabilities = {
-      ...mockProfileApi.capabilities,
-      meEnabled: true,
-    };
-
-    renderTab();
-
-    const nameInput = await screen.findByDisplayValue("Alex Jones");
-    expect(nameInput).toBeInTheDocument();
-    expect(nameInput).not.toHaveAttribute("readonly");
+  it("offers a retry when the profile does not load", async () => {
+    api.current.reply({ "/me": apiFailure(500) });
+    render();
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    expect(screen.queryByLabelText("Full name")).toBeNull();
+    api.current.reply({ "/me": me() });
+    fireEvent.click(retry);
+    await ready();
   });
+});
 
-  it("shows read-only name when meEnabled is false", async () => {
-    renderTab();
-
-    await screen.findByRole("region", { name: "Account identity section" });
-    const nameInput = screen.getByDisplayValue("Alex Jones");
-    expect(nameInput).toHaveAttribute("readonly");
-  });
-
-  it("shows change password button when changePasswordEnabled", async () => {
-    mockProfileApi.capabilities = {
-      ...mockProfileApi.capabilities,
-      changePasswordEnabled: true,
-    };
-
-    renderTab();
-
-    expect(
-      await screen.findByRole("button", { name: /change password/i }),
-    ).toBeInTheDocument();
-  });
-
-  it("shows change password unavailable message when not enabled", async () => {
-    renderTab();
-
-    await screen.findByRole("region", { name: "Account identity section" });
-    expect(
-      screen.getByText(/password change is not available/i),
-    ).toBeInTheDocument();
-  });
-
-  it("opens and closes change password dialog", async () => {
-    mockProfileApi.capabilities = {
-      ...mockProfileApi.capabilities,
-      changePasswordEnabled: true,
-    };
-
-    renderTab();
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: /change password/i }),
-    );
-
-    expect(
-      screen.getByRole("dialog", { name: "Change Password" }),
-    ).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(
-      screen.queryByRole("dialog", { name: "Change Password" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("submits change password form", async () => {
-    mockProfileApi.capabilities = {
-      ...mockProfileApi.capabilities,
-      changePasswordEnabled: true,
-    };
-
-    renderTab();
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: /change password/i }),
-    );
-
-    const dialog = screen.getByRole("dialog", { name: "Change Password" });
-
-    await userEvent.type(
-      within(dialog).getByLabelText("Current Password"),
-      "OldPass123!",
-    );
-    await userEvent.type(
-      within(dialog).getByLabelText("New Password"),
-      "NewPass456!",
-    );
-    await userEvent.type(
-      within(dialog).getByLabelText("Confirm New Password"),
-      "NewPass456!",
-    );
-
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: /change password/i }),
-    );
-
-    await waitFor(() => {
-      expect(mockProfileApi.changePassword).toHaveBeenCalledWith(
-        "OldPass123!",
-        "NewPass456!",
-        "NewPass456!",
-      );
+describe("photo", () => {
+  it("uploads a chosen file and shows the new photo", async () => {
+    api.current.reply({
+      "POST /me/avatar": me({ avatar_url: "https://cdn.test/a.png" }),
     });
+    render();
+    await ready();
+    const click = vi.spyOn(HTMLInputElement.prototype, "click");
+    press("Upload photo");
+    expect(click).toHaveBeenCalled();
+    click.mockRestore();
+    pick(image());
+    expect(await screen.findByAltText("Your profile photo")).toHaveAttribute(
+      "src",
+      "https://cdn.test/a.png",
+    );
+    expect(screen.getByText("Photo updated.")).toBeVisible();
   });
 
-  it("shows upload avatar button when avatarEnabled", async () => {
-    mockProfileApi.capabilities = {
-      ...mockProfileApi.capabilities,
-      avatarEnabled: true,
-    };
-
-    renderTab();
-
-    expect(
-      await screen.findByRole("button", { name: /upload photo/i }),
-    ).toBeInTheDocument();
+  it("takes a dropped file and refuses wrong or large ones", async () => {
+    api.current.reply({ "POST /me/avatar": me() });
+    render();
+    await ready();
+    pick();
+    pick(image(10, "text/plain"));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Choose a PNG, JPEG or WEBP file.",
+    );
+    pick(image(6 * 1024 * 1024));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The file is larger than 5 MB.",
+    );
+    expect(api.current.callsTo("/me/avatar", "POST")).toHaveLength(0);
+    const field = screen.getByTestId("photo-field");
+    fireEvent.dragOver(field);
+    expect(field.firstElementChild).toHaveClass("outline-2");
+    fireEvent.dragLeave(field);
+    expect(field.firstElementChild).not.toHaveClass("outline-2");
+    fireEvent.drop(field, { dataTransfer: { files: [image()] } });
+    await screen.findByText("Photo updated.");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("explains a 503 object_storage_unavailable avatar upload", async () => {
-    mockProfileApi.capabilities = {
-      ...mockProfileApi.capabilities,
-      avatarEnabled: true,
-    };
-    mockProfileApi.uploadAvatar.mockRejectedValue(
-      new ApiClientError({
-        status: 503,
+  it("explains missing storage and other failures", async () => {
+    api.current.reply({
+      "POST /me/avatar": new ApiClientError({
+        ...apiFailure(503),
+        message: "x",
         code: "object_storage_unavailable",
-        message: "Object storage is not configured.",
-        details: null,
-        requestId: "req-1",
-        userMessage: "Service is unavailable.",
-        actionMessage: null,
-        retryable: true,
       }),
-    );
-    const user = userEvent.setup();
-    renderTab();
-
-    await screen.findByRole("button", { name: /upload photo/i });
-    const png = new File([new Uint8Array([137, 80, 78, 71])], "a.png", {
-      type: "image/png",
     });
-    await user.upload(screen.getByLabelText(/upload photo/i), png);
-
-    expect(
-      await screen.findByText(/avatar upload is not configured/i),
-    ).toBeInTheDocument();
+    render();
+    await ready();
+    pick(image());
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Photos are not offered by this installation.",
+    );
+    api.current.reply({ "POST /me/avatar": apiFailure(500, "Broken") });
+    pick(image());
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("Broken"),
+    );
   });
 
-  it("shows the API message for other avatar upload errors", async () => {
-    mockProfileApi.capabilities = {
-      ...mockProfileApi.capabilities,
-      avatarEnabled: true,
+  it("removes the photo and loads the profile again", async () => {
+    api.current.reply({
+      "/me": me({ avatar_url: "https://cdn.test/a.png" }),
+      "DELETE /me/avatar": null,
+    });
+    render();
+    await screen.findByAltText("Your profile photo");
+    api.current.reply({ "/me": me() });
+    press("Remove photo");
+    await screen.findByText("Photo removed.");
+    await waitFor(() =>
+      expect(screen.queryByAltText("Your profile photo")).toBeNull(),
+    );
+  });
+});
+
+describe("saving", () => {
+  it("saves name and answer defaults in the account and keeps the rest", async () => {
+    api.current.reply({
+      "/prefs": { expand_citations: true, rerank_enabled: true },
+      "PATCH /me": me({ name: "Dana O." }),
+    });
+    render();
+    await ready();
+    type("Full name", "  Dana O. ");
+    type("Passages per question", "8");
+    type("Lowest confidence", "85");
+    expect(
+      screen.getByText("Very strict: many answers will count as uncertain."),
+    ).toBeVisible();
+    fireEvent.click(screen.getByLabelText("Sort passages a second time"));
+    fireEvent.click(screen.getByLabelText("Expert mode"));
+    fireEvent.click(screen.getByLabelText("Security warnings"));
+    press("Save changes");
+    await screen.findByText("Changes saved.");
+    expect(api.current.callsTo("/me", "PATCH")[0].json).toEqual({
+      name: "Dana O.",
+    });
+    expect(api.current.callsTo("/prefs", "POST")[0].json).toMatchObject({
+      default_top_k: 8,
+      confidence_threshold: 85,
+      rerank_enabled: false,
+      developer_mode: true,
+      expand_citations: true,
+      notifications: { security_alerts: false, document_processing: true },
+    });
+    await waitFor(() =>
+      expect(screen.queryByText("You have unsaved changes")).toBeNull(),
+    );
+    expect(screen.getByLabelText("Full name")).toHaveValue("Dana O.");
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("saves only the name, and hides the notice after a while", async () => {
+    api.current.reply({ "PATCH /me": me({ name: "Lena" }) });
+    render();
+    await ready();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    type("Full name", "Lena");
+    await act(async () => press("Save changes"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.getByText("Changes saved.")).toBeVisible();
+    expect(api.current.callsTo("/prefs", "POST")).toHaveLength(0);
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.queryByText("Changes saved.")).toBeNull();
+  });
+
+  it("asks for a name", async () => {
+    render();
+    await ready();
+    type("Full name", " ");
+    press("Save changes");
+    expect(await screen.findByText("Enter your name.")).toBeVisible();
+    expect(api.current.callsTo("/me", "PATCH")).toHaveLength(0);
+  });
+
+  it("applies a new language at once, in this browser", async () => {
+    render();
+    await ready();
+    type("Display language", "fa");
+    press("Save changes");
+    await screen.findByText("Changes saved in this browser.");
+    expect(document.documentElement).toHaveAttribute("dir", "rtl");
+    expect(document.cookie).toContain("=fa");
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(api.current.callsTo("/me", "PATCH")).toHaveLength(0);
+  });
+
+  it("keeps the time zone of someone who had stored the dark theme", async () => {
+    const old = {
+      language: "en",
+      timezone: "Asia/Tokyo",
+      dateFormat: "YYYY-MM-DD",
+      theme: "dark",
+      landingPage: "/documents",
+      keyboardShortcutHints: false,
     };
-    mockProfileApi.uploadAvatar.mockRejectedValue(
-      new ApiClientError({
-        status: 413,
-        code: "content_too_large",
-        message: "too large",
-        details: null,
-        requestId: null,
-        userMessage: "The file is too large.",
-        actionMessage: null,
-        retryable: false,
-      }),
+    window.localStorage.setItem(PROFILE_UI_STORAGE_KEY, JSON.stringify(old));
+    render();
+    await ready();
+    expect(screen.getByLabelText("Time zone")).toHaveValue("Asia/Tokyo");
+    expect(screen.getByLabelText("Time zone")).toHaveDisplayValue(
+      "Tokyo (GMT+9)",
     );
-    const user = userEvent.setup();
-    renderTab();
+    expect(screen.queryByText(/dark/i)).toBeNull();
+    type("Time zone", "Europe/Paris");
+    press("Save changes");
+    await screen.findByText("Changes saved in this browser.");
+    const { theme: _theme, ...kept } = old;
+    expect(
+      JSON.parse(window.localStorage.getItem(PROFILE_UI_STORAGE_KEY)!),
+    ).toEqual({ ...kept, timezone: "Europe/Paris" });
+  });
 
-    await screen.findByRole("button", { name: /upload photo/i });
-    const png = new File([new Uint8Array([137, 80, 78, 71])], "a.png", {
-      type: "image/png",
+  it("says why saving failed and puts everything back on discard", async () => {
+    // The silent fallback to this browser is off in production only.
+    vi.stubEnv("NODE_ENV", "production");
+    api.current.reply({ "POST /prefs": apiFailure(500, "No luck") });
+    render();
+    await ready();
+    type("Passages per question", "9");
+    press("Save changes");
+    expect(await screen.findByText("No luck")).toBeVisible();
+    type("Full name", "Someone");
+    press("Discard");
+    expect(screen.getByLabelText("Full name")).toHaveValue("Dana Ortiz");
+    expect(screen.getByLabelText("Passages per question")).toHaveValue("5");
+    expect(screen.queryByText("No luck")).toBeNull();
+  });
+
+  it("offers a retry when the answer defaults do not load", async () => {
+    // The silent fallback to this browser is off in production only.
+    vi.stubEnv("NODE_ENV", "production");
+    api.current.reply({ "/prefs": apiFailure(500) });
+    render();
+    expect(screen.getByText("Loading preferences")).toBeVisible();
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    expect(screen.queryByText("Notifications")).toBeNull();
+    api.current.reply({ "/prefs": {} });
+    fireEvent.click(retry);
+    expect(await screen.findByText("Notifications")).toBeVisible();
+  });
+});
+
+describe("password", () => {
+  const open = async () => {
+    render();
+    await ready();
+    press("Change password");
+    return dialog();
+  };
+  const fill = (current: string, next: string, repeat = next) => {
+    type("Current password", current);
+    type("New password", next);
+    type("Repeat the new password", repeat);
+    fireEvent.click(dialog().getByRole("button", { name: "Change password" }));
+  };
+
+  it("checks the fields before it asks the server", async () => {
+    const box = await open();
+    fill("", "short", "other");
+    expect(await box.findByText("Enter your current password.")).toBeVisible();
+    expect(box.getByText("Use at least 8 characters.")).toBeVisible();
+    expect(box.getByText("The two passwords are different.")).toBeVisible();
+    fill("old", "x".repeat(129));
+    expect(await box.findByText("Use at most 128 characters.")).toBeVisible();
+    expect(api.current.callsTo("/me/change-password", "POST")).toHaveLength(0);
+    fireEvent.click(box.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("changes the password, also after a refusal", async () => {
+    api.current.reply({
+      "POST /me/change-password": apiFailure(400, "Wrong password"),
     });
-    await user.upload(screen.getByLabelText(/upload photo/i), png);
-
-    expect(
-      await screen.findByText("The file is too large."),
-    ).toBeInTheDocument();
-  });
-
-  it("shows avatar unavailable message when not enabled", async () => {
-    renderTab();
-
-    await screen.findByRole("region", { name: "Account identity section" });
-    expect(
-      screen.getByText(/avatar upload is not configured/i),
-    ).toBeInTheDocument();
-  });
-
-  // ── Personal Preferences ──────────────────────────────────────────────────
-
-  it("renders personal preferences section with form controls", async () => {
-    renderTab();
-
-    expect(
-      await screen.findByRole("region", {
-        name: "Personal preferences section",
-      }),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText("Display Language")).toBeInTheDocument();
-    expect(screen.getByLabelText("Timezone")).toBeInTheDocument();
-  });
-
-  it("saves personal preferences to local storage", async () => {
-    renderTab();
-
-    const langSelect = await screen.findByLabelText("Display Language");
-    await userEvent.selectOptions(langSelect, "de");
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Update Profile" }),
+    await open();
+    fill("old-secret", "new-secret-1");
+    expect(await dialog().findByText("Wrong password")).toBeVisible();
+    api.current.reply({ "POST /me/change-password": null });
+    fill("old-secret", "new-secret-1");
+    await screen.findByText(
+      "Password changed. Your other devices are signed out.",
     );
+    expect(api.current.callsTo("/me/change-password", "POST")[1].json).toEqual({
+      current_password: "old-secret",
+      new_password: "new-secret-1",
+      confirm_new_password: "new-secret-1",
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
 
-    expect(mockSchemas.saveProfileUiPreferences).toHaveBeenCalledTimes(1);
-    expect(
-      await screen.findByText("Profile settings saved successfully."),
-    ).toBeInTheDocument();
+describe("account", () => {
+  it("signs out and goes to the login page", async () => {
+    render();
+    await ready();
+    press("Sign out");
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("/login?reason=signed_out"),
+    );
+    expect(logout).toHaveBeenCalled();
   });
 
-  it("applies Persian language and RTL direction when preferences are saved", async () => {
-    renderTab();
-
-    const langSelect = await screen.findByLabelText("Display Language");
-    await userEvent.selectOptions(langSelect, "fa");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Update Profile" }),
-    );
-
-    await waitFor(() => {
-      expect(mockSchemas.saveProfileUiPreferences).toHaveBeenCalledWith(
-        expect.objectContaining({ language: "fa" }),
+  it("signs out everywhere after a question", async () => {
+    api.current.reply({
+      "POST /me/sign-out-all": apiFailure(500, "Try later"),
+    });
+    render();
+    await ready();
+    press("Sign out everywhere");
+    const confirm = () =>
+      fireEvent.click(
+        dialog().getByRole("button", { name: "Sign out everywhere" }),
       );
-      expect(document.cookie).toContain("NEXT_LOCALE=fa");
-      expect(document.documentElement).toHaveAttribute("lang", "fa");
-      expect(document.documentElement).toHaveAttribute("dir", "rtl");
-      expect(mockState.refresh).toHaveBeenCalled();
+    confirm();
+    expect(await dialog().findByText("Try later")).toBeVisible();
+    api.current.reply({ "POST /me/sign-out-all": null });
+    confirm();
+    await screen.findByText("Signed out from all devices.");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("deletes the account only after the email was typed", async () => {
+    api.current.reply({ "DELETE /me": apiFailure(409, "You own a workspace") });
+    render();
+    await ready();
+    press("Delete account");
+    const confirm = dialog().getByRole("button", {
+      name: "Permanently delete my account",
     });
-  });
-
-  it("restores English and LTR direction from an RTL dashboard", async () => {
-    mockSchemas.loadProfileUiPreferences.mockReturnValue({
-      language: "fa",
-      timezone: "",
-      dateFormat: "MMM D, YYYY",
-      theme: "light",
-      landingPage: "/dashboard",
-      keyboardShortcutHints: true,
-    });
-    document.cookie = "NEXT_LOCALE=fa; path=/";
-    document.documentElement.lang = "fa";
-    document.documentElement.dir = "rtl";
-
-    renderTab();
-
-    const langSelect = await screen.findByLabelText("Display Language");
-    expect(langSelect).toHaveValue("fa");
-    await userEvent.selectOptions(langSelect, "en");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Update Profile" }),
+    expect(confirm).toBeDisabled();
+    type("Type “dana@example.com” to confirm", "dana@example.com");
+    fireEvent.click(confirm);
+    expect(await dialog().findByText("You own a workspace")).toBeVisible();
+    api.current.reply({ "DELETE /me": null });
+    fireEvent.click(confirm);
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("/login?reason=account_deleted"),
     );
-
-    await waitFor(() => {
-      expect(mockSchemas.saveProfileUiPreferences).toHaveBeenCalledWith(
-        expect.objectContaining({ language: "en" }),
-      );
-      expect(document.cookie).toContain("NEXT_LOCALE=en");
-      expect(document.documentElement).toHaveAttribute("lang", "en-US");
-      expect(document.documentElement).toHaveAttribute("dir", "ltr");
-      expect(mockState.refresh).toHaveBeenCalled();
-    });
   });
 
-  it("applies Arabic language and RTL direction when preferences are saved", async () => {
-    renderTab();
-
-    const langSelect = await screen.findByLabelText("Display Language");
-    await userEvent.selectOptions(langSelect, "ar");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Update Profile" }),
-    );
-
-    await waitFor(() => {
-      expect(document.cookie).toContain("NEXT_LOCALE=ar");
-      expect(document.documentElement).toHaveAttribute("lang", "ar");
-      expect(document.documentElement).toHaveAttribute("dir", "rtl");
-      expect(mockState.refresh).toHaveBeenCalled();
-    });
-  });
-
-  it("discards personal preference changes", async () => {
-    renderTab();
-
-    const langSelect = await screen.findByLabelText("Display Language");
-    await userEvent.selectOptions(langSelect, "fr");
-
-    const discardBtn = screen.getByRole("button", { name: "Discard Changes" });
-    expect(discardBtn).not.toBeDisabled();
-
-    await userEvent.click(discardBtn);
-
-    expect(mockSchemas.saveProfileUiPreferences).not.toHaveBeenCalled();
+  it("asks for the action name when the session has no email", async () => {
+    render({ ...testSession("member"), email: null });
+    await ready();
+    press("Delete account");
     expect(
-      (screen.getByLabelText("Display Language") as HTMLSelectElement).value,
-    ).toBe("en");
-  });
-
-  // ── AI / RAG Defaults ─────────────────────────────────────────────────────
-
-  it("renders AI/RAG defaults section after preferences load", async () => {
-    renderTab();
-
-    expect(
-      await screen.findByRole("region", {
-        name: "AI and retrieval defaults section",
-      }),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText("Top-K Retrieval")).toBeInTheDocument();
-  });
-
-  it("renders confidence threshold slider", async () => {
-    renderTab();
-
-    expect(
-      await screen.findByLabelText("Confidence Threshold"),
-    ).toBeInTheDocument();
-  });
-
-  it("shows expert mode toggle button", async () => {
-    renderTab();
-
-    expect(
-      await screen.findByRole("switch", { name: /expert mode/i }),
-    ).toBeInTheDocument();
-  });
-
-  it("toggles expert mode on click", async () => {
-    renderTab();
-
-    const expertBtn = await screen.findByRole("switch", {
-      name: /expert mode/i,
-    });
-    expect(expertBtn).toHaveAttribute("aria-checked", "false");
-
-    await userEvent.click(expertBtn);
-    expect(expertBtn).toHaveAttribute("aria-checked", "true");
-  });
-
-  it("shows loading state while preferences load", () => {
-    mockPreferencesApi.loadSettingsPreferences.mockReturnValue(
-      new Promise(() => {}),
-    );
-
-    renderTab();
-
-    expect(screen.getByText("Loading preferences...")).toBeInTheDocument();
-  });
-
-  it("shows error state when preferences fail to load", async () => {
-    mockPreferencesApi.loadSettingsPreferences.mockRejectedValue(
-      new Error("Something went wrong while contacting the API."),
-    );
-
-    renderTab();
-
-    await waitFor(() => {
-      expect(
-        screen.getByText("Something went wrong while contacting the API."),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("saves RAG preferences via Update Profile button", async () => {
-    renderTab();
-
-    await screen.findByRole("region", {
-      name: "AI and retrieval defaults section",
-    });
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Update Profile" }),
-    );
-
-    await waitFor(() => {
-      expect(
-        mockPreferencesApi.persistSettingsPreferences,
-      ).toHaveBeenCalledTimes(1);
-    });
-    expect(
-      await screen.findByText("Profile settings saved successfully."),
-    ).toBeInTheDocument();
-  });
-
-  it("saves RAG preferences successfully", async () => {
-    renderTab();
-
-    const slider = await screen.findByLabelText("Top-K Retrieval");
-    fireEvent.change(slider, { target: { value: "7" } });
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Update Profile" }),
-    );
-
-    await waitFor(() => {
-      expect(
-        mockPreferencesApi.persistSettingsPreferences,
-      ).toHaveBeenCalledTimes(1);
-    });
-    expect(
-      await screen.findByText("Profile settings saved successfully."),
-    ).toBeInTheDocument();
-  });
-
-  it("discards RAG preference changes", async () => {
-    renderTab();
-
-    const slider = await screen.findByLabelText("Top-K Retrieval");
-    fireEvent.change(slider, { target: { value: "3" } });
-    expect((slider as HTMLInputElement).value).toBe("3");
-
-    const discardBtn = screen.getByRole("button", { name: "Discard Changes" });
-    expect(discardBtn).not.toBeDisabled();
-    await userEvent.click(discardBtn);
-
-    expect(
-      (screen.getByLabelText("Top-K Retrieval") as HTMLInputElement).value,
-    ).toBe("5");
-  });
-
-  // ── Notifications ─────────────────────────────────────────────────────────
-
-  it("renders notifications section with notification types", async () => {
-    renderTab();
-
-    await screen.findByRole("region", { name: "Notifications section" });
-    expect(screen.getByText("Processing Alerts")).toBeInTheDocument();
-    expect(screen.getByText("Security Warnings")).toBeInTheDocument();
-    expect(screen.getByText("Daily Evaluation Reports")).toBeInTheDocument();
-  });
-
-  it("defaults security warnings and processing alerts to on", async () => {
-    renderTab();
-
-    await screen.findByRole("region", { name: "Notifications section" });
-
-    const securityWarningsCheckbox = screen
-      .getAllByRole("checkbox")
-      .find((cb) =>
-        cb.closest("label")?.textContent?.includes("Security Warnings"),
-      );
-    const processingAlertsCheckbox = screen
-      .getAllByRole("checkbox")
-      .find((cb) =>
-        cb.closest("label")?.textContent?.includes("Processing Alerts"),
-      );
-
-    expect(securityWarningsCheckbox).toBeChecked();
-    expect(processingAlertsCheckbox).toBeChecked();
-  });
-
-  it("renders notification checkboxes inside the notifications section", async () => {
-    renderTab();
-    const section = await screen.findByRole("region", {
-      name: "Notifications section",
-    });
-
-    const checkboxes = within(section).getAllByRole("checkbox");
-    expect(checkboxes.length).toBeGreaterThan(0);
-  });
-
-  // ── Account Actions ───────────────────────────────────────────────────────
-
-  it("renders account actions section", async () => {
-    renderTab();
-
-    expect(
-      await screen.findByRole("region", { name: "Account actions section" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Sign out" }),
-    ).toBeInTheDocument();
-  });
-
-  it("sign out calls signOut and redirects to login", async () => {
-    renderTab();
-
-    await screen.findByRole("button", { name: "Sign out" });
-    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
-
-    await waitFor(() => {
-      expect(mockState.signOut).toHaveBeenCalledTimes(1);
-      expect(mockState.replace).toHaveBeenCalledWith(
-        "/login?reason=signed_out",
-      );
-    });
-  });
-
-  it("shows unavailable state for sign-out-all-devices when not configured", async () => {
-    renderTab();
-
-    await screen.findByRole("region", { name: "Account actions section" });
-    expect(
-      screen.queryByRole("button", { name: "Sign out everywhere" }),
-    ).not.toBeInTheDocument();
-    expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
-  });
-
-  it("shows sign-out-everywhere button when capability is enabled", async () => {
-    mockProfileApi.capabilities = {
-      meEnabled: false,
-      preferencesEnabled: false,
-      signOutAllDevicesEnabled: true,
-      deleteAccountEnabled: false,
-      avatarEnabled: false,
-      changePasswordEnabled: false,
-    };
-
-    renderTab();
-
-    await screen.findByRole("region", { name: "Account actions section" });
-    expect(
-      screen.getByRole("button", { name: "Sign out everywhere" }),
-    ).toBeInTheDocument();
-  });
-
-  it("shows confirmation dialog before sign-out-all", async () => {
-    mockProfileApi.capabilities = {
-      ...mockProfileApi.capabilities,
-      signOutAllDevicesEnabled: true,
-    };
-
-    renderTab();
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Sign out everywhere" }),
-    );
-
-    expect(
-      screen.getByRole("dialog", { name: "Sign out everywhere?" }),
-    ).toBeInTheDocument();
-  });
-
-  it("calls signOutAllDevices when dialog is confirmed", async () => {
-    mockProfileApi.capabilities = {
-      ...mockProfileApi.capabilities,
-      signOutAllDevicesEnabled: true,
-    };
-
-    renderTab();
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Sign out everywhere" }),
-    );
-
-    const dialog = screen.getByRole("dialog", { name: "Sign out everywhere?" });
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Sign out everywhere" }),
-    );
-
-    await waitFor(() => {
-      expect(mockProfileApi.signOutAllDevices).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it("shows unavailable state for delete account when not configured", async () => {
-    renderTab();
-
-    await screen.findByRole("region", { name: "Account actions section" });
-    expect(
-      screen.queryByRole("button", { name: "Delete account" }),
-    ).not.toBeInTheDocument();
-    expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
-  });
-
-  it("shows delete account button when capability is enabled", async () => {
-    mockProfileApi.capabilities = {
-      meEnabled: false,
-      preferencesEnabled: false,
-      signOutAllDevicesEnabled: false,
-      deleteAccountEnabled: true,
-      avatarEnabled: false,
-      changePasswordEnabled: false,
-    };
-
-    renderTab();
-
-    await screen.findByRole("region", { name: "Account actions section" });
-    expect(
-      screen.getByRole("button", { name: "Delete account" }),
-    ).toBeInTheDocument();
-  });
-
-  it("shows delete account confirmation dialog with email input", async () => {
-    mockProfileApi.capabilities = {
-      ...mockProfileApi.capabilities,
-      deleteAccountEnabled: true,
-    };
-
-    renderTab();
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Delete account" }),
-    );
-
-    const dialog = screen.getByRole("dialog", {
-      name: "Delete your account?",
-    });
-    expect(dialog).toBeInTheDocument();
-    expect(
-      within(dialog).getByLabelText(/type your email/i),
-    ).toBeInTheDocument();
-  });
-
-  it("requires correct email before deleting account", async () => {
-    mockProfileApi.capabilities = {
-      ...mockProfileApi.capabilities,
-      deleteAccountEnabled: true,
-    };
-
-    renderTab();
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Delete account" }),
-    );
-
-    const dialog = screen.getByRole("dialog", { name: "Delete your account?" });
-
-    // Type wrong email — should not call delete
-    await userEvent.type(
-      within(dialog).getByLabelText(/type your email/i),
-      "wrong@example.com",
-    );
-
-    await userEvent.click(
-      within(dialog).getByRole("button", {
-        name: /permanently delete my account/i,
-      }),
-    );
-
-    expect(mockProfileApi.deletePersonalAccount).not.toHaveBeenCalled();
-  });
-
-  it("calls deletePersonalAccount when correct email is typed", async () => {
-    mockProfileApi.capabilities = {
-      ...mockProfileApi.capabilities,
-      deleteAccountEnabled: true,
-    };
-
-    renderTab();
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Delete account" }),
-    );
-
-    const dialog = screen.getByRole("dialog", { name: "Delete your account?" });
-
-    await userEvent.type(
-      within(dialog).getByLabelText(/type your email/i),
-      "alex.jones@example.com",
-    );
-
-    await userEvent.click(
-      within(dialog).getByRole("button", {
-        name: /permanently delete my account/i,
-      }),
-    );
-
-    await waitFor(() => {
-      expect(mockProfileApi.deletePersonalAccount).toHaveBeenCalledTimes(1);
-    });
+      screen.getByLabelText("Type “Delete account” to confirm"),
+    ).toBeVisible();
   });
 });

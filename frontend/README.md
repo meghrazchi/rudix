@@ -60,7 +60,7 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
     - reconnect (R05-13): after an unexpected close during a run, `ChatWSClient` reconnects with exponential backoff and full jitter (500 ms base, 15 s cap, 8 attempts; `reconnect` option), a fresh ticket per attempt, and sends `chat.resume` with the `message_id` and last `stream_sequence`; the hook discards events whose `(message_id, stream_sequence)` it already applied and any second terminal event. Close codes `4401`, `4403`, `4503` and `1008` are not retried. The composer shows "Reconnecting..." meanwhile; `resume_unavailable`, `provider_busy` and `connection_lost` have translated messages (`chat-ws-errors.ts`)
     - `useChatSettings` stores under `rudix.chat.settings.v1:<organizationId>:<userId>` from the auth session; the old global `rudix.chat.settings.v1` key is never read and is deleted on first read (it may belong to another user of the browser)
   - `/evaluations`
-  - `/reports` with role-aware report navigation and shared global filters
+  - `/reports` with one period for all reports and only the reports a role may open
   - `/rag-pipeline` Pipeline Explorer
   - `/connectors`: connected sources, read only, for everyone who may see documents
   - `/user/profile`: account, preferences and notifications
@@ -71,6 +71,8 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/admin/organization/email` (owner/admin roles only, 0.9.0 R09-05): provider status and last-24h counts (no secret values), test send (own address only in production), delivery log with status/type/recipient/date filters and pagination, and template preview in a fully sandboxed `srcDoc` iframe (`src/lib/api/admin-email.ts`, `src/components/admin/email/`)
   - Notification center preferences (0.9.0, R09-06): per-category email preferences from `GET/PUT /admin/email/preferences/me`; mandatory categories (invitations, security alerts) are locked with an explanation
   - `/admin/sources/connectors` catalogue (0.9.0, R09-06): the providers the API returns; registered keys get their brand presentation and an unknown key a generic card; no placeholder or "coming soon" entries
+  - `/admin/organization/features` (owner/admin roles only): every feature with a plain description, search, and a switch that asks for confirmation and an optional reason; features the server reserves for the operator are shown without a switch
+  - `/admin/system/troubleshooting` (`security_center:view`): one file for support about an answer, document, source update, quality test or failed job; private content is left out by default
   - `/admin/system/search-index` (owner/admin roles only): read-only vector index status - active embedding model, a running rebuild's progress for your organisation (polls only while building), legacy-mode notice; data from `GET /admin/vector-index/status` (`src/lib/api/vector-index.ts`)
   - `/admin/ai/models?tab=keys` (owner only, R11-11): the organization's own OpenAI, Anthropic, and Gemini keys, one card per provider (status, label, `••••last4`, last verified, last used) with set, rotate, verify, and remove, plus the "Use only our own keys" switch. The key field is write-only: masked, never pre-filled, cleared after every attempt, and never sent to error reporting (`api_key` is redacted by `src/lib/observability/redaction.ts`). Setting, rotating, and removing a key re-authenticate first: the MFA step-up (`useStepUp`) when it applies, otherwise a password check (`POST /auth/reauthenticate`, token sent as `X-Rudix-Reauth`, `components/admin/model-keys/useReauth.tsx`). Non-owners get the forbidden state and no card on `/admin`; `404` shows that organization keys are not enabled. Data from `/model-credentials` (`src/lib/api/model-credentials.ts`, Zod contract in `src/lib/schemas/model-credentials.ts`). `/admin/model-provider` and `/admin/model-profiles` suggest `openai`, `anthropic`, and `gemini` and show owners which key (organization or platform) a provider will use. 1.2.0 (R12-03) adds a fourth card, "Rerank API" (provider `rerank`), for the hosted endpoint of the dedicated reranker, and the "Source ranking" task on `/admin/model-profiles`, which suggests the adapters `llm_listwise`, `api`, and `local`.
 
@@ -130,25 +132,23 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - row menu for inspect, details, download, collections, re-index and delete with role-based enablement; "Re-index all" in the page menu asks for confirmation
   - polling while documents are in transitional states (`uploaded`, `processing`, `deleting`)
   - inspect drawer with facts (type, pages, chunks, dates, checksum) and chunk previews, with loading/empty/error states
-- Dashboard page behavior:
-  - KPI cards for total documents, indexed documents, total chunks, questions asked, average confidence, average latency, indexing success, and estimated cost (admin/owner only)
-  - data sourced from typed document, chat, and admin usage clients with fallback handling where backend metrics are unavailable
-  - admin-only usage window selector (7d / 30d / 90d) for `/admin/usage` aggregation when enabled
-  - explicit loading/error states with retry actions for each KPI card
-  - empty state with document/chat call-to-actions when no activity exists
+- Overview for everyone (`/insights`, `components/dashboard/`):
+  - the user's own questions and chats, the documents they can open, documents that need work, recent chats, and latest documents
+  - "Upload document" only for users who may upload; a payment notice only when a payment is overdue
+  - each block loads on its own: a failed request shows its own retry and never empties the page
+- Admin overview (`/admin`, `components/admin/overview/`):
+  - "Needs attention" first (incidents, failed jobs, limits, payments, sources, approvals, access conflicts, feedback); checks the role may not read are left out, and "nothing needs your attention" is shown only when every check answered
+  - five figures with the change against the previous period, four charts, open questions, then task links; one period (`?period=7d|30d|90d`) for all of it, passed on to the pages behind the figures
+  - figures without data say "No data yet"; charts are hidden for a new organization
 - Reports area behavior:
-  - `/reports/answer-quality` is reviewer/admin/owner-only and provides confidence/citation trends,
-    warning and feedback patterns, a detailed answer table, and a permission-safe inspection drawer
-    linked to existing feedback review and evaluation-case workflows
-  - `/reports` provides the shared report shell; section routes include Answer Quality, Source Health, Usage & Adoption, Permissions & Access, Feedback & Issues, and Knowledge Gaps
-  - every report route resolves to a dedicated responsive dashboard: personal/workspace Overview, Answer Quality, Source Health, Usage & Adoption, Permissions & Access, Feedback & Issues, and Knowledge Gaps
-  - detailed report dashboards use the typed organization-scoped usage, query/trust analytics, failed-job, permission-conflict, feedback-review, and knowledge-gap API clients; URL-backed date/model filters are applied to backend requests and unavailable role-restricted sources render an explicit partial-data state
-  - owners/admins receive a workspace health overview with eight linked KPIs, answer/adoption/source/feedback/access charts, and prioritized recommended actions; empty workspaces guide users to upload a source or ask a question
-  - members/viewers receive personal sections; reviewers also receive Source Health and Knowledge Gaps; owners/admins receive every section
-  - date, workspace, team, user, collection, connector, language, model/provider, and confidence filters are URL-backed and preserved while navigating between sections
-  - overview KPI, chart, and recommended-action links preserve the active global filter context when opening detailed reports
-  - reusable primitives live in `src/components/reports/report-ui.tsx`: `ReportHeader`, `KpiCard`, `ChartCard`, `ReportDataTable`, `DetailDrawer`, `StatusBadge`, `RecommendedActionCard`, and `PartialDataState`
-  - report screens reuse the shared loading, empty, error, and forbidden state components under `src/components/states`; report data must remain role- and organization-scoped when endpoints are connected
+  - `ReportsShell` holds the heading, the period (`?period=7d|30d|90d`) and the tabs; the sections are
+    Overview, Answer quality, Sources, Usage, Access, Feedback and Knowledge gaps
+  - `src/lib/reports.ts` offers a report only to the roles its endpoints accept: owners and admins see
+    all, reviewers see Answer quality and Feedback, members and viewers a link to their own `/insights`
+  - each report loads only the data it shows (`report-queries.ts`) and links to the admin page where the
+    work is done; a failed part shows its own retry and never a zero
+  - Answer quality filters by confidence and problem on the backend and opens an answer with its
+    permission-safe sources in a drawer
 - Product analytics behavior:
   - privacy-aware consent-gated tracking for activation and feature usage
   - optional Matomo script loading when `NEXT_PUBLIC_ANALYTICS_ENABLED=true` and Matomo env vars are configured
@@ -173,7 +173,7 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - Profile language setting updates the browser locale and links to multilingual help content
   - Organization tab: org profile and workspace defaults from `/organization` and `/organization/settings`, ingestion config from `/organization/ingestion`, team member management from `/team/members*`, chunking profile catalog (admin-only, preview stats without raw chunk text), and danger-zone actions when endpoint URLs are configured
   - Security tab: active sessions from `/security/sessions` with per-session revoke actions; login policy from `/security/login-policy` (owner/admin); security posture from `/security/posture`; recent audit events from `/security/audit-events` (owner/admin); role capability summary
-  - Billing tab: plan info, usage, quotas, invoices, and billing contact from `/billing/*`; portal redirect for card/subscription management; restricted to billing admins and owners
+  - Billing page: plans, plan info, limits, usage, invoices, and billing contact from `/billing/*`; without a payment provider the amounts the server works out from usage are shown as an estimate, not as invoices; portal redirect for card/subscription management; restricted to billing admins and owners
   - each section renders a clear unavailable state when its backend endpoint URL is not configured or returns `501` - tabs remain navigable while backend stubs are in place
   - local fallback for preferences only: when `NEXT_PUBLIC_SETTINGS_PREFERENCES_LOCAL_FALLBACK=true`, personal preferences persist to `localStorage` under key `rudix.settings.preferences.v1` when the remote endpoint is absent or fails; no tokens, session data, or backend-derived private content are stored locally
   - role-based access: all roles can view and edit their own Profile; Organization workspace defaults and team management require admin or owner; Security login policy and audit events require owner or admin; Billing requires billing_admin or owner permissions (`billing:view` / `billing:manage`); danger-zone actions (transfer, archive, delete org) require owner
@@ -411,10 +411,12 @@ path keeps its exports):
 - `components/settings/SecuritySettingsTab.tsx` -> `components/settings/security/`
   (one component per card plus shared helpers).
 - `components/settings/BillingSettingsTab.tsx` -> `components/settings/billing/`
-  (plan card, usage, quotas, invoices, contact and portal sections).
+  (plans and payments, plan, limits, usage, invoices and contact sections).
+- `components/admin/AdminFeatureFlagsPage.tsx` -> `components/admin/features/`
+  (groups, row and confirmation dialog).
 - `components/user/UserProfilePage.tsx` -> `components/user/profile/`
-  (`useUserProfileController` hook plus identity, preferences, RAG defaults,
-  dialogs, action bar, account actions and toast views).
+  (`useProfileForm` hook with one save bar, profile and answer fields, photo,
+  password dialog and account section).
 - `components/admin/AdminFeedbackReviewPage.tsx` -> `components/admin/feedback-review/`
   (controller hook, summary, filters, results, overlays, detail panel, convert modal).
 - `components/admin/AdminTeamPage.tsx` -> `components/admin/team/`
@@ -454,8 +456,7 @@ other packages or not in scope for `0.7.0`):
 - Other components: `collections/CollectionsPage`, `workspace/AgentWorkspacePage`,
   `workspace/AgentTraceReplayPage`, `dashboard/DashboardPage`, `layout/AppShell`,
   `chat/DocumentPreviewModal`, `chat/SourceScopeSelector`, `pipeline/RagPipelinePage`,
-  `graph/GraphExplorerPage`, `graph/GraphEntityDetailPage`,
-  `reports/ReportReferenceDashboards`.
+  `graph/GraphExplorerPage`, `graph/GraphEntityDetailPage`.
 - Non-component modules: `lib/api/request.ts`, `lib/api/documents.ts`,
   `lib/api/query.ts`, `lib/api/evaluations.ts`, `lib/public-site/solutions.ts`,
   `test/msw/fixtures.ts`, `app/[locale]/(public)/organization-onboarding/page.tsx`.
@@ -547,8 +548,7 @@ No list silently stops at one page: each shows a count ("Showing 20 of 45") or a
   read every page through `fetchAllCollectionDocuments` instead of one 200-row request.
 - Counts that used to scan 200 rows now read `total` of one-row pages: onboarding
   (documents and indexed documents) and the security center (members, admins, owners).
-  The dashboard keeps its `NEXT_PUBLIC_DASHBOARD_MAX_DOCUMENT_ROWS` cap for summing chunk
-  counts and says "Based on the first N of M documents" when it applies.
+  The overview (`/insights`) reads only totals and no longer sums chunk counts.
 - Chat citation preview loads the cited chunk with the `chunk_id` filter of
   `GET /documents/{document_id}/chunks`.
 - R07-10 part 1: `DocumentDetailPage.tsx`, `DocumentsPage.tsx` and `CollectionsPage.tsx`
@@ -852,25 +852,10 @@ from the shared state components). Strings live in `agentWorkspace.progress` and
 - **Packages that add a page add it to `PUBLIC_PAGES` or `APP_PAGES` in `e2e/a11y.spec.ts`**
   and fix or allowlist (with a reason) what axe reports.
 
-## Dashboard Design Sample
+## Overview pages
 
-![Rudix Dashboard Sample](../docs/screenshots/dashboard_overview.png)
+`/insights` and `/admin` use `DashboardTemplate`: what needs attention, figures, charts, lists.
 
-This image shows the page before UI-02; it is `/insights` now.
-
-Dashboard behavior and structure:
-
-- Left navigation shell shared with all authenticated pages.
-- Top bar with global search, alerts/help icons, and user profile access.
-- System performance summary with primary CTAs (`Upload Document`, `New Chat`).
-- KPI cards for total documents, indexed documents, total chunks, and questions asked.
-- Performance panel showing confidence, latency, and index success trends.
-- Billing/usage card with quota progress and billing action.
-- Operational tables for recent activity and latest documents with status badges.
-
-Implementation notes:
-
-- Keep the same visual language as `/rag-pipeline` (spacing, color scale, card treatment).
 - Use typed API clients and show explicit loading, empty, and error states.
 - API errors are parsed by `src/lib/api/errors.ts`: `normalizeBackendError` reads the backend envelope (`error.code`, `error.message`, `error.request_id`, `error.details`) first, then falls back to the legacy `detail` alias and older shapes. `error.details` is preferred for validation lists.
 - Preserve permission-aware behavior for organization-scoped data.
@@ -901,6 +886,10 @@ Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after all end
 | `NEXT_PUBLIC_PROFILE_PREFERENCES_URL`    | `/me/preferences`  | `GET` `PATCH` | Personal preferences       |
 | `NEXT_PUBLIC_PROFILE_SIGN_OUT_ALL_URL`   | `/me/sign-out-all` | `POST`        | Revoke all other sessions  |
 | `NEXT_PUBLIC_PROFILE_DELETE_ACCOUNT_URL` | `/me`              | `DELETE`      | Permanent account deletion |
+
+The profile page (UI-08) saves name, language, time zone, answer defaults and notifications with one
+save bar; password, photo and account actions apply at once. The app has one light theme: a `theme`
+stored by an older version is ignored, and the other stored preferences are kept.
 
 **Security tab** - `src/lib/api/security.ts`
 
@@ -947,7 +936,7 @@ Payments (0.9.0, R09-03), `src/components/settings/billing/PaymentsSection.tsx`:
 
 - Uses fixed paths, no env var: `GET /billing/subscription`, `GET /billing/plans`, `POST /billing/checkout-session`, `POST /billing/subscription/preview-change`, `/change`, `/cancel`, `/resume`, and `POST /billing/portal-session` for **Manage payment method** (the provider's hosted Customer Portal; shown with a live subscription to `billing:manage` holders, followed only when the returned URL is `https`) (typed clients in `src/lib/api/billing.ts` from the generated schema).
 - Renders nothing while `payments_enabled` is false (backend `BILLING_PROVIDER=none`), or when the subscription request fails, so the tab looks as before.
-- `PlanPicker` (month/year switch), `ChangePlanDialog` (proration preview first, then the change), `CancelSubscriptionDialog` (cancel at period end), `SubscriptionStatusBanner` (past due with the grace end; cancel scheduled with Resume), `InvoicesTable` (hosted invoice links open in a new tab with `rel="noopener noreferrer"`; non-https links are not rendered).
+- `PlanPicker` (month/year switch), `ChangePlanDialog` (proration preview first, then the change), `CancelSubscriptionDialog` (cancel at period end), `SubscriptionStatusBanner` (past due with the grace end; cancel scheduled with Resume), `InvoiceSection` (hosted invoice links open in a new tab with `rel="noopener noreferrer"`; non-https links are not rendered).
 - Checkout redirects only to an `https` URL returned by the API. On return with `?checkout=success` the tab polls the subscription every 2 s for up to 30 s, then invalidates the billing queries; `?checkout=cancel` shows a notice.
 - Every action needs `billing:manage` and sends a fresh `Idempotency-Key` (one per dialog, so a retry cannot repeat a plan change); viewing needs `billing:view`. Strings: `settings.billing.payments` in all six locales. Tests: `PaymentsSection.msw.test.tsx`, `e2e/billing.spec.ts` (mocked API, checkout page intercepted).
 
@@ -1139,6 +1128,9 @@ NEXT_PUBLIC_ORGANIZATION_ONBOARDING_LOCAL_FALLBACK=true
 NEXT_PUBLIC_SUPPORT_URL=
 NEXT_PUBLIC_SUPPORT_EMAIL=
 ```
+
+`NEXT_PUBLIC_DASHBOARD_MAX_DOCUMENT_ROWS` and `NEXT_PUBLIC_DASHBOARD_ENABLE_ADMIN_USAGE` are still
+accepted but no longer read: organization figures moved from `/insights` to `/admin`.
 
 `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_APP_URL` are required and validated at startup/build time.
 Set `NEXT_PUBLIC_DEPLOYMENT_ENV=staging` or `production` for deployed builds; those environments require
