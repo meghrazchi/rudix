@@ -97,13 +97,11 @@ export function useProfileForm(onSaved: (where: SavedWhere) => void) {
         router.refresh();
       }
       const name = values.name.trim();
-      let where: SavedWhere = "local";
-      const profile = name === savedName ? null : await updateMe({ name });
+      const renamed = name !== savedName;
+      const profile = renamed ? await updateMe({ name }) : me.data;
       personal.reset({ ...values, name }, DROP_EDITS);
-      if (profile) {
-        queryClient.setQueryData(queryKeys.profileMe, profile);
-        where = "remote";
-      }
+      queryClient.setQueryData(queryKeys.profileMe, profile);
+      let where: SavedWhere = renamed ? "remote" : "local";
       if (answersDirty) {
         const result = await persistSettingsPreferences(answers.getValues());
         queryClient.setQueryData(

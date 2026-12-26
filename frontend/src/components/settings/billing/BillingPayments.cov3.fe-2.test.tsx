@@ -199,6 +199,24 @@ describe("SubscriptionStatusBanner", () => {
     ).toHaveAttribute("aria-busy", "true");
   });
 
+  it("names no date when the end of the period is not known", () => {
+    render(
+      <SubscriptionStatusBanner
+        subscription={subscription({
+          cancel_at_period_end: true,
+          current_period_end: null,
+        })}
+        canManage={false}
+        onResume={vi.fn()}
+        resuming={false}
+      />,
+    );
+    expect(
+      screen.getByText("Your subscription ends with this billing period"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("renders nothing for a healthy subscription", () => {
     const { container } = render(
       <SubscriptionStatusBanner

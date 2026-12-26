@@ -68,7 +68,8 @@ export function StageCostSection({ from, to }: { from: string; to: string }) {
 function largest(rows: readonly { name: string; value: number }[]) {
   const sum = rows.reduce((total, row) => total + row.value, 0);
   if (sum <= 0) return null;
-  const top = rows.reduce((best, row) => (row.value > best.value ? row : best));
+  // A sum above zero means that there is a first row.
+  const top = [...rows].sort((a, b) => b.value - a.value)[0]!;
   return { name: top.name, share: top.value / sum };
 }
 
