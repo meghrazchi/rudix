@@ -74,7 +74,7 @@ describe("RouteErrorFallback", () => {
     expect(reset).toHaveBeenCalledTimes(1);
   });
 
-  it("renders the inline segment variant with a dashboard link", () => {
+  it("renders the inline segment variant with a link to the chat", () => {
     renderIn(
       "en",
       enMessages,
@@ -83,10 +83,8 @@ describe("RouteErrorFallback", () => {
 
     expect(screen.getByRole("alert")).toBeTruthy();
     expect(
-      screen
-        .getByRole("link", { name: "Back to dashboard" })
-        .getAttribute("href"),
-    ).toBe("/dashboard");
+      screen.getByRole("link", { name: "Back to chat" }).getAttribute("href"),
+    ).toBe("/chat");
   });
 
   it("omits the reference when the error has no digest", () => {

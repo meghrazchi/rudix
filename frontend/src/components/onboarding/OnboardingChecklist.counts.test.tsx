@@ -63,6 +63,7 @@ describe("OnboardingChecklist document counts (R07-06)", () => {
             }}
             state={createDefaultOnboardingState()}
             onStateChange={vi.fn()}
+            onCollapse={vi.fn()}
             onDismiss={vi.fn()}
           />
         </QueryClientProvider>

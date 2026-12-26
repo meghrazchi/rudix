@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-import { dismissOnboardingChecklist } from "./support/onboarding";
 import {
   installProtectBackend,
   seedProtectSession,
@@ -15,7 +14,6 @@ test.beforeEach(async ({ page }) => {
 test("triages an issue from the list to a closed state", async ({ page }) => {
   const backend = await installProtectBackend(page);
   await page.goto("/protect/issues");
-  await dismissOnboardingChecklist(page);
   await page
     .getByRole("button", { name: "Sensitive content shared by link" })
     .click();
@@ -59,7 +57,6 @@ test("triages an issue from the list to a closed state", async ({ page }) => {
 test("creates a policy after correcting a threshold", async ({ page }) => {
   const backend = await installProtectBackend(page);
   await page.goto("/protect/policies");
-  await dismissOnboardingChecklist(page);
   await page.getByRole("button", { name: "New policy" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill("Slow down deletions");
@@ -91,7 +88,6 @@ test("creates a policy after correcting a threshold", async ({ page }) => {
 test("filters findings and accepts one", async ({ page }) => {
   const backend = await installProtectBackend(page);
   await page.goto("/protect/findings");
-  await dismissOnboardingChecklist(page);
   await expect(page.getByText("Meeting notes.docx")).toBeVisible();
   await page.getByLabel("Only widely shared").check();
   await expect(page.getByText("Meeting notes.docx")).toHaveCount(0);

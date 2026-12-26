@@ -42,7 +42,7 @@ export function TrustPanelHeader({
         <div className="flex justify-center px-4 pt-4 md:px-6 md:pt-5">
           {showInterpretationDetails ? (
             <div
-              className="inline-flex rounded-full border border-[#d7d4e8] bg-white p-0.5 text-[10px] font-semibold shadow-sm"
+              className="border-app-border bg-app-surface inline-flex rounded-full border p-0.5 text-xs font-semibold"
               role="tablist"
               aria-label={t("header.modeAria")}
             >
@@ -51,10 +51,10 @@ export function TrustPanelHeader({
                 role="tab"
                 aria-selected={diagnosticsMode === "basic"}
                 onClick={() => setDiagnosticsMode("basic")}
-                className={`rounded-full px-3.5 py-1.5 transition-colors ${
+                className={`rounded-md px-3.5 py-1.5 transition-colors ${
                   diagnosticsMode === "basic"
-                    ? "bg-[#3525cd] text-white"
-                    : "text-[#6a6780] hover:text-[#3525cd]"
+                    ? "bg-app-accent text-app-on-accent"
+                    : "text-app-ink-muted hover:text-app-accent"
                 }`}
               >
                 {t("header.basic")}
@@ -64,10 +64,10 @@ export function TrustPanelHeader({
                 role="tab"
                 aria-selected={diagnosticsMode === "expert"}
                 onClick={() => setDiagnosticsMode("expert")}
-                className={`rounded-full px-3.5 py-1.5 transition-colors ${
+                className={`rounded-md px-3.5 py-1.5 transition-colors ${
                   diagnosticsMode === "expert"
-                    ? "bg-[#3525cd] text-white"
-                    : "text-[#6a6780] hover:text-[#3525cd]"
+                    ? "bg-app-accent text-app-on-accent"
+                    : "text-app-ink-muted hover:text-app-accent"
                 }`}
               >
                 {t("header.expert")}
@@ -76,10 +76,10 @@ export function TrustPanelHeader({
           ) : null}
         </div>
       ) : (
-        <div className="flex items-start justify-between gap-4 border-b border-[#e4e1ee] bg-white px-4 py-4">
+        <div className="border-app-border bg-app-surface flex items-start justify-between gap-4 border-b px-4 py-4">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#3525cd] text-white shadow-sm">
+              <span className="bg-app-accent text-app-on-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
                 <span
                   className="material-symbols-outlined text-[18px]"
                   aria-hidden="true"
@@ -89,15 +89,15 @@ export function TrustPanelHeader({
                 </span>
               </span>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold tracking-[0.18em] text-[#777587] uppercase">
+                <p className="text-app-ink-muted text-xs font-semibold">
                   {t("header.answerExplanation")}
                 </p>
-                <p className="truncate text-sm font-semibold text-[#1b1b24]">
+                <p className="text-app-ink truncate text-sm font-semibold">
                   {t("header.modelView")}
                 </p>
               </div>
             </div>
-            <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[#6a6780]">
+            <p className="text-app-ink-muted mt-2 max-w-2xl text-xs leading-relaxed">
               {t("header.description")}
             </p>
             {answerModeBadgeRecord ? (
@@ -120,7 +120,7 @@ export function TrustPanelHeader({
                 type="button"
                 data-testid="trust-panel-save-knowledge-card-btn"
                 onClick={onSaveAsKnowledgeCard}
-                className="flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1 text-[10px] font-medium text-indigo-700 hover:bg-indigo-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+                className="border-app-accent bg-app-accent-soft text-app-accent hover:bg-app-accent-soft focus-visible:ring-app-accent flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
                 aria-label={t("header.saveAria")}
               >
                 <span
@@ -134,7 +134,7 @@ export function TrustPanelHeader({
             ) : null}
             {showInterpretationDetails ? (
               <div
-                className="inline-flex rounded-full border border-[#d7d4e8] bg-white p-0.5 text-[10px] font-semibold"
+                className="border-app-border bg-app-surface inline-flex rounded-full border p-0.5 text-xs font-semibold"
                 role="tablist"
                 aria-label={t("header.modeAria")}
               >
@@ -143,10 +143,10 @@ export function TrustPanelHeader({
                   role="tab"
                   aria-selected={diagnosticsMode === "basic"}
                   onClick={() => setDiagnosticsMode("basic")}
-                  className={`rounded-full px-2.5 py-1 transition-colors ${
+                  className={`rounded-md px-2.5 py-1 transition-colors ${
                     diagnosticsMode === "basic"
-                      ? "bg-[#3525cd] text-white"
-                      : "text-[#6a6780] hover:text-[#3525cd]"
+                      ? "bg-app-accent text-app-on-accent"
+                      : "text-app-ink-muted hover:text-app-accent"
                   }`}
                 >
                   {t("header.basic")}
@@ -156,10 +156,10 @@ export function TrustPanelHeader({
                   role="tab"
                   aria-selected={diagnosticsMode === "expert"}
                   onClick={() => setDiagnosticsMode("expert")}
-                  className={`rounded-full px-2.5 py-1 transition-colors ${
+                  className={`rounded-md px-2.5 py-1 transition-colors ${
                     diagnosticsMode === "expert"
-                      ? "bg-[#3525cd] text-white"
-                      : "text-[#6a6780] hover:text-[#3525cd]"
+                      ? "bg-app-accent text-app-on-accent"
+                      : "text-app-ink-muted hover:text-app-accent"
                   }`}
                 >
                   {t("header.expert")}
@@ -192,7 +192,7 @@ export function TrustPanelHeader({
                     trustLevel: trustMetadata?.confidence.trust_level ?? null,
                   });
                 }}
-                className="flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-medium text-rose-700 hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none"
+                className="border-app-danger/25 bg-app-danger-soft text-app-danger hover:bg-app-danger-soft focus-visible:ring-app-danger flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
                 aria-label={t("header.reportAria")}
               >
                 <span

@@ -1,0 +1,131 @@
+/*
+ * Signed-in application theme (ADR 0001): white surfaces, one border colour,
+ * one accent. Tokens are named by role, so a dark theme can be added later by
+ * redefining the variables only. Use them through the Tailwind colours below
+ * (`bg-app-surface`, `text-app-ink-muted`, `border-app-border`), never as hex.
+ * Contrast on white: ink-subtle 5.2:1, border-control 3.1:1.
+ */
+:root {
+  --app-canvas: #ffffff;
+  --app-surface: #ffffff;
+  --app-subtle: #f7f7f9;
+  --app-muted: #eeeef2;
+  --app-border: #e6e6ec;
+  --app-border-control: #90909e;
+  --app-ink: #1b1b24;
+  --app-ink-muted: #55556a;
+  --app-ink-subtle: #6b6b80;
+  --app-accent: #3525cd;
+  --app-accent-hover: #2b1fa8;
+  --app-accent-soft: #f1f0fe;
+  --app-on-accent: #ffffff;
+  /* Status only: never decoration, never a chart series. */
+  --app-success: #04724f;
+  --app-success-soft: #ecfdf5;
+  --app-warning: #92500a;
+  --app-warning-soft: #fffaeb;
+  --app-danger: #b42318;
+  --app-danger-hover: #912018;
+  --app-danger-soft: #fef3f2;
+  --app-overlay: rgb(23 23 36 / 0.4);
+  /*
+   * Chart series in fixed order (assign by entity, never by rank). Checked for
+   * colour-blind separation of neighbours and 3:1 contrast on white; the first
+   * slot is the brand colour by decision.
+   */
+  --app-chart-1: #3525cd;
+  --app-chart-2: #0891b2;
+  --app-chart-3: #8b6f00;
+  --app-chart-4: #c44b9d;
+  --app-chart-5: #5b7fe0;
+  --app-chart-grid: #e6e6ec;
+  /*
+   * AI Protect: one colour per threat type and per confidence, whatever else is
+   * on the chart. The order was checked for colour blindness.
+   */
+  --app-threat-1: #257de0;
+  --app-threat-2: #f47230;
+  --app-threat-3: #00b894;
+  --app-threat-4: #f2a600;
+  --app-threat-5: #ee7fac;
+  --app-threat-6: #008a17;
+  --app-confidence-high: #1b64be;
+  --app-confidence-medium: #84b9f3;
+}
+
+@theme inline {
+  --color-app-canvas: var(--app-canvas);
+  --color-app-surface: var(--app-surface);
+  --color-app-subtle: var(--app-subtle);
+  --color-app-muted: var(--app-muted);
+  --color-app-border: var(--app-border);
+  --color-app-border-control: var(--app-border-control);
+  --color-app-ink: var(--app-ink);
+  --color-app-ink-muted: var(--app-ink-muted);
+  --color-app-ink-subtle: var(--app-ink-subtle);
+  --color-app-accent: var(--app-accent);
+  --color-app-accent-hover: var(--app-accent-hover);
+  --color-app-accent-soft: var(--app-accent-soft);
+  --color-app-on-accent: var(--app-on-accent);
+  --color-app-success: var(--app-success);
+  --color-app-success-soft: var(--app-success-soft);
+  --color-app-warning: var(--app-warning);
+  --color-app-warning-soft: var(--app-warning-soft);
+  --color-app-danger: var(--app-danger);
+  --color-app-danger-hover: var(--app-danger-hover);
+  --color-app-danger-soft: var(--app-danger-soft);
+  --color-app-overlay: var(--app-overlay);
+  --color-app-chart-1: var(--app-chart-1);
+  --color-app-chart-2: var(--app-chart-2);
+  --color-app-chart-3: var(--app-chart-3);
+  --color-app-chart-4: var(--app-chart-4);
+  --color-app-chart-5: var(--app-chart-5);
+}
+
+/*
+ * The signed-in app is light only (ADR 0001, decision 10). RootDocument sets
+ * data-app-theme on <html> for that layout; public pages do not carry it and
+ * keep following the system preference.
+ */
+html[data-app-theme="light"] {
+  --background: var(--app-canvas);
+  --foreground: var(--app-ink);
+  color-scheme: light;
+}
+
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-app-theme="light"], [data-app-theme="light"] *)) {
+      @slot;
+    }
+  }
+}
+
+/* One focus style for every control of the app. */
+@utility app-focus {
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes app-drawer-in {
+  from {
+    transform: translateX(var(--app-drawer-from, 16px));
+    opacity: 0;
+  }
+}
+
+.app-drawer-in {
+  animation: app-drawer-in 0.16s ease-out;
+}
+
+[dir="rtl"] .app-drawer-in {
+  --app-drawer-from: -16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-drawer-in {
+    animation: none;
+  }
+}

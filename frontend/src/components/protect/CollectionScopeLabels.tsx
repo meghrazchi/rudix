@@ -128,10 +128,10 @@ export default function CollectionScopeLabels({
   });
   return (
     <section className="space-y-2">
-      <h5 className="text-[11px] font-semibold tracking-wider text-[#6a6780] uppercase">
+      <h5 className="text-app-ink-subtle text-[11px] font-semibold tracking-wider uppercase">
         {t("title")}
       </h5>
-      <p className="text-xs text-[#6a6780]">{t("collectionHint")}</p>
+      <p className="text-app-ink-subtle text-xs">{t("collectionHint")}</p>
       <QueryView query={query}>
         {({ labels }) =>
           editing ? (

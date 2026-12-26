@@ -102,6 +102,7 @@ type RenderProps = {
   session?: AuthenticatedSession;
   state?: OnboardingState;
   onStateChange?: (next: OnboardingState) => void;
+  onCollapse?: () => void;
   onDismiss?: () => void;
 };
 
@@ -109,6 +110,7 @@ function renderChecklist({
   session = makeOwnerSession(),
   state = createDefaultOnboardingState(),
   onStateChange = vi.fn(),
+  onCollapse = vi.fn(),
   onDismiss = vi.fn(),
 }: RenderProps = {}) {
   const qc = makeQueryClient();
@@ -119,6 +121,7 @@ function renderChecklist({
           session={session}
           state={state}
           onStateChange={onStateChange}
+          onCollapse={onCollapse}
           onDismiss={onDismiss}
         />
       </QueryClientProvider>
@@ -150,28 +153,12 @@ describe("OnboardingChecklist", () => {
     expect(screen.getByText("Ask your first question")).toBeInTheDocument();
   });
 
-  it("collapses to a compact trigger when collapse button is clicked", async () => {
-    const user = userEvent.setup();
-    renderChecklist();
-    await waitFor(() =>
-      expect(screen.getByLabelText("Collapse checklist")).toBeInTheDocument(),
-    );
-    await user.click(screen.getByLabelText("Collapse checklist"));
-    expect(
-      screen.getByLabelText("Open getting started checklist"),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
-  });
-
-  it("re-expands when the collapsed trigger is clicked", async () => {
-    const user = userEvent.setup();
-    renderChecklist();
-    await waitFor(() =>
-      expect(screen.getByLabelText("Collapse checklist")).toBeInTheDocument(),
-    );
-    await user.click(screen.getByLabelText("Collapse checklist"));
-    await user.click(screen.getByLabelText("Open getting started checklist"));
-    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+  it("asks to be closed without being dismissed", async () => {
+    const onCollapse = vi.fn();
+    const { onDismiss } = renderChecklist({ onCollapse });
+    await userEvent.click(await screen.findByLabelText("Collapse checklist"));
+    expect(onCollapse).toHaveBeenCalledTimes(1);
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 
   it("marks auto-detectable steps complete when documents are indexed", async () => {

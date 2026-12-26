@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { refreshAccessToken } from "@/lib/api/request";
-import { resolveAuthenticatedNavigationTarget } from "@/lib/app-routes";
+import { resolveSignedInTarget } from "@/lib/navigation/landing";
 import type { AuthenticatedSession } from "@/lib/auth-session";
 import { readLegacySessionParams, safeNextPath } from "@/lib/sso-callback";
 import { useAuthSession } from "@/lib/use-auth-session";
@@ -35,7 +35,8 @@ function SSOCallbackContent() {
   const ran = useRef(false);
 
   // 0.9.0 (R09-10): `next` is accepted only as a relative in-app path.
-  const next = safeNextPath(searchParams.get("next"));
+  const asked = searchParams.get("next");
+  const next = asked ? safeNextPath(asked) : null;
   const [status, setStatus] = useState<CallbackStatus>("loading");
   const [message, setMessage] = useState<string | null>(null);
 
@@ -47,7 +48,9 @@ function SSOCallbackContent() {
       setAuthenticatedSession(session);
       // Drop any session data from the URL and the history entry.
       window.history.replaceState(null, "", window.location.pathname);
-      router.replace(resolveAuthenticatedNavigationTarget(next, session));
+      void resolveSignedInTarget(next, session).then((target) =>
+        router.replace(target),
+      );
     };
     const fail = (nextStatus: CallbackStatus, nextMessage: string) => {
       setStatus(nextStatus);

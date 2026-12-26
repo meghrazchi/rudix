@@ -102,7 +102,7 @@ export default function OrganizationOnboardingPage() {
     }
 
     if (state.status === "authenticated" && state.session?.organizationId) {
-      router.replace("/dashboard");
+      router.replace("/chat");
       return;
     }
   }, [router, state]);
@@ -172,7 +172,7 @@ export default function OrganizationOnboardingPage() {
         source: values.defaultAccessRole,
       });
       if (!state.session) {
-        router.replace("/dashboard");
+        router.replace("/chat");
         return;
       }
 
@@ -182,7 +182,7 @@ export default function OrganizationOnboardingPage() {
         organizationName: result.organizationName,
         role: result.role,
       });
-      router.replace("/dashboard");
+      router.replace("/chat");
     } catch (error) {
       setSubmissionError(safeErrorMessage(error));
     }
@@ -520,10 +520,10 @@ export default function OrganizationOnboardingPage() {
                 Save draft
               </button>
               <Link
-                href="/dashboard"
+                href="/chat"
                 className="text-site-ink-muted decoration-site-ink-subtle text-sm font-semibold underline"
               >
-                Skip to dashboard
+                Skip to chat
               </Link>
             </div>
           </div>

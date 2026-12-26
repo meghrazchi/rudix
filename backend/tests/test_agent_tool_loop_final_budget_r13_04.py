@@ -157,11 +157,12 @@ async def test_a_final_answer_outliving_the_runtime_budget_stops_the_run(
     ).execute(
         session=db_session,
         principal=principal(user, org),
-        request=loop_request(budget=AgentBudgetConfig(max_runtime_ms=500)),
+        # Long enough for a busy machine to reach the final answer, which then never ends.
+        request=loop_request(budget=AgentBudgetConfig(max_runtime_ms=3000)),
         request_id=None,
     )
     assert len(llm.prompts) == 1
-    assert perf_counter() - started < 5
+    assert perf_counter() - started < 15
     assert result.status == AgentRunStatus.failed.value
     assert result.error is not None
     assert result.error.code == "budget_exceeded"

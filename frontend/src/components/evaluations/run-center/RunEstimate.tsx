@@ -15,7 +15,7 @@ export function RunEstimate({ result }: { result: DryRun }) {
   return (
     <section
       aria-label={t("title")}
-      className="border-foreground/15 rounded border p-2 text-sm"
+      className="border-app-border rounded border p-2 text-sm"
     >
       <p className="font-medium">{t("title")}</p>
       <p>{t("items", { items: result.items, questions: result.questions })}</p>

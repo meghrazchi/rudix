@@ -45,8 +45,16 @@ Number 33 is not used.
 37. [37_DOCPROC_SERVICE.md](./37_DOCPROC_SERVICE.md) - Rust document-processing service (1.5.0): architecture, API, security, limits, operations, and parity method
 38. [38_ORGANIZATION_EXPORT_IMPORT.md](./38_ORGANIZATION_EXPORT_IMPORT.md) - Organization export and import (1.7.0): archive format, compatibility policy, operator runbook, what is and is not transferred, identity rules, security
 
+## Architecture Decision Records
+
+- [adr/README.md](./adr/README.md) - Index of decision records
+- [adr/0001-chat-first-white-app-ui.md](./adr/0001-chat-first-white-app-ui.md) - Chat-first, white, minimal application UI
+
 ## Roadmap Specs (`0.2.0` to `0.9.0` implemented on `develop`, not tagged; `1.0.0` in progress)
 
+- [roadmap/APP_UI_REDESIGN_PLAN.md](./roadmap/APP_UI_REDESIGN_PLAN.md) - Application redesign: rules, navigation, dashboards, work packages
+- [roadmap/V1_6_0_APP_AND_ADMIN_DESIGN_BRIEF.md](./roadmap/V1_6_0_APP_AND_ADMIN_DESIGN_BRIEF.md) - User pages in detail
+- [roadmap/V1_6_0_ADMIN_CONSOLE_PAGES.md](./roadmap/V1_6_0_ADMIN_CONSOLE_PAGES.md) - Every admin page in detail
 - [roadmap/00_AUDIT_BASELINE.md](./roadmap/00_AUDIT_BASELINE.md) - Feature catalogue and audit findings at `0.1.0`
 - [roadmap/01_EXECUTION_PLAN.md](./roadmap/01_EXECUTION_PLAN.md) - How the roadmap is run: roles, branch and merge process, status, and what blocks each version
 - [roadmap/V0_2_0_CORRECTNESS_AND_SAFETY.md](./roadmap/V0_2_0_CORRECTNESS_AND_SAFETY.md)

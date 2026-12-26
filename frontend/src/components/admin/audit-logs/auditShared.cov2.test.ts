@@ -3,10 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildExportFilename,
   buildRelatedLinks,
-  formatTimestamp,
+  eventName,
   getActorLabel,
   normalizeStringArray,
-  resultPillClass,
   summarizeBeforeAfter,
   trimToNull,
 } from "@/components/admin/audit-logs/auditShared";
@@ -32,13 +31,6 @@ describe("auditShared helpers", () => {
     expect(trimToNull(null)).toBeNull();
     expect(trimToNull("   ")).toBeNull();
     expect(trimToNull(" a ")).toBe("a");
-  });
-
-  it("formats valid timestamps and returns invalid ones unchanged", () => {
-    expect(formatTimestamp("not a date")).toBe("not a date");
-    expect(formatTimestamp("2026-05-14T12:00:00Z")).toBe(
-      new Date("2026-05-14T12:00:00Z").toLocaleString(),
-    );
   });
 
   it("builds export filenames", () => {
@@ -74,11 +66,11 @@ describe("auditShared helpers", () => {
     ).toBe("x");
   });
 
-  it("styles result pills", () => {
-    expect(resultPillClass("success")).toContain("emerald");
-    expect(resultPillClass("failure")).toContain("rose");
-    expect(resultPillClass("unknown")).toContain("slate");
-    expect(resultPillClass(null as never)).toContain("slate");
+  it("writes event names as words", () => {
+    expect(eventName("document.upload_accepted")).toBe(
+      "Document upload accepted",
+    );
+    expect(eventName("")).toBe("");
   });
 
   it("derives related links from explicit ids and from the resource", () => {

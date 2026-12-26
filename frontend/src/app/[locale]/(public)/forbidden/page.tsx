@@ -28,8 +28,8 @@ export default async function ForbiddenPage({
           title="Forbidden"
           description="Your account does not currently have permission to view this resource."
           requestId={requestId}
-          backHref="/dashboard"
-          backLabel="Back to dashboard"
+          backHref="/chat"
+          backLabel="Back to chat"
           eyebrow="Rudix Access Control"
           ariaLabel="Forbidden state"
           traceIdLabel="Trace ID:"

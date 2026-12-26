@@ -66,7 +66,7 @@ export function ScopeLabelsSection({ canManage }: { canManage: boolean }) {
             />
           ) : (
             <>
-              <ul className="divide-y divide-[#ece9f7]">
+              <ul className="divide-app-border divide-y">
                 {list.items.map((label) => (
                   <li
                     key={label.id}
@@ -76,7 +76,7 @@ export function ScopeLabelsSection({ canManage }: { canManage: boolean }) {
                       <p className="font-semibold break-words">
                         {label.display_name}
                       </p>
-                      <p className="text-sm break-words text-[#5f5b72]">
+                      <p className="text-app-ink-muted text-sm break-words">
                         {label.scope_type}: {label.scope_value}
                       </p>
                     </div>

@@ -39,7 +39,7 @@ function Facts({ issue }: { issue: AiIssueDetail }) {
     <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
       {facts.map(([label, value]) => (
         <div key={label}>
-          <dt className="text-xs text-[#5f5b72]">{label}</dt>
+          <dt className="text-app-ink-muted text-xs">{label}</dt>
           <dd className="font-semibold break-words">{value}</dd>
         </div>
       ))}
@@ -57,7 +57,7 @@ function Resources({ issue }: { issue: AiIssueDetail }) {
           <li key={item.document_id} className="flex flex-wrap gap-2">
             <Link
               href={`/documents/${item.document_id}`}
-              className="text-[#3525cd] underline"
+              className="text-app-accent underline"
             >
               {item.title}
             </Link>
@@ -68,7 +68,7 @@ function Resources({ issue }: { issue: AiIssueDetail }) {
         ))}
       </ul>
       {issue.hidden_resource_count > 0 ? (
-        <p className="mt-1 text-sm text-[#5f5b72]">
+        <p className="text-app-ink-muted mt-1 text-sm">
           {t("hiddenResources", { count: issue.hidden_resource_count })}
         </p>
       ) : null}

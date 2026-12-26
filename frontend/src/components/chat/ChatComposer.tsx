@@ -1,15 +1,20 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { ArrowUp, Settings2, Square } from "lucide-react";
+import Link from "next/link";
+
 import { ChatComposerCommands } from "@/components/chat/ChatComposerCommands";
-import { getLocaleDirection } from "@/i18n/direction";
+import { formatDate } from "@/components/chat/chat-format";
 import {
   SourceScopeSelector,
   type ScopeListPaging,
   type SourceScopeMode,
 } from "@/components/chat/SourceScopeSelector";
+import { IconButton } from "@/components/ui/IconButton";
+import { getLocaleDirection } from "@/i18n/direction";
 
 type AnswerLanguageMode =
   | "auto"
@@ -71,7 +76,6 @@ type ChatComposerProps = {
   selectedConnectorConnectionIds: string[];
   selectedProviderSourceIds: string[];
   selectedDocumentIds: string[];
-  documentSearchQuery: string;
   collections: ScopeCollection[];
   connectorConnections: ScopeConnectorConnection[];
   onToggleCollection: (collectionId: string) => void;
@@ -95,6 +99,9 @@ type ChatComposerProps = {
   onStop?: () => void;
   onSubmit: () => void;
 };
+
+const SEND_BUTTON_CLASS =
+  "app-focus ms-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-app-accent text-app-on-accent transition-colors hover:bg-app-accent-hover disabled:cursor-not-allowed disabled:bg-app-muted disabled:text-app-ink-subtle";
 
 const COMPOSER_TEXTAREA_LINE_HEIGHT_PX = 24;
 const COMPOSER_TEXTAREA_VERTICAL_PADDING_PX = 24;
@@ -127,15 +134,14 @@ export function ChatComposer({
   requiresUploadedDocuments,
   rerank,
   scopeMode,
-  scopeWarning: _scopeWarning,
+  scopeWarning,
   selectedCollectionIds,
   selectedConnectorConnectionIds,
   selectedProviderSourceIds,
   selectedDocumentIds,
-  documentSearchQuery: _documentSearchQuery,
   setAgenticMode,
   setAnswerLanguage,
-  setDocumentSearchQuery: _setDocumentSearchQuery,
+  setDocumentSearchQuery,
   setQuestion,
   setRerank,
   setScopeMode,
@@ -164,19 +170,12 @@ export function ChatComposer({
   const settingsPanelRef = useRef<HTMLDivElement | null>(null);
   const [isAdditionalSettingsOpen, setIsAdditionalSettingsOpen] =
     useState(false);
+  const [settingsOpenBelow, setSettingsOpenBelow] = useState(false);
 
   const composerTextareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const composerHasText = question.trim().length > 0;
-  const composerLineCount = Math.max(
-    1,
-    Math.min(COMPOSER_TEXTAREA_MAX_LINES, question.split(/\r\n|\r|\n/).length),
-  );
-  const composerSendButtonPositionClass =
-    composerLineCount > 1 ? "bottom-2.5" : "top-1/2 -translate-y-1/2";
-
   const scopeSelectorLabel = useMemo(() => {
     if (scopeMode === "none") {
-      return `${t("selectScope")} - ${t("scopeNoRag")}`;
+      return t("scopeNoRag");
     }
     if (scopeMode === "collection") {
       const label =
@@ -185,7 +184,7 @@ export function ChatComposer({
               n: selectedCollectionIds.length,
             })
           : t("scopeCollection");
-      return `${t("selectScope")} - ${label}`;
+      return label;
     }
     if (scopeMode === "connectors") {
       const label =
@@ -198,16 +197,16 @@ export function ChatComposer({
                 selectedProviderSourceIds.length,
             })
           : t("scopeConnectors");
-      return `${t("selectScope")} - ${label}`;
+      return label;
     }
     if (scopeMode === "documents") {
       const label =
         selectedDocumentIds.length > 0
           ? tPage("documentsSelected", { count: selectedDocumentIds.length })
           : tPage("selectDocuments");
-      return `${t("selectScope")} - ${label}`;
+      return label;
     }
-    return `${t("selectScope")} - ${tPage("scopeAllDocuments", { count: totalIndexedDocuments })}`;
+    return tPage("scopeAllDocuments", { count: totalIndexedDocuments });
   }, [
     selectedCollectionIds.length,
     selectedConnectorConnectionIds.length,
@@ -219,114 +218,146 @@ export function ChatComposer({
     tPage,
   ]);
 
+  useEffect(() => {
+    if (!isAdditionalSettingsOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!settingsPanelRef.current?.contains(event.target as Node)) {
+        setIsAdditionalSettingsOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsAdditionalSettingsOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isAdditionalSettingsOpen]);
+
   useLayoutEffect(() => {
     // The textarea is always rendered, so the ref is set before layout effects.
     const textarea = composerTextareaRef.current!;
 
-    const nextHeight = getComposerTextareaHeight(question);
+    // Rows for the typed line breaks, more when long lines wrap.
+    const maxHeight =
+      COMPOSER_TEXTAREA_MAX_LINES * COMPOSER_TEXTAREA_LINE_HEIGHT_PX +
+      COMPOSER_TEXTAREA_VERTICAL_PADDING_PX;
+    textarea.style.height = "auto";
+    const nextHeight = Math.min(
+      maxHeight,
+      Math.max(getComposerTextareaHeight(question), textarea.scrollHeight),
+    );
     textarea.style.height = `${nextHeight}px`;
-    textarea.style.overflowY =
-      question.split(/\r\n|\r|\n/).length >= COMPOSER_TEXTAREA_MAX_LINES
-        ? "auto"
-        : "hidden";
+    textarea.style.overflowY = nextHeight >= maxHeight ? "auto" : "hidden";
   }, [question]);
 
+  const needsDocuments = requiresUploadedDocuments && !hasAvailableDocuments;
+
   return (
-    <div
-      dir={localeDirection}
-      className="shrink-0 border-t border-[#e4e1ee] bg-white p-4 shadow-[0_-18px_42px_rgba(27,27,36,0.04)] lg:p-6"
-    >
-      <div
-        ref={settingsPanelRef}
-        className="relative mx-auto max-w-4xl overflow-visible"
-      >
+    <div dir={localeDirection} className="shrink-0 px-4 pb-3 lg:px-6">
+      <div className="relative mx-auto max-w-[720px]">
         <form
           onSubmit={(event) => {
             event.preventDefault();
             onSubmit();
           }}
-          className="flex h-full min-h-0 flex-col"
+          className="border-app-border-control bg-app-surface focus-within:border-app-accent focus-within:outline-app-accent rounded-xl border focus-within:outline-1"
         >
-          <div className="relative flex min-h-0 flex-1 flex-col overflow-visible">
-            <div className="flex flex-wrap items-center gap-2 pb-3 text-[11px] font-semibold text-[#464555]">
-              <SourceScopeSelector
-                headingLabel={t("selectScope")}
-                triggerLabel={scopeSelectorLabel}
-                labels={{
-                  triggerAriaLabel: t("scopeAriaLabel"),
-                  scopeAllDocuments: t("scopeAllDocuments"),
-                  scopeCollection: t("scopeCollection"),
-                  scopeConnectors: t("scopeConnectors"),
-                  scopeNoRag: t("scopeNoRag"),
-                  selectDocuments: tPage("selectDocuments"),
-                  documentSearchPlaceholder: tPage("contextSearchPlaceholder"),
-                  selectCollections: t("selectCollections"),
-                  selectConnectors: t("selectConnectors"),
-                  loadingDocuments: tPage("loadingDocuments"),
-                  loadingCollections: t("loadingCollections"),
-                  loadingConnectors: tPage("loadingConnectors"),
-                  noDocumentsAvailable: tPage("noDocumentsAvailable"),
-                  noDocumentsMatch: tPage("noDocumentsMatch"),
-                  noCollections: tPage("noCollections"),
-                  noConnectors: tPage("noConnectors"),
-                  documentSelected: tPage("documentSelected"),
-                  documentSelect: tPage("documentSelect"),
-                  allDocumentsHint: t("scopeAllDocumentsHint"),
-                  cancel: tPage("cancel"),
-                  apply: tPage("apply"),
-                }}
-                scopeMode={scopeMode}
-                onScopeModeChange={setScopeMode}
-                selectedCollectionIds={selectedCollectionIds}
-                selectedConnectorConnectionIds={selectedConnectorConnectionIds}
-                selectedProviderSourceIds={selectedProviderSourceIds}
-                selectedDocumentIds={selectedDocumentIds}
-                collections={collections}
-                connectorConnections={connectorConnections}
-                indexedDocuments={indexedDocuments}
-                isCollectionsLoading={isCollectionsLoading}
-                isConnectorsLoading={isConnectorsLoading}
-                isDocumentsLoading={isDocumentsLoading}
-                onToggleCollection={onToggleCollection}
-                onToggleConnectorConnection={onToggleConnectorConnection}
-                onToggleProviderSource={onToggleProviderSource}
-                onToggleDocument={onToggleDocument}
-                onDocumentSearchQueryChange={_setDocumentSearchQuery}
-                onCollectionSearchQueryChange={onCollectionSearchQueryChange}
-                documentsPaging={documentsPaging}
-                collectionsPaging={collectionsPaging}
-                getDocumentSubtitle={(document) =>
-                  document.updated_at
-                    ? tPage("documentChunks", {
-                        count: document.chunk_count,
-                        date: document.updated_at,
-                      })
-                    : `${document.chunk_count} chunks`
-                }
-              />
-
-              <button
-                type="button"
-                onClick={() =>
-                  setIsAdditionalSettingsOpen((previous) => !previous)
-                }
-                className="ms-auto inline-flex cursor-pointer items-center gap-2 rounded-xl border border-transparent bg-[#f5f2ff] p-2 text-xs font-bold text-[#777587] transition-all hover:bg-[#e2dfff] hover:text-[#3525cd]"
-                aria-expanded={isAdditionalSettingsOpen}
-                aria-haspopup="dialog"
-                aria-label={t("additionalSettings")}
-              >
-                <span
-                  className="material-symbols-outlined text-[20px]"
-                  aria-hidden="true"
-                >
-                  settings
-                </span>
-                <span className="sr-only">{t("additionalSettings")}</span>
-              </button>
-            </div>
-
-            {isAdditionalSettingsOpen && (
+          <textarea
+            ref={composerTextareaRef}
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+            onKeyDown={(event) => {
+              // Enter sends; Shift+Enter and an open input method do not.
+              if (
+                event.key === "Enter" &&
+                !event.shiftKey &&
+                !event.nativeEvent.isComposing
+              ) {
+                event.preventDefault();
+                if (!disabled && !isGenerating) onSubmit();
+              }
+            }}
+            rows={1}
+            placeholder={t("placeholder")}
+            aria-label={t("placeholder")}
+            disabled={needsDocuments}
+            lang={locale}
+            dir={question.trim() ? "auto" : localeDirection}
+            className="rudix-chat-scrollbar text-app-ink placeholder:text-app-ink-subtle block w-full resize-none overflow-hidden border-none bg-transparent px-4 py-3 text-start text-base outline-none [unicode-bidi:plaintext] placeholder:text-start focus:ring-0 disabled:cursor-not-allowed"
+          />
+          <div ref={settingsPanelRef} className="flex items-center gap-1 p-2">
+            <SourceScopeSelector
+              triggerLabel={scopeSelectorLabel}
+              labels={{
+                triggerAriaLabel: t("scopeAriaLabel"),
+                scopeAllDocuments: t("scopeAllDocuments"),
+                scopeCollection: t("scopeCollection"),
+                scopeConnectors: t("scopeConnectors"),
+                scopeNoRag: t("scopeNoRag"),
+                selectDocuments: tPage("selectDocuments"),
+                documentSearchPlaceholder: tPage("contextSearchPlaceholder"),
+                selectCollections: t("selectCollections"),
+                selectConnectors: t("selectConnectors"),
+                loadingDocuments: tPage("loadingDocuments"),
+                loadingCollections: t("loadingCollections"),
+                loadingConnectors: tPage("loadingConnectors"),
+                noDocumentsAvailable: tPage("noDocumentsAvailable"),
+                noDocumentsMatch: tPage("noDocumentsMatch"),
+                noCollections: tPage("noCollections"),
+                noConnectors: tPage("noConnectors"),
+                documentSelected: tPage("documentSelected"),
+                documentSelect: tPage("documentSelect"),
+                allDocumentsHint: t("scopeAllDocumentsHint"),
+                cancel: tPage("cancel"),
+                apply: tPage("apply"),
+              }}
+              scopeMode={scopeMode}
+              onScopeModeChange={setScopeMode}
+              selectedCollectionIds={selectedCollectionIds}
+              selectedConnectorConnectionIds={selectedConnectorConnectionIds}
+              selectedProviderSourceIds={selectedProviderSourceIds}
+              selectedDocumentIds={selectedDocumentIds}
+              collections={collections}
+              connectorConnections={connectorConnections}
+              indexedDocuments={indexedDocuments}
+              isCollectionsLoading={isCollectionsLoading}
+              isConnectorsLoading={isConnectorsLoading}
+              isDocumentsLoading={isDocumentsLoading}
+              onToggleCollection={onToggleCollection}
+              onToggleConnectorConnection={onToggleConnectorConnection}
+              onToggleProviderSource={onToggleProviderSource}
+              onToggleDocument={onToggleDocument}
+              onDocumentSearchQueryChange={setDocumentSearchQuery}
+              onCollectionSearchQueryChange={onCollectionSearchQueryChange}
+              documentsPaging={documentsPaging}
+              collectionsPaging={collectionsPaging}
+              getDocumentSubtitle={(document) =>
+                document.updated_at
+                  ? tPage("documentChunks", {
+                      count: document.chunk_count,
+                      date: formatDate(document.updated_at),
+                    })
+                  : t("documentParts", { count: document.chunk_count })
+              }
+            />
+            <IconButton
+              label={t("additionalSettings")}
+              icon={<Settings2 aria-hidden="true" className="h-4 w-4" />}
+              aria-expanded={isAdditionalSettingsOpen}
+              onClick={(event) => {
+                // A new chat has its composer in the middle of the page.
+                const { top, bottom } =
+                  event.currentTarget.getBoundingClientRect();
+                setSettingsOpenBelow(window.innerHeight - bottom > top);
+                setIsAdditionalSettingsOpen((previous) => !previous);
+              }}
+            />
+            {isAdditionalSettingsOpen ? (
               <ChatComposerCommands
+                side={settingsOpenBelow ? "below" : "above"}
                 topK={topK}
                 minTopK={minTopK}
                 maxTopK={maxTopK}
@@ -340,84 +371,56 @@ export function ChatComposer({
                 setAgenticMode={setAgenticMode}
                 hasConnectorScopeSelection={hasConnectorScopeSelection}
               />
-            )}
-
-            <div className="relative flex min-h-0 flex-1 items-end rounded-2xl border border-[#c7c4d8] bg-white p-2 shadow-sm transition-all focus-within:border-transparent focus-within:ring-2 focus-within:ring-[#3525cd]">
-              <textarea
-                ref={composerTextareaRef}
-                value={question}
-                onChange={(event) => setQuestion(event.target.value)}
-                onKeyDown={(event) => {
-                  if (
-                    (event.metaKey || event.ctrlKey) &&
-                    event.key === "Enter"
-                  ) {
-                    event.preventDefault();
-                    onSubmit();
-                  }
-                }}
-                rows={1}
-                placeholder={t("placeholder")}
-                disabled={requiresUploadedDocuments && !hasAvailableDocuments}
-                lang={locale}
-                dir={question.trim() ? "auto" : localeDirection}
-                className={`rudix-chat-scrollbar w-full resize-none overflow-hidden border-none bg-transparent py-3 text-start text-sm text-[#2f2a46] outline-none [unicode-bidi:plaintext] placeholder:text-start placeholder:text-[#777587] focus:ring-0 ${
-                  localeDirection === "rtl" ? "pr-4 pl-16" : "pr-16 pl-4"
-                }`}
-              />
-              <div
-                className={`absolute end-4 ${composerSendButtonPositionClass} transition-all`}
+            ) : null}
+            {isGenerating ? (
+              <button
+                type="button"
+                onClick={onStop}
+                aria-label={t("stopGenerating")}
+                title={t("stopGenerating")}
+                className={SEND_BUTTON_CLASS}
               >
-                {isGenerating ? (
-                  <button
-                    type="button"
-                    onClick={onStop}
-                    aria-label={t("stopGenerating")}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3525cd] text-white shadow-lg shadow-[#3525cd]/20 transition-all hover:-translate-y-0.5 hover:bg-[#2b1fa8] hover:shadow-[#3525cd]/30 active:translate-y-0 active:scale-95"
-                  >
-                    <span
-                      className="material-symbols-outlined text-[20px]"
-                      aria-hidden="true"
-                    >
-                      stop
-                    </span>
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    disabled={disabled}
-                    aria-label={submitButtonLabel}
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl bg-[#3525cd] text-white shadow-lg shadow-[#3525cd]/20 transition-all hover:-translate-y-0.5 hover:shadow-[#3525cd]/30 active:translate-y-0 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 ${
-                      composerHasText ? "opacity-100" : "opacity-0"
-                    }`}
-                  >
-                    <span
-                      className="rtl-mirror material-symbols-outlined text-[20px]"
-                      aria-hidden="true"
-                    >
-                      arrow_forward
-                    </span>
-                  </button>
-                )}
-              </div>
-            </div>
+                <Square
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 fill-current"
+                />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={disabled}
+                aria-label={submitButtonLabel}
+                title={submitButtonLabel}
+                className={SEND_BUTTON_CLASS}
+              >
+                <ArrowUp aria-hidden="true" className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </form>
-      </div>
 
-      {!agenticChatEnabled && (
-        <p className="mt-2 text-xs text-[#8a4762]">{t("agenticDisabled")}</p>
-      )}
-      <p className="mt-3 text-center text-[10px] font-medium tracking-wide text-[#6a6780] uppercase">
-        {hasAvailableDocuments || !requiresUploadedDocuments ? (
-          t("disclaimer")
-        ) : (
-          <>
+        {scopeWarning ? (
+          <p role="status" className="text-app-warning mt-2 text-sm">
+            {scopeWarning}
+          </p>
+        ) : null}
+        {needsDocuments ? (
+          <p className="text-app-ink-muted mt-3 text-center text-sm">
             <span>{t("chatDisabled")}</span>{" "}
-            <span>{t("chatDisabledHint")}</span>
-          </>
+            <span>{t("chatDisabledHint")}</span>{" "}
+            <Link
+              href="/documents"
+              className="app-focus text-app-accent rounded font-medium hover:underline"
+            >
+              {t("addDocuments")}
+            </Link>
+          </p>
+        ) : (
+          <p className="text-app-ink-subtle mt-2 text-center text-xs">
+            {t("disclaimer")}
+          </p>
         )}
-      </p>
+      </div>
     </div>
   );
 }

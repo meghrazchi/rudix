@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { ADMIN_PERMISSIONS } from "./support/permissions";
+
 const SESSION_STORAGE_KEY = "rudix.session.v1";
 const ORG_ID = "c8ae2f17-c58e-499e-88bf-e6b0a8648c21";
 
@@ -76,7 +78,7 @@ async function installApiMocks(page: Page): Promise<void> {
     }
 
     if (path === "/auth/effective-permissions" && request.method() === "GET") {
-      await fulfillJson(route, { permissions: [] });
+      await fulfillJson(route, { permissions: ADMIN_PERMISSIONS });
       return;
     }
 
@@ -129,10 +131,7 @@ async function installApiMocks(page: Page): Promise<void> {
       return;
     }
 
-    if (
-      path === "/connectors/connections/available" &&
-      request.method() === "GET"
-    ) {
+    if (path === "/connectors/available" && request.method() === "GET") {
       await fulfillJson(route, { items: [] });
       return;
     }
@@ -196,7 +195,7 @@ test.describe("responsive viewport smoke tests", () => {
       await page.goto("/reports");
       await waitForBoot(page);
       await expect(
-        page.getByRole("heading", { name: "Overview" }),
+        page.getByRole("heading", { name: "Reports", level: 1 }),
       ).toBeVisible();
       const main = page.locator("main").first();
       const box = await main.boundingBox();
@@ -243,7 +242,7 @@ test.describe("responsive viewport smoke tests", () => {
 
     // Page title visible and not clipped
     await expect(
-      page.getByRole("heading", { name: "Upload Documents" }),
+      page.getByRole("heading", { name: "Documents", level: 1 }),
     ).toBeVisible();
 
     // Top-level shell width should not exceed viewport
@@ -298,7 +297,7 @@ test.describe("responsive viewport smoke tests", () => {
     await expect(searchButtons.first()).toBeVisible();
   });
 
-  test("tablet (768px): chat page does not show history sidebar", async ({
+  test("tablet (768px): recent chats are in the menu, not on the page", async ({
     page,
   }) => {
     await page.setViewportSize(VIEWPORTS.tablet);
@@ -307,17 +306,20 @@ test.describe("responsive viewport smoke tests", () => {
     await page.goto("/chat");
     await waitForBoot(page);
 
-    // Chat heading visible
     await expect(
-      page.getByRole("heading", { name: "Conversation", level: 2 }),
+      page.getByRole("heading", {
+        name: "How can I help you today?",
+        level: 2,
+      }),
     ).toBeVisible();
+    await expect(page.getByText("Test Chat Session")).toBeHidden();
 
-    // History sidebar (sessions list) should be hidden on tablet
-    const sessionsHeading = page.getByRole("heading", {
-      name: /sessions/i,
-      level: 2,
-    });
-    await expect(sessionsHeading).toBeHidden();
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await expect(
+      page
+        .getByRole("dialog", { name: /navigation menu/i })
+        .getByRole("link", { name: "Test Chat Session" }),
+    ).toBeVisible();
   });
 
   test("desktop (1280px): desktop sidebar visible, no Menu button", async ({
@@ -346,7 +348,7 @@ test.describe("responsive viewport smoke tests", () => {
     await expect(searchButtons.first()).toBeVisible();
   });
 
-  test("desktop (1280px): chat page shows history sidebar", async ({
+  test("desktop (1280px): recent chats are in the sidebar", async ({
     page,
   }) => {
     await page.setViewportSize(VIEWPORTS.desktop);
@@ -355,12 +357,9 @@ test.describe("responsive viewport smoke tests", () => {
     await page.goto("/chat");
     await waitForBoot(page);
 
-    // History sidebar visible at xl (1280px)
-    const sessionsHeading = page.getByRole("heading", {
-      name: /sessions/i,
-      level: 2,
-    });
-    await expect(sessionsHeading).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Test Chat Session" }),
+    ).toBeVisible();
   });
 
   test("mobile (375px): public landing page renders without horizontal overflow", async ({
@@ -389,22 +388,21 @@ test.describe("responsive viewport smoke tests", () => {
     await expect(mobileMenuToggle).toBeVisible();
   });
 
-  test("tablet (768px): settings page tabs are scrollable", async ({
+  test("mobile (375px): tabs of an admin page scroll sideways", async ({
     page,
   }) => {
-    await page.setViewportSize(VIEWPORTS.tablet);
+    await page.setViewportSize(VIEWPORTS.mobile);
     await installApiMocks(page);
     await seedSession(page);
-    await page.goto("/settings");
+    await page.goto("/admin/sources/processing");
     await waitForBoot(page);
 
-    // Exactly one h1 per page: the app shell title (strict locator).
+    // Exactly one h1 per page (strict locator).
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Settings",
+      "Document processing",
     );
-
-    // Tab container has overflow-x-auto so tabs don't wrap
-    const tabContainer = page.locator(".overflow-x-auto").first();
-    await expect(tabContainer).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Rules" })).toBeVisible();
+    const bodyWidth = await page.evaluate(() => document.body.scrollWidth);
+    expect(bodyWidth).toBeLessThanOrEqual(VIEWPORTS.mobile.width + 1);
   });
 });

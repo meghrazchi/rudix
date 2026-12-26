@@ -61,7 +61,7 @@ export function ScanPoliciesPage() {
                 description={t("scan.emptyDescription")}
               />
             ) : (
-              <ul className="divide-y divide-[#ece9f7]">
+              <ul className="divide-app-border divide-y">
                 {data.items.map((policy) => (
                   <li
                     key={policy.id}
@@ -69,7 +69,7 @@ export function ScanPoliciesPage() {
                   >
                     <div className="min-w-0">
                       <p className="font-semibold break-words">{policy.name}</p>
-                      <p className="text-sm text-[#5f5b72]">
+                      <p className="text-app-ink-muted text-sm">
                         {t(`scanAction.${policy.action}`)},{" "}
                         {t(`scanScope.${policy.scope}`)}
                       </p>

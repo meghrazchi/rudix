@@ -31,7 +31,7 @@ export function DayBreakdown({
   const gaps = days.filter((item) => item.values === null).length;
   return (
     <div className="space-y-3">
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#5f5b72]">
+      <ul className="text-app-ink-muted flex flex-wrap gap-x-4 gap-y-1 text-xs">
         {series.map((item) => (
           <li key={item.key} className="flex items-center gap-1.5">
             <span
@@ -52,10 +52,12 @@ export function DayBreakdown({
         />
       </div>
       {gaps > 0 ? (
-        <p className="text-sm text-[#5f5b72]">{t("gaps", { count: gaps })}</p>
+        <p className="text-app-ink-muted text-sm">
+          {t("gaps", { count: gaps })}
+        </p>
       ) : null}
       <details className="text-sm">
-        <summary className="cursor-pointer font-semibold text-[#3e376f]">
+        <summary className="text-app-ink cursor-pointer font-semibold">
           {t("showTable")}
         </summary>
         <div className="mt-2 max-h-72 overflow-auto" tabIndex={0}>
@@ -74,7 +76,7 @@ export function DayBreakdown({
             </thead>
             <tbody>
               {days.map(({ day, values }) => (
-                <tr key={day} className="border-t border-[#ece9f7]">
+                <tr key={day} className="border-app-border border-t">
                   <th scope="row" className="p-1 text-start font-normal">
                     {formatDay(day)}
                   </th>
@@ -87,7 +89,7 @@ export function DayBreakdown({
                   ) : (
                     <td
                       colSpan={series.length}
-                      className="p-1 text-end text-[#5f5b72]"
+                      className="text-app-ink-muted p-1 text-end"
                     >
                       {t("noData")}
                     </td>

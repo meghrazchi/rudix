@@ -389,3 +389,22 @@ describe("ChatThread scrolling and older history (R05-11)", () => {
     );
   });
 });
+
+describe("ChatThread history", () => {
+  it("shows a loading line while the messages of an open chat load", () => {
+    const props = makeThreadProps({ thread: [] });
+    const session = {
+      ...props.session,
+      activeSession: { session_id: "session-1", message_count: 4 },
+      sessionMessagesQuery: {
+        ...props.session.sessionMessagesQuery,
+        isLoading: true,
+      },
+    } as unknown as typeof props.session;
+    render(wrap(<ChatThread {...props} session={session} />));
+    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "How can I help you today?" }),
+    ).toBeNull();
+  });
+});

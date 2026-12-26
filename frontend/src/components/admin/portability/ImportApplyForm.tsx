@@ -1,5 +1,9 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Field } from "@/components/ui/Field";
+import { Input, Textarea } from "@/components/ui/Input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -12,9 +16,6 @@ import {
   type ImportApplyFormValues,
 } from "@/lib/schemas/org-portability";
 import type { ImportApplyRequest } from "@/lib/api/org-portability";
-
-const INPUT =
-  "mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm";
 
 async function readMapping(
   file: File,
@@ -75,71 +76,46 @@ export function ImportApplyForm({
       className="space-y-4"
       noValidate
     >
-      <p className="text-sm text-slate-600">{t("description")}</p>
-      <label className="block text-sm font-medium text-slate-700">
-        {t("passphrase")}
-        <input
+      <p className="text-app-ink-muted text-sm">{t("description")}</p>
+      <Field
+        label={t("passphrase")}
+        error={errors.passphrase ? t("passphraseRequired") : null}
+      >
+        <Input
           type="password"
           autoComplete="off"
-          className={INPUT}
-          aria-invalid={errors.passphrase ? true : undefined}
           {...form.register("passphrase")}
         />
-        {errors.passphrase ? (
-          <span role="alert" className="mt-1 block text-xs text-rose-700">
-            {t("passphraseRequired")}
-          </span>
-        ) : null}
-      </label>
-      <label className="block text-sm font-medium text-slate-700">
-        {t("mappingFile")}
-        <input
+      </Field>
+      <Field
+        label={t("mappingFile")}
+        hint={t("mappingHint")}
+        error={mappingInvalid ? t("mappingInvalid") : null}
+      >
+        <Input
           type="file"
           accept="application/json,.json"
           onChange={(event) => setMappingFile(event.target.files?.[0] ?? null)}
-          className="mt-1 block w-full text-sm"
         />
-        <span className="mt-1 block text-xs font-normal text-slate-500">
-          {t("mappingHint")}
-        </span>
-      </label>
-      {mappingInvalid ? (
-        <p role="alert" className="text-sm text-rose-700">
-          {t("mappingInvalid")}
-        </p>
-      ) : null}
-      <label className="block text-sm font-medium text-slate-700">
-        {t("allowExisting")}
-        <textarea
+      </Field>
+      <Field
+        label={t("allowExisting")}
+        hint={t("allowExistingHint")}
+        error={errors.allowExisting ? t("emailsInvalid") : null}
+      >
+        <Textarea
           rows={3}
           spellCheck={false}
-          className={INPUT}
           {...form.register("allowExisting")}
         />
-        <span className="mt-1 block text-xs font-normal text-slate-500">
-          {t("allowExistingHint")}
-        </span>
-        {errors.allowExisting ? (
-          <span role="alert" className="mt-1 block text-xs text-rose-700">
-            {t("emailsInvalid")}
-          </span>
-        ) : null}
-      </label>
-      <label className="flex items-start gap-3 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600"
-          {...form.register("sendSetPasswordEmails")}
-        />
-        {t("sendEmails")}
-      </label>
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:bg-indigo-300"
-      >
+      </Field>
+      <Checkbox
+        label={t("sendEmails")}
+        {...form.register("sendSetPasswordEmails")}
+      />
+      <Button type="submit" disabled={pending} variant="primary">
         {pending ? t("applying") : t("apply")}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -42,6 +42,29 @@ function headerSession(over: Record<string, unknown>) {
 }
 
 describe("ChatHeader actions", () => {
+  it("has no actions while the messages are not there yet", () => {
+    render(
+      <ChatHeader
+        session={headerSession({ thread: [] })}
+        overlays={{} as ChatOverlaysController}
+      />,
+    );
+    expect(screen.getByRole("heading")).toHaveTextContent("Budget Review");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("names a chat that has no title yet", () => {
+    render(
+      <ChatHeader
+        session={headerSession({ activeSessionDisplayTitle: null })}
+        overlays={{} as ChatOverlaysController}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: /untitled/i }),
+    ).toBeInTheDocument();
+  });
+
   it("copies, exports and shares the transcript", async () => {
     const setIsShareModalOpen = vi.fn();
     render(
@@ -50,22 +73,30 @@ describe("ChatHeader actions", () => {
         overlays={{ setIsShareModalOpen } as unknown as ChatOverlaysController}
       />,
     );
+    const openMenu = () =>
+      userEvent.click(screen.getByRole("button", { name: "Chat actions" }));
+    await openMenu();
     await userEvent.click(
       screen.getByRole("button", {
         name: /copy transcript/i,
       }),
     );
+    expect(
+      screen.queryByRole("button", { name: /copy transcript/i }),
+    ).toBeNull();
     expect(exportMocks.copyToClipboard).toHaveBeenCalledTimes(1);
     expect(exportMocks.copyToClipboard.mock.calls[0][0]).toContain(
       "Question 0",
     );
 
+    await openMenu();
     await userEvent.click(screen.getByRole("button", { name: /download as/i }));
     expect(exportMocks.downloadMarkdown).toHaveBeenCalledWith(
       expect.stringContaining("Answer 0"),
       "Budget Review.md",
     );
 
+    await openMenu();
     await userEvent.click(
       screen.getByRole("button", { name: /share session/i }),
     );
@@ -81,6 +112,10 @@ describe("ChatHeader actions", () => {
         }
       />,
     );
+    expect(
+      screen.getByRole("heading", { name: "Untitled session" }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Chat actions" }));
     await userEvent.click(screen.getByRole("button", { name: /download as/i }));
     expect(exportMocks.downloadMarkdown.mock.calls[0][1]).toBe("chat.md");
 
@@ -92,7 +127,25 @@ describe("ChatHeader actions", () => {
         }
       />,
     );
-    expect(screen.queryByRole("button", { name: /download as/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Chat actions" })).toBeNull();
+    expect(screen.queryByRole("heading")).toBeNull();
+  });
+
+  it("exports a thread whose session is not in the loaded list", () => {
+    render(
+      <ChatHeader
+        session={headerSession({ activeSession: null })}
+        overlays={
+          { setIsShareModalOpen: vi.fn() } as unknown as ChatOverlaysController
+        }
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Budget Review" }),
+    ).not.toHaveAttribute("title");
+    expect(
+      screen.getByRole("button", { name: "Chat actions" }),
+    ).toBeInTheDocument();
   });
 });
 

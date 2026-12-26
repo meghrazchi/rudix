@@ -10,14 +10,13 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "@/components/layout/AppShell";
-import { APP_ROUTES, type AppNavigationItem } from "@/lib/app-routes";
 import type { AuthenticatedSession } from "@/lib/auth-session";
 import enMessages from "@/i18n/messages/en.json";
 import * as chatApi from "@/lib/api/chat";
 import * as documentsApi from "@/lib/api/documents";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/",
+  usePathname: () => "/documents",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -38,28 +37,9 @@ const ADMIN_SESSION: AuthenticatedSession = {
   organizationName: "Acme",
 };
 
-function buildNavItems(
-  activeKey: string,
-  session: AuthenticatedSession,
-): AppNavigationItem[] {
-  return APP_ROUTES.map((route) => ({
-    ...route,
-    isActive: route.key === activeKey,
-    hidden: false,
-    disabled: !route.allowedRoles.includes(session.role),
-    disabledReason: route.allowedRoles.includes(session.role)
-      ? null
-      : "insufficient_role",
-  }));
-}
-
 function renderShell({
   session = MEMBER_SESSION,
-  activeRouteKey = "dashboard",
-}: {
-  session?: AuthenticatedSession;
-  activeRouteKey?: AppNavigationItem["key"];
-} = {}) {
+}: { session?: AuthenticatedSession } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -67,19 +47,10 @@ function renderShell({
     },
   });
 
-  const activeRoute =
-    APP_ROUTES.find((r) => r.key === activeRouteKey) ?? APP_ROUTES[0];
-  const navItems = buildNavItems(activeRoute.key, session);
-
   return render(
     <NextIntlClientProvider locale="en" messages={enMessages}>
       <QueryClientProvider client={queryClient}>
-        <AppShell
-          activeRoute={activeRoute}
-          navItems={navItems}
-          session={session}
-          onSignOut={vi.fn()}
-        >
+        <AppShell session={session} onSignOut={vi.fn()}>
           <div>Page content</div>
         </AppShell>
       </QueryClientProvider>
@@ -147,7 +118,7 @@ describe("landmark structure", () => {
 
   it("desktop sidebar navigation has an accessible label", () => {
     renderShell();
-    const nav = screen.getByRole("navigation", { name: /primary navigation/i });
+    const nav = screen.getByRole("navigation", { name: /main navigation/i });
     expect(nav).toBeInTheDocument();
   });
 
@@ -162,42 +133,36 @@ describe("landmark structure", () => {
 // ---------------------------------------------------------------------------
 
 describe("aria-current page indicator", () => {
-  it("active nav link has aria-current='page'", () => {
-    renderShell({ activeRouteKey: "dashboard" });
-    const dashboardLink = screen.getAllByRole("link", {
-      name: /dashboard/i,
-    })[0];
-    expect(dashboardLink).toHaveAttribute("aria-current", "page");
-  });
-
-  it("inactive nav links do NOT have aria-current", () => {
-    renderShell({ activeRouteKey: "dashboard" });
-    // Find a non-active route that is accessible
-    const documentsLinks = screen.getAllByRole("link", { name: /documents/i });
-    // The first nav link that is not the active one
-    const inactiveLink = documentsLinks.find(
-      (el) => !el.getAttribute("aria-current"),
-    );
-    expect(inactiveLink).toBeDefined();
+  it("marks the area, the section tab and nothing else as current", () => {
+    renderShell();
+    const current = screen
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page")
+      .map((link) => link.textContent);
+    expect(current).toEqual(["Library", "Documents"]);
   });
 });
 
 // ---------------------------------------------------------------------------
-// Disabled nav items are keyboard-reachable
+// Pages a person cannot open are absent, not disabled
 // ---------------------------------------------------------------------------
 
-describe("disabled navigation items", () => {
-  it("disabled nav items are in the tab order with role=link aria-disabled", () => {
-    // Member cannot access admin routes, so at least one item should be disabled
+describe("pages without access", () => {
+  it("lists no disabled entries and no admin console for a member", () => {
     renderShell({ session: MEMBER_SESSION });
-    const disabledLinks = screen
-      .queryAllByRole("link")
-      .filter((el) => el.getAttribute("aria-disabled") === "true");
+    const links = screen.getAllByRole("link");
+    expect(links.some((link) => link.hasAttribute("aria-disabled"))).toBe(
+      false,
+    );
+    expect(screen.queryByRole("link", { name: "Admin console" })).toBeNull();
+  });
 
-    // If member has disabled items, each should have tabindex=0
-    for (const el of disabledLinks) {
-      expect(el).toHaveAttribute("tabindex", "0");
-    }
+  it("offers the admin console to an admin", () => {
+    renderShell({ session: ADMIN_SESSION });
+    expect(screen.getByRole("link", { name: "Admin console" })).toHaveAttribute(
+      "href",
+      "/admin",
+    );
   });
 });
 
@@ -306,11 +271,11 @@ describe("command menu dialog", () => {
     const user = userEvent.setup();
     renderShell();
     await user.keyboard("{Meta>}k{/Meta}");
-    const dialog = screen.getByRole("dialog", {
+    const dialog = await screen.findByRole("dialog", {
       name: /global search and quick navigation/i,
     });
     expect(dialog).toBeInTheDocument();
-    const searchInput = within(dialog).getByRole("textbox", {
+    const searchInput = within(dialog).getByRole("searchbox", {
       name: /search across pages/i,
     });
     expect(searchInput).toBeInTheDocument();
@@ -321,7 +286,7 @@ describe("command menu dialog", () => {
     renderShell();
     await user.keyboard("{Meta>}k{/Meta}");
     expect(
-      screen.getByRole("dialog", { name: /global search/i }),
+      await screen.findByRole("dialog", { name: /global search/i }),
     ).toBeInTheDocument();
     await user.keyboard("{Escape}");
     await waitFor(() => {

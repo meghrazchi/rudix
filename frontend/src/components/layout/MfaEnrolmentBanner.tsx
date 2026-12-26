@@ -35,7 +35,7 @@ export default function MfaEnrolmentBanner() {
     <div
       role="status"
       data-testid="mfa-enrolment-banner"
-      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+      className="border-app-warning bg-app-warning-soft text-app-warning mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm"
     >
       <div>
         <p className="font-semibold">{t("title")}</p>
@@ -43,7 +43,7 @@ export default function MfaEnrolmentBanner() {
       </div>
       <Link
         href="/settings?tab=security"
-        className="rounded-lg border border-amber-300 px-3 py-1.5 font-semibold"
+        className="border-app-warning rounded-lg border px-3 py-1.5 font-semibold"
       >
         {t("action")}
       </Link>

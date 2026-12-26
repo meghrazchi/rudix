@@ -76,9 +76,7 @@ describe("accept-invite page", () => {
     state.login.mockResolvedValue({ userId: "u", accessToken: "t" });
     render(<AcceptInvitePage />);
     await submit();
-    await vi.waitFor(() =>
-      expect(state.replace).toHaveBeenCalledWith("/dashboard"),
-    );
+    await vi.waitFor(() => expect(state.replace).toHaveBeenCalledWith("/chat"));
     expect(state.accept).toHaveBeenCalledWith("invite-token", "password123");
   });
 

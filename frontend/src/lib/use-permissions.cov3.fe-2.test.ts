@@ -65,6 +65,10 @@ describe("permissions for a role the client does not know", () => {
       custom_role_id: "role-9",
     });
     await waitFor(() => expect(result.current.customRoleId).toBe("role-9"));
+    expect(result.current.hasAnyPermission("billing:manage", "chat:use")).toBe(
+      true,
+    );
+    expect(result.current.hasAnyPermission("billing:manage")).toBe(false);
     expect(result.current.hasAllPermissions("documents:view", "chat:use")).toBe(
       true,
     );

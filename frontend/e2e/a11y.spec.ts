@@ -14,7 +14,6 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 import allowlist from "./a11y-allowlist.json";
 import { mockCorsHeaders } from "./support/mock-cors";
-import { dismissOnboardingChecklist } from "./support/onboarding";
 import {
   installProtectBackend,
   seedProtectSession,
@@ -46,14 +45,15 @@ const PUBLIC_PAGES = [
 ];
 
 const APP_PAGES = [
-  "/dashboard",
+  "/insights",
   "/documents",
   "/chat",
-  "/settings",
+  "/connectors",
+  "/user/profile",
   "/admin",
   // Added in 0.9.0 (C1).
-  "/admin/bots",
-  "/admin/email",
+  "/admin/ai/bots",
+  "/admin/organization/email",
 ];
 
 // Added in 1.9.0 (R19-12). They run with data, so tables, charts, and the open
@@ -215,7 +215,6 @@ test.describe("accessibility: AI Protect", () => {
     await installProtectBackend(page);
     await seedProtectSession(page);
     await page.goto("/protect/policies");
-    await dismissOnboardingChecklist(page);
     await page.getByRole("button", { name: "New policy" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await audit(page, "/protect/policies");

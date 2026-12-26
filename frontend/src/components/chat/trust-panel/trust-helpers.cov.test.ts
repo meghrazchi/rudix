@@ -47,12 +47,12 @@ describe("trust-format helpers", () => {
   });
 
   it("maps confidence categories to classes", () => {
-    expect(confidenceBarClass("high")).toBe("bg-emerald-500");
-    expect(confidenceBarClass("medium")).toBe("bg-amber-400");
-    expect(confidenceBarClass("low")).toBe("bg-rose-400");
-    expect(confidenceBadgeClass("high")).toContain("emerald");
-    expect(confidenceBadgeClass("medium")).toContain("amber");
-    expect(confidenceBadgeClass("low")).toContain("rose");
+    expect(confidenceBarClass("high")).toBe("bg-app-success");
+    expect(confidenceBarClass("medium")).toBe("bg-app-warning");
+    expect(confidenceBarClass("low")).toBe("bg-app-danger");
+    expect(confidenceBadgeClass("high")).toContain("app-success");
+    expect(confidenceBadgeClass("medium")).toContain("app-warning");
+    expect(confidenceBadgeClass("low")).toContain("app-danger");
   });
 
   it("maps reason impact to icons", () => {
@@ -60,7 +60,7 @@ describe("trust-format helpers", () => {
     expect(reasonImpactIcon("negative").icon).toBe("arrow_downward");
     expect(reasonImpactIcon("neutral")).toEqual({
       icon: "remove",
-      cls: "text-[#9d98b5]",
+      cls: "text-app-ink-subtle",
     });
   });
 
@@ -108,7 +108,7 @@ describe("trust-format helpers", () => {
 describe("trust-badges", () => {
   it("covers every trust level", () => {
     expect(trustLevelBadge("high", t).icon).toBe("check_circle");
-    expect(trustLevelBadge("medium", t).cls).toContain("amber");
+    expect(trustLevelBadge("medium", t).cls).toContain("app-warning");
     expect(trustLevelBadge("warning", t)).toMatchObject({
       icon: "warning",
       label: "Warning",
@@ -120,8 +120,8 @@ describe("trust-badges", () => {
   it("covers trust status variants", () => {
     expect(trustStatusBadge(null, t)).toBeNull();
     expect(trustStatusBadge("uploaded", t)).toBeNull();
-    expect(trustStatusBadge("trusted", t)?.cls).toContain("emerald");
-    expect(trustStatusBadge("stale", t)?.cls).toContain("amber");
+    expect(trustStatusBadge("trusted", t)?.cls).toContain("app-success");
+    expect(trustStatusBadge("stale", t)?.cls).toContain("app-warning");
     expect(trustStatusBadge("revoked", t)?.label).toBe("Revoked");
     expect(trustStatusBadge("deleted", t)?.label).toBe("Deleted");
     expect(trustStatusBadge("custom", t)?.label).toBe("Custom");
@@ -131,23 +131,23 @@ describe("trust-badges", () => {
     expect(ocrBadge("high", false, t)).toBeNull();
     expect(ocrBadge(null, undefined, t)).toBeNull();
     expect(ocrBadge("not_required", false, t)).toBeNull();
-    expect(ocrBadge("low", false, t)?.cls).toContain("amber");
-    expect(ocrBadge("failed", false, t)?.cls).toContain("amber");
-    expect(ocrBadge("high", true, t)?.cls).toContain("amber");
-    expect(ocrBadge("medium", false, t)?.cls).toContain("faf9ff");
+    expect(ocrBadge("low", false, t)?.cls).toContain("app-warning");
+    expect(ocrBadge("failed", false, t)?.cls).toContain("app-warning");
+    expect(ocrBadge("high", true, t)?.cls).toContain("app-warning");
+    expect(ocrBadge("medium", false, t)?.cls).toContain("app-ink-muted");
     expect(ocrBadge("other", false, t)).toBeNull();
   });
 
   it("covers table, extraction, processing and answer-mode badges", () => {
     expect(tableExtractionBadge(false, t)).toBeNull();
-    expect(tableExtractionBadge(true, t)?.cls).toContain("amber");
+    expect(tableExtractionBadge(true, t)?.cls).toContain("app-warning");
     expect(extractionQualityBadge("corrupted", false, t)).toBeNull();
     const labels = ["corrupted", "unsupported", "encrypted", "other"].map(
       (q) => extractionQualityBadge(q, true, t)?.label,
     );
     expect(new Set(labels).size).toBe(4);
     expect(processingWarningBadge(false, t)).toBeNull();
-    expect(processingWarningBadge(true, t)?.cls).toContain("orange");
+    expect(processingWarningBadge(true, t)?.cls).toContain("app-warning");
     expect(answerModeBadge("guidance", t)?.icon).toBe("tips_and_updates");
     expect(answerModeBadge("grounded", t)).toBeNull();
     expect(answerModeBadge(undefined, t)).toBeNull();
@@ -159,46 +159,50 @@ describe("trust-badges", () => {
     expect(freshnessBadge("unknown", false, false, false, false, t)).toBeNull();
     expect(
       freshnessBadge("stale", false, false, false, false, t)?.cls,
-    ).toContain("amber");
+    ).toContain("app-warning");
     expect(
       freshnessBadge("expired", false, false, false, false, t)?.cls,
-    ).toContain("rose");
+    ).toContain("app-danger");
     expect(
       freshnessBadge("deprecated", false, false, false, false, t)?.cls,
-    ).toContain("orange");
+    ).toContain("app-warning");
     expect(
       freshnessBadge("draft", false, false, false, false, t)?.cls,
-    ).toContain("faf9ff");
+    ).toContain("app-ink-muted");
     expect(
       freshnessBadge("unreviewed", false, false, false, false, t)?.cls,
-    ).toContain("yellow");
+    ).toContain("app-warning");
     expect(freshnessBadge("mystery", false, false, false, false, t)).toBeNull();
     // derived from the boolean warnings
     expect(freshnessBadge(null, true, true, false, false, t)?.cls).toContain(
-      "rose",
+      "app-danger",
     );
     expect(
       freshnessBadge(undefined, true, false, false, false, t)?.cls,
-    ).toContain("amber");
+    ).toContain("app-warning");
     expect(freshnessBadge(null, false, false, true, false, t)?.cls).toContain(
-      "yellow",
+      "app-warning",
     );
     expect(freshnessBadge(null, false, false, false, true, t)?.cls).toContain(
-      "orange",
+      "app-warning",
     );
   });
 
   it("covers conflict and claim support badges", () => {
-    expect(conflictBadge("preferred", t)?.cls).toContain("emerald");
-    expect(conflictBadge("conflicting", t)?.cls).toContain("rose");
+    expect(conflictBadge("preferred", t)?.cls).toContain("app-success");
+    expect(conflictBadge("conflicting", t)?.cls).toContain("app-danger");
     expect(conflictBadge("neutral", t)).toBeNull();
     expect(conflictBadge(null, t)).toBeNull();
-    expect(claimSupportBadge("supported", t).cls).toContain("emerald");
-    expect(claimSupportBadge("partially_supported", t).cls).toContain("amber");
-    expect(claimSupportBadge("unverifiable", t).cls).toContain("faf9ff");
-    expect(claimSupportBadge("unsupported", t).cls).toContain("rose");
-    expect(claimSupportBadge("conflicting", t).cls).toContain("rose");
-    expect(claimSupportBadge("not_enough_evidence", t).cls).toContain("rose");
+    expect(claimSupportBadge("supported", t).cls).toContain("app-success");
+    expect(claimSupportBadge("partially_supported", t).cls).toContain(
+      "app-warning",
+    );
+    expect(claimSupportBadge("unverifiable", t).cls).toContain("app-ink-muted");
+    expect(claimSupportBadge("unsupported", t).cls).toContain("app-danger");
+    expect(claimSupportBadge("conflicting", t).cls).toContain("app-danger");
+    expect(claimSupportBadge("not_enough_evidence", t).cls).toContain(
+      "app-danger",
+    );
   });
 });
 

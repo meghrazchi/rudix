@@ -73,7 +73,7 @@ function Finding({
           {finding.document_name ? (
             <Link
               href={`/documents/${finding.document_id}`}
-              className="text-[#3525cd] hover:underline"
+              className="text-app-accent hover:underline"
             >
               {finding.document_name}
             </Link>
@@ -86,12 +86,12 @@ function Finding({
           {t("findings.matches", { count: finding.match_count })}
         </p>
         {places.length > 0 ? (
-          <p className="text-xs text-[#5f5b72]">
+          <p className="text-app-ink-muted text-xs">
             {places.join(", ")}
             {more > 0 ? ` ${t("findings.morePlaces", { count: more })}` : ""}
           </p>
         ) : null}
-        <p className="text-xs text-[#5f5b72]">
+        <p className="text-app-ink-muted text-xs">
           {t("issues.lastSeen")}:{" "}
           {format.dateTime(new Date(finding.last_seen_at), {
             dateStyle: "medium",
@@ -196,7 +196,7 @@ export function FindingsPage() {
             />
           ) : (
             <>
-              <ul className="divide-y divide-[#ece9f7]">
+              <ul className="divide-app-border divide-y">
                 {list.items.map((finding) => (
                   <Finding
                     key={finding.id}

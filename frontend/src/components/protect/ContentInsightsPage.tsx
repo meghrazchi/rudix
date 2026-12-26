@@ -81,11 +81,13 @@ function Numbers({ data }: { data: ScanInsights }) {
   return (
     <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {tiles.map(([key, value, note]) => (
-        <div key={key} className="rounded-xl bg-[#faf9ff] p-4">
-          <dt className="text-sm text-[#5f5b72]">{t(key)}</dt>
+        <div key={key} className="bg-app-subtle rounded-xl p-4">
+          <dt className="text-app-ink-muted text-sm">{t(key)}</dt>
           <dd className="text-2xl font-bold">
             {format.number(value)}{" "}
-            <span className="text-sm font-normal text-[#5f5b72]">{note}</span>
+            <span className="text-app-ink-muted text-sm font-normal">
+              {note}
+            </span>
           </dd>
         </div>
       ))}
@@ -111,14 +113,14 @@ function Ranking({
             <span className="min-w-0 break-words">{row.name}</span>
             <span className="tabular-nums">{format.number(row.value)}</span>
           </div>
-          <div aria-hidden="true" className="mt-1 h-2 rounded bg-[#ece9f7]">
+          <div aria-hidden="true" className="bg-app-muted mt-1 h-2 rounded">
             <div
-              className="h-2 rounded bg-[#257de0]"
+              className="h-2 rounded bg-[var(--app-threat-1)]"
               style={{ width: `${(row.value / largest) * 100}%` }}
             />
           </div>
           {row.note ? (
-            <p className="text-xs text-[#5f5b72]">{row.note}</p>
+            <p className="text-app-ink-muted text-xs">{row.note}</p>
           ) : null}
         </li>
       ))}
@@ -167,7 +169,7 @@ export function ContentInsightsPage() {
               action={
                 <Link
                   href="/protect/findings"
-                  className="text-sm font-semibold text-[#3525cd] underline"
+                  className="text-app-accent text-sm font-semibold underline"
                 >
                   {t("openFindings")}
                 </Link>

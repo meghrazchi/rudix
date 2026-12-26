@@ -1,7 +1,7 @@
 """The frontend's ROLE_PERMISSIONS mirror matches the backend map role by role.
 
 The frontend gates pages synchronously on its own copy of the map
-(``frontend/src/lib/use-permissions.ts``). A permission added only on the backend hides
+(``frontend/src/lib/role-permissions.ts``). A permission added only on the backend hides
 the page from every role that holds it: the service-accounts page showed "You need the
 service_accounts:list permission" to owners because the mirror lacked those keys.
 """
@@ -16,7 +16,7 @@ import pytest
 from app.models.permissions import ROLE_PERMISSIONS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-MIRROR = REPO_ROOT / "frontend" / "src" / "lib" / "use-permissions.ts"
+MIRROR = REPO_ROOT / "frontend" / "src" / "lib" / "role-permissions.ts"
 
 _MAP_START = "export const ROLE_PERMISSIONS"
 _ROLE_RE = re.compile(r"(\w+): new Set\(\[(.*?)\]\)", re.S)

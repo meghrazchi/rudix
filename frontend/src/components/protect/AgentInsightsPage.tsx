@@ -22,7 +22,7 @@ import { protectKeys } from "@/lib/api/protect-keys";
 import { THREAT_TYPES } from "@/lib/schemas/ai-security";
 
 const PERIODS = [7, 30, 90];
-const TABLE_CELL = "border-t border-[#ece9f7] p-2";
+const TABLE_CELL = "border-t border-app-border p-2";
 
 export function AgentInsightsPage() {
   const t = useTranslations("protect");
@@ -61,8 +61,8 @@ export function AgentInsightsPage() {
             onClick={() => setDays(value)}
             className={`rounded-lg border px-3 py-1.5 text-sm font-semibold ${
               days === value
-                ? "border-[#3525cd] bg-[#ece8ff] text-[#3525cd]"
-                : "border-[#d2cee6] bg-white text-[#3e376f]"
+                ? "border-app-accent bg-app-accent-soft text-app-accent"
+                : "border-app-border-control bg-app-surface text-app-ink"
             }`}
           >
             {t("insights.lastDays", { count: value })}
@@ -157,7 +157,7 @@ export function AgentInsightsPage() {
                 action={
                   <Link
                     href="/protect/detectors"
-                    className="font-semibold text-[#3525cd] underline"
+                    className="text-app-accent font-semibold underline"
                   >
                     {t("insights.openDetectors")}
                   </Link>
@@ -179,7 +179,7 @@ export function AgentInsightsPage() {
                     color: CONFIDENCE_COLORS[key],
                   }))}
                 />
-                <ul className="divide-y divide-[#ece9f7] text-sm">
+                <ul className="divide-app-border divide-y text-sm">
                   {data.topics.map((topic) => (
                     <li
                       key={topic.topic_id}

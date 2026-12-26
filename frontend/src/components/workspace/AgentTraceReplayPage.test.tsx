@@ -219,7 +219,7 @@ describe("AgentTraceReplayPage", () => {
         screen.getByText("Summarise quarterly results"),
       ).toBeInTheDocument(),
     );
-    expect(screen.getByText("Trace Replay")).toBeInTheDocument();
+    expect(screen.getByText("Record of the task")).toBeInTheDocument();
   });
 
   it("renders timeline events", async () => {
@@ -228,20 +228,20 @@ describe("AgentTraceReplayPage", () => {
     await waitFor(() =>
       expect(screen.getByText(/6 events/i)).toBeInTheDocument(),
     );
-    expect(screen.getAllByText(/Run Started/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Tool Called/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Run Completed/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Task started/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Tool called/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Task completed/i).length).toBeGreaterThan(0);
   });
 
   it("expands event data on click", async () => {
     mockApi.getAgentRunTrace.mockResolvedValue(makeTrace());
     renderPage();
     await waitFor(() =>
-      expect(screen.getByText(/Step Started/i)).toBeInTheDocument(),
+      expect(screen.getByText(/Step started/i)).toBeInTheDocument(),
     );
     const stepStartedRow = screen
       .getAllByRole("button")
-      .find((btn) => btn.textContent?.includes("Step Started"));
+      .find((btn) => btn.textContent?.includes("Step started"));
     expect(stepStartedRow).toBeTruthy();
     await userEvent.click(stepStartedRow!);
     await waitFor(() =>
@@ -264,7 +264,7 @@ describe("AgentTraceReplayPage", () => {
     renderPage();
     await waitFor(() =>
       expect(
-        screen.getByText(/redacted by your organisation/i),
+        screen.getByText(/hidden by the retention policy/i),
       ).toBeInTheDocument(),
     );
   });
@@ -276,7 +276,7 @@ describe("AgentTraceReplayPage", () => {
     renderPage();
     await waitFor(() =>
       expect(
-        screen.getByText(/accessed via a share link/i),
+        screen.getByText(/opened this record through a shared link/i),
       ).toBeInTheDocument(),
     );
   });
@@ -285,7 +285,7 @@ describe("AgentTraceReplayPage", () => {
     mockApi.getAgentRunTrace.mockRejectedValue(new Error("Network error"));
     renderPage();
     await waitFor(() =>
-      expect(screen.getByText(/Could not load trace/i)).toBeInTheDocument(),
+      expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument(),
     );
   });
 
@@ -357,7 +357,7 @@ describe("AgentTraceReplayPage", () => {
       .find((b) => b.textContent?.includes("Share"))!;
     await userEvent.click(shareBtn);
     expect(
-      screen.getByRole("dialog", { name: /share trace/i }),
+      screen.getByRole("dialog", { name: /share the record/i }),
     ).toBeInTheDocument();
   });
 
@@ -379,7 +379,7 @@ describe("AgentTraceReplayPage", () => {
     await userEvent.click(screen.getByRole("button", { name: /create link/i }));
     await waitFor(() =>
       expect(
-        screen.getByRole("dialog", { name: /share link created/i }),
+        screen.getByRole("dialog", { name: /link created/i }),
       ).toBeInTheDocument(),
     );
     expect(
@@ -394,7 +394,7 @@ describe("AgentTraceReplayPage", () => {
     renderPage();
     await waitFor(() =>
       expect(
-        screen.getAllByText(/No timeline events recorded/i).length,
+        screen.getAllByText(/Nothing was recorded/i).length,
       ).toBeGreaterThan(0),
     );
   });

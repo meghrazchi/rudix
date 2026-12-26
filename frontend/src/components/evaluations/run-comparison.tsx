@@ -455,7 +455,7 @@ function CaseResultCell({
         )}
       </div>
       {result.answer_restricted ? (
-        <p className="text-xs text-gray-600">{t("restricted")}</p>
+        <p className="text-app-ink-muted text-xs">{t("restricted")}</p>
       ) : null}
       {result.generated_answer && (
         <button

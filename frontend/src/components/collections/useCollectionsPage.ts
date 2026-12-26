@@ -57,6 +57,8 @@ export function useCollectionsPage() {
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [actionRequestId, setActionRequestId] = useState<string | null>(null);
   const [dialogSaveError, setDialogSaveError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] =
+    useState<CollectionListItemResponse | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -190,11 +192,27 @@ export function useCollectionsPage() {
       form,
     });
   }
-  function handleDeleteCollection(col: CollectionListItemResponse) {
-    if (!window.confirm(tc("deleteConfirm", { name: col.name }))) return;
-    deleteMutation.mutate(col.collection_id);
+  function openCreate() {
+    setDialogSaveError(null);
+    setDialogMode("create");
+  }
+  function openEdit(collection: CollectionListItemResponse) {
+    setDialogSaveError(null);
+    setDialogMode({
+      mode: "edit",
+      collection: collection as CollectionDetailResponse,
+    });
+  }
+  function closeDialog() {
+    setDialogMode(null);
+    setDialogSaveError(null);
+  }
+  function clearFilters() {
+    setNameSearch("");
+    setAccessFilter("all");
   }
 
+  const isFiltered = nameSearch !== "" || accessFilter !== "all";
   const isLoading = collectionsEnabled && collectionsQuery.isLoading;
   const isError = collectionsEnabled && collectionsQuery.isError;
   const showGrid = collectionsEnabled && !isLoading && !isError;
@@ -231,7 +249,13 @@ export function useCollectionsPage() {
     deleteMutation,
     handleCreateSave,
     handleEditSave,
-    handleDeleteCollection,
+    pendingDelete,
+    setPendingDelete,
+    openCreate,
+    openEdit,
+    closeDialog,
+    clearFilters,
+    isFiltered,
     isLoading,
     isError,
     showGrid,

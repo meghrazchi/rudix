@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { Notice } from "@/components/admin/kit/Notice";
 import { isApiClientError } from "@/lib/api/errors";
 import { extractRequestIdFromError } from "@/lib/forbidden";
 
@@ -77,16 +78,13 @@ export function PortabilityErrorAlert({ error }: { error: unknown }) {
   const t = useTranslations("adminPortability.full");
   const requestId = extractRequestIdFromError(error);
   return (
-    <div
-      role="alert"
-      className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-    >
+    <Notice tone="danger">
       <p>{t(`errors.${portabilityErrorKey(error)}`)}</p>
       {requestId ? (
-        <p className="mt-1 text-xs text-rose-700">
+        <p className="text-app-ink-muted mt-1">
           {t("requestId", { id: requestId })}
         </p>
       ) : null}
-    </div>
+    </Notice>
   );
 }

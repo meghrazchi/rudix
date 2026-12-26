@@ -10,18 +10,19 @@ import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { LoadingState } from "@/components/states/LoadingState";
+import { buttonClass as uiButtonClass } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { getApiErrorMessage, isApiClientError } from "@/lib/api/errors";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 import { useAuthSession } from "@/lib/use-auth-session";
 import { useOverlayFocus } from "@/lib/use-overlay-focus";
 
 export const inputClass =
-  "w-full rounded border border-foreground/20 bg-background px-2 py-1 text-sm";
-export const buttonClass =
-  "rounded border border-foreground/20 bg-background px-3 py-1 text-sm font-medium disabled:opacity-50";
-export const primaryClass =
-  "rounded border border-foreground bg-foreground px-3 py-1 text-sm font-medium text-background disabled:opacity-50";
-export const linkClass = "text-sm font-medium underline underline-offset-2";
+  "app-focus border-app-border-control bg-app-surface text-app-ink w-full rounded-lg border px-3 py-1.5 text-sm";
+export const buttonClass = uiButtonClass("secondary", "sm");
+export const primaryClass = uiButtonClass("primary", "sm");
+export const linkClass =
+  "app-focus text-app-accent rounded text-sm font-medium hover:underline";
 
 /** Owners and admins run, review, pin and schedule; everyone else reads. */
 export function useCanManage(): boolean {
@@ -41,7 +42,7 @@ export function Page({
 }) {
   const t = useTranslations("evaluations.runCenter");
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 lg:px-8">
       <nav aria-label={t("nav.label")} className="flex flex-wrap gap-4">
         <Link className={linkClass} href="/evaluations">
           {t("nav.datasets")}
@@ -56,12 +57,9 @@ export function Page({
           {t("nav.schedules")}
         </Link>
       </nav>
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">{title}</h1>
-        <div className="flex flex-wrap gap-2">{actions}</div>
-      </header>
+      <PageHeader title={title} actions={actions} />
       {children}
-    </main>
+    </div>
   );
 }
 
@@ -81,13 +79,13 @@ export function ConfirmDelete({
   const containerRef = useRef<HTMLDivElement | null>(null);
   useOverlayFocus({ isOpen: true, containerRef, onClose: onCancel });
   return (
-    <div className="bg-foreground/40 fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
         ref={containerRef}
         role="alertdialog"
         aria-modal="true"
         aria-label={question}
-        className="bg-background w-full max-w-sm rounded p-4"
+        className="bg-app-surface w-full max-w-sm rounded-xl p-5"
       >
         <p className="mb-4 text-sm font-semibold">{question}</p>
         <div className="flex justify-end gap-2">
@@ -116,7 +114,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="border-foreground/15 rounded border p-3">
+    <section className="border-app-border rounded-xl border p-4">
       {title ? <h2 className="mb-2 text-sm font-semibold">{title}</h2> : null}
       {children}
     </section>
@@ -159,7 +157,7 @@ export function DataTable({
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-foreground/15 border-b">
+          <tr className="border-app-border border-b">
             {headers.map((header) => (
               <th key={header} scope="col" className="px-2 py-1 font-medium">
                 {header}
@@ -174,9 +172,7 @@ export function DataTable({
 }
 
 export function Row({ children }: { children: ReactNode }) {
-  return (
-    <tr className="border-foreground/10 border-b align-top">{children}</tr>
-  );
+  return <tr className="border-app-border border-b align-top">{children}</tr>;
 }
 
 export function Cell({ children }: { children: ReactNode }) {
@@ -251,7 +247,7 @@ export function ActionError({ error }: { error: unknown }) {
   return (
     <p
       role="alert"
-      className="border-foreground/30 rounded border px-2 py-1 text-sm"
+      className="border-app-border-control rounded border px-2 py-1 text-sm"
     >
       {ERROR_CODES.has(code) ? t(code) : getApiErrorMessage(error)}
     </p>

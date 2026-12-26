@@ -9,7 +9,7 @@
 
 import type { AppRole, AuthenticatedSession } from "@/lib/auth-session";
 
-export const DEFAULT_SSO_NEXT_PATH = "/dashboard";
+export const DEFAULT_SSO_NEXT_PATH = "/chat";
 const MAX_NEXT_LENGTH = 2048;
 const ROLES: readonly AppRole[] = [
   "owner",
@@ -25,7 +25,7 @@ const ROLES: readonly AppRole[] = [
 /**
  * Accept only a relative in-app path: it starts with one `/`, has no
  * backslash, scheme, or control character. Anything else falls back to the
- * dashboard, so a crafted `next` cannot send the user to another site.
+ * chat, so a crafted `next` cannot send the user to another site.
  */
 export function safeNextPath(value: string | null | undefined): string {
   if (!value || value.length > MAX_NEXT_LENGTH) {

@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { DocumentChunksTab } from "@/components/documents/detail/DocumentChunksTab";
 import { DocumentDetailTabs } from "@/components/documents/detail/DocumentDetailTabs";
-import { DocumentHeaderCard } from "@/components/documents/detail/DocumentHeaderCard";
+import { DocumentDetailActions } from "@/components/documents/detail/DocumentDetailActions";
 import { DocumentOverviewTab } from "@/components/documents/detail/DocumentOverviewTab";
+import { renderWithProviders } from "@/test/render";
 import {
   makeCtl,
   makeDetail,
@@ -308,20 +309,20 @@ describe("DocumentDetailTabs", () => {
           errorSummary: { critical: 1, warnings: 1 },
         })}
         detail={detail}
-        currentStatus="indexed"
       />,
     );
     const tabs = screen.getAllByRole("tab");
     expect(tabs.map((t) => t.textContent)).toEqual([
       "tabOverview",
       "tabChunks",
-      "tabErrors2",
-      "tabVersions",
+      "quality",
       "tabMetadata",
+      "tabVersions",
       "tabRelations",
+      "tabErrors2",
     ]);
-    expect(tabs[2]).toHaveAttribute("aria-selected", "true");
-    fireEvent.click(tabs[3]);
+    expect(tabs[6]).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(tabs[4]);
     expect(setActiveTab).toHaveBeenCalledWith("versions");
     fireEvent.click(tabs[1]);
     expect(setActiveTab).toHaveBeenCalledWith("chunks");
@@ -330,12 +331,37 @@ describe("DocumentDetailTabs", () => {
     expect(screen.getByText("errorLog")).toBeInTheDocument();
   });
 
+  it("moves between tabs with the arrow keys", () => {
+    const setActiveTab = vi.fn();
+    render(
+      <DocumentDetailTabs
+        ctl={makeCtl({ activeTab: "chunks", setActiveTab })}
+        detail={detail}
+      />,
+    );
+    const current = screen.getByRole("tab", { name: "tabChunks" });
+    fireEvent.keyDown(current, { key: "ArrowRight" });
+    expect(setActiveTab).toHaveBeenLastCalledWith("quality");
+    expect(screen.getByRole("tab", { name: "quality" })).toHaveFocus();
+    fireEvent.keyDown(current, { key: "a" });
+    expect(setActiveTab).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders the quality body", () => {
+    render(
+      <DocumentDetailTabs
+        ctl={makeCtl({ activeTab: "quality" })}
+        detail={detail}
+      />,
+    );
+    expect(screen.getByText("qualityStates.unreviewed")).toBeInTheDocument();
+  });
+
   it("renders the related documents tab", () => {
     render(
       <DocumentDetailTabs
         ctl={makeCtl({ activeTab: "relations" })}
         detail={detail}
-        currentStatus="indexed"
       />,
     );
     expect(screen.getByTestId("relations-tab")).toHaveTextContent("doc-1");
@@ -346,7 +372,6 @@ describe("DocumentDetailTabs", () => {
       <DocumentDetailTabs
         ctl={makeCtl({ activeTab: "overview" })}
         detail={detail}
-        currentStatus="indexed"
       />,
     );
     expect(screen.getByText("fileSummary")).toBeInTheDocument();
@@ -357,7 +382,6 @@ describe("DocumentDetailTabs", () => {
       <DocumentDetailTabs
         ctl={makeCtl({ activeTab: "chunks" })}
         detail={detail}
-        currentStatus="indexed"
       />,
     );
     expect(screen.getByText("chunkPreviewTitle")).toBeInTheDocument();
@@ -368,11 +392,10 @@ describe("DocumentDetailTabs", () => {
       <DocumentDetailTabs
         ctl={makeCtl({ activeTab: "versions" })}
         detail={detail}
-        currentStatus="indexed"
       />,
     );
     expect(screen.getByText("versionHistory")).toBeInTheDocument();
-    expect(screen.getByText("rich-chunk")).toHaveClass("text-emerald-700");
+    expect(screen.getByText("rich-chunk")).toBeInTheDocument();
     expect(screen.getByTestId("versions-panel")).toHaveTextContent("doc-1");
   });
 
@@ -384,7 +407,6 @@ describe("DocumentDetailTabs", () => {
           capabilities: { canDelete: false },
         })}
         detail={detail}
-        currentStatus="indexed"
       />,
     );
     expect(screen.getByTestId("metadata-panel")).toHaveTextContent(
@@ -393,107 +415,84 @@ describe("DocumentDetailTabs", () => {
   });
 });
 
-describe("DocumentHeaderCard", () => {
-  function renderHeader(
+describe("DocumentDetailActions", () => {
+  function renderActions(
     ctlOver: Record<string, unknown> = {},
     detailOver: Record<string, unknown> = {},
-    status: "indexed" | "failed" = "indexed",
   ) {
     const ctl = makeCtl(ctlOver);
-    const view = render(
-      <DocumentHeaderCard
-        ctl={ctl}
-        detail={makeDetail(detailOver)}
-        currentStatus={status}
-      />,
+    const view = renderWithProviders(
+      <DocumentDetailActions ctl={ctl} detail={makeDetail(detailOver)} />,
     );
     return { ctl, ...view };
   }
+  const openMenu = () =>
+    fireEvent.click(screen.getByRole("button", { name: "moreActions" }));
+  const choose = (name: string) => {
+    openMenu();
+    fireEvent.click(screen.getByRole("button", { name }));
+  };
 
-  it("shows identifiers, status and graph badge, and copies values", () => {
+  it("copies the identifiers from the menu", () => {
     const copyMetadataValue = vi.fn().mockResolvedValue(undefined);
-    renderHeader({
-      copyMetadataValue,
-      graphStatus: "completed",
-      safeBackHref: "/documents?x=1",
-    });
-    expect(screen.getByText("report.pdf")).toBeInTheDocument();
-    expect(screen.getByText("statuses.indexed")).toBeInTheDocument();
-    expect(
-      screen.getByText('graphStatus{"status":"graphStatuses.completed"}'),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /back/ })).toHaveAttribute(
-      "href",
-      "/documents?x=1",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "copyDocumentId" }));
+    renderActions({ copyMetadataValue });
+    choose("copyDocumentId");
     expect(copyMetadataValue).toHaveBeenCalledWith("doc-1", "document-id");
-    fireEvent.click(screen.getByRole("button", { name: "copyChecksum" }));
+    choose("copyChecksum");
     expect(copyMetadataValue).toHaveBeenCalledWith("abc123", "checksum");
+    expect(screen.queryByText("copied")).not.toBeInTheDocument();
   });
 
-  it("disables the checksum copy button and shows a dash without checksum", () => {
-    renderHeader({}, { checksum: null });
+  it("confirms a copy and blocks copying a missing checksum", () => {
+    renderActions(
+      { copyFeedback: { field: "checksum", fading: false } },
+      { checksum: null },
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("copied");
+    openMenu();
     expect(screen.getByRole("button", { name: "copyChecksum" })).toBeDisabled();
-    expect(screen.getByText(/checksumLabel -/)).toBeInTheDocument();
-  });
-
-  it("shows copy feedback for each field and fades it", () => {
-    const { rerender, ctl } = renderHeader({
-      copyFeedback: { field: "document-id", fading: false },
-    });
-    expect(screen.getByText("copied")).toHaveClass("opacity-100");
-    rerender(
-      <DocumentHeaderCard
-        ctl={makeCtl({ copyFeedback: { field: "document-id", fading: true } })}
-        detail={makeDetail()}
-        currentStatus="indexed"
-      />,
-    );
-    expect(screen.getByText("copied")).toHaveClass("opacity-0");
-    rerender(
-      <DocumentHeaderCard
-        ctl={makeCtl({ copyFeedback: { field: "checksum", fading: false } })}
-        detail={makeDetail()}
-        currentStatus="indexed"
-      />,
-    );
-    expect(screen.getByText("copied")).toHaveClass("opacity-100");
-    rerender(
-      <DocumentHeaderCard
-        ctl={makeCtl({ copyFeedback: { field: "checksum", fading: true } })}
-        detail={makeDetail()}
-        currentStatus="indexed"
-      />,
-    );
-    expect(screen.getByText("copied")).toHaveClass("opacity-0");
-    expect(ctl).toBeDefined();
   });
 
   it("links to chat only for indexed documents", () => {
-    const { unmount } = renderHeader({ canAskInChat: true });
-    expect(screen.getByRole("link", { name: /askInChat/ })).toHaveAttribute(
+    const { unmount } = renderActions({ canAskInChat: true });
+    expect(screen.getByRole("link", { name: "askInChat" })).toHaveAttribute(
       "href",
       "/chat?document_id=doc-1",
     );
     unmount();
-    renderHeader({ canAskInChat: false });
-    expect(screen.queryByRole("link", { name: /askInChat/ })).toBeNull();
-    expect(screen.getByText("askInChat")).toBeInTheDocument();
+    renderActions({ canAskInChat: false });
+    expect(screen.queryByText("askInChat")).toBeNull();
   });
 
   it("links to the pipeline explorer for the document", () => {
-    renderHeader();
+    renderActions();
+    openMenu();
     const href = screen
-      .getByRole("link", { name: /viewPipeline/ })
+      .getByRole("link", { name: "viewPipeline" })
       .getAttribute("href");
     expect(href).toContain("document.process");
     expect(href).toContain("doc-1");
   });
 
-  it("hides the actions menu without capabilities", () => {
-    renderHeader({ canShowMoreActions: false });
-    expect(screen.queryByText("moreActions")).toBeNull();
+  it("downloads the original and clears the last message", () => {
+    const downloadMutation = makeMutation();
+    const setActionFeedback = vi.fn();
+    const setActionRequestId = vi.fn();
+    renderActions({ downloadMutation, setActionFeedback, setActionRequestId });
+    fireEvent.click(screen.getByRole("button", { name: "download" }));
+    expect(downloadMutation.mutate).toHaveBeenCalledTimes(1);
+    expect(setActionFeedback).toHaveBeenCalledWith(null);
+    expect(setActionRequestId).toHaveBeenCalledWith(null);
+  });
+
+  it("disables the download while it runs or when it is not allowed", () => {
+    const { unmount } = renderActions({
+      downloadMutation: { isPending: true, mutate: vi.fn() },
+    });
+    expect(screen.getByRole("button", { name: "downloading" })).toBeDisabled();
+    unmount();
+    renderActions({ canDownloadOriginal: false });
+    expect(screen.getByRole("button", { name: "download" })).toBeDisabled();
   });
 
   it("queues a standard reindex and a graph reindex", () => {
@@ -501,86 +500,85 @@ describe("DocumentHeaderCard", () => {
     const graphReindexMutation = makeMutation();
     const setActionFeedback = vi.fn();
     const setActionRequestId = vi.fn();
-    renderHeader({
+    renderActions({
       reindexMutation,
       graphReindexMutation,
       setActionFeedback,
       setActionRequestId,
     });
-    fireEvent.click(screen.getByRole("button", { name: /^.*reindex$/ }));
+    choose("reindex");
     expect(reindexMutation.mutate).toHaveBeenCalledWith({
       label: "reindexDefaultProfile",
     });
     expect(setActionFeedback).toHaveBeenCalledWith(null);
     expect(setActionRequestId).toHaveBeenCalledWith(null);
-    fireEvent.click(screen.getByRole("button", { name: /graphReindex/ }));
+    choose("graphReindex");
     expect(graphReindexMutation.mutate).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("button", { name: /forceReindex/ })).toBeNull();
+    openMenu();
+    expect(screen.queryByRole("button", { name: "forceReindex" })).toBeNull();
   });
 
   it("offers force reindex when allowed and disables actions while pending", () => {
     const reindexMutation = makeMutation();
-    const { unmount } = renderHeader({
+    const { unmount } = renderActions({
       reindexMutation,
       canForceReindex: true,
     });
-    fireEvent.click(screen.getByRole("button", { name: /forceReindex/ }));
+    choose("forceReindex");
     expect(reindexMutation.mutate).toHaveBeenCalledWith({ force: true });
     unmount();
 
-    renderHeader({
+    renderActions({
       reindexMutation: { isPending: true, mutate: vi.fn() },
       graphReindexMutation: { isPending: true, mutate: vi.fn() },
       canForceReindex: true,
     });
-    const queueing = screen.getAllByRole("button", { name: /reindexQueueing/ });
+    openMenu();
+    const queueing = screen.getAllByRole("button", { name: "reindexQueueing" });
     expect(queueing).toHaveLength(3);
     queueing.forEach((button) => expect(button).toBeDisabled());
   });
 
-  it("disables reindex when the document cannot be reindexed", () => {
-    renderHeader({ canReindex: false });
-    expect(screen.getByRole("button", { name: /^.*reindex$/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /graphReindex/ })).toBeDisabled();
+  it("disables what the state of the document does not allow", () => {
+    renderActions({ canReindex: false, canDelete: false });
+    openMenu();
+    for (const name of ["reindex", "graphReindex", "delete"]) {
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    }
   });
 
-  it("hides reindex actions without the reindex capability", () => {
-    renderHeader({
+  it("hides actions without the capability", () => {
+    const { unmount } = renderActions({
       capabilities: { canReindex: false, canDelete: true },
     });
+    openMenu();
     expect(screen.queryByRole("button", { name: /reindex/i })).toBeNull();
-    expect(screen.getByRole("button", { name: /delete/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "delete" })).toBeInTheDocument();
+    unmount();
+    renderActions({ capabilities: { canReindex: true, canDelete: false } });
+    openMenu();
+    expect(screen.queryByRole("button", { name: "delete" })).toBeNull();
   });
 
   it("confirms before deleting and respects cancellation", () => {
     const deleteMutation = makeMutation();
-    const confirm = vi.spyOn(window, "confirm");
-    renderHeader({ deleteMutation });
-    confirm.mockReturnValueOnce(false);
-    fireEvent.click(screen.getByRole("button", { name: /delete/ }));
-    expect(confirm).toHaveBeenCalledWith(
-      'deleteConfirm{"filename":"report.pdf"}',
-    );
+    renderActions({ deleteMutation });
+    choose("delete");
+    expect(
+      screen.getByText('deleteConfirm{"filename":"report.pdf"}'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
     expect(deleteMutation.mutate).not.toHaveBeenCalled();
-    confirm.mockReturnValueOnce(true);
-    fireEvent.click(screen.getByRole("button", { name: /delete/ }));
+
+    choose("delete");
+    fireEvent.click(screen.getByRole("button", { name: "delete" }));
     expect(deleteMutation.mutate).toHaveBeenCalledTimes(1);
-    confirm.mockRestore();
   });
 
-  it("shows the deleting state and hides delete without the capability", () => {
-    const { unmount } = renderHeader({
-      deleteMutation: { isPending: true, mutate: vi.fn() },
-    });
-    expect(screen.getByRole("button", { name: /deleting/ })).toBeDisabled();
-    unmount();
-    renderHeader({ capabilities: { canReindex: true, canDelete: false } });
-    expect(screen.queryByRole("button", { name: /delete/ })).toBeNull();
-  });
-
-  it("disables delete when the document cannot be deleted", () => {
-    renderHeader({ canDelete: false });
-    expect(screen.getByRole("button", { name: /delete/ })).toBeDisabled();
+  it("shows the deleting state", () => {
+    renderActions({ deleteMutation: { isPending: true, mutate: vi.fn() } });
+    openMenu();
+    expect(screen.getByRole("button", { name: "deleting" })).toBeDisabled();
   });
 });
 
@@ -593,52 +591,31 @@ describe("DocumentOverviewTab", () => {
       capabilities: { canReindex: true, canOverrideLanguage: false },
       ...ctlOver,
     });
-    render(
-      <DocumentOverviewTab
-        ctl={ctl}
-        detail={makeDetail(detailOver)}
-        currentStatus="indexed"
-      />,
-    );
+    render(<DocumentOverviewTab ctl={ctl} detail={makeDetail(detailOver)} />);
     return ctl;
   }
 
-  it("renders file summary, indexing intelligence and the AI summary", () => {
+  it("renders the file summary with the index facts", () => {
     renderOverview({
       selectedChunks: {
         items: [{ embedding_model: "emb-9", index_version: "v7" }],
         total: 1,
       },
     });
-    expect(screen.getByText("report.pdf")).toBeInTheDocument();
-    expect(screen.getByText("PDF")).toBeInTheDocument();
     expect(screen.getByText("emb-9")).toBeInTheDocument();
     expect(screen.getByText("v7")).toBeInTheDocument();
-    expect(screen.getByText("backendWorker")).toBeInTheDocument();
     expect(screen.queryByText("embeddingProvider")).toBeNull();
     expect(screen.queryByText("vectorDimension")).toBeNull();
     expect(screen.queryByTestId("extraction-panel")).toBeNull();
     expect(screen.queryByText("processingError")).toBeNull();
-    expect(
-      screen.getByText(
-        'aiSummaryBody{"status":"indexed","chunks":4,"pages":"acrossPages{\\"pages\\":10}"}',
-      ),
-    ).toBeInTheDocument();
   });
 
-  it("falls back to dashes and omits pages when unknown", () => {
+  it("falls back to dashes when facts are unknown", () => {
     renderOverview(
       { selectedChunks: { items: [], total: 0 } },
-      {
-        page_count: null,
-      },
+      { checksum: null },
     );
-    expect(screen.getAllByText("-").length).toBeGreaterThanOrEqual(2);
-    expect(
-      screen.getByText(
-        /aiSummaryBody\{"status":"indexed","chunks":4,"pages":""\}/,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getAllByText("-").length).toBeGreaterThanOrEqual(3);
   });
 
   it("shows provider, dimension, extraction snapshot and error details", () => {

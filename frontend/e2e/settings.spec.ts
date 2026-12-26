@@ -269,176 +269,107 @@ test.describe("Settings E2E smoke", () => {
     await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
   });
 
-  // ── Default tab ─────────────────────────────────────────────────────────────
-
-  test("authenticated user lands on Profile tab by default at /settings", async ({
-    page,
-  }) => {
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page);
-
-    await page.goto("/settings");
-    await waitForSessionBootstrap(page);
-
-    // Exactly one h1 per page: the app shell title (strict locator).
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Settings",
-    );
-    await expect(page.getByRole("tab", { name: "Profile" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    await expect(page.getByRole("tabpanel")).toBeVisible();
-  });
-
   // ── Profile tab ─────────────────────────────────────────────────────────────
 
   test("Profile tab shows account identity from session", async ({ page }) => {
     await installApiMocks(page);
     await seedAuthenticatedSession(page);
 
-    await page.goto("/settings?tab=profile");
+    await page.goto("/user/profile");
     await waitForSessionBootstrap(page);
 
+    // Email, role and ID are plain facts since UI-08; only the name is a field.
     await expect(
-      page.getByRole("heading", { name: "Account Identity" }),
+      page.getByRole("heading", { level: 1, name: "Profile" }),
     ).toBeVisible();
-    // Identity is shown in the editable profile form (26b8086, F305).
-    const identity = page.getByRole("region", {
-      name: "Account identity section",
+    const main = page.locator("main");
+    await expect(main.getByText("admin@example.com")).toBeVisible();
+    // The name made from the email address, and the role.
+    await expect(main.getByText("Admin", { exact: true })).toHaveCount(2);
+    await expect(main.getByText("e2e-user-1")).toBeVisible();
+  });
+
+  test("Profile saves preferences in this browser and says so", async ({
+    page,
+  }) => {
+    await installApiMocks(page);
+    await seedAuthenticatedSession(page);
+
+    await page.goto("/user/profile");
+    await waitForSessionBootstrap(page);
+
+    // The save bar appears with the first change.
+    await expect(
+      page.getByRole("button", { name: "Save changes" }),
+    ).toHaveCount(0);
+    await page.getByLabel("Expert mode").check();
+    await page.getByRole("button", { name: "Save changes" }).click();
+
+    // No save URL in E2E env: kept in this browser
+    await expect(page.getByText("Changes saved in this browser.")).toBeVisible({
+      timeout: 10_000,
     });
-    await expect(
-      identity.getByRole("textbox", { name: "Email Address" }),
-    ).toHaveValue("admin@example.com");
-    await expect(identity.getByText("Admin", { exact: true })).toBeVisible();
-    await expect(identity.getByText("e2e-user-1")).toBeVisible();
   });
 
-  test("Profile tab save stores preferences locally and shows toast", async ({
+  test("Profile discard puts the fields back and there is no theme choice", async ({
     page,
   }) => {
     await installApiMocks(page);
     await seedAuthenticatedSession(page);
 
-    await page.goto("/settings?tab=profile");
+    await page.goto("/user/profile");
     await waitForSessionBootstrap(page);
 
-    await page.getByRole("button", { name: "Update Profile" }).click();
-
-    // No save URL in E2E env → local persistence scope
-    await expect(
-      page.getByText("Preferences saved locally for this browser session."),
-    ).toBeVisible({ timeout: 10_000 });
+    // The app has one light theme since UI-08.
+    await expect(page.getByText("Dark", { exact: true })).toHaveCount(0);
+    const timeZone = page.getByLabel("Time zone");
+    await timeZone.selectOption("Asia/Tokyo");
+    await page.getByRole("button", { name: "Discard" }).click();
+    await expect(timeZone).toHaveValue("");
   });
 
-  test("Profile tab Discard Changes button is present and resets the form", async ({
-    page,
-  }) => {
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page);
+  // ── Old addresses ───────────────────────────────────────────────────────────
 
-    await page.goto("/settings?tab=profile");
-    await waitForSessionBootstrap(page);
+  for (const [from, to, heading] of [
+    ["/settings", "/admin/organization", "Organization"],
+    ["/settings?tab=organization", "/admin/organization", "Organization"],
+    ["/settings?tab=profile", "/user/profile", "Sign-in and account"],
+    [
+      "/settings?tab=security",
+      "/admin/security/policy",
+      "Sign-in rules for everyone",
+    ],
+  ] as const) {
+    test(`an admin who opens ${from} gets ${to}`, async ({ page }) => {
+      await installApiMocks(page);
+      await seedAuthenticatedSession(page);
+      await page.goto(from);
+      await waitForSessionBootstrap(page);
+      await expect(
+        page.getByRole("heading", { name: heading }).first(),
+      ).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe(to);
+    });
+  }
 
-    // Default theme is "light" — click the Dark theme label to dirty the form
-    await page
-      .locator("label")
-      .filter({ hasText: /^Dark$/i })
-      .click();
-    await expect(
-      page.locator('input[type="radio"][value="dark"]'),
-    ).toBeChecked();
-
-    // Discard should revert to the last-saved (light) theme
-    await page.getByRole("button", { name: "Discard Changes" }).click();
-    await expect(
-      page.locator('input[type="radio"][value="light"]'),
-    ).toBeChecked();
-  });
-
-  // ── Direct tab URLs ─────────────────────────────────────────────────────────
-
-  test("direct URL /settings?tab=profile activates the Profile tab", async ({
-    page,
-  }) => {
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page);
-
-    await page.goto("/settings?tab=profile");
-    await waitForSessionBootstrap(page);
-
-    await expect(page.getByRole("tab", { name: "Profile" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    await expect(
-      page.getByRole("heading", { name: "Account Identity" }),
-    ).toBeVisible();
-  });
-
-  test("direct URL /settings?tab=organization activates the Organization tab", async ({
-    page,
-  }) => {
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page);
-
-    await page.goto("/settings?tab=organization");
-    await waitForSessionBootstrap(page);
-
-    await expect(
-      page.getByRole("tab", { name: "Organization" }),
-    ).toHaveAttribute("aria-selected", "true");
-    await expect(
-      page.getByRole("heading", { name: "Organization Profile" }),
-    ).toBeVisible();
-    // Session org name is always shown regardless of backend availability
-    await expect(
-      page
-        .getByRole("region", { name: "Organization section" })
-        .getByText("Rudix E2E Org"),
-    ).toBeVisible();
-  });
-
-  test("direct URL /settings?tab=security activates the Security tab", async ({
-    page,
-  }) => {
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page);
-
-    await page.goto("/settings?tab=security");
-    await waitForSessionBootstrap(page);
-
-    await expect(page.getByRole("tab", { name: "Security" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    await expect(page.getByText("Authentication & Session")).toBeVisible();
-  });
-
-  test("direct URL /settings?tab=billing activates the Billing tab for owner", async ({
-    page,
-  }) => {
+  test("the owner keeps the billing link", async ({ page }) => {
     await installApiMocks(page);
     await seedAuthenticatedSession(page, ownerSession);
 
     await page.goto("/settings?tab=billing");
     await waitForSessionBootstrap(page);
 
-    await expect(page.getByRole("tab", { name: "Billing" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    // No billing URL env vars in E2E → deployment-controlled fallback
+    // No billing URL env vars in E2E: the page says so
     await expect(
-      page.getByText(/Plan details are not available/),
+      page.getByText("This installation does not show billing details here."),
     ).toBeVisible();
-    // Billing Alerts section always renders
+    await expect(page).toHaveURL(/\/admin\/organization\/billing$/);
     await expect(
-      page.getByRole("heading", { name: "Billing Alerts" }),
+      page.getByRole("heading", { level: 1, name: "Billing" }),
     ).toBeVisible();
   });
 
-  test("admin without billing permission sees Billing restricted", async ({
+  test("an admin without billing permission has no billing page", async ({
     page,
   }) => {
     // billing:view is held by owner and billing_admin only
@@ -449,229 +380,79 @@ test.describe("Settings E2E smoke", () => {
     await page.goto("/settings?tab=billing");
     await waitForSessionBootstrap(page);
 
-    await expect(page.getByRole("tab", { name: "Billing" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect(page).toHaveURL(/\/user\/profile$/);
     await expect(
-      page.getByRole("heading", { name: "Billing restricted" }),
-    ).toBeVisible();
-    await expect(
-      page.getByText(
-        "Billing settings are available to billing admins and owners only.",
-      ),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Billing Alerts" }),
+      page.getByRole("heading", { level: 1, name: "Billing" }),
     ).toHaveCount(0);
+
+    await page.goto("/admin/organization/billing");
+    await waitForSessionBootstrap(page);
+    await expect(page).toHaveURL(/\/forbidden$/);
   });
 
   // ── Security: token redaction ───────────────────────────────────────────────
 
-  test("Security tab shows auth metadata but never renders raw token values", async ({
+  test("Security policy shows sign-in details but never renders raw token values", async ({
     page,
   }) => {
     await installApiMocks(page);
     // Session fixture contains accessToken: "e2e-access-token" and refreshToken: "e2e-refresh-token"
     await seedAuthenticatedSession(page);
 
-    await page.goto("/settings?tab=security");
+    await page.goto("/admin/security/policy");
     await waitForSessionBootstrap(page);
 
-    // Auth metadata labels are shown
-    await expect(page.getByText("Access token attached")).toBeVisible();
-    // Refresh tokens live in an httpOnly cookie since a6d6b5d (rudix#272).
-    await expect(page.getByText("Refresh cookie")).toBeVisible();
-    await expect(page.getByText("Managed by backend")).toBeVisible();
+    // Open every detail of the sign-in, so the check below sees all of it.
+    await page.getByText("Details of your sign-in").click();
+    await expect(page.getByText("admin@example.com").first()).toBeVisible();
 
     // The raw token strings must never appear in the page text
     const bodyText = (await page.textContent("body")) ?? "";
     expect(bodyText).not.toContain("e2e-access-token");
     expect(bodyText).not.toContain("e2e-refresh-token");
-
-    // The explicit disclaimer must be present
-    await expect(
-      page.getByText("Token values are never displayed."),
-    ).toBeVisible();
   });
 
   // ── Organization: admin controls ────────────────────────────────────────────
 
-  test("admin sees Chunking Profiles section on Organization tab", async ({
+  test("admin sees the ways to split documents under document processing", async ({
     page,
   }) => {
     await installApiMocks(page);
     await seedAuthenticatedSession(page);
 
-    await page.goto("/settings?tab=organization");
+    await page.goto("/admin/sources/processing?tab=chunking");
     await waitForSessionBootstrap(page);
 
     await expect(
-      page.getByRole("heading", { name: "Chunking Profiles", exact: true }),
-    ).toBeVisible();
-  });
-
-  test("admin manages the team from the admin console, not the Organization tab", async ({
-    page,
-  }) => {
-    // Team management moved from Settings to /admin/team in 399c08c (F278).
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page);
-
-    await page.goto("/settings?tab=organization");
-    await waitForSessionBootstrap(page);
-    await expect(
-      page.getByRole("heading", { name: "Organization Profile" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /^Team management$/i }),
-    ).toHaveCount(0);
-
-    await page.goto("/admin/team");
-    await waitForSessionBootstrap(page);
-    await expect(
-      page.getByRole("heading", { name: "Team Management", exact: true }),
+      page
+        .getByRole("table", { name: "Ways to split documents" })
+        .getByText("Operations Default"),
     ).toBeVisible();
   });
 
   // ── Permission-aware rendering ──────────────────────────────────────────────
 
-  test("non-admin member is forbidden from the Billing tab", async ({
+  test("a member who opens an old settings link gets their profile", async ({
     page,
   }) => {
-    // /settings is owner/admin only since 0daf75b; members use /user/profile.
     await installApiMocks(page);
     await seedAuthenticatedSession(page, memberSession);
 
-    await page.goto("/settings?tab=billing");
+    for (const tab of ["billing", "security", "organization"]) {
+      await page.goto(`/settings?tab=${tab}`);
+      await waitForSessionBootstrap(page);
+      await expect(page).toHaveURL(/\/user\/profile$/);
+    }
+    await page.goto("/admin/security/policy");
     await waitForSessionBootstrap(page);
-
     await expect(page).toHaveURL(/\/forbidden$/);
-    await expect(
-      page.getByRole("heading", { name: "Forbidden" }),
-    ).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Billing" })).toHaveCount(0);
-  });
-
-  test("admin Role & Access Policy shows admin capabilities", async ({
-    page,
-  }) => {
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page);
-
-    await page.goto("/settings?tab=security");
-    await waitForSessionBootstrap(page);
-
-    await expect(
-      page.getByRole("heading", { name: "Role & Access Policy" }),
-    ).toBeVisible();
-    // "Org settings only" is the admin-controls description for the admin role
-    await expect(page.getByText("Org settings only")).toBeVisible();
-  });
-
-  test("member Role & Access Policy does not show admin-only capabilities", async ({
-    page,
-  }) => {
-    // Members cannot open Settings at all (owner/admin only since 0daf75b).
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page, memberSession);
-
-    await page.goto("/settings?tab=security");
-    await waitForSessionBootstrap(page);
-
-    await expect(page).toHaveURL(/\/forbidden$/);
-    await expect(
-      page.getByRole("heading", { name: "Forbidden" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Role & Access Policy" }),
-    ).toHaveCount(0);
-    await expect(page.getByText("Org settings only")).toHaveCount(0);
-  });
-
-  test("owner Role & Access Policy shows full admin controls", async ({
-    page,
-  }) => {
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page, ownerSession);
-
-    await page.goto("/settings?tab=security");
-    await waitForSessionBootstrap(page);
-
-    const policy = page.getByRole("region", {
-      name: "Role and access policy section",
-    });
-    await expect(policy.getByText("Current role:")).toBeVisible();
-    await expect(policy.getByText("owner", { exact: true })).toBeVisible();
-    await expect(policy.getByText("Full access")).toBeVisible();
-    await expect(policy.getByText("Org settings only")).toHaveCount(0);
-  });
-
-  // ── Tab navigation ──────────────────────────────────────────────────────────
-
-  test("clicking tabs updates the URL and switches the active panel", async ({
-    page,
-  }) => {
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page);
-
-    await page.goto("/settings");
-    await waitForSessionBootstrap(page);
-
-    // Profile is selected on initial load
-    await expect(page.getByRole("tab", { name: "Profile" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-
-    // → Organization
-    await page.getByRole("tab", { name: "Organization" }).click();
-    await expect(page).toHaveURL(/[?&]tab=organization/);
-    await expect(
-      page.getByRole("tab", { name: "Organization" }),
-    ).toHaveAttribute("aria-selected", "true");
-    await expect(
-      page.getByRole("heading", { name: "Organization Profile" }),
-    ).toBeVisible();
-
-    // → Security
-    await page.getByRole("tab", { name: "Security" }).click();
-    await expect(page).toHaveURL(/[?&]tab=security/);
-    await expect(page.getByRole("tab", { name: "Security" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    await expect(page.getByText("Authentication & Session")).toBeVisible();
-
-    // → Billing
-    await page.getByRole("tab", { name: "Billing" }).click();
-    await expect(page).toHaveURL(/[?&]tab=billing/);
-    await expect(page.getByRole("tab", { name: "Billing" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    // Admins lack billing:view, so the panel shows the restricted state.
-    await expect(
-      page.getByRole("heading", { name: "Billing restricted" }),
-    ).toBeVisible();
-
-    // → back to Profile
-    await page.getByRole("tab", { name: "Profile" }).click();
-    await expect(page).toHaveURL(/[?&]tab=profile/);
-    await expect(page.getByRole("tab", { name: "Profile" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    await expect(
-      page.getByRole("heading", { name: "Account Identity" }),
-    ).toBeVisible();
   });
 });
 
 // ── Model provider diagnostics smoke ─────────────────────────────────────────
 
 test.describe("Model provider diagnostics E2E smoke", () => {
-  test("admin can navigate to /admin/model-diagnostics and see provider cards", async ({
+  test("the old address lists the models and whether they are set up", async ({
     page,
   }) => {
     await installApiMocks(page);
@@ -680,14 +461,14 @@ test.describe("Model provider diagnostics E2E smoke", () => {
     await page.goto("/admin/model-diagnostics");
     await waitForSessionBootstrap(page);
 
-    await expect(
-      page.getByRole("heading", { name: "Model provider diagnostics" }),
-    ).toBeVisible();
-    await expect(page.getByText("gpt-4o")).toBeVisible();
-    await expect(page.getByText("text-embedding-3-small")).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/ai\/models\?tab=diagnostics/);
+    const table = page.getByRole("table", { name: "Model connections" });
+    await expect(table.getByText("gpt-4o")).toBeVisible();
+    await expect(table.getByText("text-embedding-3-small")).toBeVisible();
+    await expect(table.getByText("Set up", { exact: true })).toHaveCount(2);
   });
 
-  test("admin sees both provider cards with Configured badges", async ({
+  test("an admin tests a connection and sees the time it took", async ({
     page,
   }) => {
     await installApiMocks(page);
@@ -696,32 +477,17 @@ test.describe("Model provider diagnostics E2E smoke", () => {
     await page.goto("/admin/model-diagnostics");
     await waitForSessionBootstrap(page);
 
-    const configuredBadges = page.getByText("Configured");
-    await expect(configuredBadges.first()).toBeVisible();
-  });
+    const row = page.getByRole("row", { name: /gpt-4o/ });
+    await row.getByRole("button", { name: "Test connection" }).click();
 
-  test("admin sees Test connection buttons and can click one", async ({
-    page,
-  }) => {
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page);
-
-    await page.goto("/admin/model-diagnostics");
-    await waitForSessionBootstrap(page);
-
-    const testButtons = page.getByRole("button", { name: "Test connection" });
-    await expect(testButtons.first()).toBeVisible();
-
-    await testButtons.first().click();
-
-    await expect(page.getByText("Connected")).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText("87 ms")).toBeVisible();
+    await expect(row.getByText("Works")).toBeVisible({ timeout: 10_000 });
+    await expect(row.getByText("87 ms")).toBeVisible();
   });
 
   test("non-admin member cannot open diagnostics or test connections", async ({
     page,
   }) => {
-    // /admin/* is owner/admin only (src/lib/app-routes.ts).
+    // /admin/* is owner/admin only (src/lib/navigation/definition.ts).
     await installApiMocks(page);
     await seedAuthenticatedSession(page, memberSession);
 
@@ -733,7 +499,7 @@ test.describe("Model provider diagnostics E2E smoke", () => {
       page.getByRole("heading", { name: "Forbidden" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Model provider diagnostics" }),
+      page.getByRole("table", { name: "Model connections" }),
     ).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Test connection" }),

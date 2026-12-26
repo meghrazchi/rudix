@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { ForbiddenState } from "@/components/states/ForbiddenState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { useEffectivePermissions } from "@/lib/use-permissions";
 
 export const PROTECT_GROUPS = [
@@ -47,21 +48,14 @@ export function ProtectShell({ children }: { children: ReactNode }) {
   }
   return (
     <section className="space-y-6 px-4 py-5 lg:px-8 lg:py-8">
-      <header>
-        <h1 className="text-2xl font-extrabold text-[#2a2640] lg:text-3xl">
-          {t("title")}
-        </h1>
-        <p className="mt-1 max-w-3xl text-sm text-[#5f5b72]">
-          {t("description")}
-        </p>
-      </header>
+      <PageHeader title={t("title")} description={t("description")} />
       <nav
         aria-label={t("nav.label")}
-        className="flex flex-wrap gap-x-8 gap-y-3 border-b border-[#d7d4e8] pb-3"
+        className="border-app-border flex flex-wrap gap-x-8 gap-y-3 border-b pb-3"
       >
         {PROTECT_GROUPS.map((group) => (
           <div key={group.key}>
-            <p className="mb-1 text-xs font-semibold text-[#5f5b72]">
+            <p className="text-app-ink-muted mb-1 text-xs font-semibold">
               {t(`nav.${group.key}`)}
             </p>
             <ul className="flex flex-wrap gap-1">
@@ -76,8 +70,8 @@ export function ProtectShell({ children }: { children: ReactNode }) {
                       aria-current={active ? "page" : undefined}
                       className={`block rounded-lg px-3 py-1.5 text-sm font-semibold ${
                         active
-                          ? "bg-[#ece8ff] text-[#3525cd]"
-                          : "text-[#56536a] hover:bg-[#eceaf8]"
+                          ? "bg-app-accent-soft text-app-accent"
+                          : "text-app-ink-muted hover:bg-app-muted"
                       }`}
                     >
                       {t(`nav.${page}`)}

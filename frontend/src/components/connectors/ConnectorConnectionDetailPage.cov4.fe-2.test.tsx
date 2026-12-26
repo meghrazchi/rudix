@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConnectorConnectionDetailPage } from "@/components/connectors/ConnectorConnectionDetailPage";
 import type { SyncJob, SyncRun } from "@/lib/api/connector-sync";
@@ -19,6 +19,7 @@ vi.mock("@/lib/api/connectors", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/connectors")>();
   return {
     ...actual,
+    getPermissionReview: async () => ({ is_confirmed: true }),
     getConnectorConnection: (...a: unknown[]) =>
       api.getConnectorConnection(...a),
     refreshConnectorCredential: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock("@/lib/api/connectors", async (importOriginal) => {
 });
 
 vi.mock("@/lib/api/connector-sync", () => ({
+  listSyncConflicts: async () => ({ items: [], total: 0 }),
   listSyncJobs: (...a: unknown[]) => api.listSyncJobs(...a),
   listSyncRuns: (...a: unknown[]) => api.listSyncRuns(...a),
   getSyncRun: (...a: unknown[]) => api.getSyncRun(...a),
@@ -43,9 +45,9 @@ vi.mock("@/components/connectors/ConnectorPermissionReviewPanel", () => ({
   ConnectorPermissionReviewPanel: () => null,
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
-}));
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
 
 const detail = {
   id: "conn-1",
@@ -115,61 +117,44 @@ function useRun(run: SyncRun) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.history.replaceState(null, "", "/connectors/conn-1");
   api.getConnectorConnection.mockResolvedValue(detail);
   api.listSyncJobs.mockResolvedValue({ items: [], total: 0 });
   useRun(makeRun());
 });
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe("ConnectorConnectionDetailPage live log updates", () => {
-  it("only logs changes that matter, including while collapsed", async () => {
+  it("only logs changes that matter, including while another tab is open", async () => {
     // a negative item count is malformed; the next delta is counted from zero
     useRun(makeRun({ status: "queued", items_seen: -1 }));
     const client = renderPage();
     expect(
-      await screen.findByText(/Starting manual sync \(v1\)/),
+      await screen.findByText(/Manual sync started \(v1\)/),
     ).toBeInTheDocument();
 
     await pushRun(client, { items_seen: 5, items_upserted: 2 });
     expect(
-      screen.getByText(/\+5 items scanned - 2 indexed so far/),
+      screen.getByText(/5 more items read, 2 saved so far/),
     ).toBeInTheDocument();
 
     // queued -> running is not a terminal state, so nothing is logged
     await pushRun(client, { status: "running" });
     // neither is a change to the indexed count alone
     await pushRun(client, { items_upserted: 3 });
-    expect(screen.getAllByText("INFO:")).toHaveLength(3);
+    expect(screen.getAllByText("INFO")).toHaveLength(2);
 
-    await userEvent.click(screen.getByTitle("Collapse"));
+    await userEvent.click(screen.getByRole("tab", { name: "Conflicts" }));
     await pushRun(client, { status: "cancelled" });
     expect(screen.queryByText(/Sync was cancelled/)).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByTitle("Expand"));
+    await userEvent.click(screen.getByRole("tab", { name: "Sync" }));
     expect(screen.getByText(/Sync was cancelled/)).toBeInTheDocument();
-    expect(screen.getAllByText("INFO:")).toHaveLength(2);
-    expect(screen.getAllByText("WARN:")).toHaveLength(1);
-  });
-
-  it("advances the cursor clock every second while a run is active", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    vi.setSystemTime(new Date("2026-11-29T10:00:00Z"));
-    renderPage();
-    const cursor = await screen.findByText("Processing…");
-    const before = cursor.textContent;
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(2000);
-    });
-
-    expect(screen.getByText("Processing…").textContent).not.toBe(before);
+    expect(screen.getAllByText("INFO")).toHaveLength(2);
+    expect(screen.getAllByText("WARN")).toHaveLength(1);
   });
 });
 
-describe("ConnectorConnectionDetailPage schedule badge", () => {
+describe("ConnectorConnectionDetailPage schedule", () => {
   it("shows an untranslated job status as received", async () => {
     const job = {
       id: "job-1",
@@ -184,9 +169,9 @@ describe("ConnectorConnectionDetailPage schedule badge", () => {
     api.listSyncRuns.mockResolvedValue({ items: [], total: 0 });
     renderPage();
 
-    expect(await screen.findByText("archived")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Resume schedule" }),
-    ).toBeEnabled();
+      (await screen.findByText("Hourly sync", { selector: "bdi" }))
+        .parentElement,
+    ).toHaveTextContent("Hourly sync, archived");
   });
 });

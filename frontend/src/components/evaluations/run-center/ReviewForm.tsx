@@ -63,7 +63,7 @@ export function ReviewForm({
     <form
       noValidate
       aria-label={t("title")}
-      className="border-foreground/15 grid gap-2 border-t pt-2 sm:grid-cols-3"
+      className="border-app-border grid gap-2 border-t pt-2 sm:grid-cols-3"
       onSubmit={form.handleSubmit((values) => save.mutate(values))}
     >
       <Field label={t("metric")}>

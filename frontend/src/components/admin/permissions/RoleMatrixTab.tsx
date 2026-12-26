@@ -1,324 +1,236 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { isStepUpCancelledError } from "@/lib/auth/step-up";
-import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+
+import {
+  PermissionMark,
+  formatCategory,
+  groupByCategory,
+} from "@/components/admin/permissions/permissionsShared";
+import {
+  PermissionChecklist,
+  togglePermission,
+} from "@/components/admin/roles/PermissionChecklist";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
-import { LoadingState } from "@/components/states/LoadingState";
-import { ErrorState } from "@/components/states/ErrorState";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Drawer } from "@/components/ui/Overlay";
+import { SectionState } from "@/components/ui/SectionState";
 import { getApiErrorMessage } from "@/lib/api/errors";
-import { queryKeys } from "@/lib/api/query";
-import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 import {
   getRoleMatrix,
   updateRolePermissions,
   type RoleMatrixEntry,
 } from "@/lib/api/permissions";
-import {
-  PermissionDot,
-  formatCategory,
-  groupByCategory,
-} from "@/components/admin/permissions/permissionsShared";
+import { queryKeys } from "@/lib/api/query";
+import { isStepUpCancelledError } from "@/lib/auth/step-up";
+import { useStepUp } from "@/lib/auth/use-step-up";
+import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 
-// ── Role matrix tab ────────────────────────────────────────────────────────────
-
+/** All built-in roles side by side; a role is edited in a drawer. */
 export function RoleMatrixTab({ canManage }: { canManage: boolean }) {
   const t = useTranslations("adminPermissions");
-  const queryClient = useQueryClient();
-  // 0.9.0 (R09-02): role-matrix writes may need a step-up.
-  const { runWithStepUp } = useStepUp();
-  const { data, isLoading, error } = useQuery({
+  const [editing, setEditing] = useState<RoleMatrixEntry | null>(null);
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: queryKeys.adminPermissions.roleMatrix,
     queryFn: getRoleMatrix,
   });
 
-  const [editing, setEditing] = useState<{
-    role: RoleMatrixEntry;
-    pending: Set<string>;
-  } | null>(null);
-  const [editError, setEditError] = useState<string | null>(null);
-  const [confirmRole, setConfirmRole] = useState<string | null>(null);
+  if (isForbiddenError(error)) {
+    return (
+      <ForbiddenState
+        title={t("tabs.roleMatrix")}
+        description={t("errors.rolesViewRequired")}
+        requestId={extractRequestIdFromError(error)}
+        backHref="/admin"
+      />
+    );
+  }
+  const roles = data?.roles ?? [];
+  const allPermissions = data?.all_permissions ?? [];
+  const groups = Object.entries(groupByCategory(allPermissions));
+  const headCell = "bg-app-surface sticky top-0 z-10 px-2 py-2.5 align-bottom";
+  return (
+    <SectionState
+      isLoading={isLoading}
+      error={error}
+      onRetry={() => void refetch()}
+      isEmpty={roles.length === 0}
+      emptyTitle={t("matrix.empty")}
+    >
+      <p className="text-app-ink-muted max-w-2xl text-sm">
+        {t("matrix.legend")}
+      </p>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-app-border border-b">
+              <th className={`${headCell} text-app-ink-muted text-start`}>
+                {t("permission")}
+              </th>
+              {roles.map((role) => (
+                <th
+                  key={role.role}
+                  className={`${headCell} text-app-ink text-center font-medium`}
+                >
+                  <span className="block">{role.label}</span>
+                  {canManage ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={t("matrix.editRole", { role: role.label })}
+                      onClick={() => setEditing(role)}
+                    >
+                      {t("edit")}
+                    </Button>
+                  ) : null}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map(([category, permissions]) => (
+              <Fragment key={category}>
+                <tr>
+                  <th
+                    scope="rowgroup"
+                    colSpan={roles.length + 1}
+                    className="text-app-ink px-2 pt-6 pb-2 text-start font-semibold"
+                  >
+                    {formatCategory(category)}
+                  </th>
+                </tr>
+                {permissions.map((permission) => (
+                  <tr key={permission} className="border-app-border border-b">
+                    <th
+                      scope="row"
+                      className="text-app-ink-muted px-2 py-2 text-start font-normal break-words"
+                    >
+                      {permission}
+                    </th>
+                    {roles.map((role) => (
+                      <td key={role.role} className="px-2 py-2 text-center">
+                        <PermissionMark
+                          has={role.permissions.includes(permission)}
+                          overridden={role.overridden_permissions.includes(
+                            permission,
+                          )}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {editing ? (
+        <EditRoleDrawer
+          role={editing}
+          allPermissions={allPermissions}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
+    </SectionState>
+  );
+}
+
+function EditRoleDrawer({
+  role,
+  allPermissions,
+  onClose,
+}: {
+  role: RoleMatrixEntry;
+  allPermissions: readonly string[];
+  onClose: () => void;
+}) {
+  const t = useTranslations("adminPermissions");
+  const queryClient = useQueryClient();
+  // 0.9.0 (R09-02): role-matrix writes may need a step-up.
+  const { runWithStepUp } = useStepUp();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(
+    new Set(role.permissions),
+  );
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const saveMutation = useMutation({
-    mutationFn: ({ role, perms }: { role: string; perms: string[] }) =>
-      runWithStepUp(() => updateRolePermissions(role, perms)),
+    mutationFn: () =>
+      runWithStepUp(() =>
+        updateRolePermissions(role.role, Array.from(selected)),
+      ),
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: queryKeys.adminPermissions.roleMatrix,
       });
-      setEditing(null);
-      setEditError(null);
-      setConfirmRole(null);
+      onClose();
     },
     onError: (err) => {
-      if (isStepUpCancelledError(err)) {
-        setConfirmRole(null);
-        return;
-      }
-      setEditError(getApiErrorMessage(err));
-      setConfirmRole(null);
+      setConfirming(false);
+      if (!isStepUpCancelledError(err)) setError(getApiErrorMessage(err));
     },
   });
 
-  if (isLoading) return <LoadingState />;
-  if (error) {
-    if (isForbiddenError(error)) {
-      return (
-        <ForbiddenState
-          title={t("tabs.roleMatrix")}
-          description={t("errors.rolesViewRequired")}
-          requestId={extractRequestIdFromError(error)}
-          backHref="/admin"
-        />
-      );
-    }
-    return <ErrorState description={getApiErrorMessage(error)} />;
+  function save() {
+    setError(null);
+    // Every owner is affected, so the owner role is asked for once more.
+    if (role.role === "owner") setConfirming(true);
+    else saveMutation.mutate();
   }
 
-  const roles = data?.roles ?? [];
-  const allPerms = data?.all_permissions ?? [];
-  const grouped = groupByCategory(allPerms);
-
-  function startEdit(role: RoleMatrixEntry) {
-    setEditing({ role, pending: new Set(role.permissions) });
-    setEditError(null);
+  if (confirming) {
+    return (
+      <ConfirmDialog
+        open
+        title={t("matrix.confirmOwnerTitle")}
+        description={t("matrix.confirmOwnerDescription")}
+        confirmLabel={t("confirmChange")}
+        pending={saveMutation.isPending}
+        onConfirm={() => saveMutation.mutate()}
+        onClose={() => setConfirming(false)}
+      />
+    );
   }
-
-  function togglePerm(current: NonNullable<typeof editing>, perm: string) {
-    const next = new Set(current.pending);
-    if (next.has(perm)) next.delete(perm);
-    else next.add(perm);
-    setEditing({ ...current, pending: next });
-  }
-
-  function handleSaveClick(current: NonNullable<typeof editing>) {
-    if (current.role.role === "owner") {
-      setConfirmRole("owner");
-    } else {
-      saveMutation.mutate({
-        role: current.role.role,
-        perms: Array.from(current.pending),
-      });
-    }
-  }
-
   return (
-    <div className="space-y-6">
-      <p className="text-sm text-[#68647b]">
-        {t("matrix.descriptionBefore")}{" "}
-        <span className="inline-block h-3 w-3 rounded-full bg-amber-400 align-middle" />{" "}
-        {t("matrix.descriptionAfter")}
-      </p>
-
-      {editing ? (
-        <div className="rounded-xl border border-[#d7d4e8] bg-white p-6 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h3 className="text-base font-semibold text-[#2a2640]">
-                {t("matrix.editing", { role: editing.role.label })}
-              </h3>
-              <p className="text-sm text-[#68647b]">
-                {editing.role.description}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setEditing(null);
-                setEditError(null);
-              }}
-              className="text-[#68647b] hover:text-[#2a2640]"
-            >
-              ✕
-            </button>
-          </div>
-
-          <div className="max-h-[60vh] space-y-4 overflow-y-auto">
-            {Object.entries(grouped).map(([cat, perms]) => (
-              <div key={cat}>
-                <p className="mb-1.5 text-xs font-bold tracking-wide text-[#5d58a8] uppercase">
-                  {formatCategory(cat)}
-                </p>
-                <div className="grid grid-cols-1 gap-1.5 rounded-lg bg-[#f9f8ff] p-3 sm:grid-cols-2">
-                  {perms.map((perm) => (
-                    <label
-                      key={perm}
-                      className="flex cursor-pointer items-start gap-2"
-                    >
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 h-4 w-4 accent-[#3525cd]"
-                        checked={editing.pending.has(perm)}
-                        onChange={() => togglePerm(editing, perm)}
-                      />
-                      <span className="text-sm text-[#2a2640]">
-                        <span className="font-medium">
-                          {perm.split(":").slice(1).join(":")}
-                        </span>
-                        <span className="block text-xs text-[#68647b]">
-                          {perm}
-                        </span>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {editError && (
-            <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-              {editError}
-            </p>
-          )}
-
-          <div className="mt-4 flex gap-3">
-            <button
-              type="button"
-              onClick={() => handleSaveClick(editing)}
-              disabled={saveMutation.isPending}
-              className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8] disabled:opacity-50"
-            >
-              {saveMutation.isPending ? t("saving") : t("saveChanges")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEditing(null);
-                setEditError(null);
-              }}
-              disabled={saveMutation.isPending}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
-            >
-              {t("cancel")}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-[#d7d4e8] bg-white shadow-sm">
-          <table className="w-full min-w-max text-sm">
-            <thead>
-              <tr className="border-b border-[#d7d4e8] bg-[#f9f8ff]">
-                <th className="sticky left-0 bg-[#f9f8ff] px-4 py-3 text-left text-xs font-bold text-[#5d58a8] uppercase">
-                  {t("permission")}
-                </th>
-                {roles.map((r) => (
-                  <th
-                    key={r.role}
-                    className="px-3 py-3 text-center text-xs font-bold whitespace-nowrap text-[#5d58a8] uppercase"
-                  >
-                    {r.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(grouped).map(([cat, perms]) => (
-                <Fragment key={cat}>
-                  <tr className="border-b border-[#f0eeff]">
-                    <td
-                      colSpan={roles.length + 1}
-                      className="sticky left-0 bg-[#f5f3ff] px-4 py-1.5 text-xs font-bold text-[#5d58a8] uppercase"
-                    >
-                      {formatCategory(cat)}
-                    </td>
-                  </tr>
-                  {perms.map((perm) => (
-                    <tr
-                      key={perm}
-                      className="border-b border-[#f0eeff] hover:bg-[#fdfcff]"
-                    >
-                      <td className="sticky left-0 bg-white px-4 py-2 font-mono text-xs text-[#2a2640]">
-                        {perm}
-                      </td>
-                      {roles.map((r) => {
-                        const has = r.permissions.includes(perm);
-                        const overridden =
-                          r.overridden_permissions.includes(perm);
-                        return (
-                          <td key={r.role} className="px-3 py-2 text-center">
-                            <PermissionDot has={has} overridden={overridden} />
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {!editing && canManage && (
-        <div>
-          <p className="mb-3 text-sm font-medium text-[#2a2640]">
-            {t("matrix.editRolePermissions")}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            {roles.map((r) => (
-              <button
-                key={r.role}
-                type="button"
-                onClick={() => startEdit(r)}
-                className="rounded-lg border border-[#d7d4e8] bg-white px-3 py-1.5 text-sm font-medium text-[#3525cd] transition hover:border-[#3525cd] hover:bg-[#f0eeff]"
-              >
-                {t("matrix.editRole", { role: r.label })}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {confirmRole && editing && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="mb-2 text-base font-semibold text-[#2a2640]">
-              {t("matrix.confirmOwnerTitle")}
-            </h3>
-            <p className="mb-4 text-sm text-[#68647b]">
-              {t("matrix.confirmOwnerDescription")}
-            </p>
-            {editError && (
-              <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-                {editError}
-              </p>
-            )}
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() =>
-                  saveMutation.mutate({
-                    role: editing.role.role,
-                    perms: Array.from(editing.pending),
-                  })
-                }
-                disabled={saveMutation.isPending}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
-              >
-                {saveMutation.isPending ? t("saving") : t("confirmChange")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmRole(null);
-                  setEditError(null);
-                }}
-                disabled={saveMutation.isPending}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
-              >
-                {t("cancel")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+    <Drawer
+      open
+      onClose={onClose}
+      title={t("matrix.editRole", { role: role.label })}
+      description={role.description}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={saveMutation.isPending}>
+            {t("cancel")}
+          </Button>
+          <Button
+            variant="primary"
+            onClick={save}
+            loading={saveMutation.isPending}
+          >
+            {t("saveChanges")}
+          </Button>
+        </>
+      }
+    >
+      {error ? (
+        <p role="alert" className="text-app-danger mb-4">
+          {error}
+        </p>
+      ) : null}
+      <PermissionChecklist
+        permissions={allPermissions.map((permission) => ({
+          permission,
+          category: permission.split(":")[0],
+          description: "",
+        }))}
+        selected={selected}
+        onToggle={(permission) =>
+          setSelected((current) => togglePermission(current, permission))
+        }
+      />
+    </Drawer>
   );
 }

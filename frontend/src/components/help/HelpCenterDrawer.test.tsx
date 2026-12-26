@@ -185,7 +185,7 @@ describe("HelpCenterDrawer", () => {
     renderDrawer({ initialTopic: "run-evaluations" });
 
     const article = screen.getByText("Run evaluations").closest("a");
-    expect(article).toHaveClass("border-[#b8b0f5]");
+    expect(article).toHaveClass("border-app-accent");
   });
 
   it("calls onClose when backdrop is clicked", async () => {

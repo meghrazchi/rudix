@@ -1,22 +1,29 @@
 "use client";
 
-import { DocumentChunkingDiagnosticsPanel } from "@/components/documents/DocumentChunkingDiagnosticsPanel";
+import dynamic from "next/dynamic";
+import type { ReactNode } from "react";
+
 import { DocumentExtractionDiagnosticsPanel } from "@/components/documents/DocumentExtractionDiagnosticsPanel";
 import { DocumentGraphInsightsPanel } from "@/components/documents/DocumentGraphInsightsPanel";
 import { DocumentLanguagePanel } from "@/components/documents/detail/DocumentLanguagePanel";
 import { DocumentOcrPanels } from "@/components/documents/detail/DocumentOcrPanels";
-import {
-  formatDate,
-  statusBadge,
-} from "@/components/documents/detail/detail-format";
+import { RelativeDate } from "@/components/documents/RelativeDate";
 import type { DetailSectionProps } from "@/components/documents/detail/useDocumentDetail";
+
+// Brings its own data checks; the rest of the tab shows without it.
+const DocumentChunkingDiagnosticsPanel = dynamic(
+  () =>
+    import("@/components/documents/DocumentChunkingDiagnosticsPanel").then(
+      (module) => module.DocumentChunkingDiagnosticsPanel,
+    ),
+  { ssr: false },
+);
 
 /** Overview tab: errors, file summary, indexing, OCR, language, diagnostics. */
 export function DocumentOverviewTab({
   ctl,
   detail,
-  currentStatus,
-}: DetailSectionProps) {
+}: Omit<DetailSectionProps, "currentStatus">) {
   const {
     documentId,
     td,
@@ -30,10 +37,37 @@ export function DocumentOverviewTab({
     chunkingIssueCount,
     canReindex,
   } = ctl;
+  const chunk = selectedChunks?.items[0];
+  const facts: { label: string; value: ReactNode }[] = [
+    {
+      label: td("createdLabel"),
+      value: <RelativeDate value={detail.created_at} />,
+    },
+    { label: td("embeddingModel"), value: chunk?.embedding_model ?? "-" },
+    { label: td("indexVersion"), value: chunk?.index_version ?? "-" },
+    ...(detail.embedding_provider_type
+      ? [
+          {
+            label: td("embeddingProvider"),
+            value: detail.embedding_provider_type,
+          },
+        ]
+      : []),
+    ...(detail.embedding_vector_dimension != null
+      ? [
+          {
+            label: td("vectorDimension"),
+            value: detail.embedding_vector_dimension,
+          },
+        ]
+      : []),
+    { label: td("documentIdLabel"), value: detail.document_id },
+    { label: td("checksumLabel"), value: detail.checksum ?? "-" },
+  ];
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {detail.error_message ? (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800">
+        <div className="border-app-danger text-app-ink border-s-2 ps-3 text-sm">
           <p className="font-semibold">{td("processingError")}</p>
           <p className="mt-1">{detail.error_message}</p>
           {detail.error_details ? (
@@ -65,93 +99,29 @@ export function DocumentOverviewTab({
         </div>
       ) : null}
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="rounded-lg border border-[#e9e6f5] bg-[#faf9ff] p-4">
-          <h4 className="mb-3 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-            {td("fileSummary")}
-          </h4>
-          <div className="space-y-2 text-sm text-[#2a2640]">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[#69637f]">{td("filenameLabel")}</span>
-              <span className="font-semibold">{detail.filename}</span>
+      <section>
+        <h3 className="text-app-ink mb-3 text-base font-semibold">
+          {td("fileSummary")}
+        </h3>
+        <dl className="grid gap-x-8 gap-y-2 text-sm">
+          {facts.map((fact) => (
+            <div key={fact.label} className="flex justify-between gap-4">
+              <dt className="text-app-ink-muted">{fact.label}</dt>
+              <dd className="text-app-ink min-w-0 text-end break-all">
+                {fact.value}
+              </dd>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[#69637f]">{td("fileTypeLabel")}</span>
-              <span className="font-semibold">
-                {detail.file_type.toUpperCase()}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[#69637f]">{td("createdLabel")}</span>
-              <span className="font-semibold">
-                {formatDate(detail.created_at)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[#69637f]">{td("updatedLabel")}</span>
-              <span className="font-semibold">
-                {formatDate(detail.updated_at)}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-[#e9e6f5] bg-[#faf9ff] p-4">
-          <h4 className="mb-3 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-            {td("indexingIntelligence")}
-          </h4>
-          <div className="space-y-2 text-sm text-[#2a2640]">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[#69637f]">{td("statusLabel")}</span>
-              <span className={statusBadge(currentStatus)}>
-                {currentStatus}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[#69637f]">{td("embeddingModel")}</span>
-              <span className="font-semibold">
-                {selectedChunks?.items[0]?.embedding_model ?? "-"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[#69637f]">{td("indexVersion")}</span>
-              <span className="font-semibold">
-                {selectedChunks?.items[0]?.index_version ?? "-"}
-              </span>
-            </div>
-            {detail.embedding_provider_type && (
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[#69637f]">
-                  {td("embeddingProvider")}
-                </span>
-                <span className="font-semibold">
-                  {detail.embedding_provider_type}
-                </span>
-              </div>
-            )}
-            {detail.embedding_vector_dimension != null && (
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[#69637f]">{td("vectorDimension")}</span>
-                <span className="font-semibold">
-                  {detail.embedding_vector_dimension}
-                </span>
-              </div>
-            )}
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[#69637f]">{td("pipelineSurface")}</span>
-              <span className="font-semibold">{td("backendWorker")}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+          ))}
+        </dl>
+      </section>
 
       <DocumentOcrPanels ctl={ctl} detail={detail} />
       <DocumentLanguagePanel ctl={ctl} detail={detail} />
 
       {/* Extraction diagnostics (F237) */}
       {detail.file_type === "pdf" && detail.extraction_snapshot ? (
-        <div className="rounded-lg border border-[#e9e6f5] bg-[#faf9ff] p-4">
-          <h4 className="mb-3 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+        <div className="border-app-border border-t pt-5">
+          <h4 className="text-app-ink mb-3 text-base font-semibold">
             {td("extractionDiagnostics")}
           </h4>
           <DocumentExtractionDiagnosticsPanel
@@ -184,24 +154,6 @@ export function DocumentOverviewTab({
           graphReindexMutation.mutate();
         }}
       />
-
-      <div className="rounded-lg border border-[#e9e6f5] bg-[#faf9ff] p-4">
-        <h4 className="mb-2 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-          {td("aiSummary")}
-        </h4>
-        <p className="text-sm leading-relaxed text-[#2a2640]">
-          {td("aiSummaryBody", {
-            status: currentStatus,
-            chunks: detail.chunk_count,
-            pages:
-              detail.page_count != null
-                ? td("acrossPages", {
-                    pages: detail.page_count,
-                  })
-                : "",
-          })}
-        </p>
-      </div>
     </div>
   );
 }

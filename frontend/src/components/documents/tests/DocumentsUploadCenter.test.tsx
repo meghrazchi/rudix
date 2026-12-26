@@ -215,7 +215,7 @@ describe("DocumentsUploadModal (upload center)", () => {
       const { container } = render(
         <DocumentsUploadModal {...defaultProps} progress={progress} />,
       );
-      const bar = container.querySelector(".bg-\\[\\#4b39db\\]");
+      const bar = container.querySelector(".bg-app-accent.h-full");
       expect(bar).toHaveStyle({ width: "50%" });
     });
   });
@@ -354,6 +354,12 @@ describe("DocumentsUploadModal (upload center)", () => {
           {...defaultProps}
           onFilesSelected={onFilesSelected}
         />,
+      );
+      // The dialog takes the focus one frame after it opens; typing starts after.
+      await vi.waitFor(() =>
+        expect(screen.getByRole("dialog")).toContainElement(
+          document.activeElement as HTMLElement,
+        ),
       );
       await userEvent.click(
         screen.getByRole("button", { name: /upload details/i }),

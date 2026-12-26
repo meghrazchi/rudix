@@ -2,14 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ConfirmDialog } from "@/components/admin/team/ConfirmDialog";
 import { InviteDialog } from "@/components/admin/team/InviteDialog";
 import { SetPasswordDialog } from "@/components/admin/team/SetPasswordDialog";
-import {
-  formatDate,
-  roleBadgeClass,
-  statusBadgeClass,
-} from "@/components/admin/team/teamShared";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import type { TeamMember } from "@/lib/api/team";
 
@@ -112,7 +106,7 @@ describe("SetPasswordDialog", () => {
     const { onClose } = open();
 
     expect(screen.getByText("alice@example.com")).toBeInTheDocument();
-    submit("Close dialog");
+    submit("Close");
     submit("Cancel");
     expect(onClose).toHaveBeenCalledTimes(2);
   });
@@ -250,104 +244,5 @@ describe("InviteDialog", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(capture.reasons).toEqual([]);
-  });
-});
-
-describe("ConfirmDialog", () => {
-  it("styles a revoke as non-destructive and reports both choices", () => {
-    const onConfirm = vi.fn();
-    const onCancel = vi.fn();
-    render(
-      <ConfirmDialog
-        action={{
-          kind: "revoke",
-          invitation: {
-            invitation_id: "inv-1",
-            organization_id: "org-1",
-            email: "bob@example.com",
-            role: "member",
-            status: "pending",
-            expires_at: "2026-12-20T00:00:00Z",
-            invited_by_name: null,
-            resend_count: 0,
-            last_sent_at: null,
-            accepted_at: null,
-            revoked_at: null,
-            created_at: "2026-11-13T00:00:00Z",
-            updated_at: "2026-11-13T00:00:00Z",
-          },
-        }}
-        onConfirm={onConfirm}
-        onCancel={onCancel}
-        isPending={false}
-      />,
-    );
-
-    expect(
-      screen.getByRole("alertdialog", {
-        name: "Revoke invitation for bob@example.com?",
-      }),
-    ).toHaveTextContent("The invitation link will no longer be valid.");
-    const revoke = screen.getByRole("button", { name: "Revoke" });
-    expect(revoke).toHaveClass("bg-[#3525cd]");
-    fireEvent.click(revoke);
-    submit("Cancel");
-    expect(onConfirm).toHaveBeenCalledTimes(1);
-    expect(onCancel).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    ["remove", "Remove Ann?", "Remove"],
-    ["deactivate", "Deactivate Ann?", "Deactivate"],
-  ] as const)("names the member for %s", (kind, title, label) => {
-    render(
-      <ConfirmDialog
-        action={{ kind, member: { ...member, name: "Ann" } }}
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
-        isPending={false}
-      />,
-    );
-
-    expect(
-      screen.getByRole("alertdialog", { name: title }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: label })).toHaveClass(
-      "bg-rose-600",
-    );
-  });
-});
-
-describe("team display helpers", () => {
-  it.each([
-    ["owner", "bg-violet-100"],
-    ["admin", "bg-blue-100"],
-    ["member", "bg-emerald-100"],
-    ["viewer", "bg-slate-100"],
-    ["developer", "bg-amber-100"],
-  ])("colours the %s role", (role, colour) => {
-    expect(roleBadgeClass(role)).toContain(colour);
-  });
-
-  it.each([
-    ["active", "bg-emerald-100"],
-    ["invited", "bg-amber-100"],
-    ["disabled", "bg-rose-100"],
-    ["suspended", "bg-rose-100"],
-    ["unknown", "bg-slate-100"],
-  ])("colours the %s status", (status, colour) => {
-    expect(statusBadgeClass(status)).toContain(colour);
-  });
-
-  it("formats dates with fallbacks for missing values and bad locales", () => {
-    const value = "2026-06-15T12:00:00Z";
-
-    expect(formatDate(null, "en")).toBe("—");
-    expect(formatDate(undefined, "en")).toBe("—");
-    expect(formatDate(value, "en")).toBe(
-      new Date(value).toLocaleDateString("en"),
-    );
-    // An invalid locale tag throws a RangeError; the raw value is shown.
-    expect(formatDate(value, "!!")).toBe(value);
   });
 });

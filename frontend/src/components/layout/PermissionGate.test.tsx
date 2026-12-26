@@ -144,4 +144,17 @@ describe("AnyPermissionGate", () => {
     );
     expect(screen.getByText("Upgrade plan")).toBeInTheDocument();
   });
+
+  it("shows the fallback while permissions load", () => {
+    vi.mocked(useEffectivePermissions).mockReturnValue(
+      mockPermissions(["chat:use"], true),
+    );
+    render(
+      <AnyPermissionGate anyOf={["chat:use"]} fallback={<span>Wait</span>}>
+        <span>Chat</span>
+      </AnyPermissionGate>,
+    );
+    expect(screen.getByText("Wait")).toBeInTheDocument();
+    expect(screen.queryByText("Chat")).not.toBeInTheDocument();
+  });
 });

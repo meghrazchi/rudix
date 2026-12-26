@@ -171,7 +171,7 @@ export function DetectorDialog({
               <input type="checkbox" {...form.register("blocks_answers")} />
               {t("detectors.blocksAnswers")}
             </label>
-            <p className="text-xs text-[#5f5b72]">
+            <p className="text-app-ink-muted text-xs">
               {t("detectors.blocksAnswersHint")}
             </p>
           </div>

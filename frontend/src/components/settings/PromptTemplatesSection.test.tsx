@@ -1,260 +1,355 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { PromptTemplatesSection } from "@/components/settings/PromptTemplatesSection";
-import type { SessionState } from "@/lib/auth-session";
+import { apiError } from "@/test/api-error";
+import { renderWithProviders } from "@/test/render";
 
-const mockAuth = vi.hoisted(() => ({
-  state: {
-    status: "authenticated",
-    session: null,
-  } as SessionState,
+const m = vi.hoisted(() => ({
+  role: "admin" as string | null,
+  list: vi.fn(),
+  get: vi.fn(),
+  results: vi.fn(),
+  draft: vi.fn(),
+  update: vi.fn(),
+  submit: vi.fn(),
+  publish: vi.fn(),
+  rollback: vi.fn(),
+  preview: vi.fn(),
 }));
-
-const mockPromptTemplatesApi = vi.hoisted(() => ({
-  createPromptTemplateDraft: vi.fn(),
-  getPromptTemplate: vi.fn(),
-  listPromptTemplateEvalResults: vi.fn(),
-  listPromptTemplates: vi.fn(),
-  previewPromptTemplate: vi.fn(),
-  publishPromptTemplateVersion: vi.fn(),
-  rollbackPromptTemplate: vi.fn(),
-  submitPromptTemplateVersionForReview: vi.fn(),
-  updatePromptTemplateVersion: vi.fn(),
-}));
-
 vi.mock("@/lib/use-auth-session", () => ({
-  useAuthSession: () => ({ state: mockAuth.state }),
+  useAuthSession: () => ({ state: { session: m.role && { role: m.role } } }),
 }));
-
 vi.mock("@/lib/api/prompt-templates", () => ({
-  createPromptTemplateDraft: (...args: unknown[]) =>
-    mockPromptTemplatesApi.createPromptTemplateDraft(...args),
-  getPromptTemplate: (...args: unknown[]) =>
-    mockPromptTemplatesApi.getPromptTemplate(...args),
-  listPromptTemplateEvalResults: (...args: unknown[]) =>
-    mockPromptTemplatesApi.listPromptTemplateEvalResults(...args),
-  listPromptTemplates: (...args: unknown[]) =>
-    mockPromptTemplatesApi.listPromptTemplates(...args),
-  previewPromptTemplate: (...args: unknown[]) =>
-    mockPromptTemplatesApi.previewPromptTemplate(...args),
-  publishPromptTemplateVersion: (...args: unknown[]) =>
-    mockPromptTemplatesApi.publishPromptTemplateVersion(...args),
-  rollbackPromptTemplate: (...args: unknown[]) =>
-    mockPromptTemplatesApi.rollbackPromptTemplate(...args),
+  listPromptTemplates: () => m.list(),
+  getPromptTemplate: (key: string) => m.get(key),
+  listPromptTemplateEvalResults: (key: string, version: number) =>
+    m.results(key, version),
+  createPromptTemplateDraft: (...args: unknown[]) => m.draft(...args),
+  updatePromptTemplateVersion: (...args: unknown[]) => m.update(...args),
   submitPromptTemplateVersionForReview: (...args: unknown[]) =>
-    mockPromptTemplatesApi.submitPromptTemplateVersionForReview(...args),
-  updatePromptTemplateVersion: (...args: unknown[]) =>
-    mockPromptTemplatesApi.updatePromptTemplateVersion(...args),
+    m.submit(...args),
+  publishPromptTemplateVersion: (...args: unknown[]) => m.publish(...args),
+  rollbackPromptTemplate: (...args: unknown[]) => m.rollback(...args),
+  previewPromptTemplate: (...args: unknown[]) => m.preview(...args),
 }));
 
-const ADMIN_SESSION: SessionState = {
-  status: "authenticated",
-  session: {
-    userId: "user-1",
-    email: "admin@example.com",
-    role: "admin",
-    organizationId: "org-1",
-    organizationName: "Org One",
-  },
-};
-
-const MEMBER_SESSION: SessionState = {
-  status: "authenticated",
-  session: {
-    userId: "user-2",
-    email: "member@example.com",
-    role: "member",
-    organizationId: "org-1",
-    organizationName: "Org One",
-  },
-};
-
-const TEMPLATE = {
-  prompt_template_id: "00000000-0000-0000-0000-000000000101",
-  organization_id: "00000000-0000-0000-0000-000000000001",
+const template = (over: Record<string, unknown> = {}) => ({
+  prompt_template_id: "t1",
   template_key: "answer_generation",
-  name: "Answer Generation",
-  description: "Generates grounded answers.",
-  category: "rag",
-  latest_version_number: 1,
-  active_version_number: 1,
-  active_version_id: "00000000-0000-0000-0000-000000000201",
-  active_state: "published",
-  active_published_at: "2026-06-01T08:00:00Z",
-  eval_run_count: 1,
-  created_by_id: null,
-  updated_by_id: null,
-  created_at: "2026-06-01T08:00:00Z",
-  updated_at: "2026-06-01T08:00:00Z",
-} as const;
-
-const PUBLISHED_VERSION = {
-  version_id: "00000000-0000-0000-0000-000000000201",
-  prompt_template_id: TEMPLATE.prompt_template_id,
+  name: "Answer generation",
+  description: "Used for every answer",
+  active_version_number: 2,
+  active_published_at: "2026-12-01T10:00:00Z",
+  eval_run_count: 4,
+  ...over,
+});
+const version = (number: number, over: Record<string, unknown> = {}) => ({
+  version_id: `v${number}`,
   template_key: "answer_generation",
-  version_number: 1,
+  version_number: number,
   state: "published",
-  is_active: true,
-  content: "Answer with {{ question }}.",
-  variables: [{ name: "question", required: true }],
-  variable_schema: {
-    type: "object",
-    required: ["question"],
-    properties: { question: { type: "string" } },
-  },
-  preview_context: { question: "What is Rudix?" },
-  change_note: "System default",
-  source_version_number: null,
-  created_by_id: null,
-  reviewed_by_id: null,
-  published_by_id: null,
-  reviewed_at: null,
-  published_at: "2026-06-01T08:00:00Z",
-  created_at: "2026-06-01T08:00:00Z",
-  updated_at: "2026-06-01T08:00:00Z",
-} as const;
-
-const DRAFT_VERSION = {
-  ...PUBLISHED_VERSION,
-  version_id: "00000000-0000-0000-0000-000000000202",
-  version_number: 2,
-  state: "draft",
   is_active: false,
-  change_note: "Draft update",
-  source_version_number: 1,
+  content: `Text ${number} {{question}}`,
+  variables: [{ name: "question", required: true }],
+  variable_schema: { type: "object" },
+  preview_context: { question: "Why?" },
+  change_note: null,
+  published_at: "2026-12-01T10:00:00Z",
+  created_at: "2026-11-01T10:00:00Z",
+  updated_at: "2026-12-01T10:00:00Z",
+  ...over,
+});
+const active = version(2, { is_active: true });
+const draft = version(3, {
+  state: "draft",
   published_at: null,
-} as const;
-
-const EVAL_RESULTS = {
-  prompt_template_id: TEMPLATE.prompt_template_id,
-  template_key: "answer_generation",
-  version_number: 1,
-  items: [
-    {
-      evaluation_run_id: "00000000-0000-0000-0000-000000000301",
-      evaluation_set_id: "00000000-0000-0000-0000-000000000401",
-      run_name: "Regression run",
-      status: "completed",
-      summary: { overall_score: 0.92 },
-      created_at: "2026-06-01T09:00:00Z",
-      updated_at: "2026-06-01T09:05:00Z",
-      started_at: "2026-06-01T09:00:00Z",
-      completed_at: "2026-06-01T09:05:00Z",
-    },
-  ],
-  total: 1,
-  limit: 20,
-  offset: 0,
-} as const;
-
-type PromptVersionFixture = typeof PUBLISHED_VERSION | typeof DRAFT_VERSION;
-
-function promptDetail(versions: PromptVersionFixture[] = [PUBLISHED_VERSION]) {
-  return {
-    template: TEMPLATE,
-    active_version: PUBLISHED_VERSION,
-    versions: {
-      prompt_template_id: TEMPLATE.prompt_template_id,
-      template_key: "answer_generation",
-      items: versions,
-      total: versions.length,
-    },
-    eval_results: EVAL_RESULTS,
-  };
+  change_note: "Shorter",
+});
+const detail = (versions = [draft, active, version(1)]) => ({
+  template: template(),
+  active_version: versions.find((item) => item.is_active) ?? null,
+  versions: { items: versions, total: versions.length },
+  eval_results: null,
+});
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const closed = () =>
+  waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+async function open(number?: number) {
+  renderWithProviders(<PromptTemplatesSection />);
+  fireEvent.click(await screen.findByRole("button", { name: /^Answers/ }));
+  await screen.findByLabelText("Instruction");
+  if (number) type("Version", String(number));
 }
 
-function renderSection() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
-  });
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.role = "admin";
+  m.list.mockResolvedValue({ items: [template()] });
+  m.get.mockResolvedValue(detail());
+  m.results.mockResolvedValue({ items: [] });
+});
 
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <PromptTemplatesSection />
-    </QueryClientProvider>,
+it("is for owners and admins", () => {
+  for (const role of [null, "member"]) {
+    m.role = role;
+    const { unmount } = renderWithProviders(<PromptTemplatesSection />);
+    expect(screen.getByText("Forbidden")).toBeInTheDocument();
+    unmount();
+  }
+  expect(m.list).not.toHaveBeenCalled();
+});
+
+it("lists the instructions and covers the failed and empty list", async () => {
+  m.role = "owner";
+  m.list.mockRejectedValueOnce(apiError(500)).mockResolvedValueOnce({
+    items: [
+      template(),
+      template({
+        prompt_template_id: "t2",
+        template_key: "comparison",
+        description: null,
+        active_version_number: null,
+        active_published_at: null,
+        eval_run_count: 0,
+      }),
+    ],
+  });
+  const first = renderWithProviders(<PromptTemplatesSection />);
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  const row = (await screen.findByText("Comparing documents")).closest("tr")!;
+  expect(row).toHaveTextContent("None");
+  expect(row).toHaveTextContent("Never");
+  expect(screen.getByText("Used for every answer")).toBeInTheDocument();
+  first.unmount();
+  m.list.mockResolvedValue({ items: [] });
+  renderWithProviders(<PromptTemplatesSection />);
+  expect(await screen.findByText("No instructions found")).toBeInTheDocument();
+});
+
+it("opens the version in use, which is locked, and goes back", async () => {
+  m.get.mockRejectedValueOnce(apiError(500));
+  renderWithProviders(<PromptTemplatesSection />);
+  fireEvent.click(await screen.findByRole("button", { name: /^Answers/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  const text = await screen.findByLabelText("Instruction");
+  expect(text).toHaveValue("Text 2 {{question}}");
+  expect(text).toHaveAttribute("readonly");
+  expect(screen.getByLabelText("Variables")).toHaveAttribute("readonly");
+  expect(screen.getByLabelText("Test values")).not.toHaveAttribute("readonly");
+  expect(screen.getByLabelText("Version")).toHaveDisplayValue(
+    "Version 2, in use",
   );
-}
+  for (const name of ["Save draft", "Publish", "Use this version again"]) {
+    expect(screen.queryByRole("button", { name })).toBeNull();
+  }
+  press("All instructions");
+  expect(await screen.findByText("Used for every answer")).toBeInTheDocument();
+});
 
-describe("PromptTemplatesSection", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockAuth.state = { ...ADMIN_SESSION };
-    mockPromptTemplatesApi.listPromptTemplates.mockResolvedValue({
-      items: [TEMPLATE],
-      total: 1,
-      limit: 50,
-      offset: 0,
-    });
-    mockPromptTemplatesApi.getPromptTemplate.mockResolvedValue(promptDetail());
-    mockPromptTemplatesApi.listPromptTemplateEvalResults.mockResolvedValue(
-      EVAL_RESULTS,
-    );
-    mockPromptTemplatesApi.previewPromptTemplate.mockResolvedValue({
-      template_key: "answer_generation",
-      version_number: 1,
-      rendered_prompt: "Answer with What is Rudix?.",
-      context: { question: "What is Rudix?" },
-    });
+it("shows the newest version when none is in use, or none at all", async () => {
+  m.get.mockResolvedValueOnce(detail([draft]));
+  await open();
+  expect(screen.getByLabelText("Instruction")).toHaveValue(
+    "Text 3 {{question}}",
+  );
+  expect(screen.getByText(/^Created/)).toBeInTheDocument();
+  press("All instructions");
+  m.get.mockResolvedValue(detail([]));
+  fireEvent.click(await screen.findByRole("button", { name: /^Answers/ }));
+  expect(await screen.findByText("No versions yet")).toBeInTheDocument();
+});
+
+it("starts a draft from the shown version and opens it", async () => {
+  let finish!: (value: unknown) => void;
+  m.draft.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  await open(1);
+  type("Why this change", " Try ");
+  press("Start a draft");
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Start a draft" }),
+    ).toBeDisabled(),
+  );
+  finish({ version_number: 3 });
+  expect(await screen.findByText("A new draft is ready.")).toBeInTheDocument();
+  expect(m.draft).toHaveBeenCalledWith("answer_generation", {
+    source_version_number: 1,
+    change_note: "Try",
   });
+  expect(screen.getByLabelText("Version")).toHaveValue("3");
+  press("Dismiss");
+  expect(screen.queryByText("A new draft is ready.")).toBeNull();
+});
 
-  it("shows a restricted state for non-admin roles", async () => {
-    mockAuth.state = { ...MEMBER_SESSION };
-
-    renderSection();
-
-    expect(
-      await screen.findByText("Prompt templates restricted"),
-    ).toBeInTheDocument();
-    expect(mockPromptTemplatesApi.listPromptTemplates).not.toHaveBeenCalled();
+it("saves a draft; sending and publishing wait for that", async () => {
+  m.update
+    .mockRejectedValueOnce(apiError(409, "Someone else changed it"))
+    .mockResolvedValue({ version_number: 3 });
+  await open(3);
+  expect(screen.getByLabelText("Why this change")).toHaveValue("Shorter");
+  expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
+  type("Instruction", "New text");
+  type("Variables", '[{"name": "topic"}]');
+  type("Rules for the variables", '{"a": 1}');
+  type("Test values", '{"topic": "x"}');
+  type("Why this change", "");
+  for (const name of ["Send for review", "Publish", "Copy as a new draft"]) {
+    expect(screen.getByRole("button", { name })).toBeDisabled();
+  }
+  expect(screen.getByText(/Save before you send/)).toBeInTheDocument();
+  press("Save draft");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Someone else changed it",
+  );
+  press("Save draft");
+  expect(await screen.findByText("The draft is saved.")).toBeInTheDocument();
+  expect(m.update).toHaveBeenLastCalledWith("answer_generation", 3, {
+    content: "New text",
+    variables: [{ name: "topic", required: true }],
+    variable_schema: { a: 1 },
+    preview_context: { topic: "x" },
+    change_note: null,
   });
+});
 
-  it("loads prompt detail, eval impact, and preview rendering", async () => {
-    renderSection();
+it("names what is wrong in the values and blocks saving and testing", async () => {
+  await open(3);
+  type("Variables", "nope");
+  type("Rules for the variables", "[]");
+  type("Test values", "null");
+  expect(
+    screen.getByText("This is not a list of variables in JSON."),
+  ).toBeInTheDocument();
+  expect(screen.getAllByText("This is not a JSON object.")).toHaveLength(2);
+  expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Test with values" }),
+  ).toBeDisabled();
+  type("Variables", '[{"name": "not valid"}]');
+  expect(
+    screen.getByText("This is not a list of variables in JSON."),
+  ).toBeInTheDocument();
+});
 
-    expect(
-      await screen.findByRole("heading", { name: "Prompt Templates" }),
-    ).toBeInTheDocument();
-    expect(await screen.findByText("Regression run")).toBeInTheDocument();
+it("sends a draft for review", async () => {
+  m.submit.mockResolvedValue({ version_number: 3 });
+  await open(3);
+  press("Send for review");
+  expect(
+    await screen.findByText("The draft waits for review."),
+  ).toBeInTheDocument();
+  expect(m.submit).toHaveBeenCalledWith("answer_generation", 3);
+  type("Version", "2");
+  expect(screen.queryByText("The draft waits for review.")).toBeNull();
+});
 
-    await userEvent.click(screen.getByRole("button", { name: "Preview" }));
+it("copies a version that waits for review", async () => {
+  m.get.mockResolvedValue(
+    detail([version(3, { state: "review" }), active, version(4)]),
+  );
+  m.draft.mockResolvedValue({ version_number: 4 });
+  await open(3);
+  expect(screen.queryByRole("button", { name: "Send for review" })).toBeNull();
+  press("Copy as a new draft");
+  await waitFor(() => expect(m.draft).toHaveBeenCalled());
+});
 
-    await waitFor(() => {
-      expect(mockPromptTemplatesApi.previewPromptTemplate).toHaveBeenCalledWith(
-        "answer_generation",
-        expect.objectContaining({
-          context: { question: "What is Rudix?" },
-        }),
-      );
-    });
-    expect(
-      await screen.findByText("Answer with What is Rudix?."),
-    ).toBeInTheDocument();
+it("publishes after a question", async () => {
+  m.publish
+    .mockRejectedValueOnce(apiError(500, "Not now"))
+    .mockResolvedValue({ version_number: 3 });
+  await open(3);
+  press("Publish");
+  press("Cancel");
+  await closed();
+  press("Publish");
+  const dialog = screen.getByRole("dialog", { name: "Publish version 3?" });
+  const confirm = () =>
+    fireEvent.click(within(dialog).getByRole("button", { name: "Publish" }));
+  confirm();
+  expect(await screen.findByRole("alert")).toHaveTextContent("Not now");
+  confirm();
+  expect(
+    await screen.findByText("Published. New answers use it."),
+  ).toBeInTheDocument();
+  await closed();
+  expect(m.publish).toHaveBeenLastCalledWith("answer_generation", 3, {
+    change_note: "Shorter",
   });
+});
 
-  it("blocks malformed variable JSON before saving a draft", async () => {
-    mockPromptTemplatesApi.getPromptTemplate.mockResolvedValue(
-      promptDetail([DRAFT_VERSION, PUBLISHED_VERSION]),
-    );
-
-    renderSection();
-
-    await userEvent.click(await screen.findByText("Version 2"));
-    fireEvent.change(screen.getByLabelText("Variables"), {
-      target: { value: "{invalid" },
-    });
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
-
-    expect(
-      await screen.findByText("Variables must be valid JSON."),
-    ).toBeInTheDocument();
-    expect(
-      mockPromptTemplatesApi.updatePromptTemplateVersion,
-    ).not.toHaveBeenCalled();
+it("uses an earlier version again after a question", async () => {
+  m.rollback.mockResolvedValue({ version_number: 1 });
+  await open(1);
+  press("Use this version again");
+  press("Close");
+  press("Use this version again");
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Use this version again",
+    }),
+  );
+  expect(
+    await screen.findByText("This version is in use again."),
+  ).toBeInTheDocument();
+  expect(m.rollback).toHaveBeenCalledWith("answer_generation", {
+    version_number: 1,
+    change_note: "Back to version 1",
   });
+});
+
+it("shows what the model would receive", async () => {
+  m.preview
+    .mockRejectedValueOnce(apiError(422, "A value is missing"))
+    .mockResolvedValue({ rendered_prompt: "Text for Why?" });
+  await open();
+  press("Test with values");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "A value is missing",
+  );
+  press("Test with values");
+  expect(await screen.findByText("Text for Why?")).toBeInTheDocument();
+  expect(m.preview).toHaveBeenLastCalledWith("answer_generation", {
+    version_number: 2,
+    content: "Text 2 {{question}}",
+    variables: [{ name: "question", required: true }],
+    variable_schema: { type: "object" },
+    context: { question: "Why?" },
+  });
+  press("Close");
+  await closed();
+});
+
+it("lists the quality tests of a version", async () => {
+  const run = (id: string, over: Record<string, unknown>) => ({
+    evaluation_run_id: id,
+    run_name: id,
+    status: "completed",
+    summary: null,
+    created_at: "2026-12-01T10:00:00Z",
+    ...over,
+  });
+  m.results.mockRejectedValueOnce(apiError(500)).mockResolvedValue({
+    items: [
+      run("Nightly", { summary: { overall_score: 0.912 } }),
+      run("Quick", { summary: { answer_relevance_score: 0.5 } }),
+      run("r3", { run_name: null, status: "paused", summary: {} }),
+      run("r4", {}),
+    ],
+  });
+  await open();
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  const item = async (name: string) =>
+    (await screen.findByText(name)).closest("li");
+  expect(await item("Nightly")).toHaveTextContent("Finished, score 0.91");
+  expect(await item("Quick")).toHaveTextContent("score 0.50");
+  expect(await item("Test without a name")).toHaveTextContent(
+    "paused, no score",
+  );
+  expect(await item("r4")).toHaveTextContent("Finished, no score");
+  expect(m.results).toHaveBeenCalledWith("answer_generation", 2);
 });

@@ -26,17 +26,17 @@ function Content({ content }: { content: TimelineStep["content"] }) {
       {CONTENT_FIELDS.map((field) =>
         content[field] ? (
           <div key={field}>
-            <dt className="text-xs font-semibold text-[#5f5b72]">
+            <dt className="text-app-ink-muted text-xs font-semibold">
               {t(`content.${field}`)}
             </dt>
-            <dd className="max-h-48 overflow-auto rounded-lg bg-[#f5f4fa] p-2 text-sm break-words whitespace-pre-wrap">
+            <dd className="bg-app-subtle max-h-48 overflow-auto rounded-lg p-2 text-sm break-words whitespace-pre-wrap">
               {content[field]}
             </dd>
           </div>
         ) : null,
       )}
       {content.truncated ? (
-        <p className="text-xs text-[#5f5b72]">{t("truncated")}</p>
+        <p className="text-app-ink-muted text-xs">{t("truncated")}</p>
       ) : null}
     </dl>
   );
@@ -59,8 +59,8 @@ function Step({ step }: { step: TimelineStep }) {
       t("findings", { count: step.sensitive_finding_count }),
   ].filter(Boolean);
   return (
-    <li className="border-s-2 border-[#d7d4e8] ps-4">
-      <p className="text-xs text-[#5f5b72]">
+    <li className="border-app-border border-s-2 ps-4">
+      <p className="text-app-ink-muted text-xs">
         {format.dateTime(new Date(step.occurred_at), {
           dateStyle: "medium",
           timeStyle: "medium",
@@ -79,7 +79,7 @@ function Step({ step }: { step: TimelineStep }) {
         <p className="text-sm break-words">{details.join(", ")}</p>
       ) : null}
       {step.documents.length > 0 ? (
-        <p className="text-xs break-words text-[#5f5b72]">
+        <p className="text-app-ink-muted text-xs break-words">
           {step.documents.map((item) => item.title).join(", ")}
         </p>
       ) : null}
@@ -132,7 +132,7 @@ export function IssueTimeline({
         ) : null}
       </div>
       {canViewContent ? (
-        <p className="mb-3 text-xs text-[#5f5b72]">{t("textAudited")}</p>
+        <p className="text-app-ink-muted mb-3 text-xs">{t("textAudited")}</p>
       ) : null}
       <QueryView query={list.query}>
         {() => (

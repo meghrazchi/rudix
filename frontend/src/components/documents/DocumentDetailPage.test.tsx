@@ -96,6 +96,11 @@ function renderPage(documentId = "doc-1") {
   );
 }
 
+async function openDeleteDialog() {
+  await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+  await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+}
+
 describe("DocumentDetailPage", () => {
   beforeEach(() => {
     mockNavigation.searchParams = new URLSearchParams();
@@ -319,11 +324,11 @@ describe("DocumentDetailPage", () => {
       "href",
       "/chat?document_id=doc-1",
     );
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     expect(screen.getByRole("link", { name: "View Pipeline" })).toHaveAttribute(
       "href",
       "/rag-pipeline?run_type=document.process&document_id=doc-1",
     );
-    await userEvent.click(screen.getByText("More actions"));
     expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Re-index" })).toBeEnabled();
     expect(
@@ -338,8 +343,6 @@ describe("DocumentDetailPage", () => {
     expect(
       await screen.findByText("Preview text for the first chunk."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Document preview")).toBeInTheDocument();
-    expect(screen.getByText("View Original PDF")).toBeInTheDocument();
     expect(
       screen.getByRole("checkbox", { name: /include full chunk text/i }),
     ).toBeInTheDocument();
@@ -358,10 +361,11 @@ describe("DocumentDetailPage", () => {
     });
   });
 
-  it("shows inline copied feedback that fades out for document metadata", async () => {
+  it("shows inline copied feedback that goes away for document metadata", async () => {
     renderPage();
 
     await screen.findByRole("heading", { name: "policy.pdf" });
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await userEvent.click(
       screen.getByRole("button", { name: "Copy document id" }),
     );
@@ -369,13 +373,6 @@ describe("DocumentDetailPage", () => {
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith("doc-1");
     const copiedLabel = await screen.findByText("Copied");
     expect(copiedLabel).toBeInTheDocument();
-
-    await waitFor(
-      () => {
-        expect(copiedLabel).toHaveClass("opacity-0");
-      },
-      { timeout: 2000 },
-    );
 
     await waitFor(
       () => {
@@ -530,7 +527,6 @@ describe("DocumentDetailPage", () => {
     expect(
       screen.queryByRole("link", { name: "Ask in Chat" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("Ask in Chat")).toBeInTheDocument();
   });
 
   it("uses safe not-found behavior for inaccessible documents", async () => {
@@ -598,13 +594,16 @@ describe("DocumentDetailPage", () => {
     expect(
       await screen.findByRole("heading", { name: "policy.pdf" }),
     ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(
+      screen.getByRole("button", { name: "Copy document id" }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Delete" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Re-index" }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText("More actions")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("checkbox", { name: /include full chunk text/i }),
     ).not.toBeInTheDocument();
@@ -614,14 +613,11 @@ describe("DocumentDetailPage", () => {
     renderPage();
     await screen.findByRole("heading", { name: "policy.pdf" });
 
-    const confirmMock = vi.mocked(window.confirm);
-    confirmMock.mockReturnValueOnce(false);
-    await userEvent.click(screen.getByText("More actions"));
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await openDeleteDialog();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(mockApi.deleteDocument).not.toHaveBeenCalled();
 
-    confirmMock.mockReturnValueOnce(true);
-    await userEvent.click(screen.getByText("More actions"));
+    await openDeleteDialog();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => {
       expect(mockApi.deleteDocument).toHaveBeenCalledWith("doc-1");
@@ -648,7 +644,7 @@ describe("DocumentDetailPage", () => {
     renderPage();
     await screen.findByRole("heading", { name: "policy.pdf" });
 
-    await userEvent.click(screen.getByText("More actions"));
+    await openDeleteDialog();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(
       await screen.findByText(
@@ -656,7 +652,7 @@ describe("DocumentDetailPage", () => {
       ),
     ).toBeInTheDocument();
 
-    await userEvent.click(screen.getByText("More actions"));
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await userEvent.click(screen.getByRole("button", { name: "Re-index" }));
     expect(
       await screen.findByText(
@@ -693,7 +689,7 @@ describe("DocumentDetailPage", () => {
     renderPage();
 
     await screen.findByRole("heading", { name: "stuck.pdf" });
-    await userEvent.click(screen.getByText("More actions"));
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     expect(screen.getByRole("button", { name: "Re-index" })).toBeDisabled();
     expect(
       screen.getByRole("button", { name: "Force re-index" }),
@@ -719,7 +715,7 @@ describe("DocumentDetailPage", () => {
     await screen.findByRole("heading", { name: "policy.pdf" });
 
     await screen.findByRole("button", { name: "Queue re-index" });
-    await userEvent.click(screen.getByText("More actions"));
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await userEvent.click(screen.getByRole("button", { name: "Re-index" }));
     await waitFor(() => {
       expect(mockApi.reindexDocument).toHaveBeenCalledWith("doc-1", undefined);

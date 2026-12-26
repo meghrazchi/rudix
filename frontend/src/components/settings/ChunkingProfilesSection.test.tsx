@@ -1,276 +1,297 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ChunkingProfilesSection } from "@/components/settings/ChunkingProfilesSection";
-import type { SessionState } from "@/lib/auth-session";
+import { apiError } from "@/test/api-error";
+import { renderWithProviders } from "@/test/render";
+import { chooseRowAction, openRowMenu } from "@/test/row-menu";
 
-const mockAuth = vi.hoisted(() => ({
-  state: {
-    status: "authenticated",
-    session: null,
-  } as SessionState,
+const m = vi.hoisted(() => ({
+  role: "admin" as string | undefined,
+  catalog: vi.fn(),
+  list: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+  setDefault: vi.fn(),
+  preview: vi.fn(),
 }));
-
-const mockChunkingApi = vi.hoisted(() => ({
-  createChunkingProfile: vi.fn(),
-  getChunkingStrategyCatalog: vi.fn(),
-  listChunkingProfiles: vi.fn(),
-  previewChunkingProfile: vi.fn(),
-  setDefaultChunkingProfile: vi.fn(),
-  updateChunkingProfile: vi.fn(),
-}));
-
 vi.mock("@/lib/use-auth-session", () => ({
-  useAuthSession: () => ({ state: mockAuth.state }),
+  useAuthSession: () => ({
+    state: { session: m.role ? { role: m.role } : null },
+  }),
 }));
-
 vi.mock("@/lib/api/chunking-profiles", () => ({
-  createChunkingProfile: (...args: unknown[]) =>
-    mockChunkingApi.createChunkingProfile(...args),
-  getChunkingStrategyCatalog: () =>
-    mockChunkingApi.getChunkingStrategyCatalog(),
-  listChunkingProfiles: () => mockChunkingApi.listChunkingProfiles(),
-  previewChunkingProfile: (...args: unknown[]) =>
-    mockChunkingApi.previewChunkingProfile(...args),
-  setDefaultChunkingProfile: (...args: unknown[]) =>
-    mockChunkingApi.setDefaultChunkingProfile(...args),
-  updateChunkingProfile: (...args: unknown[]) =>
-    mockChunkingApi.updateChunkingProfile(...args),
+  getChunkingStrategyCatalog: () => m.catalog(),
+  listChunkingProfiles: () => m.list(),
+  createChunkingProfile: (body: unknown) => m.create(body),
+  updateChunkingProfile: (...args: unknown[]) => m.update(...args),
+  setDefaultChunkingProfile: (id: string) => m.setDefault(id),
+  previewChunkingProfile: (body: unknown) => m.preview(body),
 }));
 
-function renderSection() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
+const CONFIG = {
+  strategy: "adaptive",
+  chunk_size_tokens: 700,
+  chunk_overlap_tokens: 120,
+  language: null as string | null,
+  min_tokens: null as number | null,
+  strategy_options: {},
+};
+const CATALOG = {
+  strategies: [
+    {
+      name: "adaptive",
+      display_name: "Adaptive",
+      description: "Picks by structure.",
+      suitable_for: ["mixed", "scans"],
     },
+    {
+      name: "page",
+      display_name: "By page",
+      description: "One part per page.",
+      suitable_for: ["slides"],
+    },
+  ],
+  default_config: CONFIG,
+  feature_chunking_profiles_enabled: true,
+};
+const profile = (over: Record<string, unknown> = {}) => ({
+  profile_id: "p1",
+  name: "Contracts",
+  config: {
+    ...CONFIG,
+    strategy: "page",
+    language: "de",
+    min_tokens: 50,
+    strategy_options: { keep: 1 },
+  },
+  is_default: true,
+  ...over,
+});
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const type = (label: RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const closed = () =>
+  waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.role = "admin";
+  m.catalog.mockResolvedValue(CATALOG);
+  m.list.mockResolvedValue({
+    profiles: [
+      profile(),
+      profile({
+        profile_id: "p2",
+        name: "Old one",
+        is_default: false,
+        config: { ...CONFIG, strategy: "gone" },
+      }),
+    ],
+  });
+});
+
+describe("list", () => {
+  it("is for owners and admins", () => {
+    m.role = undefined;
+    renderWithProviders(<ChunkingProfilesSection />);
+    expect(screen.getByText("Splitting restricted")).toBeInTheDocument();
+    expect(m.catalog).not.toHaveBeenCalled();
   });
 
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <ChunkingProfilesSection />
-    </QueryClientProvider>,
-  );
-}
+  it("shows profiles, the system default and the methods", async () => {
+    renderWithProviders(<ChunkingProfilesSection />);
+    const row = within((await screen.findByText("Contracts")).closest("tr")!);
+    for (const text of ["By page", "700", "120", "Default"]) {
+      expect(row.getByText(text)).toBeInTheDocument();
+    }
+    expect(screen.getByText("gone")).toBeInTheDocument();
+    expect(
+      screen.getByText(/System default: Adaptive, 700 tokens with 120/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Picks by structure. Good for: mixed, scans."),
+    ).toBeInTheDocument();
+  });
 
-describe("ChunkingProfilesSection", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockAuth.state = {
-      status: "authenticated",
-      session: {
-        userId: "user-1",
-        email: "admin@example.com",
-        role: "admin",
-        organizationId: "org-1",
-        organizationName: "Org One",
-      },
-    };
+  it("only explains the methods while the feature is off", async () => {
+    m.catalog.mockResolvedValue({
+      ...CATALOG,
+      default_config: { ...CONFIG, strategy: "gone" },
+      feature_chunking_profiles_enabled: false,
+    });
+    renderWithProviders(<ChunkingProfilesSection />);
+    expect(await screen.findByText(/turned off in this/)).toBeInTheDocument();
+    expect(screen.getByText(/System default: gone/)).toBeInTheDocument();
+    expect(m.list).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("button", { name: "Add a way to split" }),
+    ).toBeNull();
+  });
 
-    mockChunkingApi.getChunkingStrategyCatalog.mockResolvedValue({
-      strategies: [
-        {
-          name: "adaptive_hybrid",
-          display_name: "Adaptive Hybrid",
-          description: "Adaptive default.",
-          suitable_for: ["mixed enterprise content"],
-          requires_page_structure: false,
-          supports_hierarchical: false,
-        },
-        {
-          name: "page_aware",
-          display_name: "Page Aware",
-          description: "Preserves page boundaries.",
-          suitable_for: ["pdf"],
-          requires_page_structure: true,
-          supports_hierarchical: false,
-        },
-      ],
-      default_config: {
-        strategy: "adaptive_hybrid",
-        chunk_size_tokens: 700,
-        chunk_overlap_tokens: 120,
-        language: null,
-        min_tokens: 88,
-        strategy_options: {},
-      },
-      feature_chunking_profiles_enabled: true,
+  it("shows errors with retry", async () => {
+    m.catalog.mockRejectedValueOnce(apiError(500, "No methods"));
+    m.list.mockRejectedValueOnce(apiError(500, "No profiles"));
+    renderWithProviders(<ChunkingProfilesSection />);
+    await screen.findByText("No methods");
+    press("Retry");
+    await screen.findByText("No profiles");
+    press("Retry");
+    expect(await screen.findByText("Contracts")).toBeInTheDocument();
+  });
+
+  it("chooses another default", async () => {
+    m.setDefault.mockRejectedValueOnce(apiError(500, "Not changed"));
+    renderWithProviders(<ChunkingProfilesSection />);
+    await screen.findByText("Old one");
+    await chooseRowAction("Use as default", "Old one");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not changed");
+    press("Dismiss");
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    await chooseRowAction("Use as default", "Old one");
+    await waitFor(() => expect(m.list).toHaveBeenCalledTimes(2));
+    expect(m.setDefault).toHaveBeenLastCalledWith("p2");
+  });
+});
+
+describe("form", () => {
+  it("makes the first profile the default", async () => {
+    m.list.mockResolvedValue({ profiles: [] });
+    renderWithProviders(<ChunkingProfilesSection />);
+    await screen.findByText("The system default applies");
+    press("Add a way to split");
+    expect(screen.getByLabelText(/^Name/)).toHaveValue("Organization default");
+    m.create.mockRejectedValueOnce(apiError(409, "Name is taken"));
+    press("Save");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Name is taken");
+    type(/^Method/, "page");
+    type(/^Smallest part/, "60");
+    type(/^Language/, " en ");
+    press("Save");
+    await closed();
+    expect(m.create).toHaveBeenLastCalledWith({
+      name: "Organization default",
+      config: { ...CONFIG, strategy: "page", min_tokens: 60, language: "en" },
+      set_as_default: true,
     });
-    mockChunkingApi.listChunkingProfiles.mockResolvedValue({
-      profiles: [
-        {
-          profile_id: "profile-1",
-          organization_id: "org-1",
-          name: "Operations Default",
-          slug: "operations-default",
-          config: {
-            strategy: "adaptive_hybrid",
-            chunk_size_tokens: 700,
-            chunk_overlap_tokens: 120,
-            language: "en",
-            min_tokens: 88,
-            strategy_options: {},
-          },
-          is_default: true,
-          is_system: false,
-          created_at: "2026-05-20T08:00:00Z",
-          updated_at: "2026-05-20T08:00:00Z",
-          created_by_user_id: "user-1",
-          updated_by_user_id: "user-1",
-        },
-      ],
-      total: 1,
-      has_org_default: true,
+  });
+
+  it("needs a name and numbers that fit", async () => {
+    renderWithProviders(<ChunkingProfilesSection />);
+    await screen.findByText("Contracts");
+    press("Add a way to split");
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save).toBeDisabled();
+    expect(screen.queryByText(/at most 100/)).toBeNull();
+    type(/^Name/, "x".repeat(101));
+    type(/^Size/, "99");
+    type(/^Overlap/, "700");
+    type(/^Smallest part/, "501");
+    for (const text of [/at most 100/, /100 to 4000\.$/, /up to 2000/]) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+    expect(
+      screen.getByText(
+        "Enter a whole number from 1 to 500, or leave it empty.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Split the text" }),
+    ).toBeDisabled();
+    type(/^Name/, "Fine");
+    type(/^Size/, "800");
+    type(/^Smallest part/, "");
+    expect(save).toBeEnabled();
+    expect(
+      screen.getByRole("checkbox", { name: "Use for new documents" }),
+    ).not.toBeChecked();
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Use for new documents" }),
+    );
+    fireEvent.click(save);
+    await closed();
+    expect(m.create).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Fine", set_as_default: true }),
+    );
+  });
+
+  it("keeps what the form does not show", async () => {
+    renderWithProviders(<ChunkingProfilesSection />);
+    await screen.findByText("Contracts");
+    // The default has one action, so its button "Edit" is always there.
+    await openRowMenu("Old one");
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]);
+    expect(screen.getByLabelText(/^Method/)).toHaveValue("gone");
+    press("Cancel");
+    await closed();
+    fireEvent.click(screen.getByText("Contracts"));
+    expect(
+      screen.getByRole("checkbox", { name: "Use for new documents" }),
+    ).toBeDisabled();
+    type(/^Size/, "900");
+    press("Save");
+    await closed();
+    expect(m.update).toHaveBeenCalledWith("p1", {
+      name: "Contracts",
+      config: { ...profile().config, chunk_size_tokens: 900 },
+      set_as_default: true,
     });
-    mockChunkingApi.previewChunkingProfile.mockResolvedValue({
-      strategy_used: "page_aware",
-      chunk_count: 6,
-      min_tokens: 90,
-      max_tokens: 210,
+  });
+
+  it("tries the values on a text", async () => {
+    m.preview.mockRejectedValueOnce(apiError(500, "No preview"));
+    m.preview.mockResolvedValueOnce({
+      strategy_used: "page",
+      chunk_count: 2,
       avg_tokens: 153.5,
-      total_tokens: 921,
-      reason_codes: ["pdf_ocr_applied"],
+      max_tokens: 210,
+      reason_codes: [],
+      warnings: ["Very short text"],
       sample_chunks: [
         {
           chunk_index: 0,
-          token_count: 180,
-          section_path: "Handbook > Introduction",
           chunk_level: 0,
+          token_count: 180,
+          section_path: "Handbook > Intro",
+          is_parent: true,
+        },
+        {
+          chunk_index: 1,
+          chunk_level: 1,
+          token_count: 90,
+          section_path: null,
           is_parent: false,
         },
       ],
-      warnings: [],
     });
-    mockChunkingApi.updateChunkingProfile.mockResolvedValue({
-      profile_id: "profile-1",
-      organization_id: "org-1",
-      name: "Operations Default",
-      slug: "operations-default",
-      config: {
-        strategy: "adaptive_hybrid",
-        chunk_size_tokens: 700,
-        chunk_overlap_tokens: 120,
-        language: "en",
-        min_tokens: 88,
-        strategy_options: {},
-      },
-      is_default: true,
-      is_system: false,
-      created_at: "2026-05-20T08:00:00Z",
-      updated_at: "2026-05-20T08:00:00Z",
-      created_by_user_id: "user-1",
-      updated_by_user_id: "user-1",
+    renderWithProviders(<ChunkingProfilesSection />);
+    fireEvent.click(await screen.findByText("Contracts"));
+    const run = () => screen.getByRole("button", { name: "Split the text" });
+    type(/^Text/, "x".repeat(20_001));
+    expect(screen.getByText(/at most 20,?000/)).toBeInTheDocument();
+    expect(run()).toBeDisabled();
+    type(/^Text/, "Hello");
+    type(/^Treat it as/, "pdf");
+    fireEvent.click(run());
+    expect(await screen.findByRole("alert")).toHaveTextContent("No preview");
+    fireEvent.click(run());
+    const result = within(await screen.findByRole("status"));
+    for (const text of [
+      "153.5",
+      "As chosen above",
+      "Very short text",
+      "Handbook > Intro",
+      "Part 1, 180 tokens, level 0, holds smaller parts",
+      "Without a heading",
+      "Part 2, 90 tokens, level 1",
+    ]) {
+      expect(result.getByText(text)).toBeInTheDocument();
+    }
+    expect(m.preview).toHaveBeenLastCalledWith({
+      config: profile().config,
+      sample_text: "Hello",
+      file_type: "pdf",
     });
-  });
-
-  it("shows a restricted state for non-admin roles", async () => {
-    mockAuth.state = {
-      status: "authenticated",
-      session: {
-        userId: "user-2",
-        email: "member@example.com",
-        role: "member",
-        organizationId: "org-1",
-        organizationName: "Org One",
-      },
-    };
-
-    renderSection();
-
-    expect(
-      await screen.findByText("Chunking profiles restricted"),
-    ).toBeInTheDocument();
-    expect(mockChunkingApi.getChunkingStrategyCatalog).not.toHaveBeenCalled();
-  });
-
-  it("shows a loading state, not the restricted one, while the session loads", () => {
-    mockAuth.state = { status: "loading", session: null };
-
-    renderSection();
-
-    expect(screen.getByText("Loading session...")).toBeInTheDocument();
-    expect(
-      screen.queryByText("Chunking profiles restricted"),
-    ).not.toBeInTheDocument();
-    expect(mockChunkingApi.getChunkingStrategyCatalog).not.toHaveBeenCalled();
-  });
-
-  it("loads the default profile and previews safe chunk metadata", async () => {
-    renderSection();
-
-    expect(
-      await screen.findByRole("heading", { name: "Chunking Profiles" }),
-    ).toBeInTheDocument();
-    expect(await screen.findByLabelText("Profile Name")).toHaveValue(
-      "Operations Default",
-    );
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Preview profile" }),
-    );
-
-    await waitFor(() => {
-      expect(mockChunkingApi.previewChunkingProfile).toHaveBeenCalledWith(
-        expect.objectContaining({
-          file_type: "txt",
-          config: expect.objectContaining({
-            strategy: "adaptive_hybrid",
-            chunk_size_tokens: 700,
-            chunk_overlap_tokens: 120,
-          }),
-        }),
-      );
-    });
-    expect((await screen.findAllByText("page_aware")).length).toBeGreaterThan(
-      0,
-    );
-    expect(screen.getByText("pdf_ocr_applied")).toBeInTheDocument();
-    expect(screen.getByText("Handbook > Introduction")).toBeInTheDocument();
-  });
-
-  it("blocks invalid overlap values before saving", async () => {
-    renderSection();
-
-    await screen.findByLabelText("Profile Name");
-    const overlapInput = screen.getByLabelText("Overlap Tokens");
-    await userEvent.clear(overlapInput);
-    await userEvent.type(overlapInput, "700");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Save default profile" }),
-    );
-
-    expect(
-      await screen.findByText("Overlap must be smaller than chunk size."),
-    ).toBeInTheDocument();
-    expect(mockChunkingApi.updateChunkingProfile).not.toHaveBeenCalled();
-  });
-
-  it("saves the existing default profile through the update path", async () => {
-    renderSection();
-
-    await screen.findByLabelText("Profile Name");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Save default profile" }),
-    );
-
-    await waitFor(() => {
-      expect(mockChunkingApi.updateChunkingProfile).toHaveBeenCalledWith(
-        "profile-1",
-        expect.objectContaining({
-          name: "Operations Default",
-          set_as_default: true,
-          config: expect.objectContaining({
-            strategy: "adaptive_hybrid",
-            chunk_size_tokens: 700,
-            chunk_overlap_tokens: 120,
-          }),
-        }),
-      );
-    });
-    expect(
-      await screen.findByText("Default chunking profile saved."),
-    ).toBeInTheDocument();
   });
 });

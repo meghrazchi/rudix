@@ -295,10 +295,11 @@ describe("DocumentGraphInsightsPanel data", () => {
       "title",
       "model timeout",
     );
-    expect(screen.getByText("completed")).toHaveClass("bg-emerald-100");
-    expect(screen.getByText("running")).toHaveClass("bg-blue-100");
-    expect(screen.getByText("failed")).toHaveClass("bg-rose-100");
-    expect(screen.getByText("queued")).toHaveClass("bg-slate-100");
+    // Only the failed run is marked, with a dot before its word.
+    for (const status of ["completed", "running", "queued"]) {
+      expect(screen.getByText(status).children).toHaveLength(0);
+    }
+    expect(screen.getByText("failed").children).toHaveLength(1);
   });
 
   it("falls back to the raw date when formatting fails", async () => {

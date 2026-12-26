@@ -2,6 +2,9 @@ import { isValidLocale, type SupportedLocale } from "@/i18n/routing";
 
 export const AUTHENTICATED_APP_ROUTE_SEGMENTS = [
   "dashboard",
+  "dev",
+  "insights",
+  "library",
   "chat",
   "admin",
   "documents",

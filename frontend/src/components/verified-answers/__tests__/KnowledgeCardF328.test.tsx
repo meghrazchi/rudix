@@ -106,20 +106,27 @@ beforeEach(() => {
 
 // ── tests ──────────────────────────────────────────────────────────────────────
 
+/** Opens the "More actions" menu of the card. */
+async function openMenu() {
+  await userEvent.click(screen.getByRole("button", { name: /^More actions/ }));
+}
+
 describe("KnowledgeCard F328 — deprecated status", () => {
   it("shows deprecated warning banner for deprecated cards", () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "deprecated" })}
         queryKey={[]}
       />,
     );
-    expect(screen.getByText(/has been deprecated/i)).toBeInTheDocument();
+    expect(screen.getByText(/this answer is deprecated/i)).toBeInTheDocument();
   });
 
   it("shows Deprecated badge for deprecated cards", () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "deprecated" })}
         queryKey={[]}
       />,
@@ -127,13 +134,15 @@ describe("KnowledgeCard F328 — deprecated status", () => {
     expect(screen.getByText("Deprecated")).toBeInTheDocument();
   });
 
-  it("shows Restore button for deprecated cards (admin)", () => {
+  it("shows Restore button for deprecated cards (admin)", async () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "deprecated" })}
         queryKey={[]}
       />,
     );
+    await openMenu();
     expect(
       screen.getByRole("button", { name: /restore/i }),
     ).toBeInTheDocument();
@@ -145,10 +154,14 @@ describe("KnowledgeCard F328 — deprecated status", () => {
     );
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "deprecated" })}
         queryKey={[]}
       />,
     );
+    await openMenu();
+    await userEvent.click(screen.getByRole("button", { name: /restore/i }));
+    // The dialog asks first; its confirm button carries the same name.
     await userEvent.click(screen.getByRole("button", { name: /restore/i }));
     await waitFor(() =>
       expect(mockApi.restoreVerifiedAnswer).toHaveBeenCalledWith(
@@ -159,13 +172,15 @@ describe("KnowledgeCard F328 — deprecated status", () => {
 });
 
 describe("KnowledgeCard F328 — published card actions", () => {
-  it("shows Deprecate button for published cards (admin)", () => {
+  it("shows Deprecate button for published cards (admin)", async () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "published" })}
         queryKey={[]}
       />,
     );
+    await openMenu();
     expect(
       screen.getByRole("button", { name: /deprecate/i }),
     ).toBeInTheDocument();
@@ -177,10 +192,14 @@ describe("KnowledgeCard F328 — published card actions", () => {
     );
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "published" })}
         queryKey={[]}
       />,
     );
+    await openMenu();
+    await userEvent.click(screen.getByRole("button", { name: /deprecate/i }));
+    // The dialog asks first; its confirm button carries the same name.
     await userEvent.click(screen.getByRole("button", { name: /deprecate/i }));
     await waitFor(() =>
       expect(mockApi.deprecateVerifiedAnswer).toHaveBeenCalledWith(
@@ -191,10 +210,15 @@ describe("KnowledgeCard F328 — published card actions", () => {
 });
 
 describe("KnowledgeCard F328 — duplicate action", () => {
-  it("shows Duplicate button for writer roles", () => {
+  it("shows Duplicate button for writer roles", async () => {
     wrap(
-      <KnowledgeCard answer={makeAnswer({ status: "draft" })} queryKey={[]} />,
+      <KnowledgeCard
+        defaultOpen
+        answer={makeAnswer({ status: "draft" })}
+        queryKey={[]}
+      />,
     );
+    await openMenu();
     expect(
       screen.getByRole("button", { name: /duplicate/i }),
     ).toBeInTheDocument();
@@ -207,11 +231,13 @@ describe("KnowledgeCard F328 — duplicate action", () => {
     const onDuplicated = vi.fn();
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "draft" })}
         queryKey={[]}
         onDuplicated={onDuplicated}
       />,
     );
+    await openMenu();
     await userEvent.click(screen.getByRole("button", { name: /duplicate/i }));
     await waitFor(() =>
       expect(mockApi.duplicateVerifiedAnswer).toHaveBeenCalledWith(
@@ -224,7 +250,11 @@ describe("KnowledgeCard F328 — duplicate action", () => {
   it("hides Duplicate for viewer roles", () => {
     mockPermissions.role = "viewer";
     wrap(
-      <KnowledgeCard answer={makeAnswer({ status: "draft" })} queryKey={[]} />,
+      <KnowledgeCard
+        defaultOpen
+        answer={makeAnswer({ status: "draft" })}
+        queryKey={[]}
+      />,
     );
     expect(
       screen.queryByRole("button", { name: /duplicate/i }),
@@ -233,25 +263,29 @@ describe("KnowledgeCard F328 — duplicate action", () => {
 });
 
 describe("KnowledgeCard F328 — archived card restore", () => {
-  it("shows Restore button for archived cards", () => {
+  it("shows Restore button for archived cards", async () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "archived" })}
         queryKey={[]}
       />,
     );
+    await openMenu();
     expect(
       screen.getByRole("button", { name: /restore/i }),
     ).toBeInTheDocument();
   });
 
-  it("does not show Archive button when card is restorable", () => {
+  it("does not show Archive button when card is restorable", async () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "archived" })}
         queryKey={[]}
       />,
     );
+    await openMenu();
     expect(
       screen.queryByRole("button", { name: /^archive$/i }),
     ).not.toBeInTheDocument();

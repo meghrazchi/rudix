@@ -91,31 +91,27 @@ export function ErrorState({
       role="alert"
       aria-live="assertive"
       aria-label={t("error.aria")}
-      className={`rounded-lg border border-rose-200 bg-rose-50 ${
+      className={`bg-app-danger-soft rounded-lg ${
         compact ? "px-3 py-2" : "px-4 py-4"
-      } text-rose-900`}
+      } text-app-ink`}
     >
       <p
         className={
-          compact ? "text-sm font-semibold" : "text-base font-semibold"
+          compact
+            ? "text-app-danger text-sm font-semibold"
+            : "text-app-danger text-base font-semibold"
         }
       >
         {resolvedTitle}
       </p>
-      <p className={`${compact ? "mt-1 text-xs" : "mt-1 text-sm"}`}>
-        {resolvedDescription}
-      </p>
+      <p className="mt-1 text-sm">{resolvedDescription}</p>
       {safeRequestId ? (
-        <p className="mt-2 text-xs">
+        <p className="text-app-ink-muted mt-2 text-sm">
           {t("traceId")} <span className="font-semibold">{safeRequestId}</span>
         </p>
       ) : null}
-      <div className="mt-2">
-        <RetryAction
-          onRetry={onRetry}
-          label={retryLabel}
-          className="rounded border border-rose-300 bg-white px-3 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60"
-        />
+      <div className="mt-3 empty:hidden">
+        <RetryAction onRetry={onRetry} label={retryLabel} />
       </div>
     </section>
   );

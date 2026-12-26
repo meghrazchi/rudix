@@ -1,71 +1,114 @@
 "use client";
 
-import { queryKeys } from "@/lib/api/query";
-import { InviteDialog } from "@/components/admin/team/InviteDialog";
-import { ConfirmDialog } from "@/components/admin/team/ConfirmDialog";
-import { SetPasswordDialog } from "@/components/admin/team/SetPasswordDialog";
+import dynamic from "next/dynamic";
+import { ChangeRoleDialog } from "@/components/admin/team/ChangeRoleDialog";
 import { ResetMfaDialog } from "@/components/admin/team/ResetMfaDialog";
-import { useTeamController } from "@/components/admin/team/useTeamController";
+import type { ConfirmAction } from "@/components/admin/team/teamShared";
+import type { TeamController } from "@/components/admin/team/useTeamController";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { queryKeys } from "@/lib/api/query";
 
-export function TeamModals({
-  ctl,
-}: {
-  ctl: ReturnType<typeof useTeamController>;
-}) {
+// The dialogs with a form bring the form library; it loads with them.
+const InviteDialog = dynamic(
+  () =>
+    import("@/components/admin/team/InviteDialog").then(
+      (module) => module.InviteDialog,
+    ),
+  { ssr: false },
+);
+
+const SetPasswordDialog = dynamic(
+  () =>
+    import("@/components/admin/team/SetPasswordDialog").then(
+      (module) => module.SetPasswordDialog,
+    ),
+  { ssr: false },
+);
+
+/** Title, text and button of a confirmation. */
+function confirmText(t: TeamController["t"], action: ConfirmAction) {
+  if (action.kind === "revoke") {
+    return {
+      title: t("confirmRevoke.title", { email: action.invitation.email }),
+      description: t("confirmRevoke.description"),
+      confirmLabel: t("actions.revoke"),
+    };
+  }
+  const name = action.member.name || action.member.email;
+  return action.kind === "remove"
+    ? {
+        title: t("confirmRemove.title", { name }),
+        description: t("confirmRemove.description"),
+        confirmLabel: t("actions.remove"),
+        // Removal cannot be undone.
+        typeToConfirm: action.member.email,
+      }
+    : {
+        title: t("confirmDeactivate.title", { name }),
+        description: t("confirmDeactivate.description"),
+        confirmLabel: t("actions.deactivate"),
+      };
+}
+
+export function TeamModals({ ctl }: { ctl: TeamController }) {
   const {
     t,
     queryClient,
-    showInviteDialog,
-    setShowInviteDialog,
     confirmAction,
-    setConfirmAction,
+    roleMember,
     setPasswordMember,
-    setSetPasswordMember,
-    setToast,
-    removeMutation,
-    deactivateMutation,
-    revokeMutation,
-    handleConfirm,
     resetMfaMember,
-    setResetMfaMember,
-    resetMfaError,
+    updateRoleMutation,
     resetMfaMutation,
   } = ctl;
 
   return (
     <>
-      {showInviteDialog && (
+      {ctl.showInviteDialog ? (
         <InviteDialog
-          onClose={() => setShowInviteDialog(false)}
+          onClose={() => ctl.setShowInviteDialog(false)}
           onSuccess={() => {
-            setShowInviteDialog(false);
-            setToast({ tone: "success", message: t("toasts.inviteSent") });
+            ctl.setShowInviteDialog(false);
+            ctl.setToast({ tone: "success", message: t("toasts.inviteSent") });
             void queryClient.invalidateQueries({
               queryKey: queryKeys.adminTeam.all,
             });
           }}
         />
-      )}
+      ) : null}
 
-      {confirmAction && (
+      {confirmAction ? (
         <ConfirmDialog
-          action={confirmAction}
-          onConfirm={handleConfirm}
-          onCancel={() => setConfirmAction(null)}
-          isPending={
-            removeMutation.isPending ||
-            deactivateMutation.isPending ||
-            revokeMutation.isPending
+          open
+          {...confirmText(t, confirmAction)}
+          onConfirm={ctl.handleConfirm}
+          onClose={() => ctl.setConfirmAction(null)}
+          pending={
+            ctl.removeMutation.isPending ||
+            ctl.deactivateMutation.isPending ||
+            ctl.revokeMutation.isPending
           }
         />
-      )}
+      ) : null}
 
-      {resetMfaMember && (
+      {roleMember ? (
+        <ChangeRoleDialog
+          member={roleMember}
+          isPending={updateRoleMutation.isPending}
+          error={ctl.roleError}
+          onClose={() => ctl.setRoleMember(null)}
+          onSave={(role) =>
+            updateRoleMutation.mutate({ memberId: roleMember.member_id, role })
+          }
+        />
+      ) : null}
+
+      {resetMfaMember ? (
         <ResetMfaDialog
           member={resetMfaMember}
           isPending={resetMfaMutation.isPending}
-          error={resetMfaError}
-          onCancel={() => setResetMfaMember(null)}
+          error={ctl.resetMfaError}
+          onCancel={() => ctl.setResetMfaMember(null)}
           onConfirm={(reason) =>
             resetMfaMutation.mutate({
               memberId: resetMfaMember.member_id,
@@ -73,18 +116,21 @@ export function TeamModals({
             })
           }
         />
-      )}
+      ) : null}
 
-      {setPasswordMember && (
+      {setPasswordMember ? (
         <SetPasswordDialog
           member={setPasswordMember}
-          onClose={() => setSetPasswordMember(null)}
+          onClose={() => ctl.setSetPasswordMember(null)}
           onSuccess={() => {
-            setSetPasswordMember(null);
-            setToast({ tone: "success", message: t("toasts.passwordUpdated") });
+            ctl.setSetPasswordMember(null);
+            ctl.setToast({
+              tone: "success",
+              message: t("toasts.passwordUpdated"),
+            });
           }}
         />
-      )}
+      ) : null}
     </>
   );
 }

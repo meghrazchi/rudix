@@ -76,7 +76,7 @@ function CollectionChoice({
         ariaLabel={t("searchCollections")}
       />
       {/* Chosen collections that are not on this page stay chosen. */}
-      <p className="text-xs text-[#5f5b72]">
+      <p className="text-app-ink-muted text-xs">
         {t("chosen", { count: selected.length })}
       </p>
       <QueryView query={list.query}>
@@ -155,7 +155,7 @@ export function ScanPolicyDialog({
   );
   const fieldError = (message: string | undefined) =>
     message ? (
-      <p className="text-xs text-rose-700">{t(`validation.${message}`)}</p>
+      <p className="text-app-danger text-xs">{t(`validation.${message}`)}</p>
     ) : null;
 
   return (
@@ -274,7 +274,7 @@ export function ScanPolicyDialog({
           <input type="checkbox" {...form.register("enabled")} />
           {t("policies.enabled")}
         </label>
-        <p className="text-xs text-[#5f5b72]">{t("scan.rescanHint")}</p>
+        <p className="text-app-ink-muted text-xs">{t("scan.rescanHint")}</p>
         <FormActions
           pending={save.isPending}
           error={save.error}

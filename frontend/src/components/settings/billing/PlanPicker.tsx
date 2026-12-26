@@ -1,11 +1,11 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import {
-  type BillingCatalogPlan,
-  type BillingInterval,
-} from "@/lib/api/billing";
+import clsx from "clsx";
+import { useLocale, useTranslations } from "next-intl";
+
 import { formatMinorAmount } from "@/components/settings/billing/paymentFormat";
+import { Button } from "@/components/ui/Button";
+import type { BillingCatalogPlan, BillingInterval } from "@/lib/api/billing";
 
 export type PlanPickerProps = {
   plans: BillingCatalogPlan[];
@@ -19,9 +19,12 @@ export type PlanPickerProps = {
   onSelect: (plan: BillingCatalogPlan) => void;
 };
 
-const INTERVALS: BillingInterval[] = ["month", "year"];
+const INTERVALS = [
+  ["month", "monthly"],
+  ["year", "yearly"],
+] as const;
 
-/** Plan cards with an interval switch; actions only for billing:manage. */
+/** Plans side by side with a month/year switch; actions only for billing:manage. */
 export function PlanPicker({
   plans,
   interval,
@@ -34,91 +37,86 @@ export function PlanPicker({
   onSelect,
 }: PlanPickerProps) {
   const t = useTranslations("settings.billing.payments");
-
+  const locale = useLocale();
   if (plans.length === 0) {
-    return <p className="text-sm text-[#777587]">{t("noPlans")}</p>;
+    return <p className="text-app-ink-muted text-sm">{t("noPlans")}</p>;
   }
-
   return (
     <div className="space-y-4">
       <div
         role="radiogroup"
         aria-label={t("intervalLabel")}
-        className="inline-flex rounded-xl border border-[#d2cee6] bg-white p-1"
+        className="flex flex-wrap gap-x-5 gap-y-2"
       >
-        {INTERVALS.map((value) => (
-          <button
+        {INTERVALS.map(([value, label]) => (
+          <label
             key={value}
-            type="button"
-            role="radio"
-            aria-checked={interval === value}
-            onClick={() => onIntervalChange(value)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-              interval === value
-                ? "bg-[#3525cd] text-white"
-                : "text-[#464555] hover:bg-[#f5f3ff]"
-            }`}
+            className="text-app-ink flex cursor-pointer items-center gap-2 text-sm"
           >
-            {value === "month" ? t("monthly") : t("yearly")}
-          </button>
+            <input
+              type="radio"
+              name="billing-interval"
+              className="app-focus accent-app-accent h-4 w-4"
+              checked={interval === value}
+              onChange={() => onIntervalChange(value)}
+            />
+            {t(label)}
+          </label>
         ))}
       </div>
-
-      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {plans.map((plan) => {
           const price = plan.prices.find((p) => p.interval === interval);
           const purchasable = plan.purchasable_intervals.includes(interval);
           const isCurrent =
             plan.plan_key === currentPlanKey && interval === currentInterval;
-          const busy = busyPlanKey === plan.plan_key;
           return (
             <li
               key={plan.plan_key}
-              className={`flex flex-col rounded-2xl border p-5 ${
-                isCurrent
-                  ? "border-[#3525cd] bg-[#f5f3ff]"
-                  : "border-[#c7c4d8] bg-white"
-              }`}
               data-testid={`plan-card-${plan.plan_key}`}
+              className={clsx(
+                "flex flex-col gap-4 rounded-lg border p-4",
+                isCurrent ? "border-app-accent" : "border-app-border",
+              )}
             >
-              <h3 className="text-lg font-bold text-[#1b1b24]">
-                {plan.display_name}
-              </h3>
-              <p className="mt-1 text-sm text-[#464555]">
-                {price
-                  ? t(interval === "month" ? "perMonth" : "perYear", {
-                      price: formatMinorAmount(
-                        price.amount_minor,
-                        price.currency,
-                      ),
-                    })
-                  : t("priceUnavailable")}
-              </p>
-              <div className="mt-4 flex-1" />
+              <div>
+                <h3 className="text-app-ink text-base font-semibold">
+                  {plan.display_name}
+                </h3>
+                <p className="text-app-ink-muted mt-1 text-sm">
+                  {price
+                    ? t(interval === "month" ? "perMonth" : "perYear", {
+                        price: formatMinorAmount(
+                          price.amount_minor,
+                          price.currency,
+                          locale,
+                        ),
+                      })
+                    : t("priceUnavailable")}
+                </p>
+              </div>
               {isCurrent ? (
-                <span className="rounded-xl border border-[#3525cd] px-4 py-2 text-center text-sm font-semibold text-[#3525cd]">
+                <p className="text-app-accent mt-auto flex h-9 items-center text-sm font-medium">
                   {t("currentPlan")}
-                </span>
+                </p>
               ) : canManage && purchasable ? (
-                <button
-                  type="button"
+                <Button
+                  className="mt-auto self-start"
+                  loading={busyPlanKey === plan.plan_key}
                   disabled={busyPlanKey !== null}
                   onClick={() => onSelect(plan)}
-                  className="rounded-xl bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2b1fa8] disabled:opacity-60"
                 >
-                  {busy
-                    ? t("redirecting")
-                    : hasSubscription
-                      ? t("switchTo", { plan: plan.display_name })
-                      : t("subscribe")}
-                </button>
+                  {hasSubscription
+                    ? t("switchTo", { plan: plan.display_name })
+                    : t("subscribe")}
+                </Button>
               ) : null}
             </li>
           );
         })}
       </ul>
-      {!canManage && (
-        <p className="text-xs text-[#777587]">{t("manageOnlyHint")}</p>
+      {canManage ? null : (
+        <p className="text-app-ink-muted text-sm">{t("manageOnlyHint")}</p>
       )}
     </div>
   );

@@ -227,7 +227,6 @@ describe("useDocumentDetail derived state", () => {
     const { result } = await setup();
     expect(result.current.canDelete).toBe(false);
     expect(result.current.canReindex).toBe(false);
-    expect(result.current.canShowMoreActions).toBe(false);
   });
 
   it("treats 404 and 403 loads as not found or inaccessible", async () => {

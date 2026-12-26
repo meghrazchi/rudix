@@ -87,14 +87,24 @@ describe("configHelpers", () => {
   });
 
   it("validates required and url fields", () => {
-    expect(validateConfigField(bool, "", true)).toBeNull();
-    expect(validateConfigField(str, "  ", true)).toBe("required");
-    expect(validateConfigField(str, true, true)).toBe("required");
-    expect(validateConfigField(str, "", false)).toBeNull();
+    expect(validateConfigField("field", bool, "", true)).toBeNull();
+    expect(validateConfigField("field", str, "  ", true)).toBe("required");
+    expect(validateConfigField("field", str, true, true)).toBe("required");
+    expect(validateConfigField("field", str, "", false)).toBeNull();
     const uri: Field = { type: "string", format: "uri" };
-    expect(validateConfigField(uri, "ftp://x", false)).toBe("url");
-    expect(validateConfigField(uri, "https://x.y", true)).toBeNull();
-    expect(validateConfigField(str, "anything", true)).toBeNull();
+    expect(validateConfigField("field", uri, "ftp://x", false)).toBe("url");
+    expect(validateConfigField("field", uri, "https://x.y", true)).toBeNull();
+    expect(validateConfigField("field", str, "anything", true)).toBeNull();
+  });
+
+  it("accepts only plain IDs in the ID lists", () => {
+    const ids: Field = { type: "array" };
+    const check = (name: string, value: string) =>
+      validateConfigField(name, ids, value, false);
+    expect(check("folder_ids", "abc, folder:b!1:2")).toBeNull();
+    expect(check("folder_ids", "drive.google.com/folders/abc")).toBe("id");
+    expect(check("drive_ids", "abc def")).toBe("id");
+    expect(check("include_folder_paths", "/docs/a b")).toBeNull();
   });
 
   it("parses values by type", () => {

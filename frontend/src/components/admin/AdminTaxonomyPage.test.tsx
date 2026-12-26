@@ -1,289 +1,230 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminTaxonomyPage } from "@/components/admin/AdminTaxonomyPage";
-import type {
-  MetadataFieldListResponse,
-  MetadataFieldResponse,
-} from "@/lib/api/metadata";
+import { apiError } from "@/test/api-error";
+import { renderWithProviders } from "@/test/render";
+import { chooseRowAction } from "@/test/row-menu";
 
-// ── Mocks ─────────────────────────────────────────────────────────────────────
-
-const mockApi = vi.hoisted(() => ({
-  listMetadataFields: vi.fn(),
-  createMetadataField: vi.fn(),
-  updateMetadataField: vi.fn(),
-  deleteMetadataField: vi.fn(),
+const m = vi.hoisted(() => ({
+  role: "admin" as string | null,
+  list: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+  remove: vi.fn(),
 }));
-
-const mockPermissions = vi.hoisted(() => ({
-  role: "admin" as string,
-  isAdmin: true,
-  isOwner: false,
-  isMember: false,
-  isViewer: false,
-  hasPermission: () => true,
-  hasAnyPermission: () => true,
-  hasAllPermissions: () => true,
-  permissions: new Set<string>(),
-}));
-
-vi.mock("@/lib/api/metadata", () => ({
-  listMetadataFields: (inactive?: boolean) =>
-    mockApi.listMetadataFields(inactive),
-  createMetadataField: (payload: unknown) =>
-    mockApi.createMetadataField(payload),
-  updateMetadataField: (id: string, payload: unknown) =>
-    mockApi.updateMetadataField(id, payload),
-  deleteMetadataField: (id: string) => mockApi.deleteMetadataField(id),
-}));
-
 vi.mock("@/lib/use-permissions", () => ({
-  usePermissions: () => mockPermissions,
+  usePermissions: () => ({ role: m.role }),
+}));
+vi.mock("@/lib/api/metadata", () => ({
+  listMetadataFields: (all: boolean) => m.list(all),
+  createMetadataField: (body: unknown) => m.create(body),
+  updateMetadataField: (...args: unknown[]) => m.update(...args),
+  deleteMetadataField: (id: string) => m.remove(id),
 }));
 
-vi.mock("@/lib/forbidden", () => ({
-  isForbiddenError: () => false,
-  extractRequestIdFromError: () => null,
-  getSupportAction: () => null,
-  sanitizeRequestId: () => null,
-}));
+const field = (over: Record<string, unknown> = {}) => ({
+  field_id: "f1",
+  name: "department",
+  display_name: "Department",
+  field_type: "select",
+  allowed_values: ["Sales", "Support"],
+  is_required: true,
+  is_filterable: false,
+  description: "Who owns it",
+  sort_order: 3,
+  is_active: true,
+  ...over,
+});
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const type = (label: RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const check = (name: string) =>
+  fireEvent.click(screen.getByRole("checkbox", { name }));
+const closed = () =>
+  waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-vi.mock("@/lib/api/errors", () => ({
-  getApiErrorMessage: (err: unknown) =>
-    err instanceof Error ? err.message : "Error",
-}));
-
-vi.mock("@/lib/api/query", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/lib/api/query")>();
-  return {
-    ...real,
-    invalidateAfterMutation: vi.fn().mockResolvedValue(undefined),
-  };
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.role = "admin";
+  m.list.mockResolvedValue({ items: [field()] });
 });
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function makeField(
-  overrides: Partial<MetadataFieldResponse> = {},
-): MetadataFieldResponse {
-  return {
-    field_id: "field-1",
-    organization_id: "org-1",
-    name: "department",
-    display_name: "Department",
-    field_type: "text",
-    allowed_values: null,
-    is_required: false,
-    is_filterable: true,
-    description: null,
-    sort_order: 0,
-    is_active: true,
-    created_at: "2026-06-25T10:00:00Z",
-    updated_at: "2026-06-25T10:00:00Z",
-    ...overrides,
-  };
-}
-
-function makeList(
-  fields: MetadataFieldResponse[] = [],
-): MetadataFieldListResponse {
-  return { items: fields, total: fields.length };
-}
-
-function renderPage() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <AdminTaxonomyPage />
-    </QueryClientProvider>,
-  );
-}
-
-// ── Tests ─────────────────────────────────────────────────────────────────────
-
-describe("AdminTaxonomyPage", () => {
-  beforeEach(() => {
-    mockApi.listMetadataFields.mockReset();
-    mockApi.createMetadataField.mockReset();
-    mockApi.updateMetadataField.mockReset();
-    mockApi.deleteMetadataField.mockReset();
-    mockPermissions.isAdmin = true;
-    mockPermissions.role = "admin";
+describe("list of fields", () => {
+  it("is for owners and admins", () => {
+    m.role = "member";
+    renderWithProviders(<AdminTaxonomyPage />);
+    expect(screen.getByText("Forbidden")).toBeInTheDocument();
+    expect(m.list).not.toHaveBeenCalled();
   });
 
-  it("shows empty state when no fields defined", async () => {
-    mockApi.listMetadataFields.mockResolvedValue(makeList());
-    renderPage();
-    await waitFor(() => {
-      expect(
-        screen.getByText(/no metadata fields defined/i),
-      ).toBeInTheDocument();
-    });
+  it("shows an error with retry, then the empty list", async () => {
+    m.list.mockRejectedValueOnce(apiError(500, "Fields are down"));
+    m.list.mockResolvedValueOnce({});
+    renderWithProviders(<AdminTaxonomyPage />);
+    await screen.findByText("Fields are down");
+    press("Retry");
+    expect(await screen.findByText("No fields yet")).toBeInTheDocument();
   });
 
-  it("renders table with field rows", async () => {
-    mockApi.listMetadataFields.mockResolvedValue(makeList([makeField()]));
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("department")).toBeInTheDocument();
-      expect(screen.getByText("Department")).toBeInTheDocument();
-    });
-  });
-
-  it("shows FieldTypeChip for field type", async () => {
-    mockApi.listMetadataFields.mockResolvedValue(
-      makeList([
-        makeField({
-          field_type: "select",
-          name: "region",
+  it("lists fields that are off as well", async () => {
+    m.list.mockResolvedValue({
+      items: [
+        field(),
+        field({
+          field_id: "f2",
           display_name: "Region",
+          field_type: "text",
+          description: null,
+          is_required: false,
+          is_filterable: true,
+          is_active: false,
         }),
-      ]),
-    );
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("Select")).toBeInTheDocument();
+      ],
     });
+    renderWithProviders(<AdminTaxonomyPage />);
+    const row = within((await screen.findByText("Department")).closest("tr")!);
+    for (const text of [
+      "Who owns it",
+      "One choice from a list",
+      "Yes",
+      "No",
+      "In use",
+    ]) {
+      expect(row.getByText(text)).toBeInTheDocument();
+    }
+    const off = within(screen.getByText("Region").closest("tr")!);
+    expect(off.getByText("Off")).toBeInTheDocument();
+    expect(m.list).toHaveBeenCalledWith(true);
+    press("Columns");
+    check("Internal name");
+    expect(row.getByText("department")).toBeInTheDocument();
+    for (const name of ["Name", "Status"]) press(name);
   });
 
-  it("shows create form on Add field click", async () => {
-    mockApi.listMetadataFields.mockResolvedValue(makeList());
-    renderPage();
+  it("turns a field off and on, and shows a failure", async () => {
+    m.update.mockRejectedValueOnce(apiError(500, "Not changed"));
+    renderWithProviders(<AdminTaxonomyPage />);
+    await chooseRowAction("Turn off");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not changed");
+    expect(m.update).toHaveBeenCalledWith("f1", { is_active: false });
+    press("Dismiss");
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    m.list.mockResolvedValue({ items: [field({ is_active: false })] });
+    await chooseRowAction("Turn off");
+    expect(await screen.findByText("Off")).toBeInTheDocument();
+    await chooseRowAction("Turn on");
     await waitFor(() =>
-      expect(screen.getByText(/no metadata fields/i)).toBeInTheDocument(),
+      expect(m.update).toHaveBeenLastCalledWith("f1", { is_active: true }),
     );
-    fireEvent.click(screen.getByRole("button", { name: /add field/i }));
-    expect(screen.getByText("New metadata field")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("e.g. department")).toBeInTheDocument();
   });
 
-  it("submits create form and shows new field", async () => {
-    mockApi.listMetadataFields
-      .mockResolvedValueOnce(makeList())
-      .mockResolvedValue(makeList([makeField()]));
-    mockApi.createMetadataField.mockResolvedValue(makeField());
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText(/no metadata fields/i)).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /add field/i }));
-
-    fireEvent.change(screen.getByPlaceholderText("e.g. department"), {
+  it("deletes only after the internal name is typed", async () => {
+    m.remove.mockRejectedValueOnce(apiError(500, "Not deleted"));
+    renderWithProviders(<AdminTaxonomyPage />);
+    await chooseRowAction("Delete");
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText(/removed from every document/)).toBeInTheDocument();
+    const confirm = dialog.getByRole("button", { name: "Delete" });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(dialog.getByRole("textbox"), {
       target: { value: "department" },
     });
-    fireEvent.change(screen.getByPlaceholderText("e.g. Department"), {
-      target: { value: "Department" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /create field/i }));
-
-    await waitFor(() => {
-      expect(mockApi.createMetadataField).toHaveBeenCalledWith(
-        expect.objectContaining({
-          name: "department",
-          display_name: "Department",
-        }),
-      );
-    });
+    fireEvent.click(confirm);
+    expect(await dialog.findByRole("alert")).toHaveTextContent("Not deleted");
+    fireEvent.click(confirm);
+    await closed();
+    expect(m.remove).toHaveBeenLastCalledWith("f1");
+    await chooseRowAction("Delete");
+    press("Cancel");
+    await closed();
   });
+});
 
-  it("shows edit form with pre-filled display_name", async () => {
-    mockApi.listMetadataFields.mockResolvedValue(makeList([makeField()]));
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Department")).toBeInTheDocument(),
+describe("form", () => {
+  it("makes the internal name from the label", async () => {
+    m.create.mockRejectedValueOnce(apiError(409, "Name is taken"));
+    renderWithProviders(<AdminTaxonomyPage />);
+    press("Add field");
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save).toBeDisabled();
+    type(/^Name/, " Contract type! ");
+    expect(screen.getByLabelText(/^Internal name/)).toHaveValue(
+      "contract_type",
     );
-    fireEvent.click(screen.getByRole("button", { name: /^edit$/i }));
-    const input = screen.getByPlaceholderText(
-      "e.g. Department",
-    ) as HTMLInputElement;
-    expect(input.value).toBe("Department");
-  });
-
-  it("calls updateMetadataField on save", async () => {
-    mockApi.listMetadataFields.mockResolvedValue(makeList([makeField()]));
-    mockApi.updateMetadataField.mockResolvedValue(
-      makeField({ display_name: "Business Unit" }),
-    );
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Department")).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /^edit$/i }));
-
-    const input = screen.getByPlaceholderText("e.g. Department");
-    fireEvent.change(input, { target: { value: "Business Unit" } });
-    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
-
-    await waitFor(() => {
-      expect(mockApi.updateMetadataField).toHaveBeenCalledWith(
-        "field-1",
-        expect.objectContaining({ display_name: "Business Unit" }),
-      );
+    type(/^Kind/, "multi_select");
+    expect(save).toBeDisabled();
+    type(/^Choices/, "A, , B");
+    check("Required");
+    check("Can be filtered");
+    type(/^Description/, " x ");
+    type(/^Position/, "2.5");
+    expect(save).toBeDisabled();
+    type(/^Position/, "2");
+    fireEvent.click(save);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Name is taken");
+    fireEvent.click(save);
+    await closed();
+    expect(m.create).toHaveBeenLastCalledWith({
+      name: "contract_type",
+      display_name: "Contract type!",
+      field_type: "multi_select",
+      allowed_values: ["A", "B"],
+      is_required: true,
+      is_filterable: false,
+      description: "x",
+      sort_order: 2,
     });
   });
 
-  it("opens delete confirmation dialog", async () => {
-    mockApi.listMetadataFields.mockResolvedValue(makeList([makeField()]));
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Department")).toBeInTheDocument(),
+  it("asks for an internal name when the label gives none", async () => {
+    renderWithProviders(<AdminTaxonomyPage />);
+    press("Add field");
+    type(/^Name/, "قسم");
+    expect(screen.getByText(/small letters a to z/)).toBeInTheDocument();
+    type(/^Internal name/, "dept");
+    press("Save");
+    await closed();
+    expect(m.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "dept",
+        allowed_values: null,
+        description: null,
+      }),
     );
-    fireEvent.click(screen.getAllByRole("button", { name: /^delete$/i })[0]);
-    expect(screen.getByText(/delete field\?/i)).toBeInTheDocument();
   });
 
-  it("calls deleteMetadataField on confirm", async () => {
-    mockApi.listMetadataFields
-      .mockResolvedValueOnce(makeList([makeField()]))
-      .mockResolvedValue(makeList());
-    mockApi.deleteMetadataField.mockResolvedValue(undefined);
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Department")).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getAllByRole("button", { name: /^delete$/i })[0]);
-    // Wait for dialog, then pick the dialog's Delete button (last one)
-    await waitFor(() => screen.getByText(/delete field\?/i));
-    const confirmBtn = screen
-      .getAllByRole("button", {
-        name: /^delete$/i,
-      })
-      .at(-1)!;
-    fireEvent.click(confirmBtn);
-
-    await waitFor(() => {
-      expect(mockApi.deleteMetadataField).toHaveBeenCalledWith("field-1");
+  it("edits a field but not its name or kind", async () => {
+    renderWithProviders(<AdminTaxonomyPage />);
+    await chooseRowAction("Edit");
+    expect(screen.getByLabelText(/^Internal name/)).toBeDisabled();
+    expect(screen.getByLabelText(/^Kind/)).toBeDisabled();
+    expect(screen.getByLabelText(/^Choices/)).toHaveValue("Sales, Support");
+    type(/^Name/, "Team");
+    press("Save");
+    await closed();
+    expect(m.update).toHaveBeenCalledWith("f1", {
+      display_name: "Team",
+      allowed_values: ["Sales", "Support"],
+      is_required: true,
+      is_filterable: false,
+      description: "Who owns it",
+      sort_order: 3,
     });
   });
 
-  it("shows forbidden state for non-admin", async () => {
-    mockPermissions.isAdmin = false;
-    mockPermissions.role = "member";
-    mockApi.listMetadataFields.mockResolvedValue(makeList());
-    renderPage();
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("button", { name: /add field/i }),
-      ).not.toBeInTheDocument();
+  it("sends no choices for a field without a list", async () => {
+    m.list.mockResolvedValue({
+      items: [
+        field({ field_type: "date", allowed_values: null, description: null }),
+      ],
     });
-  });
-
-  it("shows inactive fields when toggle enabled", async () => {
-    const inactive = makeField({ is_active: false, display_name: "OldField" });
-    mockApi.listMetadataFields.mockResolvedValue(makeList([inactive]));
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText(/no metadata fields/i)).toBeInTheDocument(),
-    );
-    // Toggle show inactive
-    const toggle = screen.getByRole("checkbox", { name: /show inactive/i });
-    fireEvent.click(toggle);
-    await waitFor(() => {
-      expect(screen.getByText("Inactive")).toBeInTheDocument();
-    });
+    renderWithProviders(<AdminTaxonomyPage />);
+    fireEvent.click(await screen.findByText("Department"));
+    expect(screen.queryByLabelText(/^Choices/)).toBeNull();
+    press("Save");
+    await closed();
+    expect(m.update.mock.calls[0][1].allowed_values).toBeUndefined();
   });
 });

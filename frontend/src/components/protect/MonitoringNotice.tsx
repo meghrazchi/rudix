@@ -46,7 +46,7 @@ export default function MonitoringNotice({
     <div
       role="status"
       data-testid="monitoring-notice"
-      className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d7d4e8] bg-white px-4 py-3 text-sm text-[#2a2640] lg:mx-8"
+      className="border-app-border bg-app-surface text-app-ink mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm lg:mx-8"
     >
       <p className="min-w-0">
         {t("text")}{" "}
@@ -56,7 +56,7 @@ export default function MonitoringNotice({
       </p>
       <button
         type="button"
-        className="rounded-lg border border-[#d2cee6] px-3 py-1.5 font-semibold text-[#3e376f]"
+        className="border-app-border-control text-app-ink rounded-lg border px-3 py-1.5 font-semibold"
         onClick={() => {
           try {
             window.localStorage.setItem(STORAGE_KEY, version);

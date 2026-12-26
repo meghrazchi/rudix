@@ -7,19 +7,18 @@ import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { SkeletonBlock } from "@/components/states/SkeletonBlock";
 import { protectErrorKey } from "@/components/protect/errors";
+import { buttonClass } from "@/components/ui/Button";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 import type { Severity } from "@/lib/schemas/ai-security";
 import { useOverlayFocus } from "@/lib/use-overlay-focus";
 
 // Small pieces every screen of the Protect area shares (1.9.0, R19-10).
 
-export const PRIMARY_BUTTON =
-  "rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8] disabled:cursor-not-allowed disabled:opacity-60";
-export const SECONDARY_BUTTON =
-  "rounded-lg border border-[#d2cee6] bg-white px-3 py-1.5 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60";
+export const PRIMARY_BUTTON = buttonClass("primary");
+export const SECONDARY_BUTTON = buttonClass("secondary", "sm");
 export const INPUT =
-  "w-full rounded-lg border border-[#8f8aa8] bg-white px-3 py-2 text-sm text-[#2a2640] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none disabled:bg-[#f5f4fa]";
-const MUTED = "text-sm text-[#5f5b72]";
+  "w-full rounded-lg border border-app-border-control bg-app-surface px-3 py-2 text-sm text-app-ink focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:outline-none disabled:bg-app-subtle";
+const MUTED = "text-sm text-app-ink-muted";
 
 export function Card({
   title,
@@ -36,11 +35,11 @@ export function Card({
   return (
     <section
       aria-labelledby={id}
-      className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm"
+      className="border-app-border bg-app-surface rounded-xl border p-5"
     >
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={id} className="text-lg font-bold text-[#2a2640]">
+          <h2 id={id} className="text-app-ink text-base font-semibold">
             {title}
           </h2>
           {description ? (
@@ -58,7 +57,7 @@ export function Note({ children }: { children: ReactNode }) {
   return (
     <p
       role="note"
-      className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+      className="border-app-warning/30 bg-app-warning-soft text-app-warning rounded-lg border px-3 py-2 text-sm"
     >
       {children}
     </p>
@@ -101,17 +100,17 @@ export function MutationError({ error }: { error: unknown }) {
   const t = useTranslations("protect.errors");
   if (!error) return null;
   return (
-    <p role="alert" className="text-sm text-rose-700">
+    <p role="alert" className="text-app-danger text-sm">
       {t(protectErrorKey(error))}
     </p>
   );
 }
 
 const SEVERITY_STYLE: Record<Severity, string> = {
-  low: "border-slate-300 bg-slate-50 text-slate-700",
-  medium: "border-amber-300 bg-amber-50 text-amber-900",
-  high: "border-orange-300 bg-orange-50 text-orange-900",
-  critical: "border-rose-300 bg-rose-50 text-rose-900",
+  low: "border-app-border bg-app-subtle text-app-ink-muted",
+  medium: "border-app-warning/30 bg-app-warning-soft text-app-warning",
+  high: "border-app-danger/30 bg-app-danger-soft text-app-danger",
+  critical: "border-app-danger bg-app-danger text-app-on-accent",
 };
 
 export function Badge({
@@ -164,12 +163,12 @@ export function Field({
         "aria-describedby": described || undefined,
       })}
       {hint ? (
-        <p id={`${id}-hint`} className="text-xs text-[#5f5b72]">
+        <p id={`${id}-hint`} className="text-app-ink-muted text-xs">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="text-xs text-rose-700">
+        <p id={`${id}-error`} className="text-app-danger text-xs">
           {t.has(error) ? t(error) : t("invalid")}
         </p>
       ) : null}
@@ -191,7 +190,7 @@ export function SelectFilter({
 }) {
   const t = useTranslations("protect.common");
   return (
-    <label className="text-xs font-semibold text-[#5f5b72]">
+    <label className="text-app-ink-muted text-xs font-semibold">
       {label}
       <select
         value={value}
@@ -234,7 +233,7 @@ export function Overlay({
   useOverlayFocus({ isOpen: true, containerRef, onClose: close });
   return (
     <div
-      className={`fixed inset-0 z-50 flex bg-black/40 ${
+      className={`bg-app-overlay fixed inset-0 z-50 flex ${
         drawer ? "justify-end" : "items-center justify-center p-4"
       }`}
     >
@@ -243,7 +242,7 @@ export function Overlay({
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
-        className={`w-full overflow-y-auto bg-white p-6 text-[#2a2640] shadow-xl ${
+        className={`bg-app-surface text-app-ink w-full overflow-y-auto p-6 shadow-xl ${
           drawer ? "h-full max-w-2xl" : "max-h-full max-w-2xl rounded-2xl"
         }`}
       >

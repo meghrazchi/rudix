@@ -11,6 +11,10 @@ import {
   listGraphRelationships,
 } from "@/lib/api/graph";
 
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
+
 vi.mock("@/lib/api/graph", async () => {
   const actual =
     await vi.importActual<typeof import("@/lib/api/graph")>("@/lib/api/graph");
@@ -74,6 +78,7 @@ function renderPage() {
 
 describe("GraphExplorerPage", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", "/graph");
     mockedGetGraphStats.mockReset();
     mockedListGraphEntities.mockReset();
     mockedListGraphRelationships.mockReset();
@@ -89,7 +94,7 @@ describe("GraphExplorerPage", () => {
       await screen.findByText("No graph entities found"),
     ).toBeInTheDocument();
 
-    mockedListGraphEntities.mockResolvedValueOnce({
+    mockedListGraphEntities.mockResolvedValue({
       items: [
         {
           entity_id: "entity-1",
@@ -128,7 +133,7 @@ describe("GraphExplorerPage", () => {
       screen.getByLabelText("Entity type"),
       "Vendor",
     );
-    await userEvent.clear(screen.getByLabelText("Minimum confidence"));
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
     await userEvent.type(screen.getByLabelText("Minimum confidence"), "0.8");
     await userEvent.type(screen.getByLabelText("Source document"), "doc-1");
     await userEvent.type(
@@ -140,7 +145,6 @@ describe("GraphExplorerPage", () => {
       screen.getByLabelText("Relationship direction"),
       "out",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Search" }));
 
     await waitFor(() => {
       expect(mockedListGraphEntities).toHaveBeenCalledWith(
@@ -155,11 +159,10 @@ describe("GraphExplorerPage", () => {
         }),
       );
     });
-    expect(screen.getByRole("link", { name: "Acme Corp" })).toHaveAttribute(
-      "href",
-      "/graph/entities/entity-1",
-    );
-    expect(screen.getByText("1 matching entities")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "Acme Corp" }),
+    ).toHaveAttribute("href", "/graph/entities/entity-1");
+    expect(screen.getByText("Showing 1 of 1 entities")).toBeInTheDocument();
   });
 
   it("shows loading state while the explorer query is pending", () => {
@@ -217,7 +220,7 @@ describe("GraphExplorerPage", () => {
       low_confidence_count: 3,
       entities_by_type: [
         { entity_type: "Vendor", count: 80, avg_confidence: 0.91 },
-        { entity_type: "Person", count: 40, avg_confidence: 0.82 },
+        { entity_type: "Gadget", count: 40, avg_confidence: 0.82 },
       ],
       graph_available: true,
     });
@@ -225,13 +228,17 @@ describe("GraphExplorerPage", () => {
 
     renderPage();
 
-    expect(await screen.findByText("Graph overview")).toBeInTheDocument();
-    // Stats panel metric values
-    expect(screen.getByText("120")).toBeInTheDocument();
-    expect(screen.getByText("54")).toBeInTheDocument();
-    // Entity type pill buttons in the stats panel
-    expect(screen.getByRole("button", { name: /Vendor/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Person/i })).toBeInTheDocument();
+    expect(await screen.findByText("120 entities")).toBeInTheDocument();
+    expect(screen.getByText("54 relationships")).toBeInTheDocument();
+    expect(screen.getByText("Average confidence 87%")).toBeInTheDocument();
+    expect(screen.getByText("3 with low confidence")).toBeInTheDocument();
+    // The numbers per type are in the type filter.
+    expect(
+      screen.getByRole("option", { name: "Vendor (80)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Gadget (40)" }),
+    ).toBeInTheDocument();
   });
 
   it("hides stats panel when graph is unavailable", async () => {
@@ -241,10 +248,10 @@ describe("GraphExplorerPage", () => {
     renderPage();
 
     await screen.findByText("No graph entities found");
-    expect(screen.queryByText("Graph overview")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Average confidence/)).not.toBeInTheDocument();
   });
 
-  it("clicking entity type pill applies filter", async () => {
+  it("choosing an entity type applies the filter", async () => {
     mockedGetGraphStats.mockResolvedValueOnce({
       total_entities: 120,
       total_relations: 54,
@@ -259,8 +266,10 @@ describe("GraphExplorerPage", () => {
 
     renderPage();
 
-    const vendorBtn = await screen.findByRole("button", { name: /Vendor/i });
-    await userEvent.click(vendorBtn);
+    await userEvent.selectOptions(
+      screen.getByLabelText("Entity type"),
+      "Vendor",
+    );
 
     await waitFor(() => {
       expect(mockedListGraphEntities).toHaveBeenLastCalledWith(
@@ -269,7 +278,7 @@ describe("GraphExplorerPage", () => {
     });
   });
 
-  it("clicking active type pill clears filter", async () => {
+  it("clearing the filters drops the entity type", async () => {
     mockedGetGraphStats.mockResolvedValueOnce({
       total_entities: 10,
       total_relations: 5,
@@ -284,16 +293,19 @@ describe("GraphExplorerPage", () => {
 
     renderPage();
 
-    const personBtn = await screen.findByRole("button", { name: /Person/i });
-    await userEvent.click(personBtn);
+    await userEvent.selectOptions(
+      screen.getByLabelText("Entity type"),
+      "Person",
+    );
     await waitFor(() => {
       expect(mockedListGraphEntities).toHaveBeenLastCalledWith(
         expect.objectContaining({ entity_type: "Person" }),
       );
     });
 
-    // click again to deselect
-    await userEvent.click(personBtn);
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Clear filters" })[0]!,
+    );
     await waitFor(() => {
       expect(mockedListGraphEntities).toHaveBeenLastCalledWith(
         expect.objectContaining({ entity_type: undefined }),
@@ -327,7 +339,7 @@ describe("GraphExplorerPage", () => {
 
     renderPage();
 
-    const relTab = screen.getByRole("button", { name: "Relationships" });
+    const relTab = screen.getByRole("tab", { name: "Relationships" });
     await userEvent.click(relTab);
 
     expect(await screen.findByText("OWNS")).toBeInTheDocument();
@@ -339,9 +351,7 @@ describe("GraphExplorerPage", () => {
 
     renderPage();
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Relationships" }),
-    );
+    await userEvent.click(screen.getByRole("tab", { name: "Relationships" }));
 
     expect(
       await screen.findByText("No relationships found"),
@@ -354,13 +364,10 @@ describe("GraphExplorerPage", () => {
 
     renderPage();
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Relationships" }),
-    );
+    await userEvent.click(screen.getByRole("tab", { name: "Relationships" }));
     await screen.findByText("No relationships found");
 
-    await userEvent.type(screen.getByPlaceholderText("OWNS"), "OWNS");
-    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    await userEvent.type(screen.getByLabelText("Relationship type"), "OWNS");
 
     await waitFor(() => {
       expect(mockedListGraphRelationships).toHaveBeenLastCalledWith(
@@ -378,15 +385,13 @@ describe("GraphExplorerPage", () => {
     // Start on entities tab — entity type filter is visible
     expect(screen.getByLabelText("Entity type")).toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Relationships" }),
-    );
+    await userEvent.click(screen.getByRole("tab", { name: "Relationships" }));
     await screen.findByText("No relationships found");
 
     // Switched to relationships — entity type filter is hidden
     expect(screen.queryByLabelText("Entity type")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Entities" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Entities" }));
 
     expect(await screen.findByLabelText("Entity type")).toBeInTheDocument();
   });

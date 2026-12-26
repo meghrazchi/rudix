@@ -14,6 +14,7 @@ import {
   type CollectionDocumentItem,
   type CollectionDocumentsResponse,
 } from "@/lib/api/collections";
+import type { DocumentStatus } from "@/lib/api/documents";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { invalidateAfterMutation, queryKeys } from "@/lib/api/query";
 import { useInfiniteList } from "@/lib/pagination/useInfiniteList";
@@ -24,12 +25,16 @@ import { COLLECTION_DOCS_INITIAL_LIMIT } from "@/components/collections/collecti
 /** Queries, mutations, and local state of the collection detail drawer. */
 export function useCollectionDetailDrawer(collectionId: string) {
   const tc = useTranslations("collections.page");
+  const tStatus = useTranslations("documents.detail.statuses");
   const queryClient = useQueryClient();
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [isDocumentPickerOpen, setIsDocumentPickerOpen] = useState(false);
   const [documentSaveError, setDocumentSaveError] = useState<string | null>(
     null,
   );
+
+  const [pendingRemoval, setPendingRemoval] =
+    useState<CollectionDocumentItem | null>(null);
 
   const detailQuery = useQuery({
     queryKey: queryKeys.collections.detail(collectionId),
@@ -63,9 +68,7 @@ export function useCollectionDetailDrawer(collectionId: string) {
   const refreshRulesMutation = useMutation({
     mutationFn: () => refreshCollectionRules(collectionId),
     onSuccess: async (result) => {
-      setActionFeedback(
-        `Rules refreshed — ${result.matched_count} document${result.matched_count === 1 ? "" : "s"} matched.`,
-      );
+      setActionFeedback(tc("rulesRefreshed", { n: result.matched_count }));
       await invalidateAfterMutation(queryClient, "collection.rules.refresh");
       await invalidateAfterMutation(queryClient, "collection.document.add");
     },
@@ -127,21 +130,10 @@ export function useCollectionDetailDrawer(collectionId: string) {
   const docs = docsQuery.data
     ? { items: docsList.items, total: docsList.total ?? docsList.items.length }
     : undefined;
-  const progress =
-    detail && detail.document_count > 0
-      ? Math.round((detail.indexed_count / detail.document_count) * 100)
-      : 0;
   const canLoadMore = Boolean(docs) && docsList.hasMore;
   const existingDocumentIds = (allCollectionDocsQuery.data?.items ?? []).map(
     (doc) => doc.document_id,
   );
-
-  const fileIcon = (type: string) =>
-    type === "pdf"
-      ? "picture_as_pdf"
-      : type === "docx"
-        ? "article"
-        : "description";
 
   return {
     tc,
@@ -161,10 +153,11 @@ export function useCollectionDetailDrawer(collectionId: string) {
     manageDocumentsMutation,
     detail,
     docs,
-    progress,
     canLoadMore,
     existingDocumentIds,
-    fileIcon,
+    statusLabel: (status: string) => tStatus(status as DocumentStatus),
+    pendingRemoval,
+    setPendingRemoval,
   };
 }
 

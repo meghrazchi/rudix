@@ -11,11 +11,9 @@ import type { ChatTurnView } from "@/components/chat/ChatTurnActions";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { ChatTurnItem } from "@/components/chat/ChatTurnItem";
 import { ChatTurnRows } from "@/components/chat/ChatTurnRows";
-import { DeleteSessionModal } from "@/components/chat/DeleteSessionModal";
 import { RetrievalDebug } from "@/components/chat/RetrievalDebug";
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { ChatTurnHandlers } from "@/components/chat/hooks/useChatTurnHandlers";
-import type { ChatSessionController } from "@/components/chat/hooks/useChatSession";
 
 import { makeThreadProps, makeTurn } from "./chat-thread-fixtures";
 
@@ -145,7 +143,10 @@ describe("ChatTurnActions", () => {
       feedbackEnabled: true,
       feedbackRating: "up",
     });
-    expect(screen.getByText("check")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Copied!");
+    expect(
+      screen.getByRole("button", { name: "Mark answer helpful" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(screen.getByRole("button", { name: "Copy answer" }));
     expect(handlers.copyAnswer).toHaveBeenCalledWith(turn);
     await userEvent.click(screen.getByRole("button", { name: "Share answer" }));
@@ -164,9 +165,20 @@ describe("ChatTurnActions", () => {
     expect(handlers.regenerate).toHaveBeenCalledWith("Question 2");
   });
 
+  it("marks an answer that was reported", () => {
+    renderItem(makeTurn(4), { feedbackEnabled: true, feedbackRating: "down" });
+    expect(
+      screen.getByRole("button", { name: "Report an issue" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("shows the copy icon and a disabled regenerate button by default", () => {
     renderItem(makeTurn(3), { isLatestTurn: true, regenerateDisabled: true });
-    expect(screen.getByText("content_copy")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy answer" })).toHaveAttribute(
+      "title",
+      "Copy answer",
+    );
+    expect(screen.queryByRole("status")).toBeNull();
     expect(
       screen.getByRole("button", { name: "Regenerate answer" }),
     ).toBeDisabled();
@@ -180,15 +192,15 @@ describe("ChatCitationChips", () => {
     { document_id: "d2", chunk_id: "c3", filename: "report.pdf" },
   ];
 
-  it("falls back to generic labels and previews siblings of the same document", async () => {
+  it("falls back to generic labels and opens the preview with siblings of the same document", async () => {
     const handlers = handlersMock();
     render(
       <ChatCitationChips turn={turnWith({ citations })} handlers={handlers} />,
     );
     expect(screen.getByText("FILE")).toBeInTheDocument();
 
-    const previewButtons = screen.getAllByRole("button", { name: /Preview/ });
-    await userEvent.click(previewButtons[1]);
+    const rows = screen.getAllByRole("button", { name: /report\.pdf/ });
+    await userEvent.click(rows[1]);
     expect(handlers.previewCitations).toHaveBeenCalledWith(
       "answer-1",
       expect.objectContaining({ initialIndex: 1 }),
@@ -197,7 +209,7 @@ describe("ChatCitationChips", () => {
     expect(call[1].citations.map((c) => c.chunk_id)).toEqual(["c2", "c3"]);
   });
 
-  it("uses the document fallback name for the preview label without a filename", () => {
+  it("names a source without a filename by its fallback", () => {
     render(
       <ChatCitationChips
         turn={turnWith({
@@ -206,7 +218,60 @@ describe("ChatCitationChips", () => {
         handlers={handlersMock()}
       />,
     );
-    expect(screen.queryByRole("button", { name: /Preview/ })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Document/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("names only the problems of a source", () => {
+    render(
+      <ChatCitationChips
+        turn={turnWith({
+          citations: [
+            {
+              document_id: "d1",
+              chunk_id: "c1",
+              filename: "old.pdf",
+              page_number: 4,
+              doc_review_status: "stale",
+              conflict_status: "conflicting",
+            },
+            {
+              document_id: "d2",
+              chunk_id: "c2",
+              filename: "gone.pdf",
+              doc_expired_warning: true,
+            },
+            {
+              document_id: "d3",
+              chunk_id: "c3",
+              filename: "dispute.pdf",
+              conflict_status: "conflicting",
+            },
+            {
+              document_id: "d4",
+              chunk_id: "c4",
+              filename: "fine.pdf",
+              doc_review_status: "current",
+              conflict_status: "preferred",
+            },
+            {
+              document_id: "d5",
+              chunk_id: "c5",
+              filename: "late.pdf",
+              doc_review_status: "stale",
+            },
+          ],
+        })}
+        handlers={handlersMock()}
+      />,
+    );
+    const text = screen.getAllByRole("listitem").map((row) => row.textContent);
+    expect(text[0]).toMatch(/Page 4.*conflicting, stale/i);
+    expect(text[1]).toContain("Expired");
+    expect(text[2]).toMatch(/conflicting$/i);
+    expect(text[3]).toBe("4fine.pdfPDF");
+    expect(text[4]).toContain("Stale");
   });
 });
 
@@ -249,72 +314,6 @@ describe("ChatThread history load error", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(refetch).toHaveBeenCalledTimes(1);
-  });
-});
-
-function sessionController(overrides: Record<string, unknown>) {
-  const overlay = { current: null as HTMLDivElement | null };
-  return {
-    deleteSessionCandidate: { session_id: "s1" },
-    deleteSessionOverlayRef: overlay,
-    deleteSessionModalRef: { current: null },
-    handleDeleteCancel: vi.fn(),
-    handleDeleteConfirm: vi.fn(),
-    sessionDisplayTitleById: new Map<string, string>(),
-    deleteSessionMutation: { isPending: false },
-    ...overrides,
-  } as unknown as ChatSessionController;
-}
-
-describe("DeleteSessionModal", () => {
-  it("cancels when the backdrop is clicked but not when the dialog is", async () => {
-    const session = sessionController({});
-    const { container } = render(<DeleteSessionModal session={session} />);
-    const overlay = container.firstElementChild as HTMLDivElement;
-    (
-      session.deleteSessionOverlayRef as { current: HTMLDivElement | null }
-    ).current = overlay;
-
-    await userEvent.click(screen.getByRole("dialog"));
-    expect(session.handleDeleteCancel).not.toHaveBeenCalled();
-    await userEvent.click(overlay);
-    expect(session.handleDeleteCancel).toHaveBeenCalledTimes(1);
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(session.handleDeleteConfirm).toHaveBeenCalledWith("s1");
-    expect(screen.getByText("Untitled session")).toBeInTheDocument();
-  });
-
-  it("shows the session title and disables delete while pending", () => {
-    const pending = sessionController({
-      sessionDisplayTitleById: new Map([["s1", "Quarterly planning"]]),
-      deleteSessionMutation: { isPending: true },
-    });
-    render(<DeleteSessionModal session={pending} />);
-    expect(screen.getByText("Quarterly planning")).toBeInTheDocument();
-    const buttons = screen.getAllByRole("button");
-    expect(buttons[buttons.length - 1]).toBeDisabled();
-  });
-
-  // Regression: DeleteSessionModal uses tc("deleting"); the key
-  // chat.page.deleting was missing, so the raw key was rendered.
-  it("labels the pending delete button 'Deleting'", () => {
-    render(
-      <DeleteSessionModal
-        session={sessionController({
-          deleteSessionMutation: { isPending: true },
-        })}
-      />,
-    );
-    expect(screen.getByRole("button", { name: /^Deleting/ })).toBeDisabled();
-  });
-
-  it("renders nothing without a delete candidate", () => {
-    const { container } = render(
-      <DeleteSessionModal
-        session={sessionController({ deleteSessionCandidate: null })}
-      />,
-    );
-    expect(container).toBeEmptyDOMElement();
   });
 });
 

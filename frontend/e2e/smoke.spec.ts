@@ -730,7 +730,7 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await expect(page).toHaveURL(/\/documents$/);
 
     await expect(
-      page.getByRole("heading", { name: "Upload Documents" }),
+      page.getByRole("heading", { name: "Documents", level: 1 }),
     ).toBeVisible();
   });
 
@@ -744,7 +744,7 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/documents$/);
     await expect(
-      page.getByRole("heading", { name: "Upload Documents" }),
+      page.getByRole("heading", { name: "Documents", level: 1 }),
     ).toBeVisible();
 
     const values = await page.evaluate(() =>
@@ -755,18 +755,20 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     }
   });
 
-  test("loads dashboard with mocked APIs while authenticated", async ({
+  test("loads insights with mocked APIs while authenticated", async ({
     page,
   }) => {
     await installApiMocks(page);
     await seedAuthenticatedSession(page);
 
-    await page.goto("/dashboard");
+    await page.goto("/insights");
     await waitForSessionBootstrap(page);
     await expect(
-      page.getByRole("heading", { name: "Enterprise RAG Command Center" }),
+      page.getByRole("heading", { name: "Overview", level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText("Recent activity")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Latest documents" }),
+    ).toBeVisible();
   });
 
   test("loads documents and chat routes with mocked data", async ({ page }) => {
@@ -777,7 +779,8 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await waitForSessionBootstrap(page);
     await expect(
       page.getByRole("heading", {
-        name: "Upload Documents",
+        name: "Documents",
+        level: 1,
       }),
     ).toBeVisible();
     await expect(page.getByText("Employee-Handbook.pdf")).toBeVisible();
@@ -785,11 +788,14 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await page.goto("/chat");
     await waitForSessionBootstrap(page);
     await expect(
-      page.getByRole("heading", { name: "Conversation", level: 2 }),
+      page.getByRole("heading", {
+        name: "How can I help you today?",
+        level: 2,
+      }),
     ).toBeVisible();
     await expect(page.getByText("Onboarding FAQ")).toBeVisible();
     await expect(
-      page.getByPlaceholder("Type a message or use '/' for commands..."),
+      page.getByPlaceholder("Ask about your documents and sources"),
     ).toBeVisible();
   });
 
@@ -797,13 +803,14 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await installApiMocks(page);
     await seedAuthenticatedSession(page);
 
-    await page.goto("/settings?tab=organization");
+    await page.goto("/admin/sources/processing?tab=chunking");
     await waitForSessionBootstrap(page);
 
-    await expect(
-      page.getByRole("heading", { name: "Chunking Profiles", exact: true }),
-    ).toBeVisible();
-    await expect(page.getByLabel("Profile Name")).toHaveValue(
+    await page
+      .getByRole("table", { name: "Ways to split documents" })
+      .getByRole("button", { name: "Operations Default" })
+      .click();
+    await expect(page.getByRole("dialog").getByLabel(/^Name/)).toHaveValue(
       "Operations Default",
     );
   });
@@ -875,7 +882,7 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await installApiMocks(page);
     await seedAuthenticatedSession(page);
 
-    await page.goto("/dashboard");
+    await page.goto("/insights");
     await waitForSessionBootstrap(page);
 
     // Bell badge shows the unread count from the polling query.

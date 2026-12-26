@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { AppQueryProvider } from "@/components/providers/AppQueryProvider";
+import { EmptyState } from "@/components/states/EmptyState";
+import { LoadingState } from "@/components/states/LoadingState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { RateLimitState } from "@/components/states/RateLimitState";
 import { RetryAction } from "@/components/states/RetryAction";
@@ -103,7 +105,7 @@ describe("RetryAction defaults", () => {
   it("uses the default styling when no className is given", () => {
     render(<RetryAction onRetry={() => undefined} />);
     expect(screen.getByRole("button", { name: "Retry" })).toHaveClass(
-      "text-[#3e376f]",
+      "text-app-ink",
     );
   });
 });
@@ -129,5 +131,31 @@ describe("AppQueryProvider", () => {
     active.setQueryData(["secret"], "value");
     await clearAuthSensitiveQueryState();
     expect(active.getQueryData(["secret"])).toBe("value");
+  });
+});
+
+describe("compact and full states", () => {
+  it("has a title of its own", () => {
+    render(<EmptyState />);
+    expect(screen.getByRole("region")).not.toBeEmptyDOMElement();
+  });
+
+  it.each([true, false])("shows text and action (compact: %s)", (compact) => {
+    render(
+      <>
+        <EmptyState
+          compact={compact}
+          title="Nothing here"
+          description="Add one"
+          action={<button type="button">Add</button>}
+        />
+        <LoadingState compact={compact} description="One moment" />
+      </>,
+    );
+    expect(screen.getByText("Nothing here")).toHaveClass(
+      compact ? "text-sm" : "text-base",
+    );
+    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
+    expect(screen.getByText("One moment")).toBeInTheDocument();
   });
 });

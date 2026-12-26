@@ -14,30 +14,30 @@ export function trustLevelBadge(
     return {
       label: t("level.high"),
       icon: "check_circle",
-      cls: "inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800",
+      cls: "inline-flex items-center gap-1 text-xs font-medium text-app-success",
     };
   if (level === "medium")
     return {
       label: t("level.medium"),
       icon: "check_circle",
-      cls: "inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800",
+      cls: "inline-flex items-center gap-1 rounded-md border border-app-warning/25 bg-app-warning-soft px-2 py-0.5 text-xs font-semibold text-app-warning",
     };
   if (level === "warning")
     return {
       label: t("level.warning"),
       icon: "warning",
-      cls: "inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-[10px] font-bold uppercase text-orange-800",
+      cls: "inline-flex items-center gap-1 rounded-md border border-app-warning/25 bg-app-warning-soft px-2 py-0.5 text-xs font-semibold text-app-warning",
     };
   if (level === "not_found")
     return {
       label: t("level.notFound"),
       icon: "search_off",
-      cls: "inline-flex items-center gap-1 rounded-full border border-[#e0dced] bg-[#faf9ff] px-2 py-0.5 text-[10px] font-bold uppercase text-[#6a6780]",
+      cls: "inline-flex items-center gap-1 text-xs font-medium text-app-ink-muted",
     };
   return {
     label: t("level.low"),
     icon: "error",
-    cls: "inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-800",
+    cls: "inline-flex items-center gap-1 rounded-md border border-app-danger/25 bg-app-danger-soft px-2 py-0.5 text-xs font-semibold text-app-danger",
   };
 }
 
@@ -49,21 +49,21 @@ export function trustStatusBadge(
   if (status === "trusted")
     return {
       label: t("badge.trusted"),
-      cls: "rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-800 uppercase",
+      cls: "text-xs font-medium text-app-success",
     };
   if (status === "stale")
     return {
       label: t("badge.stale"),
-      cls: "rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 uppercase",
+      cls: "rounded-md border border-app-warning/25 bg-app-warning-soft px-1.5 py-0.5 text-xs font-semibold text-app-warning",
     };
   if (status === "revoked" || status === "deleted")
     return {
       label: t(status === "revoked" ? "badge.revoked" : "badge.deleted"),
-      cls: "rounded-full border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[9px] font-semibold text-rose-800 uppercase",
+      cls: "rounded-md border border-app-danger/25 bg-app-danger-soft px-1.5 py-0.5 text-xs font-semibold text-app-danger",
     };
   return {
     label: status.charAt(0).toUpperCase() + status.slice(1),
-    cls: "rounded-full border border-[#e0dced] bg-[#faf9ff] px-1.5 py-0.5 text-[9px] font-semibold text-[#6a6780] uppercase",
+    cls: "text-xs font-medium text-app-ink-muted",
   };
 }
 
@@ -77,12 +77,12 @@ export function ocrBadge(
   if (quality === "low" || quality === "failed" || warn)
     return {
       label: t("badge.ocrLow"),
-      cls: "rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 uppercase",
+      cls: "rounded-md border border-app-warning/25 bg-app-warning-soft px-1.5 py-0.5 text-xs font-semibold text-app-warning",
     };
   if (quality === "medium")
     return {
       label: t("badge.ocrMedium"),
-      cls: "rounded-full border border-[#e0dced] bg-[#faf9ff] px-1.5 py-0.5 text-[9px] font-semibold text-[#6a6780] uppercase",
+      cls: "text-xs font-medium text-app-ink-muted",
     };
   return null;
 }
@@ -94,7 +94,7 @@ export function tableExtractionBadge(
   if (!warn) return null;
   return {
     label: t("badge.tableLow"),
-    cls: "rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 uppercase",
+    cls: "rounded-md border border-app-warning/25 bg-app-warning-soft px-1.5 py-0.5 text-xs font-semibold text-app-warning",
   };
 }
 
@@ -114,7 +114,7 @@ export function extractionQualityBadge(
           : t("badge.extractionIssue");
   return {
     label,
-    cls: "rounded-full border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[9px] font-semibold text-rose-800 uppercase",
+    cls: "rounded-md border border-app-danger/25 bg-app-danger-soft px-1.5 py-0.5 text-xs font-semibold text-app-danger",
   };
 }
 
@@ -125,7 +125,7 @@ export function processingWarningBadge(
   if (!warn) return null;
   return {
     label: t("badge.processingIncomplete"),
-    cls: "rounded-full border border-orange-200 bg-orange-50 px-1.5 py-0.5 text-[9px] font-semibold text-orange-800 uppercase",
+    cls: "rounded-md border border-app-warning/25 bg-app-warning-soft px-1.5 py-0.5 text-xs font-semibold text-app-warning",
   };
 }
 
@@ -137,7 +137,7 @@ export function answerModeBadge(
     return {
       label: t("badge.guidance"),
       icon: "tips_and_updates",
-      cls: "inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold uppercase text-sky-800",
+      cls: "inline-flex items-center gap-1 text-xs font-medium text-app-ink",
     };
   return null;
 }
@@ -166,27 +166,27 @@ export function freshnessBadge(
   if (effective === "stale")
     return {
       label: t("badge.stale"),
-      cls: "rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 uppercase",
+      cls: "rounded-md border border-app-warning/25 bg-app-warning-soft px-1.5 py-0.5 text-xs font-semibold text-app-warning",
     };
   if (effective === "expired")
     return {
       label: t("badge.expired"),
-      cls: "rounded-full border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[9px] font-semibold text-rose-800 uppercase",
+      cls: "rounded-md border border-app-danger/25 bg-app-danger-soft px-1.5 py-0.5 text-xs font-semibold text-app-danger",
     };
   if (effective === "deprecated")
     return {
       label: t("badge.deprecated"),
-      cls: "rounded-full border border-orange-200 bg-orange-50 px-1.5 py-0.5 text-[9px] font-semibold text-orange-800 uppercase",
+      cls: "rounded-md border border-app-warning/25 bg-app-warning-soft px-1.5 py-0.5 text-xs font-semibold text-app-warning",
     };
   if (effective === "draft")
     return {
       label: t("badge.draft"),
-      cls: "rounded-full border border-[#e0dced] bg-[#faf9ff] px-1.5 py-0.5 text-[9px] font-semibold text-[#6a6780] uppercase",
+      cls: "text-xs font-medium text-app-ink-muted",
     };
   if (effective === "unreviewed")
     return {
       label: t("badge.unreviewed"),
-      cls: "rounded-full border border-yellow-200 bg-yellow-50 px-1.5 py-0.5 text-[9px] font-semibold text-yellow-800 uppercase",
+      cls: "rounded-md border border-app-warning/25 bg-app-warning-soft px-1.5 py-0.5 text-xs font-semibold text-app-warning",
     };
   return null;
 }
@@ -198,12 +198,12 @@ export function conflictBadge(
   if (status === "preferred")
     return {
       label: t("badge.preferred"),
-      cls: "rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-800 uppercase",
+      cls: "text-xs font-medium text-app-success",
     };
   if (status === "conflicting")
     return {
       label: t("badge.conflicting"),
-      cls: "rounded-full border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[9px] font-semibold text-rose-800 uppercase",
+      cls: "rounded-md border border-app-danger/25 bg-app-danger-soft px-1.5 py-0.5 text-xs font-semibold text-app-danger",
     };
   return null;
 }
@@ -221,20 +221,20 @@ export function claimSupportBadge(
   if (status === "supported")
     return {
       label: t("badge.supported"),
-      cls: "rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-800 uppercase",
+      cls: "text-xs font-medium text-app-success",
     };
   if (status === "partially_supported")
     return {
       label: t("badge.partial"),
-      cls: "rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 uppercase",
+      cls: "rounded-md border border-app-warning/25 bg-app-warning-soft px-1.5 py-0.5 text-xs font-semibold text-app-warning",
     };
   if (status === "unverifiable")
     return {
       label: t("badge.unverifiable"),
-      cls: "rounded-full border border-[#e0dced] bg-[#faf9ff] px-1.5 py-0.5 text-[9px] font-semibold text-[#6a6780] uppercase",
+      cls: "text-xs font-medium text-app-ink-muted",
     };
   return {
     label: t("badge.unsupported"),
-    cls: "rounded-full border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[9px] font-semibold text-rose-800 uppercase",
+    cls: "rounded-md border border-app-danger/25 bg-app-danger-soft px-1.5 py-0.5 text-xs font-semibold text-app-danger",
   };
 }

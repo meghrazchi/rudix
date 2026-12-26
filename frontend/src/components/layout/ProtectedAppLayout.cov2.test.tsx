@@ -14,6 +14,10 @@ const mocks = vi.hoisted(() => ({
     boundaryEvent: null as { redirectTo?: string } | null,
   },
   breadcrumb: vi.fn(),
+  effective: {
+    permissions: null as ReadonlySet<string> | null,
+    isLoading: false,
+  },
   appShellProps: null as Record<string, unknown> | null,
 }));
 
@@ -25,7 +29,7 @@ vi.mock("@/lib/use-auth-session", () => ({
   useAuthSession: () => mocks.auth,
 }));
 vi.mock("@/lib/use-permissions", () => ({
-  useEffectivePermissions: () => ({ permissions: new Set<string>() }),
+  useEffectivePermissions: () => mocks.effective,
 }));
 vi.mock("@/lib/observability", () => ({
   addFrontendBreadcrumb: mocks.breadcrumb,
@@ -42,15 +46,10 @@ vi.mock("@/components/protect/MonitoringNotice", () => ({
   ),
 }));
 vi.mock("@/components/layout/AppShell", () => ({
-  AppShell: (props: {
-    children: React.ReactNode;
-    activeRoute: { href: string };
-    onSignOut: () => void;
-    navItems: unknown[];
-  }) => {
+  AppShell: (props: { children: React.ReactNode; onSignOut: () => void }) => {
     mocks.appShellProps = props as unknown as Record<string, unknown>;
     return (
-      <div data-testid="app-shell" data-route={props.activeRoute.href}>
+      <div data-testid="app-shell">
         <button type="button" onClick={props.onSignOut}>
           sign-out
         </button>
@@ -89,6 +88,7 @@ beforeEach(() => {
   mocks.auth.state = { status: "authenticated", session };
   mocks.pathname = "/documents";
   mocks.appShellProps = null;
+  mocks.effective = { permissions: null, isLoading: false };
 });
 
 describe("ProtectedAppLayout", () => {
@@ -144,7 +144,34 @@ describe("ProtectedAppLayout", () => {
     );
     expect(mocks.replace).not.toHaveBeenCalled();
     expect(mocks.appShellProps?.session).toBe(session);
-    expect(screen.getByTestId("app-shell").dataset.route).toBe("/documents");
+    expect(mocks.appShellProps?.permissions).toBeNull();
+  });
+
+  it("sends someone without access to the forbidden page", async () => {
+    mocks.pathname = "/admin/organization";
+    mocks.auth.state = {
+      status: "authenticated",
+      session: { ...session, role: "member" },
+    };
+    renderLayout();
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith("/forbidden"),
+    );
+    expect(screen.queryByText("page body")).toBeNull();
+  });
+
+  it("waits for the effective permissions before sending someone away", () => {
+    mocks.effective = { permissions: null, isLoading: true };
+    mocks.pathname = "/admin/organization";
+    mocks.auth.state = {
+      status: "authenticated",
+      session: { ...session, role: "member" },
+    };
+    renderLayout();
+    expect(
+      screen.getByRole("heading", { name: "Loading session" }),
+    ).toBeInTheDocument();
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
   it("records a route transition breadcrumb for authenticated users", () => {
@@ -177,9 +204,9 @@ describe("ProtectedAppLayout", () => {
     );
   });
 
-  it("falls back to the first app route for unknown paths with a session", () => {
+  it("shows an unknown path inside the shell", () => {
     mocks.pathname = "/some/unknown/path";
     renderLayout();
-    expect(screen.getByTestId("app-shell").dataset.route).toBe("/dashboard");
+    expect(screen.getByText("page body")).toBeInTheDocument();
   });
 });

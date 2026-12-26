@@ -59,7 +59,7 @@ describe("PipelineFlowCanvas node card", () => {
     expect(screen.getByText("120 ms")).toBeInTheDocument();
     const card = view.container.firstElementChild as HTMLElement;
     expect(card.className).toContain("ring-2");
-    expect(card.className).toContain("border-[#3a57d4]");
+    expect(card.className).toContain("border-app-accent");
 
     view.rerender(<Node data={DATA} selected={false} />);
     expect(card.className).not.toContain("ring-2");

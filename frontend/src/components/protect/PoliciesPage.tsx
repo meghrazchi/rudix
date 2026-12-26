@@ -66,7 +66,7 @@ export function PoliciesPage() {
             {data.items.length === 0 ? (
               <EmptyState title={t("policies.empty")} />
             ) : (
-              <ul className="divide-y divide-[#ece9f7]">
+              <ul className="divide-app-border divide-y">
                 {data.items.map((policy) => (
                   <li
                     key={policy.id}
@@ -74,7 +74,7 @@ export function PoliciesPage() {
                   >
                     <div className="min-w-0">
                       <p className="font-semibold break-words">{policy.name}</p>
-                      <p className="text-sm text-[#5f5b72]">
+                      <p className="text-app-ink-muted text-sm">
                         {t(`detector.${policy.detector}`)},{" "}
                         {t(`action.${policy.action}`)}
                       </p>

@@ -1,18 +1,24 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { ACCEPTED_UPLOAD_TYPES_LABEL } from "@/components/documents/upload-validation";
 import {
   AssignCollectionsDialog,
   DeleteConfirmModal,
   DocumentsUploadModal,
 } from "@/components/documents/list/DocumentsPageDialogs";
-import { DocumentsActivityCards } from "@/components/documents/list/DocumentsActivityCards";
 import { DocumentsListSection } from "@/components/documents/list/DocumentsListSection";
-import { DocumentsUploadOverview } from "@/components/documents/list/DocumentsUploadOverview";
+import {
+  DocumentsPageActions,
+  DocumentsSummary,
+} from "@/components/documents/list/DocumentsPageActions";
 import { SelectedDocumentPanel } from "@/components/documents/list/SelectedDocumentPanel";
 import { useDocumentsPage } from "@/components/documents/list/useDocumentsPage";
+import { ListTemplate } from "@/components/templates/ListTemplate";
 
 export function DocumentsPage() {
+  const t = useTranslations("nav.items.documents");
   const ctl = useDocumentsPage();
   const {
     isUploadModalOpen,
@@ -44,14 +50,33 @@ export function DocumentsPage() {
   } = ctl;
 
   return (
-    <section className="space-y-6 bg-white px-4 py-5 lg:px-8 lg:py-8">
-      <DocumentsUploadOverview ctl={ctl} />
+    <div
+      className="relative min-h-full"
+      onDragOver={ctl.handlePageUploadDragOver}
+      onDragLeave={ctl.handlePageUploadDragLeave}
+      onDrop={(event) => void ctl.handlePageUploadDrop(event)}
+    >
+      <ListTemplate
+        title={t("label")}
+        description={t("description")}
+        actions={<DocumentsPageActions ctl={ctl} />}
+        summary={
+          ctl.documentsQuery.isSuccess && !ctl.isLibraryEmpty ? (
+            <DocumentsSummary ctl={ctl} />
+          ) : null
+        }
+        overlay={<SelectedDocumentPanel ctl={ctl} />}
+      >
+        <DocumentsListSection ctl={ctl} />
+      </ListTemplate>
 
-      <DocumentsListSection ctl={ctl} />
-
-      <DocumentsActivityCards ctl={ctl} />
-
-      <SelectedDocumentPanel ctl={ctl} />
+      {ctl.isPageDropActive ? (
+        <div className="border-app-accent bg-app-surface/90 pointer-events-none absolute inset-2 z-20 flex items-start justify-center rounded-xl border-2 border-dashed pt-40">
+          <p className="text-app-ink text-lg font-semibold">
+            {ctl.tp("dropToUpload")}
+          </p>
+        </div>
+      ) : null}
 
       <DocumentsUploadModal
         isOpen={isUploadModalOpen}
@@ -109,6 +134,6 @@ export function DocumentsPage() {
           setDeleteModalState({ open: false, documentId: null, filenames: [] });
         }}
       />
-    </section>
+    </div>
   );
 }

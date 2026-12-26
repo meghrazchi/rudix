@@ -111,7 +111,7 @@ export function StartRunDialog({
 
   return (
     <div
-      className="bg-foreground/40 fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4"
+      className="bg-app-overlay fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4"
       role="presentation"
     >
       <div
@@ -119,7 +119,7 @@ export function StartRunDialog({
         role="dialog"
         aria-modal="true"
         aria-label={t("title")}
-        className="bg-background w-full max-w-2xl rounded p-4"
+        className="bg-app-surface w-full max-w-2xl rounded-xl p-5"
       >
         <h2 className="mb-3 text-lg font-semibold">{t("title")}</h2>
         <QueryGate query={sets}>

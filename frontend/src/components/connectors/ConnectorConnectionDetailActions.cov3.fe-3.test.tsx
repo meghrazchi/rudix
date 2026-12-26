@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,13 +24,13 @@ const api = vi.hoisted(() => ({
   triggerSyncNow: vi.fn(),
   triggerFullResync: vi.fn(),
   updateSyncJobStatus: vi.fn(),
-  push: vi.fn(),
 }));
 
 vi.mock("@/lib/api/connectors", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/connectors")>();
   return {
     ...actual,
+    getPermissionReview: async () => ({ is_confirmed: true }),
     getConnectorConnection: (...a: unknown[]) =>
       api.getConnectorConnection(...a),
     refreshConnectorCredential: (...a: unknown[]) =>
@@ -34,6 +40,7 @@ vi.mock("@/lib/api/connectors", async (importOriginal) => {
 });
 
 vi.mock("@/lib/api/connector-sync", () => ({
+  listSyncConflicts: async () => ({ items: [], total: 0 }),
   listSyncJobs: (...a: unknown[]) => api.listSyncJobs(...a),
   listSyncRuns: (...a: unknown[]) => api.listSyncRuns(...a),
   getSyncRun: (...a: unknown[]) => api.getSyncRun(...a),
@@ -50,9 +57,9 @@ vi.mock("@/components/connectors/ConnectorPermissionReviewPanel", () => ({
   ConnectorPermissionReviewPanel: () => null,
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: api.push }),
-}));
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
 
 const detail = {
   id: "conn-1",
@@ -133,13 +140,23 @@ async function renderLive() {
       client.getQueryData(queryKeys.connectorSyncRun("run-1")),
     ).toBeDefined(),
   );
-  await screen.findByText("Starting manual sync (v7)…");
+  await screen.findByText("Manual sync started (v7)");
   return client;
 }
 
 function pushRunDetail(client: QueryClient, run: SyncRun) {
   api.getSyncRun.mockResolvedValue(run);
   client.setQueryData(queryKeys.connectorSyncRun(run.id), run);
+}
+
+/** Opens the menu, chooses an entry and confirms it when it asks first. */
+async function choose(name: RegExp) {
+  await openMenu();
+  await userEvent.click(screen.getByRole("button", { name }));
+  const dialog = screen.queryByRole("dialog");
+  if (dialog) {
+    await userEvent.click(within(dialog).getByRole("button", { name }));
+  }
 }
 
 async function openMenu() {
@@ -150,6 +167,7 @@ async function openMenu() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.history.replaceState(null, "", "/connectors/conn-1");
   api.getConnectorConnection.mockResolvedValue(detail);
   api.listSyncJobs.mockResolvedValue({ items: [job], total: 1 });
   api.getSyncRun.mockResolvedValue(makeRun());
@@ -172,12 +190,12 @@ describe("ConnectorConnectionDetailPage live log", () => {
 
     pushRunDetail(client, makeRun({ items_seen: 20, items_upserted: 10 }));
     expect(
-      await screen.findByText("+8 items scanned - 10 indexed so far…"),
+      await screen.findByText("8 more items read, 10 saved so far"),
     ).toBeInTheDocument();
 
     pushRunDetail(client, makeRun({ items_seen: 5, items_upserted: 11 }));
     expect(
-      await screen.findByText("5 items seen - 11 indexed…"),
+      await screen.findByText("5 items read, 11 saved"),
     ).toBeInTheDocument();
   });
 
@@ -193,7 +211,7 @@ describe("ConnectorConnectionDetailPage live log", () => {
       }),
     );
     expect(
-      await screen.findByText("Sync complete - 12 upserted, 1 deleted."),
+      await screen.findByText("Sync complete: 12 saved, 1 deleted."),
     ).toBeInTheDocument();
     expect(screen.queryByText("Processing…")).not.toBeInTheDocument();
   });
@@ -216,12 +234,14 @@ describe("ConnectorConnectionDetailPage live log", () => {
         },
       }),
     );
-    expect(await screen.findByText("Provider exploded")).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText("Provider exploded")).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText("code: auth_error")).toBeInTheDocument();
     expect(screen.getByText("retries: 3")).toBeInTheDocument();
     expect(screen.queryByText(/nested:/)).not.toBeInTheDocument();
     expect(screen.queryByText("sixth: dropped")).not.toBeInTheDocument();
-    expect(screen.getAllByText("ERROR:")[0]).toHaveClass("text-red-400");
+    expect(screen.getAllByText("ERROR")[0]).toHaveClass("text-app-danger");
   });
 
   it("logs a generic message for a failure without detail", async () => {
@@ -239,7 +259,7 @@ describe("ConnectorConnectionDetailPage live log", () => {
     const client = await renderLive();
     pushRunDetail(client, makeRun({ status: "cancelled" }));
     expect(await screen.findByText("Sync was cancelled.")).toBeInTheDocument();
-    expect(screen.getByText("WARN:")).toHaveClass("text-yellow-400");
+    expect(screen.getByText("WARN")).toHaveClass("text-app-warning");
   });
 
   it("logs completion when the run list reports it before the run detail poll", async () => {
@@ -254,7 +274,7 @@ describe("ConnectorConnectionDetailPage live log", () => {
       total: 1,
     });
     expect(
-      await screen.findByText("Sync complete - 4 upserted, 0 deleted."),
+      await screen.findByText("Sync complete: 4 saved, 0 deleted."),
     ).toBeInTheDocument();
   });
 
@@ -270,7 +290,7 @@ describe("ConnectorConnectionDetailPage live log", () => {
     );
   });
 
-  it("downloads the log as text and can collapse it", async () => {
+  it("downloads the log as text", async () => {
     let blob: Blob | null = null;
     const createObjectURL = vi.fn((value: Blob) => {
       blob = value;
@@ -283,7 +303,7 @@ describe("ConnectorConnectionDetailPage live log", () => {
       .mockImplementation(() => {});
 
     await renderLive();
-    await userEvent.click(screen.getByTitle("Download log"));
+    await userEvent.click(screen.getByRole("button", { name: "Download log" }));
     expect(click).toHaveBeenCalledTimes(1);
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:log");
     const text = await new Promise<string>((resolve) => {
@@ -291,16 +311,9 @@ describe("ConnectorConnectionDetailPage live log", () => {
       reader.onload = () => resolve(String(reader.result));
       reader.readAsText(blob as unknown as Blob);
     });
-    expect(text).toContain("INFO: Starting manual sync (v7)…");
+    expect(text).toContain("INFO: Manual sync started (v7)");
     expect(text).toContain("\n");
     click.mockRestore();
-
-    await userEvent.click(screen.getByTitle("Collapse"));
-    expect(
-      screen.queryByText("Starting manual sync (v7)…"),
-    ).not.toBeInTheDocument();
-    await userEvent.click(screen.getByTitle("Expand"));
-    expect(screen.getByText("Starting manual sync (v7)…")).toBeInTheDocument();
   });
 });
 
@@ -313,7 +326,7 @@ describe("ConnectorConnectionDetailPage actions", () => {
       }),
     );
     renderPage();
-    await screen.findByText("Hourly sync");
+    await screen.findByRole("switch", { name: "Every hour" });
     await userEvent.click(screen.getByRole("button", { name: /sync now/i }));
 
     expect(
@@ -327,16 +340,15 @@ describe("ConnectorConnectionDetailPage actions", () => {
   it("shows the error when a sync cannot be started", async () => {
     api.triggerSyncNow.mockRejectedValue(new Error("sync refused"));
     renderPage();
-    await screen.findByText("Hourly sync");
+    await screen.findByRole("switch", { name: "Every hour" });
     await userEvent.click(screen.getByRole("button", { name: /sync now/i }));
     expect(await screen.findByText("sync refused")).toBeInTheDocument();
   });
 
   it("pauses an active schedule and reloads the jobs", async () => {
     renderPage();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Pause schedule" }),
-    );
+    await screen.findByRole("switch", { name: "Every hour" });
+    await userEvent.click(screen.getByRole("switch", { name: "Every hour" }));
     await waitFor(() =>
       expect(api.updateSyncJobStatus).toHaveBeenCalledWith(
         "conn-1",
@@ -354,9 +366,8 @@ describe("ConnectorConnectionDetailPage actions", () => {
     });
     api.updateSyncJobStatus.mockRejectedValue(new Error("resume failed"));
     renderPage();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Resume schedule" }),
-    );
+    await screen.findByRole("switch", { name: "Every hour" });
+    await userEvent.click(screen.getByRole("switch", { name: "Every hour" }));
     expect(api.updateSyncJobStatus).toHaveBeenCalledWith(
       "conn-1",
       "job-1",
@@ -381,11 +392,8 @@ describe("ConnectorConnectionDetailPage actions", () => {
 
   it("queues a full resync", async () => {
     renderPage();
-    await screen.findByText("Hourly sync");
-    await openMenu();
-    await userEvent.click(
-      screen.getByRole("button", { name: /force full resync/i }),
-    );
+    await screen.findByRole("switch", { name: "Every hour" });
+    await choose(/read everything again/i);
     await waitFor(() =>
       expect(api.triggerFullResync).toHaveBeenCalledWith("conn-1", "job-1"),
     );
@@ -394,15 +402,14 @@ describe("ConnectorConnectionDetailPage actions", () => {
 
   it.each([
     [/reconnect/i, "refreshConnectorCredential", "Reconnecting…"],
-    [/force full resync/i, "triggerFullResync", "Queuing…"],
+    [/read everything again/i, "triggerFullResync", "Queuing…"],
     [/disconnect/i, "disconnectConnector", "Disconnecting…"],
   ] as const)(
     "disables %s while it is pending",
     async (name, method, pendingLabel) => {
       api[method].mockReturnValue(new Promise(() => {}));
       renderPage();
-      await openMenu();
-      await userEvent.click(screen.getByRole("button", { name }));
+      await choose(name);
       await openMenu();
       expect(
         screen.getByRole("button", { name: new RegExp(pendingLabel) }),
@@ -412,28 +419,39 @@ describe("ConnectorConnectionDetailPage actions", () => {
 
   it.each([
     [/reconnect/i, "refreshConnectorCredential"],
-    [/force full resync/i, "triggerFullResync"],
+    [/read everything again/i, "triggerFullResync"],
     [/disconnect/i, "disconnectConnector"],
   ] as const)("shows the error when %s fails", async (name, method) => {
     api[method].mockRejectedValue(new Error(`${method} failed`));
     renderPage();
-    await openMenu();
-    await userEvent.click(screen.getByRole("button", { name }));
+    await choose(name);
     expect(await screen.findByText(`${method} failed`)).toBeInTheDocument();
-    expect(api.push).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe("/connectors/conn-1");
   });
 
   it("closes the menu on an outside click only", async () => {
     renderPage();
     await openMenu();
-    fireEvent.mouseDown(screen.getByRole("button", { name: /reconnect/i }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: /reconnect/i }));
     expect(
       screen.getByRole("button", { name: /reconnect/i }),
     ).toBeInTheDocument();
-    fireEvent.mouseDown(document.body);
+    fireEvent.pointerDown(document.body);
     expect(
       screen.queryByRole("button", { name: /reconnect/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("does nothing when a far-reaching action is not confirmed", async () => {
+    renderPage();
+    await openMenu();
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    expect(
+      screen.getByRole("dialog", { name: "Disconnect Engineering Docs?" }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(api.disconnectConnector).not.toHaveBeenCalled();
   });
 
   it("retries a failed run and reloads runs and connection", async () => {

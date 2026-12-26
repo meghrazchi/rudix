@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { ADMIN_PERMISSIONS } from "./support/permissions";
+
 import { mockCorsHeaders } from "./support/mock-cors";
 
 /**
@@ -96,7 +98,7 @@ async function installApiMocks(page: Page, listRequests: number[]) {
       return;
     }
     if (path === "/auth/effective-permissions") {
-      await fulfillJson(route, { permissions: [] });
+      await fulfillJson(route, { permissions: ADMIN_PERMISSIONS });
       return;
     }
     await fulfillJson(

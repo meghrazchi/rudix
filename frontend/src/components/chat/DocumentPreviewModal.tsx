@@ -20,9 +20,9 @@ export const CitationPreviewDrawer = dynamic<CitationPreviewDrawerProps>(
   {
     ssr: false,
     loading: () => (
-      <div className="fixed inset-0 z-[60] bg-[#1f1a3f]/50">
+      <div className="bg-app-overlay fixed inset-0 z-[60]">
         <div className="flex h-full justify-end">
-          <aside className="h-full w-full bg-white p-5 sm:max-w-[48rem]">
+          <aside className="bg-app-surface h-full w-full p-5 sm:max-w-[48rem]">
             <SkeletonBlock rows={6} />
           </aside>
         </div>

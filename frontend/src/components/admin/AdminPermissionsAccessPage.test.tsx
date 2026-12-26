@@ -1,293 +1,360 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminPermissionsAccessPage } from "@/components/admin/AdminPermissionsAccessPage";
-import type {
-  PermissionsAccessCharts,
-  PermissionsAccessRowList,
-  PermissionsAccessSummary,
-} from "@/lib/schemas/permissions-access";
+import { apiError } from "@/test/api-error";
+import { currentAddress, setAddress } from "@/test/live-navigation";
+import { renderWithProviders } from "@/test/render";
+import { chooseRowAction, openRowMenu } from "@/test/row-menu";
 
-const mockPermissions = vi.hoisted(() => ({
-  hasPermission: vi.fn((_p: string) => true),
+const m = vi.hoisted(() => ({
+  permissions: new Set<string>(),
+  summary: vi.fn(),
+  charts: vi.fn(),
+  rows: vi.fn(),
+  exportReport: vi.fn(),
+  revoke: vi.fn(),
+  setStatus: vi.fn(),
 }));
-
-const mockApi = vi.hoisted(() => ({
-  getPermissionsAccessSummary: vi.fn(),
-  getPermissionsAccessCharts: vi.fn(),
-  listPermissionsAccessRows: vi.fn(),
-  exportPermissionsAccessReport: vi.fn(),
-}));
-
-const mockPermissionsApi = vi.hoisted(() => ({
-  revokeResourceGrant: vi.fn(),
-}));
-
-const mockConflictsApi = vi.hoisted(() => ({
-  updateConflictStatus: vi.fn(),
-}));
-
+vi.mock("next/navigation", () => import("@/test/live-navigation"));
 vi.mock("@/lib/use-permissions", () => ({
-  usePermissions: () => mockPermissions,
+  usePermissions: () => ({
+    hasPermission: (name: string) => m.permissions.has(name),
+  }),
 }));
-
 vi.mock("@/lib/api/permissions-access", () => ({
-  getPermissionsAccessSummary: (...args: unknown[]) =>
-    mockApi.getPermissionsAccessSummary(...args),
-  getPermissionsAccessCharts: (...args: unknown[]) =>
-    mockApi.getPermissionsAccessCharts(...args),
-  listPermissionsAccessRows: (...args: unknown[]) =>
-    mockApi.listPermissionsAccessRows(...args),
-  exportPermissionsAccessReport: (...args: unknown[]) =>
-    mockApi.exportPermissionsAccessReport(...args),
+  getPermissionsAccessSummary: () => m.summary(),
+  getPermissionsAccessCharts: () => m.charts(),
+  listPermissionsAccessRows: (query: unknown) => m.rows(query),
+  exportPermissionsAccessReport: (query: unknown) => m.exportReport(query),
 }));
-
 vi.mock("@/lib/api/permissions", () => ({
-  revokeResourceGrant: (...args: unknown[]) =>
-    mockPermissionsApi.revokeResourceGrant(...args),
+  revokeResourceGrant: (id: string) => m.revoke(id),
 }));
-
 vi.mock("@/lib/api/conflicts", () => ({
-  updateConflictStatus: (...args: unknown[]) =>
-    mockConflictsApi.updateConflictStatus(...args),
+  updateConflictStatus: (...args: unknown[]) => m.setStatus(...args),
 }));
 
-const SUMMARY: PermissionsAccessSummary = {
-  total_users: 42,
+const summary = {
+  total_users: 41,
   admin_users: 3,
   external_users: 5,
-  external_users_is_heuristic: false,
+  external_users_is_heuristic: true,
   broad_access_users: 2,
-  permission_conflicts_open: 4,
-  orphaned_grants: 1,
-  expired_active_grants: 6,
-  connector_acl_mismatches: 2,
+  permission_conflicts_open: 0,
+  orphaned_grants: 0,
+  expired_active_grants: 0,
+  connector_acl_mismatches: 0,
   resources_without_owner: 7,
   unauthorized_access_attempts: 9,
-  generated_at: "2026-08-30T00:00:00Z",
+  generated_at: "x",
 };
-
-const CHARTS: PermissionsAccessCharts = {
-  users_by_role: [{ role: "member", count: 30 }],
+const charts = {
+  users_by_role: [{ role: "admin", count: 3 }],
   access_distribution: [{ access_source: "explicit_grant", count: 12 }],
-  conflicts_by_resource_type: [{ resource_type: "document", count: 4 }],
+  conflicts_by_resource_type: [],
   broad_access_users: [
     {
-      user_id: "00000000-0000-0000-0000-000000000001",
-      name: "Ada Lovelace",
+      user_id: "u1",
+      name: "Ada",
       email: "ada@example.com",
-      role: "member",
-      reason: "Holds a grant scoped to an entire resource type",
+      role: "admin",
+      reason: "Allow rule for all documents",
     },
   ],
-  failed_access_attempts: [{ date: "2026-08-29", count: 3 }],
-  generated_at: "2026-08-30T00:00:00Z",
+  failed_access_attempts: [{ date: "2026-06-18", count: 4 }],
+  generated_at: "x",
 };
+const row = (over: Record<string, unknown> = {}) => ({
+  id: "r1",
+  user_id: "u1",
+  user_name: "Ada",
+  user_email: "ada@example.com",
+  role: "admin",
+  team: "Finance",
+  resource_id: "doc-1",
+  resource_type: "document",
+  resource_label: "Budget.pdf",
+  access_level: "export",
+  access_source: "explicit_grant",
+  conflict_status: null,
+  last_access: null,
+  grant_id: "g1",
+  conflict_id: null,
+  ...over,
+});
+const listOf = (items: unknown[], total = items.length) => ({
+  items,
+  total,
+  page: 1,
+  page_size: 25,
+});
+const press = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const choose = (label: RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-function makeRow(
-  overrides: Partial<PermissionsAccessRowList["items"][number]> = {},
-) {
-  return {
-    id: "row-1",
-    user_id: "00000000-0000-0000-0000-000000000001",
-    user_name: "Grace Hopper",
-    user_email: "grace@example.com",
-    role: "member",
-    team: null,
-    resource_id: "11111111-0000-0000-0000-000000000001",
-    resource_type: "document",
-    resource_label: "policy.pdf",
-    access_level: "read_only",
-    access_source: "explicit_grant",
-    conflict_status: null,
-    last_access: null,
-    grant_id: "grant-1",
-    conflict_id: null,
-    ...overrides,
-  };
-}
+beforeEach(() => {
+  for (const value of Object.values(m)) {
+    if (typeof value === "function") value.mockReset().mockResolvedValue({});
+  }
+  m.permissions = new Set([
+    "security_center:view",
+    "security_center:configure",
+  ]);
+  m.summary.mockResolvedValue(summary);
+  m.charts.mockResolvedValue(charts);
+  m.rows.mockResolvedValue(listOf([row()]));
+  setAddress("/admin/people/access?tab=report");
+});
 
-function listResponse(
-  items: PermissionsAccessRowList["items"],
-): PermissionsAccessRowList {
-  return { items, total: items.length, page: 1, page_size: 25 };
-}
+it("loads nothing without security_center:view", () => {
+  m.permissions = new Set();
+  renderWithProviders(<AdminPermissionsAccessPage />);
+  expect(screen.getByText("Admin access restricted")).toBeInTheDocument();
+  expect(m.summary).not.toHaveBeenCalled();
+  expect(m.rows).not.toHaveBeenCalled();
+});
 
-function renderPage() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <AdminPermissionsAccessPage />
-    </QueryClientProvider>,
-  );
-}
-
-describe("AdminPermissionsAccessPage", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockPermissions.hasPermission.mockImplementation(() => true);
-    mockApi.getPermissionsAccessSummary.mockResolvedValue(SUMMARY);
-    mockApi.getPermissionsAccessCharts.mockResolvedValue(CHARTS);
-    mockApi.listPermissionsAccessRows.mockResolvedValue(
-      listResponse([makeRow()]),
+describe("numbers", () => {
+  it("names what stands out and keeps the rest on demand", async () => {
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    const look = within(
+      await screen.findByRole("region", { name: "Worth a look" }),
     );
+    expect(look.getByText("Broad access users: 2")).toBeInTheDocument();
+    expect(
+      look.getByText("Unauthorized access attempts: 9"),
+    ).toBeInTheDocument();
+    expect(look.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByText("External users (estimated)")).toBeInTheDocument();
+    expect(screen.getByText("41")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Allow rule for all documents"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("2026-06-18")).toBeInTheDocument();
+    expect(screen.getByText("No data yet.")).toBeInTheDocument();
   });
 
-  it("shows a forbidden state and makes no requests without security_center:view", () => {
-    mockPermissions.hasPermission.mockReturnValue(false);
-    renderPage();
-    expect(screen.getByText(/admin access restricted/i)).toBeInTheDocument();
-    expect(mockApi.getPermissionsAccessSummary).not.toHaveBeenCalled();
-  });
-
-  it("renders summary metric cards with values from the API", async () => {
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("Total users")).toBeInTheDocument();
+  it("says when nothing stands out", async () => {
+    m.summary.mockResolvedValue({
+      ...summary,
+      external_users_is_heuristic: false,
+      broad_access_users: 0,
+      unauthorized_access_attempts: 0,
     });
-    function cardValue(label: string): string | null {
-      const labelEl = screen.getAllByText(label)[0];
-      return (
-        labelEl.closest("div")?.querySelector("p:last-child")?.textContent ??
-        null
-      );
+    m.charts.mockResolvedValue({
+      ...charts,
+      conflicts_by_resource_type: [{ resource_type: "document", count: 1 }],
+    });
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    expect(await screen.findByText("Nothing stands out.")).toBeInTheDocument();
+    expect(screen.getByText("External users")).toBeInTheDocument();
+  });
+
+  it("shows failed numbers instead of hiding them", async () => {
+    m.summary.mockRejectedValueOnce(apiError(500, "Summary is down"));
+    m.charts.mockRejectedValueOnce(apiError(500, "Charts are down"));
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("button", { name: "Retry", hidden: true }),
+      ).toHaveLength(2),
+    );
+    for (const retry of screen.getAllByRole("button", {
+      name: "Retry",
+      hidden: true,
+    })) {
+      fireEvent.click(retry);
     }
-    expect(cardValue("Total users")).toBe("42");
-    expect(cardValue("Permission conflicts")).toBe("4");
-    expect(cardValue("Unauthorized access attempts")).toBe("9");
+    expect(await screen.findByText("Worth a look")).toBeInTheDocument();
+    expect(await screen.findByText("Users by role")).toBeInTheDocument();
   });
+});
 
-  it("renders chart titles and the broad access users list", async () => {
-    renderPage();
-    await waitFor(() => {
-      expect(
-        screen.getByRole("heading", { name: "Users by role" }),
-      ).toBeInTheDocument();
-    });
-    expect(
-      screen.getByRole("heading", { name: "Broad access users" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
-    expect(
-      screen.getByText("Holds a grant scoped to an entire resource type"),
-    ).toBeInTheDocument();
-  });
-
-  it("shows the access row with resource label and access source", async () => {
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByRole("table")).toBeInTheDocument();
-    });
-    const table = screen.getByRole("table");
-    expect(within(table).getByText("policy.pdf")).toBeInTheDocument();
-    expect(within(table).getByText("Explicit grant")).toBeInTheDocument();
-  });
-
-  it("hides the export button when the user lacks security_center:configure", async () => {
-    mockPermissions.hasPermission.mockImplementation(
-      (p: string) => p === "security_center:view",
-    );
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("Total users")).toBeInTheDocument();
-    });
-    expect(
-      screen.queryByRole("button", { name: "Export" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("shows the export button and triggers export when configure is granted", async () => {
-    mockApi.exportPermissionsAccessReport.mockResolvedValue(
-      new Blob(["csv"], { type: "text/csv" }),
-    );
-    renderPage();
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Export" }),
-      ).toBeInTheDocument();
-    });
-    await userEvent.click(screen.getByRole("button", { name: "Export" }));
-    await waitFor(() =>
-      expect(mockApi.exportPermissionsAccessReport).toHaveBeenCalled(),
-    );
-  });
-
-  it("only renders 'Remove broad access' when the row carries a grant_id", async () => {
-    mockApi.listPermissionsAccessRows.mockResolvedValue(
-      listResponse([makeRow({ grant_id: null })]),
-    );
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByRole("table")).toBeInTheDocument();
-    });
-    expect(
-      screen.queryByRole("button", { name: "Remove broad access" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("removes broad access when the action button is clicked", async () => {
-    mockPermissionsApi.revokeResourceGrant.mockResolvedValue(undefined);
-    renderPage();
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Remove broad access" }),
-      ).toBeInTheDocument();
-    });
-    await userEvent.click(
-      screen.getByRole("button", { name: "Remove broad access" }),
-    );
-    await waitFor(() =>
-      expect(mockPermissionsApi.revokeResourceGrant).toHaveBeenCalledWith(
-        "grant-1",
-      ),
-    );
-  });
-
-  it("only renders 'Fix conflict' when the row carries a conflict_id", async () => {
-    mockApi.listPermissionsAccessRows.mockResolvedValue(
-      listResponse([
-        makeRow({
-          conflict_id: "conflict-1",
-          conflict_status: "open",
+describe("rows", () => {
+  it("shows person, access, item and source, with fallbacks", async () => {
+    m.rows.mockResolvedValue(
+      listOf([
+        row({ conflict_status: "open" }),
+        row({
+          id: "r2",
+          user_id: null,
+          user_name: null,
+          user_email: null,
+          role: null,
+          resource_label: null,
+          resource_id: null,
           grant_id: null,
         }),
+        row({ id: "r3", user_name: null, resource_label: null }),
       ]),
     );
-    renderPage();
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Fix conflict" }),
-      ).toBeInTheDocument();
-    });
-    await userEvent.click(screen.getByRole("button", { name: "Fix conflict" }));
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    const first = within(
+      (await screen.findByText("Budget.pdf")).closest("tr")!,
+    );
+    expect(first.getByText("ada@example.com · admin")).toBeInTheDocument();
+    expect(first.getByText("Export")).toBeInTheDocument();
+    expect(first.getByText("Allow rule")).toBeInTheDocument();
+    expect(first.getByText("Conflict: open")).toBeInTheDocument();
+    expect(screen.getAllByText("Unknown user")).toHaveLength(2);
+    expect(screen.getByText("doc-1")).toBeInTheDocument();
+    // A row without person, item and rule has nothing to do.
+    expect(
+      screen.getAllByRole("button", { name: /^Actions for/ }),
+    ).toHaveLength(2);
+    expect(
+      screen.getByRole("button", { name: "Actions for ada@example.com" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the team when asked for", async () => {
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    await screen.findByText("Budget.pdf");
+    expect(screen.queryByText("Finance")).toBeNull();
+    press("Columns");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Team" }));
+    expect(screen.getByText("Finance")).toBeInTheDocument();
+    m.rows.mockResolvedValue(listOf([row({ team: null })]));
+    press("Refresh");
+    await waitFor(() => expect(screen.queryByText("Finance")).toBeNull());
+  });
+
+  it("filters, searches and turns pages", async () => {
+    m.rows.mockResolvedValue(listOf([row()], 60));
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    await screen.findByText("Budget.pdf");
+    press(/next/i);
     await waitFor(() =>
-      expect(mockConflictsApi.updateConflictStatus).toHaveBeenCalledWith(
-        "conflict-1",
-        { status: "investigating" },
+      expect(m.rows).toHaveBeenLastCalledWith({ page: 2, page_size: 25 }),
+    );
+    choose(/^Role/, "security_admin");
+    choose(/^Access source/, "connector_acl");
+    press("Filters");
+    choose(/^Resource type/, "collection");
+    choose(/^Conflict status/, "open");
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: " ada " },
+    });
+    await waitFor(() =>
+      expect(m.rows).toHaveBeenLastCalledWith({
+        role: "security_admin",
+        access_source: "connector_acl",
+        resource_type: "collection",
+        conflict_status: "open",
+        search: "ada",
+        page: 1,
+        page_size: 25,
+      }),
+    );
+    choose(/^Role/, "");
+    await waitFor(() =>
+      expect(m.rows).toHaveBeenLastCalledWith(
+        expect.objectContaining({ role: undefined }),
       ),
     );
   });
 
-  it("links 'Open access debugger' to a prefilled debugger URL", async () => {
-    renderPage();
-    await waitFor(() => {
-      expect(
-        screen.getByRole("link", { name: "Open access debugger" }),
-      ).toBeInTheDocument();
+  it("shows an error with retry", async () => {
+    m.rows.mockRejectedValueOnce(apiError(500, "Rows are down"));
+    m.rows.mockResolvedValue(listOf([]));
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    expect(await screen.findByText(/No access rows/)).toBeInTheDocument();
+  });
+
+  it("opens the checker filled with the row", async () => {
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    await chooseRowAction("Check this access");
+    expect(currentAddress()).toBe(
+      "/admin/people/access?tab=check&user=u1&resource_type=document&action=export&resource=doc-1",
+    );
+  });
+
+  it("uses 'view' for levels the checker does not know", async () => {
+    m.rows.mockResolvedValue(
+      listOf([row({ access_level: "read_only", resource_id: null })]),
+    );
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    await chooseRowAction("Check this access");
+    expect(currentAddress()).toBe(
+      "/admin/people/access?tab=check&user=u1&resource_type=document&action=view",
+    );
+  });
+
+  it("opens the rules", async () => {
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    await chooseRowAction("Open access rules");
+    expect(currentAddress()).toBe("/admin/people/roles?tab=access");
+  });
+
+  it("removes access after a question", async () => {
+    m.revoke.mockRejectedValueOnce(apiError(500, "Not removed"));
+    m.rows.mockResolvedValue(listOf([row({ resource_label: null })]));
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    await chooseRowAction("Remove access");
+    const dialog = within(screen.getByRole("dialog"));
+    expect(
+      dialog.getByText("Ada loses the extra access to Document at once."),
+    ).toBeInTheDocument();
+    expect(m.revoke).not.toHaveBeenCalled();
+    fireEvent.click(dialog.getByRole("button", { name: "Remove access" }));
+    expect(await dialog.findByRole("alert")).toHaveTextContent("Not removed");
+    fireEvent.click(dialog.getByRole("button", { name: "Remove access" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(m.revoke).toHaveBeenLastCalledWith("g1");
+    await chooseRowAction("Remove access");
+    press("Cancel");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("starts work on a conflict and shows a failure", async () => {
+    m.setStatus.mockRejectedValue(apiError(500, "Not changed"));
+    m.rows.mockResolvedValue(
+      listOf([row({ conflict_id: "x1", grant_id: null })]),
+    );
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    await openRowMenu();
+    expect(screen.queryByRole("button", { name: "Remove access" })).toBeNull();
+    press("Look into the conflict");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not changed");
+    expect(m.setStatus).toHaveBeenCalledWith("x1", {
+      status: "investigating",
     });
-    const link = screen.getByRole("link", {
-      name: "Open access debugger",
-    }) as HTMLAnchorElement;
-    expect(link.getAttribute("href")).toContain(
-      "user=00000000-0000-0000-0000-000000000001",
+  });
+});
+
+describe("export", () => {
+  it("is for security_center:configure only", async () => {
+    m.permissions = new Set(["security_center:view"]);
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    await screen.findByText("Budget.pdf");
+    expect(screen.queryByRole("button", { name: "Export CSV" })).toBeNull();
+  });
+
+  it("downloads the filtered report, and shows a failure", async () => {
+    const createObjectURL = vi.fn(() => "blob:x");
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, { createObjectURL, revokeObjectURL }),
     );
-    expect(link.getAttribute("href")).toContain("resource_type=document");
-    expect(link.getAttribute("href")).toContain(
-      "resource=11111111-0000-0000-0000-000000000001",
-    );
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    m.exportReport.mockResolvedValueOnce(new Blob(["a"]));
+    m.exportReport.mockRejectedValueOnce(apiError(500, "No export"));
+    renderWithProviders(<AdminPermissionsAccessPage />);
+    await screen.findByText("Budget.pdf");
+    choose(/^Role/, "admin");
+    press("Export CSV");
+    await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith("blob:x"));
+    expect(m.exportReport).toHaveBeenCalledWith({ role: "admin" });
+    expect(click).toHaveBeenCalledOnce();
+    press("Export CSV");
+    expect(await screen.findByRole("alert")).toHaveTextContent("No export");
+    click.mockRestore();
+    vi.unstubAllGlobals();
   });
 });

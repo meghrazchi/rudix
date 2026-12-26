@@ -76,7 +76,7 @@ const MarkdownBlock = memo(function MarkdownBlock({
 
 function OpenFence({ body }: { body: string }) {
   return (
-    <pre className="mb-3 overflow-x-auto rounded-lg bg-[#f5f3fb] p-3 font-mono text-sm leading-normal whitespace-pre last:mb-0">
+    <pre className="bg-app-surface mb-3 overflow-x-auto rounded-lg p-3 font-mono text-sm leading-normal whitespace-pre last:mb-0">
       {body}
     </pre>
   );

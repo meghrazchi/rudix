@@ -69,7 +69,6 @@ const connections: SelectorProps["connectorConnections"] = [
 
 function renderSelector(overrides: Partial<SelectorProps> = {}) {
   const props: SelectorProps = {
-    headingLabel: "Scope",
     triggerLabel: "Current scope",
     labels,
     scopeMode: "all",

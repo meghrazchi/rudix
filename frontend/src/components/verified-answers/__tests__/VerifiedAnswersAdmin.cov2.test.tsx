@@ -8,13 +8,17 @@ import { SuggestedKnowledgeCard } from "@/components/verified-answers/SuggestedK
 import type { VerifiedAnswerResponse } from "@/lib/api/verified-answers";
 
 const mocks = vi.hoisted(() => ({
-  allowed: true,
+  role: "admin",
   listVerifiedAnswers: vi.fn(),
   searchVerifiedAnswers: vi.fn(),
 }));
 
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
+
 vi.mock("@/lib/use-permissions", () => ({
-  usePermissions: () => ({ hasPermission: () => mocks.allowed }),
+  usePermissions: () => ({ role: mocks.role }),
 }));
 vi.mock("@/lib/api/verified-answers", async (importOriginal) => {
   const actual =
@@ -64,14 +68,17 @@ function card(over: Partial<VerifiedAnswerResponse> = {}) {
   } as unknown as VerifiedAnswerResponse;
 }
 
-function wrap(ui: React.ReactElement) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function wrap(ui: React.ReactElement, retryDelay = 1000) {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false, retryDelay } },
+  });
   return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/admin/sources/verified-answers");
   vi.clearAllMocks();
-  mocks.allowed = true;
+  mocks.role = "admin";
   mocks.listVerifiedAnswers.mockImplementation(
     async (params: { status?: string }) => {
       if (params.status === "pending_review") {
@@ -86,11 +93,11 @@ beforeEach(() => {
 });
 
 describe("AdminVerifiedAnswersPage", () => {
-  it("shows the forbidden state without manage permission", () => {
-    mocks.allowed = false;
+  it("shows the forbidden state to people who do not review", () => {
+    mocks.role = "member";
     wrap(<AdminVerifiedAnswersPage />);
     expect(
-      screen.queryByRole("heading", { name: "Knowledge cards" }),
+      screen.queryByRole("heading", { name: "Verified answers" }),
     ).toBeNull();
     expect(screen.queryByRole("tab")).toBeNull();
   });
@@ -103,7 +110,7 @@ describe("AdminVerifiedAnswersPage", () => {
     expect(screen.getByTestId("card-list")).toHaveTextContent(
       "pending_review:false",
     );
-    await user.click(screen.getByRole("tab", { name: /All cards/ }));
+    await user.click(screen.getByRole("tab", { name: /All answers/ }));
     expect(screen.getByTestId("card-list")).toHaveTextContent("none:true");
     await user.click(screen.getByRole("tab", { name: /Deprecated/ }));
     expect(screen.getByTestId("card-list")).toHaveTextContent(
@@ -135,7 +142,7 @@ describe("AdminVerifiedAnswersPage", () => {
   it("opens and closes the create modal", async () => {
     const user = userEvent.setup();
     wrap(<AdminVerifiedAnswersPage />);
-    await user.click(screen.getByRole("button", { name: "+ New card" }));
+    await user.click(screen.getByRole("button", { name: "New answer" }));
     expect(
       screen.getByRole("dialog", { name: "create card" }),
     ).toBeInTheDocument();
@@ -154,13 +161,13 @@ describe("AdminVerifiedAnswersPage", () => {
       }),
     );
     wrap(<AdminVerifiedAnswersPage />);
-    await user.click(screen.getByRole("tab", { name: /Stale/ }));
+    await user.click(screen.getByRole("tab", { name: /Outdated/ }));
     expect(
-      await screen.findByText(/No stale or expiring knowledge cards/),
+      await screen.findByText("No verified answer is past its date."),
     ).toBeInTheDocument();
   });
 
-  it("lists one stale card in the singular with its dates and a review link", async () => {
+  it("lists one stale card in the singular with its dates", async () => {
     const user = userEvent.setup();
     mocks.listVerifiedAnswers.mockImplementation(
       async (params: { status?: string }) => ({
@@ -181,18 +188,19 @@ describe("AdminVerifiedAnswersPage", () => {
       }),
     );
     wrap(<AdminVerifiedAnswersPage />);
-    await user.click(screen.getByRole("tab", { name: /Stale/ }));
+    await user.click(screen.getByRole("tab", { name: /Outdated/ }));
     expect(
-      await screen.findByText(/1 verified card is past their review/),
+      await screen.findByText(/1 verified answer is past its review/),
     ).toBeInTheDocument();
     expect(screen.getByText("Refund Policy")).toBeInTheDocument();
     expect(screen.queryByText("Fresh")).toBeNull();
-    expect(screen.getByText(/Expires: 2026-01-01/)).toBeInTheDocument();
-    expect(screen.getByText(/Review due: 2025-12-01/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Review/ })).toHaveAttribute(
-      "href",
-      "/admin/verified-answers/a1",
-    );
+    // The answer opens in place, with its actions.
+    await user.click(screen.getByRole("button", { name: /Refund Policy/ }));
+    expect(screen.getByText(/Expires 2026-01-01/)).toBeInTheDocument();
+    expect(screen.getByText(/Review due 2025-12-01/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "More actions for Refund Policy" }),
+    ).toBeInTheDocument();
   });
 
   it("lists several stale cards in the plural without dates", async () => {
@@ -212,12 +220,28 @@ describe("AdminVerifiedAnswersPage", () => {
       }),
     );
     wrap(<AdminVerifiedAnswersPage />);
-    await user.click(screen.getByRole("tab", { name: /Stale/ }));
+    await user.click(screen.getByRole("tab", { name: /Outdated/ }));
     expect(
-      await screen.findByText(/2 verified cards are past their review/),
+      await screen.findByText(/2 verified answers are past their review/),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Expires:/)).toBeNull();
-    expect(screen.queryByText(/Review due:/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: /Refund Policy/ }));
+    expect(screen.queryByText(/Expires/)).toBeNull();
+    expect(screen.queryByText(/Review due/)).toBeNull();
+  });
+
+  it("shows a failed list of outdated answers with a retry", async () => {
+    window.history.replaceState(null, "", "/admin?tab=stale");
+    mocks.listVerifiedAnswers.mockRejectedValue(new Error("offline"));
+    // useInfiniteList retries twice by itself; no delay keeps the test short.
+    wrap(<AdminVerifiedAnswersPage />, 0);
+    expect(
+      await screen.findByText("Answers could not be loaded"),
+    ).toBeInTheDocument();
+    mocks.listVerifiedAnswers.mockResolvedValue({ items: [], total: 0 });
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByText("No verified answer is past its date."),
+    ).toBeInTheDocument();
   });
 });
 

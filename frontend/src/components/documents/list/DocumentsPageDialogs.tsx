@@ -28,8 +28,8 @@ const AssignDialogLazy = lazy(() =>
 /** Backdrop and card shown for the moment a dialog module is loading. */
 function DialogLoading() {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#17172a]/40 px-4">
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl ring-1 ring-[#e5e3f1]">
+    <div className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center px-4">
+      <div className="bg-app-surface ring-app-border w-full max-w-md rounded-lg p-6 ring-1">
         <SkeletonBlock rows={4} />
       </div>
     </div>

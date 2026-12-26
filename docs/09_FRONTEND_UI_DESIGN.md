@@ -3,125 +3,257 @@
 Frontend stack:
 
 ```text
-Next.js + React + Tailwind CSS + shadcn/ui + React Flow
+Next.js + React + Tailwind CSS + React Flow + Recharts
 ```
 
 ## Main pages
 
-```text
-/login
-/dashboard
-/documents
-/documents/[documentId]
-/chat
-/evaluations
-/rag-pipeline
-/protect
-/settings
-/admin
-```
+Generated list with access, purpose and component of every route:
+[roadmap/V1_6_0_UI_INVENTORY.md](./roadmap/V1_6_0_UI_INVENTORY.md) (`npm run inventory:routes`).
 
 Rendering note (R07-01): public pages live under `app/[locale]` and are prerendered per
 locale; signed-in pages live under `app/(app)` and keep the locale in the `NEXT_LOCALE`
 cookie. The two groups have separate root layouts, so moving between them (for example
-from `/en/login` to `/dashboard`) is a full page load. See `frontend/README.md`,
+from `/en/login` to `/chat`) is a full page load. See `frontend/README.md`,
 "Rendering and locales".
 
-## Layout
+## Layout and navigation (UI-02)
 
 ```text
-----------------------------------------------------
-Sidebar
-  - Dashboard
-  - Documents
-  - Chat
-  - Evaluations
-  - RAG Pipeline
-  - Settings
-
-Main Content
-  - Page header
-  - Main interaction
-  - Secondary details panel
-----------------------------------------------------
+User area                          Admin console (/admin)
+------------------------------     ------------------------------
+New chat                           Back to chat
+Chat                               Find a setting (with synonyms)
+Connectors                         Overview
+  up to five sources with status   People
+  Show all, Add, Manage            Sources
+Library                            AI and answers
+Saved answers                      Insights
+Agent tasks                        Security
+Insights                           Developers
+Quality                            Organization
+Recent chats (search, rename,      System
+  share, delete)
+Getting started, Admin console,
+Help, organization
 ```
 
-## Dashboard page
+`src/lib/navigation/definition.ts` describes each page once: key, area, group, address, icon,
+access and, when needed, `shownTo`, `flag` or `hidden`. The sidebars, section tabs, command
+palette, breadcrumbs and route guard all read it. Names, one-line purposes and synonyms are the
+messages `nav.items.<key>`; tabs of a page are `nav.tabs.<key>.<tab>`. An entry a person may not
+open is not shown at all, and a narrow role (security or billing administrator) gets the console
+with only its own pages.
 
-Purpose:
+To add a page: an entry in the definition, its messages in the six locales, the route file,
+then `npm run inventory:routes`. `definition.test.ts` lists every access change against the
+routes before UI-02; extend that list on purpose, never to silence the test.
 
-- Show system overview.
-- Show document status.
-- Show recent questions.
-- Show usage and quality metrics.
+A page that moves gets a line in `config/route-redirects.mjs`; the query string is passed on.
+A signed-in person lands on `/chat` unless their `landing_page` preference says otherwise
+(`src/lib/navigation/landing.ts`).
 
-Cards:
+Connected sources come from one query (`src/lib/queries/available-sources.ts`), shared by the
+sidebar, `/connectors` and the chat scope and kept for five minutes without polling. A source
+links to `/chat?connection_id=<id>`, which scopes the chat to it.
 
-```text
-Total Documents
-Indexed Documents
-Total Chunks
-Average Confidence
-Average Latency
-Failed Jobs
+## Application components (UI-01)
+
+Decision: [adr/0001-chat-first-white-app-ui.md](./adr/0001-chat-first-white-app-ui.md). Every
+screen of the signed-in app is built from `src/components/ui` (parts) and
+`src/components/templates` (pages). `npm run dev`, then `/dev/components`, shows all of them; the
+page answers 404 in every other build.
+
+**Colours** come from the `--app-*` tokens in `src/app/app-theme.css`, named by role, through
+Tailwind: `bg-app-surface`, `bg-app-subtle`, `text-app-ink`, `text-app-ink-muted`,
+`border-app-border`, `text-app-accent`, `bg-app-danger-soft` and so on; `app-focus` is the focus
+ring. The signed-in app is light only (`data-app-theme="light"` on `<html>`), whatever the system
+prefers. `npm run colors:check` (also a unit test) fails when a file gains a hex value or a
+Tailwind palette class. After converting a page run `npm run colors:check -- --write` to lower
+`config/app-color-baseline.json`; it can only shrink. Public, legal and account pages keep their
+own theme and are not scanned.
+
+| Part | Use |
+|---|---|
+| `Button`, `IconButton` | `variant` primary, secondary, ghost, danger; `size` sm, md; `icon`, `loading`, `href` for links. One primary button per page |
+| `Field` with `Input`, `Select`, `Textarea` | Label, `hint`, `error`, `required`; the control picks up id and ARIA by itself |
+| `Checkbox`, `Switch`, `FormSection` | A checkbox belongs to a saved form, a switch applies at once |
+| `Badge`, `StatusBadge` | A status always has its word: `<StatusBadge tone="success" label={t("ready")} />` |
+| `PageHeader` | The only `<h1>`; `description`, `status`, `actions`, `back`. The templates render it |
+| `Tabs` | Active tab in the URL (`?tab=`); the content of other tabs is not mounted |
+| `DataTable` | Search, filter chips, sorting, column choice, bulk bar, paging (`pages` or `more`), row opens a drawer, all states; `hideOnPhone` leaves a column out on narrow screens |
+| `Dialog`, `Drawer`, `ConfirmDialog`, `Popover` | Focus trap, Escape, focus returns. `typeToConfirm` for important deletions |
+| `StatTile` | `value: null` shows "No data yet" and `emptyHint`; never pass an invented 0 |
+| `ChartFrame` | `kind` line or bar, up to five series, a one-sentence `summary`, table view; Recharts loads on demand |
+| `SectionState` | Picks loading, error, network, rate limit, forbidden, empty or content for one section |
+
+| Template | For | Own props besides the header's |
+|---|---|---|
+| `DashboardTemplate` | Numbers and charts | `attention`, `stats` (up to 5), `charts` (up to 4), `children` |
+| `ListTemplate` | A table | `summary`, `children`, `overlay` (drawer, dialogs) |
+| `DetailTemplate` | One thing | `facts`, `tabs`, `children` |
+| `FormTemplate` | Settings | `onSubmit`, `isDirty`, `isSaving`, `onDiscard`, `error`, `history` |
+
+```tsx
+export function MembersPage() {
+  const t = useTranslations("adminTeam");
+  const members = useQuery(membersQuery);
+  const [opened, setOpened] = useState<Member | null>(null);
+  return (
+    <ListTemplate
+      title={t("title")}
+      description={t("purpose")}
+      actions={<Button variant="primary">{t("invite")}</Button>}
+      overlay={<MemberDrawer member={opened} onClose={() => setOpened(null)} />}
+    >
+      <DataTable
+        label={t("title")}
+        columns={columns}
+        rows={members.data?.items ?? []}
+        rowId={(member) => member.id}
+        rowLabel={(member) => member.name}
+        onRowOpen={setOpened}
+        isLoading={members.isPending}
+        error={members.error}
+        onRetry={() => void members.refetch()}
+      />
+    </ListTemplate>
+  );
+}
 ```
+
+Pass `columns`, `rowId` and `rowLabel` from module scope or `useMemo`, so the table does not sort
+again on every render.
+
+Rules for pages (UI-03 to UI-08):
+
+- One job per page and one primary button. Put a page in a template; the template draws the only
+  `<h1>`, so remove old hero cards, eyebrows and second headings.
+- In a tabbed admin page (`components/admin/console/*`) the tab shell already has the heading:
+  the content starts with its section, without another title.
+- Name and purpose come from `nav.items.<key>`; do not write them a second time.
+- White surface, borders instead of shadows, no tinted page background, no gradients.
+- Import parts from their file (`@/components/ui/Button`) in code that every page loads.
+- Point links at the new addresses. The redirects are a safety net for one release.
+- Every status is a word plus an icon, never a colour alone.
+
+## Overview pages
+
+`/insights` is for everyone: own questions and chats, documents, what needs work, recent chats.
+
+`/admin` is for administrators, in this order:
+
+1. Needs attention: only what the role may read and act on.
+2. Five figures with the change against the previous period, each linked to its page.
+3. Four charts: questions, active people, cost, answered share.
+4. Questions without an answer, then links to the common tasks.
+
+Rules:
+
+- One period (`?period=`) for the whole page.
+- A failed request affects only its own part of the page.
+- Never show a zero for a missing value: say "No data yet".
 
 ## Documents page
 
-Features:
-
-- Upload PDF/TXT/DOCX.
-- Show upload progress.
-- Show processing status.
-- Show document list.
-- Delete/re-index document.
-- Filter by status.
-
-Table columns:
-
-```text
-Filename
-Type
-Status
-Pages
-Chunks
-Uploaded By
-Created At
-Actions
-```
+- One table, name first: name (with collections and tags), status, source, updated, and a
+  row menu. Freshness and quality are named in the status column only when they are a
+  problem. A phone shows name, status and the menu.
+- "Upload document" is the one primary button, and files can be dropped anywhere on the
+  page. An empty library shows a large upload area instead of filters and table.
+- Search and status are in sight; type, freshness, quality and sort are behind "Filters".
+- Selecting rows shows the bulk actions above the table.
+- "Inspect" opens a drawer with facts and chunk previews. "Re-index all" is in the page
+  menu and asks for confirmation.
 
 ## Document detail page
 
-Sections:
+- Facts under the title: status, type, pages, chunks, updated. A document that is not fresh
+  says so in one line.
+- "Ask in Chat" is the primary button (indexed documents only), "Download original file"
+  the second; the menu holds pipeline link, copy id or checksum, re-index and delete.
+- Tabs: overview (file summary, language, diagnostics, lifecycle timeline), chunks, quality,
+  metadata, versions, related documents, errors.
 
-1. Metadata.
-2. Processing status.
-3. Extracted pages preview.
-4. Chunks preview.
-5. Qdrant vector status.
-6. Related chat questions.
+Shared small parts for lists and details are in `components/documents`: `StatusText` (a
+state in words, a dot only for a problem), `RelativeDate` (full date on hover) and
+`MenuItem` (one entry of an actions menu in a `Popover`).
+
+## Collections page
+
+- One table: name (with "Filled by rules" and the description), documents, access, owner,
+  updated, and a menu with details, ask in chat, edit and delete.
+- Search and access are in sight, the sort order is behind "Filters".
+- The name opens a drawer with facts, rules, access policy and documents. Adding documents,
+  removing one and deleting a collection open a dialog; the last two ask first.
+- The rule builder and the policy editor use the shared form parts and `collections.rules`.
+
+## Knowledge graph pages
+
+- `/graph` has two tabs, entities and relationships. Lists follow the filters shortly after
+  the last change; there is no apply button. The type filter shows the number per type.
+- `/graph/entities/[entityId]` shows type, confidence, status and last change, then a tab
+  each for relationships, evidence, documents, related entities and aliases.
+
+## Saved answers and verified answers
+
+- `/knowledge` lists published answers: title and question per row, opened in place with the
+  answer, its sources, tags and dates. Viewers read; members and up can write a new answer.
+- `/admin/sources/verified-answers` has the tabs needs review, all answers, outdated and
+  deprecated. The next step (submit, approve, publish) is a button; duplicate, deprecate,
+  restore and archive are in the menu and ask first. Rejecting asks for a reason.
+- What a role may do is in `verified-answers-format.ts` and follows the role checks of the API.
+
+## Connector pages
+
+- `/connectors` lists the sources a person may ask in. `/admin/sources/connectors` manages them:
+  one table (name with provider and account, status, documents, last sync, menu) and below it
+  "Add a source", the providers of this server. Deleting asks first.
+- `/connectors/[connectionId]` shows sync status, documents, last and next sync and the schedule
+  under the title. "Sync now" is the primary button; reconnecting, reading everything again and
+  disconnecting are in the menu, the last two ask first.
+- Its tabs: sync (progress, "Stop sync", log of the sync that runs, schedules, recent syncs with
+  their errors), conflicts (count of open ones) and permissions (review and credentials). While
+  the permissions are not confirmed, one line above the tabs says so and links to the review.
+- Schedules can be added, changed, switched off and removed. The API knows intervals from 5
+  minutes to one week, no time of day, and cannot change an interval: a changed schedule is a new
+  one that replaces the old one and reads the source once in full. Removed schedules (status
+  `disabled`) stay in a closed list and can be used again. Nothing can be switched on while the
+  permissions are not confirmed.
+- `/connectors/new/[providerKey]` connects a source in four steps (basics, scope, permissions,
+  review). The one-time preparation at the provider is a closed guide above the steps.
+
+## Agent tasks
+
+- `/workspace/agent` starts with what waits for a decision (approve, request changes, reject,
+  comment), then the recent tasks next to the open one. A phone shows the list first.
+- A task shows its state, open approvals and answer before the tabs: steps (with tokens and
+  cost), tool calls and policy. Rows open to show inputs and outputs.
+- "New task" asks what should be done, the kind of task and the sources. Way of working and
+  limits are behind one row. The plan is always shown before the task can be started.
+- `/workspace/agent/[runId]/trace` is the full record of a task, to export or to share with a
+  link that expires.
 
 ## Chat page
 
 Main design:
 
 ```text
-----------------------------------------------------
-Left panel:
-  Document selector
-  Top-k setting
-  Reranking toggle
-  Model selector
-
-Center:
-  Chat messages
-
-Right panel:
-  Citations
-  Retrieved chunks
-  Confidence details
-----------------------------------------------------
+Sidebar (all pages)   recent chats and connected sources
+Center                messages, scope and composer
+Right panel           citations and evidence, when opened
 ```
+
+- A new chat shows a greeting and the composer in the middle. Below it: up to four questions from
+  published verified answers; without any, nothing is shown.
+- One bordered composer box: text, scope button, settings button, send or stop. Enter sends,
+  Shift+Enter starts a new line. Scope and settings open towards the larger free space.
+- Messages and composer share one column of 720 px. An answer is text without a card, followed by a
+  numbered source list; only a source with a problem (stale, expired, archived) gets a dot.
+- Copy, export and share of the whole chat are in the "Chat actions" menu next to its title.
+- "Explain answer" opens the trust panel as a drawer; it fills the screen on phones.
+- A stopped answer offers "Ask again"; a failed one keeps the question and offers "Retry"; without
+  a network the composer says so.
 
 ## Chat response UI
 
@@ -313,31 +445,16 @@ Show:
 ## React component structure
 
 ```text
-frontend/
-  app/
-    dashboard/page.tsx
-    documents/page.tsx
-    documents/[id]/page.tsx
-    chat/page.tsx
-    evaluations/page.tsx
-    rag-pipeline/page.tsx
-
+frontend/src/
+  app/(app)/            route files, thin
+  lib/navigation/       the navigation definition, access rules, landing page
   components/
-    layout/AppShell.tsx
-    documents/UploadDropzone.tsx
-    documents/DocumentTable.tsx
-    chat/ChatWindow.tsx
-    chat/CitationPanel.tsx
-    chat/ConfidenceBadge.tsx
-    pipeline/RagPipelineCanvas.tsx
-    pipeline/PipelineNode.tsx
-    pipeline/NodeDetailsPanel.tsx
-    evaluation/EvaluationDashboard.tsx
-
-  lib/
-    api.ts
-    auth.ts
-    types.ts
+    ui/                 parts: buttons, fields, table, dialogs, charts
+    templates/          dashboard, list, detail and form pages
+    states/             loading, empty, error, forbidden, rate limit
+    layout/shell/       sidebars, top bar, palette, recent chats, connected sources
+    admin/console/      admin pages made of tabs
+    <area>/             chat, documents, connectors, evaluations and so on
 ```
 
 ## API client example

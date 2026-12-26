@@ -314,7 +314,7 @@ describe("OrganizationOnboardingPage coverage", () => {
     expect(screen.getByLabelText("Workspace name")).toHaveValue("");
   });
 
-  it("redirects to the dashboard when completing without a session object", async () => {
+  it("redirects to chat when completing without a session object", async () => {
     mockState.authState = {
       status: "authenticated",
       session: null,
@@ -329,7 +329,7 @@ describe("OrganizationOnboardingPage coverage", () => {
       screen.getByRole("button", { name: "Complete setup" }),
     );
     await waitFor(() =>
-      expect(mockState.replace).toHaveBeenCalledWith("/dashboard"),
+      expect(mockState.replace).toHaveBeenCalledWith("/chat"),
     );
     expect(mockState.setAuthenticatedSession).not.toHaveBeenCalled();
     expect(trackActivationEvent).toHaveBeenCalledWith(
@@ -338,11 +338,12 @@ describe("OrganizationOnboardingPage coverage", () => {
     );
   });
 
-  it("links to skip to the dashboard", async () => {
+  it("links to skip to chat", async () => {
     render(<OrganizationOnboardingPage />);
     await ready();
-    expect(
-      screen.getByRole("link", { name: "Skip to dashboard" }),
-    ).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByRole("link", { name: "Skip to chat" })).toHaveAttribute(
+      "href",
+      "/chat",
+    );
   });
 });

@@ -56,36 +56,35 @@ beforeEach(() => {
 });
 
 describe("ConnectorConflictPanel filters", () => {
-  it("shows the load error", async () => {
+  it("shows the load error and retries", async () => {
     mockApi.listSyncConflicts.mockRejectedValue(new Error("nope"));
     renderPanel();
-    expect(
-      await screen.findByText("Failed to load conflicts."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("nope")).toBeInTheDocument();
+    list([]);
+    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(await screen.findByText("No conflicts")).toBeInTheDocument();
   });
 
-  it("uses the generic empty copy outside the open filter", async () => {
+  it("asks for every status without a status filter", async () => {
     list([]);
     renderPanel();
-    await screen.findByText("No open conflicts");
+    await screen.findByText("No conflicts");
 
-    await userEvent.click(screen.getByRole("button", { name: "All" }));
+    await userEvent.selectOptions(screen.getByLabelText("Conflict status"), "");
 
-    expect(await screen.findByText("No conflicts found")).toBeInTheDocument();
-    expect(
-      screen.getByText("Nothing to show for this filter."),
-    ).toBeInTheDocument();
-    expect(mockApi.listSyncConflicts).toHaveBeenLastCalledWith(
-      "conn-1",
-      undefined,
-      50,
+    await waitFor(() =>
+      expect(mockApi.listSyncConflicts).toHaveBeenLastCalledWith(
+        "conn-1",
+        undefined,
+        50,
+      ),
     );
   });
 
   it("refetches on refresh", async () => {
     list([]);
     renderPanel();
-    await screen.findByText("No open conflicts");
+    await screen.findByText("No conflicts");
 
     await userEvent.click(
       screen.getByRole("button", { name: "Refresh conflicts" }),
@@ -95,7 +94,7 @@ describe("ConnectorConflictPanel filters", () => {
     );
   });
 
-  it("counts only open rows outside the open filter and reports truncation", async () => {
+  it("reports truncation", async () => {
     list(
       [
         makeConflict(),
@@ -104,11 +103,9 @@ describe("ConnectorConflictPanel filters", () => {
       9,
     );
     renderPanel();
-    expect(await screen.findByText("9 open")).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "All" }));
-    expect(await screen.findByText("1 open")).toBeInTheDocument();
-    expect(screen.getByText("Showing 2 of 9")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Conflict status"), "");
+    expect(await screen.findByText("Showing 2 of 9")).toBeInTheDocument();
+    expect(screen.getByText("Dismissed", { selector: "span" })).toBeVisible();
   });
 });
 
@@ -120,8 +117,7 @@ describe("ConnectorConflictPanel rows", () => {
     renderPanel();
 
     expect(await screen.findByText("checksum_drift")).toBeInTheDocument();
-    expect(screen.getByText("archived")).toHaveClass("bg-amber-100");
-    expect(screen.getByText("warning")).toBeInTheDocument();
+    expect(screen.getByText("archived")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Resolve" }),
     ).not.toBeInTheDocument();
@@ -132,12 +128,14 @@ describe("ConnectorConflictPanel rows", () => {
     renderPanel();
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Expand detail" }),
+      await screen.findByRole("button", {
+        name: /page|item|access|renamed|permission/i,
+      }),
     );
     expect(screen.getByText("No detail available.")).toBeInTheDocument();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Collapse detail" }),
+      screen.getByRole("button", { name: /permission revoked/i }),
     );
     expect(screen.queryByText("No detail available.")).not.toBeInTheDocument();
   });
@@ -154,15 +152,17 @@ describe("ConnectorConflictPanel rows", () => {
     renderPanel();
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Expand detail" }),
+      await screen.findByRole("button", {
+        name: /page|item|access|renamed|permission/i,
+      }),
     );
     expect(screen.getByText("new name")).toBeInTheDocument();
     expect(screen.getByText("b.txt")).toBeInTheDocument();
     expect(screen.getByText("acknowledge")).toBeInTheDocument();
-    const resolvedAt = new Date("2026-11-02T00:00:00Z").toLocaleString();
     expect(
-      screen.getByText(`Resolved ${resolvedAt}`.replace(/\s+/g, " ")),
-    ).toBeInTheDocument();
+      document.querySelector('time[datetime="2026-11-02T00:00:00Z"]')
+        ?.parentElement,
+    ).toHaveTextContent(/^Resolved \S/);
   });
 
   it("reloads the list after resolving", async () => {

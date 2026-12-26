@@ -10,9 +10,10 @@ describe("ForbiddenState", () => {
     expect(
       screen.getByRole("heading", { name: "Forbidden" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Back to dashboard" }),
-    ).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByRole("link", { name: "Back to chat" })).toHaveAttribute(
+      "href",
+      "/chat",
+    );
   });
 
   it("renders safe trace/request id when provided", () => {

@@ -1,130 +1,114 @@
 "use client";
 
+import { Upload } from "lucide-react";
+
+import { DocumentsBulkBar } from "@/components/documents/list/DocumentsBulkBar";
+import { DocumentsFilterBar } from "@/components/documents/list/DocumentsFilterBar";
+import { DocumentsTable } from "@/components/documents/list/DocumentsTable";
+import { DocumentsTableFooter } from "@/components/documents/list/DocumentsTableFooter";
+import { MAX_UPLOAD_SIZE_MB } from "@/components/documents/list/upload-batch";
+import type { DocumentsPageController } from "@/components/documents/list/useDocumentsPage";
+import { ACCEPTED_UPLOAD_TYPES_LABEL } from "@/components/documents/upload-validation";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { LoadingState } from "@/components/states/LoadingState";
-import { OnboardingCtaBanner } from "@/components/onboarding/OnboardingCtaBanner";
-import { ACCEPTED_UPLOAD_TYPES_LABEL } from "@/components/documents/upload-validation";
+import { Button } from "@/components/ui/Button";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { extractRequestIdFromError } from "@/lib/forbidden";
 
-import { DocumentsFilterBar } from "@/components/documents/list/DocumentsFilterBar";
-import { DocumentsTable } from "@/components/documents/list/DocumentsTable";
-import { DocumentsTableFooter } from "@/components/documents/list/DocumentsTableFooter";
-import type { DocumentsPageController } from "@/components/documents/list/useDocumentsPage";
+/** An empty library is the one place with a large upload area. */
+function EmptyLibrary({ ctl }: { ctl: DocumentsPageController }) {
+  const { tp } = ctl;
+  if (!ctl.capabilities.canUpload) {
+    return (
+      <EmptyState
+        title={tp("noDocumentsFound")}
+        description={tp("roleCannotUpload")}
+      />
+    );
+  }
+  return (
+    <EmptyState
+      className="border-app-border-control rounded-xl border border-dashed px-6 py-20 text-center"
+      title={tp("noDocumentsFound")}
+      description={tp("uploadDescription", {
+        types: ACCEPTED_UPLOAD_TYPES_LABEL,
+        maxMb: MAX_UPLOAD_SIZE_MB,
+      })}
+      action={
+        <Button
+          variant="primary"
+          icon={<Upload aria-hidden="true" className="h-4 w-4" />}
+          onClick={() => ctl.setIsUploadModalOpen(true)}
+        >
+          {tp("uploadDocument")}
+        </Button>
+      }
+    />
+  );
+}
 
-/** Filter bar, list states, documents table, bulk bar, and pagination. */
+function ListContent({ ctl }: { ctl: DocumentsPageController }) {
+  const { tp, documentsQuery } = ctl;
+  if (documentsQuery.isLoading) return <LoadingState title={tp("loading")} />;
+  if (documentsQuery.isError) {
+    return ctl.listForbidden ? (
+      <ForbiddenState
+        compact
+        title={tp("accessDenied")}
+        description={tp("accessDeniedDesc")}
+        requestId={extractRequestIdFromError(documentsQuery.error)}
+      />
+    ) : (
+      <ErrorState
+        error={documentsQuery.error}
+        description={getApiErrorMessage(documentsQuery.error)}
+        onRetry={() => void documentsQuery.refetch()}
+      />
+    );
+  }
+  if (ctl.isLibraryEmpty) return <EmptyLibrary ctl={ctl} />;
+  if (ctl.documents.length === 0) {
+    return (
+      <EmptyState
+        title={tp("noDocumentsFound")}
+        description={
+          ctl.debouncedFilenameSearch
+            ? tp("noDocumentsMatch", { query: ctl.debouncedFilenameSearch })
+            : tp("noDocumentsForFilters")
+        }
+        action={
+          <Button onClick={ctl.clearFilters}>{tp("clearFilters")}</Button>
+        }
+      />
+    );
+  }
+  return (
+    <div className="border-app-border overflow-hidden rounded-lg border">
+      <DocumentsBulkBar ctl={ctl} />
+      <DocumentsTable ctl={ctl} />
+      <DocumentsTableFooter ctl={ctl} />
+    </div>
+  );
+}
+
+/** Filters, the result of the last action, and the documents. */
 export function DocumentsListSection({
   ctl,
 }: {
   ctl: DocumentsPageController;
 }) {
-  const {
-    setIsUploadModalOpen,
-    tp,
-    capabilities,
-    actionFeedback,
-    actionRequestId,
-    setFilenameSearch,
-    debouncedFilenameSearch,
-    documentsQuery,
-    documents,
-    listForbidden,
-  } = ctl;
   return (
-    <section className="space-y-4 rounded-xl border border-[#e5e3f1] bg-white p-4 shadow-sm">
-      <DocumentsFilterBar ctl={ctl} />
-
-      {actionFeedback ? (
-        <p
-          role="status"
-          className="rounded-lg border border-[#ddd7f6] bg-[#f3f1ff] px-3 py-2 text-sm text-[#3f3778]"
-        >
-          {actionFeedback}
-          {actionRequestId ? ` (Trace ID: ${actionRequestId})` : ""}
+    <section className="space-y-4">
+      {ctl.isLibraryEmpty ? null : <DocumentsFilterBar ctl={ctl} />}
+      {ctl.actionFeedback ? (
+        <p role="status" className="text-app-ink text-sm">
+          {ctl.actionFeedback}
+          {ctl.actionRequestId ? ` (Trace ID: ${ctl.actionRequestId})` : ""}
         </p>
       ) : null}
-
-      {documentsQuery.isLoading ? <LoadingState title={tp("loading")} /> : null}
-
-      {documentsQuery.isError && listForbidden ? (
-        <ForbiddenState
-          compact
-          title={tp("accessDenied")}
-          description={tp("accessDeniedDesc")}
-          requestId={extractRequestIdFromError(documentsQuery.error)}
-        />
-      ) : null}
-
-      {documentsQuery.isError && !listForbidden ? (
-        <ErrorState
-          error={documentsQuery.error}
-          description={getApiErrorMessage(documentsQuery.error)}
-          onRetry={() => {
-            void documentsQuery.refetch();
-          }}
-        />
-      ) : null}
-
-      {!documentsQuery.isLoading &&
-      !documentsQuery.isError &&
-      documents.length === 0 ? (
-        <EmptyState
-          title={tp("noDocumentsFound")}
-          description={
-            debouncedFilenameSearch
-              ? tp("noDocumentsMatch", { query: debouncedFilenameSearch })
-              : tp("uploadFirst", { types: ACCEPTED_UPLOAD_TYPES_LABEL })
-          }
-          action={
-            debouncedFilenameSearch ? (
-              <button
-                type="button"
-                onClick={() => setFilenameSearch("")}
-                className="rounded-lg border border-[#d2cee6] bg-white px-3 py-2 text-sm font-semibold text-[#2a2640] hover:bg-[#f3f1ff]"
-              >
-                {tp("clearSearch")}
-              </button>
-            ) : capabilities.canUpload ? (
-              <button
-                type="button"
-                onClick={() => setIsUploadModalOpen(true)}
-                className="rounded-lg bg-[#3525cd] px-3 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8]"
-              >
-                {tp("uploadDocument")}
-              </button>
-            ) : (
-              <p className="text-xs text-[#6a6780]">{tp("roleCannotUpload")}</p>
-            )
-          }
-        />
-      ) : null}
-
-      {!documentsQuery.isLoading &&
-      !documentsQuery.isError &&
-      documents.length === 0 &&
-      !debouncedFilenameSearch ? (
-        <div className="mt-4">
-          <OnboardingCtaBanner
-            title={tp("onboardingTitle")}
-            description={tp("onboardingDescription")}
-            actionLabel={tp("onboardingAction")}
-            actionHref="/chat"
-            secondaryLabel={tp("goToChat")}
-            secondaryHref="/chat"
-          />
-        </div>
-      ) : null}
-
-      {!documentsQuery.isLoading &&
-      !documentsQuery.isError &&
-      documents.length > 0 ? (
-        <div className="overflow-hidden rounded-xl border border-[#e5e3f1]">
-          <DocumentsTable ctl={ctl} />
-          <DocumentsTableFooter ctl={ctl} />
-        </div>
-      ) : null}
+      <ListContent ctl={ctl} />
     </section>
   );
 }

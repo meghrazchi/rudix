@@ -23,7 +23,7 @@ export function PolicyPreview({
   return (
     <section
       aria-live="polite"
-      className="rounded-xl border border-[#d7d4e8] bg-[#faf9ff] p-4 text-sm"
+      className="border-app-border bg-app-subtle rounded-xl border p-4 text-sm"
     >
       <h3 className="mb-1 font-bold">{t("preview.title")}</h3>
       {values.enabled ? (

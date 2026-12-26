@@ -36,13 +36,13 @@ export default function DayChart({
           margin={{ left: 0, right: 8, top: 8 }}
           accessibilityLayer={false}
         >
-          <CartesianGrid vertical={false} stroke="#ece9f7" />
+          <CartesianGrid vertical={false} stroke="var(--app-chart-grid)" />
           <XAxis
             dataKey="day"
             tickFormatter={formatDay}
             tickLine={false}
-            axisLine={{ stroke: "#d7d4e8" }}
-            tick={{ fill: "#5f5b72", fontSize: 11 }}
+            axisLine={{ stroke: "var(--app-border)" }}
+            tick={{ fill: "var(--app-ink-muted)", fontSize: 11 }}
             minTickGap={24}
           />
           <YAxis
@@ -50,13 +50,13 @@ export default function DayChart({
             width={36}
             axisLine={false}
             tickLine={false}
-            tick={{ fill: "#5f5b72", fontSize: 11 }}
+            tick={{ fill: "var(--app-ink-muted)", fontSize: 11 }}
           />
           {/* Only gives the grey columns their full height. */}
           <YAxis yAxisId="gap" hide domain={[0, 1]} />
           <Tooltip
-            cursor={{ fill: "#f5f3ff" }}
-            contentStyle={{ borderRadius: 8, borderColor: "#dfdced" }}
+            cursor={{ fill: "var(--app-subtle)" }}
+            contentStyle={{ borderRadius: 8, borderColor: "var(--app-border)" }}
             labelFormatter={(day) => formatDay(String(day))}
             formatter={(value, name) => (name === noDataLabel ? "" : value)}
           />
@@ -64,7 +64,7 @@ export default function DayChart({
             yAxisId="gap"
             dataKey="gap"
             name={noDataLabel}
-            fill="#efeef4"
+            fill="var(--app-muted)"
             maxBarSize={24}
           />
           {series.map((item) => (
@@ -74,7 +74,7 @@ export default function DayChart({
               name={item.label}
               stackId="day"
               fill={item.color}
-              stroke="#ffffff"
+              stroke="var(--app-surface)"
               strokeWidth={1}
               maxBarSize={24}
             />

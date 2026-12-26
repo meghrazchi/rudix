@@ -1,111 +1,144 @@
 "use client";
 
-import { DocumentMetadataPanel } from "@/components/documents/DocumentMetadataPanel";
-import { DocumentVersionHistoryPanel } from "@/components/documents/DocumentVersionHistoryPanel";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import clsx from "clsx";
+import { useLocale } from "next-intl";
+
 import { DocumentChunksTab } from "@/components/documents/detail/DocumentChunksTab";
 import { DocumentErrorsTab } from "@/components/documents/detail/DocumentErrorsTab";
+import { DocumentLifecycleTimeline } from "@/components/documents/detail/DocumentLifecycleTimeline";
 import { DocumentOverviewTab } from "@/components/documents/detail/DocumentOverviewTab";
+import { DocumentQualityTab } from "@/components/documents/detail/DocumentQualityTab";
 import { DocumentRelationsTab } from "@/components/documents/detail/DocumentRelationsTab";
 import type { DetailSectionProps } from "@/components/documents/detail/useDocumentDetail";
+import { DocumentMetadataPanel } from "@/components/documents/DocumentMetadataPanel";
+import { DocumentVersionHistoryPanel } from "@/components/documents/DocumentVersionHistoryPanel";
+import { getLocaleDirection } from "@/i18n/direction";
+import { nextTabForKey } from "@/lib/tablist-keyboard";
+
+const TABS = [
+  "overview",
+  "chunks",
+  "quality",
+  "metadata",
+  "versions",
+  "relations",
+  "errors",
+] as const;
 
 /** Tab strip and active tab body of the document detail page. */
 export function DocumentDetailTabs({
   ctl,
   detail,
-  currentStatus,
-}: DetailSectionProps) {
-  const { documentId, td, capabilities, activeTab, setActiveTab, errorRows } =
-    ctl;
+}: Omit<DetailSectionProps, "currentStatus">) {
+  const { documentId, td, activeTab, setActiveTab } = ctl;
+  const direction = getLocaleDirection(useLocale());
+  const listRef = useRef<HTMLDivElement>(null);
+  const labels = {
+    overview: td("tabOverview"),
+    chunks: td("tabChunks"),
+    quality: td("quality"),
+    metadata: td("tabMetadata"),
+    versions: td("tabVersions"),
+    relations: td("tabRelations"),
+    errors: td("tabErrors"),
+  };
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const next = nextTabForKey(TABS, activeTab, event.key, direction);
+    if (next === null) return;
+    event.preventDefault();
+    setActiveTab(next);
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-tab-id="${next}"]`)
+      ?.focus();
+  }
+
+  const content: Record<(typeof TABS)[number], () => ReactNode> = {
+    overview: () => (
+      <div className="grid items-start gap-10 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <DocumentOverviewTab ctl={ctl} detail={detail} />
+        </div>
+        <DocumentLifecycleTimeline td={td} lifecycle={ctl.lifecycle} />
+      </div>
+    ),
+    chunks: () => <DocumentChunksTab ctl={ctl} />,
+    quality: () => <DocumentQualityTab ctl={ctl} detail={detail} />,
+    metadata: () => (
+      <DocumentMetadataPanel
+        documentId={documentId}
+        canEdit={ctl.capabilities.canDelete}
+      />
+    ),
+    versions: () => (
+      <section>
+        <h3 className="text-app-ink text-base font-semibold">
+          {td("versionHistory")}
+        </h3>
+        <p className="text-app-ink-muted mt-1 mb-4 text-sm">
+          {td.rich("versionHistoryDescription", {
+            active: (chunks) => (
+              <span className="text-app-ink font-medium">{chunks}</span>
+            ),
+          })}
+        </p>
+        <DocumentVersionHistoryPanel documentId={documentId} />
+      </section>
+    ),
+    relations: () => <DocumentRelationsTab documentId={documentId} />,
+    errors: () => <DocumentErrorsTab ctl={ctl} />,
+  };
+
   return (
-    <section className="rounded-xl border border-[#e4e1f2] bg-white shadow-sm">
-      <div className="flex flex-wrap items-center border-b border-[#e9e6f5] px-4">
-        {(
-          [
-            "overview",
-            "chunks",
-            "errors",
-            "versions",
-            "metadata",
-            "relations",
-          ] as const
-        ).map((tabKey) => (
-          <button
-            key={tabKey}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tabKey}
-            onClick={() => setActiveTab(tabKey)}
-            className={`px-4 py-3 text-sm font-semibold capitalize transition-colors ${
-              activeTab === tabKey
-                ? "border-b-2 border-[#3525cd] text-[#3525cd]"
-                : "text-[#69637f] hover:text-[#2a2640]"
-            }`}
-          >
-            {tabKey === "overview"
-              ? td("tabOverview")
-              : tabKey === "chunks"
-                ? td("tabChunks")
-                : tabKey === "versions"
-                  ? td("tabVersions")
-                  : tabKey === "metadata"
-                    ? td("tabMetadata")
-                    : tabKey === "relations"
-                      ? td("tabRelations")
-                      : td("tabErrors")}
-            {tabKey === "errors" ? (
-              <span className="ms-2 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
-                {errorRows.length}
+    <div>
+      <div
+        ref={listRef}
+        role="tablist"
+        aria-label={detail.filename}
+        onKeyDown={onKeyDown}
+        className="hide-scrollbar border-app-border flex gap-6 overflow-x-auto border-b"
+      >
+        {TABS.map((tab) => {
+          const isActive = tab === activeTab;
+          return (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              id={`document-tab-${tab}`}
+              data-tab-id={tab}
+              aria-selected={isActive}
+              aria-controls={isActive ? "document-tab-panel" : undefined}
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => setActiveTab(tab)}
+              className={clsx(
+                "app-focus -mb-px shrink-0 rounded-t border-b-2 py-2.5 text-sm font-medium whitespace-nowrap",
+                isActive
+                  ? "border-app-accent text-app-accent"
+                  : "text-app-ink-muted hover:text-app-ink border-transparent",
+              )}
+            >
+              <span className="inline-block first-letter:uppercase">
+                {labels[tab]}
               </span>
-            ) : null}
-          </button>
-        ))}
+              {tab === "errors" && ctl.errorRows.length > 0 ? (
+                <span className="text-app-danger ms-1.5">
+                  {ctl.errorRows.length}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
       </div>
-
-      <div className="space-y-4 p-4">
-        {activeTab === "overview" ? (
-          <DocumentOverviewTab
-            ctl={ctl}
-            detail={detail}
-            currentStatus={currentStatus}
-          />
-        ) : null}
-        {activeTab === "chunks" ? <DocumentChunksTab ctl={ctl} /> : null}
-        {activeTab === "errors" ? <DocumentErrorsTab ctl={ctl} /> : null}
-        {activeTab === "versions" ? (
-          <section className="space-y-3">
-            <div className="rounded-lg border border-[#e9e6f5] bg-[#faf9ff] p-4">
-              <h3 className="mb-3 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-                {td("versionHistory")}
-              </h3>
-              <p className="mb-4 text-xs text-[#69637f]">
-                {td.rich("versionHistoryDescription", {
-                  active: (chunks) => (
-                    <span className="font-semibold text-emerald-700">
-                      {chunks}
-                    </span>
-                  ),
-                })}
-              </p>
-              <DocumentVersionHistoryPanel documentId={documentId} />
-            </div>
-          </section>
-        ) : null}
-
-        {activeTab === "relations" ? (
-          <DocumentRelationsTab documentId={documentId} />
-        ) : null}
-
-        {activeTab === "metadata" ? (
-          <section className="space-y-3">
-            <div className="rounded-lg border border-[#e9e6f5] bg-[#faf9ff] p-4">
-              <DocumentMetadataPanel
-                documentId={documentId}
-                canEdit={capabilities.canDelete}
-              />
-            </div>
-          </section>
-        ) : null}
+      <div
+        role="tabpanel"
+        id="document-tab-panel"
+        aria-labelledby={`document-tab-${activeTab}`}
+        className="pt-6"
+      >
+        {content[activeTab]()}
       </div>
-    </section>
+    </div>
   );
 }

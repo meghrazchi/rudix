@@ -51,7 +51,7 @@ describe("PlannerCriticSection", () => {
     expect(screen.getByText("Comparison")).toBeInTheDocument();
     expect(screen.getByText("High-risk review")).toBeInTheDocument();
     expect(screen.getByText("Yes")).toBeInTheDocument();
-    expect(screen.getAllByText("medium")[0]).toHaveClass("text-[#d97706]");
+    expect(screen.getAllByText("medium")[0]).toHaveClass("text-app-warning");
     expect(screen.getByText("Applied - answer revised")).toBeInTheDocument();
     expect(screen.getByText("Claims removed")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe("PlannerCriticSection", () => {
     expect(screen.getByText("W_ONE")).toBeInTheDocument();
     expect(screen.getByText(/bad one/)).toBeInTheDocument();
     // unknown severity is shown verbatim with the fallback (low) badge style
-    expect(screen.getByText("mystery").className).toContain("amber");
+    expect(screen.getByText("mystery").className).toContain("app-warning");
   });
 
   it("shows an unchanged refiner, unknown strategy and unknown severity", () => {
@@ -75,7 +75,7 @@ describe("PlannerCriticSection", () => {
       />,
     );
     expect(screen.getByText("custom_plan")).toBeInTheDocument();
-    expect(screen.getByText("weird")).toHaveClass("text-[#464555]");
+    expect(screen.getByText("weird")).toHaveClass("text-app-ink");
     expect(screen.getByText("Applied - no changes")).toBeInTheDocument();
     expect(screen.queryByText("Critic warnings")).not.toBeInTheDocument();
     expect(screen.queryByText("High-risk review")).not.toBeInTheDocument();
@@ -158,7 +158,7 @@ describe("ToolOrchestrationSection", () => {
         })}
       />,
     );
-    expect(screen.getByText("3")).toHaveClass("text-[#d97706]");
+    expect(screen.getByText("3")).toHaveClass("text-app-warning");
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByText("Insufficient role")).toBeInTheDocument();
     expect(screen.getByText("custom_reason")).toBeInTheDocument();

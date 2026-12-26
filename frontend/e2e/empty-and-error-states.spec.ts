@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { ADMIN_PERMISSIONS } from "./support/permissions";
+
 const SESSION_STORAGE_KEY = "rudix.session.v1";
 const ORG_ID = "c8ae2f17-c58e-499e-88bf-e6b0a8648c21";
 
@@ -81,7 +83,7 @@ async function installCommonMocks(page: Page): Promise<void> {
     }
 
     if (path === "/auth/effective-permissions" && request.method() === "GET") {
-      await fulfillJson(route, { permissions: [] });
+      await fulfillJson(route, { permissions: ADMIN_PERMISSIONS });
       return;
     }
 
@@ -213,21 +215,21 @@ test.describe("Empty and error state polish (F178)", () => {
       await fulfillJson(route, { detail: "not found" }, 404);
     });
 
-    await page.goto("/dashboard");
+    await page.goto("/insights");
     await waitForSessionBootstrap(page);
 
     // Dashboard should render without crashing
     await expect(
-      page.getByRole("heading", { name: /Command Center/i }),
+      page.getByRole("heading", { name: "Overview", level: 1 }),
     ).toBeVisible({ timeout: 15_000 });
 
-    // Empty workspace state should appear when both counts are 0
+    // Each figure says that there is no data and how to start.
+    await expect(page.getByText("No data yet").first()).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(
-      page
-        .getByText(/Get started/i)
-        .or(page.getByText(/Upload/i))
-        .first(),
-    ).toBeVisible({ timeout: 10_000 });
+      page.getByText("Ask your first question in chat.").first(),
+    ).toBeVisible();
   });
 
   test("documents page shows error state with retry on API failure", async ({

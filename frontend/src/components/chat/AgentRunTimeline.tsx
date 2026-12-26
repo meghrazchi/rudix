@@ -26,7 +26,7 @@ export function AgentRunTimeline({
     <>
       {selectedAgentRunId ? (
         <div className="mt-4">
-          <p className="mb-2 text-[10px] font-bold tracking-widest text-[#464555] uppercase">
+          <p className="text-app-ink mb-2 text-xs font-semibold">
             {tc("agentTimeline")}
           </p>
           {selectedAgentRunQuery.isLoading ? (
@@ -41,8 +41,8 @@ export function AgentRunTimeline({
               }}
             />
           ) : selectedAgentRunQuery.data ? (
-            <div className="space-y-1.5 text-xs text-[#4f4b63]">
-              <div className="flex flex-wrap items-center gap-2 rounded border border-[#ebe8f7] px-2 py-1.5">
+            <div className="text-app-ink space-y-1.5 text-xs">
+              <div className="border-app-border flex flex-wrap items-center gap-2 rounded border px-2 py-1.5">
                 <span
                   className={agentRunStatusClass(
                     selectedAgentRunQuery.data.status,
@@ -50,7 +50,7 @@ export function AgentRunTimeline({
                 >
                   {selectedAgentRunQuery.data.status}
                 </span>
-                <span className="truncate text-[#6a6780]">
+                <span className="text-app-ink-muted truncate">
                   {tc("agentRunShortId", {
                     id: selectedAgentRunQuery.data.run_id.slice(0, 8),
                   })}
@@ -58,7 +58,7 @@ export function AgentRunTimeline({
               </div>
               <AgentRunProgress run={selectedAgentRunQuery.data} compact />
               {selectedAgentRunQuery.data.approvals.length > 0 && (
-                <p className="text-[10px] font-bold tracking-widest text-[#464555] uppercase">
+                <p className="text-app-ink text-xs font-semibold">
                   {tc("approvalsTitle")}
                 </p>
               )}
@@ -67,9 +67,9 @@ export function AgentRunTimeline({
                 .map((approval) => (
                   <div
                     key={approval.approval_id}
-                    className="rounded border border-amber-200 bg-amber-50 px-2 py-2"
+                    className="border-app-warning/25 bg-app-warning-soft rounded border px-2 py-2"
                   >
-                    <p className="mb-1 text-xs text-amber-800">
+                    <p className="text-app-warning mb-1 text-xs">
                       {approval.request_summary ?? tc("approvalNeeded")}
                     </p>
                     {canDecideApprovals && (
@@ -84,7 +84,7 @@ export function AgentRunTimeline({
                               status: "approved",
                             });
                           }}
-                          className="rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 disabled:opacity-60"
+                          className="border-app-success/25 bg-app-success-soft text-app-success rounded border px-2 py-0.5 text-xs font-semibold disabled:opacity-60"
                         >
                           {tc("approve")}
                         </button>
@@ -98,7 +98,7 @@ export function AgentRunTimeline({
                               status: "rejected",
                             });
                           }}
-                          className="rounded border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-800 disabled:opacity-60"
+                          className="border-app-danger/25 bg-app-danger-soft text-app-danger rounded border px-2 py-0.5 text-xs font-semibold disabled:opacity-60"
                         >
                           {tc("reject")}
                         </button>
@@ -110,12 +110,12 @@ export function AgentRunTimeline({
                 {selectedAgentRunQuery.data.steps.map((step) => (
                   <li
                     key={step.step_id}
-                    className="rounded border border-[#ebe8f7] px-2 py-1.5"
+                    className="border-app-border rounded border px-2 py-1.5"
                   >
-                    <p className="font-semibold text-[#3f3b58]">
+                    <p className="text-app-ink font-semibold">
                       {step.sequence}. {step.step_name}
                     </p>
-                    <p className="text-[#6a6780]">
+                    <p className="text-app-ink-muted">
                       {step.status}
                       {step.duration_ms !== null
                         ? ` • ${step.duration_ms}ms`
@@ -125,7 +125,7 @@ export function AgentRunTimeline({
                 ))}
               </ol>
               {decideApprovalMutation.isError && (
-                <p className="rounded border border-rose-200 bg-rose-50 px-2 py-1.5 text-rose-800">
+                <p className="border-app-danger/25 bg-app-danger-soft text-app-danger rounded border px-2 py-1.5">
                   {getApiErrorMessage(decideApprovalMutation.error)}
                 </p>
               )}

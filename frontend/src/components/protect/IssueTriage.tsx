@@ -81,7 +81,7 @@ export function IssueTriage({
     issue.status === "resolved" || issue.status === "false_positive";
 
   return (
-    <section className="space-y-4 rounded-xl bg-[#faf9ff] p-4">
+    <section className="bg-app-subtle space-y-4 rounded-xl p-4">
       <h3 className="font-bold">{t("issues.triage")}</h3>
       {canManage ? (
         <div className="grid gap-3 sm:grid-cols-3">
@@ -192,12 +192,12 @@ export function IssueTriage({
 
       <h4 className="text-sm font-bold">{t("issues.notes")}</h4>
       {issue.notes.length === 0 ? (
-        <p className="text-sm text-[#5f5b72]">{t("issues.noNotes")}</p>
+        <p className="text-app-ink-muted text-sm">{t("issues.noNotes")}</p>
       ) : (
         <ul className="space-y-2">
           {issue.notes.map((item) => (
-            <li key={item.id} className="rounded-lg bg-white p-3 text-sm">
-              <p className="text-xs text-[#5f5b72]">
+            <li key={item.id} className="bg-app-surface rounded-lg p-3 text-sm">
+              <p className="text-app-ink-muted text-xs">
                 {item.author?.display_name ?? t("common.unknown")},{" "}
                 {format.dateTime(new Date(item.created_at), {
                   dateStyle: "medium",

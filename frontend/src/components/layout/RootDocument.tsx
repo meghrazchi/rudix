@@ -20,6 +20,8 @@ type RootDocumentProps = {
   locale: SupportedLocale;
   messages: Record<string, unknown>;
   children: ReactNode;
+  /** The signed-in app is light only (ADR 0001); public pages leave this out. */
+  appTheme?: "light";
 };
 
 /**
@@ -31,6 +33,7 @@ export function RootDocument({
   locale,
   messages,
   children,
+  appTheme,
 }: RootDocumentProps) {
   const runtimeConfigErrors = getFrontendRuntimeConfigErrors();
 
@@ -39,6 +42,7 @@ export function RootDocument({
       lang={getHtmlLang(locale)}
       dir={getLocaleDirection(locale)}
       className="h-full antialiased"
+      data-app-theme={appTheme}
     >
       {/* Rendered by the root layouts, where <head> is the App Router way. */}
       {/* Request mode only (R08-11): load the request-time public values
@@ -80,19 +84,19 @@ export function RootDocument({
 
 function ConfigErrorBanner({ errors }: { errors: string[] }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f5f4ff] px-6 py-10">
-      <section className="w-full max-w-2xl rounded-2xl border border-[#dad8ef] bg-white p-8 shadow-sm">
-        <p className="mb-2 text-xs font-bold tracking-[0.16em] text-[#5d58a8] uppercase">
+    <main className="bg-app-canvas flex min-h-screen items-center justify-center px-6 py-10">
+      <section className="border-app-border bg-app-surface w-full max-w-2xl rounded-lg border p-8">
+        <p className="text-app-ink-muted mb-2 text-sm font-medium">
           Rudix startup check
         </p>
-        <h1 className="text-2xl font-bold text-[#29263f]">
+        <h1 className="text-app-ink text-2xl font-semibold">
           Frontend configuration is incomplete
         </h1>
-        <p className="mt-3 text-sm text-[#5f5b76]">
+        <p className="text-app-ink-muted mt-3 text-sm">
           Required public environment values are missing or invalid. Update your
           frontend environment file and restart the app.
         </p>
-        <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-[#5f5b76]">
+        <ul className="text-app-ink-muted mt-4 list-disc space-y-1 pl-5 text-sm">
           {errors.map((error) => (
             <li key={error}>{error}</li>
           ))}

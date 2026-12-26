@@ -63,7 +63,7 @@ export function RunItemPanel({
   return (
     <section
       aria-label={t("title")}
-      className="border-foreground/15 mt-3 flex flex-col gap-2 rounded border p-3 text-sm"
+      className="border-app-border mt-3 flex flex-col gap-2 rounded border p-3 text-sm"
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold">

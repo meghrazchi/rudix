@@ -60,12 +60,14 @@ test("invited user: accept, verify, sign in, reset, old session rejected", async
     .addCookies([
       { name: HINT_COOKIE, value: "1", url: baseURL!, httpOnly: true },
     ]);
-  await page.goto("/en/login?next=%2Fdashboard");
+  await page.goto("/en/login?next=%2Fchat");
   await page.getByLabel("Email").fill(EMAIL);
   await page.getByLabel("Password", { exact: true }).fill(FIRST_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  const nav = page.getByRole("navigation", { name: "Primary navigation" });
-  await expect(nav.getByRole("link", { name: "Dashboard" })).toBeVisible({
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(
+    nav.getByRole("link", { name: "Chat", exact: true }),
+  ).toBeVisible({
     timeout: 30_000,
   });
   const oldAccessToken = backend.lastAccessToken;
@@ -112,16 +114,18 @@ test("invited user: accept, verify, sign in, reset, old session rejected", async
     return response.status;
   }, oldAccessToken);
   expect(oldTokenStatus).toBe(401);
-  await page.goto("/dashboard");
+  await page.goto("/chat");
   await expect(page).toHaveURL(/\/login/, { timeout: 30_000 });
   expect(backend.statusesFor("/auth/token/refresh")).toContain(401);
 
   // The new password works.
-  await page.goto("/en/login?next=%2Fdashboard");
+  await page.goto("/en/login?next=%2Fchat");
   await page.getByLabel("Email").fill(EMAIL);
   await page.getByLabel("Password", { exact: true }).fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(nav.getByRole("link", { name: "Dashboard" })).toBeVisible({
+  await expect(
+    nav.getByRole("link", { name: "Chat", exact: true }),
+  ).toBeVisible({
     timeout: 30_000,
   });
 });

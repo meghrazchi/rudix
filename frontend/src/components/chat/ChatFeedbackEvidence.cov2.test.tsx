@@ -241,12 +241,12 @@ function renderAside(
 }
 
 describe("EvidenceAside knowledge hub mode", () => {
-  it("shows placeholder metrics without a selected turn and closes the hub", async () => {
+  it("shows no metrics without a selected turn and closes the hub", async () => {
     const p = renderAside({ isKnowledgeHubOpen: true });
     expect(screen.getByTestId("knowledge-hub")).toBeInTheDocument();
-    expect(screen.getAllByText("—")).toHaveLength(2);
+    expect(screen.queryByText(/Confidence/)).toBeNull();
     await userEvent.click(
-      screen.getByRole("button", { name: /close knowledge hub/i }),
+      screen.getByRole("button", { name: /close sources and details/i }),
     );
     expect(p.setIsKnowledgeHubOpen).toHaveBeenCalledWith(false);
     expect(p.setPreviewCitationSet).toHaveBeenCalledWith(null);
@@ -256,12 +256,12 @@ describe("EvidenceAside knowledge hub mode", () => {
     ["high", /high/i],
     ["medium", /medium/i],
     ["low", /low/i],
-  ])("shows the %s confidence label and a padded source count", (cat, re) => {
+  ])("shows the %s confidence label and the source count", (cat, re) => {
     const turn = makeTurn(1);
     turn.response.confidence_category = cat as never;
     renderAside({ selectedCitationDocumentCount: 3 }, turn);
-    expect(screen.getByText(re, { selector: "p.text-lg" })).toBeInTheDocument();
-    expect(screen.getByText("03")).toBeInTheDocument();
+    expect(screen.getByText(re)).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
   });
 });
 
@@ -358,7 +358,7 @@ describe("EvidenceAside citation mode", () => {
     await userEvent.click(screen.getByRole("button", { name: /download/i }));
     expect(p.citationDownloadMutation.mutate).toHaveBeenCalledWith(citation);
     await userEvent.click(
-      screen.getByRole("button", { name: /collection insights/i }),
+      screen.getByRole("button", { name: /all sources of this answer/i }),
     );
     expect(p.setPreviewCitationSet).toHaveBeenCalledWith(null);
     expect(p.setIsKnowledgeHubOpen).toHaveBeenCalledWith(true);

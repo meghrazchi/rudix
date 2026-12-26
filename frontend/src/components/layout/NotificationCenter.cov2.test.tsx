@@ -163,20 +163,20 @@ describe("NotificationCenter items", () => {
     expect(screen.getByText("5m ago")).toBeInTheDocument();
     expect(screen.getByText("3h ago")).toBeInTheDocument();
     expect(screen.getByText("not-a-date")).toBeInTheDocument();
-    expect(screen.getByText("Error")).toHaveClass("bg-rose-100");
-    expect(screen.getByText("Warning")).toHaveClass("bg-amber-100");
-    expect(screen.getAllByText("Info")[0]).toHaveClass("bg-[#ede9ff]");
+    expect(screen.getByText("Error")).toHaveClass("bg-app-danger-soft");
+    expect(screen.getByText("Warning")).toHaveClass("bg-app-warning-soft");
+    expect(screen.getAllByText("Info")[0]).toHaveClass("bg-app-subtle");
     const upload = screen.getByText("T-upload_failed");
-    expect(upload).toHaveClass("text-[#2f2a46]");
+    expect(upload).toHaveClass("text-app-ink");
     const failedIcon = upload
       .closest("li")!
       .querySelector(".material-symbols-outlined");
-    expect(failedIcon).toHaveClass("text-rose-500");
+    expect(failedIcon).toHaveClass("text-app-danger");
     const quotaIcon = screen
       .getByText("T-quota_warning")
       .closest("li")!
       .querySelector(".material-symbols-outlined");
-    expect(quotaIcon).toHaveClass("text-amber-500");
+    expect(quotaIcon).toHaveClass("text-app-warning");
   });
 
   it("renders links for internal and external hrefs and omits empty messages", async () => {
@@ -203,7 +203,7 @@ describe("NotificationCenter items", () => {
     const external = screen.getByText("External").closest("a")!;
     expect(external).toHaveAttribute("target", "_blank");
     expect(external).toHaveAttribute("rel", "noreferrer noopener");
-    expect(screen.getByText("External")).toHaveClass("text-[#68647b]");
+    expect(screen.getByText("External")).toHaveClass("text-app-ink-subtle");
     expect(screen.getByText("Plain").closest("a")).toBeNull();
   });
 
@@ -259,7 +259,7 @@ describe("NotificationCenter header and states", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Notification preferences" }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "close-prefs" }));
+    fireEvent.click(await screen.findByRole("button", { name: "close-prefs" }));
     expect(screen.queryByRole("button", { name: "close-prefs" })).toBeNull();
   });
 

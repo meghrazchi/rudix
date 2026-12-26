@@ -35,24 +35,24 @@ type StatusMeta = {
 
 const statusMeta: Record<PipelineNodeStatus, StatusMeta> = {
   completed: {
-    badgeClass: "bg-emerald-100 text-emerald-800",
-    nodeClass: "border-emerald-300 bg-white",
+    badgeClass: "bg-app-success-soft text-app-success",
+    nodeClass: "border-app-success bg-app-surface",
   },
   running: {
-    badgeClass: "bg-blue-100 text-blue-800",
-    nodeClass: "border-[#3a57d4] bg-white shadow-md",
+    badgeClass: "bg-app-accent-soft text-app-accent",
+    nodeClass: "border-app-accent bg-app-surface shadow-md",
   },
   failed: {
-    badgeClass: "bg-rose-100 text-rose-800",
-    nodeClass: "border-rose-400 bg-rose-50",
+    badgeClass: "bg-app-danger-soft text-app-danger",
+    nodeClass: "border-app-danger bg-app-danger-soft",
   },
   skipped: {
-    badgeClass: "bg-amber-100 text-amber-800",
-    nodeClass: "border-amber-300 bg-amber-50",
+    badgeClass: "bg-app-warning-soft text-app-warning",
+    nodeClass: "border-app-warning bg-app-warning-soft",
   },
   pending: {
-    badgeClass: "bg-[#eceaf7] text-[#69657f]",
-    nodeClass: "border-[#d4d0e8] bg-white/90",
+    badgeClass: "bg-app-subtle text-app-ink-subtle",
+    nodeClass: "border-app-border bg-white/90",
   },
 };
 
@@ -93,38 +93,38 @@ function PipelineFlowNode({ data, selected }: NodeProps<FlowNode>) {
 
   return (
     <div
-      className={`relative w-[250px] rounded-xl border p-3 transition ${meta.nodeClass} ${
-        selected ? "ring-2 ring-[#3525cd]/40" : ""
+      className={`relative w-[250px] rounded-lg border p-3 transition ${meta.nodeClass} ${
+        selected ? "ring-app-accent/40 ring-2" : ""
       }`}
     >
       <Handle
         type="target"
         position={Position.Left}
-        className="!h-2 !w-2 !border-0 !bg-[#8f88c7]"
+        className="!bg-app-ink-subtle !h-2 !w-2 !border-0"
       />
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-2 !w-2 !border-0 !bg-[#8f88c7]"
+        className="!bg-app-ink-subtle !h-2 !w-2 !border-0"
       />
 
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>
-          <p className="text-base font-bold text-[#222033]">{data.label}</p>
-          <p className="text-[11px] font-bold tracking-wide text-[#7a768f] uppercase">
+          <p className="text-app-ink text-base font-semibold">{data.label}</p>
+          <p className="text-app-ink-subtle text-[11px] font-semibold tracking-wide uppercase">
             {t(`sections.${data.section}`)}
           </p>
         </div>
         <span
-          className={`rounded px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase ${meta.badgeClass}`}
+          className={`rounded px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${meta.badgeClass}`}
         >
           {t(`statuses.${data.status}`)}
         </span>
       </div>
 
-      <p className="mb-2 text-xs text-[#5f5b72]">{data.description}</p>
+      <p className="text-app-ink-muted mb-2 text-xs">{data.description}</p>
       <p
-        className="text-[11px] text-[#5f5b72]"
+        className="text-app-ink-muted text-[11px]"
         style={{
           fontFamily:
             "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace",

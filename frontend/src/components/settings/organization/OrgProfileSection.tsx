@@ -1,429 +1,276 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Building2, Copy, CopyCheck } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useForm, useWatch } from "react-hook-form";
-import { useTranslations } from "next-intl";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocale, useTranslations } from "next-intl";
+import { useForm } from "react-hook-form";
 
-import { ErrorState } from "@/components/states/ErrorState";
-import { LoadingState } from "@/components/states/LoadingState";
+import { CopyableId } from "@/components/admin/insights/CopyableId";
+import { Details } from "@/components/admin/insights/Details";
 import {
-  DeploymentControlledBadge,
-  FieldLabel,
-  ReadOnlyField,
-  SaveFeedback,
-  formatDate,
-  orgProfileSchema,
+  domainPattern,
   profileToForm,
+  slugPattern,
   toList,
   type OrgProfileFormValues,
-  type SaveState,
 } from "@/components/settings/organization/orgSettingsShared";
+import {
+  notKept,
+  SaveResult,
+} from "@/components/settings/organization/SaveResult";
+import { FormTemplate } from "@/components/templates/FormTemplate";
+import { PageContainer } from "@/components/templates/PageContainer";
+import { Field } from "@/components/ui/Field";
+import { FormSection } from "@/components/ui/FormSection";
+import { Input, Textarea } from "@/components/ui/Input";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionState } from "@/components/ui/SectionState";
+import type { SupportedLocale } from "@/i18n/routing";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import {
   getOrganizationProfile,
   isOrganizationEndpointUnavailableError,
   updateOrganizationProfile,
   type getOrganizationCapabilities,
+  type OrganizationProfile,
 } from "@/lib/api/organization";
 import { queryKeys } from "@/lib/api/query";
+import { formatDate } from "@/lib/i18n-format";
 import { orgAvatarColor, orgInitials } from "@/lib/workspace";
 
-type Session = {
-  organizationId?: string | null;
-  organizationName?: string | null;
-} | null;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function OrgProfileSection({
-  capabilities,
-  isAdmin,
-  session,
-  billingHref,
-}: {
+type OrgProfileSectionProps = {
   capabilities: ReturnType<typeof getOrganizationCapabilities>;
   isAdmin: boolean;
-  session: Session;
+  session: {
+    organizationId?: string | null;
+    organizationName?: string | null;
+  } | null;
   billingHref: string;
-}) {
-  const t = useTranslations("settings.organization");
+};
 
-  // ── Org ID copy ─────────────────────────────────────────────────────────────
-  const [orgIdCopied, setOrgIdCopied] = useState(false);
+/** Page heading from the navigation, so both names always agree. */
+function useHeading() {
+  const t = useTranslations("nav.items.organizationProfile");
+  return { title: t("label"), description: t("description") };
+}
 
-  const organizationId = session?.organizationId;
+function useAccountFacts(
+  { session, billingHref }: OrgProfileSectionProps,
+  profile: OrganizationProfile | undefined,
+) {
+  const t = useTranslations("settings.organization.profile");
+  const locale = useLocale() as SupportedLocale;
+  const id = session?.organizationId;
+  return [
+    { label: t("orgId"), value: id ? <CopyableId value={id} /> : null },
+    {
+      label: t("currentPlan"),
+      value: profile ? (
+        <>
+          {profile.plan ?? "-"}{" "}
+          <Link
+            href={billingHref}
+            className="app-focus text-app-accent rounded hover:underline"
+          >
+            {t("viewBilling")}
+          </Link>
+        </>
+      ) : null,
+    },
+    {
+      label: t("created"),
+      value: profile?.created_at
+        ? formatDate(profile.created_at, locale)
+        : null,
+    },
+  ];
+}
 
-  function handleCopyOrgId(orgId: string): void {
-    void navigator.clipboard.writeText(orgId).then(() => {
-      setOrgIdCopied(true);
-      setTimeout(() => setOrgIdCopied(false), 2000);
-    });
-  }
-
-  // ── Organization profile form ───────────────────────────────────────────────
-  const [profileSaveState, setProfileSaveState] = useState<SaveState>(null);
-  const profileLastSavedRef = useRef<OrgProfileFormValues | null>(null);
-
-  const defaultProfileValues: OrgProfileFormValues = {
-    name: session?.organizationName ?? "",
-    slug: "",
-    primaryDomain: "",
-    domainAllowlist: "",
-    supportEmail: "",
-    description: "",
-  };
-
-  const profileForm = useForm<OrgProfileFormValues>({
-    resolver: zodResolver(orgProfileSchema),
-    defaultValues: defaultProfileValues,
-    mode: "onSubmit",
+function ProfileForm({
+  profile,
+  ...props
+}: OrgProfileSectionProps & { profile: OrganizationProfile }) {
+  const t = useTranslations("settings.organization.profile");
+  const queryClient = useQueryClient();
+  const facts = useAccountFacts(props, profile);
+  const form = useForm<OrgProfileFormValues>({
+    defaultValues: profileToForm(profile),
   });
-
-  const watchedOrgName = useWatch({
-    control: profileForm.control,
-    name: "name",
-    defaultValue: defaultProfileValues.name,
+  const { errors, isDirty } = form.formState;
+  const save = useMutation({
+    mutationFn: async (values: OrgProfileFormValues) => {
+      const payload = {
+        name: values.name.trim(),
+        slug: values.slug.trim(),
+        primary_domain: values.primaryDomain.trim() || null,
+        domain_allowlist: toList(values.domainAllowlist),
+        support_email: values.supportEmail.trim() || null,
+        description: values.description.trim() || null,
+      };
+      const updated = await updateOrganizationProfile(payload);
+      return {
+        updated,
+        lost: notKept(payload, updated, {
+          name: t("name"),
+          slug: t("slug"),
+          primary_domain: t("primaryDomain"),
+          domain_allowlist: t("domainAllowlist"),
+          support_email: t("supportEmail"),
+          description: t("description"),
+        }),
+      };
+    },
+    onSuccess: ({ updated }) => {
+      queryClient.setQueryData(queryKeys.organization.profile, updated);
+      form.reset(profileToForm(updated));
+    },
   });
+  const name = form.watch("name").trim();
+  const colors = orgAvatarColor(name);
+  return (
+    <FormTemplate
+      {...useHeading()}
+      onSubmit={form.handleSubmit((values) => save.mutate(values))}
+      isDirty={isDirty}
+      isSaving={save.isPending}
+      onDiscard={() => {
+        save.reset();
+        form.reset();
+      }}
+      error={save.error ? getApiErrorMessage(save.error) : null}
+      history={
+        save.data && !isDirty ? <SaveResult lost={save.data.lost} /> : null
+      }
+    >
+      <FormSection title={t("nameTitle")} description={t("avatarHint")}>
+        <div className="flex items-end gap-4">
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-semibold"
+            style={{ backgroundColor: colors.bg, color: colors.text }}
+          >
+            {name ? orgInitials(name) : "?"}
+          </span>
+          <div className="min-w-0 flex-1">
+            <Field label={t("name")} error={errors.name?.message}>
+              <Input
+                {...form.register("name", {
+                  validate: (value) =>
+                    value.trim() !== "" || t("errors.nameRequired"),
+                })}
+              />
+            </Field>
+          </div>
+        </div>
+        <Field
+          label={t("slug")}
+          hint={t("slugHint")}
+          error={errors.slug?.message}
+        >
+          <Input
+            dir="ltr"
+            {...form.register("slug", {
+              validate: (value) =>
+                slugPattern.test(value.trim()) || t("errors.slug"),
+            })}
+          />
+        </Field>
+        <Field label={t("description")}>
+          <Textarea rows={3} {...form.register("description")} />
+        </Field>
+      </FormSection>
+      <FormSection title={t("domainsTitle")}>
+        <Field label={t("primaryDomain")} error={errors.primaryDomain?.message}>
+          <Input
+            dir="ltr"
+            placeholder="example.com"
+            {...form.register("primaryDomain", {
+              validate: (value) =>
+                value.trim() === "" ||
+                domainPattern.test(value.trim()) ||
+                t("errors.domain"),
+            })}
+          />
+        </Field>
+        <Field label={t("domainAllowlist")} hint={t("domainAllowlistHint")}>
+          <Input
+            dir="ltr"
+            placeholder="example.com, partner.org"
+            {...form.register("domainAllowlist")}
+          />
+        </Field>
+      </FormSection>
+      <FormSection title={t("supportTitle")}>
+        <Field label={t("supportEmail")} error={errors.supportEmail?.message}>
+          <Input
+            type="email"
+            dir="ltr"
+            placeholder="support@example.com"
+            {...form.register("supportEmail", {
+              validate: (value) =>
+                value.trim() === "" ||
+                EMAIL.test(value.trim()) ||
+                t("errors.email"),
+            })}
+          />
+        </Field>
+      </FormSection>
+      <FormSection title={t("accountTitle")}>
+        <Details items={facts} />
+      </FormSection>
+    </FormTemplate>
+  );
+}
 
-  const profileQuery = useQuery({
+/** Name, addresses and plan of the organization; admins may change them. */
+export function OrgProfileSection(props: OrgProfileSectionProps) {
+  const t = useTranslations("settings.organization.profile");
+  const heading = useHeading();
+  const { capabilities, isAdmin, session } = props;
+  const query = useQuery({
     queryKey: queryKeys.organization.profile,
     queryFn: getOrganizationProfile,
     enabled: capabilities.profileEnabled,
     retry: false,
   });
+  const profile = query.data;
+  const facts = useAccountFacts(props, profile);
+  if (profile && isAdmin) return <ProfileForm {...props} profile={profile} />;
 
-  useEffect(() => {
-    if (!profileQuery.data) return;
-    const values = profileToForm(profileQuery.data);
-    profileLastSavedRef.current = values;
-    profileForm.reset(values);
-  }, [profileForm, profileQuery.data]);
-
-  const profileSaveMutation = useMutation({
-    mutationFn: (values: OrgProfileFormValues) =>
-      updateOrganizationProfile({
-        name: values.name,
-        slug: values.slug,
-        primary_domain: values.primaryDomain || null,
-        domain_allowlist: toList(values.domainAllowlist),
-        support_email: values.supportEmail || null,
-        description: values.description || null,
-      }),
-    onSuccess: (updated) => {
-      const values = profileToForm(updated);
-      profileLastSavedRef.current = values;
-      profileForm.reset(values);
-      setProfileSaveState({
-        tone: "success",
-        message: t("profile.saved"),
-      });
-    },
-    onError: (error) => {
-      setProfileSaveState({
-        tone: "error",
-        message: getApiErrorMessage(error),
-      });
-    },
-  });
-
-  async function handleSaveProfile(): Promise<void> {
-    setProfileSaveState(null);
-    const valid = await profileForm.trigger();
-    if (!valid) return;
-    profileSaveMutation.mutate(profileForm.getValues());
-  }
-
-  function handleDiscardProfile(): void {
-    const last = profileLastSavedRef.current ?? defaultProfileValues;
-    profileForm.reset(last);
-    setProfileSaveState(null);
-  }
-
+  const unavailable =
+    !capabilities.profileEnabled ||
+    isOrganizationEndpointUnavailableError(query.error);
   return (
-    <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
-      aria-label="Organization section"
-    >
-      <div className="mb-6 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Building2 size={20} className="text-[#3525cd]" aria-hidden="true" />
-          <h2 className="text-lg font-semibold text-[#1b1b24]">
-            {t("profile.title")}
-          </h2>
-        </div>
-        {!capabilities.profileEnabled && (
-          <DeploymentControlledBadge label={t("deploymentControlled")} />
-        )}
-      </div>
-
-      {/* Always-visible: org ID + basic session info */}
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="space-y-1">
-          <p className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase">
-            {t("profile.orgId")}
-          </p>
-          {organizationId ? (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#c7c4d8] bg-[#f5f2ff] px-4 py-2">
-              <span className="max-w-[180px] truncate font-mono text-xs text-[#464555]">
-                {organizationId}
-              </span>
-              <button
-                type="button"
-                onClick={() => handleCopyOrgId(organizationId)}
-                aria-label={t("profile.copyOrgIdAriaLabel")}
-                className="shrink-0 rounded-lg border border-[#c7c4d8] px-2 py-0.5 text-xs font-semibold text-[#3525cd] transition-colors hover:bg-[#f5f3ff]"
-              >
-                {orgIdCopied ? (
-                  <CopyCheck size={12} aria-hidden="true" />
-                ) : (
-                  <Copy size={12} aria-hidden="true" />
-                )}
-                <span className="sr-only">
-                  {orgIdCopied ? t("profile.copied") : t("profile.copy")}
-                </span>
-              </button>
-            </div>
-          ) : (
-            <div className="rounded-xl border border-[#c7c4d8] bg-[#f5f2ff] px-4 py-2 text-sm text-[#464555]">
-              {t("profile.notAssigned")}
-            </div>
-          )}
-        </div>
-
-        <ReadOnlyField
-          label={t("profile.name")}
-          value={session?.organizationName}
-          notAvailableLabel={t("profile.notAssigned")}
+    <PageContainer width="narrow">
+      <PageHeader {...heading} />
+      <SectionState
+        isLoading={!unavailable && query.isPending}
+        error={unavailable ? null : query.error}
+        onRetry={() => void query.refetch()}
+      >
+        <Details
+          items={[
+            {
+              label: t("name"),
+              value: profile?.name ?? session?.organizationName,
+            },
+            ...(profile
+              ? [
+                  { label: t("slug"), value: profile.slug },
+                  { label: t("primaryDomain"), value: profile.primary_domain },
+                  { label: t("supportEmail"), value: profile.support_email },
+                  { label: t("description"), value: profile.description },
+                  ...facts,
+                ]
+              : [facts[0]]),
+          ]}
         />
-      </div>
-
-      {/* Profile API content */}
-      {!capabilities.profileEnabled ||
-      isOrganizationEndpointUnavailableError(profileQuery.error) ? (
-        <p className="text-sm text-[#777587]">{t("profile.unavailable")}</p>
-      ) : profileQuery.isLoading ? (
-        <LoadingState compact title={t("profile.loading")} />
-      ) : profileQuery.isError ? (
-        <ErrorState
-          compact
-          error={profileQuery.error}
-          description={getApiErrorMessage(profileQuery.error)}
-          onRetry={() => {
-            void profileQuery.refetch();
-          }}
-        />
-      ) : isAdmin ? (
-        /* Editable profile form for owner/admin */
-        <div className="space-y-4">
-          {/* Avatar preview */}
-          <div className="flex items-center gap-4 rounded-xl border border-[#e4e1f2] bg-[#faf9ff] px-4 py-3">
-            {(() => {
-              const colors = orgAvatarColor(watchedOrgName);
-              const initials = orgInitials(watchedOrgName || "W");
-              return (
-                <span
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-base font-bold"
-                  style={{ backgroundColor: colors.bg, color: colors.text }}
-                  aria-hidden
-                >
-                  {initials}
-                </span>
-              );
-            })()}
-            <div>
-              <p className="text-sm font-semibold text-[#2a2640]">
-                {watchedOrgName.trim() || t("profile.workspaceName")}
-              </p>
-              <p className="text-xs text-[#7a7693]">
-                {t("profile.avatarHint")}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
-              <FieldLabel htmlFor="org-name">{t("profile.name")}</FieldLabel>
-              <input
-                id="org-name"
-                {...profileForm.register("name")}
-                className="w-full rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
-              />
-              {profileForm.formState.errors.name?.message && (
-                <p role="alert" className="text-xs text-rose-700">
-                  {profileForm.formState.errors.name.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <FieldLabel htmlFor="org-slug">{t("profile.slug")}</FieldLabel>
-              <input
-                id="org-slug"
-                {...profileForm.register("slug")}
-                className="w-full rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 font-mono text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
-                placeholder="my-org"
-              />
-              {profileForm.formState.errors.slug?.message && (
-                <p role="alert" className="text-xs text-rose-700">
-                  {profileForm.formState.errors.slug.message}
-                </p>
-              )}
-              <p className="text-xs text-[#777587]">{t("profile.slugHint")}</p>
-            </div>
-
-            <div className="space-y-1">
-              <FieldLabel htmlFor="org-primary-domain">
-                {t("profile.primaryDomain")}
-              </FieldLabel>
-              <input
-                id="org-primary-domain"
-                {...profileForm.register("primaryDomain")}
-                placeholder="example.com"
-                className="w-full rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
-              />
-              {profileForm.formState.errors.primaryDomain?.message && (
-                <p role="alert" className="text-xs text-rose-700">
-                  {profileForm.formState.errors.primaryDomain.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <FieldLabel htmlFor="org-support-email">
-                {t("profile.supportEmail")}
-              </FieldLabel>
-              <input
-                id="org-support-email"
-                type="email"
-                {...profileForm.register("supportEmail")}
-                placeholder="support@example.com"
-                className="w-full rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
-              />
-              {profileForm.formState.errors.supportEmail?.message && (
-                <p role="alert" className="text-xs text-rose-700">
-                  {profileForm.formState.errors.supportEmail.message}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <FieldLabel htmlFor="org-domain-allowlist">
-              {t("profile.domainAllowlist")}
-            </FieldLabel>
-            <input
-              id="org-domain-allowlist"
-              {...profileForm.register("domainAllowlist")}
-              placeholder="example.com, partner.org"
-              className="w-full rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
-            />
-            <p className="text-xs text-[#777587]">
-              {t("profile.domainAllowlistHint", {
-                example: "acme.com, partner.org",
-              })}
-            </p>
-          </div>
-
-          <div className="space-y-1">
-            <FieldLabel htmlFor="org-description">
-              {t("profile.description")}
-            </FieldLabel>
-            <textarea
-              id="org-description"
-              {...profileForm.register("description")}
-              rows={3}
-              className="w-full resize-none rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] transition-all outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
-            />
-          </div>
-
-          {/* Profile API metadata */}
-          {profileQuery.data && (
-            <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#e4e1ee] bg-[#f5f2ff]/50 p-4 sm:grid-cols-2">
-              <div>
-                <p className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase">
-                  {t("profile.created")}
-                </p>
-                <p className="mt-0.5 text-sm text-[#2f2a46]">
-                  {formatDate(profileQuery.data.created_at)}
-                </p>
-              </div>
-              <div>
-                <p className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase">
-                  {t("profile.currentPlan")}
-                </p>
-                <p className="mt-0.5 text-sm text-[#2f2a46]">
-                  {profileQuery.data.plan ?? t("notAvailable")}{" "}
-                  <Link
-                    href={billingHref}
-                    className="text-xs text-[#3525cd] underline-offset-2 hover:underline"
-                  >
-                    {t("profile.viewBilling")}
-                  </Link>
-                </p>
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-3">
-            <SaveFeedback state={profileSaveState} />
-            <button
-              type="button"
-              onClick={handleDiscardProfile}
-              disabled={profileSaveMutation.isPending}
-              className="rounded-xl border border-[#c7c4d8] px-4 py-2 text-sm font-semibold text-[#464555] transition-colors hover:bg-[#eae6f4] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {t("discard")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                void handleSaveProfile();
-              }}
-              disabled={profileSaveMutation.isPending}
-              aria-label={t("profile.saveAriaLabel")}
-              className="rounded-xl bg-[#3525cd] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2b1fa8] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {profileSaveMutation.isPending ? t("saving") : t("profile.save")}
-            </button>
-          </div>
-        </div>
-      ) : (
-        /* Read-only profile for member/viewer */
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <ReadOnlyField
-            label={t("profile.slug")}
-            value={profileQuery.data?.slug}
-            notAvailableLabel={t("notAvailable")}
-          />
-          <ReadOnlyField
-            label={t("profile.primaryDomain")}
-            value={profileQuery.data?.primary_domain}
-            notAvailableLabel={t("notAvailable")}
-          />
-          <ReadOnlyField
-            label={t("profile.supportEmail")}
-            value={profileQuery.data?.support_email}
-            notAvailableLabel={t("notAvailable")}
-          />
-          <ReadOnlyField
-            label={t("profile.description")}
-            value={profileQuery.data?.description}
-            notAvailableLabel={t("notAvailable")}
-          />
-          <ReadOnlyField
-            label={t("profile.created")}
-            value={formatDate(profileQuery.data?.created_at ?? null)}
-            notAvailableLabel={t("notAvailable")}
-          />
-          <ReadOnlyField
-            label={t("profile.currentPlan")}
-            value={profileQuery.data?.plan}
-            notAvailableLabel={t("notAvailable")}
-          />
-        </div>
-      )}
-    </section>
+        {unavailable ? (
+          <p className="text-app-ink-muted text-sm">{t("unavailable")}</p>
+        ) : null}
+      </SectionState>
+    </PageContainer>
   );
 }

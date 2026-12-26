@@ -1,8 +1,11 @@
 import { lazy, Suspense } from "react";
 
+import { BookmarkPlus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { LoadingState } from "@/components/states/LoadingState";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { ChatFeedbackController } from "@/components/chat/hooks/useChatFeedback";
 import type { ChatOverlaysController } from "@/components/chat/hooks/useChatOverlays";
@@ -16,7 +19,7 @@ const AnswerTrustPanel = lazy(() =>
   })),
 );
 
-/** "Explain answer" dialog that hosts the trust panel. */
+/** "Explain answer" drawer that hosts the trust panel. */
 export function TrustPanelModalContent({
   openTrustPanelTurn,
   showDebugDetails,
@@ -50,7 +53,7 @@ export function TrustPanelModalContent({
   return (
     <div
       ref={trustPanelOverlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#171428]/60 p-6 backdrop-blur-[2px] md:p-8"
+      className="bg-app-overlay fixed inset-0 z-50 flex justify-end"
       onClick={(event) => {
         if (event.target === trustPanelOverlayRef.current) {
           setOpenTrustPanelMessageId(null);
@@ -62,60 +65,38 @@ export function TrustPanelModalContent({
         role="dialog"
         aria-modal="true"
         aria-label={tc("answerExplanation")}
-        className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-[28px] border border-[#d7d4e8] bg-[#fcf8ff] shadow-[0_30px_90px_rgba(15,10,40,0.35)]"
+        className="app-drawer-in bg-app-surface text-app-ink flex h-full w-full flex-col shadow-xl sm:max-w-[720px]"
       >
-        <div className="flex items-center justify-between gap-4 border-b border-[#e4e1ee] bg-white px-6 py-4 md:px-8">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#f0ecf9] text-[#3525cd]">
-              <span
-                className="material-symbols-outlined text-[20px]"
-                aria-hidden="true"
-                style={{ fontVariationSettings: "'FILL' 1" }}
-              >
-                tips_and_updates
-              </span>
-            </span>
-            <p className="text-base font-semibold text-[#1b1b24]">
-              Answer Explanation
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
+        <div className="border-app-border flex h-14 shrink-0 items-center justify-between gap-4 border-b px-4 sm:px-6">
+          <h2 className="truncate text-base font-semibold">
+            {tc("answerExplanation")}
+          </h2>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
               data-testid="trust-panel-save-knowledge-card-btn"
+              aria-label={tc("saveKnowledgeCard")}
+              icon={<BookmarkPlus aria-hidden="true" className="h-4 w-4" />}
               onClick={() =>
                 setSaveKnowledgeCardMessageId(
                   openTrustPanelTurn.response.message_id,
                 )
               }
-              className="inline-flex items-center gap-1 rounded-lg border border-[#d7d4e8] bg-white px-3 py-2 text-xs font-semibold text-[#3525cd] hover:bg-[#f5f3ff]"
-              aria-label={tc("saveKnowledgeCard")}
             >
-              <span
-                className="material-symbols-outlined text-[14px]"
-                aria-hidden="true"
-              >
-                bookmark_add
+              <span className="hidden sm:inline">
+                {tc("saveKnowledgeCard")}
               </span>
-              Save as card
-            </button>
-            <button
-              type="button"
+            </Button>
+            <IconButton
               data-overlay-autofocus="true"
-              aria-label={tc("closeAnswerExplanation")}
+              label={tc("closeAnswerExplanation")}
+              icon={<X aria-hidden="true" className="h-4 w-4" />}
               onClick={() => setOpenTrustPanelMessageId(null)}
-              className="rounded-lg p-2 text-[#6a6780] transition-colors hover:bg-[#f5f2ff] hover:text-[#2f2a46]"
-            >
-              <span
-                className="material-symbols-outlined text-[20px]"
-                aria-hidden="true"
-              >
-                close
-              </span>
-            </button>
+            />
           </div>
         </div>
-        <div className="rudix-chat-scrollbar max-h-[calc(90vh-5.25rem)] overflow-y-auto p-4 md:p-6">
+        <div className="rudix-chat-scrollbar min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
           <Suspense fallback={<LoadingState compact />}>
             <AnswerTrustPanel
               messageId={openTrustPanelTurn.response.message_id}

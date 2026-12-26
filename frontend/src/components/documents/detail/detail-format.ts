@@ -1,3 +1,4 @@
+import type { StatusTextTone } from "@/components/documents/StatusText";
 import type { DocumentStatus } from "@/lib/api/documents";
 
 import type { TimelineStepState } from "@/components/documents/detail/detail-lifecycle";
@@ -46,16 +47,6 @@ function noChunksMessage(
   return messages.default;
 }
 
-function documentTypeIcon(fileType: string): string {
-  if (fileType === "pdf") {
-    return "picture_as_pdf";
-  }
-  if (fileType === "docx") {
-    return "description";
-  }
-  return "notes";
-}
-
 function triggerBlobDownload(blob: Blob, filename: string): void {
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -68,102 +59,21 @@ function triggerBlobDownload(blob: Blob, filename: string): void {
   URL.revokeObjectURL(objectUrl);
 }
 
-function statusBadge(status: DocumentStatus): string {
-  if (status === "indexed") {
-    return "rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-emerald-800";
-  }
-  if (status === "processing") {
-    return "rounded-full bg-blue-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-blue-800";
-  }
-  if (status === "uploaded") {
-    return "rounded-full bg-amber-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-amber-800";
-  }
-  if (status === "failed") {
-    return "rounded-full bg-rose-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-rose-800";
-  }
-  if (status === "deleting") {
-    return "rounded-full bg-slate-200 px-2 py-1 text-xs font-bold uppercase tracking-wide text-slate-700";
-  }
-  if (status === "deleted") {
-    return "rounded-full bg-slate-300 px-2 py-1 text-xs font-bold uppercase tracking-wide text-slate-800";
-  }
-  return "rounded-full bg-slate-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-slate-600";
-}
-
-function freshnessBadge(status: string | null | undefined): string {
-  if (status === "trusted") {
-    return "rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-emerald-800";
-  }
-  if (status === "current") {
-    return "rounded-full bg-sky-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-sky-800";
-  }
-  if (status === "needs_review") {
-    return "rounded-full bg-amber-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-amber-800";
-  }
-  if (status === "stale") {
-    return "rounded-full bg-orange-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-orange-800";
-  }
-  if (status === "expired") {
-    return "rounded-full bg-rose-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-rose-800";
-  }
-  if (status === "archived") {
-    return "rounded-full bg-slate-200 px-2 py-1 text-xs font-bold uppercase tracking-wide text-slate-700";
-  }
-  return "rounded-full bg-slate-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-slate-600";
-}
-
-function qualityBadge(status: string | null | undefined): string {
-  if (status === "verified") {
-    return "rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-emerald-800";
-  }
-  if (status === "reviewed") {
-    return "rounded-full bg-sky-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-sky-800";
-  }
-  if (status === "unreviewed") {
-    return "rounded-full bg-amber-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-amber-800";
-  }
-  if (status === "draft") {
-    return "rounded-full bg-violet-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-violet-800";
-  }
-  if (status === "stale") {
-    return "rounded-full bg-orange-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-orange-800";
-  }
-  if (status === "expired") {
-    return "rounded-full bg-rose-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-rose-800";
-  }
-  if (status === "deprecated") {
-    return "rounded-full bg-slate-200 px-2 py-1 text-xs font-bold uppercase tracking-wide text-slate-700";
-  }
-  if (status === "archived") {
-    return "rounded-full bg-slate-300 px-2 py-1 text-xs font-bold uppercase tracking-wide text-slate-800";
-  }
-  return "rounded-full bg-slate-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-slate-600";
-}
-
-function graphStatusBadge(status: string): string {
-  if (status === "completed") {
-    return "rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-emerald-800";
-  }
-  if (status === "pending" || status === "extracting") {
-    return "rounded-full bg-blue-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-blue-800";
-  }
-  if (status === "failed") {
-    return "rounded-full bg-rose-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-rose-800";
-  }
-  return "rounded-full bg-slate-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-slate-600";
+function graphTone(status: string): StatusTextTone {
+  return status === "failed" ? "danger" : "neutral";
 }
 
 function timelineStepClass(state: TimelineStepState): string {
   if (state === "completed") {
-    return "border-[#3525cd] bg-[#3525cd] text-white";
+    return "border-app-accent bg-app-accent text-app-on-accent";
   }
   if (state === "active") {
-    return "border-[#4f46e5] bg-[#4f46e5] text-white";
+    return "border-app-accent bg-app-surface text-app-accent";
   }
   if (state === "failed") {
-    return "border-rose-300 bg-rose-100 text-rose-700";
+    return "border-app-danger/25 bg-app-danger-soft text-app-danger";
   }
-  return "border-[#d4d1df] bg-white text-[#777587]";
+  return "border-app-border bg-app-surface text-app-ink-muted";
 }
 
 function timelineStepGlyph(state: TimelineStepState): string {
@@ -178,16 +88,16 @@ function timelineStepGlyph(state: TimelineStepState): string {
 
 export {
   CHUNK_PAGE_SIZE,
-  documentTypeIcon,
   formatDate,
-  freshnessBadge,
-  graphStatusBadge,
+  graphTone,
   noChunksMessage,
-  qualityBadge,
-  statusBadge,
   timelineStepClass,
   timelineStepGlyph,
   triggerBlobDownload,
   truncateChunkPreview,
 };
+export {
+  qualityTone,
+  statusTone,
+} from "@/components/documents/list/documents-list-format";
 export type { NoChunksMessages };

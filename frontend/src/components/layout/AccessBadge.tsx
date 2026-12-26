@@ -18,19 +18,19 @@ const BADGE_STYLES: Record<
   { className: string; defaultLabel: string }
 > = {
   owner: {
-    className: "bg-violet-100 text-violet-800 border-violet-200",
+    className: "bg-app-accent-soft text-app-accent border-app-border",
     defaultLabel: "Owner",
   },
   admin: {
-    className: "bg-indigo-100 text-indigo-800 border-indigo-200",
+    className: "bg-app-accent-soft text-app-accent border-app-border",
     defaultLabel: "Admin",
   },
   assigned: {
-    className: "bg-emerald-100 text-emerald-800 border-emerald-200",
+    className: "bg-app-success-soft text-app-success border-app-success",
     defaultLabel: "Assigned",
   },
   "collection-granted": {
-    className: "bg-sky-100 text-sky-800 border-sky-200",
+    className: "bg-app-accent-soft text-app-accent border-app-border",
     defaultLabel: "Collection",
   },
   "connector-acl": {
@@ -38,15 +38,15 @@ const BADGE_STYLES: Record<
     defaultLabel: "Connector ACL",
   },
   inherited: {
-    className: "bg-slate-100 text-slate-700 border-slate-200",
+    className: "bg-app-muted text-app-ink border-app-border",
     defaultLabel: "Inherited",
   },
   "read-only": {
-    className: "bg-amber-100 text-amber-800 border-amber-200",
+    className: "bg-app-warning-soft text-app-warning border-app-warning",
     defaultLabel: "Read only",
   },
   denied: {
-    className: "bg-rose-100 text-rose-700 border-rose-200",
+    className: "bg-app-danger-soft text-app-danger border-app-danger",
     defaultLabel: "No access",
   },
 };

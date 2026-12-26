@@ -130,7 +130,7 @@ function AcceptInviteContent() {
         password: values.password,
       });
       writeSessionToStorage(session);
-      router.replace("/dashboard");
+      router.replace("/chat");
       return;
     } catch {
       // Sign-in failed (for example verification is still pending): show

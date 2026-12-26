@@ -23,7 +23,7 @@ export default async function AuthenticatedLayout({
   const messages = pickMessages(await getMessages(), APP_NAMESPACES);
 
   return (
-    <RootDocument locale={locale} messages={messages}>
+    <RootDocument locale={locale} messages={messages} appTheme="light">
       <ProtectedAppLayout>{children}</ProtectedAppLayout>
     </RootDocument>
   );

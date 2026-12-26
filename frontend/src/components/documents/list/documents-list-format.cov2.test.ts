@@ -3,28 +3,24 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildPaginationItems,
   deriveDetailStatus,
-  documentSourceIcon,
   documentSourceLabel,
-  documentTypeIcon,
-  documentTypeIconClass,
-  formatDate,
-  freshnessBadge,
+  freshnessTone,
   parseFreshnessFilter,
   parseOffset,
   parseQualityFilter,
   parseSortBy,
   parseSortOrder,
   parseStatusFilter,
-  qualityBadge,
-  statusBadge,
+  qualityTone,
+  statusTone,
   triggerBlobDownload,
-  truncateFilename,
 } from "./documents-list-format";
 
 describe("filter parsers", () => {
   it("parses status filter with fallbacks", () => {
     expect(parseStatusFilter(null)).toBe("all");
     expect(parseStatusFilter("indexed")).toBe("indexed");
+    expect(parseStatusFilter("infected")).toBe("infected");
     expect(parseStatusFilter("bogus")).toBe("all");
   });
 
@@ -58,97 +54,44 @@ describe("filter parsers", () => {
   });
 });
 
-describe("formatDate", () => {
-  it("formats a date", () => {
-    const value = "2026-01-02T03:04:05Z";
-    expect(formatDate(value)).toBe(new Date(value).toLocaleString());
+describe("state tones", () => {
+  it.each([
+    ["indexed", "neutral"],
+    ["processing", "neutral"],
+    ["failed", "danger"],
+    ["blocked", "danger"],
+    ["quarantined", "warning"],
+    ["retained_by_policy", "warning"],
+    ["infected", "danger"],
+    ["extraction_failed", "danger"],
+    ["unsupported", "warning"],
+    ["pending_scan", "neutral"],
+  ] as const)("marks status %s as %s", (status, tone) => {
+    expect(statusTone(status)).toBe(tone);
   });
 
-  it("returns the raw value when formatting throws", () => {
-    const spy = vi
-      .spyOn(Date.prototype, "toLocaleString")
-      .mockImplementation(() => {
-        throw new Error("bad");
-      });
-    expect(formatDate("x")).toBe("x");
-    spy.mockRestore();
-  });
-});
-
-describe("badge classes", () => {
-  it("returns a distinct colour per status", () => {
-    const colors: Record<string, string> = {
-      indexed: "emerald",
-      processing: "blue",
-      uploaded: "amber",
-      failed: "rose-100",
-      quarantined: "orange",
-      blocked: "red-100",
-      delete_requested: "rose-50",
-      deleting: "slate-200",
-      deleted: "slate-300",
-      retained_by_policy: "yellow",
-    };
-    for (const [status, color] of Object.entries(colors)) {
-      expect(statusBadge(status as never)).toContain(color);
-    }
-    expect(statusBadge("unknown" as never)).toContain("slate-100");
+  it.each([
+    ["current", "neutral"],
+    [undefined, "neutral"],
+    ["expired", "danger"],
+    ["stale", "warning"],
+    ["needs_review", "warning"],
+  ] as const)("marks freshness %s as %s", (status, tone) => {
+    expect(freshnessTone(status)).toBe(tone);
   });
 
-  it("returns freshness badges", () => {
-    const colors: Record<string, string> = {
-      trusted: "emerald",
-      current: "sky",
-      needs_review: "amber",
-      stale: "orange",
-      expired: "rose",
-      archived: "slate-200",
-    };
-    for (const [status, color] of Object.entries(colors)) {
-      expect(freshnessBadge(status as never)).toContain(color);
-    }
-    expect(freshnessBadge(undefined)).toContain("slate-100");
-  });
-
-  it("returns quality badges", () => {
-    const colors: Record<string, string> = {
-      verified: "emerald",
-      reviewed: "sky",
-      unreviewed: "amber",
-      draft: "violet",
-      stale: "orange",
-      expired: "rose",
-      deprecated: "slate-200",
-      archived: "slate-300",
-    };
-    for (const [status, color] of Object.entries(colors)) {
-      expect(qualityBadge(status as never)).toContain(color);
-    }
-    expect(qualityBadge(null)).toContain("slate-100");
+  it.each([
+    ["verified", "neutral"],
+    [null, "neutral"],
+    ["expired", "danger"],
+    ["stale", "warning"],
+    ["deprecated", "warning"],
+  ] as const)("marks quality %s as %s", (status, tone) => {
+    expect(qualityTone(status)).toBe(tone);
   });
 });
 
-describe("document type and source helpers", () => {
-  it("maps file types to icons and classes", () => {
-    expect(documentTypeIcon("pdf")).toBe("picture_as_pdf");
-    expect(documentTypeIcon("docx")).toBe("description");
-    expect(documentTypeIcon("txt")).toBe("notes");
-    expect(documentTypeIconClass("pdf")).toContain("3525cd");
-    expect(documentTypeIconClass("docx")).toContain("505f76");
-    expect(documentTypeIconClass("txt")).toContain("7e3000");
-  });
-
-  it("truncates long file names while keeping the extension", () => {
-    expect(truncateFilename("short.pdf")).toBe("short.pdf");
-    const long = `${"a".repeat(40)}.pdf`;
-    const out = truncateFilename(long);
-    expect(out.endsWith(".pdf")).toBe(true);
-    expect(out).toContain("…");
-    expect(out.length).toBeLessThanOrEqual(28);
-    const noExt = truncateFilename("b".repeat(40));
-    expect(noExt).toContain("…");
-  });
-
+describe("document source label", () => {
   it("derives source labels", () => {
     expect(documentSourceLabel("jira", "Custom", "Local")).toBe("Custom");
     expect(documentSourceLabel(null, null, "Local")).toBeNull();
@@ -157,13 +100,6 @@ describe("document type and source helpers", () => {
     expect(documentSourceLabel("some_new_thing", null, "Local")).toBe(
       "some new thing",
     );
-  });
-
-  it("derives source icons", () => {
-    expect(documentSourceIcon(null)).toBe("upload_file");
-    expect(documentSourceIcon("upload")).toBe("upload_file");
-    expect(documentSourceIcon("jira")).toBe("bug_report");
-    expect(documentSourceIcon("mystery")).toBe("cloud_sync");
   });
 });
 

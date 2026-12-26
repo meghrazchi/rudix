@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // Public marketing page, public auth page, and an authenticated app route.
-for (const path of ["/en", "/login", "/dashboard"]) {
+for (const path of ["/en", "/login", "/chat"]) {
   test(`security headers are present on ${path}`, async ({ request }) => {
     const response = await request.get(path);
     expect(response.status()).toBeLessThan(400);
@@ -31,7 +31,7 @@ test("loads no Sentry client and sends nothing when the DSN is unset", async ({
     if (/sentry|\/envelope\/?(\?|$)/i.test(url)) sentryRequests.push(url);
   });
 
-  for (const path of ["/en", "/login", "/dashboard"]) {
+  for (const path of ["/en", "/login", "/chat"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
   }

@@ -14,37 +14,36 @@ export function renderCitationExcerpt(
   const normalized = value.replace(/\s+/g, " ").trim();
   const excerptParts = buildCitationExcerptParts(normalized, options.compact);
   const containerClassName = options.compact
-    ? "relative overflow-hidden rounded-2xl border border-[#e6e0fb] bg-gradient-to-br from-[#fcfbff] via-white to-[#f7f3ff] p-3 pl-4"
-    : "relative overflow-hidden rounded-2xl border border-[#e6e0fb] bg-gradient-to-br from-[#fcfbff] via-white to-[#f7f3ff] p-5 pl-5";
+    ? "border-s-2 border-app-border ps-3"
+    : "border-s-2 border-app-accent ps-4";
   const textClassName = options.compact
-    ? "text-xs leading-snug text-[#2f2a46]"
-    : "text-sm leading-relaxed text-[#2f2a46]";
+    ? "text-xs leading-snug text-app-ink"
+    : "text-sm leading-relaxed text-app-ink";
 
   return (
     <div className={containerClassName}>
-      <div className="absolute inset-y-0 left-0 w-1 rounded-r-full bg-gradient-to-b from-[#3525cd] via-[#7b61ff] to-[#14b8a6]" />
-      <p className="mb-2 text-[10px] font-black tracking-[0.18em] text-[#5d58a8] uppercase">
+      <p className="text-app-ink-muted mb-2 text-xs font-semibold">
         {options.label}
       </p>
       <p className={`${textClassName} whitespace-pre-wrap`}>
         {excerptParts.before ? (
-          <span className="text-[#5f5a73]">{`${excerptParts.before} `}</span>
+          <span className="text-app-ink-muted">{`${excerptParts.before} `}</span>
         ) : null}
         {excerptParts.highlightedPrefix ? (
-          <span className="text-[#5f5a73]">
+          <span className="text-app-ink-muted">
             {`${excerptParts.highlightedPrefix} `}
           </span>
         ) : null}
-        <mark className="rounded-lg bg-[#f0ecf9] box-decoration-clone px-1.5 py-0.5 text-[#3525cd] ring-1 ring-[#d7d4e8] ring-inset">
+        <mark className="bg-app-accent-soft text-app-ink rounded box-decoration-clone px-1 py-0.5">
           {excerptParts.highlighted}
         </mark>
         {excerptParts.highlightedSuffix ? (
-          <span className="text-[#5f5a73]">
+          <span className="text-app-ink-muted">
             {` ${excerptParts.highlightedSuffix}`}
           </span>
         ) : null}
         {excerptParts.after ? (
-          <span className="text-[#5f5a73]">{` ${excerptParts.after}`}</span>
+          <span className="text-app-ink-muted">{` ${excerptParts.after}`}</span>
         ) : null}
       </p>
     </div>
@@ -102,20 +101,21 @@ export function renderChunkCitationExcerpt(
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#e6e0fb] bg-gradient-to-br from-[#fcfbff] via-white to-[#f7f3ff] p-5 pl-5">
-      <div className="absolute inset-y-0 left-0 w-1 rounded-r-full bg-gradient-to-b from-[#3525cd] via-[#7b61ff] to-[#14b8a6]" />
-      <p className="mb-2 text-[10px] font-black tracking-[0.18em] text-[#5d58a8] uppercase">
-        {label}
-      </p>
-      <p className="text-sm leading-relaxed whitespace-pre-wrap text-[#2f2a46]">
-        <span className="text-[#5f5a73]">&ldquo;...</span>
-        {before ? <span className="text-[#5f5a73]">{` ${before}`}</span> : null}
+    <div className="border-app-accent border-s-2 ps-4">
+      <p className="text-app-ink-muted mb-2 text-xs font-semibold">{label}</p>
+      <p className="text-app-ink text-sm leading-relaxed whitespace-pre-wrap">
+        <span className="text-app-ink-muted">&ldquo;...</span>
+        {before ? (
+          <span className="text-app-ink-muted">{` ${before}`}</span>
+        ) : null}
         {before ? " " : null}
-        <mark className="rounded-lg bg-[#f0ecf9] box-decoration-clone px-1.5 py-0.5 text-[#3525cd] ring-1 ring-[#d7d4e8] ring-inset">
+        <mark className="bg-app-accent-soft text-app-ink rounded box-decoration-clone px-1 py-0.5">
           {highlighted}
         </mark>
-        {after ? <span className="text-[#5f5a73]">{` ${after}`}</span> : null}
-        <span className="text-[#5f5a73]">...&rdquo;</span>
+        {after ? (
+          <span className="text-app-ink-muted">{` ${after}`}</span>
+        ) : null}
+        <span className="text-app-ink-muted">...&rdquo;</span>
       </p>
     </div>
   );

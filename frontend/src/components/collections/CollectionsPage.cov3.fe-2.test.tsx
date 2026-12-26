@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -98,6 +104,8 @@ const alpha = collection("col-a", "Alpha", {
   access_policy: "admin_only",
 });
 const gamma = collection("col-g", "Gamma", {
+  is_dynamic: true,
+  description: "By rules",
   document_count: 0,
   indexed_count: 0,
 });
@@ -125,19 +133,32 @@ function renderPage() {
   });
 }
 
-function cardHeading(name: string) {
-  return screen.getByRole("heading", { level: 4, name });
+function nameButton(name: string) {
+  return screen.getByRole("button", { name });
 }
 
-function cardNames() {
+function rowNames() {
   return screen
-    .getAllByRole("heading", { level: 4 })
-    .map((h) => h.textContent)
-    .filter((t) => t !== "Create New Collection");
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => within(row).getAllByRole("button")[0]!.textContent);
 }
 
-function backdrop() {
-  return document.querySelector<HTMLElement>("div.fixed.inset-0.z-40");
+function drawer() {
+  return screen.queryByRole("dialog");
+}
+
+/** Opens the menu of a collection and picks an action. */
+async function pick(collection: string, action: string) {
+  await userEvent.click(
+    screen.getByRole("button", { name: `Actions for ${collection}` }),
+  );
+  await userEvent.click(screen.getByRole("button", { name: action }));
+}
+
+async function confirmDelete() {
+  const dialog = screen.getByRole("dialog", { name: /Delete/ });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 }
 
 beforeEach(() => {
@@ -200,15 +221,18 @@ describe("CollectionsPage toolbar", () => {
   it("sorts by name and document count", async () => {
     renderPage();
     await screen.findByText("Beta");
-    expect(cardNames()).toEqual(["Beta", "Alpha", "Gamma"]);
-    // Cards fall back to the owner id when there is no email.
+    expect(rowNames()).toEqual(["Beta", "Alpha", "Gamma"]);
+    // Rows fall back to the owner id when there is no email.
     expect(screen.getByText("owner-id-1")).toBeInTheDocument();
 
-    const sort = screen.getByDisplayValue("Last Updated");
+    expect(screen.getByText("Filled by rules · By rules")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const sort = screen.getByLabelText("Sort");
     await userEvent.selectOptions(sort, "name");
-    expect(cardNames()).toEqual(["Alpha", "Beta", "Gamma"]);
+    expect(rowNames()).toEqual(["Alpha", "Beta", "Gamma"]);
     await userEvent.selectOptions(sort, "docs");
-    expect(cardNames()).toEqual(["Beta", "Alpha", "Gamma"]);
+    expect(rowNames()).toEqual(["Beta", "Alpha", "Gamma"]);
   });
 
   it("filters by access policy and clears the filters", async () => {
@@ -217,19 +241,19 @@ describe("CollectionsPage toolbar", () => {
     const access = screen.getByDisplayValue("All Policies");
 
     await userEvent.selectOptions(access, "admin_only");
-    expect(cardNames()).toEqual(["Alpha"]);
+    expect(rowNames()).toEqual(["Alpha"]);
 
     await userEvent.selectOptions(access, "selected_roles");
     expect(
       screen.getByText("No collections match your filters."),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Create New Collection")).not.toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Clear filters" }),
-    );
+    // One in the bar, one as the next step of the empty result.
+    const clear = screen.getAllByRole("button", { name: "Clear filters" });
+    expect(clear).toHaveLength(2);
+    await userEvent.click(clear[1]!);
     expect(access).toHaveValue("all");
-    expect(cardNames()).toEqual(["Beta", "Alpha", "Gamma"]);
+    expect(rowNames()).toEqual(["Beta", "Alpha", "Gamma"]);
   });
 
   it("sends the debounced name search to the server", async () => {
@@ -248,22 +272,24 @@ describe("CollectionsPage toolbar", () => {
 });
 
 describe("CollectionsPage create", () => {
-  async function openCreateFromCard() {
+  async function openCreate() {
     renderPage();
     await screen.findByText("Beta");
-    await userEvent.click(screen.getByText("Create New Collection"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "New Collection" }),
+    );
   }
 
   it("creates a dynamic collection, reports it, and opens it", async () => {
     mockApi.createCollection.mockResolvedValue(collection("col-new", "Rules"));
-    await openCreateFromCard();
+    await openCreate();
 
     await userEvent.type(
       screen.getByPlaceholderText("e.g. Engineering Handbook"),
       "  Rules  ",
     );
     await userEvent.click(
-      screen.getByRole("checkbox", { name: /Dynamic collection/ }),
+      screen.getByRole("checkbox", { name: "Fill by rules" }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -284,7 +310,7 @@ describe("CollectionsPage create", () => {
 
   it("keeps the dialog open with the error and closes it on cancel", async () => {
     mockApi.createCollection.mockRejectedValue(new Error("name taken"));
-    await openCreateFromCard();
+    await openCreate();
     await userEvent.type(
       screen.getByPlaceholderText("e.g. Engineering Handbook"),
       "Dup",
@@ -292,9 +318,7 @@ describe("CollectionsPage create", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("name taken")).toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getAllByRole("button", { name: "Cancel" })[0]!,
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(
       screen.queryByPlaceholderText("e.g. Engineering Handbook"),
     ).not.toBeInTheDocument();
@@ -304,8 +328,10 @@ describe("CollectionsPage create", () => {
     mockApi.listCollections.mockResolvedValue(listOf());
     renderPage();
     await screen.findByText("No collections yet.");
-    const buttons = screen.getAllByRole("button", { name: /New Collection/ });
-    await userEvent.click(buttons[buttons.length - 1]!);
+    // The only button: the page header leaves it to the empty state.
+    await userEvent.click(
+      screen.getByRole("button", { name: "New Collection" }),
+    );
     expect(
       screen.getByRole("heading", { name: "New Collection" }),
     ).toBeInTheDocument();
@@ -315,7 +341,14 @@ describe("CollectionsPage create", () => {
     mockAuth.role = "viewer";
     renderPage();
     await screen.findByText("Beta");
-    expect(screen.queryByText("Create New Collection")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New Collection" })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Actions for Beta" }),
+    );
+    expect(screen.getByRole("link", { name: "Ask in Chat" })).toHaveAttribute(
+      "href",
+      "/chat?collection_id=col-b",
+    );
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });
@@ -325,12 +358,12 @@ describe("CollectionsPage edit", () => {
   async function openEdit() {
     renderPage();
     await screen.findByText("Beta");
-    await userEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
+    await pick("Beta", "Edit");
     expect(
       screen.getByRole("heading", { name: "Edit Collection" }),
     ).toBeInTheDocument();
-    // The edit button must not also select the card.
-    expect(backdrop()).toBeNull();
+    // Editing must not also open the drawer.
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
   }
 
   it("updates a static collection without touching rules", async () => {
@@ -360,7 +393,7 @@ describe("CollectionsPage edit", () => {
     mockApi.setCollectionRules.mockResolvedValue({});
     await openEdit();
     await userEvent.click(
-      screen.getByRole("checkbox", { name: /Dynamic collection/ }),
+      screen.getByRole("checkbox", { name: "Fill by rules" }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -378,9 +411,7 @@ describe("CollectionsPage edit", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("update failed")).toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getAllByRole("button", { name: "Cancel" })[0]!,
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(
       screen.queryByRole("heading", { name: "Edit Collection" }),
     ).not.toBeInTheDocument();
@@ -389,74 +420,85 @@ describe("CollectionsPage edit", () => {
   it("opens the edit dialog from the drawer", async () => {
     renderPage();
     await screen.findByText("Beta");
-    await userEvent.click(cardHeading("Alpha"));
-    await screen.findByRole("heading", { level: 3, name: "Drawer detail" });
-    const edits = screen.getAllByRole("button", { name: "Edit" });
-    // The drawer header button follows the card buttons in the document.
-    await userEvent.click(edits[edits.length - 1]!);
+    await userEvent.click(nameButton("Alpha"));
+    await screen.findByRole("heading", { level: 2, name: "Drawer detail" });
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(screen.getByDisplayValue("Drawer detail")).toBeInTheDocument();
+    // Escape closes the form and leaves the drawer open.
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByDisplayValue("Drawer detail")).toBeNull();
+    expect(drawer()).not.toBeNull();
   });
 });
 
 describe("CollectionsPage selection and delete", () => {
-  it("toggles the drawer by card, backdrop, and close button", async () => {
+  it("opens the drawer by name or menu and closes it again", async () => {
     renderPage();
     await screen.findByText("Beta");
 
-    await userEvent.click(cardHeading("Alpha"));
-    expect(backdrop()).not.toBeNull();
-    await userEvent.click(cardHeading("Alpha"));
-    expect(backdrop()).toBeNull();
+    await userEvent.click(nameButton("Alpha"));
+    expect(drawer()).not.toBeNull();
+    await userEvent.click(screen.getByTestId("overlay-backdrop"));
+    expect(drawer()).toBeNull();
 
-    await userEvent.click(cardHeading("Alpha"));
-    await userEvent.click(backdrop()!);
-    expect(backdrop()).toBeNull();
-
-    await userEvent.click(cardHeading("Alpha"));
-    await userEvent.click(screen.getByRole("button", { name: "close" }));
-    expect(backdrop()).toBeNull();
+    await pick("Alpha", "Details");
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(drawer()).toBeNull();
   });
 
   it("closes the drawer of a deleted collection", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     mockApi.deleteCollection.mockResolvedValue({});
     renderPage();
     await screen.findByText("Beta");
-    await userEvent.click(cardHeading("Beta"));
-
-    await userEvent.click(
-      screen.getAllByRole("button", { name: "Delete" })[0]!,
-    );
+    await userEvent.click(nameButton("Beta"));
+    await pick("Beta", "Delete");
+    expect(
+      screen.getByText(
+        'Delete collection "Beta"? Documents will not be deleted.',
+      ),
+    ).toBeInTheDocument();
+    await confirmDelete();
 
     expect(await screen.findByText("Collection deleted.")).toBeInTheDocument();
-    expect(window.confirm).toHaveBeenCalledWith(
-      'Delete collection "Beta"? Documents will not be deleted.',
-    );
-    expect(backdrop()).toBeNull();
+    expect(drawer()).toBeNull();
+  });
+
+  it("deletes nothing when the question is cancelled", async () => {
+    renderPage();
+    await screen.findByText("Beta");
+    await pick("Beta", "Delete");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(drawer()).toBeNull();
+    expect(mockApi.deleteCollection).not.toHaveBeenCalled();
   });
 
   it("shows a delete failure with its trace id", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     mockApi.deleteCollection.mockRejectedValue(httpError(500, "req-del"));
     renderPage();
     await screen.findByText("Beta");
-    await userEvent.click(
-      screen.getAllByRole("button", { name: "Delete" })[0]!,
-    );
+    await pick("Beta", "Delete");
+    await confirmDelete();
     expect(
       await screen.findByText("http 500 (Trace ID: req-del)"),
     ).toBeInTheDocument();
   });
 
-  it("disables only the delete button of the collection being removed", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+  it("disables only the delete action of the collection being removed", async () => {
     mockApi.deleteCollection.mockReturnValue(new Promise(() => {}));
     renderPage();
     await screen.findByText("Beta");
-    const [first, second] = screen.getAllByRole("button", { name: "Delete" });
-    await userEvent.click(first!);
-    await waitFor(() => expect(first).toBeDisabled());
-    expect(second).toBeEnabled();
+    await pick("Beta", "Delete");
+    await confirmDelete();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Actions for Beta" }),
+    );
+    expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Actions for Alpha" }),
+    );
+    expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
   });
 });
 

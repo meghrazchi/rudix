@@ -210,8 +210,9 @@ describe("DocumentsPage cursor pagination (MSW)", () => {
     const row = screen.getByText("paged-1.pdf").closest("tr");
     expect(row).not.toBeNull();
     await userEvent.click(
-      within(row as HTMLElement).getByRole("button", { name: "Delete" }),
+      within(row as HTMLElement).getByRole("button", { name: /actions for/i }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     await userEvent.click(
       await screen.findByRole("button", { name: "Delete permanently" }),
     );
@@ -228,9 +229,10 @@ describe("DocumentsPage cursor pagination (MSW)", () => {
 
     const row = screen.getByText("paged-1.pdf").closest("tr");
     await userEvent.click(
-      within(row as HTMLElement).getByRole("button", {
-        name: "Assign to collections",
-      }),
+      within(row as HTMLElement).getByRole("button", { name: /actions for/i }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Assign to collections" }),
     );
 
     expect(await screen.findByText("Collection 1")).toBeInTheDocument();

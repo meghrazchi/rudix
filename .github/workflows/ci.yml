@@ -401,6 +401,10 @@ jobs:
         working-directory: frontend
         run: npm run inventory:routes:check
 
+      - name: Reject new hard-coded colours in the application
+        working-directory: frontend
+        run: npm run colors:check
+
       - name: Run frontend tests
         working-directory: frontend
         run: npm run test:coverage

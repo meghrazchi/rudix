@@ -150,7 +150,7 @@ export function IssuesPage({ initialIssueId }: { initialIssueId?: string }) {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-sm">
-                <thead className="border-b border-[#d7d4e8] text-[#5f5b72]">
+                <thead className="border-app-border text-app-ink-muted border-b">
                   <tr>
                     {(
                       [
@@ -170,7 +170,7 @@ export function IssuesPage({ initialIssueId }: { initialIssueId?: string }) {
                 </thead>
                 <tbody>
                   {flatten(data).map((issue) => (
-                    <tr key={issue.id} className="border-b border-[#ece9f7]">
+                    <tr key={issue.id} className="border-app-border border-b">
                       <td className={CELL}>
                         <Badge tone={issue.severity}>
                           {t(`severity.${issue.severity}`)}
@@ -185,11 +185,11 @@ export function IssuesPage({ initialIssueId }: { initialIssueId?: string }) {
                               order: list.items.map((item) => item.id),
                             })
                           }
-                          className="text-start font-semibold text-[#3525cd] hover:underline"
+                          className="text-app-accent text-start font-semibold hover:underline"
                         >
                           {issue.title}
                         </button>
-                        <p className="text-xs text-[#5f5b72]">
+                        <p className="text-app-ink-muted text-xs">
                           {t(`threat.${issue.threat_type}`)},{" "}
                           {t("issues.events", { count: issue.event_count })}
                         </p>

@@ -137,7 +137,7 @@ function LabelForm({
         </Field>
       </div>
       {label ? (
-        <p className="text-sm text-[#5f5b72]">
+        <p className="text-app-ink-muted text-sm">
           {t("scopes.usedBy", {
             collections: label.collection_count,
             sources: label.external_source_ids.length,
@@ -146,7 +146,7 @@ function LabelForm({
       ) : null}
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">{t("scopes.rules")}</legend>
-        <p className="text-xs text-[#5f5b72]">
+        <p className="text-app-ink-muted text-xs">
           {fields.error ? t("scopes.fieldsUnavailable") : t("scopes.rulesHint")}
         </p>
         {rules.fields.map((rule, index) => (

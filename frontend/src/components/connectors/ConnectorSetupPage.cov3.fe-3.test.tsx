@@ -81,25 +81,31 @@ beforeEach(() => {
 });
 
 describe("ConnectorSetupPage provider load failures", () => {
-  it("shows the API error and returns to the connectors list", async () => {
+  it("offers a retry and the way back when loading fails", async () => {
     mockApi.getProvider.mockRejectedValue(new Error("registry offline"));
     render(<ConnectorSetupPage providerKey="acme" />);
 
     expect(
-      await screen.findByText("Unable to load provider"),
+      await screen.findByRole("heading", {
+        name: "This source could not be loaded",
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByText("registry offline")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to connectors" }),
+    ).toHaveAttribute("href", "/admin/sources/connectors");
+
+    mockApi.getProvider.mockResolvedValue(makeProvider("acme"));
     await userEvent.click(
-      screen.getByRole("button", { name: "Back to connectors" }),
+      screen.getByRole("button", { name: /try again|retry/i }),
     );
-    expect(mockApi.push).toHaveBeenCalledWith("/connectors");
+    expect(await screen.findByText("Connect Acme Source")).toBeInTheDocument();
   });
 
   it("explains an empty provider response", async () => {
     mockApi.getProvider.mockResolvedValue(null);
     render(<ConnectorSetupPage providerKey="acme" />);
     expect(
-      await screen.findByText("Provider metadata is unavailable."),
+      await screen.findByText("No setup information is available for it."),
     ).toBeInTheDocument();
   });
 });
@@ -110,9 +116,7 @@ describe("ConnectorSetupPage descriptions and guides", () => {
     render(<ConnectorSetupPage providerKey="acme" />);
 
     expect(
-      await screen.findByText(
-        "Use the guided setup to connect the provider and capture source scope metadata.",
-      ),
+      await screen.findByText("Connect this source and choose what to sync."),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("guide-google")).not.toBeInTheDocument();
     expect(screen.queryByTestId("guide-notion")).not.toBeInTheDocument();
@@ -165,8 +169,8 @@ describe("ConnectorSetupPage submission", () => {
     await completeWizard();
 
     expect(
-      await screen.findByText("Submitting connection details…"),
-    ).toBeInTheDocument();
+      await screen.findByRole("button", { name: "Connecting…" }),
+    ).toBeDisabled();
   });
 
   it.each([
@@ -179,10 +183,12 @@ describe("ConnectorSetupPage submission", () => {
 
     await completeWizard();
 
-    expect(await screen.findByText("credentials rejected")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "credentials rejected",
+    );
     expect(
-      screen.queryByText("Submitting connection details…"),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Complete Connection" }),
+    ).toBeEnabled();
     expect(mockApi.push).not.toHaveBeenCalled();
   });
 
@@ -193,6 +199,6 @@ describe("ConnectorSetupPage submission", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Cancel" }),
     );
-    expect(mockApi.push).toHaveBeenCalledWith("/connectors");
+    expect(mockApi.push).toHaveBeenCalledWith("/admin/sources/connectors");
   });
 });

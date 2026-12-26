@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -17,9 +18,16 @@ import {
   type NotificationSeverity,
 } from "@/lib/api/notification-center";
 import { queryKeys } from "@/lib/api/query";
-import { NotificationPreferences } from "@/components/layout/NotificationPreferences";
 import { useRealtimeAwareInterval } from "@/lib/realtime/polling";
 import { isExternalHref } from "@/lib/public-site/links";
+
+const NotificationPreferences = dynamic(
+  () =>
+    import("@/components/layout/NotificationPreferences").then(
+      (module) => module.NotificationPreferences,
+    ),
+  { ssr: false },
+);
 
 // ---------------------------------------------------------------------------
 // Severity styling
@@ -28,11 +36,11 @@ import { isExternalHref } from "@/lib/public-site/links";
 function severityBadgeClass(severity: NotificationSeverity): string {
   switch (severity) {
     case "error":
-      return "bg-rose-100 text-rose-700";
+      return "bg-app-danger-soft text-app-danger";
     case "warning":
-      return "bg-amber-100 text-amber-700";
+      return "bg-app-warning-soft text-app-warning";
     default:
-      return "bg-[#ede9ff] text-[#5d58a8]";
+      return "bg-app-subtle text-app-accent";
   }
 }
 
@@ -63,13 +71,13 @@ function eventIconColor(eventType: NotificationEventType): string {
   switch (eventType) {
     case "upload_failed":
     case "evaluation_failed":
-      return "text-rose-500";
+      return "text-app-danger";
     case "security_warning":
     case "quota_warning":
     case "connector_sync_issue":
-      return "text-amber-500";
+      return "text-app-warning";
     default:
-      return "text-[#3525cd]";
+      return "text-app-accent";
   }
 }
 
@@ -120,22 +128,22 @@ function NotificationItem({
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p
-            className={`truncate text-sm font-semibold ${notification.is_read ? "text-[#68647b]" : "text-[#2f2a46]"}`}
+            className={`truncate text-sm font-semibold ${notification.is_read ? "text-app-ink-subtle" : "text-app-ink"}`}
           >
             {notification.title}
           </p>
           <span
-            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase ${severityBadgeClass(notification.severity)}`}
+            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${severityBadgeClass(notification.severity)}`}
           >
             {t(`severity.${notification.severity}`)}
           </span>
         </div>
         {notification.message ? (
-          <p className="mt-0.5 text-xs text-[#5f5a74]">
+          <p className="text-app-ink-muted mt-0.5 text-xs">
             {notification.message}
           </p>
         ) : null}
-        <p className="mt-1 text-[11px] text-[#9c98b0]">
+        <p className="text-app-ink-subtle mt-1 text-[11px]">
           {(() => {
             const relativeTime = getRelativeTime(notification.created_at);
             if (!relativeTime) return notification.created_at;
@@ -156,8 +164,8 @@ function NotificationItem({
     <li
       className={`group relative rounded-lg border p-3 transition-colors ${
         notification.is_read
-          ? "border-[#ebe8f4] bg-white"
-          : "border-[#d4cfed] bg-[#f8f7ff]"
+          ? "border-app-border bg-app-surface"
+          : "border-app-border bg-app-subtle"
       }`}
     >
       {notification.href ? (
@@ -180,7 +188,7 @@ function NotificationItem({
           <button
             type="button"
             onClick={() => onMarkUnread(notification.notification_id)}
-            className="rounded px-1.5 py-0.5 text-[10px] font-medium text-[#7c78a0] hover:bg-[#ede9ff] hover:text-[#3525cd]"
+            className="text-app-ink-subtle hover:bg-app-subtle hover:text-app-accent rounded px-1.5 py-0.5 text-[10px] font-medium"
           >
             {t("markUnread")}
           </button>
@@ -188,7 +196,7 @@ function NotificationItem({
           <button
             type="button"
             onClick={() => onMarkRead(notification.notification_id)}
-            className="rounded px-1.5 py-0.5 text-[10px] font-medium text-[#7c78a0] hover:bg-[#ede9ff] hover:text-[#3525cd]"
+            className="text-app-ink-subtle hover:bg-app-subtle hover:text-app-accent rounded px-1.5 py-0.5 text-[10px] font-medium"
           >
             {t("markRead")}
           </button>
@@ -267,16 +275,16 @@ export function NotificationCenter({
     <div
       role="menu"
       aria-label={t("menuAriaLabel")}
-      className="absolute end-0 z-50 mt-2 w-[min(380px,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] rounded-xl border border-[#d7d4e8] bg-white shadow-xl"
+      className="border-app-border bg-app-surface absolute end-0 z-50 mt-2 w-[min(380px,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] rounded-lg border shadow-xl"
     >
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#ebe8f4] px-4 py-3">
+      <div className="border-app-border flex items-center justify-between border-b px-4 py-3">
         <div className="flex items-center gap-2">
-          <p className="text-xs font-bold tracking-[0.14em] text-[#5d58a8] uppercase">
+          <p className="text-app-accent text-xs font-semibold tracking-[0.14em] uppercase">
             {t("title")}
           </p>
           {data && data.unread_count > 0 ? (
-            <span className="inline-flex min-w-5 justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+            <span className="bg-app-danger text-app-on-accent inline-flex min-w-5 justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold">
               {data.unread_count}
             </span>
           ) : null}
@@ -287,7 +295,7 @@ export function NotificationCenter({
               type="button"
               onClick={() => markAllReadMutation.mutate()}
               disabled={markAllReadMutation.isPending}
-              className="rounded px-2 py-1 text-[11px] font-semibold text-[#5d58a8] hover:bg-[#f0ecff] disabled:opacity-50"
+              className="text-app-accent hover:bg-app-subtle rounded px-2 py-1 text-[11px] font-semibold disabled:opacity-50"
             >
               {t("markAllRead")}
             </button>
@@ -296,7 +304,7 @@ export function NotificationCenter({
             type="button"
             onClick={() => setShowPreferences((prev) => !prev)}
             aria-label={t("preferences")}
-            className="rounded p-1 text-[#7c78a0] hover:bg-[#f0ecff]"
+            className="text-app-ink-subtle hover:bg-app-subtle rounded p-1"
           >
             <span className="material-symbols-outlined text-[16px]">
               settings
@@ -307,7 +315,7 @@ export function NotificationCenter({
 
       {/* Preferences panel */}
       {showPreferences ? (
-        <div className="border-b border-[#ebe8f4] px-4 py-3">
+        <div className="border-app-border border-b px-4 py-3">
           <NotificationPreferences onClose={() => setShowPreferences(false)} />
         </div>
       ) : null}
@@ -315,17 +323,17 @@ export function NotificationCenter({
       {/* Body */}
       <div className="max-h-[420px] overflow-y-auto p-3">
         {notificationsQuery.isLoading ? (
-          <p className="py-4 text-center text-sm text-[#68647b]">
+          <p className="text-app-ink-subtle py-4 text-center text-sm">
             {t("loading")}
           </p>
         ) : notificationsQuery.isError ? (
-          <div className="space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-3">
-            <p className="text-sm text-rose-700">{t("loadError")}</p>
+          <div className="border-app-danger bg-app-danger-soft space-y-2 rounded-lg border p-3">
+            <p className="text-app-danger text-sm">{t("loadError")}</p>
             <button
               type="button"
               data-menu-autofocus="true"
               onClick={() => void notificationsQuery.refetch()}
-              className="rounded border border-rose-300 bg-white px-2 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+              className="border-app-danger text-app-danger hover:bg-app-danger-soft bg-app-surface rounded border px-2 py-1 text-xs font-semibold"
             >
               {t("retry")}
             </button>
@@ -333,7 +341,7 @@ export function NotificationCenter({
         ) : !data || data.items.length === 0 ? (
           <p
             data-menu-autofocus="true"
-            className="py-6 text-center text-sm text-[#68647b]"
+            className="text-app-ink-subtle py-6 text-center text-sm"
           >
             {t("empty")}
           </p>
@@ -354,16 +362,16 @@ export function NotificationCenter({
 
       {/* Pagination */}
       {total > PAGE_SIZE ? (
-        <div className="flex items-center justify-between border-t border-[#ebe8f4] px-4 py-2">
+        <div className="border-app-border flex items-center justify-between border-t px-4 py-2">
           <button
             type="button"
             onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
             disabled={!hasPrev}
-            className="rounded px-2 py-1 text-xs font-semibold text-[#5d58a8] hover:bg-[#f0ecff] disabled:opacity-30"
+            className="text-app-accent hover:bg-app-subtle rounded px-2 py-1 text-xs font-semibold disabled:opacity-30"
           >
             {t("newer")}
           </button>
-          <span className="text-[11px] text-[#9c98b0]">
+          <span className="text-app-ink-subtle text-[11px]">
             {t("paginationRange", {
               start: offset + 1,
               end: Math.min(offset + PAGE_SIZE, total),
@@ -374,7 +382,7 @@ export function NotificationCenter({
             type="button"
             onClick={() => setOffset(offset + PAGE_SIZE)}
             disabled={!hasMore}
-            className="rounded px-2 py-1 text-xs font-semibold text-[#5d58a8] hover:bg-[#f0ecff] disabled:opacity-30"
+            className="text-app-accent hover:bg-app-subtle rounded px-2 py-1 text-xs font-semibold disabled:opacity-30"
           >
             {t("older")}
           </button>

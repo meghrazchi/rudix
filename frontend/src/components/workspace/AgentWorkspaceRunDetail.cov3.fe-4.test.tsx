@@ -20,6 +20,10 @@ const mockApi = vi.hoisted(() => ({
   listDocuments: vi.fn(),
 }));
 
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
+
 vi.mock("@/lib/api/agent", () => ({
   listAgentRuns: (...args: unknown[]) => mockApi.listAgentRuns(...args),
   getAgentRun: (...args: unknown[]) => mockApi.getAgentRun(...args),
@@ -188,25 +192,21 @@ describe("AgentWorkspacePage run detail fallbacks", () => {
     renderPage();
 
     expect(
-      await screen.findByRole("heading", { name: "Untitled run" }),
+      await screen.findByRole("heading", { name: "Untitled task" }),
     ).toBeInTheDocument();
     // one in the list item, one in the detail heading
-    expect(screen.getAllByText("Untitled run")).toHaveLength(2);
+    expect(screen.getAllByText("Untitled task")).toHaveLength(2);
     expect(screen.getByText("Budget exhausted")).toBeInTheDocument();
-    expect(screen.getAllByText("—")).toHaveLength(2);
+    expect(screen.queryByText(/^Started/)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Citations/)).not.toBeInTheDocument();
   });
 
-  it("shows the raw timestamp when date formatting throws", async () => {
-    vi.spyOn(Date.prototype, "toLocaleString").mockImplementation(() => {
-      throw new RangeError("Invalid language tag");
-    });
-    setRun();
+  it("shows a timestamp that is not a date as it is", async () => {
+    setRun({ started_at: "soon" }, { created_at: "today" });
     renderPage();
 
-    await screen.findByRole("link", { name: /View trace/ });
-    // list item created_at and detail started_at
-    expect(screen.getAllByText(NOW)).toHaveLength(2);
+    expect(await screen.findByText("soon")).toBeInTheDocument();
+    expect(screen.getByText("today")).toBeInTheDocument();
   });
 
   it("renders nothing in the detail pane when the run payload is empty", async () => {
@@ -221,7 +221,7 @@ describe("AgentWorkspacePage run detail fallbacks", () => {
       expect(screen.queryByText("Loading run…")).not.toBeInTheDocument(),
     );
     expect(
-      screen.queryByRole("link", { name: /View trace/ }),
+      screen.queryByRole("link", { name: /Full record/ }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -238,7 +238,7 @@ describe("AgentWorkspacePage run detail fallbacks", () => {
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(
-      await screen.findByRole("link", { name: /View trace/ }),
+      await screen.findByRole("link", { name: /Full record/ }),
     ).toHaveAttribute("href", "/workspace/agent/run-1/trace");
     expect(mockApi.getAgentRun).toHaveBeenCalledTimes(2);
   });
@@ -253,7 +253,7 @@ describe("AgentWorkspacePage run detail fallbacks", () => {
     expect(await screen.findByText("List unavailable")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
-    expect(await screen.findByText("No runs yet")).toBeInTheDocument();
+    expect(await screen.findByText("What should be done?")).toBeInTheDocument();
     expect(mockApi.listAgentRuns).toHaveBeenCalledTimes(2);
   });
 
@@ -263,7 +263,9 @@ describe("AgentWorkspacePage run detail fallbacks", () => {
     mockApi.cancelAgentRun.mockReturnValue(new Promise(() => {}));
     renderPage();
 
-    await user.click(await screen.findByRole("button", { name: "Cancel run" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Cancel task" }),
+    );
 
     expect(
       await screen.findByRole("button", { name: "Cancelling…" }),
@@ -333,6 +335,25 @@ describe("AgentWorkspacePage approvals", () => {
     );
   });
 
+  it("asks for a decision without a summary, and shows a bare answer", async () => {
+    setRun(
+      {
+        status: "running",
+        outcome: { answer: "Early answer." },
+        approvals: [makeApproval({ request_summary: null })],
+      },
+      { status: "running" },
+    );
+    renderPage();
+
+    expect(
+      await screen.findByRole("button", { name: "Approve" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Confirm tool use")).not.toBeInTheDocument();
+    expect(screen.getByText("Early answer.")).toBeInTheDocument();
+    expect(screen.queryByText(/^Citations/)).not.toBeInTheDocument();
+  });
+
   it("lists decided approvals as read-only history", async () => {
     setRun({
       approvals: [
@@ -348,9 +369,7 @@ describe("AgentWorkspacePage approvals", () => {
 
     expect(await screen.findByText("Approval history")).toBeInTheDocument();
     expect(screen.getByText("Rejected")).toBeInTheDocument();
-    expect(
-      screen.queryByText("Human-in-the-loop required"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/waiting for approval/)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Reason:/)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Reject" }),

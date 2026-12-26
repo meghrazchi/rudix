@@ -6,15 +6,16 @@ import {
 } from "@/lib/pipeline-links";
 
 import type { ChatTurn } from "@/components/chat/chat-types";
+import type { ChatSessionController } from "@/components/chat/hooks/useChatSession";
 
 export function agentRunStatusClass(status: string): string {
   if (status === "completed") {
-    return "rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-emerald-800";
+    return "text-xs text-app-ink-muted";
   }
   if (status === "failed" || status === "cancelled") {
-    return "rounded-full bg-rose-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-rose-800";
+    return "text-xs font-medium text-app-danger";
   }
-  return "rounded-full bg-amber-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-amber-800";
+  return "text-xs font-medium text-app-warning";
 }
 
 export function isTerminalAgentRunStatus(status: string): boolean {
@@ -88,5 +89,22 @@ export function replaceSessionParamInUrl(sessionId: string | null): void {
     window.history.state,
     "",
     `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`,
+  );
+}
+
+/** Nothing asked yet: greeting and composer sit in the middle of the page. */
+export function isNewChatView(
+  session: Pick<
+    ChatSessionController,
+    "activeSession" | "thread" | "pendingQuestion" | "sessionMessagesQuery"
+  >,
+): boolean {
+  const { activeSession, thread, pendingQuestion, sessionMessagesQuery } =
+    session;
+  return (
+    thread.length === 0 &&
+    !pendingQuestion &&
+    !sessionMessagesQuery.isLoading &&
+    !(activeSession && activeSession.message_count > 0)
   );
 }

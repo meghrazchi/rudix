@@ -1,10 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { SelectedDocumentPanel } from "@/components/documents/list/SelectedDocumentPanel";
 import type { DocumentsPageController } from "@/components/documents/list/useDocumentsPage";
 import { normalizeApiError } from "@/lib/api/errors";
+import { renderWithProviders as render } from "@/test/render";
 
 const tp = (key: string, values?: Record<string, unknown>) =>
   values ? `${key}:${JSON.stringify(values)}` : key;
@@ -21,6 +22,7 @@ const detail = {
   filename: "report.pdf",
   file_type: "pdf",
   status: "indexed",
+  created_at: "2026-10-01T00:00:00Z",
   updated_at: "2026-11-01T00:00:00Z",
   review_status: "current",
   page_count: 4,
@@ -39,13 +41,16 @@ const chunk = {
 
 function renderPanel(overrides: Record<string, unknown> = {}) {
   const ctl = {
+    statusFilterOptions: [{ value: "indexed", label: "Indexed" }],
     freshnessFilterOptions: [
       { value: "current", label: "Current" },
       { value: "stale", label: "Stale" },
     ],
     tp,
     selectedDocumentId: "d1",
-    setSelectedDocumentId: vi.fn(),
+    currentListHref: "/documents",
+    isInspectOpen: true,
+    setIsInspectOpen: vi.fn(),
     setChunksOffset: vi.fn(),
     detailQuery: idle,
     statusQuery: idle,
@@ -68,14 +73,18 @@ const failed = (error: unknown) => ({ ...idle, isError: true, error });
 
 describe("SelectedDocumentPanel", () => {
   it("renders nothing without a selected document", () => {
-    const { container } = renderPanel({ selectedDocumentId: null });
-    expect(container).toBeEmptyDOMElement();
+    renderPanel({ selectedDocumentId: null });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("closes the panel", async () => {
     const { ctl } = renderPanel();
-    await userEvent.click(screen.getByRole("button", { name: "close" }));
-    expect(ctl.setSelectedDocumentId).toHaveBeenCalledWith(null);
+    await userEvent.click(screen.getByRole("button", { name: /close/i }));
+    expect(ctl.setIsInspectOpen).toHaveBeenCalledWith(false);
+    expect(screen.getByRole("link", { name: "viewDetail" })).toHaveAttribute(
+      "href",
+      "/documents/d1?back=%2Fdocuments",
+    );
   });
 
   it("shows the detail loading state", () => {
@@ -106,13 +115,16 @@ describe("SelectedDocumentPanel", () => {
     expect(screen.getByText(/req-403/)).toBeInTheDocument();
   });
 
-  it("shows a generic error for a failed detail request", () => {
+  it("shows a generic error for a failed detail request", async () => {
+    const refetch = vi.fn();
     renderPanel({
       selectedDetail: undefined,
-      detailQuery: failed(new Error("detail exploded")),
+      detailQuery: { ...failed(new Error("detail exploded")), refetch },
     });
     expect(screen.getByText("detail exploded")).toBeInTheDocument();
     expect(screen.queryByText("detailAccessDenied")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it("warns about a stale document with its translated label", () => {
@@ -129,7 +141,7 @@ describe("SelectedDocumentPanel", () => {
     expect(screen.getByText("extraction partly failed")).toBeInTheDocument();
   });
 
-  it("falls back to the raw review status and default labels", () => {
+  it("falls back to the raw review status and status value", () => {
     renderPanel({
       selectedDetail: {
         ...detail,
@@ -142,11 +154,11 @@ describe("SelectedDocumentPanel", () => {
     expect(
       screen.getByText('freshnessWarning:{"status":"expired"}'),
     ).toBeInTheDocument();
-    expect(screen.getByText("freshnessCurrent")).toBeInTheDocument();
+    expect(screen.getByText("expired")).toBeInTheDocument();
     expect(screen.getAllByText("-")).toHaveLength(2);
     // the live status wins over the stored one
     expect(screen.getByText("processing")).toBeInTheDocument();
-    expect(screen.queryByText("indexed")).not.toBeInTheDocument();
+    expect(screen.queryByText("Indexed")).not.toBeInTheDocument();
   });
 
   it("treats a missing review status as current", () => {

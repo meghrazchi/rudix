@@ -22,7 +22,7 @@ function Topics({ form }: { form: UseFormReturn<PolicyForm> }) {
       <legend className="text-sm font-semibold">
         {t("threshold.topic_ids")}
       </legend>
-      <p className="text-xs text-[#5f5b72]">
+      <p className="text-app-ink-muted text-xs">
         {topics.length > 0 || isPending
           ? t("policies.topicsHint")
           : t("policies.noTopics")}

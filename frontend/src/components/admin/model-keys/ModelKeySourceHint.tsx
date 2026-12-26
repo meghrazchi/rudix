@@ -49,7 +49,10 @@ export function ModelKeySourceHint({
     text = t("platform");
   }
   return (
-    <p className={className ?? "mt-1 text-xs text-[#68647b]"} role="note">
+    <p
+      className={className ?? "text-app-ink-muted mt-1 text-[13px]"}
+      role="note"
+    >
       {text}
     </p>
   );

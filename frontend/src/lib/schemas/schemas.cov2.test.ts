@@ -320,16 +320,25 @@ describe("settings error state and UI preferences", () => {
   it("round-trips UI preferences and falls back on bad stored data", () => {
     const defaults = createDefaultProfileUiPreferences();
     expect(loadProfileUiPreferences()).toEqual(defaults);
-    const prefs = { ...defaults, theme: "dark" as const, language: "de" };
+    const prefs = { ...defaults, language: "de" };
     saveProfileUiPreferences(prefs);
     expect(loadProfileUiPreferences()).toEqual(prefs);
     window.localStorage.setItem(PROFILE_UI_STORAGE_KEY, "{bad");
     expect(loadProfileUiPreferences()).toEqual(defaults);
     window.localStorage.setItem(
       PROFILE_UI_STORAGE_KEY,
-      JSON.stringify({ ...defaults, theme: "neon" }),
+      JSON.stringify({ ...defaults, language: "" }),
     );
     expect(loadProfileUiPreferences()).toEqual(defaults);
+    // The theme choice is gone; whoever stored one keeps everything else.
+    window.localStorage.setItem(
+      PROFILE_UI_STORAGE_KEY,
+      JSON.stringify({ ...prefs, timezone: "Asia/Tokyo", theme: "dark" }),
+    );
+    expect(loadProfileUiPreferences()).toEqual({
+      ...prefs,
+      timezone: "Asia/Tokyo",
+    });
   });
 
   it("is inert without a window", () => {

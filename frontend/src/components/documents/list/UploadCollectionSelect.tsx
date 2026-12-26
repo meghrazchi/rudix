@@ -47,7 +47,7 @@ export function UploadCollectionSelect({
 
   return (
     <div className="sm:col-span-2">
-      <label className="mb-1 block text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+      <label className="text-app-ink-muted mb-1 block text-xs font-semibold">
         {t("collectionLabel")}
       </label>
       {collectionSearch ? (
@@ -67,7 +67,7 @@ export function UploadCollectionSelect({
           setPicked(options.find((c) => c.collection_id === nextId) ?? null);
           onChange(nextId);
         }}
-        className="w-full rounded-lg border border-[#d2cee6] bg-white px-3 py-2 text-sm text-[#2a2640] outline-none focus:ring-2 focus:ring-[#3525cd]/20"
+        className="border-app-border-control bg-app-surface text-app-ink focus:ring-app-accent/20 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2"
         disabled={disabled}
       >
         <option value="">{t("collectionNone")}</option>

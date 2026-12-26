@@ -254,15 +254,13 @@ describe("PaymentsSection", () => {
     await userEvent.click(
       within(business).getByRole("button", { name: "Switch to Business" }),
     );
-    const dialog = await screen.findByTestId("change-plan-dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText("$75.00")).toBeInTheDocument();
     expect(within(dialog).getByText("$134.27")).toBeInTheDocument();
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Confirm change" }),
     );
-    await waitFor(() =>
-      expect(screen.queryByTestId("change-plan-dialog")).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const change = recorded.find((r) => r.path === "change");
     expect(change?.body).toEqual({ plan_key: "business", interval: "month" });
     expect(change?.key).toMatch(/^ui-/);
@@ -283,7 +281,7 @@ describe("PaymentsSection", () => {
     renderSection();
     const business = await screen.findByTestId("plan-card-business");
     await userEvent.click(within(business).getByRole("button"));
-    const dialog = await screen.findByTestId("change-plan-dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(
       await within(dialog).findByText(/could not be calculated/),
     ).toBeInTheDocument();
@@ -291,9 +289,9 @@ describe("PaymentsSection", () => {
       within(dialog).getByRole("button", { name: "Confirm change" }),
     ).toBeDisabled();
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Close" }),
+      within(dialog).getByRole("button", { name: "Cancel" }),
     );
-    expect(screen.queryByTestId("change-plan-dialog")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("cancels at period end and resumes", async () => {
@@ -302,7 +300,7 @@ describe("PaymentsSection", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Cancel subscription" }),
     );
-    const dialog = await screen.findByTestId("cancel-subscription-dialog");
+    const dialog = await screen.findByRole("dialog");
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Cancel at period end" }),
     );
@@ -326,12 +324,12 @@ describe("PaymentsSection", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Cancel subscription" }),
     );
-    const dialog = await screen.findByTestId("cancel-subscription-dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("until the end of the billing period");
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Keep subscription" }),
     );
-    expect(screen.queryByTestId("cancel-subscription-dialog")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(recorded).toEqual([]);
   });
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import { buttonClass } from "@/components/ui/Button";
 import { getSupportAction, sanitizeRequestId } from "@/lib/forbidden";
 
 type ForbiddenStateProps = {
@@ -20,7 +21,7 @@ export function ForbiddenState({
   title,
   description,
   requestId,
-  backHref = "/dashboard",
+  backHref = "/chat",
   backLabel,
   eyebrow,
   ariaLabel,
@@ -29,47 +30,43 @@ export function ForbiddenState({
 }: ForbiddenStateProps) {
   const t = useTranslations("states");
   const supportAction = getSupportAction();
+  // Inside a page (compact) the page already has its <h1>.
+  const Heading = compact ? "h2" : "h1";
   const safeRequestId = sanitizeRequestId(requestId ?? null);
 
   return (
     <section
-      className={`rounded-2xl border border-[#d7d4e8] bg-white ${
+      className={`border-app-border bg-app-surface rounded-lg border ${
         compact ? "p-4" : "p-8"
-      } shadow-sm`}
+      }`}
       aria-label={ariaLabel ?? t("forbidden.aria")}
     >
-      <p className="mb-2 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
+      <p className="text-app-ink-muted mb-2 text-sm font-medium">
         {eyebrow ?? t("forbidden.eyebrow")}
       </p>
-      <h1
-        className={`${compact ? "text-2xl" : "text-3xl"} mb-2 font-extrabold text-[#2a2640]`}
+      <Heading
+        className={`${compact ? "text-base" : "text-[22px] leading-8"} text-app-ink mb-1 font-semibold`}
       >
         {title ?? t("forbidden.title")}
-      </h1>
-      <p className="mb-5 text-sm text-[#68647b]">
+      </Heading>
+      <p className="text-app-ink-muted mb-5 text-sm">
         {description ?? t("forbidden.description")}
       </p>
 
       {safeRequestId ? (
-        <p className="mb-5 rounded-lg bg-[#f5f3ff] px-3 py-2 text-sm text-[#4d4880]">
+        <p className="bg-app-subtle text-app-ink-muted mb-5 rounded-lg px-3 py-2 text-sm">
           {traceIdLabel ?? t("traceId")}{" "}
           <span className="font-semibold">{safeRequestId}</span>
         </p>
       ) : null}
 
       <div className="flex flex-wrap gap-3">
-        <Link
-          href={backHref}
-          className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8]"
-        >
+        <Link href={backHref} className={buttonClass("primary")}>
           {backLabel ?? t("forbidden.backLabel")}
         </Link>
 
         {supportAction ? (
-          <Link
-            href={supportAction.href}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
-          >
+          <Link href={supportAction.href} className={buttonClass("secondary")}>
             {supportAction.label}
           </Link>
         ) : null}

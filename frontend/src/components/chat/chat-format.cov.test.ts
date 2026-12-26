@@ -60,11 +60,11 @@ describe("chat-format file helpers", () => {
   it("labels, colors and previewability", () => {
     expect(getFileTypeLabel(undefined)).toBe("FILE");
     expect(getFileTypeLabel("report.final.pdf")).toBe("PDF");
-    expect(getFileTypeColorClass(null)).toBe("text-[#464555]");
-    expect(getFileTypeColorClass("a.pdf")).toBe("text-[#3525cd]");
-    expect(getFileTypeColorClass("a.txt")).toBe("text-emerald-600");
-    expect(getFileTypeColorClass("a.xlsx")).toBe("text-amber-600");
-    expect(getFileTypeColorClass("a.zip")).toBe("text-[#464555]");
+    expect(getFileTypeColorClass(null)).toBe("text-app-ink");
+    expect(getFileTypeColorClass("a.pdf")).toBe("text-app-accent");
+    expect(getFileTypeColorClass("a.txt")).toBe("text-app-success");
+    expect(getFileTypeColorClass("a.xlsx")).toBe("text-app-warning");
+    expect(getFileTypeColorClass("a.zip")).toBe("text-app-ink");
     expect(isPreviewableFile(null)).toBe(false);
     expect(isPreviewableFile("a.PDF")).toBe(true);
     expect(isPreviewableFile("a.doc")).toBe(true);

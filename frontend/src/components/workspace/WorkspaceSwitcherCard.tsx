@@ -1,11 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowLeftRight,
+  Building2,
+  ChevronsUpDown,
+  ShieldCheck,
+  TriangleAlert,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import {
   getOrganizationCapabilities,
   getOrganizationProfile,
@@ -20,6 +29,10 @@ import {
   orgPlanLabel,
   roleDisplayLabel,
 } from "@/lib/workspace";
+
+const ROW =
+  "app-focus flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-app-ink hover:bg-app-muted";
+const ICON = "h-4 w-4 shrink-0 text-app-ink-subtle";
 
 type WorkspaceSwitcherCardProps = {
   session: AuthenticatedSession;
@@ -88,225 +101,116 @@ export function WorkspaceSwitcherCard({ session }: WorkspaceSwitcherCardProps) {
 
   if (!session.organizationId) {
     return (
-      <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-3">
-        <div className="flex items-center gap-2">
-          <span
+      <div className="bg-app-warning-soft mt-2 rounded-lg p-3 text-sm">
+        <p className="text-app-ink flex items-center gap-2 font-medium">
+          <TriangleAlert
             aria-hidden="true"
-            className="material-symbols-outlined text-[16px] text-amber-600"
-          >
-            warning
-          </span>
-          <p className="text-xs font-bold text-amber-800">{t("noWorkspace")}</p>
-        </div>
-        <p className="mt-1 text-xs text-amber-700">
-          {t("noWorkspaceDescription")}
+            className="text-app-warning h-4 w-4 shrink-0"
+          />
+          {t("noWorkspace")}
         </p>
-        <Link
-          href="/organization-onboarding"
-          className="mt-2 block rounded-lg bg-amber-600 px-3 py-1.5 text-center text-xs font-semibold text-white transition hover:bg-amber-700"
-        >
+        <p className="text-app-ink-muted mt-1">{t("noWorkspaceDescription")}</p>
+        <Button href="/organization-onboarding" size="sm" className="mt-2">
           {t("setUpWorkspace")}
-        </Link>
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="relative mt-8" ref={containerRef}>
+    <div className="relative" ref={containerRef}>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className={`w-full rounded-xl border p-3 text-left transition ${
-          open
-            ? "border-[#3525cd] bg-[#f8f6ff]"
-            : "border-[#d8d3f1] bg-white hover:bg-[#f8f6ff]"
-        }`}
+        className="app-focus hover:bg-app-muted flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start"
       >
-        <div className="flex items-center gap-2.5">
-          <span
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
-            style={{ backgroundColor: colors.bg, color: colors.text }}
-            aria-hidden
-          >
-            {initials}
+        <span
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-semibold"
+          style={{ backgroundColor: colors.bg, color: colors.text }}
+          aria-hidden
+        >
+          {initials}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="text-app-ink block truncate text-sm font-medium">
+            {orgName}
           </span>
-
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-slate-800">
-              {orgName}
-            </p>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-slate-500">
-                {tRoles.has(session.role)
-                  ? tRoles(session.role)
-                  : roleDisplayLabel(session.role)}
-              </span>
-              {planLabel ? (
-                <>
-                  <span
-                    className="h-1 w-1 rounded-full bg-slate-300"
-                    aria-hidden
-                  />
-                  <span className="rounded-full bg-[#ece9ff] px-1.5 py-0.5 text-[10px] font-bold text-[#3525cd]">
-                    {planLabel}
-                  </span>
-                </>
-              ) : null}
-              {isForbiddenOrg ? (
-                <span
-                  aria-label={t("accessIssue")}
-                  className="material-symbols-outlined text-[14px] text-amber-500"
-                  title={t("accessIssue")}
-                >
-                  warning
-                </span>
-              ) : null}
-            </div>
-            <span className="sr-only">{t("openMenuHint")}</span>
-          </div>
-
-          <ChevronsUpDownSvg
-            className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
-          />
-        </div>
+          <span className="text-app-ink-subtle flex items-center gap-1.5 text-[13px]">
+            <span className="truncate">
+              {tRoles.has(session.role)
+                ? tRoles(session.role)
+                : roleDisplayLabel(session.role)}
+            </span>
+            {planLabel ? <Badge tone="accent">{planLabel}</Badge> : null}
+            {isForbiddenOrg ? (
+              <TriangleAlert
+                role="img"
+                aria-label={t("accessIssue")}
+                className="text-app-warning h-3.5 w-3.5 shrink-0"
+              />
+            ) : null}
+          </span>
+          <span className="sr-only">{t("openMenuHint")}</span>
+        </span>
+        <ChevronsUpDown
+          aria-hidden="true"
+          className="text-app-ink-subtle h-3.5 w-3.5 shrink-0"
+        />
       </button>
 
       {open ? (
         <div
           role="menu"
           aria-label={t("menuAriaLabel")}
-          className="absolute right-0 bottom-full left-0 z-50 mb-1 overflow-hidden rounded-xl border border-[#d7d4e8] bg-white shadow-xl"
+          className="border-app-border bg-app-surface absolute inset-x-0 bottom-full z-50 mb-1 rounded-lg border p-1.5 shadow-lg"
         >
-          <div className="border-b border-[#f0eeff] px-3 py-2.5">
-            <p className="text-[10px] font-bold tracking-[0.14em] text-[#5d58a8] uppercase">
-              {t("currentWorkspace")}
-            </p>
-            <p className="mt-0.5 truncate text-sm font-semibold text-[#2a2640]">
+          <div className="border-app-border text-app-ink-subtle mb-1.5 border-b px-2.5 pt-1 pb-2.5 text-[13px]">
+            <p>{t("currentWorkspace")}</p>
+            <p className="text-app-ink truncate text-sm font-medium">
               {orgName}
             </p>
-            <p className="truncate font-mono text-[10px] text-[#7a7693]">
-              {session.organizationId}
-            </p>
             {isForbiddenOrg ? (
-              <p className="mt-1 text-[11px] text-amber-600">
+              <p className="text-app-warning mt-1">
                 {getApiErrorMessage(profileQuery.error) ||
                   t("accessIssueDetected")}
               </p>
             ) : null}
           </div>
-
-          <div className="p-1.5">
-            {isAdmin ? (
-              <>
-                <Link
-                  href="/settings?tab=organization"
-                  role="menuitem"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[#3f3b58] hover:bg-[#f5f3ff]"
-                >
-                  <OrgSettingsSvg className="h-3.5 w-3.5 shrink-0 text-[#5d58a8]" />
-                  {t("organizationSettings")}
-                </Link>
-                <Link
-                  href="/settings?tab=security"
-                  role="menuitem"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[#3f3b58] hover:bg-[#f5f3ff]"
-                >
-                  <SecuritySvg className="h-3.5 w-3.5 shrink-0 text-[#5d58a8]" />
-                  {t("securitySettings")}
-                </Link>
-                <div className="my-1 border-t border-[#f0eeff]" />
-              </>
-            ) : null}
-
-            <Link
-              href={switchUrl}
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[#3f3b58] hover:bg-[#f5f3ff]"
-            >
-              <SwitchSvg className="h-3.5 w-3.5 shrink-0 text-[#5d58a8]" />
-              {t("signInAnotherWorkspace")}
-            </Link>
-          </div>
+          {isAdmin ? (
+            <>
+              <Link
+                href="/admin/organization"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className={ROW}
+              >
+                <Building2 aria-hidden="true" className={ICON} />
+                {t("organizationSettings")}
+              </Link>
+              <Link
+                href="/admin/security/policy"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className={ROW}
+              >
+                <ShieldCheck aria-hidden="true" className={ICON} />
+                {t("securitySettings")}
+              </Link>
+            </>
+          ) : null}
+          <Link
+            href={switchUrl}
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className={ROW}
+          >
+            <ArrowLeftRight aria-hidden="true" className={ICON} />
+            {t("signInAnotherWorkspace")}
+          </Link>
         </div>
       ) : null}
     </div>
-  );
-}
-
-function ChevronsUpDownSvg({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M7 15l5 5 5-5M7 9l5-5 5 5" />
-    </svg>
-  );
-}
-
-function OrgSettingsSvg({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <rect x="3" y="3" width="7" height="7" rx="1" />
-      <rect x="14" y="3" width="7" height="7" rx="1" />
-      <rect x="3" y="14" width="7" height="7" rx="1" />
-      <rect x="14" y="14" width="7" height="7" rx="1" />
-    </svg>
-  );
-}
-
-function SecuritySvg({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M12 3.6L5.6 6.5v5.2c0 4.1 2.5 7.8 6.4 8.9 3.9-1.1 6.4-4.8 6.4-8.9V6.5Z" />
-      <path d="m9.3 12 1.8 1.8 3.6-3.7" />
-    </svg>
-  );
-}
-
-function SwitchSvg({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M17 3l4 4-4 4M3 7h18" />
-      <path d="M7 21l-4-4 4-4M21 17H3" />
-    </svg>
   );
 }
