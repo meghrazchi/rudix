@@ -1,121 +1,220 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 
+import { BotChannels } from "@/components/admin/bots/BotChannels";
+import { BotPeople } from "@/components/admin/bots/BotPeople";
+import { BotUsagePanel } from "@/components/admin/bots/BotUsagePanel";
+import { TeamsForm } from "@/components/admin/bots/TeamsForm";
+import { AdminPage } from "@/components/admin/kit/AdminPage";
+import { AdminTable } from "@/components/admin/kit/AdminTable";
+import { Notice } from "@/components/admin/kit/Notice";
+import { StateText } from "@/components/admin/kit/StateText";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
-import { LoadingState } from "@/components/states/LoadingState";
-import { listBotInstallations } from "@/lib/api/bots";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import type { TableColumn } from "@/components/ui/table/types";
+import {
+  disconnectBotInstallation,
+  listBotInstallations,
+  safeSlackAuthorizeUrl,
+  startSlackOAuth,
+  type BotInstallation,
+} from "@/lib/api/bots";
+import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query";
 import { canViewAdminUsage } from "@/lib/dashboard";
 import { useAuthSession } from "@/lib/use-auth-session";
 
-import { AdminQueryError } from "./AdminQueryError";
-import { ChannelScopesEditor } from "./ChannelScopesEditor";
-import { DisconnectDialog } from "./DisconnectDialog";
-import { InstallationList } from "./InstallationList";
-import { SlackConnectButton } from "./SlackConnectButton";
-import { CARD_CLASS, CARD_TITLE_CLASS } from "./styles";
-import { TeamsInstallForm } from "./TeamsInstallForm";
-import { UsagePanel } from "./UsagePanel";
-import { UserMappingsTable } from "./UserMappingsTable";
+const idOf = (bot: BotInstallation) => bot.id;
+const nameOf = (bot: BotInstallation) =>
+  bot.display_name || bot.external_workspace_id;
+const isGone = (bot: BotInstallation) =>
+  bot.status === "disabled" && !bot.credential.configured;
+const goTo = (url: string) => window.location.assign(url);
 
-type AdminBotsPageProps = {
-  /** Injected in tests so the Slack redirect can be observed. */
+type Props = {
+  /** Injected in tests so the way to Slack can be observed. */
   navigate?: (url: string) => void;
 };
 
-export function AdminBotsPage({ navigate }: AdminBotsPageProps = {}) {
-  const t = useTranslations("adminBots");
+/** Slack and Teams: who is connected, what each channel sees, who may ask. */
+export function AdminBotsPage(props: Props) {
   const { state } = useAuthSession();
-  const isAdmin = canViewAdminUsage(state.session?.role);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  return canViewAdminUsage(state.session?.role) ? (
+    <Bots {...props} />
+  ) : (
+    <ForbiddenState />
+  );
+}
 
+function Bots({ navigate = goTo }: Props) {
+  const t = useTranslations("adminBots");
+  const queryClient = useQueryClient();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [addingTeams, setAddingTeams] = useState(false);
+  const [leaving, setLeaving] = useState<BotInstallation | null>(null);
   const query = useQuery({
     queryKey: queryKeys.adminBots.installations,
     queryFn: listBotInstallations,
-    enabled: isAdmin,
   });
+  const slack = useMutation({
+    mutationFn: async () => {
+      const { authorization_url } = await startSlackOAuth();
+      return safeSlackAuthorizeUrl(authorization_url);
+    },
+    onSuccess: (url) => {
+      if (url) navigate(url);
+    },
+  });
+  const disconnect = useMutation({
+    mutationFn: disconnectBotInstallation,
+    onSuccess: () => {
+      setLeaving(null);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.adminBots.installations,
+      });
+    },
+  });
+  const bots = query.data?.items ?? [];
+  const open = bots.find((bot) => bot.id === openId);
 
-  if (!isAdmin) {
-    return (
-      <section className="px-4 py-5 lg:px-8 lg:py-8">
-        <ForbiddenState
-          title={t("states.forbiddenTitle")}
-          description={t("states.forbiddenDescription")}
-          compact={false}
-        />
-      </section>
-    );
-  }
-
-  const installations = query.data?.items ?? [];
-  const selected =
-    installations.find((item) => item.id === selectedId) ??
-    installations[0] ??
-    null;
+  const columns = useMemo<TableColumn<BotInstallation>[]>(
+    () => [
+      { id: "name", header: t("list.name"), cell: nameOf },
+      {
+        id: "app",
+        header: t("list.app"),
+        cell: (bot) => t(`list.${bot.provider}`),
+      },
+      {
+        id: "status",
+        header: t("list.status"),
+        cell: (bot) => {
+          if (isGone(bot)) return t("list.disconnected");
+          return bot.credential.configured ? (
+            t(bot.status === "enabled" ? "list.on" : "list.off")
+          ) : (
+            <StateText tone="warning" label={t("list.noSecret")} />
+          );
+        },
+      },
+      {
+        id: "workspace",
+        header: t("list.workspace"),
+        cell: (bot) => <span dir="ltr">{bot.external_workspace_id}</span>,
+      },
+    ],
+    [t],
+  );
+  const askToLeave = (bot: BotInstallation) => {
+    disconnect.reset();
+    setLeaving(bot);
+  };
 
   return (
-    <section className="space-y-6 px-4 py-5 lg:px-8 lg:py-8">
-      <header className={CARD_CLASS}>
-        <p className="text-app-ink-muted mb-1 text-[13px] font-semibold">
-          {t("header.eyebrow")}
-        </p>
-        <h1 className="text-app-ink mb-2 text-2xl font-semibold lg:text-3xl">
-          {t("header.title")}
-        </h1>
-        <p className="text-app-ink-muted max-w-3xl text-sm">
-          {t("header.description")}
-        </p>
-      </header>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className={CARD_CLASS} aria-labelledby="bot-slack-title">
-          <h2 id="bot-slack-title" className={CARD_TITLE_CLASS}>
-            {t("slack.title")}
-          </h2>
-          <SlackConnectButton navigate={navigate} />
-        </section>
-        <section className={CARD_CLASS} aria-labelledby="bot-teams-title">
-          <h2 id="bot-teams-title" className={CARD_TITLE_CLASS}>
-            {t("teams.title")}
-          </h2>
-          <TeamsInstallForm onInstalled={setSelectedId} />
-        </section>
-      </div>
-
-      {query.isLoading ? (
-        <LoadingState compact title={t("states.loading")} />
-      ) : query.isError ? (
-        <AdminQueryError
-          error={query.error}
-          compact={false}
-          onRetry={() => void query.refetch()}
-        />
+    <AdminPage
+      page="bots"
+      actions={
+        open ? undefined : (
+          <>
+            <Button onClick={() => setAddingTeams(true)}>
+              {t("teams.title")}
+            </Button>
+            <Button
+              variant="primary"
+              loading={slack.isPending}
+              onClick={() => slack.mutate()}
+            >
+              {t("slack.connect")}
+            </Button>
+          </>
+        )
+      }
+    >
+      {slack.isError ? (
+        <Notice tone="danger">{getApiErrorMessage(slack.error)}</Notice>
+      ) : slack.isSuccess && !slack.data ? (
+        <Notice tone="danger">{t("slack.unsafeUrl")}</Notice>
+      ) : null}
+      {open ? (
+        <div className="space-y-8">
+          <div className="space-y-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={
+                <ArrowLeft
+                  aria-hidden="true"
+                  className="h-4 w-4 rtl:rotate-180"
+                />
+              }
+              onClick={() => setOpenId(null)}
+            >
+              {t("list.back")}
+            </Button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-app-ink text-lg font-semibold">
+                {nameOf(open)}
+              </h2>
+              {isGone(open) ? (
+                <p className="text-app-ink-muted text-sm">
+                  {t("list.disconnected")}
+                </p>
+              ) : (
+                <Button onClick={() => askToLeave(open)}>
+                  {t("disconnect.action")}
+                </Button>
+              )}
+            </div>
+          </div>
+          <BotChannels installationId={open.id} />
+          <BotPeople installationId={open.id} />
+          <BotUsagePanel installationId={open.id} />
+        </div>
       ) : (
-        <InstallationList
-          installations={installations}
-          selectedId={selected?.id ?? null}
-          onSelect={setSelectedId}
+        <AdminTable
+          label={t("list.label")}
+          columns={columns}
+          rows={bots}
+          rowId={idOf}
+          rowLabel={nameOf}
+          onRowOpen={(bot) => setOpenId(bot.id)}
+          rowActions={(bot) => [
+            { label: t("list.open"), onSelect: () => setOpenId(bot.id) },
+            {
+              label: t("disconnect.action"),
+              danger: true,
+              disabled: isGone(bot),
+              onSelect: () => askToLeave(bot),
+            },
+          ]}
+          isLoading={query.isLoading}
+          error={query.error}
+          onRetry={() => void query.refetch()}
+          emptyTitle={t("list.empty")}
+          emptyDescription={t("list.emptyHint")}
         />
       )}
-
-      {selected ? (
-        <div className="space-y-6" key={selected.id}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-app-ink text-xl font-semibold">
-              {t("selectedTitle", {
-                name: selected.display_name || selected.external_workspace_id,
-              })}
-            </h2>
-            <DisconnectDialog installation={selected} />
-          </div>
-          <ChannelScopesEditor installationId={selected.id} />
-          <UserMappingsTable installationId={selected.id} />
-          <UsagePanel installationId={selected.id} />
-        </div>
+      {addingTeams ? <TeamsForm onClose={() => setAddingTeams(false)} /> : null}
+      {leaving ? (
+        <ConfirmDialog
+          open
+          title={t("disconnect.title", { name: nameOf(leaving) })}
+          description={t("disconnect.text")}
+          confirmLabel={t("disconnect.action")}
+          destructive
+          pending={disconnect.isPending}
+          error={
+            disconnect.isError ? getApiErrorMessage(disconnect.error) : null
+          }
+          onConfirm={() => disconnect.mutate(leaving.id)}
+          onClose={() => setLeaving(null)}
+        />
       ) : null}
-    </section>
+    </AdminPage>
   );
 }

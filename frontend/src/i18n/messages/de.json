@@ -9283,13 +9283,7 @@
     }
   },
   "adminBots": {
-    "header": {
-      "eyebrow": "Zusammenarbeit",
-      "title": "Slack- und Teams-Bots",
-      "description": "Verbinden Sie Workspaces, legen Sie fest, welche Quellen jeder Kanal durchsuchen darf, ordnen Sie Personen Rudix-Konten zu und verfolgen Sie die Nutzung."
-    },
     "states": {
-      "loading": "Bot-Installationen werden geladen…",
       "forbiddenTitle": "Nur für Administratoren",
       "forbiddenDescription": "Nur Eigentümer und Administratoren dieser Organisation können diese Einstellungen verwalten.",
       "rateLimited": "Zu viele Anfragen. Warten Sie kurz und versuchen Sie es erneut.",
@@ -9297,135 +9291,126 @@
       "errorTitle": "Etwas ist schiefgelaufen",
       "retry": "Erneut versuchen"
     },
-    "selectedTitle": "Einstellungen für {name}",
     "slack": {
-      "title": "Slack",
       "connect": "Slack verbinden",
-      "connecting": "Slack wird geöffnet…",
-      "help": "Sie genehmigen die Rudix-App in Slack und kehren dann hierher zurück.",
       "unsafeUrl": "Der Slack-Anmeldelink war ungültig und wurde nicht geöffnet."
     },
     "teams": {
-      "title": "Microsoft Teams",
-      "formLabel": "Teams-Bot installieren",
-      "workspaceId": "Bot- oder App-ID",
-      "tenantId": "Mandanten-ID (optional)",
-      "displayName": "Anzeigename (optional)",
-      "credential": "Bot-Zugangsdaten",
-      "credentialHelp": "Wird verschlüsselt gespeichert und nie wieder angezeigt.",
-      "required": "Erforderlich",
-      "submit": "Teams-Bot installieren",
-      "saving": "Wird installiert…",
-      "saved": "Teams-Bot installiert."
-    },
-    "installations": {
-      "title": "Installationen",
-      "emptyTitle": "Noch keine Bots verbunden",
-      "emptyDescription": "Verbinden Sie Slack oder installieren Sie den Teams-Bot, um zu beginnen.",
-      "provider": {
-        "slack": "Slack",
-        "teams": "Teams"
-      },
-      "status": {
-        "enabled": "Aktiviert",
-        "disabled": "Deaktiviert"
-      },
-      "credentialConfigured": "Zugangsdaten gesetzt",
-      "credentialMissing": "Keine Zugangsdaten",
-      "selected": "Ausgewählt",
-      "manage": "{name} verwalten"
-    },
-    "channelScopes": {
-      "title": "Kanalquellen",
-      "description": "Begrenzen Sie, was ein Kanal durchsuchen darf. Eine Zuordnung schränkt nur ein: Jede Person sieht weiterhin nur, was ihr eigenes Rudix-Konto sehen darf.",
-      "loading": "Kanalquellen werden geladen…",
-      "empty": "Keine Kanäle zugeordnet. Alle Kanäle verwenden die Standardquellen.",
-      "summary": "{channel} · {collections} Sammlungen · {documents} Dokumente",
-      "removeChannel": "Kanal {channel} entfernen",
-      "remove": "Entfernen",
-      "addTitle": "Kanal zuordnen",
-      "channelId": "Kanal-ID",
-      "label": "Bezeichnung (optional)",
-      "collections": "Sammlungen",
-      "documentIds": "Dokument-IDs (optional)",
-      "documentIdsHelp": "IDs durch Kommas oder Leerzeichen trennen.",
-      "add": "Kanal hinzufügen",
-      "save": "Kanaleinstellungen speichern",
-      "saving": "Wird gespeichert…",
-      "saved": "Kanaleinstellungen gespeichert.",
-      "searchCollections": "Sammlungen durchsuchen",
-      "loadingCollections": "Sammlungen werden geladen…",
-      "noCollections": "Keine Sammlungen gefunden.",
-      "errors": {
-        "channelRequired": "Geben Sie eine Kanal-ID ein.",
-        "duplicateChannel": "Dieser Kanal ist bereits zugeordnet.",
-        "invalidDocumentIds": "Eine oder mehrere Dokument-IDs sind ungültig.",
-        "targetRequired": "Wählen Sie mindestens eine Sammlung oder ein Dokument.",
-        "unknown_collection": "Eine ausgewählte Sammlung gehört nicht zu dieser Organisation.",
-        "unknown_document": "Ein angegebenes Dokument gehört nicht zu dieser Organisation."
-      }
-    },
-    "allowedScopes": {
-      "title": "Zulässige Bereiche",
-      "help": "Legen Sie fest, welche Arten von Fragen der Bot annimmt.",
-      "modes": {
-        "all": "Alle zulässigen Quellen",
-        "collection": "Sammlungen",
-        "documents": "Bestimmte Dokumente",
-        "none": "Ohne Dokumentbereich"
-      },
-      "requireMapping": "Nur in zugeordneten Kanälen antworten"
-    },
-    "mappings": {
-      "title": "Personen",
-      "description": "Verknüpfen Sie jede Slack- oder Teams-Person mit dem Rudix-Konto, dessen Berechtigungen gelten.",
-      "loading": "Personen werden geladen…",
-      "emptyTitle": "Noch keine Personen zugeordnet",
-      "externalUser": "Slack- oder Teams-Benutzer-ID",
-      "rudixUser": "Rudix-Benutzer",
-      "status": "Status",
-      "statuses": {
-        "active": "Aktiv",
-        "disabled": "Deaktiviert"
-      },
-      "formLabel": "Person zuordnen",
-      "chooseMember": "Mitglied auswählen",
-      "rudixUserIdPlaceholder": "Rudix-Benutzer-ID",
-      "externalEmail": "E-Mail (optional)",
-      "save": "Person speichern",
-      "saving": "Wird gespeichert…",
-      "invalid": "Prüfen Sie Benutzer-ID, Rudix-Benutzer und E-Mail."
+      "title": "Teams verbinden",
+      "submit": "Verbinden",
+      "id": "Bot-ID",
+      "idHint": "Die App-ID des Bots in Azure.",
+      "secret": "Bot-Passwort",
+      "secretHint": "Wird verschlüsselt gespeichert und nie wieder angezeigt.",
+      "tenant": "Mandanten-ID",
+      "tenantHint": "Nur wenn der Bot zu einer Organisation gehört.",
+      "name": "Name",
+      "nameHint": "So heißt der Bot in dieser Liste."
     },
     "usage": {
       "title": "Nutzung",
       "range": "Zeitraum",
       "days": "Letzte {days} Tage",
-      "loading": "Nutzung wird geladen…",
-      "emptyTitle": "Noch keine Fragen",
-      "emptyDescription": "Über diesen Bot gestellte Fragen erscheinen hier.",
-      "requests": "Fragen",
-      "distinctUsers": "Personen",
-      "lastActivity": "Letzte Aktivität",
-      "never": "Nie",
       "outcomes": {
         "requested": "Gestellt",
         "completed": "Beantwortet",
         "failed": "Fehlgeschlagen",
-        "rejected_disabled": "Bot deaktiviert",
-        "rejected_unmapped_user": "Person nicht zugeordnet",
-        "rejected_inactive_user": "Konto inaktiv",
-        "rejected_rate_limited": "Ratenbegrenzt",
-        "rejected_scope": "Bereich nicht zulässig"
-      }
+        "rejected_disabled": "Bot war aus",
+        "rejected_unmapped_user": "Person nicht verbunden",
+        "rejected_inactive_user": "Konto ausgeschaltet",
+        "rejected_rate_limited": "Zu viele Fragen",
+        "rejected_scope": "Quellen nicht erlaubt"
+      },
+      "empty": "Keine Fragen in diesem Zeitraum",
+      "emptyHint": "Hier erscheinen Fragen, die über diesen Bot gestellt werden.",
+      "questions": "Fragen",
+      "people": "Personen",
+      "last": "Letzte Frage"
     },
     "disconnect": {
-      "open": "Trennen",
-      "disconnected": "Getrennt",
       "title": "{name} trennen?",
-      "description": "Der Bot antwortet nicht mehr und seine gespeicherten Zugangsdaten werden gelöscht. Sie können ihn später erneut verbinden.",
-      "cancel": "Abbrechen",
-      "confirm": "Trennen",
-      "working": "Wird getrennt…"
+      "action": "Trennen",
+      "text": "Der Bot antwortet sofort nicht mehr und sein gespeichertes Passwort wird gelöscht. Sie können ihn später wieder verbinden."
+    },
+    "list": {
+      "label": "Verbundene Bots",
+      "name": "Name",
+      "app": "App",
+      "slack": "Slack",
+      "teams": "Microsoft Teams",
+      "status": "Status",
+      "on": "An",
+      "off": "Aus",
+      "noSecret": "Kein Passwort gespeichert",
+      "disconnected": "Getrennt",
+      "workspace": "Workspace-ID",
+      "open": "Einstellungen öffnen",
+      "back": "Alle Bots",
+      "empty": "Noch keine Bots verbunden",
+      "emptyHint": "Verbinden Sie Slack oder Teams, dann können alle dort fragen, wo sie ohnehin schreiben."
+    },
+    "channels": {
+      "title": "Kanäle",
+      "explain": "Legen Sie fest, was ein Kanal durchsuchen kann. Jede Person sieht weiterhin nur, was ihr eigenes Konto sehen darf.",
+      "channel": "Kanal",
+      "add": "Kanal hinzufügen",
+      "save": "Kanal speichern",
+      "edit": "Bearbeiten",
+      "remove": "Entfernen",
+      "removeTitle": "{name} entfernen?",
+      "removeOpen": "Die Grenze entfällt: In diesem Kanal durchsucht der Bot alles, was eine Person sehen darf.",
+      "removeStrict": "Der Bot antwortet in diesem Kanal nicht mehr.",
+      "empty": "Kein Kanal hat eigene Quellen",
+      "emptyOpen": "In jedem Kanal durchsucht der Bot, was die Person sehen darf.",
+      "emptyStrict": "Der Bot antwortet nur in eingetragenen Kanälen, also derzeit nirgends.",
+      "id": "Kanal-ID",
+      "idHint": "In Slack: Kanaldetails öffnen und die ID ganz unten kopieren.",
+      "name": "Name",
+      "nameHint": "Nur in dieser Liste sichtbar.",
+      "taken": "Dieser Kanal steht schon in der Liste.",
+      "collections": "Sammlungen",
+      "chosen": "{count, plural, =0 {Keine gewählt} other {# gewählt}}",
+      "single": "Einzelne Dokumente",
+      "documents": "Dokument-IDs",
+      "documentsShort": "Dokumente",
+      "documentsHint": "IDs mit Kommas oder neuen Zeilen trennen.",
+      "badDocuments": "Eine davon ist keine Dokument-ID.",
+      "chooseOne": "Wählen Sie mindestens eine Sammlung oder ein Dokument.",
+      "errors": {
+        "unknown_collection": "Eine gewählte Sammlung gibt es in dieser Organisation nicht mehr.",
+        "unknown_document": "Eine Dokument-ID gehört nicht zu dieser Organisation."
+      }
+    },
+    "collections": {
+      "search": "Sammlungen suchen",
+      "empty": "Keine Sammlungen gefunden"
+    },
+    "rules": {
+      "title": "Was der Bot annimmt",
+      "onlyListed": "Nur in den Kanälen oben antworten",
+      "onlyListedHint": "Sonst antwortet der Bot in jedem Kanal, in den er eingeladen ist.",
+      "modes": "Man darf fragen zu",
+      "all": "Alles, was sie sehen dürfen",
+      "collection": "Gewählte Sammlungen",
+      "documents": "Gewählte Dokumente",
+      "none": "Allgemeine Fragen ohne Dokumente",
+      "oneMode": "Wählen Sie mindestens eins."
+    },
+    "people": {
+      "title": "Personen",
+      "explain": "Verbinden Sie eine Person aus Slack oder Teams mit einem Konto. Es gelten die Rechte dieses Kontos.",
+      "add": "Person hinzufügen",
+      "external": "Slack- oder Teams-ID",
+      "externalHint": "In Slack: Profil öffnen, dann „Mitglieds-ID kopieren\".",
+      "account": "Konto",
+      "email": "E-Mail in Slack oder Teams",
+      "badEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
+      "status": "Status",
+      "on": "Darf fragen",
+      "off": "Ausgeschaltet",
+      "turnOff": "Ausschalten",
+      "turnOn": "Einschalten",
+      "empty": "Noch niemand verbunden"
     }
   },
   "adminEmail": {

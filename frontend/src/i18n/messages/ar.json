@@ -9277,13 +9277,7 @@
     }
   },
   "adminBots": {
-    "header": {
-      "eyebrow": "التعاون",
-      "title": "روبوتات Slack وTeams",
-      "description": "اربط مساحات العمل، واختر المصادر التي يمكن لكل قناة البحث فيها، واربط الأشخاص بحسابات Rudix، وتابع الاستخدام."
-    },
     "states": {
-      "loading": "جارٍ تحميل تثبيتات الروبوت…",
       "forbiddenTitle": "للمسؤولين فقط",
       "forbiddenDescription": "لا يمكن إدارة هذه الإعدادات إلا لمالكي هذه المؤسسة ومسؤوليها.",
       "rateLimited": "طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
@@ -9291,135 +9285,126 @@
       "errorTitle": "حدث خطأ ما",
       "retry": "إعادة المحاولة"
     },
-    "selectedTitle": "إعدادات {name}",
     "slack": {
-      "title": "Slack",
       "connect": "ربط Slack",
-      "connecting": "جارٍ فتح Slack…",
-      "help": "ستوافق على تطبيق Rudix في Slack ثم تعود إلى هنا.",
       "unsafeUrl": "رابط تسجيل الدخول إلى Slack غير صالح، لذا لم يُفتح."
     },
     "teams": {
-      "title": "Microsoft Teams",
-      "formLabel": "تثبيت روبوت Teams",
-      "workspaceId": "معرّف الروبوت أو التطبيق",
-      "tenantId": "معرّف المستأجر (اختياري)",
-      "displayName": "الاسم المعروض (اختياري)",
-      "credential": "بيانات اعتماد الروبوت",
-      "credentialHelp": "يُخزَّن مشفّرًا ولا يُعرض مرة أخرى.",
-      "required": "مطلوب",
-      "submit": "تثبيت روبوت Teams",
-      "saving": "جارٍ التثبيت…",
-      "saved": "تم تثبيت روبوت Teams."
-    },
-    "installations": {
-      "title": "التثبيتات",
-      "emptyTitle": "لا توجد روبوتات متصلة بعد",
-      "emptyDescription": "اربط Slack أو ثبّت روبوت Teams للبدء.",
-      "provider": {
-        "slack": "Slack",
-        "teams": "Teams"
-      },
-      "status": {
-        "enabled": "مُفعّل",
-        "disabled": "مُعطّل"
-      },
-      "credentialConfigured": "تم تعيين بيانات الاعتماد",
-      "credentialMissing": "لا توجد بيانات اعتماد",
-      "selected": "محدد",
-      "manage": "إدارة {name}"
-    },
-    "channelScopes": {
-      "title": "مصادر القنوات",
-      "description": "حدّد ما يمكن للقناة البحث فيه. الربط يضيّق الوصول فقط: يرى كل شخص ما يسمح به حسابه في Rudix فقط.",
-      "loading": "جارٍ تحميل مصادر القنوات…",
-      "empty": "لا توجد قنوات مربوطة. تستخدم كل القنوات المصادر الافتراضية.",
-      "summary": "{channel} · {collections} مجموعات · {documents} مستندات",
-      "removeChannel": "إزالة القناة {channel}",
-      "remove": "إزالة",
-      "addTitle": "ربط قناة",
-      "channelId": "معرّف القناة",
-      "label": "التسمية (اختياري)",
-      "collections": "المجموعات",
-      "documentIds": "معرّفات المستندات (اختياري)",
-      "documentIdsHelp": "افصل المعرّفات بفواصل أو مسافات.",
-      "add": "إضافة قناة",
-      "save": "حفظ إعدادات القنوات",
-      "saving": "جارٍ الحفظ…",
-      "saved": "تم حفظ إعدادات القنوات.",
-      "searchCollections": "البحث في المجموعات",
-      "loadingCollections": "جارٍ تحميل المجموعات…",
-      "noCollections": "لم يتم العثور على مجموعات.",
-      "errors": {
-        "channelRequired": "أدخل معرّف القناة.",
-        "duplicateChannel": "هذه القناة مربوطة بالفعل.",
-        "invalidDocumentIds": "معرّف مستند واحد أو أكثر غير صالح.",
-        "targetRequired": "اختر مجموعة أو مستندًا واحدًا على الأقل.",
-        "unknown_collection": "إحدى المجموعات المحددة لا تنتمي إلى هذه المؤسسة.",
-        "unknown_document": "أحد المستندات المدرجة لا ينتمي إلى هذه المؤسسة."
-      }
-    },
-    "allowedScopes": {
-      "title": "النطاقات المسموح بها",
-      "help": "اختر أنواع الأسئلة التي يقبلها الروبوت.",
-      "modes": {
-        "all": "كل المصادر المسموح بها",
-        "collection": "المجموعات",
-        "documents": "مستندات محددة",
-        "none": "بدون نطاق مستندات"
-      },
-      "requireMapping": "الرد في القنوات المربوطة فقط"
-    },
-    "mappings": {
-      "title": "الأشخاص",
-      "description": "اربط كل مستخدم في Slack أو Teams بحساب Rudix الذي تُطبَّق صلاحياته.",
-      "loading": "جارٍ تحميل الأشخاص…",
-      "emptyTitle": "لم يُربط أي شخص بعد",
-      "externalUser": "معرّف مستخدم Slack أو Teams",
-      "rudixUser": "مستخدم Rudix",
-      "status": "الحالة",
-      "statuses": {
-        "active": "نشط",
-        "disabled": "مُعطّل"
-      },
-      "formLabel": "ربط شخص",
-      "chooseMember": "اختر عضوًا",
-      "rudixUserIdPlaceholder": "معرّف مستخدم Rudix",
-      "externalEmail": "البريد الإلكتروني (اختياري)",
-      "save": "حفظ الشخص",
-      "saving": "جارٍ الحفظ…",
-      "invalid": "تحقق من معرّف المستخدم ومستخدم Rudix والبريد الإلكتروني."
+      "title": "ربط Teams",
+      "submit": "ربط",
+      "id": "معرّف الروبوت",
+      "idHint": "معرّف تطبيق الروبوت في Azure.",
+      "secret": "كلمة مرور الروبوت",
+      "secretHint": "تُحفظ مشفّرة ولا تُعرض مجددًا.",
+      "tenant": "معرّف المستأجر",
+      "tenantHint": "فقط إذا كان الروبوت يخص مؤسسة واحدة.",
+      "name": "الاسم",
+      "nameHint": "اسم الروبوت في هذه القائمة."
     },
     "usage": {
       "title": "الاستخدام",
       "range": "الفترة",
       "days": "آخر {days} يومًا",
-      "loading": "جارٍ تحميل الاستخدام…",
-      "emptyTitle": "لا توجد أسئلة بعد",
-      "emptyDescription": "ستظهر هنا الأسئلة المطروحة عبر هذا الروبوت.",
-      "requests": "الأسئلة",
-      "distinctUsers": "الأشخاص",
-      "lastActivity": "آخر نشاط",
-      "never": "أبدًا",
       "outcomes": {
         "requested": "مطروحة",
         "completed": "تمت الإجابة",
         "failed": "فشلت",
-        "rejected_disabled": "الروبوت معطّل",
-        "rejected_unmapped_user": "الشخص غير مربوط",
-        "rejected_inactive_user": "الحساب غير نشط",
-        "rejected_rate_limited": "تجاوز الحد",
-        "rejected_scope": "النطاق غير مسموح"
-      }
+        "rejected_disabled": "كان الروبوت متوقفًا",
+        "rejected_unmapped_user": "شخص غير مربوط",
+        "rejected_inactive_user": "حساب متوقف",
+        "rejected_rate_limited": "أسئلة كثيرة جدًا",
+        "rejected_scope": "مصادر غير مسموح بها"
+      },
+      "empty": "لا أسئلة في هذه الفترة",
+      "emptyHint": "تظهر هنا الأسئلة المطروحة عبر هذا الروبوت.",
+      "questions": "الأسئلة",
+      "people": "الأشخاص",
+      "last": "آخر سؤال"
     },
     "disconnect": {
-      "open": "قطع الاتصال",
-      "disconnected": "غير متصل",
       "title": "قطع اتصال {name}؟",
-      "description": "يتوقف الروبوت عن الرد وتُحذف بيانات اعتماده المخزنة. يمكنك ربطه مرة أخرى لاحقًا.",
-      "cancel": "إلغاء",
-      "confirm": "قطع الاتصال",
-      "working": "جارٍ قطع الاتصال…"
+      "action": "قطع الاتصال",
+      "text": "يتوقف الروبوت عن الرد فورًا وتُحذف كلمة مروره المحفوظة. يمكنك ربطه مجددًا لاحقًا."
+    },
+    "list": {
+      "label": "الروبوتات المتصلة",
+      "name": "الاسم",
+      "app": "التطبيق",
+      "slack": "Slack",
+      "teams": "Microsoft Teams",
+      "status": "الحالة",
+      "on": "مفعّل",
+      "off": "متوقف",
+      "noSecret": "لا توجد كلمة مرور محفوظة",
+      "disconnected": "غير متصل",
+      "workspace": "معرّف مساحة العمل",
+      "open": "فتح الإعدادات",
+      "back": "كل الروبوتات",
+      "empty": "لا توجد روبوتات متصلة بعد",
+      "emptyHint": "اربط Slack أو Teams ليطرح الأشخاص أسئلتهم حيث يتحدثون أصلًا."
+    },
+    "channels": {
+      "title": "القنوات",
+      "explain": "اختر ما يمكن للقناة البحث فيه. يظل كل شخص يرى ما يسمح به حسابه فقط.",
+      "channel": "القناة",
+      "add": "إضافة قناة",
+      "save": "حفظ القناة",
+      "edit": "تعديل",
+      "remove": "إزالة",
+      "removeTitle": "هل تريد إزالة {name}؟",
+      "removeOpen": "يزول القيد: يبحث الروبوت في هذه القناة في كل ما يمكن للشخص رؤيته.",
+      "removeStrict": "يتوقف الروبوت عن الرد في هذه القناة.",
+      "empty": "لا توجد قناة لها مصادر خاصة",
+      "emptyOpen": "يبحث الروبوت في كل القنوات فيما يمكن للشخص رؤيته.",
+      "emptyStrict": "يرد الروبوت في القنوات المدرجة فقط، لذا لا يرد في أي مكان الآن.",
+      "id": "معرّف القناة",
+      "idHint": "في Slack: افتح تفاصيل القناة وانسخ المعرّف في الأسفل.",
+      "name": "الاسم",
+      "nameHint": "يظهر في هذه القائمة فقط.",
+      "taken": "هذه القناة مدرجة بالفعل.",
+      "collections": "المجموعات",
+      "chosen": "{count, plural, =0 {لم يُختر شيء} other {اختير: #}}",
+      "single": "مستندات منفردة",
+      "documents": "معرّفات المستندات",
+      "documentsShort": "المستندات",
+      "documentsHint": "افصل المعرّفات بفواصل أو أسطر جديدة.",
+      "badDocuments": "أحدها ليس معرّف مستند.",
+      "chooseOne": "اختر مجموعة أو مستندًا واحدًا على الأقل.",
+      "errors": {
+        "unknown_collection": "لم تعد إحدى المجموعات المختارة موجودة في هذه المؤسسة.",
+        "unknown_document": "أحد معرّفات المستندات لا يخص هذه المؤسسة."
+      }
+    },
+    "collections": {
+      "search": "البحث في المجموعات",
+      "empty": "لم يُعثر على مجموعات"
+    },
+    "rules": {
+      "title": "ما يقبله الروبوت",
+      "onlyListed": "الرد في القنوات أعلاه فقط",
+      "onlyListedHint": "وإلا يرد الروبوت في كل قناة يُدعى إليها.",
+      "modes": "يمكن السؤال عن",
+      "all": "كل ما يمكنهم رؤيته",
+      "collection": "مجموعات مختارة",
+      "documents": "مستندات مختارة",
+      "none": "أسئلة عامة دون مستندات",
+      "oneMode": "اختر واحدًا على الأقل."
+    },
+    "people": {
+      "title": "الأشخاص",
+      "explain": "اربط شخصًا من Slack أو Teams بحساب. تُطبق صلاحيات ذلك الحساب.",
+      "add": "إضافة شخص",
+      "external": "معرّف Slack أو Teams",
+      "externalHint": "في Slack: افتح الملف الشخصي ثم اختر نسخ معرّف العضو.",
+      "account": "الحساب",
+      "email": "البريد الإلكتروني في Slack أو Teams",
+      "badEmail": "أدخل بريدًا إلكترونيًا صالحًا.",
+      "status": "الحالة",
+      "on": "يمكنه السؤال",
+      "off": "متوقف",
+      "turnOff": "إيقاف",
+      "turnOn": "تفعيل",
+      "empty": "لم يُربط أحد بعد"
     }
   },
   "adminEmail": {
