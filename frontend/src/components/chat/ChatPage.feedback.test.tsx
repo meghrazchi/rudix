@@ -317,7 +317,7 @@ describe("ChatPage feedback", () => {
       ).getByRole("button", { name: /All documents/i }),
     );
     await userEvent.type(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       "When is the policy active?",
     );
     await userEvent.click(

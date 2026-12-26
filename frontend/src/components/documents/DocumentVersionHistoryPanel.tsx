@@ -49,7 +49,7 @@ function formatDateTime(value: string | null | undefined): string {
 function VersionBadge({ isCurrent }: { isCurrent: boolean }) {
   if (!isCurrent) return null;
   return (
-    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold tracking-wide text-emerald-800 uppercase">
+    <span className="bg-app-success-soft text-app-success rounded-md px-2 py-0.5 text-xs font-semibold">
       active
     </span>
   );
@@ -58,16 +58,14 @@ function VersionBadge({ isCurrent }: { isCurrent: boolean }) {
 function VersionStatusChip({ status }: { status: string }) {
   const color =
     status === "indexed"
-      ? "bg-emerald-100 text-emerald-800"
+      ? "bg-app-success-soft text-app-success"
       : status === "processing"
-        ? "bg-blue-100 text-blue-800"
+        ? "bg-app-subtle text-app-ink"
         : status === "failed"
-          ? "bg-rose-100 text-rose-800"
-          : "bg-slate-100 text-slate-600";
+          ? "bg-app-danger-soft text-app-danger"
+          : "bg-app-subtle text-app-ink-muted";
   return (
-    <span
-      className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase ${color}`}
-    >
+    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${color}`}>
       {status}
     </span>
   );
@@ -79,26 +77,26 @@ function VersionCard({ version }: { version: DocumentVersionResponse }) {
       aria-label={`Version ${version.version_number}`}
       className={`rounded-lg border p-4 ${
         version.is_current
-          ? "border-[#3525cd]/30 bg-[#f8f7ff]"
-          : "border-[#e4e1f2] bg-white"
+          ? "border-app-accent/30 bg-app-surface"
+          : "border-app-border bg-app-surface"
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="material-symbols-outlined text-[18px] text-[#5d58a8]"
+            className="material-symbols-outlined text-app-ink-muted text-[18px]"
           >
             {changeReasonIcon(version.change_reason)}
           </span>
-          <span className="text-sm font-bold text-[#2a2640]">
+          <span className="text-app-ink text-sm font-semibold">
             v{version.version_number}
           </span>
           <VersionBadge isCurrent={version.is_current} />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <VersionStatusChip status={version.status} />
-          <span className="rounded-full bg-[#ece8ff] px-2 py-0.5 text-[10px] font-semibold text-[#3525cd]">
+          <span className="bg-app-accent-soft text-app-accent rounded-md px-2 py-0.5 text-xs font-semibold">
             {changeReasonLabel(version.change_reason)}
           </span>
         </div>
@@ -106,16 +104,16 @@ function VersionCard({ version }: { version: DocumentVersionResponse }) {
 
       <dl className="mt-3 grid gap-y-1.5 text-xs">
         <div className="flex items-center justify-between gap-3">
-          <dt className="text-[#69637f]">Created</dt>
-          <dd className="font-semibold text-[#2a2640]">
+          <dt className="text-app-ink-muted">Created</dt>
+          <dd className="text-app-ink font-semibold">
             {formatDateTime(version.created_at)}
           </dd>
         </div>
 
         {version.indexed_at ? (
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-[#69637f]">Indexed at</dt>
-            <dd className="font-semibold text-[#2a2640]">
+            <dt className="text-app-ink-muted">Indexed at</dt>
+            <dd className="text-app-ink font-semibold">
               {formatDateTime(version.indexed_at)}
             </dd>
           </div>
@@ -123,8 +121,8 @@ function VersionCard({ version }: { version: DocumentVersionResponse }) {
 
         {version.filename ? (
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-[#69637f]">Filename</dt>
-            <dd className="truncate font-semibold text-[#2a2640]">
+            <dt className="text-app-ink-muted">Filename</dt>
+            <dd className="text-app-ink truncate font-semibold">
               {version.filename}
             </dd>
           </div>
@@ -132,17 +130,15 @@ function VersionCard({ version }: { version: DocumentVersionResponse }) {
 
         {version.page_count != null ? (
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-[#69637f]">Pages</dt>
-            <dd className="font-semibold text-[#2a2640]">
-              {version.page_count}
-            </dd>
+            <dt className="text-app-ink-muted">Pages</dt>
+            <dd className="text-app-ink font-semibold">{version.page_count}</dd>
           </div>
         ) : null}
 
         {version.chunk_count != null ? (
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-[#69637f]">Chunks</dt>
-            <dd className="font-semibold text-[#2a2640]">
+            <dt className="text-app-ink-muted">Chunks</dt>
+            <dd className="text-app-ink font-semibold">
               {version.chunk_count}
             </dd>
           </div>
@@ -150,9 +146,9 @@ function VersionCard({ version }: { version: DocumentVersionResponse }) {
 
         {version.content_hash ? (
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-[#69637f]">Content hash</dt>
+            <dt className="text-app-ink-muted">Content hash</dt>
             <dd
-              className="font-mono text-[10px] text-[#5c5874]"
+              className="text-app-ink-muted font-mono text-xs"
               title={version.content_hash}
             >
               {version.content_hash.slice(0, 12)}&hellip;
@@ -162,8 +158,8 @@ function VersionCard({ version }: { version: DocumentVersionResponse }) {
 
         {version.embedding_model ? (
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-[#69637f]">Embedding model</dt>
-            <dd className="font-semibold text-[#2a2640]">
+            <dt className="text-app-ink-muted">Embedding model</dt>
+            <dd className="text-app-ink font-semibold">
               {version.embedding_model}
             </dd>
           </div>
@@ -171,8 +167,8 @@ function VersionCard({ version }: { version: DocumentVersionResponse }) {
 
         {version.index_version ? (
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-[#69637f]">Index version</dt>
-            <dd className="font-semibold text-[#2a2640]">
+            <dt className="text-app-ink-muted">Index version</dt>
+            <dd className="text-app-ink font-semibold">
               {version.index_version}
             </dd>
           </div>
@@ -180,8 +176,8 @@ function VersionCard({ version }: { version: DocumentVersionResponse }) {
 
         {version.chunking_profile_snapshot?.strategy ? (
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-[#69637f]">Chunking strategy</dt>
-            <dd className="font-semibold text-[#2a2640]">
+            <dt className="text-app-ink-muted">Chunking strategy</dt>
+            <dd className="text-app-ink font-semibold">
               {String(version.chunking_profile_snapshot.strategy)}
             </dd>
           </div>
@@ -189,8 +185,8 @@ function VersionCard({ version }: { version: DocumentVersionResponse }) {
 
         {version.source_updated_at ? (
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-[#69637f]">Source updated</dt>
-            <dd className="font-semibold text-[#2a2640]">
+            <dt className="text-app-ink-muted">Source updated</dt>
+            <dd className="text-app-ink font-semibold">
               {formatDateTime(version.source_updated_at)}
             </dd>
           </div>
@@ -211,7 +207,7 @@ export function DocumentVersionHistoryPanel({
   if (versionsQuery.isLoading) {
     return (
       <LoadingState
-        className="rounded-lg border border-[#e4e1f2] bg-[#faf9ff] px-4 py-4 text-sm text-[#5f5b72]"
+        className="border-app-border text-app-ink-muted border-t pt-5 text-sm"
         title="Loading version history…"
       />
     );
@@ -231,15 +227,17 @@ export function DocumentVersionHistoryPanel({
 
   if (versions.length === 0) {
     return (
-      <div className="rounded-lg border border-[#e4e1f2] bg-[#faf9ff] px-4 py-6 text-center">
+      <div className="border-app-border border-t pt-5 text-center">
         <span
           aria-hidden="true"
-          className="material-symbols-outlined text-[32px] text-[#b0aac8]"
+          className="material-symbols-outlined text-app-ink-subtle text-[32px]"
         >
           history
         </span>
-        <p className="mt-2 text-sm text-[#69637f]">No version history yet.</p>
-        <p className="text-xs text-[#8e89a4]">
+        <p className="text-app-ink-muted mt-2 text-sm">
+          No version history yet.
+        </p>
+        <p className="text-app-ink-muted text-xs">
           Versions are recorded on upload and each re-index.
         </p>
       </div>
@@ -249,7 +247,7 @@ export function DocumentVersionHistoryPanel({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-xs text-[#69637f]">
+        <p className="text-app-ink-muted text-xs">
           {versions.length} version{versions.length !== 1 ? "s" : ""} recorded
         </p>
       </div>

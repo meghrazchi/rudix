@@ -80,10 +80,10 @@ beforeEach(() => {
 
 describe("ChatComposer scope label", () => {
   it.each<[Record<string, unknown>, string]>([
-    [{ scopeMode: "none" }, "no rag"],
-    [{ scopeMode: "collection" }, "- collection"],
+    [{ scopeMode: "none" }, "Without documents"],
+    [{ scopeMode: "collection" }, "collection"],
     [{ scopeMode: "collection", selectedCollectionIds: ["a", "b"] }, "2"],
-    [{ scopeMode: "connectors" }, "- connectors"],
+    [{ scopeMode: "connectors" }, "connectors"],
     [
       {
         scopeMode: "connectors",
@@ -108,33 +108,89 @@ describe("ChatComposer scope label", () => {
       doc: unknown,
     ) => string;
     expect(subtitle({ chunk_count: 4, updated_at: "2026-05-01" })).toBe(
-      "4 chunks • updated 2026-05-01",
+      `4 chunks • updated ${new Date("2026-05-01").toLocaleString()}`,
     );
     expect(subtitle({ chunk_count: 4, updated_at: null })).toBe("4 chunks");
   });
 });
 
 describe("ChatComposer behaviour", () => {
-  it("pads right-to-left locales on the opposite side", () => {
+  it("follows the direction of the locale until something is typed", () => {
     h.direction = "rtl";
     renderComposer();
-    expect(screen.getByRole("textbox")).toHaveClass("pr-4", "pl-16");
+    expect(screen.getByRole("textbox")).toHaveAttribute("dir", "rtl");
   });
 
-  it("submits on Cmd+Enter and on form submit", () => {
+  it("submits on Enter, Cmd+Enter and on form submit", () => {
     const props = renderComposer({ question: "hello" });
     const box = screen.getByRole("textbox");
     fireEvent.keyDown(box, { key: "Enter", metaKey: true });
     expect(props.onSubmit).toHaveBeenCalledTimes(1);
-    fireEvent.submit(box.closest("form") as HTMLFormElement);
+    fireEvent.keyDown(box, { key: "Enter" });
     expect(props.onSubmit).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
+    expect(props.onSubmit).toHaveBeenCalledTimes(2);
+    fireEvent.submit(box.closest("form") as HTMLFormElement);
+    expect(props.onSubmit).toHaveBeenCalledTimes(3);
   });
 
-  it("shows the agentic-disabled hint and the chat-disabled notice without documents", () => {
+  it("does not send on Shift+Enter or while an input method is open", () => {
+    const props = renderComposer({ question: "hello" });
+    const box = screen.getByRole("textbox");
+    fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
+    fireEvent.keyDown(box, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(box, { key: "a" });
+    expect(props.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it.each([{ disabled: true }, { isGenerating: true }])(
+    "ignores Enter with %j",
+    (over) => {
+      const props = renderComposer({ question: "hello", ...over });
+      fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+      expect(props.onSubmit).not.toHaveBeenCalled();
+    },
+  );
+
+  it("shows why the chosen scope cannot be used", () => {
+    renderComposer({ scopeWarning: "Select at least one collection." });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Select at least one collection.",
+    );
+  });
+
+  it("closes the settings on Escape or an outside click", () => {
+    renderComposer();
+    const button = screen.getByRole("button", { name: "Advanced settings" });
+    const panel = () =>
+      screen.queryByRole("group", { name: "Advanced settings" });
+    fireEvent.click(button);
+    fireEvent.pointerDown(panel()!);
+    fireEvent.keyDown(document, { key: "a" });
+    expect(panel()).toHaveClass("top-full");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(panel()).toBeNull();
+
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue({
+      top: 700,
+      bottom: 736,
+    } as DOMRect);
+    fireEvent.click(button);
+    expect(panel()).toHaveClass("bottom-full");
+    fireEvent.pointerDown(document.body);
+    expect(panel()).toBeNull();
+  });
+
+  it("shows the agentic-disabled hint and the way to add documents", () => {
     renderComposer({
       agenticChatEnabled: false,
       hasAvailableDocuments: false,
     });
+    expect(screen.getByRole("link", { name: "Add documents" })).toHaveAttribute(
+      "href",
+      "/documents",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Advanced settings" }));
     expect(
       screen.getAllByText("Agentic Mode is disabled for this deployment.")
         .length,

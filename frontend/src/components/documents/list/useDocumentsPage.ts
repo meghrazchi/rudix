@@ -71,6 +71,11 @@ export function useDocumentsPage() {
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(
     () => searchParams.get("document_id"),
   );
+  // An upload or re-index selects its document to follow it; only the person
+  // (or a link with ?document_id=) opens the details.
+  const [isInspectOpen, setIsInspectOpen] = useState(() =>
+    Boolean(searchParams.get("document_id")),
+  );
   const [chunksOffset, setChunksOffset] = useState(0);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [actionRequestId, setActionRequestId] = useState<string | null>(null);
@@ -192,6 +197,32 @@ export function useDocumentsPage() {
   const selectedStatus = statusQuery.data;
   const selectedChunks = chunksQuery.data;
 
+  const isFiltered =
+    statusFilter !== "all" ||
+    freshnessFilter !== "all" ||
+    qualityFilter !== "all" ||
+    fileTypeFilter !== "all" ||
+    debouncedFilenameSearch !== "";
+  const isLibraryEmpty =
+    documentsQuery.isSuccess && documents.length === 0 && !isFiltered;
+
+  function clearFilters(): void {
+    setStatusFilter("all");
+    setFreshnessFilter("all");
+    setQualityFilter("all");
+    setFileTypeFilter("all");
+    setFilenameSearch("");
+    setOffset(0);
+  }
+
+  function inspectDocument(documentId: string): void {
+    setSelectedDocumentId(documentId);
+    setChunksOffset(0);
+    setActionFeedback(null);
+    setActionRequestId(null);
+    setIsInspectOpen(true);
+  }
+
   const listForbidden = isForbiddenError(documentsQuery.error);
   const detailForbidden =
     isForbiddenError(detailQuery.error) || isForbiddenError(statusQuery.error);
@@ -277,13 +308,6 @@ export function useDocumentsPage() {
   const uploadedStatusCount =
     indexingStatusQuery.data?.uploaded ?? uploadedVisibleCount;
   const reindexAllEligibleCount = uploadedStatusCount + failedStatusCount;
-  const indexedUsagePercent =
-    allDocumentsStatusCount === 0
-      ? 0
-      : Math.min(
-          100,
-          Math.round((indexedStatusCount / allDocumentsStatusCount) * 100),
-        );
 
   useEffect(() => {
     if (uploadedStatusCount > 0) {
@@ -375,6 +399,12 @@ export function useDocumentsPage() {
     selectedStatus,
     selectedChunks,
     listForbidden,
+    isFiltered,
+    isLibraryEmpty,
+    clearFilters,
+    isInspectOpen,
+    setIsInspectOpen,
+    inspectDocument,
     detailForbidden,
     pendingDeleteDocumentId,
     pendingReindexDocumentId,
@@ -394,7 +424,6 @@ export function useDocumentsPage() {
     processingStatusCount,
     failedStatusCount,
     reindexAllEligibleCount,
-    indexedUsagePercent,
     currentPage,
     paginationItems,
   };

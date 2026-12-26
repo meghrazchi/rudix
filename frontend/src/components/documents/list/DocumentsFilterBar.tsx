@@ -1,6 +1,6 @@
 "use client";
 
-import type { DocumentSortBy, SortOrder } from "@/lib/api/documents";
+import { Search, SlidersHorizontal } from "lucide-react";
 
 import type {
   FileTypeFilter,
@@ -9,158 +9,132 @@ import type {
   StatusFilter,
 } from "@/components/documents/list/documents-list-format";
 import type { DocumentsPageController } from "@/components/documents/list/useDocumentsPage";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Input, Select } from "@/components/ui/Input";
+import { Popover } from "@/components/ui/Popover";
+import type { DocumentSortBy, SortOrder } from "@/lib/api/documents";
 
-/** Search, type, status, freshness, quality, and sort controls with the row count. */
-export function DocumentsFilterBar({ ctl }: { ctl: DocumentsPageController }) {
-  const {
-    statusFilterOptions,
-    freshnessFilterOptions,
-    qualityFilterOptions,
-    sortByOptions,
-    fileTypeFilterOptions,
-    tp,
-    statusFilter,
-    setStatusFilter,
-    freshnessFilter,
-    setFreshnessFilter,
-    qualityFilter,
-    setQualityFilter,
-    sortBy,
-    setSortBy,
-    sortOrder,
-    setSortOrder,
-    setOffset,
-    filenameSearch,
-    setFilenameSearch,
-    fileTypeFilter,
-    setFileTypeFilter,
-    documents,
-    totalDocumentsCount,
-  } = ctl;
+function FilterSelect<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  hideLabel,
+}: {
+  label: string;
+  value: T;
+  options: readonly { value: string; label: string }[];
+  onChange: (value: T) => void;
+  hideLabel?: boolean;
+}) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-[#e5e3f1] bg-[#fcfbff] p-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-          {tp("searchLabel")}
-          <div className="relative">
-            <span className="material-symbols-outlined pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-base text-[#9993b8]">
-              search
-            </span>
-            <input
-              type="search"
-              value={filenameSearch}
-              onChange={(event) => setFilenameSearch(event.target.value)}
-              placeholder={tp("searchPlaceholder")}
-              className="h-9 w-44 rounded-lg border border-[#d2cee6] bg-white pr-3 pl-8 text-sm font-medium text-[#2a2640] transition-[width] duration-200 outline-none placeholder:font-normal placeholder:text-[#b0abc8] focus:w-64 focus:ring-2 focus:ring-[#3525cd]/20"
+    <Field label={label} hideLabel={hideLabel}>
+      <Select
+        value={value}
+        onChange={(event) => onChange(event.target.value as T)}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
+}
+
+/** Search and status in sight; type, freshness, quality and sort in a panel. */
+export function DocumentsFilterBar({ ctl }: { ctl: DocumentsPageController }) {
+  const { tp, setOffset } = ctl;
+  /** A changed filter starts at the first page again. */
+  const fromStart =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setOffset(0);
+      set(value);
+    };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative w-full sm:w-72">
+        <Search
+          aria-hidden="true"
+          className="text-app-ink-subtle pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2"
+        />
+        <Input
+          type="search"
+          aria-label={tp("searchLabel")}
+          value={ctl.filenameSearch}
+          onChange={(event) => ctl.setFilenameSearch(event.target.value)}
+          placeholder={tp("searchPlaceholder")}
+          className="ps-9!"
+        />
+      </div>
+      <div className="w-44">
+        <FilterSelect<StatusFilter>
+          hideLabel
+          label={tp("statusLabel")}
+          value={ctl.statusFilter}
+          options={ctl.statusFilterOptions}
+          onChange={fromStart(ctl.setStatusFilter)}
+        />
+      </div>
+      <div className="ms-auto sm:ms-0">
+        <Popover
+          label={tp("filters")}
+          icon={<SlidersHorizontal aria-hidden="true" className="h-4 w-4" />}
+        >
+          <div className="w-64 space-y-3 p-4">
+            <FilterSelect<FileTypeFilter>
+              label={tp("typeLabel")}
+              value={ctl.fileTypeFilter}
+              options={ctl.fileTypeFilterOptions}
+              onChange={fromStart(ctl.setFileTypeFilter)}
+            />
+            <FilterSelect<FreshnessFilter>
+              label={tp("freshnessLabel")}
+              value={ctl.freshnessFilter}
+              options={ctl.freshnessFilterOptions}
+              onChange={fromStart(ctl.setFreshnessFilter)}
+            />
+            <FilterSelect<QualityFilter>
+              label={tp("qualityLabel")}
+              value={ctl.qualityFilter}
+              options={ctl.qualityFilterOptions}
+              onChange={fromStart(ctl.setQualityFilter)}
+            />
+            <FilterSelect<DocumentSortBy>
+              label={tp("sortLabel")}
+              value={ctl.sortBy}
+              options={ctl.sortByOptions}
+              onChange={fromStart(ctl.setSortBy)}
+            />
+            <FilterSelect<SortOrder>
+              label={tp("orderLabel")}
+              value={ctl.sortOrder}
+              options={[
+                { value: "desc", label: tp("orderDesc") },
+                { value: "asc", label: tp("orderAsc") },
+              ]}
+              onChange={fromStart(ctl.setSortOrder)}
             />
           </div>
-        </label>
-        <label className="grid gap-1 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-          {tp("typeLabel")}
-          <select
-            value={fileTypeFilter}
-            onChange={(event) => {
-              setOffset(0);
-              setFileTypeFilter(event.target.value as FileTypeFilter);
-            }}
-            className="h-9 rounded-lg border border-[#d2cee6] bg-white px-2 text-sm font-medium text-[#2a2640] outline-none focus:ring-2 focus:ring-[#3525cd]/20"
-          >
-            {fileTypeFilterOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-          {tp("statusLabel")}
-          <select
-            value={statusFilter}
-            onChange={(event) => {
-              setOffset(0);
-              setStatusFilter(event.target.value as StatusFilter);
-            }}
-            className="h-9 rounded-lg border border-[#d2cee6] bg-white px-2 text-sm font-medium text-[#2a2640] outline-none focus:ring-2 focus:ring-[#3525cd]/20"
-          >
-            {statusFilterOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-          {tp("freshnessLabel")}
-          <select
-            value={freshnessFilter}
-            onChange={(event) => {
-              setOffset(0);
-              setFreshnessFilter(event.target.value as FreshnessFilter);
-            }}
-            className="h-9 rounded-lg border border-[#d2cee6] bg-white px-2 text-sm font-medium text-[#2a2640] outline-none focus:ring-2 focus:ring-[#3525cd]/20"
-          >
-            {freshnessFilterOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-          {tp("qualityLabel")}
-          <select
-            value={qualityFilter}
-            onChange={(event) => {
-              setOffset(0);
-              setQualityFilter(event.target.value as QualityFilter);
-            }}
-            className="h-9 rounded-lg border border-[#d2cee6] bg-white px-2 text-sm font-medium text-[#2a2640] outline-none focus:ring-2 focus:ring-[#3525cd]/20"
-          >
-            {qualityFilterOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-          {tp("sortLabel")}
-          <select
-            value={sortBy}
-            onChange={(event) => {
-              setOffset(0);
-              setSortBy(event.target.value as DocumentSortBy);
-            }}
-            className="h-9 rounded-lg border border-[#d2cee6] bg-white px-2 text-sm font-medium text-[#2a2640] outline-none focus:ring-2 focus:ring-[#3525cd]/20"
-          >
-            {sortByOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-          {tp("orderLabel")}
-          <select
-            value={sortOrder}
-            onChange={(event) => {
-              setOffset(0);
-              setSortOrder(event.target.value as SortOrder);
-            }}
-            className="h-9 rounded-lg border border-[#d2cee6] bg-white px-2 text-sm font-medium text-[#2a2640] outline-none focus:ring-2 focus:ring-[#3525cd]/20"
-          >
-            <option value="desc">{tp("orderDesc")}</option>
-            <option value="asc">{tp("orderAsc")}</option>
-          </select>
-        </label>
+        </Popover>
       </div>
-      <p className="text-sm text-[#68647b]">
-        {tp("showing", {
-          shown: documents.length,
-          total: totalDocumentsCount,
-        })}
-      </p>
+      {ctl.isFiltered ? (
+        <Button variant="ghost" size="sm" onClick={ctl.clearFilters}>
+          {tp("clearFilters")}
+        </Button>
+      ) : null}
+      {/* A cursor-paged list says so under the table, next to "Load more". */}
+      {ctl.cursorMode ? null : (
+        <p className="text-app-ink-muted ms-auto text-sm">
+          {tp("showing", {
+            shown: ctl.documents.length,
+            total: ctl.totalDocumentsCount,
+          })}
+        </p>
+      )}
     </div>
   );
 }

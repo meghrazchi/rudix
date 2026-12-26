@@ -50,7 +50,7 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/graph`
   - `/graph/entities/[entityId]`
   - `/chat`
-    - module map (`src/components/chat/`): `ChatPage.tsx` is the route shell (and re-exports `toTurnResponseFromHistoryMessage`); `ChatHeader`, `ChatThread` > `ChatTurnItem` (+ `ChatCitationChips`, `ChatTurnActions`) and `StreamingMessage` (in-progress turn), `ChatComposerPane` > `ChatComposer` (+ `ChatComposerCommands` settings popover), `EvidenceAside` (`CitationDetails`, `KnowledgeHub`, `AgentRunTimeline`, `RetrievalDebug`), `ScopeControls` (+ `ScopeConnectorSection`), `TrustPanelModal`, `DeleteSessionModal` and `ChatFeedbackModals`
+    - module map (`src/components/chat/`): `ChatPage.tsx` is the route shell (and re-exports `toTurnResponseFromHistoryMessage`); `ChatHeader`, `ChatThread` > `ChatTurnItem` (+ `ChatQuestion`, `ChatCitationChips`, `ChatTurnActions`), `ChatSuggestions` (new chat only) and `StreamingMessage` (in-progress turn), `ChatComposerPane` > `ChatComposer` (+ `ChatComposerCommands` settings popover), `EvidenceAside` (`CitationDetails`, `KnowledgeHub`, `AgentRunTimeline`, `RetrievalDebug`), `ScopeControls` (+ `ScopeConnectorSection`), `TrustPanelModal`, `DeleteSessionModal` and `ChatFeedbackModals`
     - hooks (`chat/hooks/`): `useChatSession` (sessions query, selection, `?session_id` URL sync, history, mutations), `useChatSettings` (persisted per organisation and user), `useChatScope` + `useChatSourceQueries` + `useContextModal`, `useChatStream` (one interface over `useChatWebSocket` or the HTTP mutation, chosen by `NEXT_PUBLIC_CHAT_WEBSOCKET_ENABLED`), `useChatSubmit`, `useChatFeedback`, `useChatOverlays`, `useCitationPanel`, `useAgentRunTimeline`
     - pure helpers: `chat-types.ts`, `chat-format.ts`, `chat-citations.ts`, `chat-turns.ts`, `chat-connectors.ts`, `chat-session-utils.ts`
     - `AnswerTrustPanel` keeps its props and composes the sections in `chat/trust-panel/` (confidence, sources, retrieval diagnostics, model, GraphRAG, policy, conflicts, verification, planner/critic, tool orchestration); the answer-explanation dialog loads it with `React.lazy` and a `Suspense` fallback
@@ -125,11 +125,11 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - supports draft save/resume through backend endpoints when configured, with local fallback
   - completes onboarding by creating/updating organization context and routing to `/chat`
 - Documents page behavior:
-  - upload dropzone for `pdf`, `txt`, and `docx` files with permission-aware controls
-  - status-aware document table (filename, type, status, page count, chunk count, created timestamp)
-  - async delete and re-index actions with role-based enablement
+  - "Upload document" button and drop anywhere on the page for `pdf`, `txt`, and `docx` files, only for roles that may upload; an empty library shows one large upload area instead of filters and table
+  - document table (name with collections and tags, status, source, updated); freshness and quality appear in the status column only when they are a problem; search and status in sight, type, freshness, quality and sort behind "Filters"
+  - row menu for inspect, details, download, collections, re-index and delete with role-based enablement; "Re-index all" in the page menu asks for confirmation
   - polling while documents are in transitional states (`uploaded`, `processing`, `deleting`)
-  - detail and chunk preview inspector with loading/empty/error states
+  - inspect drawer with facts (type, pages, chunks, dates, checksum) and chunk previews, with loading/empty/error states
 - Dashboard page behavior:
   - KPI cards for total documents, indexed documents, total chunks, questions asked, average confidence, average latency, indexing success, and estimated cost (admin/owner only)
   - data sourced from typed document, chat, and admin usage clients with fallback handling where backend metrics are unavailable
@@ -179,6 +179,8 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - role-based access: all roles can view and edit their own Profile; Organization workspace defaults and team management require admin or owner; Security login policy and audit events require owner or admin; Billing requires billing_admin or owner permissions (`billing:view` / `billing:manage`); danger-zone actions (transfer, archive, delete org) require owner
   - sensitive-value redaction: access tokens are never rendered; refresh sessions are backend-managed via HttpOnly cookies and are shown only as a cookie/status indicator; billing card numbers and CVVs are never displayed; raw chunk text, raw prompts, and retrieved document content are never shown in settings views; backend error strings are not rendered verbatim
 - Document detail behavior:
+  - facts under the title, "Ask in Chat" as the primary action, download next to it, everything else in the actions menu; delete asks in a dialog
+  - tabs: overview with lifecycle timeline, chunks, quality, metadata, versions, related documents, errors
   - overview panel shows safe chunk diagnostics including applied strategy, OCR flag, language, token distribution, reason codes, and profile-aware re-index controls
   - chunk preview search matches preview text plus safe metadata (`section_path`, page, language, offsets) and keeps full chunk text permission-gated
   - document language and OCR panels expose admin overrides plus multilingual help links for troubleshooting
@@ -734,8 +736,8 @@ cost, and cache hits. It reads `usage` from `GET /agent/runs/{id}` (tool-loop ru
 back to the tool calls of a plan run. It shows a distinct state when a budget ended the run
 (`outcome.budget_reached`: steps, tool calls, time, tokens, cost, or repeated calls; the run
 still answered with its evidence) and when it waits for approval. It renders counts and tool
-names only, never arguments or results. The component is used in the agent workspace run
-detail and in the chat evidence panel timeline. The admin agent policy page lists each tool's
+names only, never arguments or results. The component is used in the detail of an agent
+task and in the chat evidence panel timeline. The admin agent policy page lists each tool's
 specification tokens against the tool spec cap and the environment default run budgets
 (`GET /admin/agent-policy`, owner/admin only; forbidden, error, and rate-limit states come
 from the shared state components). Strings live in `agentWorkspace.progress` and

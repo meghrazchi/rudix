@@ -47,7 +47,7 @@ export function ToolOrchestrationSection({
           <StatRow
             label={t("tools.denied")}
             value={
-              <span className="font-semibold text-[#d97706]">
+              <span className="text-app-warning font-semibold">
                 {toolOrchestration.denied_count}
               </span>
             }
@@ -59,10 +59,10 @@ export function ToolOrchestrationSection({
           {deniedCalls.map((call: ChatToolCallRecord) => (
             <div
               key={call.tool_name}
-              className="flex items-start gap-1.5 rounded border border-amber-100 bg-amber-50 px-2 py-1 text-[11px] text-amber-900"
+              className="border-app-warning/25 bg-app-warning-soft text-app-warning flex items-start gap-1.5 rounded border px-2 py-1 text-xs"
             >
               <span className="font-medium">{call.tool_name}</span>
-              <span className="text-amber-600">—</span>
+              <span className="text-app-warning">-</span>
               <span>
                 {DENIAL_REASONS.has(call.denial_reason ?? "")
                   ? t(`tools.reason.${call.denial_reason}`)

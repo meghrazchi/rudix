@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -110,6 +110,9 @@ function renderPage() {
   );
 }
 
+const openRowMenu = () =>
+  userEvent.click(screen.getByRole("button", { name: /actions for/i }));
+
 describe("DocumentsPage", () => {
   const createObjectUrlMock = vi.fn(() => "blob:mock-url");
   const revokeObjectUrlMock = vi.fn();
@@ -204,6 +207,7 @@ describe("DocumentsPage", () => {
     expect(await screen.findByText("policy.pdf")).toBeInTheDocument();
     expect(screen.getByText("Read-only role")).toBeInTheDocument();
 
+    await openRowMenu();
     expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Re-index" })).toBeDisabled();
   });
@@ -212,37 +216,19 @@ describe("DocumentsPage", () => {
     renderPage();
 
     expect(await screen.findByText("policy.pdf")).toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: "Filename" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: "Type" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: "Status" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: "Pages" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: "Chunks" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: "Created" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: "Updated" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: "Actions" }),
-    ).toBeInTheDocument();
+    // Pages, chunks, type and created date moved to the inspect drawer.
+    for (const name of ["Filename", "Status", "Source", "Updated", "Actions"]) {
+      expect(screen.getByRole("columnheader", { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("columnheader", { name: "Pages" })).toBeNull();
+    await openRowMenu();
     expect(screen.getByRole("button", { name: "Inspect" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Download" }),
     ).toBeInTheDocument();
   });
 
-  it("renders distinct lifecycle status badges", async () => {
+  it("names every lifecycle status and marks only problems", async () => {
     mockApi.listDocuments.mockResolvedValueOnce({
       items: [
         {
@@ -329,12 +315,20 @@ describe("DocumentsPage", () => {
     renderPage();
 
     expect(await screen.findByText("uploaded.pdf")).toBeInTheDocument();
-    expect(screen.getByText("uploaded")).toHaveClass("bg-amber-100");
-    expect(screen.getByText("processing")).toHaveClass("bg-blue-100");
-    expect(screen.getByText("indexed")).toHaveClass("bg-emerald-100");
-    expect(screen.getByText("failed")).toHaveClass("bg-rose-100");
-    expect(screen.getByText("deleting")).toHaveClass("bg-slate-200");
-    expect(screen.getByText("deleted")).toHaveClass("bg-slate-300");
+    const table = within(screen.getByRole("table"));
+    for (const status of [
+      "Uploaded",
+      "Processing",
+      "Indexed",
+      "Failed",
+      "Deleting",
+      "Deleted",
+    ]) {
+      expect(table.getByText(status)).toBeInTheDocument();
+    }
+    // Only a problem gets a dot next to its word.
+    expect(table.getByText("Failed").children).toHaveLength(1);
+    expect(table.getByText("Indexed").children).toHaveLength(0);
   });
 
   it("enables delete but keeps re-index disabled for member role", async () => {
@@ -355,6 +349,7 @@ describe("DocumentsPage", () => {
     expect(await screen.findByText("policy.pdf")).toBeInTheDocument();
     expect(screen.queryByText("Read-only role")).not.toBeInTheDocument();
 
+    await openRowMenu();
     expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Re-index" })).toBeDisabled();
   });
@@ -648,6 +643,7 @@ describe("DocumentsPage", () => {
     renderPage();
     await screen.findByText("policy.pdf");
 
+    await openRowMenu();
     await userEvent.click(screen.getByRole("button", { name: "Download" }));
 
     await waitFor(() => {

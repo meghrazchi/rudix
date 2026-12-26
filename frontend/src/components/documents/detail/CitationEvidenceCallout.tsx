@@ -20,25 +20,25 @@ export function CitationEvidenceCallout({
     return null;
   }
   return (
-    <div className="rounded-xl border border-[#3525cd]/30 bg-[#f5f2ff] p-4">
+    <div className="border-app-accent/30 bg-app-surface rounded-lg border p-4">
       <div className="mb-2 flex items-center gap-2">
         <span
-          className="material-symbols-outlined text-[18px] text-[#3525cd]"
+          className="material-symbols-outlined text-app-accent text-[18px]"
           aria-hidden="true"
         >
           format_quote
         </span>
-        <p className="text-xs font-bold tracking-wide text-[#3525cd] uppercase">
+        <p className="text-app-accent text-xs font-semibold">
           {td("citationEvidence")}
         </p>
       </div>
       {highlightedSnippet ? (
-        <p className="rounded-r border-l-4 border-[#3525cd] bg-white py-2 pr-2 pl-3 text-sm text-[#1b1b24] italic">
+        <p className="border-app-accent bg-app-surface text-app-ink rounded-r border-s-4 py-2 ps-3 pe-2 text-sm italic">
           {highlightedSnippet}
         </p>
       ) : null}
       <p
-        className="mt-2 font-mono text-[10px] text-[#6a6780]"
+        className="text-app-ink-muted mt-2 font-mono text-xs"
         title={td("chunkIdTitle", { id: highlightedChunkId })}
       >
         {td("chunkIdShort", {
@@ -65,7 +65,7 @@ export function CitationEvidenceCallout({
             initialIndex: 0,
           });
         }}
-        className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-[#d2cee6] bg-white px-3 py-2 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff]"
+        className="border-app-border bg-app-surface text-app-ink hover:bg-app-subtle mt-3 inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-semibold"
       >
         <span
           className="material-symbols-outlined text-[15px]"
@@ -79,7 +79,7 @@ export function CitationEvidenceCallout({
         <button
           type="button"
           onClick={() => setActiveTab("chunks")}
-          className="mt-2 text-xs font-semibold text-[#3525cd] hover:underline"
+          className="text-app-accent mt-2 text-xs font-semibold hover:underline"
         >
           {td("viewInChunks")}
         </button>

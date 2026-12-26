@@ -155,7 +155,7 @@ async function sendQuestion(
   page: Page,
   question: string,
 ): Promise<Record<string, unknown>> {
-  await page.getByPlaceholder(/Type a message/i).fill(question);
+  await page.getByPlaceholder(/Ask about your documents/i).fill(question);
   const chatRequest = page.waitForRequest(
     (req) => req.method() === "POST" && /\/api\/v1\/chat$/.test(req.url()),
   );

@@ -215,7 +215,7 @@ describe("DocumentsUploadModal (upload center)", () => {
       const { container } = render(
         <DocumentsUploadModal {...defaultProps} progress={progress} />,
       );
-      const bar = container.querySelector(".bg-\\[\\#4b39db\\]");
+      const bar = container.querySelector(".bg-app-accent.h-full");
       expect(bar).toHaveStyle({ width: "50%" });
     });
   });

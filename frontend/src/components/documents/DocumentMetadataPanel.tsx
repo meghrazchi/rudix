@@ -97,12 +97,12 @@ function TagSuggestions({
   if (!suggestions.length) return null;
 
   return (
-    <div className="absolute z-10 mt-1 w-full rounded border border-[#d6d3e3] bg-white shadow-md">
+    <div className="border-app-border bg-app-surface absolute z-10 mt-1 w-full rounded border">
       {suggestions.map((s) => (
         <button
           key={s}
           type="button"
-          className="block w-full px-3 py-1.5 text-left text-sm text-[#2a2640] hover:bg-[#f5f4fa]"
+          className="text-app-ink hover:bg-app-subtle block w-full px-3 py-1.5 text-start text-sm"
           onClick={() => onSelect(s)}
         >
           {s}
@@ -126,10 +126,10 @@ function FieldEditor({
 
   if (field.field_type === "boolean") {
     return (
-      <label className="flex cursor-pointer items-center gap-2 text-sm text-[#2a2640]">
+      <label className="text-app-ink flex cursor-pointer items-center gap-2 text-sm">
         <input
           type="checkbox"
-          className="h-4 w-4 accent-[#3525cd]"
+          className="accent-app-accent h-4 w-4"
           checked={editorValue.kind === "boolean" ? editorValue.value : false}
           onChange={(e) =>
             onChange({ kind: "boolean", value: e.target.checked })
@@ -143,7 +143,7 @@ function FieldEditor({
   if (field.field_type === "select" && field.allowed_values) {
     return (
       <select
-        className="w-full rounded border border-[#d6d3e3] px-2 py-1.5 text-sm text-[#2a2640] focus:border-[#3525cd] focus:outline-none"
+        className="border-app-border-control text-app-ink focus:border-app-accent w-full rounded border px-2 py-1.5 text-sm focus:outline-none"
         value={editorValue.kind === "select" ? editorValue.value : ""}
         onChange={(e) => onChange({ kind: "select", value: e.target.value })}
       >
@@ -174,10 +174,10 @@ function FieldEditor({
                   : [...selected, v];
                 onChange({ kind: "multi_select", value: next });
               }}
-              className={`rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${
+              className={`rounded-md px-2 py-0.5 text-xs font-medium transition-colors ${
                 isSelected
-                  ? "bg-[#3525cd] text-white"
-                  : "bg-[#f5f4fa] text-[#68647b] hover:bg-[#ede8fe]"
+                  ? "bg-app-accent text-app-on-accent"
+                  : "bg-app-surface text-app-ink-muted hover:bg-app-subtle"
               }`}
             >
               {v}
@@ -195,7 +195,7 @@ function FieldEditor({
       <div className="flex flex-col gap-1">
         <div className="relative">
           <input
-            className="w-full rounded border border-[#d6d3e3] px-2 py-1.5 text-sm text-[#2a2640] focus:border-[#3525cd] focus:outline-none"
+            className="border-app-border-control text-app-ink focus:border-app-accent w-full rounded border px-2 py-1.5 text-sm focus:outline-none"
             placeholder="Type and press Enter"
             value={inputVal}
             onChange={(e) => {
@@ -231,7 +231,7 @@ function FieldEditor({
             {selected.map((tag) => (
               <span
                 key={tag}
-                className="flex items-center gap-1 rounded-full bg-[#ede8fe] px-2 py-0.5 text-xs text-[#3525cd]"
+                className="bg-app-accent-soft text-app-accent flex items-center gap-1 rounded-md px-2 py-0.5 text-xs"
               >
                 {tag}
                 <button
@@ -242,7 +242,7 @@ function FieldEditor({
                       value: selected.filter((s) => s !== tag),
                     })
                   }
-                  className="ml-0.5 leading-none font-bold hover:text-red-500"
+                  className="hover:text-app-danger ms-0.5 leading-none font-semibold"
                 >
                   ×
                 </button>
@@ -258,7 +258,7 @@ function FieldEditor({
     return (
       <input
         type="date"
-        className="w-full rounded border border-[#d6d3e3] px-2 py-1.5 text-sm text-[#2a2640] focus:border-[#3525cd] focus:outline-none"
+        className="border-app-border-control text-app-ink focus:border-app-accent w-full rounded border px-2 py-1.5 text-sm focus:outline-none"
         value={editorValue.kind === "date" ? editorValue.value : ""}
         onChange={(e) => onChange({ kind: "date", value: e.target.value })}
       />
@@ -269,7 +269,7 @@ function FieldEditor({
     return (
       <input
         type="number"
-        className="w-full rounded border border-[#d6d3e3] px-2 py-1.5 text-sm text-[#2a2640] focus:border-[#3525cd] focus:outline-none"
+        className="border-app-border-control text-app-ink focus:border-app-accent w-full rounded border px-2 py-1.5 text-sm focus:outline-none"
         value={editorValue.kind === "number" ? editorValue.value : ""}
         onChange={(e) => onChange({ kind: "number", value: e.target.value })}
       />
@@ -281,7 +281,7 @@ function FieldEditor({
     <div className="relative">
       <input
         type="text"
-        className="w-full rounded border border-[#d6d3e3] px-2 py-1.5 text-sm text-[#2a2640] focus:border-[#3525cd] focus:outline-none"
+        className="border-app-border-control text-app-ink focus:border-app-accent w-full rounded border px-2 py-1.5 text-sm focus:outline-none"
         value={editorValue.kind === "text" ? editorValue.value : ""}
         onChange={(e) => {
           onChange({ kind: "text", value: e.target.value });
@@ -376,7 +376,7 @@ export function DocumentMetadataPanel({ documentId, canEdit }: Props) {
 
   if (!fields.length) {
     return (
-      <div className="rounded-lg border border-dashed border-[#d6d3e3] p-6 text-center text-sm text-[#a09db8]">
+      <div className="border-app-border text-app-ink-subtle rounded-lg border border-dashed p-6 text-center text-sm">
         No metadata fields defined. An admin can create fields under{" "}
         <strong>Admin → Metadata taxonomy</strong>.
       </div>
@@ -386,11 +386,11 @@ export function DocumentMetadataPanel({ documentId, canEdit }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-[#2a2640]">Metadata</h3>
+        <h3 className="text-app-ink text-sm font-semibold">Metadata</h3>
         {canEdit && !editing && (
           <button
             onClick={startEditing}
-            className="rounded border border-[#d6d3e3] px-3 py-1 text-xs text-[#3525cd] hover:bg-[#ede8fe]"
+            className="border-app-border text-app-accent hover:bg-app-subtle rounded border px-3 py-1 text-xs"
           >
             Edit
           </button>
@@ -401,10 +401,10 @@ export function DocumentMetadataPanel({ documentId, canEdit }: Props) {
         <div className="flex flex-col gap-3">
           {fields.map((field) => (
             <div key={field.field_id} className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-[#68647b]">
+              <label className="text-app-ink-muted text-xs font-medium">
                 {field.display_name}
                 {field.is_required && (
-                  <span className="ml-1 text-red-500">*</span>
+                  <span className="text-app-danger ms-1">*</span>
                 )}
               </label>
               <FieldEditor
@@ -418,14 +418,14 @@ export function DocumentMetadataPanel({ documentId, canEdit }: Props) {
                 }
               />
               {field.description && (
-                <span className="text-xs text-[#a09db8]">
+                <span className="text-app-ink-subtle text-xs">
                   {field.description}
                 </span>
               )}
             </div>
           ))}
           {saveError && (
-            <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p className="bg-app-danger-soft text-app-danger rounded px-3 py-2 text-sm">
               {saveError}
             </p>
           )}
@@ -436,7 +436,7 @@ export function DocumentMetadataPanel({ documentId, canEdit }: Props) {
                 setEditing(false);
                 setSaveError(null);
               }}
-              className="rounded border border-[#d6d3e3] px-3 py-1.5 text-sm text-[#68647b] hover:bg-[#f5f4fa]"
+              className="border-app-border text-app-ink-muted hover:bg-app-subtle rounded border px-3 py-1.5 text-sm"
             >
               Cancel
             </button>
@@ -444,7 +444,7 @@ export function DocumentMetadataPanel({ documentId, canEdit }: Props) {
               type="button"
               disabled={saveMutation.isPending}
               onClick={handleSave}
-              className="rounded bg-[#3525cd] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#2a1eb0] disabled:opacity-60"
+              className="bg-app-accent text-app-on-accent hover:bg-app-accent-hover rounded px-3 py-1.5 text-sm font-medium disabled:opacity-60"
             >
               {saveMutation.isPending ? "Saving…" : "Save"}
             </button>
@@ -456,10 +456,10 @@ export function DocumentMetadataPanel({ documentId, canEdit }: Props) {
             const val = valueByFieldId[field.field_id];
             return (
               <div key={field.field_id}>
-                <dt className="text-xs font-medium text-[#68647b]">
+                <dt className="text-app-ink-muted text-xs font-medium">
                   {field.display_name}
                 </dt>
-                <dd className="mt-0.5 text-sm text-[#2a2640]">
+                <dd className="text-app-ink mt-0.5 text-sm">
                   {val ? displayValue(val) : "—"}
                 </dd>
               </div>
@@ -468,29 +468,31 @@ export function DocumentMetadataPanel({ documentId, canEdit }: Props) {
         </dl>
       )}
 
-      <div className="border-t border-[#f0eefa] pt-2">
+      <div className="border-app-border border-t pt-2">
         <button
           type="button"
           onClick={() => setShowAudit((v) => !v)}
-          className="text-xs text-[#68647b] hover:text-[#3525cd]"
+          className="text-app-ink-muted hover:text-app-accent text-xs"
         >
           {showAudit ? "Hide audit log" : "Show audit log"}
         </button>
         {showAudit && (
-          <div className="mt-2 max-h-48 overflow-y-auto rounded border border-[#f0eefa] bg-[#faf9fe] p-2">
+          <div className="border-app-border bg-app-surface mt-2 max-h-48 overflow-y-auto rounded border p-2">
             {!auditData?.items.length ? (
-              <p className="text-xs text-[#a09db8]">No audit entries yet.</p>
+              <p className="text-app-ink-subtle text-xs">
+                No audit entries yet.
+              </p>
             ) : (
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-[#68647b]">
-                    <th className="pb-1 text-left">Field</th>
-                    <th className="pb-1 text-left">Action</th>
-                    <th className="pb-1 text-left">New value</th>
-                    <th className="pb-1 text-left">When</th>
+                  <tr className="text-app-ink-muted">
+                    <th className="pb-1 text-start">Field</th>
+                    <th className="pb-1 text-start">Action</th>
+                    <th className="pb-1 text-start">New value</th>
+                    <th className="pb-1 text-start">When</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f0eefa]">
+                <tbody className="divide-app-border divide-y">
                   {auditData.items.map((entry) => (
                     <tr key={entry.audit_id}>
                       <td className="py-1 font-mono">{entry.field_name}</td>
@@ -498,7 +500,7 @@ export function DocumentMetadataPanel({ documentId, canEdit }: Props) {
                       <td className="max-w-[120px] truncate py-1">
                         {entry.new_value ?? "—"}
                       </td>
-                      <td className="py-1 text-[#a09db8]">
+                      <td className="text-app-ink-subtle py-1">
                         {new Date(entry.created_at).toLocaleString()}
                       </td>
                     </tr>

@@ -72,22 +72,22 @@ export function createMarkdownComponents(
     ),
     br: () => <br />,
     strong: ({ children }: Props<"strong">) => (
-      <strong className="font-semibold text-[#1b1b24]">{children}</strong>
+      <strong className="text-app-ink font-semibold">{children}</strong>
     ),
     em: ({ children }: Props<"em">) => <em>{children}</em>,
     del: ({ children }: Props<"del">) => <del>{children}</del>,
     code: ({ children }: Props<"code">) => (
-      <code className="rounded bg-[#f0ecf9] px-1 py-0.5 font-mono text-[0.9em]">
+      <code className="bg-app-subtle rounded px-1 py-0.5 font-mono text-[0.9em]">
         {children}
       </code>
     ),
     pre: ({ children }: Props<"pre">) => (
-      <pre className="mb-3 overflow-x-auto rounded-lg bg-[#f5f3fb] p-3 font-mono text-sm leading-normal whitespace-pre last:mb-0 [&>code]:bg-transparent [&>code]:p-0">
+      <pre className="bg-app-surface mb-3 overflow-x-auto rounded-lg p-3 font-mono text-sm leading-normal whitespace-pre last:mb-0 [&>code]:bg-transparent [&>code]:p-0">
         {children}
       </pre>
     ),
     blockquote: ({ children }: Props<"blockquote">) => (
-      <blockquote className="mb-3 border-s-4 border-[#d7d4e8] ps-3 text-[#464555] last:mb-0">
+      <blockquote className="border-app-border text-app-ink mb-3 border-s-4 ps-3 last:mb-0">
         {children}
       </blockquote>
     ),
@@ -109,21 +109,21 @@ export function createMarkdownComponents(
           href={href}
           rel={LINK_REL}
           target="_blank"
-          className="font-medium text-[#3525cd] underline underline-offset-2"
+          className="text-app-accent font-medium underline underline-offset-2"
         >
           {children}
         </a>
       ) : (
         <span>{children}</span>
       ),
-    hr: () => <hr className="my-3 border-[#e4e1ee]" />,
+    hr: () => <hr className="border-app-border my-3" />,
     h3: ({ children }: Props<"h3">) => (
-      <h3 className="mb-2 text-[1.05em] font-semibold text-[#1b1b24]">
+      <h3 className="text-app-ink mb-2 text-[1.05em] font-semibold">
         {children}
       </h3>
     ),
     h4: ({ children }: Props<"h4">) => (
-      <h4 className="mb-2 font-semibold text-[#1b1b24]">{children}</h4>
+      <h4 className="text-app-ink mb-2 font-semibold">{children}</h4>
     ),
     [CITATION_TAG]: ({ node }: Props<"cite">) => {
       const index = citationIndex(node);

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const composer = vi.hoisted(() => ({
@@ -30,15 +30,20 @@ function apiError(status: number, requestId: string | null = null) {
 }
 
 function renderPane(submitOverrides: Record<string, unknown>) {
-  const cancel = vi.fn();
+  const stopAnswer = vi.fn();
+  const askAgain = vi.fn();
   const submit = {
-    stream: { cancel, isPending: false },
+    stream: { isPending: false },
     composerForbidden: false,
     composerError: null,
     composerWsErrorKey: null,
     isComposerDisabled: false,
     composerSubmitButtonLabel: "Send",
     submitQuestion: vi.fn(),
+    lastAsked: null,
+    stoppedQuestion: null,
+    stopAnswer,
+    askAgain,
     ...submitOverrides,
   };
   const scope = {
@@ -69,7 +74,7 @@ function renderPane(submitOverrides: Record<string, unknown>) {
       submit={submit as never}
     />,
   );
-  return { cancel };
+  return { stopAnswer, askAgain };
 }
 
 describe("ChatComposerPane", () => {
@@ -96,10 +101,38 @@ describe("ChatComposerPane", () => {
     expect(screen.getByText("Composer failure")).toBeInTheDocument();
   });
 
+  it("lets a failed question be asked again", () => {
+    const { askAgain } = renderPane({
+      composerError: apiError(500),
+      lastAsked: "Why?",
+    });
+    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(askAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it("says that the answer was stopped and offers to ask again", () => {
+    const { askAgain } = renderPane({ stoppedQuestion: "Why?" });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "You stopped this answer.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+    expect(askAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows the network state of the browser", () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    renderPane({});
+    expect(screen.getByRole("status")).toHaveTextContent(/offline/);
+    online.mockReturnValue(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    expect(screen.queryByRole("status")).toBeNull();
+    online.mockRestore();
+  });
+
   it("cancels the running stream when the composer asks to stop", () => {
-    const { cancel } = renderPane({});
+    const { stopAnswer } = renderPane({});
     (composer.props?.onStop as () => void)();
-    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(stopAnswer).toHaveBeenCalledTimes(1);
     expect(composer.props?.submitButtonLabel).toBe("Send");
   });
 });
@@ -108,6 +141,7 @@ function commands(
   over: Partial<React.ComponentProps<typeof ChatComposerCommands>>,
 ) {
   const props = {
+    side: "above" as const,
     topK: 5,
     minTopK: 1,
     maxTopK: 20,

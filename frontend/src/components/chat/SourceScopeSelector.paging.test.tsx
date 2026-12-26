@@ -30,7 +30,6 @@ const labels = {
 
 function renderSelector(overrides: Record<string, unknown> = {}) {
   const props = {
-    headingLabel: "Scope",
     triggerLabel: "Scope",
     labels,
     scopeMode: "all" as const,

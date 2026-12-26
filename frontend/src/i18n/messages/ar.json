@@ -2494,7 +2494,6 @@
     "description": "إدارة مستندات قاعدة المعرفة",
     "upload": "رفع مستند",
     "noDocuments": "لا توجد مستندات بعد",
-    "noDocumentsDescription": "ارفع مستندًا للبدء",
     "status": {
       "uploaded": "تم الرفع",
       "processing": "قيد المعالجة",
@@ -2509,11 +2508,7 @@
     "recentDocuments": "المستندات الأخيرة",
     "page": {
       "readOnlyRole": "دور للقراءة فقط",
-      "openUploadModal": "فتح نافذة الرفع",
-      "uploadTitle": "رفع المستندات",
       "uploadDescription": "اسحب ملفاتك وأفلتها هنا، أو انقر للاستعراض. ندعم {types} بحد أقصى {maxMb} ميغابايت لكل ملف.",
-      "indexingStatus": "حالة الفهرسة",
-      "totalFiles": "إجمالي الملفات",
       "indexedCount": "تمت الفهرسة: {count}",
       "processingCount": "قيد المعالجة: {count}",
       "failedCount": "فشل: {count}",
@@ -2534,8 +2529,6 @@
       "accessDeniedDesc": "لا تملك صلاحية عرض قائمة المستندات في هذه المؤسسة.",
       "noDocumentsFound": "لم يتم العثور على مستندات",
       "noDocumentsMatch": "لا توجد مستندات تطابق \"{query}\".",
-      "uploadFirst": "ارفع أول ملف من نوع {types} لبدء الفهرسة والاسترجاع.",
-      "clearSearch": "مسح البحث",
       "uploadDocument": "رفع مستند",
       "roleCannotUpload": "لا يسمح دورك برفع مستندات جديدة.",
       "tableFilename": "اسم الملف",
@@ -2552,15 +2545,7 @@
       "deleteSelected": "حذف المحدد ({count})",
       "previous": "السابق",
       "next": "التالي",
-      "maximize": "تعظيم دقة الاسترجاع",
-      "maximizeDesc": "قسّم الملفات الكبيرة إلى مقاطع محسّنة وحافظ على تداخل بنسبة 10-15% لتحقيق استرجاع عالي الدقة عبر سير عمل الدعم والهندسة.",
-      "optimizeSettings": "تحسين الإعدادات",
-      "lastActivity": "آخر نشاط",
-      "recentUpload": "يتوفر رفع حديث",
-      "noRecentUploads": "لا توجد عمليات رفع حديثة",
-      "uploadStart": "ارفع مستندًا للبدء",
       "detailTitle": "تفاصيل المستند",
-      "close": "إغلاق",
       "loadingDetails": "جارٍ تحميل تفاصيل المستند...",
       "detailAccessDenied": "تم رفض الوصول إلى تفاصيل المستند",
       "detailAccessDeniedDesc": "لا تملك صلاحية فحص هذا المستند.",
@@ -2601,7 +2586,6 @@
       "chunkIndex": "المقطع رقم {index}",
       "chunkPage": "الصفحة {n}",
       "chunkTokens": "{n} رمزًا",
-      "updatedDate": "تم التحديث في {date}",
       "freshnessLabel": "الحداثة",
       "freshnessAll": "كل مستويات الحداثة",
       "freshnessCurrent": "حالي",
@@ -2624,10 +2608,6 @@
       "bulkDeleteRetained": "تم الاحتفاظ بـ {count} وفق السياسة",
       "bulkDeleteErrors": "{count} أخطاء",
       "reindexRequested": "طُلبت إعادة فهرسة {documentId}. حالة قائمة الانتظار: {status}.",
-      "onboardingTitle": "جديد في Rudix؟",
-      "onboardingDescription": "اتبع دليل البدء لتحميل مستندك الأول وانتظار فهرسته وطرح سؤالك الأول.",
-      "onboardingAction": "فتح دليل البدء",
-      "goToChat": "الانتقال إلى المحادثة",
       "selectAll": "تحديد الكل",
       "inspect": "فحص",
       "viewDetail": "عرض التفاصيل",
@@ -2650,7 +2630,16 @@
       "uploadCanceled": "أُلغي {canceled}/{total} ملف(ات).",
       "uploadAllFailed": "فشل تحميل كل الملفات وعددها {count}.",
       "selectDocument": "تحديد {filename}",
-      "localUpload": "تحميل محلي"
+      "localUpload": "تحميل محلي",
+      "filters": "عوامل التصفية",
+      "clearFilters": "مسح عوامل التصفية",
+      "moreActions": "إجراءات أخرى",
+      "rowActions": "إجراءات {filename}",
+      "dropToUpload": "أفلت الملفات لرفعها",
+      "fileCount": "{count, plural, one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملف}}",
+      "noDocumentsForFilters": "لا يوجد مستند يطابق عوامل التصفية هذه.",
+      "reindexAllConfirmTitle": "إعادة فهرسة كل الملفات المعلقة؟",
+      "reindexAllConfirmBody": "تُعالج الملفات المرفوعة أو الفاشلة من جديد: {count}. تبقى الملفات المفهرسة كما هي."
     },
     "deleteModal": {
       "titlePlural": "حذف {count} مستندات؟",
@@ -2765,9 +2754,7 @@
       "charCount": "{n} حرفًا"
     },
     "detail": {
-      "eyebrow": "تفاصيل مستند Rudix",
       "title": "تفاصيل المستند",
-      "description": "راجع البيانات الوصفية وأحداث دورة الحياة وحمولات المقاطع وأخطاء المعالجة من حالة الواجهة الخلفية.",
       "loading": "جارٍ تحميل تفاصيل المستند...",
       "notFoundTitle": "لم يتم العثور على المستند",
       "notFoundDesc": "لم يتم العثور على المستند المطلوب أو لا يمكن الوصول إليه ضمن سياق مؤسستك الحالي.",
@@ -2800,23 +2787,16 @@
       "errorYes": "نعم",
       "errorNo": "لا",
       "fileSummary": "ملخص الملف",
-      "indexingIntelligence": "ذكاء الفهرسة",
       "ocrExtraction": "استخراج OCR",
       "ocrQuality": "جودة OCR",
       "languageSection": "اللغة",
       "extractionDiagnostics": "تشخيصات الاستخراج",
-      "aiSummary": "ملخص الذكاء الاصطناعي",
-      "filenameLabel": "اسم الملف",
-      "fileTypeLabel": "نوع الملف",
       "createdLabel": "تاريخ الإنشاء",
-      "updatedLabel": "تاريخ التحديث",
       "statusLabel": "الحالة",
       "embeddingModel": "نموذج التضمين",
       "indexVersion": "إصدار الفهرس",
       "embeddingProvider": "موفر التضمين",
       "vectorDimension": "أبعاد المتجه",
-      "pipelineSurface": "واجهة مسار المعالجة",
-      "backendWorker": "عامل الواجهة الخلفية",
       "ocrRequired": "OCR مطلوب",
       "detectionMode": "وضع الاكتشاف",
       "ocrStatus": "حالة OCR",
@@ -2841,8 +2821,6 @@
       "confidence": "الثقة",
       "source": "المصدر",
       "overrideLanguage": "تجاوز اللغة",
-      "aiSummaryBody": "حالة المستند حاليًا {status} ويحتوي على {chunks} مقاطع مفهرسة{pages}، مع حفظ المجموع الاختباري للتحقق من سلامة الإدخال.",
-      "acrossPages": " عبر {pages} صفحات",
       "chunkPreviewTitle": "معاينة المقطع",
       "includeFullText": "تضمين نص المقطع الكامل",
       "refreshing": "جارٍ التحديث...",
@@ -2883,8 +2861,6 @@
       "errorColTimestamp": "الطابع الزمني",
       "recommendations": "توصيات إعادة الفهرسة",
       "lifecycleTitle": "الخط الزمني لدورة الحياة",
-      "previewTitle": "معاينة المستند",
-      "viewOriginal": "عرض الملف الأصلي {type}",
       "downloading": "جارٍ تجهيز التنزيل...",
       "download": "تنزيل الملف الأصلي",
       "documentProcessing": "معالجة المستند",
@@ -2921,7 +2897,6 @@
       "copyDocumentId": "نسخ معرّف المستند",
       "copyChecksum": "نسخ المجموع الاختباري",
       "graphReindex": "إعادة فهرسة الرسم",
-      "graphStatus": "الرسم {status}",
       "chunkIdTitle": "معرّف المقطع: {id}",
       "chunkIdShort": "المقطع: {id}…",
       "previewCitation": "معاينة الاستشهاد",
@@ -2957,7 +2932,9 @@
         "deleting": "جارٍ الحذف",
         "deleted": "محذوف",
         "delete_requested": "طُلب الحذف",
-        "retained_by_policy": "محتفظ به وفق السياسة"
+        "retained_by_policy": "محتفظ به وفق السياسة",
+        "quarantined": "في الحجر",
+        "blocked": "محظور"
       },
       "graphStatuses": {
         "not_started": "لم يبدأ",
@@ -3059,11 +3036,8 @@
       "rename": "إعادة التسمية",
       "loadingMore": "جارٍ تحميل المزيد من الجلسات...",
       "loadMore": "تحميل المزيد من الجلسات ({loaded}/{total})",
-      "conversationTitle": "المحادثة",
-      "sessionLabel": "الجلسة:",
       "messagesCount": "{count} رسائل",
       "updatedLabel": "تم التحديث في {date}",
-      "newChatDraft": "مسودة دردشة جديدة. ابدأ بسؤال لإنشاء جلسة.",
       "copyTranscript": "نسخ",
       "copyTranscriptTitle": "نسخ نص المحادثة بصيغة Markdown",
       "exportTranscript": "تصدير",
@@ -3115,11 +3089,7 @@
       "composerAgentRunning": "جارٍ تشغيل الوكيل…",
       "composerGenerating": "جارٍ توليد الإجابة…",
       "composerSend": "إرسال الرسالة",
-      "knowledgeHubTitle": "مركز المعرفة",
-      "knowledgeHubSubtitle": "رؤى مباشرة من السياق الحالي",
-      "contextMapTitle": "خريطة السياق",
-      "contextMapExpand": "توسيع",
-      "contextMapConnected": "متصل بـ{count} مصادر",
+      "knowledgeHubTitle": "المصادر والتفاصيل",
       "sourceDocsTitle": "المستندات المصدرية",
       "sourceDocsAsk": "اطرح سؤالًا لعرض المستندات المصدرية.",
       "sourceDocsNotFound": "لا تظهر استشهادات لأن المساعد لم يعثر على أدلة مستندة إلى المصادر لهذه الإجابة.",
@@ -3141,7 +3111,6 @@
       "confidenceLow": "منخفضة",
       "sourcesMetric": "المصادر",
       "citationDetailsTitle": "تفاصيل الاستشهاد",
-      "citationDetailsSubtitle": "الأدلة المستخدمة في هذه الإجابة",
       "citationPositionMetric": "الموضع",
       "citationPositionPage": "الصفحة {page}",
       "citationPositionChunk": "المقطع {chunk}",
@@ -3156,7 +3125,7 @@
       "citationDownloading": "جارٍ التنزيل",
       "citationOtherFindings": "نتائج أخرى في المستند",
       "citationRelatedEmpty": "لم يتم العثور على استشهادات أخرى في هذا المستند.",
-      "citationReadCollectionInsights": "قراءة رؤى المجموعة",
+      "citationReadCollectionInsights": "كل مصادر هذه الإجابة",
       "citationPage": "• الصفحة {page}",
       "citationPassage": "تم استرجاع المقطع أدناه من قاعدة المعرفة المفهرسة بوصفه مطابقًا عالي الصلة لاستعلامك.",
       "citationSection": "القسم: {section}",
@@ -3200,7 +3169,7 @@
       "scopeNoRetrieval": "بلا استرجاع",
       "scopeCollection": "المجموعة: {name}",
       "scopeCollectionDefault": "نطاق المجموعة",
-      "scopeAllDocuments": "جميع المستندات ({count})",
+      "scopeAllDocuments": "كل المستندات ({count})",
       "scopeAllDocumentsSelected": "جميع المستندات · تم تحديد {n}",
       "scopeCollectionsSelected": "تم تحديد {n} مجموعات",
       "scopeDocumentsSelected": "تم تحديد {n} مستندات",
@@ -3227,7 +3196,6 @@
       "onboardingTitle": "ابدأ برفع مستند",
       "onboardingDescription": "أضف أولًا ملف PDF أو DOCX أو ملفًا نصيًا إلى قاعدة المعرفة، ثم اطرح أسئلتك هنا.",
       "onboardingAction": "الانتقال إلى المستندات",
-      "you": "أنت",
       "previewCitation": "معاينة {filename}",
       "citationMarker": "المصدر {number}: {title}",
       "explainAnswer": "شرح هذه الإجابة",
@@ -3237,17 +3205,20 @@
       "reportIssue": "الإبلاغ عن مشكلة",
       "regenerateAnswer": "إعادة إنشاء الإجابة",
       "closeCitationDetails": "إغلاق تفاصيل الاستشهاد",
-      "closeKnowledgeHub": "إغلاق مركز المعرفة",
+      "closeKnowledgeHub": "إغلاق المصادر والتفاصيل",
       "answerExplanation": "شرح الإجابة",
       "saveKnowledgeCard": "حفظ كبطاقة معرفة",
       "closeAnswerExplanation": "إغلاق شرح الإجابة",
       "assistantName": "Rudix AI",
-      "emptyGreeting": "Rudix هنا.",
       "explainAnswerShort": "اشرح الإجابة",
       "staleCitationsNotice": "تأتي بعض الاستشهادات من مصادر قديمة أو منتهية الصلاحية أو مؤرشفة.",
       "loadingChunkText": "جارٍ تحميل نص المقطع...",
-      "citationPageUpper": "الصفحة {page}",
-      "citationScoreLower": "الدرجة {score}"
+      "citationScoreLower": "الدرجة {score}",
+      "chatActions": "إجراءات المحادثة",
+      "suggestionsLabel": "أسئلة لها إجابة موثقة",
+      "stoppedNotice": "لقد أوقفت هذه الإجابة.",
+      "askAgain": "اسأل مجددًا",
+      "offlineNotice": "أنت غير متصل. يمكنك إرسال سؤالك عند عودة الاتصال."
     },
     "composer": {
       "selectScope": "تحديد النطاق",
@@ -3256,7 +3227,7 @@
       "scopeCollection": "المجموعة",
       "scopeConnectors": "الموصلات",
       "selectConnectors": "البحث في الموصلات",
-      "scopeNoRag": "بلا RAG",
+      "scopeNoRag": "من دون مستندات",
       "scopeAllDocumentsSelected": "جميع المستندات · تم تحديد {n}",
       "scopeCollectionsSelected": "تم تحديد {n} مجموعات",
       "selectCollections": "تحديد المجموعات",
@@ -3286,17 +3257,20 @@
       "agenticLabel": "وكيلي",
       "contextButton": "السياق ({count})",
       "contextAriaLabel": "السياق ({label}) - انقر للعرض أو التغيير",
-      "placeholder": "اكتب رسالة أو استخدم '/' للأوامر...",
-      "disclaimer": "قد يخطئ الذكاء الاصطناعي. تحقق من المعلومات المهمة باستخدام الاستشهادات المقدمة.",
+      "placeholder": "اسأل عن مستنداتك ومصادرك",
+      "disclaimer": "قد يخطئ الذكاء الاصطناعي. راجع المصادر.",
       "agenticDisabled": "الوضع الوكيلي معطل لهذا النشر.",
       "agenticConnectorWarning": "يتحول الوضع الوكيلي إلى الاسترجاع القياسي عند تحديد مصادر الموصلات.",
       "chatDisabled": "الدردشة معطلة حتى تتم فهرسة مستند واحد على الأقل.",
-      "chatDisabledHint": "انتقل إلى وضع بلا RAG للدردشة دون مستندات.",
+      "chatDisabledHint": "للمحادثة من دون مستندات، اختر \"من دون مستندات\".",
       "scopeAriaLabel": "تحديد النطاق",
       "collectionAriaLabel": "تحديد مجموعة",
       "answerLanguageAriaLabel": "لغة الإجابة",
       "close": "إغلاق",
-      "stopGenerating": "إيقاف التوليد"
+      "stopGenerating": "إيقاف التوليد",
+      "addDocuments": "إضافة مستندات",
+      "documentParts": "{count, plural, one {# مقطع} other {# مقاطع}}",
+      "sourceCount": "{count, plural, one {# مصدر} other {# مصادر}}"
     },
     "citationPreview": {
       "documentFallback": "مستند",
@@ -3339,7 +3313,8 @@
         "deprecated": "مهمل",
         "draft": "مسودة",
         "unreviewed": "غير مراجع",
-        "unknown": "غير معروف"
+        "unknown": "غير معروف",
+        "archived": "مؤرشف"
       },
       "documentStatuses": {
         "uploaded": "Uploaded",
@@ -4584,10 +4559,6 @@
     "create": "إنشاء مجموعة",
     "noCollections": "لا توجد مجموعات بعد",
     "page": {
-      "relativeJustNow": "الآن",
-      "relativeMinutesAgo": "منذ {n} دقيقة",
-      "relativeHoursAgo": "منذ {n} ساعة",
-      "relativeDaysAgo": "منذ {n} يوم",
       "policyLabelOrgWide": "على مستوى المؤسسة",
       "policyLabelAdminOnly": "للمسؤولين فقط",
       "policyLabelSelectedRoles": "أدوار محددة",
@@ -4598,16 +4569,8 @@
       "policyDescSelectedMembers": "لا يمكن الوصول إلى هذه المجموعة إلا للأعضاء المدرجين صراحة.",
       "policyOptOrgWide": "على مستوى المؤسسة - جميع الأعضاء",
       "policyOptAdminOnlyFull": "للمسؤولين فقط - المالكون والمسؤولون",
-      "metricTotalCollections": "إجمالي المجموعات",
-      "metricVisibleDocs": "المستندات المرئية",
-      "metricIndexedDocs": "المستندات المفهرسة",
-      "metricRestricted": "مقيّدة",
-      "noDescription": "بلا وصف",
-      "indexingProgress": "تقدم الفهرسة",
       "editAriaLabel": "تعديل",
       "deleteAriaLabel": "حذف",
-      "createNewTitle": "إنشاء مجموعة جديدة",
-      "createNewDesc": "اربط مصادر بيانات جديدة وابدأ ببناء قاعدة معرفة RAG مخصصة.",
       "loadingPolicy": "جارٍ تحميل سياسة الوصول…",
       "policyDeniedTitle": "تم رفض الوصول إلى السياسة",
       "policyDeniedDesc": "لا تملك صلاحية إدارة سياسة الوصول لهذه المجموعة.",
@@ -4637,33 +4600,22 @@
       "loadingCollection": "جارٍ تحميل المجموعة…",
       "drawerDeniedTitle": "تم رفض الوصول",
       "drawerDeniedDesc": "لا تملك صلاحية عرض هذه المجموعة.",
-      "collectionMetadata": "البيانات الوصفية للمجموعة",
-      "drawerDocsCount": "{n} مستندات",
       "drawerIndexedCount": "{n} مفهرسة",
-      "indexingHealthTitle": "سلامة الفهرسة",
-      "completionLabel": "نسبة الاكتمال",
       "ownerLabel": "المالك",
       "accessPolicySectionTitle": "سياسة الوصول",
-      "indexedDocumentsTitle": "المستندات المفهرسة",
       "docsTotal": "الإجمالي {n}",
       "docRemovedFeedback": "تمت إزالة المستند من المجموعة.",
       "loadingDocuments": "جارٍ تحميل المستندات…",
       "noDocumentsTitle": "لا توجد مستندات بعد.",
       "noDocumentsDesc": "أضف مستندات من صفحة المستندات.",
       "manageDocumentsTitle": "إدارة المستندات",
-      "manageDocumentsSubtitle": "ابحث عن المستندات وحددها لإضافتها إلى هذه المجموعة.",
       "manageDocumentsButton": "إضافة مستندات",
       "manageDocumentsSearchPlaceholder": "البحث في المستندات…",
       "manageDocumentsSelected": "{n, plural, one {تم تحديد مستند واحد} other {تم تحديد # مستندات}}",
       "manageDocumentsNoMatch": "لا توجد مستندات تطابق بحثك.",
       "documentSourceFallback": "مستند مفهرس",
       "docSavedFeedback": "تم تحديث مستندات المجموعة.",
-      "docStatusReady": "جاهز",
-      "docStatusIndexing": "جارٍ الفهرسة…",
       "selectAllOnPage": "تحديد الكل في هذه الصفحة",
-      "select": "تحديد",
-      "selected": "محدد",
-      "saveDocuments": "حفظ المستندات",
       "updateDocuments": "تحديث المستندات",
       "removeAriaLabel": "إزالة",
       "removeDocConfirm": "إزالة \"{filename}\" من هذه المجموعة؟",
@@ -4671,7 +4623,6 @@
       "docsShowing": "{shown} من أصل {total}",
       "loadMoreDocs": "تحميل المزيد",
       "nextDocs": "التالي",
-      "openChatForCollection": "فتح الدردشة لهذه المجموعة",
       "fieldNameLabel": "الاسم",
       "fieldNamePlaceholder": "مثال: دليل الهندسة",
       "fieldDescLabel": "الوصف",
@@ -4686,20 +4637,15 @@
       "noCollectionsTitle": "لم يتم العثور على مجموعات.",
       "noCollectionsDesc": "أنشئ مجموعة أولًا من صفحة المجموعات.",
       "docCountLabel": "{n, plural, one {مستند واحد} other {# مستندات}}",
-      "eyebrow": "قاعدة المعرفة",
-      "pageTitle": "المجموعات",
-      "pageDescription": "نظّم المستندات في قواعد معرفة خاضعة للحوكمة لاسترجاع ودردشة محددي النطاق. طبّق سياسات وصول دقيقة لضمان الأمان عبر عمليات RAG لديك.",
       "filterPlaceholder": "التصفية حسب الاسم…",
-      "accessFilterLabel": "الوصول:",
       "filterAllPolicies": "جميع السياسات",
-      "sortLabel": "الترتيب:",
       "sortLastUpdated": "آخر تحديث",
       "sortNameAZ": "الاسم من أ إلى ي",
       "sortDocCount": "عدد المستندات",
       "newCollectionButton": "مجموعة جديدة",
       "traceIdSuffix": "(معرّف التتبع: {id})",
       "collectionsNotAvailableTitle": "المجموعات غير متاحة",
-      "collectionsNotAvailableDesc": "عيّن NEXT_PUBLIC_FEATURE_COLLECTIONS_ENABLED=true للتفعيل.",
+      "collectionsNotAvailableDesc": "المجموعات معطلة في هذه البيئة. اسأل المسؤول.",
       "loadingCollectionsTitle": "جارٍ تحميل المجموعات…",
       "apiNotDeployedTitle": "المجموعات غير متاحة بعد",
       "apiNotDeployedDesc": "واجهة API للمجموعات غير منشورة في هذه البيئة.",
@@ -4709,76 +4655,126 @@
       "noCollectionsYetTitle": "لا توجد مجموعات بعد.",
       "noCollectionsYetDesc": "أنشئ مجموعتك الأولى لتجميع المستندات للاسترجاع والدردشة محددي النطاق.",
       "clearFilters": "مسح عوامل التصفية",
-      "newCollectionEmpty": "مجموعة جديدة",
       "dialogTitleNew": "مجموعة جديدة",
       "dialogTitleEdit": "تعديل المجموعة",
-      "previousPage": "السابق",
       "pageOf": "الصفحة {page} من {total}",
-      "nextPage": "التالي",
       "feedbackCreated": "تم إنشاء المجموعة \"{name}\".",
       "feedbackUpdated": "تم تحديث المجموعة \"{name}\".",
       "feedbackDeleted": "تم حذف المجموعة.",
-      "deleteConfirm": "حذف المجموعة \"{name}\"؟ لن تُحذف المستندات."
+      "deleteConfirm": "حذف المجموعة \"{name}\"؟ لن تُحذف المستندات.",
+      "tableName": "الاسم",
+      "tableAccess": "الوصول",
+      "tableDocuments": "المستندات",
+      "tableUpdated": "آخر تحديث",
+      "tableActions": "الإجراءات",
+      "rowActions": "إجراءات {name}",
+      "openDetails": "التفاصيل",
+      "askInChat": "اسأل في المحادثة",
+      "docsIndexedOf": "{indexed} من {total} مفهرسة",
+      "dynamicLabel": "تُملأ بالقواعد",
+      "summaryCollections": "{n, plural, zero {# مجموعة} one {مجموعة واحدة} two {مجموعتان} few {# مجموعات} many {# مجموعة} other {# مجموعة}}",
+      "summaryRestricted": "{n} بوصول مقيّد",
+      "filters": "عوامل التصفية",
+      "sortBy": "الترتيب",
+      "deleteTitle": "حذف المجموعة",
+      "removeDocTitle": "إزالة من المجموعة",
+      "dynamicToggle": "الملء بالقواعد",
+      "dynamicToggleHint": "تُضاف المستندات المطابقة للقواعد وتُزال تلقائيًا.",
+      "membershipRules": "القواعد",
+      "refreshNow": "تحديث الآن",
+      "refreshing": "جارٍ التحديث…",
+      "rulesRefreshed": "حُدّثت القواعد: {n, plural, zero {لا مستندات مطابقة} one {مستند واحد مطابق} two {مستندان مطابقان} few {# مستندات مطابقة} many {# مستندًا مطابقًا} other {# مستند مطابق}}.",
+      "noRules": "لا توجد قواعد بعد.",
+      "rulesMatchAll": "تطابق كل ما يلي",
+      "rulesMatchAny": "تطابق أيًا مما يلي",
+      "lastChecked": "آخر فحص",
+      "dynamicNoDocuments": "لا يطابق أي مستند القواعد بعد. عدّل القواعد أو حدّث.",
+      "memberPickerUnavailable": "قائمة الأعضاء غير مهيأة في هذه البيئة. اسأل المسؤول."
+    },
+    "rules": {
+      "match": "المطابقة",
+      "all": "كل الشروط",
+      "any": "أي شرط",
+      "field": "حقل القاعدة",
+      "operator": "عامل القاعدة",
+      "value": "قيمة القاعدة",
+      "add": "إضافة شرط",
+      "remove": "إزالة الشرط",
+      "showPreview": "إظهار معاينة المستندات",
+      "hidePreview": "إخفاء المعاينة",
+      "previewTitle": "المستندات المطابقة",
+      "runPreview": "تشغيل المعاينة",
+      "running": "جارٍ التشغيل…",
+      "matching": "جارٍ مطابقة المستندات…",
+      "matches": "{n, plural, =0 {لا مستندات مطابقة} one {مستند واحد مطابق} two {مستندان مطابقان} few {# مستندات مطابقة} many {# مستندًا مطابقًا} other {# مستند مطابق}}",
+      "first20": "(عرض أول 20)",
+      "fields": {
+        "file_type": "نوع الملف",
+        "language": "اللغة",
+        "status": "الحالة",
+        "ingestion_source": "المصدر",
+        "trust_status": "حالة الثقة",
+        "uploaded_by_user_id": "رافع الملف (معرّف المستخدم)",
+        "tags": "الوسوم"
+      },
+      "operators": {
+        "eq": "يساوي",
+        "neq": "لا يساوي",
+        "in": "أحد القيم",
+        "not_in": "ليس أحد القيم",
+        "contains": "يحتوي على",
+        "not_contains": "لا يحتوي على"
+      },
+      "values": {
+        "pdf": "PDF",
+        "txt": "TXT",
+        "docx": "DOCX",
+        "en": "الإنجليزية",
+        "de": "الألمانية",
+        "es": "الإسبانية",
+        "fr": "الفرنسية",
+        "indexed": "مفهرس",
+        "processing": "قيد المعالجة",
+        "uploaded": "مرفوع",
+        "failed": "فشل",
+        "upload": "رفع يدوي",
+        "connector": "موصل",
+        "current": "حالي",
+        "verified": "موثّق",
+        "draft": "مسودة",
+        "stale": "قديم",
+        "deprecated": "مهمل",
+        "expired": "منتهي الصلاحية"
+      }
     }
   },
   "connectors": {
-    "title": "الموصلات",
-    "description": "ربط مصادر بيانات خارجية",
-    "addConnector": "إضافة موصل",
-    "noConnectors": "لا توجد موصلات مهيأة",
     "page": {
-      "pageDescription": "اربط مصادر معرفة خارجية وحافظ على مزامنتها مع Rudix.",
-      "stats": {
-        "connectedSources": "المصادر المتصلة",
-        "noneYet": "لا يوجد بعد",
-        "total": "الإجمالي {count}",
-        "syncsActive": "عمليات المزامنة النشطة",
-        "active": "نشطة",
-        "noneActive": "لا توجد عمليات نشطة",
-        "failedSyncs": "عمليات المزامنة الفاشلة",
-        "needsAttention": "تحتاج إلى اهتمام",
-        "allClear": "كل شيء سليم",
-        "reauthRequired": "إعادة المصادقة مطلوبة",
-        "actionRequired": "إجراء مطلوب",
-        "allHealthy": "كلها سليمة"
-      },
       "table": {
         "sectionTitle": "المصادر المتصلة",
-        "addNewSource": "إضافة مصدر جديد",
         "headerSource": "المصدر",
         "headerStatus": "الحالة",
         "headerLastSync": "آخر مزامنة",
-        "headerItemsIndexed": "العناصر المفهرسة",
-        "headerActions": "الإجراءات",
+        "headerItemsIndexed": "المستندات",
         "noSourcesYet": "لم يتم ربط مصادر بعد.",
-        "browseCatalog": "تصفح الكتالوج أدناه",
-        "accountLabel": "الحساب: {id}",
-        "providerLabel": "الموفر: {key}",
         "lastSyncNever": "أبدًا",
-        "syncStatusSuccess": "نجحت",
-        "syncStatusPaused": "متوقفة مؤقتًا",
-        "syncStatusNeedsAttention": "تحتاج إلى اهتمام",
-        "syncStatusUnknown": "غير معروف",
-        "ariaViewDetails": "عرض تفاصيل {name}",
-        "ariaSyncNow": "المزامنة الآن لـ{name}",
-        "ariaSettings": "إعدادات {name}",
-        "ariaDelete": "حذف المصدر المتصل {name}",
         "titleViewDetails": "عرض التفاصيل",
-        "titleSyncNow": "المزامنة الآن",
-        "titleSettings": "الإعدادات",
         "deleteConfirm": "حذف المصدر المتصل \"{name}\"؟ سيؤدي ذلك إلى فصله عن Rudix.",
-        "optionalTitle": "الموصلات اختيارية",
         "optionalDescription": "يمكنك أيضًا رفع المستندات مباشرة. تُبقي الموصلات محتوى Confluence وGoogle Drive وSharePoint وNotion متزامنًا تلقائيًا.",
-        "optionalAction": "رفع المستندات بدلًا من ذلك"
+        "optionalAction": "رفع المستندات بدلًا من ذلك",
+        "menu": "إجراءات {name}",
+        "deleteAction": "حذف المصدر",
+        "account": "الحساب {id}",
+        "headerActions": "الإجراءات"
       },
       "status": {
-        "active": "نشط",
-        "error": "خطأ",
+        "active": "متصل",
+        "error": "يحتاج إلى انتباه",
         "paused": "متوقف مؤقتًا"
       },
       "catalog": {
-        "sectionTitle": "كتالوج الموصلات",
-        "sectionDescription": "اختر من مكتبتنا المتنامية من عمليات التكامل الأصلية.",
+        "sectionTitle": "إضافة مصدر",
+        "sectionDescription": "اختر مكان وجود محتواك. يقتصر Rudix على قراءته.",
         "confluenceDesc": "استورد صفحات الويكي ومساحات الفرق والمستندات التقنية.",
         "googleDriveDesc": "افهرس المستندات وجداول البيانات ومجلدات محركات الأقراص المشتركة للشركة.",
         "sharepointDesc": "اربط مواقع Microsoft 365 ومكتبات المستندات وملفات OneDrive.",
@@ -4787,503 +4783,492 @@
         "addAnother": "إضافة مصدر آخر",
         "connect": "ربط",
         "genericDesc": "زامن المحتوى من {name} إلى Rudix.",
-        "loading": "جارٍ تحميل الموصلات…",
-        "loadError": "تعذّر تحميل كتالوج الموصلات.",
-        "retry": "إعادة المحاولة",
-        "empty": "لا تتوفر موصلات في هذه البيئة."
-      }
+        "empty": "لا تتوفر موصلات في هذه البيئة.",
+        "connectTo": "ربط {name}",
+        "addAnotherOf": "إضافة اتصال آخر بـ {name}"
+      },
+      "attention": "{count, plural, one {مصدر واحد يحتاج إلى انتباه} two {مصدران يحتاجان إلى انتباه} few {# مصادر تحتاج إلى انتباه} many {# مصدرًا يحتاج إلى انتباه} other {# مصدر يحتاج إلى انتباه}}"
     },
     "detail": {
-      "loading": "Loading connector details…",
-      "back": "Back to connectors",
-      "eyebrow": "Connector details",
+      "loading": "جارٍ تحميل الموصل…",
+      "back": "العودة إلى الموصلات",
       "statuses": {
-        "connected": "Connected",
-        "active": "Active",
-        "paused": "Paused",
-        "queued": "Queued",
-        "running": "Running",
-        "completed": "Completed",
-        "failed": "Failed",
-        "cancelled": "Cancelled",
-        "revoked": "Revoked",
-        "disabled": "Disabled",
-        "error": "Error",
-        "expired": "Expired",
-        "unknown": "Unknown",
-        "needsAttention": "Needs attention",
-        "healthy": "Healthy"
+        "connected": "متصل",
+        "active": "نشط",
+        "paused": "متوقف مؤقتًا",
+        "queued": "في الانتظار",
+        "running": "قيد التشغيل",
+        "completed": "مكتمل",
+        "failed": "فشل",
+        "cancelled": "أُلغي",
+        "revoked": "ملغى",
+        "disabled": "معطّل",
+        "error": "خطأ",
+        "expired": "منتهي الصلاحية",
+        "unknown": "غير معروف",
+        "needsAttention": "يحتاج إلى انتباه",
+        "healthy": "سليم"
       },
       "syncStates": {
-        "running": "Running",
-        "queued": "Queued",
-        "disconnected": "Disconnected",
-        "needsAttention": "Needs attention",
-        "lastSyncFailed": "Last sync failed",
-        "paused": "Paused",
-        "noSchedule": "No schedule",
-        "healthy": "Healthy"
+        "running": "قيد التشغيل",
+        "queued": "في الانتظار",
+        "disconnected": "غير متصل",
+        "needsAttention": "يحتاج إلى انتباه",
+        "lastSyncFailed": "فشلت آخر مزامنة",
+        "paused": "متوقفة مؤقتًا",
+        "noSchedule": "لا توجد جدولة",
+        "healthy": "سليمة"
       },
       "time": {
-        "never": "Never",
-        "justNow": "Just now",
-        "notScheduled": "Not scheduled",
-        "dueNow": "Due now"
+        "never": "أبدًا",
+        "notScheduled": "غير مجدولة",
+        "dueNow": "مستحقة الآن"
       },
       "currentJob": {
-        "title": "Current sync job",
-        "inProgress": "{trigger} sync in progress",
-        "progress": "Progress",
-        "processing": "Processing items…"
+        "inProgress": "{trigger, select, scheduled {مزامنة مجدولة} other {مزامنة يدوية}} قيد التنفيذ",
+        "counts": "{done} من {seen} عنصر"
       },
       "credentials": {
-        "title": "Credential Diagnostics",
-        "status": "Credential Status",
-        "scopes": "Granted Scopes",
-        "noScopes": "No scopes cached.",
-        "trustState": "Trust State",
-        "badge": "Credential {status}",
-        "expires": "Expires {date}"
+        "title": "بيانات الاعتماد",
+        "status": "الحالة",
+        "scopes": "النطاقات الممنوحة",
+        "noScopes": "لا توجد نطاقات محفوظة.",
+        "expiresLabel": "تنتهي"
       },
       "schedule": {
-        "title": "Sync Schedule",
-        "everyMinutes": "Every {count} min",
-        "manualOnly": "Manual only",
-        "pause": "Pause schedule",
-        "resume": "Resume schedule",
-        "none": "No sync schedule configured."
-      },
-      "errors": {
-        "title": "Recent Errors",
-        "none": "No recent errors",
-        "healthy": "Your connection is healthy."
+        "everyMinutes": "كل {count} دقيقة",
+        "manualOnly": "يدوية فقط",
+        "pause": "إيقاف الجدولة مؤقتًا",
+        "resume": "استئناف الجدولة",
+        "none": "لا توجد"
       },
       "log": {
-        "title": "Live Extraction Log",
-        "download": "Download log",
-        "expand": "Expand",
-        "collapse": "Collapse",
-        "initializing": "Initializing…",
-        "empty": "No sync activity yet. Start a sync to see logs here.",
-        "processing": "Processing…",
-        "starting": "Starting {trigger} sync (v{version})…",
-        "discovered": "{count} items discovered, indexing…",
-        "complete": "Sync complete - {upserted} upserted, {deleted} deleted.",
-        "unknownError": "Sync failed with an unknown error.",
-        "cancelled": "Sync was cancelled.",
-        "scanned": "+{delta} items scanned - {indexed} indexed so far…",
-        "seen": "{seen} items seen - {indexed} indexed…"
+        "title": "سجل المزامنة",
+        "download": "تنزيل السجل",
+        "processing": "جارٍ المعالجة…",
+        "starting": "{trigger, select, scheduled {بدأت المزامنة المجدولة} other {بدأت المزامنة اليدوية}} (v{version})",
+        "discovered": "عُثر على {count} عنصر، جارٍ الفهرسة…",
+        "complete": "اكتملت المزامنة: {upserted} محفوظ، {deleted} محذوف.",
+        "unknownError": "فشلت المزامنة بسبب خطأ غير معروف.",
+        "cancelled": "أُلغيت المزامنة.",
+        "scanned": "قُرئ {delta} عنصر إضافي، وحُفظ {indexed} حتى الآن",
+        "seen": "قُرئ {seen} عنصر، وحُفظ {indexed}"
       },
       "actions": {
-        "more": "More actions",
-        "reconnecting": "Reconnecting…",
-        "reconnect": "Reconnect",
-        "queuing": "Queuing…",
-        "fullResync": "Force full resync",
-        "disconnecting": "Disconnecting…",
-        "disconnect": "Disconnect",
-        "askInChat": "Ask in chat",
-        "syncing": "Syncing…",
-        "starting": "Starting…",
-        "syncNow": "Sync now",
-        "retry": "Retry"
+        "more": "المزيد من الإجراءات",
+        "reconnecting": "جارٍ إعادة الاتصال…",
+        "reconnect": "إعادة الاتصال",
+        "queuing": "جارٍ الإضافة إلى الانتظار…",
+        "fullResync": "قراءة كل شيء مجددًا",
+        "disconnecting": "جارٍ قطع الاتصال…",
+        "disconnect": "قطع الاتصال",
+        "askInChat": "اسأل في المحادثة",
+        "syncing": "جارٍ المزامنة…",
+        "starting": "جارٍ البدء…",
+        "syncNow": "المزامنة الآن",
+        "retry": "إعادة المحاولة"
       },
       "stats": {
-        "syncStatus": "Sync status",
-        "indexedItems": "Indexed items",
-        "lastSync": "Last sync",
-        "nextSync": "Next sync"
+        "syncStatus": "المزامنة",
+        "indexedItems": "المستندات",
+        "lastSync": "آخر مزامنة",
+        "nextSync": "المزامنة التالية",
+        "schedule": "الجدولة"
       },
       "runs": {
-        "title": "Recent sync runs",
-        "description": "History of sync executions with item counts and error details.",
-        "loading": "Loading runs…",
-        "emptyTitle": "No sync runs yet",
-        "emptyDescription": "Trigger a sync to see run history here."
+        "title": "عمليات المزامنة الأخيرة",
+        "emptyTitle": "لا توجد مزامنة بعد",
+        "emptyDescription": "ابدأ واحدة باستخدام \"المزامنة الآن\"."
       },
       "table": {
-        "status": "Status",
-        "trigger": "Trigger",
-        "seen": "Seen",
-        "upserted": "Upserted",
-        "deleted": "Deleted",
-        "duration": "Duration",
-        "started": "Started"
+        "status": "الحالة",
+        "trigger": "المُشغِّل",
+        "duration": "المدة",
+        "started": "البدء",
+        "items": "العناصر",
+        "itemCounts": "{seen} مقروء، {upserted} محفوظ، {deleted} محذوف",
+        "actions": "الإجراءات"
       },
       "permissions": {
-        "loading": "Loading permission review…",
-        "loadError": "Unable to load permission review.",
-        "title": "Permission review",
-        "description": "Admin must confirm scope before indexing can begin",
-        "confirmed": "Confirmed",
-        "pending": "Pending review",
-        "broadTitle": "Broad permission scope detected",
-        "broadDescription": "One or more granted scopes provide access beyond the minimum required. Review the warnings below and consider narrowing the scope before confirming.",
-        "scopeWarnings": "Scope warnings",
-        "grantedScopes": "Granted scopes",
-        "sourceFilters": "Selected source filters",
-        "syncDirection": "Sync direction",
-        "retention": "Retention",
-        "access": "Access",
-        "restrictedAccess": "Restricted to assigned collection",
-        "allMembers": "All organisation members",
-        "permissionsConfirmed": "Permissions confirmed",
-        "confirmedAt": "Confirmed {date}",
-        "confirming": "Confirming…",
-        "confirmAction": "Confirm permissions and allow sync",
-        "blockedDescription": "Syncing is blocked until an admin explicitly confirms the permission scope above.",
+        "title": "مراجعة الأذونات",
+        "pending": "بانتظار التأكيد",
+        "broadTitle": "رُصدت أذونات واسعة",
+        "broadDescription": "يتجاوز إذن واحد على الأقل الحد المطلوب. راجع التحذيرات أدناه وضيّق النطاق إن أمكن قبل التأكيد.",
+        "scopeWarnings": "تحذيرات الأذونات",
+        "grantedScopes": "النطاقات الممنوحة",
+        "sourceFilters": "مرشحات المصدر المحددة",
+        "syncDirection": "الاتجاه",
+        "retention": "الاحتفاظ",
+        "access": "الوصول",
+        "restrictedAccess": "مقتصر على المجموعة المعينة",
+        "allMembers": "جميع أعضاء المؤسسة",
+        "permissionsConfirmed": "تم تأكيد الأذونات",
+        "confirmAction": "تأكيد الأذونات والسماح بالمزامنة",
+        "blockedDescription": "تبقى المزامنة محظورة حتى يؤكد أحد المسؤولين النطاق أعلاه.",
         "warningTypes": {
-          "write_permission": "Write access",
-          "admin_scope": "Admin scope",
-          "org_wide_access": "Org-wide access",
-          "broad_read": "Broad read"
+          "write_permission": "وصول للكتابة",
+          "admin_scope": "إذن إداري",
+          "org_wide_access": "وصول على مستوى المؤسسة",
+          "broad_read": "قراءة واسعة"
+        },
+        "blockedNotice": "تنتظر المزامنة تأكيد أحد المسؤولين للأذونات.",
+        "reviewAction": "مراجعة الأذونات",
+        "values": {
+          "read_only": "قراءة فقط",
+          "indexed_until_connector_removed": "يُحتفظ بها حتى إزالة الموصل"
         }
       },
       "conflicts": {
-        "title": "Sync Conflicts",
-        "openCount": "{count} open",
-        "refresh": "Refresh conflicts",
-        "all": "All",
-        "loading": "Loading conflicts…",
-        "loadError": "Failed to load conflicts.",
-        "noOpen": "No open conflicts",
-        "none": "No conflicts found",
-        "clean": "Your sync is running cleanly.",
-        "nothingForFilter": "Nothing to show for this filter.",
-        "showing": "Showing {shown} of {total}",
-        "collapse": "Collapse detail",
-        "expand": "Expand detail",
-        "resolve": "Resolve",
-        "dismiss": "Dismiss",
-        "noDetail": "No detail available.",
-        "resolvedAt": "Resolved {date}",
+        "refresh": "تحديث التعارضات",
+        "all": "الكل",
+        "showing": "عرض {shown} من {total}",
+        "resolve": "حل",
+        "dismiss": "تجاهل",
+        "noDetail": "لا توجد تفاصيل.",
+        "resolvedAt": "حُل <date></date>",
         "statuses": {
-          "open": "Open",
-          "resolved": "Resolved",
-          "dismissed": "Dismissed"
+          "open": "مفتوحة",
+          "resolved": "محلولة",
+          "dismissed": "متجاهلة"
         },
         "types": {
-          "acl_changed": "ACL changed",
-          "renamed": "Renamed",
-          "moved": "Moved",
-          "permission_revoked": "Permission revoked"
-        }
+          "acl_changed": "تغيرت أذونات الوصول",
+          "renamed": "أُعيدت التسمية",
+          "moved": "نُقل",
+          "permission_revoked": "أُلغي الإذن"
+        },
+        "label": "حالة التعارض",
+        "strategy": "الحل",
+        "empty": "لا توجد تعارضات"
+      },
+      "tabsLabel": "أقسام الموصل",
+      "tabs": {
+        "sync": "المزامنة",
+        "conflicts": "التعارضات",
+        "access": "الأذونات"
+      },
+      "triggers": {
+        "manual": "يدوي",
+        "scheduled": "مجدول"
+      },
+      "confirm": {
+        "fullResyncTitle": "هل تريد قراءة كل شيء مجددًا؟",
+        "fullResync": "تُقرأ كل عناصر هذا المصدر وتُفهرس من جديد. قد يستغرق ذلك وقتًا للمصادر الكبيرة.",
+        "disconnectTitle": "هل تريد فصل {name}؟",
+        "disconnect": "تتوقف المزامنة ويُلغى الوصول المخزّن. يبقى المصدر في القائمة."
       }
     },
     "setup": {
-      "loading": "Loading provider metadata…",
-      "loadErrorTitle": "Unable to load provider",
-      "loadErrorDescription": "Provider metadata is unavailable.",
-      "backToConnectors": "Back to connectors",
-      "eyebrow": "Connector setup wizard",
-      "connectTitle": "Connect {provider}",
-      "authType": "Auth type",
-      "providerDescriptionFallback": "Use the guided setup to connect the provider and capture source scope metadata.",
-      "submitting": "Submitting connection details…",
+      "loading": "جارٍ تحميل المصدر…",
+      "loadErrorTitle": "تعذر تحميل هذا المصدر",
+      "loadErrorDescription": "لا تتوفر معلومات إعداد له.",
+      "backToConnectors": "العودة إلى المصادر",
+      "connectTitle": "ربط {provider}",
+      "authType": "تسجيل الدخول",
+      "providerDescriptionFallback": "اربط هذا المصدر واختر ما تتم مزامنته.",
       "common": {
-        "enabled": "enabled"
+        "enabled": "مفعّل"
       },
       "wizard": {
-        "back": "Back",
-        "cancel": "Cancel",
-        "connecting": "Connecting…",
-        "complete": "Complete Connection",
-        "next": "Next"
+        "back": "رجوع",
+        "cancel": "إلغاء",
+        "connecting": "جارٍ الربط…",
+        "complete": "ربط",
+        "next": "التالي"
       },
       "steps": {
-        "basics": "Basics",
-        "scope": "Scope",
-        "permissions": "Permissions",
-        "review": "Review"
+        "basics": "الاسم",
+        "scope": "النطاق",
+        "permissions": "الأذونات",
+        "review": "المراجعة"
       },
       "validation": {
-        "required": "This field is required.",
-        "url": "Use an absolute http(s) URL."
+        "required": "هذا الحقل مطلوب.",
+        "url": "استخدم عنوان http(s) كاملًا."
       },
       "basics": {
-        "connectionName": "Connection name",
-        "namePlaceholder": "{provider} for Engineering",
-        "tenantAccountId": "Tenant / account ID",
-        "externalAccountId": "External account ID",
-        "tenantHelper": "Optional metadata used to distinguish multiple Microsoft 365 tenants or accounts.",
-        "accountHelper": "Optional metadata used to distinguish multiple accounts from the same provider.",
-        "providerOverview": "Provider overview",
-        "providerFallback": "This provider is managed through the shared connector wizard.",
-        "authModel": "Auth model"
+        "connectionName": "اسم الاتصال",
+        "namePlaceholder": "{provider} لفريق الهندسة",
+        "tenantAccountId": "معرّف المستأجر أو الحساب",
+        "externalAccountId": "معرّف الحساب الخارجي",
+        "tenantHelper": "اختياري. يساعد على التمييز بين عدة مستأجرين أو حسابات في Microsoft 365.",
+        "accountHelper": "اختياري. يساعد على التمييز بين عدة حسابات للمصدر نفسه."
       },
       "scope": {
-        "noFields": "This provider does not require additional setup fields.",
-        "title": "Selected sync scope",
-        "noneSelected": "No explicit source scope selected.",
-        "savedDescription": "Source selection is saved as connector metadata and reused by sync jobs.",
-        "aclSummary": "ACL metadata will be captured for trust-aware citations.",
-        "enableField": "Enable {field}"
+        "noFields": "لا توجد إعدادات أخرى لهذا المصدر.",
+        "aclSummary": "تُقرأ حقوق الوصول مع المحتوى."
       },
       "review": {
-        "untitled": "Untitled connection",
-        "sourceScope": "Source scope",
-        "noFilter": "No explicit source filter selected.",
-        "nextTitle": "What happens next",
-        "oauthNext": "We’ll start OAuth, then save the connection once the provider redirects back.",
-        "directNext": "We’ll save the connection directly using the configured provider fields.",
-        "selectedAuthModel": "Selected auth model"
+        "sourceScope": "ما تتم مزامنته",
+        "noFilter": "بلا تصفية: كل ما يمكن للحساب فتحه.",
+        "nextTitle": "ما الذي يحدث بعد ذلك",
+        "oauthNext": "تسجّل الدخول لدى المزوّد وتمنح الوصول. يُحفظ الاتصال عند عودتك.",
+        "directNext": "يُحفظ الاتصال بهذه الإعدادات."
       },
       "permissions": {
-        "broadTitle": "Broad permission scope detected",
-        "broadDescription": "The selected configuration grants broad access. Review each warning below and narrow the scope where possible before confirming.",
-        "requestedScopes": "Requested OAuth scopes",
-        "noOAuthScopes": "This provider uses API token authentication - no OAuth scopes are requested.",
-        "syncDirection": "Sync direction",
-        "syncDescription": "Read-only. Rudix never writes, edits, or deletes content in the connected source.",
-        "retention": "Retention",
-        "retentionDescription": "Indexed content is stored until the connector is removed or a document is deleted at the source.",
-        "access": "Access",
-        "accessDescription": "Indexed results are available to all members of your organisation via the assigned collection.",
-        "confirmTitle": "I confirm I have reviewed the requested permissions",
-        "confirmBroad": "I understand this connector requests broad access and accept responsibility for the scope configured above.",
-        "confirmNormal": "I understand what data this connector will access and confirm it is appropriate for indexing.",
+        "broadTitle": "نطاق وصول واسع",
+        "broadDescription": "يمنح الإعداد المحدد وصولًا واسعًا. راجع كل تحذير أدناه وضيّق النطاق قدر الإمكان قبل التأكيد.",
+        "requestedScopes": "نطاقات OAuth المطلوبة",
+        "noOAuthScopes": "يستخدم هذا المزوّد رمز API، ولا تُطلب نطاقات OAuth.",
+        "syncDirection": "اتجاه المزامنة",
+        "syncDescription": "للقراءة فقط. لا يكتب Rudix محتوى في المصدر المرتبط ولا يعدّله ولا يحذفه أبدًا.",
+        "retention": "الاحتفاظ",
+        "retentionDescription": "يُحفظ المحتوى المفهرس حتى تُزال عملية الربط أو يُحذف المستند من المصدر.",
+        "access": "الوصول",
+        "accessDescription": "المحتوى المفهرس متاح لجميع أعضاء مؤسستك عبر المجموعة المعيّنة.",
+        "confirmTitle": "أؤكد أنني راجعت الأذونات المطلوبة",
+        "confirmBroad": "أدرك أن هذا الموصل يطلب وصولًا واسعًا، وأتحمل مسؤولية النطاق المحدد أعلاه.",
+        "confirmNormal": "أدرك البيانات التي سيصل إليها هذا الموصل وأؤكد أنها مناسبة للفهرسة.",
         "risks": {
-          "write_permission": "'{scope}' grants write or delete access - Rudix only needs read-only scopes.",
-          "admin_scope": "'{scope}' grants admin-level access beyond what indexing requires.",
-          "org_wide_access": "'{scope}' grants access to your entire organisation with no source filter. Consider restricting to specific folders or sites.",
-          "broad_read": "'{scope}' appears to grant broad read access - confirm this is the minimum required scope."
+          "write_permission": "يمنح «{scope}» إذن الكتابة أو الحذف. يحتاج Rudix إلى القراءة فقط.",
+          "admin_scope": "يمنح «{scope}» وصولًا إداريًا يتجاوز ما تتطلبه الفهرسة.",
+          "org_wide_access": "يمنح «{scope}» وصولًا إلى مؤسستك بالكامل دون تصفية. يُستحسن قصره على مجلدات أو مواقع محددة.",
+          "broad_read": "يبدو أن «{scope}» يمنح وصول قراءة واسعًا. تأكد من أنه الحد الأدنى المطلوب."
         }
       },
       "fields": {
         "google_drive": {
           "folder_ids": {
-            "label": "Folder IDs",
-            "description": "Limit sync to specific Google Drive folders.",
+            "label": "معرّفات المجلدات",
+            "description": "قصر المزامنة على مجلدات محددة في Google Drive.",
             "placeholder": "folder-id-1, folder-id-2"
           },
           "drive_ids": {
-            "label": "Shared drive IDs",
-            "description": "Limit sync to specific shared drives.",
+            "label": "معرّفات مساحات التخزين المشتركة",
+            "description": "قصر المزامنة على مساحات تخزين مشتركة محددة.",
             "placeholder": "drive-id-1, drive-id-2"
           },
           "include_shared_drives": {
-            "label": "Include shared drives",
-            "description": "Include content from shared drives."
+            "label": "تضمين مساحات التخزين المشتركة",
+            "description": "تضمين المحتوى من مساحات التخزين المشتركة."
           }
         },
         "notion": {
           "page_ids": {
-            "label": "Page IDs",
-            "description": "Limit sync to specific Notion page UUIDs. Leave blank for all accessible pages.",
+            "label": "معرّفات الصفحات",
+            "description": "قصر المزامنة على صفحات Notion محددة (UUID). اتركه فارغًا لكل الصفحات المتاحة.",
             "placeholder": "page-id-1, page-id-2"
           },
           "database_ids": {
-            "label": "Database IDs",
-            "description": "Limit sync to specific Notion database UUIDs.",
+            "label": "معرّفات قواعد البيانات",
+            "description": "قصر المزامنة على قواعد بيانات Notion محددة (UUID).",
             "placeholder": "database-id-1, database-id-2"
           },
           "include_child_pages": {
-            "label": "Include child pages",
-            "description": "Recursively include child pages."
+            "label": "تضمين الصفحات الفرعية",
+            "description": "تضمين الصفحات الفرعية في كل المستويات."
           },
           "include_comments": {
-            "label": "Include page comments",
-            "description": "Import page comments as searchable items."
+            "label": "تضمين تعليقات الصفحات",
+            "description": "استيراد تعليقات الصفحات كعناصر قابلة للبحث."
           },
           "include_attachments": {
-            "label": "Include file attachments",
-            "description": "Download and ingest attached file, image, and PDF blocks."
+            "label": "تضمين الملفات المرفقة",
+            "description": "تنزيل الملفات والصور وملفات PDF المرفقة وفهرستها."
           },
           "max_page_depth": {
-            "label": "Maximum block depth",
-            "description": "Maximum nested-block depth to traverse."
+            "label": "أقصى عمق للكتل",
+            "description": "عدد مستويات الكتل المتداخلة التي تُقرأ."
           },
           "import_property_metadata": {
-            "label": "Import database properties",
-            "description": "Include database property values in searchable metadata."
+            "label": "استيراد خصائص قواعد البيانات",
+            "description": "جعل قيم خصائص قواعد البيانات قابلة للبحث."
           }
         },
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
-            "label": "SharePoint site IDs",
-            "description": "Use site:SITE_ID values. Leave blank to discover sources first."
+            "label": "معرّفات مواقع SharePoint",
+            "description": "استخدم قيم site:SITE_ID. اتركه فارغًا لاكتشاف المصادر أولًا."
           },
           "drive_ids": {
-            "label": "Drive IDs",
-            "description": "Use drive:DRIVE_ID values for libraries or OneDrive drives."
+            "label": "معرّفات محركات الأقراص",
+            "description": "استخدم قيم drive:DRIVE_ID للمكتبات أو محركات OneDrive."
           },
           "folder_ids": {
-            "label": "Folder IDs",
-            "description": "Use folder:DRIVE_ID:FOLDER_ID values to limit sync."
+            "label": "معرّفات المجلدات",
+            "description": "استخدم قيم folder:DRIVE_ID:FOLDER_ID لتقييد المزامنة."
           },
           "allowed_file_types": {
-            "label": "Allowed file types",
-            "description": "MIME types or export formats allowed for ingestion."
+            "label": "أنواع الملفات المسموح بها",
+            "description": "أنواع MIME أو صيغ التصدير المسموح بقراءتها."
           },
           "max_file_size_mb": {
-            "label": "Maximum file size (MB)",
-            "description": "Skip downloaded files larger than this limit."
+            "label": "الحد الأقصى لحجم الملف (ميغابايت)",
+            "description": "تُتجاوز الملفات الأكبر من هذا الحد."
           },
           "include_folder_paths": {
-            "label": "Included folder paths",
-            "description": "Only sync paths matching these prefixes."
+            "label": "مسارات المجلدات المضمّنة",
+            "description": "مزامنة المسارات التي تبدأ بهذه القيم فقط."
           },
           "exclude_folder_paths": {
-            "label": "Excluded folder paths",
-            "description": "Skip paths matching these prefixes."
+            "label": "مسارات المجلدات المستبعدة",
+            "description": "تجاوز المسارات التي تبدأ بهذه القيم."
           },
           "sync_frequency_minutes": {
-            "label": "Sync frequency (minutes)",
-            "description": "Suggested sync interval for this source."
+            "label": "وتيرة المزامنة (بالدقائق)",
+            "description": "الفاصل الزمني المقترح لهذا المصدر."
           },
           "max_downloads_per_sync": {
-            "label": "Maximum downloads per sync",
-            "description": "Safety limit for files downloaded in one run."
+            "label": "الحد الأقصى للتنزيلات في كل مزامنة",
+            "description": "حد أمان لعدد الملفات في كل تشغيل."
           },
           "permission_import_behavior": {
-            "label": "Permission import behavior",
-            "description": "Choose whether direct permissions are imported for ACL-aware citations."
+            "label": "طريقة استيراد الأذونات",
+            "description": "يحدد ما إذا كانت الأذونات المباشرة تُستورد لأجل الاستشهادات."
           }
         }
       },
       "confluenceGuide": {
-        "title": "Atlassian app setup required",
-        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
-        "introduction": "Rudix connects to Confluence through an OAuth 2.0 (3LO) app that you own in the Atlassian Developer Console. Complete these steps once, then return here to connect.",
-        "open": "open",
-        "step1Title": "Create an app",
-        "step1Instruction": "click Create → OAuth 2.0 integration and give it a name, such as Rudix.",
-        "step2Title": "Enable Confluence API",
-        "step2Instruction": "under APIs and features, click Add next to Confluence API.",
-        "step3Title": "Add the callback URL",
-        "step3Instruction": "under Authorization, paste this exact URL:",
-        "copyCallback": "Copy callback URL",
-        "step4Title": "Grant permissions",
-        "step4Instruction": "under Confluence API → Permissions, add these OAuth scopes:",
-        "scopeDescription1": "Read pages, blog posts, and attachments",
-        "scopeDescription2": "List accessible spaces",
-        "scopeDescription3": "Refresh access tokens without re-authentication",
-        "required": "Required",
-        "recommended": "Recommended",
-        "step5Title": "Add credentials to your deployment",
-        "step5Instruction": "copy the Client ID and Client Secret from the app settings page, then set the backend environment variable:",
-        "credentialsNote": "The same Atlassian app credentials can be reused for other compatible providers by adding another entry to the array.",
-        "readOnlyNote": "Rudix requests read-only scopes only. It cannot create, edit, or delete any Confluence content."
+        "title": "يلزم إعداد تطبيق Atlassian",
+        "subtitle": "خطوة تُنفّذ مرة واحدة: أنشئ تطبيق OAuth قبل الربط",
+        "introduction": "يتصل Rudix بـ Confluence عبر تطبيق OAuth 2.0 (3LO) تملكه في وحدة تحكم مطوري Atlassian. أكمل هذه الخطوات مرة واحدة ثم عد إلى هنا للربط.",
+        "open": "افتح",
+        "step1Title": "إنشاء تطبيق",
+        "step1Instruction": "انقر على Create ثم OAuth 2.0 integration وأدخل اسمًا مثل Rudix.",
+        "step2Title": "تفعيل Confluence API",
+        "step2Instruction": "ضمن APIs and features، انقر على Add بجوار Confluence API.",
+        "step3Title": "إضافة عنوان الاستدعاء",
+        "step3Instruction": "ضمن Authorization، ألصق هذا العنوان كما هو:",
+        "copyCallback": "نسخ عنوان الاستدعاء",
+        "step4Title": "منح الأذونات",
+        "step4Instruction": "ضمن Confluence API ثم Permissions، أضف نطاقات OAuth التالية:",
+        "scopeDescription1": "قراءة الصفحات ومنشورات المدونة والمرفقات",
+        "scopeDescription2": "عرض المساحات المتاحة",
+        "scopeDescription3": "تجديد الوصول دون تسجيل دخول جديد",
+        "required": "مطلوب",
+        "recommended": "موصى به",
+        "step5Title": "إضافة بيانات الاعتماد إلى بيئة النشر",
+        "step5Instruction": "انسخ Client ID وClient Secret من إعدادات التطبيق، ثم اضبط متغير البيئة في الخادم:",
+        "credentialsNote": "يمكن استخدام بيانات اعتماد تطبيق Atlassian نفسها لمزوّدين متوافقين آخرين بإضافة عنصر آخر إلى المصفوفة.",
+        "readOnlyNote": "يطلب Rudix نطاقات القراءة فقط، ولا يمكنه إنشاء محتوى Confluence أو تعديله أو حذفه."
       },
       "capabilities": {
         "delta_sync": {
-          "label": "Incremental sync",
-          "description": "Only changed items are fetched after the first full sync"
+          "label": "مزامنة التغييرات فقط",
+          "description": "بعد أول مزامنة كاملة تُجلب العناصر المتغيرة فقط"
         },
         "webhooks": {
-          "label": "Real-time updates",
-          "description": "Provider can push change notifications via webhooks"
+          "label": "تحديثات فورية",
+          "description": "يمكن للمزوّد إرسال إشعارات بالتغييرات عبر webhooks"
         },
         "acls": {
-          "label": "Permission-aware",
-          "description": "Access control lists are synced alongside content"
+          "label": "حقوق الوصول",
+          "description": "تتم مزامنة قوائم التحكم في الوصول مع المحتوى"
         },
         "attachments": {
-          "label": "Attachments",
-          "description": "File attachments on items are included in sync"
+          "label": "المرفقات",
+          "description": "تشمل المزامنة الملفات المرفقة بالعناصر"
         },
         "comments": {
-          "label": "Comments",
-          "description": "Comments on items are included in sync"
+          "label": "التعليقات",
+          "description": "تشمل المزامنة التعليقات على العناصر"
         },
         "folders": {
-          "label": "Folder hierarchy",
-          "description": "Folder and space structure is preserved during sync"
+          "label": "بنية المجلدات",
+          "description": "تُحفظ بنية المجلدات والمساحات أثناء المزامنة"
         },
         "export_formats": {
-          "label": "Export formats",
-          "description": "Multiple content export formats are available for this provider"
+          "label": "صيغ التصدير",
+          "description": "تتوفر عدة صيغ تصدير لهذا المزوّد"
         },
         "files": {
-          "label": "Files",
-          "description": "File objects are indexed through the shared document pipeline"
+          "label": "الملفات",
+          "description": "تُفهرس الملفات بالطريقة نفسها للمستندات المرفوعة"
         },
         "deletions": {
-          "label": "Deletions",
-          "description": "Deleted source items are propagated as tombstones"
+          "label": "عمليات الحذف",
+          "description": "تُنقل عمليات الحذف في المصدر إلى هنا أيضًا"
         },
         "deep_links": {
-          "label": "Deep links",
-          "description": "Citations can open the original source item directly"
+          "label": "روابط إلى الأصل",
+          "description": "يمكن للاستشهادات فتح العنصر الأصلي مباشرة"
         },
         "rate_limits": {
-          "label": "Rate-limit aware",
-          "description": "Sync respects the provider API rate limits and retries automatically"
+          "label": "مراعاة حدود المزوّد",
+          "description": "تلتزم المزامنة بحدود واجهة المزوّد وتعيد المحاولة تلقائيًا"
         }
       },
       "googleDriveGuide": {
-        "title": "Google Cloud project setup required",
-        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
-        "introduction": "Rudix connects to Google Drive through an OAuth 2.0 app you own in Google Cloud Console. Complete these steps once, then return here to connect.",
-        "open": "open",
-        "step1Title": "Create a project",
-        "step1Instruction": "click the project selector and choose New Project.",
-        "step2Title": "Enable the Google Drive API",
-        "step2Instruction": "go to APIs & Services → Library, find Google Drive API, and click Enable.",
-        "step3Title": "Configure the OAuth consent screen",
-        "step3Instruction": "under APIs & Services → OAuth consent screen, choose Internal or External, enter the app details, and save.",
-        "step4Title": "Create OAuth credentials",
-        "step4Instruction": "under APIs & Services → Credentials, create an OAuth client ID for a web application and add this authorized redirect URI:",
-        "copyCallback": "Copy callback URL",
-        "step5Title": "Add required OAuth scopes",
-        "step5Instruction": "on the OAuth consent screen, add these scopes:",
-        "scopeDescription1": "Read files, folders, and metadata",
-        "scopeDescription2": "Read file metadata without downloading content",
-        "required": "Required",
-        "recommended": "Recommended",
-        "step6Title": "Add credentials to your deployment",
-        "step6Instruction": "copy the Client ID and Client Secret, then set the backend environment variable:",
-        "readOnlyNote": "Rudix requests read-only scopes only. It cannot create, edit, or delete Drive files."
+        "title": "يلزم إعداد مشروع Google Cloud",
+        "subtitle": "خطوة تُنفّذ مرة واحدة: أنشئ تطبيق OAuth قبل الربط",
+        "introduction": "يتصل Rudix بـ Google Drive عبر تطبيق OAuth 2.0 تملكه في Google Cloud Console. أكمل هذه الخطوات مرة واحدة ثم عد إلى هنا للربط.",
+        "open": "افتح",
+        "step1Title": "إنشاء مشروع",
+        "step1Instruction": "انقر على محدد المشاريع واختر New Project.",
+        "step2Title": "تفعيل Google Drive API",
+        "step2Instruction": "انتقل إلى APIs & Services ثم Library، وابحث عن Google Drive API وانقر على Enable.",
+        "step3Title": "إعداد شاشة موافقة OAuth",
+        "step3Instruction": "ضمن APIs & Services ثم OAuth consent screen، اختر Internal أو External وأدخل بيانات التطبيق ثم احفظ.",
+        "step4Title": "إنشاء بيانات اعتماد OAuth",
+        "step4Instruction": "ضمن APIs & Services ثم Credentials، أنشئ OAuth client ID لتطبيق ويب وأضف عنوان إعادة التوجيه التالي:",
+        "copyCallback": "نسخ عنوان الاستدعاء",
+        "step5Title": "إضافة نطاقات OAuth المطلوبة",
+        "step5Instruction": "في شاشة موافقة OAuth، أضف النطاقات التالية:",
+        "scopeDescription1": "قراءة الملفات والمجلدات والبيانات الوصفية",
+        "scopeDescription2": "قراءة البيانات الوصفية للملفات دون تنزيل المحتوى",
+        "required": "مطلوب",
+        "recommended": "موصى به",
+        "step6Title": "إضافة بيانات الاعتماد إلى بيئة النشر",
+        "step6Instruction": "انسخ Client ID وClient Secret، ثم اضبط متغير البيئة في الخادم:",
+        "readOnlyNote": "يطلب Rudix نطاقات القراءة فقط، ولا يمكنه إنشاء ملفات Drive أو تعديلها أو حذفها."
       },
       "notionGuide": {
-        "title": "Notion integration setup required",
-        "subtitle": "One-time prerequisite - create a public OAuth integration before connecting",
-        "introduction": "Rudix connects to Notion through a public OAuth 2.0 integration you own in the Notion developer portal. Complete these steps once, then return here to connect.",
-        "open": "open",
-        "step1Title": "Create an integration",
-        "step1Instruction": "create a new integration, name it, select your workspace, and set the integration type to Public.",
-        "step2Title": "Add the redirect URI",
-        "step2Instruction": "under OAuth Domain & URIs, add this exact URL to Redirect URIs:",
-        "copyCallback": "Copy callback URL",
-        "step3Title": "Add credentials to your deployment",
-        "step3Instruction": "copy the OAuth client ID and secret, then set the backend environment variable:",
-        "step4Title": "Choose scope in the wizard",
-        "step4Instruction": "optionally limit sync to specific pages or databases. Leave blank to index all accessible content.",
-        "readOnlyNote": "Rudix requests read-only access only. It cannot create, edit, or delete Notion pages, databases, or comments."
+        "title": "يلزم إعداد تكامل Notion",
+        "subtitle": "خطوة تُنفّذ مرة واحدة: أنشئ تكامل OAuth عامًا قبل الربط",
+        "introduction": "يتصل Rudix بـ Notion عبر تكامل OAuth 2.0 عام تملكه في بوابة مطوري Notion. أكمل هذه الخطوات مرة واحدة ثم عد إلى هنا للربط.",
+        "open": "افتح",
+        "step1Title": "إنشاء تكامل",
+        "step1Instruction": "أنشئ تكاملًا جديدًا وسمّه واختر مساحة عملك واضبط النوع على Public.",
+        "step2Title": "إضافة عنوان إعادة التوجيه",
+        "step2Instruction": "ضمن OAuth Domain & URIs، أضف هذا العنوان كما هو إلى Redirect URIs:",
+        "copyCallback": "نسخ عنوان الاستدعاء",
+        "step3Title": "إضافة بيانات الاعتماد إلى بيئة النشر",
+        "step3Instruction": "انسخ OAuth client ID وsecret، ثم اضبط متغير البيئة في الخادم:",
+        "step4Title": "اختيار النطاق في المعالج",
+        "step4Instruction": "يمكنك قصر المزامنة على صفحات أو قواعد بيانات محددة. اتركه فارغًا لفهرسة كل المحتوى المتاح.",
+        "readOnlyNote": "يطلب Rudix وصول القراءة فقط، ولا يمكنه إنشاء صفحات Notion أو قواعد بياناته أو تعليقاته أو تعديلها أو حذفها."
       },
       "microsoftGuide": {
-        "title": "Microsoft 365 tenant setup required",
-        "subtitle": "One-time prerequisite - create an Azure app registration before connecting",
-        "introduction": "Rudix connects to SharePoint and OneDrive through Microsoft Graph. Configure OAuth, then choose the sites, libraries, drives, folders, file types, and sync frequency to use.",
-        "open": "open the",
-        "azurePortal": "Azure portal",
-        "step1Title": "Register an app",
-        "step1Instruction": "create an app registration and record the tenant, client ID, and client secret.",
-        "step2Title": "Add the redirect URI",
-        "step2Instruction": "under Authentication, add this exact callback URL:",
-        "step3Title": "Grant Microsoft Graph permissions",
-        "step3Instruction": "add the read-only scopes below so Rudix can validate the tenant, discover sources, and read documents.",
-        "copyCallback": "Copy callback URL",
-        "scopeDescription1": "Refresh access without reauthorizing the app",
-        "scopeDescription2": "Read OneDrive files and document library content",
-        "scopeDescription3": "Discover SharePoint sites and libraries",
-        "scopeDescription4": "Validate the signed-in Microsoft account",
-        "required": "Required",
-        "recommended": "Recommended",
-        "step4Title": "Choose source scope in the wizard",
-        "step4Instruction": "select SharePoint sites, libraries, OneDrive drives, and folders, then configure file types and sync frequency.",
-        "readOnlyNote": "Rudix requests read-only Graph scopes only. It does not modify or delete Microsoft 365 content."
+        "title": "يلزم إعداد مستأجر Microsoft 365",
+        "subtitle": "خطوة تُنفّذ مرة واحدة: سجّل تطبيقًا في Azure قبل الربط",
+        "introduction": "يتصل Rudix بـ SharePoint وOneDrive عبر Microsoft Graph. اضبط OAuth، ثم اختر المواقع والمكتبات ومحركات الأقراص والمجلدات وأنواع الملفات ووتيرة المزامنة.",
+        "open": "افتح",
+        "azurePortal": "مدخل Azure",
+        "step1Title": "تسجيل تطبيق",
+        "step1Instruction": "سجّل تطبيقًا ودوّن المستأجر وClient ID وClient Secret.",
+        "step2Title": "إضافة عنوان إعادة التوجيه",
+        "step2Instruction": "ضمن Authentication، أضف عنوان الاستدعاء هذا كما هو:",
+        "step3Title": "منح أذونات Microsoft Graph",
+        "step3Instruction": "أضف نطاقات القراءة أدناه ليتمكن Rudix من التحقق من المستأجر واكتشاف المصادر وقراءة المستندات.",
+        "copyCallback": "نسخ عنوان الاستدعاء",
+        "scopeDescription1": "تجديد الوصول دون إعادة تفويض التطبيق",
+        "scopeDescription2": "قراءة ملفات OneDrive ومحتوى مكتبات المستندات",
+        "scopeDescription3": "اكتشاف مواقع SharePoint ومكتباته",
+        "scopeDescription4": "التحقق من حساب Microsoft المسجّل دخوله",
+        "required": "مطلوب",
+        "recommended": "موصى به",
+        "step4Title": "اختيار النطاق في المعالج",
+        "step4Instruction": "اختر مواقع SharePoint والمكتبات ومحركات OneDrive والمجلدات، ثم اضبط أنواع الملفات ووتيرة المزامنة.",
+        "readOnlyNote": "يطلب Rudix نطاقات القراءة في Graph فقط، ولا يعدّل محتوى Microsoft 365 أو يحذفه."
       },
       "providers": {
         "google_drive": {
-          "description": "Connect Google Drive folders and shared drives while preserving permissions and source metadata."
+          "description": "اربط مجلدات Google Drive ومساحات التخزين المشتركة مع الحفاظ على الأذونات وبيانات المصدر."
         },
         "notion": {
-          "description": "Connect a Notion workspace and index pages, databases, and searchable metadata."
+          "description": "اربط مساحة عمل Notion وفهرس الصفحات وقواعد البيانات والبيانات الوصفية."
         },
         "microsoft-sharepoint-onedrive": {
-          "description": "Connect Microsoft 365 sites, libraries, folders, and OneDrive content with provenance and ACL metadata."
+          "description": "اربط مواقع Microsoft 365 ومكتباته ومجلداته ومحتوى OneDrive مع بيانات المصدر وحقوق الوصول."
         }
+      },
+      "capabilitiesTitle": "ما الذي يشمله",
+      "authTypes": {
+        "oauth2": "بحسابك لدى المزوّد (OAuth)",
+        "api_token": "رمز API",
+        "service_account": "حساب خدمة",
+        "basic": "اسم المستخدم وكلمة المرور",
+        "none": "لا حاجة إلى تسجيل الدخول"
       }
     }
   },
@@ -7173,11 +7158,6 @@
     "revokeKey": "إلغاء المفتاح"
   },
   "agentWorkspace": {
-    "page": {
-      "eyebrow": "مساحة عمل الوكلاء",
-      "title": "سير عمل الوكلاء بتنفيذ قابل للتتبع",
-      "description": "أنشئ خطة ونفّذ عملاً مستندًا إلى المصادر وافحص مسار الاستدلال وراجع الموافقات مع الحفاظ على سياق التدقيق."
-    },
     "statuses": {
       "queued": "في الانتظار",
       "running": "قيد التشغيل",
@@ -7207,28 +7187,22 @@
     "outputShort": "الإخراج",
     "outputs": "المخرجات",
     "error": "خطأ",
-    "loadingRun": "جارٍ تحميل التشغيل…",
-    "loadingRuns": "جارٍ تحميل عمليات التشغيل…",
-    "untitledRun": "تشغيل بلا عنوان",
-    "viewTrace": "عرض التتبع",
+    "untitledRun": "مهمة بلا عنوان",
+    "viewTrace": "السجل الكامل",
     "cancelling": "جارٍ الإلغاء…",
-    "cancelRun": "إلغاء التشغيل",
+    "cancelRun": "إلغاء المهمة",
     "steps": "الخطوات",
     "toolCalls": "استدعاءات الأدوات",
-    "cost": "التكلفة",
     "started": "بدأ",
-    "runFailed": "فشل التشغيل",
+    "runFailed": "فشلت المهمة",
     "traceId": "معرّف التتبع",
-    "reasoningTimeline": "الخط الزمني للاستدلال",
-    "toolCallLog": "سجل استدعاءات الأدوات",
-    "effectivePolicy": "السياسة الفعلية",
+    "reasoningTimeline": "الخطوات بالتفصيل",
+    "effectivePolicy": "السياسة",
     "finalAnswer": "الإجابة النهائية",
-    "noResponse": "لا توجد استجابة",
     "citations": "الاستشهادات ({count})",
     "source": "المصدر {number}",
-    "newRun": "تشغيل جديد",
-    "selectRun": "اختر تشغيلًا أو ابدأ تشغيلًا لفحصه هنا",
-    "recentRuns": "عمليات التشغيل الأخيرة",
+    "newRun": "مهمة جديدة",
+    "recentRuns": "المهام الأخيرة",
     "total": "الإجمالي {count}",
     "cancel": "إلغاء",
     "apply": "تطبيق",
@@ -7237,12 +7211,7 @@
       "description": "لا توجد استجابة"
     },
     "noTools": {
-      "title": "استدعاءات الأدوات",
-      "description": "استدعاءات الأدوات"
-    },
-    "noRuns": {
-      "title": "اختر تشغيلًا أو ابدأ تشغيلًا لفحصه هنا",
-      "description": "اختر تشغيلًا أو ابدأ تشغيلًا لفحصه هنا"
+      "description": "لم تستخدم هذه المهمة أي أدوات بعد."
     },
     "approval": {
       "required": "الموافقة مطلوبة",
@@ -7250,15 +7219,13 @@
       "approve": "موافقة",
       "reject": "رفض",
       "reason": "السبب",
-      "humanRequired": "التدخل البشري مطلوب",
       "waiting": "هناك {count} إجراء بانتظار الموافقة.",
       "history": "سجل الموافقات"
     },
     "queue": {
       "expired": "منتهي الصلاحية",
       "expiresIn": "ينتهي خلال {minutes}د {seconds}ث",
-      "run": "التشغيل",
-      "id": "المعرّف",
+      "run": "المهمة",
       "reasonOptional": "السبب (اختياري)…",
       "approving": "جارٍ الاعتماد…",
       "requestChanges": "طلب تغييرات",
@@ -7271,40 +7238,37 @@
       "posting": "جارٍ النشر…",
       "postComment": "نشر التعليق",
       "commentPosted": "تم نشر التعليق.",
-      "title": "قائمة الموافقات",
+      "title": "بانتظار الموافقة",
       "loading": "جارٍ تحميل الموافقات…",
-      "emptyTitle": "لا توجد موافقات معلّقة",
-      "emptyDescription": "ستظهر هنا إجراءات الوكيل التي تتطلب موافقة."
+      "emptyTitle": "لا شيء بانتظار موافقتك."
     },
     "builder": {
-      "knowledgeSource": "مصدر المعرفة",
-      "organizationScope": "محدد بالمؤسسة الحالية",
-      "workflowPreset": "قالب سير العمل",
-      "objective": "الهدف",
-      "objectivePlaceholder": "صف ما ينبغي أن ينجزه سير العمل…",
-      "executionMode": "وضع التنفيذ",
-      "budgetControls": "ضوابط الميزانية",
-      "softCaps": "حدود مرنة",
+      "workflowPreset": "نوع المهمة",
+      "objective": "ما المطلوب إنجازه؟",
+      "objectivePlaceholder": "صف النتيجة التي تحتاجها…",
+      "executionMode": "طريقة العمل",
       "maxSteps": "الحد الأقصى للخطوات",
       "maxToolCalls": "الحد الأقصى لاستدعاءات الأدوات",
       "maxCost": "الحد الأقصى للتكلفة (USD)",
-      "estimate": "تقدير",
       "estimateSummary": "نحو {steps} خطوات وبتكلفة تصل إلى {cost} وفق الحدود الحالية.",
-      "planPreview": "معاينة الخطة",
-      "approvalGated": "تتضمن هذه الخطة إجراءات تتطلب الموافقة.",
+      "planPreview": "الخطة",
+      "approvalGated": "تتطلب بعض خطوات هذه الخطة موافقة.",
       "buildingPlan": "جارٍ بناء الخطة…",
-      "previewPlan": "معاينة الخطة",
-      "startingRun": "جارٍ بدء التشغيل…",
-      "executeWorkflow": "تنفيذ سير العمل"
+      "previewPlan": "عرض الخطة",
+      "startingRun": "جارٍ البدء…",
+      "executeWorkflow": "بدء المهمة",
+      "useExample": "استخدام نص نموذجي",
+      "moreSettings": "طريقة العمل والحدود",
+      "strategy": "الاستراتيجية: {strategy}"
     },
     "scope": {
-      "title": "النطاق",
+      "title": "المصادر",
       "selectScope": "تحديد النطاق",
       "allDocuments": "جميع المستندات المتاحة",
       "collection": "مجموعة",
       "collections": "المجموعات",
       "connectors": "الموصلات",
-      "noRag": "بدون RAG",
+      "noRag": "من دون مستندات",
       "files": "الملفات",
       "searchDocuments": "البحث في المستندات المفهرسة…",
       "loadingDocuments": "جارٍ تحميل المستندات…",
@@ -7371,12 +7335,12 @@
       }
     },
     "progress": {
-      "title": "تقدم التشغيل",
+      "title": "تقدّم المهمة",
       "empty": "لا توجد خطوات بعد.",
       "state": {
         "approvalTitle": "في انتظار الموافقة",
-        "approvalBody": "التشغيل متوقف مؤقتاً حتى يوافق أحد على الإجراء المعلق أو يرفضه.",
-        "budgetTitle": "توقف التشغيل عند حد {kind}",
+        "approvalBody": "المهمة متوقفة مؤقتًا حتى يوافق أحد على الإجراء المعلّق أو يرفضه.",
+        "budgetTitle": "توقفت المهمة عند حدّها: {kind}",
         "budgetBody": "أجاب بالأدلة التي جُمعت حتى الآن. ارفع الميزانية أو ضيّق السؤال للمتابعة.",
         "budgetFailedBody": "توقف قبل أن يتمكن من تقديم إجابة. ارفع الميزانية أو ضيّق السؤال وحاول مرة أخرى."
       },
@@ -7439,38 +7403,74 @@
       "maxTokens": "الحد الأقصى للرموز",
       "maxCost": "الحد الأقصى للتكلفة (دولار)",
       "specMax": "الحد الأقصى لرموز المواصفات لكل أداة"
+    },
+    "detailTabs": "تفاصيل المهمة",
+    "backToTasks": "كل المهام",
+    "trace": {
+      "title": "سجل المهمة",
+      "back": "العودة إلى مهام الوكيل",
+      "noObjective": "بلا وصف",
+      "export": "تصدير",
+      "exporting": "جارٍ التصدير…",
+      "shareAction": "مشاركة",
+      "started": "البدء",
+      "completed": "الاكتمال",
+      "cancelled": "الإلغاء",
+      "steps": "الخطوات",
+      "toolCalls": "استدعاءات الأدوات",
+      "cost": "التكلفة",
+      "surface": "بدأت عبر",
+      "traceId": "معرّف التتبع",
+      "error": "خطأ",
+      "redacted": "بعض الحقول مخفية وفق سياسة الاحتفاظ في مؤسستك.",
+      "viaLink": "فتحت هذا السجل عبر رابط مشترك. الحقول الحساسة مخفية.",
+      "timeline": "ما الذي حدث",
+      "eventCount": "{count, plural, zero {لا أحداث} one {حدث واحد} two {حدثان} few {# أحداث} many {# حدثًا} other {# حدث}}",
+      "noEvents": "لم يُسجَّل شيء لهذه المهمة.",
+      "events": {
+        "run_started": "بدأت المهمة",
+        "run_completed": "اكتملت المهمة",
+        "run_failed": "فشلت المهمة",
+        "run_cancelled": "أُلغيت المهمة",
+        "step_started": "بدأت الخطوة",
+        "step_completed": "اكتملت الخطوة",
+        "step_failed": "فشلت الخطوة",
+        "step_skipped": "تُخطّيت الخطوة",
+        "tool_called": "استُدعيت الأداة",
+        "tool_result": "نتيجة الأداة",
+        "approval_requested": "طُلبت الموافقة",
+        "approval_decided": "بُتّ في الموافقة"
+      },
+      "share": {
+        "title": "مشاركة السجل",
+        "description": "ينشئ رابطًا ينتهي تلقائيًا، للدعم مثلًا. تُخفى فيه الحقول الحساسة.",
+        "label": "تسمية (اختياري)",
+        "labelPlaceholder": "تذكرة الدعم 123",
+        "expiresIn": "ينتهي خلال",
+        "hours": "{count} ساعة",
+        "days": "{count, plural, few {# أيام} other {# يومًا}}",
+        "cancel": "إلغاء",
+        "create": "إنشاء رابط",
+        "creating": "جارٍ الإنشاء…",
+        "createdTitle": "أُنشئ الرابط",
+        "createdDescription": "يعمل حتى {date}. تُخفى فيه الحقول الحساسة.",
+        "copy": "نسخ الرابط",
+        "copied": "تم النسخ",
+        "done": "تم"
+      }
     }
   },
   "graphExplorer": {
-    "eyebrow": "رسم المؤسسة البياني",
-    "title": "مستكشف الرسم البياني",
-    "description": "ابحث عن الكيانات المدعومة بالأدلة وافحص العلاقات وافتح أدلة المصدر من الواجهة نفسها.",
     "entities": "الكيانات",
     "relationships": "العلاقات",
-    "id": "المعرّف",
-    "filter": "تصفية",
-    "reset": "إعادة تعيين",
     "clearFilters": "مسح عوامل التصفية",
     "previous": "السابق",
     "next": "التالي",
     "backToDashboard": "العودة إلى لوحة المعلومات",
     "search": "بحث",
-    "results": "النتائج",
-    "matchingEntities": "{count} كيان مطابق",
     "loading": "جارٍ تحميل مستكشف الرسم…",
-    "entityResults": "نتائج الكيانات",
     "showingEntities": "عرض {shown} من {total} كيان",
-    "pageOf": "الصفحة {page} من {pages}",
-    "filterHint": "استخدم عوامل التصفية لحصر الرسم في السجلات المدعومة بالأدلة.",
-    "overview": {
-      "title": "نظرة عامة على الرسم",
-      "avgConfidence": "متوسط الثقة {value}",
-      "lowConfidence": "ثقة منخفضة",
-      "belowThreshold": "كيانات دون الحد",
-      "entityTypes": "أنواع الكيانات"
-    },
     "relationship": {
-      "description": "تصفح علاقات الكيانات الخاصة بالمؤسسة.",
       "loading": "جارٍ تحميل العلاقات…",
       "emptyTitle": "لم يتم العثور على علاقات",
       "emptyDescription": "وسّع عوامل التصفية أو انتظر اكتمال استخراج الكيانات.",
@@ -7478,7 +7478,6 @@
     },
     "filters": {
       "relationshipType": "نوع العلاقة",
-      "minConfidence": "الحد الأدنى للثقة",
       "searchPlaceholder": "اسم الكيان أو الاسم البديل أو المصدر الخارجي",
       "entityType": "نوع الكيان",
       "allEntityTypes": "جميع أنواع الكيانات",
@@ -7498,17 +7497,18 @@
       "relation": "العلاقة",
       "toEntity": "الكيان الهدف",
       "confidence": "الثقة",
-      "status": "الحالة",
       "entity": "الكيان",
-      "aliases": "الأسماء البديلة",
       "evidence": "الأدلة",
       "documents": "المستندات",
-      "updated": "تم التحديث"
+      "updated": "تم التحديث",
+      "type": "النوع",
+      "status": "الحالة"
     },
     "errors": {
       "restrictedTitle": "مستكشف الرسم مقيّد",
       "restrictedDescription": "ليست لديك صلاحية عرض بيانات الرسم لهذه المؤسسة.",
-      "unavailable": "مستكشف الرسم غير متاح"
+      "unavailable": "مستكشف الرسم غير متاح",
+      "relationsUnavailable": "العلاقات غير متاحة"
     },
     "empty": {
       "title": "لم يتم العثور على كيانات",
@@ -7531,6 +7531,55 @@
       "system": "نظام",
       "process": "عملية",
       "obligation": "التزام"
+    },
+    "tabsLabel": "طرق عرض الرسم",
+    "filtersButton": "عوامل التصفية",
+    "summary": {
+      "entities": "{n, plural, one {كيان واحد} two {كيانان} few {# كيانات} many {# كيانًا} other {# كيان}}",
+      "relations": "{n, plural, one {علاقة واحدة} two {علاقتان} few {# علاقات} many {# علاقة} other {# علاقة}}",
+      "avgConfidence": "متوسط الثقة {value}",
+      "lowConfidence": "{n} بثقة منخفضة"
+    },
+    "entity": {
+      "back": "العودة إلى الرسم المعرفي",
+      "loading": "جارٍ تحميل الكيان…",
+      "restrictedTitle": "الكيان مقيّد",
+      "restrictedDescription": "ليس لديك إذن لعرض بيانات الرسم لهذه المؤسسة.",
+      "unavailable": "الكيان غير متاح",
+      "notFoundTitle": "الكيان غير موجود",
+      "notFoundDescription": "ربما أُزيل، أو ليس لديك وصول إليه.",
+      "id": "المعرّف",
+      "openDocument": "فتح المستند",
+      "openEvidence": "فتح الدليل",
+      "document": "المستند {id}",
+      "page": "الصفحة {page}",
+      "pages": "الصفحات {pages}",
+      "confidence": "الثقة {value}",
+      "evidenceCount": "{n, plural, one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}}",
+      "noExcerpt": "لا يوجد مقتطف",
+      "tabs": {
+        "relationships": "العلاقات",
+        "evidence": "الأدلة",
+        "documents": "المستندات",
+        "related": "كيانات مرتبطة",
+        "aliases": "الأسماء البديلة"
+      },
+      "related": {
+        "direct": "متصلة مباشرة",
+        "nearby": "ضمن النطاق",
+        "depth": "الخطوات",
+        "depthOption": "{n, plural, one {حتى خطوة واحدة} two {حتى خطوتين} few {حتى # خطوات} many {حتى # خطوة} other {حتى # خطوة}}",
+        "loading": "جارٍ تحميل الكيانات المرتبطة…"
+      },
+      "empty": {
+        "relationships": "لا توجد علاقات",
+        "relationshipsHint": "لم يُعثر على أي منها أو تخفيها عوامل التصفية.",
+        "evidence": "لا توجد أدلة من المصدر",
+        "documents": "لا توجد مستندات متصلة",
+        "direct": "لا توجد كيانات متصلة",
+        "nearby": "لم يُعثر على جيران",
+        "aliases": "لا توجد أسماء بديلة"
+      }
     }
   },
   "adminRoles": {
@@ -10532,6 +10581,94 @@
       "overview": {
         "description": "كل ما يمكنك إدارته، حسب المهمة."
       }
+    }
+  },
+  "verifiedAnswers": {
+    "newAnswer": "إجابة جديدة",
+    "search": "البحث في الإجابات",
+    "filterStatus": "الحالة",
+    "allStatuses": "كل الحالات",
+    "listLabel": "الإجابات",
+    "count": "{n, plural, one {إجابة واحدة} two {إجابتان} few {# إجابات} many {# إجابة} other {# إجابة}}",
+    "loading": "جارٍ تحميل الإجابات…",
+    "errorTitle": "تعذر تحميل الإجابات",
+    "emptyTitle": "لا توجد إجابات بعد",
+    "emptyHint": "احفظ إجابة جيدة من محادثة أو اكتب واحدة بنفسك.",
+    "noMatch": "لا توجد إجابات تطابق بحثك",
+    "clearSearch": "مسح البحث",
+    "previous": "السابق",
+    "next": "التالي",
+    "pageOf": "الصفحة {page} من {total}",
+    "stale": "قد تكون قديمة",
+    "status": {
+      "draft": "مسودة",
+      "pending_review": "بحاجة إلى مراجعة",
+      "approved": "معتمدة",
+      "published": "موثّقة",
+      "archived": "مؤرشفة",
+      "deprecated": "مهملة"
+    },
+    "card": {
+      "label": "الإجابة: {title}",
+      "sources": "المصادر",
+      "document": "المستند {id}",
+      "page": "ص {page}",
+      "deprecatedNote": "هذه الإجابة مهملة ولم تعد تُقترح. استعدها لاستخدامها مجددًا.",
+      "staleNote": "تجاوزت هذه الإجابة تاريخ المراجعة أو الانتهاء وقد تكون قديمة.",
+      "expires": "تنتهي في {date}",
+      "reviewDue": "المراجعة مستحقة في {date}"
+    },
+    "actions": {
+      "more": "إجراءات أخرى لـ {title}",
+      "submit": "إرسال للمراجعة",
+      "approve": "اعتماد",
+      "reject": "رفض",
+      "publish": "نشر",
+      "deprecate": "إهمال",
+      "restore": "استعادة",
+      "duplicate": "تكرار",
+      "archive": "أرشفة",
+      "cancel": "إلغاء"
+    },
+    "confirm": {
+      "deprecate": "هل تريد إهمال هذه الإجابة؟ لن تُقترح بعد الآن.",
+      "restore": "هل تريد استعادة هذه الإجابة كمسودة؟",
+      "archive": "هل تريد أرشفة هذه الإجابة؟",
+      "rejectTitle": "رفض الإجابة",
+      "rejectReason": "السبب",
+      "rejectConfirm": "تأكيد الرفض"
+    },
+    "create": {
+      "titleManual": "إجابة جديدة",
+      "titleMessage": "حفظ كإجابة موثّقة",
+      "titleFeedback": "حفظ إجابة من الملاحظات",
+      "noteMessage": "تُنشأ مسودة من الإجابة المحددة مع مصادرها.",
+      "noteFeedback": "تُنشأ مسودة من إجابة المحادثة التي تخصها هذه الملاحظة.",
+      "title": "العنوان",
+      "question": "السؤال",
+      "questionHint": "السؤال كما يطرحه الناس.",
+      "questionOptional": "السؤال (اختياري)",
+      "questionOptionalHint": "إن تُرك فارغًا يُستخدم مطلع الإجابة.",
+      "answer": "الإجابة",
+      "tags": "الوسوم",
+      "tagsHint": "افصل بينها بفواصل.",
+      "reviewDate": "تاريخ المراجعة",
+      "expiryDate": "تاريخ الانتهاء",
+      "submit": "إنشاء مسودة",
+      "submitting": "جارٍ الإنشاء…"
+    },
+    "admin": {
+      "tabsLabel": "قوائم الإجابات",
+      "all": "كل الإجابات",
+      "stale": "قديمة",
+      "staleEmpty": "لا توجد إجابة موثّقة تجاوزت تاريخها.",
+      "staleCount": "{n, plural, one {تجاوزت إجابة موثّقة واحدة تاريخ المراجعة أو الانتهاء.} two {تجاوزت إجابتان موثّقتان تاريخ المراجعة أو الانتهاء.} few {تجاوزت # إجابات موثّقة تاريخ المراجعة أو الانتهاء.} many {تجاوزت # إجابة موثّقة تاريخ المراجعة أو الانتهاء.} other {تجاوزت # إجابة موثّقة تاريخ المراجعة أو الانتهاء.}}"
+    },
+    "suggested": {
+      "heading": "إجابات موثّقة",
+      "expand": "توسيع",
+      "collapse": "طي",
+      "sources": "{n, plural, one {مصدر واحد} two {مصدران} few {# مصادر} many {# مصدرًا} other {# مصدر}}"
     }
   }
 }

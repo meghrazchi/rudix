@@ -192,10 +192,10 @@ export function AnswerTrustPanel({
   return (
     <div
       data-testid={`trust-panel-${messageId}`}
-      className={`text-[#2f2a46] ${
+      className={`text-app-ink ${
         hideHeader
           ? "mt-0 overflow-visible rounded-none border-0 bg-transparent shadow-none"
-          : "mt-2 overflow-hidden rounded-[24px] border border-[#d7d4e8] bg-[#fcf8ff] shadow-[0_18px_50px_rgba(53,37,205,0.08)]"
+          : "border-app-border bg-app-surface mt-2 overflow-hidden rounded-lg border"
       }`}
     >
       <TrustPanelHeader

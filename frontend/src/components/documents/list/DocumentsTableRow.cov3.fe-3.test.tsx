@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ import { DocumentsTable } from "@/components/documents/list/DocumentsTable";
 import { DocumentsTableRow } from "@/components/documents/list/DocumentsTableRow";
 import type { DocumentsPageController } from "@/components/documents/list/useDocumentsPage";
 import type { DocumentListItemResponse } from "@/lib/api/documents";
+import { renderWithProviders as render } from "@/test/render";
 
 const tp = (key: string, values?: Record<string, unknown>) =>
   values ? `${key}:${JSON.stringify(values)}` : key;
@@ -29,17 +30,15 @@ const doc = {
 
 function makeCtl(overrides: Record<string, unknown> = {}) {
   return {
-    freshnessFilterOptions: [{ value: "current", label: "Current" }],
-    qualityFilterOptions: [{ value: "unreviewed", label: "Unreviewed" }],
+    statusFilterOptions: [{ value: "indexed", label: "Indexed" }],
+    freshnessFilterOptions: [{ value: "stale", label: "Stale" }],
+    qualityFilterOptions: [{ value: "expired", label: "Expired" }],
     setAssignDocumentId: vi.fn(),
     setAssignDocumentName: vi.fn(),
     setAssignSaveError: vi.fn(),
     tp,
     capabilities: { canDelete: true, canReindex: true },
-    setSelectedDocumentId: vi.fn(),
-    setChunksOffset: vi.fn(),
-    setActionFeedback: vi.fn(),
-    setActionRequestId: vi.fn(),
+    inspectDocument: vi.fn(),
     selectedIds: new Set<string>(),
     setSelectedIds: vi.fn(),
     setDeleteModalState: vi.fn(),
@@ -95,73 +94,104 @@ function renderRow(
   );
 }
 
+const openMenu = () =>
+  userEvent.click(
+    screen.getByRole("button", {
+      name: 'rowActions:{"filename":"report.pdf"}',
+    }),
+  );
+
 describe("DocumentsTableRow", () => {
-  it("shows collections, tags, the error and badge defaults", () => {
+  it("shows the name, groups, the error and a normal state in words", () => {
     renderRow(makeCtl());
-    expect(screen.getByText("Finance")).toBeInTheDocument();
-    expect(screen.getByText("q3")).toBeInTheDocument();
-    expect(screen.getByText("board")).toBeInTheDocument();
-    expect(screen.getByText("partial extraction")).toBeInTheDocument();
-    expect(screen.getByText("Unreviewed")).toBeInTheDocument();
-    expect(screen.getByText("-")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "viewDetail" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "report.pdf" })).toHaveAttribute(
       "href",
       "/documents/d%201?back=%2Fdocuments%3Fsort_by%3Dcreated_at",
     );
+    expect(screen.getByText("Finance, #q3, #board")).toBeInTheDocument();
+    expect(screen.getByText("partial extraction")).toBeInTheDocument();
+    expect(screen.getByText("Indexed")).toBeInTheDocument();
+    expect(screen.getByText("localUpload")).toBeInTheDocument();
+    expect(screen.queryByText("Stale")).not.toBeInTheDocument();
   });
 
-  it("omits optional blocks for a bare document", () => {
+  it("names freshness and quality only when they are a problem", () => {
+    renderRow(makeCtl(), {
+      ...doc,
+      status: "failed",
+      review_status: "stale",
+      quality_state: "expired",
+    });
+    expect(screen.getByText("failed")).toBeInTheDocument();
+    expect(screen.getByText("Stale")).toBeInTheDocument();
+    expect(screen.getByText("Expired")).toBeInTheDocument();
+  });
+
+  it("names the same problem once", () => {
+    renderRow(makeCtl(), {
+      ...doc,
+      review_status: "stale",
+      quality_state: "stale",
+    });
+    expect(screen.getAllByText("Stale")).toHaveLength(1);
+    expect(screen.queryByText("stale")).not.toBeInTheDocument();
+  });
+
+  it("omits optional blocks for a bare document", async () => {
     renderRow(makeCtl({ capabilities: { canDelete: false } }), {
       ...doc,
-      collections: [],
+      collections: undefined,
       tags: undefined,
       error_message: null,
-      page_count: 3,
     });
-    expect(screen.queryByText("Finance")).not.toBeInTheDocument();
-    expect(screen.queryByText("q3")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Finance|q3/)).not.toBeInTheDocument();
     expect(screen.queryByText("partial extraction")).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument();
+    await openMenu();
     expect(screen.getByRole("button", { name: "delete" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "reindex" })).toBeDisabled();
   });
 
-  it("runs the row actions", async () => {
+  it("runs the row actions from its menu", async () => {
     const ctl = makeCtl();
     renderRow(ctl);
+    const choose = async (name: string) => {
+      await openMenu();
+      await userEvent.click(screen.getByRole("button", { name }));
+    };
 
-    await userEvent.click(screen.getByRole("button", { name: "inspect" }));
-    expect(ctl.setSelectedDocumentId).toHaveBeenCalledWith("d 1");
-    expect(ctl.setChunksOffset).toHaveBeenCalledWith(0);
-    expect(ctl.setActionFeedback).toHaveBeenCalledWith(null);
-    expect(ctl.setActionRequestId).toHaveBeenCalledWith(null);
+    await choose("inspect");
+    expect(ctl.inspectDocument).toHaveBeenCalledWith("d 1");
 
-    await userEvent.click(screen.getByRole("button", { name: "download" }));
+    await choose("download");
     expect(ctl.downloadMutation.mutate).toHaveBeenCalledWith({
       documentId: "d 1",
       filename: "report.pdf",
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "reindex" }));
+    await choose("reindex");
     expect(ctl.reindexMutation.mutate).toHaveBeenCalledWith("d 1");
 
-    await userEvent.click(screen.getByRole("button", { name: "delete" }));
+    await choose("delete");
     expect(ctl.setDeleteModalState).toHaveBeenCalledWith({
       open: true,
       documentId: "d 1",
       filenames: ["report.pdf"],
     });
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "assignCollections" }),
-    );
+    await choose("assignCollections");
     expect(ctl.setAssignDocumentId).toHaveBeenCalledWith("d 1");
     expect(ctl.setAssignDocumentName).toHaveBeenCalledWith("report.pdf");
     expect(ctl.setAssignSaveError).toHaveBeenCalledWith(null);
+
+    await openMenu();
+    expect(screen.getByRole("link", { name: "viewDetail" })).toHaveAttribute(
+      "href",
+      "/documents/d%201?back=%2Fdocuments%3Fsort_by%3Dcreated_at",
+    );
   });
 
-  it("disables busy and unavailable actions", () => {
+  it("disables busy and unavailable actions", async () => {
     renderRow(
       makeCtl({
         pendingDeleteDocumentId: "d 1",
@@ -169,13 +199,15 @@ describe("DocumentsTableRow", () => {
         pendingDownloadDocumentId: "d 1",
       }),
     );
+    await openMenu();
     for (const name of ["download", "reindex", "delete"]) {
       expect(screen.getByRole("button", { name })).toBeDisabled();
     }
   });
 
-  it("blocks downloading a deleted document", () => {
+  it("blocks downloading a deleted document", async () => {
     renderRow(makeCtl(), { ...doc, status: "deleted" });
+    await openMenu();
     expect(screen.getByRole("button", { name: "download" })).toBeDisabled();
   });
 });
@@ -216,5 +248,19 @@ describe("DocumentsTable selection", () => {
       />,
     );
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("spans the virtual rows over the columns that are left", () => {
+    const documents = Array.from({ length: 201 }, (_, index) => ({
+      ...doc,
+      document_id: `v-${index}`,
+    }));
+    render(
+      <DocumentsTable
+        ctl={asCtl(makeCtl({ documents, capabilities: { canDelete: false } }))}
+      />,
+    );
+    expect(screen.getByTestId("documents-table-virtual")).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader")).toHaveLength(5);
   });
 });

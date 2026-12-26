@@ -657,9 +657,9 @@ describe("AnswerTrustPanel", () => {
     const banner = screen
       .getByText(/Low confidence - validate this answer/i)
       .closest("div");
-    expect(banner).toHaveClass("border-[#d7d4e8]");
-    expect(banner).toHaveClass("bg-[#f5f2ff]");
-    expect(banner).toHaveClass("text-[#4f4b63]");
+    expect(banner).toHaveClass("border-app-border");
+    expect(banner).toHaveClass("bg-app-surface");
+    expect(banner).toHaveClass("text-app-ink");
     expect(
       screen.getByText(/Low confidence - validate this answer/i),
     ).toBeInTheDocument();

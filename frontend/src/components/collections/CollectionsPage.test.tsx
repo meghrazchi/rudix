@@ -242,7 +242,6 @@ describe("CollectionsPage", () => {
       collection_id: col.collection_id,
       archived: true,
     });
-    vi.spyOn(window, "confirm").mockReturnValue(true);
 
     renderWithProviders(<CollectionsPage />, { queryClient });
 
@@ -250,6 +249,10 @@ describe("CollectionsPage", () => {
       expect(screen.getByText("Engineering Handbook")).toBeInTheDocument(),
     );
 
+    await userEvent.click(
+      screen.getByRole("button", { name: "Actions for Engineering Handbook" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     await waitFor(() => {
@@ -265,7 +268,6 @@ describe("CollectionsPage", () => {
       items: [col],
       total: 1,
     });
-    vi.spyOn(window, "confirm").mockReturnValue(false);
 
     renderWithProviders(<CollectionsPage />, { queryClient });
 
@@ -273,7 +275,11 @@ describe("CollectionsPage", () => {
       expect(screen.getByText("Engineering Handbook")).toBeInTheDocument(),
     );
 
+    await userEvent.click(
+      screen.getByRole("button", { name: "Actions for Engineering Handbook" }),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(mockCollectionsApi.deleteCollection).not.toHaveBeenCalled();
   });
@@ -320,7 +326,7 @@ describe("CollectionsPage", () => {
     await userEvent.click(screen.getByText("Engineering Handbook"));
 
     await waitFor(() => {
-      expect(screen.getByText("Collection Metadata")).toBeInTheDocument();
+      expect(screen.getByText("Access Policy")).toBeInTheDocument();
     });
 
     await waitFor(() => {
@@ -485,7 +491,9 @@ describe("CollectionsPage", () => {
     expect(
       screen.getByRole("checkbox", { name: "Select all on this page" }),
     ).toBeChecked();
-    expect(screen.getByText("Document 1.pdf")).toHaveClass("text-[#2a2640]");
+    expect(
+      screen.getByRole("checkbox", { name: "Document 1.pdf" }),
+    ).toBeChecked();
 
     await userEvent.click(
       screen.getByRole("button", { name: "Update documents" }),

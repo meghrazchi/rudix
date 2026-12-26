@@ -6,6 +6,10 @@ import { GraphEntityDetailPage } from "@/components/graph/GraphEntityDetailPage"
 import { getEntityNeighbors, getGraphEntity } from "@/lib/api/graph";
 import { renderWithProviders } from "@/test/render";
 
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
+
 vi.mock("@/lib/api/graph", async () => {
   const actual =
     await vi.importActual<typeof import("@/lib/api/graph")>("@/lib/api/graph");
@@ -57,8 +61,15 @@ function relation(overrides: Record<string, unknown> = {}) {
   };
 }
 
+async function openTab(name: string) {
+  await userEvent.click(
+    screen.getByRole("tab", { name: new RegExp(`^${name}`) }),
+  );
+}
+
 describe("GraphEntityDetailPage coverage", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", "/graph/entities/entity-1");
     mockedNeighbors.mockReset();
     mockedEntity.mockReset();
     mockedNeighbors.mockResolvedValue([]);
@@ -67,7 +78,7 @@ describe("GraphEntityDetailPage coverage", () => {
   it("shows the loading state while the entity loads", () => {
     mockedEntity.mockReturnValue(new Promise(() => {}));
     renderWithProviders(<GraphEntityDetailPage entityId="entity-1" />);
-    expect(screen.getByText("Loading entity details...")).toBeInTheDocument();
+    expect(screen.getByText("Loading entity…")).toBeInTheDocument();
   });
 
   it("shows the not-found state with a link back to the explorer", async () => {
@@ -75,7 +86,7 @@ describe("GraphEntityDetailPage coverage", () => {
     renderWithProviders(<GraphEntityDetailPage entityId="entity-1" />);
     expect(await screen.findByText("Entity not found")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Back to graph explorer" }),
+      screen.getByRole("link", { name: "Back to the knowledge graph" }),
     ).toHaveAttribute("href", "/graph");
   });
 
@@ -105,17 +116,20 @@ describe("GraphEntityDetailPage coverage", () => {
     );
     renderWithProviders(<GraphEntityDetailPage entityId="entity-1" />);
     expect(await screen.findByText("Bare")).toBeInTheDocument();
-    expect(screen.getByText("Updated garbage")).toBeInTheDocument();
-    expect(screen.getByText("Confidence —")).toBeInTheDocument();
+    expect(screen.getByText("garbage")).toBeInTheDocument();
     expect(screen.getByText("No relationships")).toBeInTheDocument();
-    expect(screen.getByText("No connected documents")).toBeInTheDocument();
-    expect(screen.getByText("No connected entities")).toBeInTheDocument();
-    expect(screen.getByText("No aliases")).toBeInTheDocument();
+    await openTab("Evidence");
     expect(screen.getByText("No source evidence")).toBeInTheDocument();
+    await openTab("Documents");
+    expect(screen.getByText("No connected documents")).toBeInTheDocument();
+    await openTab("Related");
+    expect(screen.getByText("No connected entities")).toBeInTheDocument();
     expect(await screen.findByText("No neighbors found")).toBeInTheDocument();
+    await openTab("Aliases");
+    expect(screen.getByText("No aliases")).toBeInTheDocument();
   });
 
-  it("renders a missing update date as a dash", async () => {
+  it("shows a dash for a missing update date", async () => {
     mockedEntity.mockResolvedValue(
       detail({
         entity: {
@@ -123,12 +137,17 @@ describe("GraphEntityDetailPage coverage", () => {
           entity_type: "Vendor",
           canonical_name: "Dated",
           confidence: 0.5,
+          resolution_status: "verified",
           last_updated_at: null,
         },
       }),
     );
     renderWithProviders(<GraphEntityDetailPage entityId="entity-1" />);
-    expect(await screen.findByText("Updated —")).toBeInTheDocument();
+    await screen.findByText("Dated");
+    expect(screen.getByText("Updated").nextSibling).toHaveTextContent("-");
+    expect(screen.getByText("Status").nextSibling).toHaveTextContent(
+      "verified",
+    );
   });
 
   it("renders relationships in both directions with fallbacks", async () => {
@@ -177,32 +196,49 @@ describe("GraphEntityDetailPage coverage", () => {
       }),
     );
     renderWithProviders(<GraphEntityDetailPage entityId="entity-1" />);
-    await screen.findByText("4 evidence links");
-    expect(screen.getByText("4 evidence links")).toBeInTheDocument();
-    expect(screen.getByText("3 relationships")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("tab", { name: "Evidence 4" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("tab", { name: "Relationships 3" }),
+    ).toBeInTheDocument();
 
-    expect(screen.getByText("OWNS → Beta Inc")).toBeInTheDocument();
+    const row = (name: string) =>
+      within(screen.getByRole("link", { name }).closest("tr")!);
+    expect(row("Beta Inc").getByText("OWNS")).toBeInTheDocument();
+    expect(
+      row("Beta Inc").getByRole("img", { name: "Outgoing" }),
+    ).toBeVisible();
     // incoming relation from an entity without a canonical name uses its id
-    expect(screen.getByText("MANAGES ← Acme Corp")).toBeInTheDocument();
-    expect(screen.getByText("Signed 2024")).toBeInTheDocument();
-    expect(screen.getByText("USES ← Acme Corp")).toBeInTheDocument();
-    expect(screen.getByText("entity-4")).toBeInTheDocument();
-    // connected entity fallbacks
+    expect(row("entity-3").getByText("MANAGES")).toBeInTheDocument();
+    expect(
+      row("entity-3").getByRole("img", { name: "Incoming" }),
+    ).toBeVisible();
+    expect(row("entity-3").getByText("Signed 2024")).toBeInTheDocument();
+    expect(row("entity-4").getByText("USES")).toBeInTheDocument();
+    expect(screen.queryByText("42")).not.toBeInTheDocument();
+
+    await openTab("Related");
     expect(screen.getByRole("link", { name: "entity-3" })).toHaveAttribute(
       "href",
       "/graph/entities/entity-3",
     );
-    expect(screen.getByText(/Organization · 1 relationships/)).toBeVisible();
-    expect(screen.getByText(/^Entity · 2 relationships/)).toBeVisible();
+    expect(screen.getByText("Organization · 1 relationship")).toBeVisible();
+    expect(screen.getByText("Entity · 2 relationships")).toBeVisible();
   });
 
   it("applies the type and direction filters to the request", async () => {
     mockedEntity.mockResolvedValue(detail());
     renderWithProviders(<GraphEntityDetailPage entityId="entity-1" />);
     await screen.findByText("Acme Corp");
-    await userEvent.type(screen.getByPlaceholderText("OWNS"), "  MANAGES ");
-    await userEvent.selectOptions(screen.getByLabelText("Direction"), "in");
-    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    await userEvent.type(
+      screen.getByLabelText("Relationship type"),
+      "  MANAGES ",
+    );
+    await userEvent.selectOptions(
+      screen.getByLabelText("Relationship direction"),
+      "in",
+    );
     await waitFor(() =>
       expect(mockedEntity).toHaveBeenLastCalledWith("entity-1", {
         rel_type: "MANAGES",
@@ -210,7 +246,10 @@ describe("GraphEntityDetailPage coverage", () => {
         limit: 100,
       }),
     );
-    await userEvent.selectOptions(screen.getByLabelText("Direction"), "out");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Relationship direction"),
+      "out",
+    );
     expect(
       screen.getByRole("option", { name: "Outgoing" }),
     ).toBeInTheDocument();
@@ -289,39 +328,47 @@ describe("GraphEntityDetailPage coverage", () => {
     renderWithProviders(<GraphEntityDetailPage entityId="ent/1" />);
     await screen.findByText("Acme Corp");
 
-    expect(screen.getByText("Also known as ACME Inc")).toBeInTheDocument();
-    expect(screen.getByText("Document doc-9 · Page 3")).toBeInTheDocument();
-    expect(screen.getByText("Document — · Page —")).toBeInTheDocument();
-
-    expect(screen.getByText("Pages — · 1 evidence links")).toBeInTheDocument();
-    expect(screen.getByText("Connectors: —")).toBeInTheDocument();
+    await openTab("Aliases");
+    expect(screen.getByText(/Also known as ACME Inc/)).toBeInTheDocument();
     expect(
-      screen.getByText("Pages 1, 4 · 2 evidence links"),
+      screen.getByRole("link", { name: "Document doc-9 · Page 3" }),
+    ).toHaveAttribute(
+      "href",
+      "/documents/doc-9?back=%2Fgraph%2Fentities%2Fent%2F1",
+    );
+
+    await openTab("Documents");
+    expect(screen.getByText("1 piece of evidence")).toBeInTheDocument();
+    expect(
+      screen.getByText("2 pieces of evidence · Pages 1, 4 · confluence, jira"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Connectors: confluence, jira")).toBeVisible();
-    const openDocs = screen.getAllByRole("link", { name: "Open document" });
-    expect(openDocs[0]).toHaveAttribute(
+    expect(
+      screen.getAllByRole("link", { name: "Open document" })[0],
+    ).toHaveAttribute(
       "href",
       "/documents/doc%20a?back=%2Fgraph%2Fentities%2Fent%2F1",
     );
 
+    await openTab("Evidence");
     expect(screen.getByText("No excerpt")).toBeInTheDocument();
     expect(screen.getByText("Cited text")).toBeInTheDocument();
     expect(screen.queryByText("Raw text")).not.toBeInTheDocument();
     expect(screen.getByText("Only raw text")).toBeInTheDocument();
-    expect(screen.getByText("Page 7 · Confidence 80%")).toBeInTheDocument();
-    expect(screen.getByText("Page — · Confidence —")).toBeInTheDocument();
-    expect(screen.getByText("https://wiki.example.com/p/1")).toBeVisible();
-    const evidenceLinks = screen.getAllByRole("link", {
-      name: "Open evidence",
-    });
-    expect(evidenceLinks[0]).toHaveAttribute(
+    expect(screen.getByText("Document doc a")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Ref-1 · Document doc-2 · Page 7 · Confidence 80% · confluence · https://wiki.example.com/p/1",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link", { name: "Open evidence" })[0],
+    ).toHaveAttribute(
       "href",
       "/documents/doc%20a?chunk_id=chunk%201&back=%2Fgraph%2Fentities%2Fent%2F1",
     );
   });
 
-  it("renders neighbor cards, loading text and singular depth", async () => {
+  it("lists what is within reach and follows the chosen depth", async () => {
     mockedEntity.mockResolvedValue(detail());
     let resolveNeighbors: (value: never) => void = () => {};
     mockedNeighbors.mockReturnValueOnce(
@@ -330,7 +377,11 @@ describe("GraphEntityDetailPage coverage", () => {
       }),
     );
     renderWithProviders(<GraphEntityDetailPage entityId="entity-1" />);
-    expect(await screen.findByText("Loading neighbors…")).toBeInTheDocument();
+    await screen.findByText("Acme Corp");
+    await openTab("Related");
+    expect(
+      await screen.findByText("Loading related entities…"),
+    ).toBeInTheDocument();
     resolveNeighbors([
       {
         entity_id: "n-1",
@@ -348,23 +399,28 @@ describe("GraphEntityDetailPage coverage", () => {
         rel_type: "KNOWS",
         direction: "out",
       },
+      {
+        entity_id: "n-3",
+        canonical_name: "Delta",
+        entity_type: "Person",
+        confidence: null,
+        rel_type: null,
+        direction: "sideways",
+      },
     ] as never);
     const bare = await screen.findByRole("link", { name: "n-1" });
-    expect(bare.closest("div")?.parentElement).toHaveTextContent(/Entity/);
-    expect(screen.getByText("Person · 50% confidence")).toBeInTheDocument();
-    expect(screen.getByText("KNOWS")).toBeInTheDocument();
-    expect(screen.getByText("out")).toBeInTheDocument();
-
-    await userEvent.selectOptions(screen.getByLabelText("Depth"), "1");
+    expect(bare.closest("li")).toHaveTextContent("n-1Entity");
     expect(
-      screen.getByText(/reachable within 1 hop via any relationship type/),
+      screen.getByText("Person · KNOWS · Outgoing · Confidence 50%"),
     ).toBeInTheDocument();
+    expect(screen.getByText("Person · sideways")).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText("Steps"), "1");
     await waitFor(() =>
       expect(mockedNeighbors).toHaveBeenLastCalledWith("entity-1", {
         depth: 1,
         limit: 30,
       }),
     );
-    expect(within(document.body).getAllByText(/hop/).length).toBeGreaterThan(0);
   });
 });

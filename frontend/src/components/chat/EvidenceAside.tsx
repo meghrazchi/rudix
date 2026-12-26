@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { CitationDetails } from "@/components/chat/CitationDetails";
@@ -7,6 +7,8 @@ import { toAbsoluteBrowserHref } from "@/components/chat/chat-citations";
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { AgentRunTimelineController } from "@/components/chat/hooks/useAgentRunTimeline";
 import type { CitationPanelController } from "@/components/chat/hooks/useCitationPanel";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { copyToClipboard } from "@/lib/export-utils";
 
@@ -40,199 +42,147 @@ export function EvidenceAside({
     activePreviewCitationKey,
   } = panel;
 
+  const isOpen = isKnowledgeHubOpen || previewCitationSet !== null;
+  const confidence = selectedCitationTurn
+    ? {
+        high: tc("confidenceHigh"),
+        medium: tc("confidenceMedium"),
+        low: tc("confidenceLow"),
+      }[selectedCitationTurn.response.confidence_category]
+    : null;
+
+  function copyLink() {
+    if (!activePreviewCitationSourceHref || !activePreviewCitationKey) return;
+    void copyToClipboard(
+      toAbsoluteBrowserHref(activePreviewCitationSourceHref),
+    ).then(() => {
+      setCopiedCitationLinkKey(activePreviewCitationKey);
+      window.setTimeout(() => setCopiedCitationLinkKey(null), 1800);
+    });
+  }
+
   return (
     <aside
-      className={`relative flex min-h-0 flex-col overflow-hidden border-l border-[#e4e1ee] bg-[#fcf8ff] shadow-sm ${isKnowledgeHubOpen || previewCitationSet !== null ? "" : "hidden"}`}
+      aria-label={
+        activePreviewCitation
+          ? tc("citationDetailsTitle")
+          : tc("knowledgeHubTitle")
+      }
+      className={
+        isOpen
+          ? "border-app-border bg-app-surface fixed inset-0 z-40 flex min-h-0 flex-col overflow-hidden border-s sm:start-auto sm:w-[420px] xl:static xl:z-auto xl:w-auto"
+          : "hidden"
+      }
     >
-      <div className="flex min-h-16 shrink-0 items-center justify-between border-b border-[#e4e1ee] bg-white px-6 py-3">
-        <div className="flex items-center gap-3">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#3525cd] shadow-[0_0_8px_rgba(53,37,205,0.6)]" />
-          <div>
-            <h2 className="font-bold tracking-tight text-[#1b1b24]">
-              {activePreviewCitation
-                ? tc("citationDetailsTitle")
-                : tc("knowledgeHubTitle")}
-            </h2>
-            <p className="text-xs text-[#464555]">
-              {activePreviewCitation
-                ? tc("citationDetailsSubtitle")
-                : tc("knowledgeHubSubtitle")}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setIsKnowledgeHubOpen(false);
-            setPreviewCitationSet(null);
-          }}
-          aria-label={
+      <div className="flex h-14 shrink-0 items-center justify-between gap-3 px-4">
+        <h2 className="text-app-ink text-base font-semibold">
+          {activePreviewCitation
+            ? tc("citationDetailsTitle")
+            : tc("knowledgeHubTitle")}
+        </h2>
+        <IconButton
+          label={
             activePreviewCitation
               ? tc("closeCitationDetails")
               : tc("closeKnowledgeHub")
           }
-          className="cursor-pointer rounded-full p-2 text-[#777587] transition-colors hover:bg-[#f0ecf9] hover:text-[#1b1b24]"
-        >
-          <span
-            className="material-symbols-outlined text-[20px]"
-            aria-hidden="true"
-          >
-            close
-          </span>
-        </button>
+          icon={<X aria-hidden="true" className="h-4 w-4" />}
+          onClick={() => {
+            setIsKnowledgeHubOpen(false);
+            setPreviewCitationSet(null);
+          }}
+        />
       </div>
 
-      <div className="rudix-chat-scrollbar flex-1 overflow-y-auto">
+      <div className="rudix-chat-scrollbar flex-1 overflow-y-auto px-4 pb-6">
         {activePreviewCitation ? (
           <CitationDetails
             panel={panel}
             activePreviewCitation={activePreviewCitation}
           />
         ) : (
-          <KnowledgeHub
-            panel={panel}
-            agentRun={agentRun}
-            selectedCitationTurn={selectedCitationTurn}
-            canDecideApprovals={canDecideApprovals}
-            showDebugDetails={showDebugDetails}
-          />
+          <>
+            {confidence ? (
+              <p className="text-app-ink-muted mb-4 flex flex-wrap gap-x-4 text-sm">
+                <span>
+                  {tc("confidenceMetric")}:{" "}
+                  <span className="text-app-ink">{confidence}</span>
+                </span>
+                <span>
+                  {tc("sourcesMetric")}:{" "}
+                  <span className="text-app-ink">
+                    {selectedCitationDocumentCount}
+                  </span>
+                </span>
+              </p>
+            ) : null}
+            <KnowledgeHub
+              panel={panel}
+              agentRun={agentRun}
+              selectedCitationTurn={selectedCitationTurn}
+              canDecideApprovals={canDecideApprovals}
+              showDebugDetails={showDebugDetails}
+            />
+          </>
         )}
       </div>
 
       {activePreviewCitation ? (
-        <div className="border-t border-[#e4e1ee] bg-[#f5f2ff] p-4">
-          <div className="mb-4 grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                if (
-                  !activePreviewCitationSourceHref ||
-                  !activePreviewCitationKey
-                ) {
-                  return;
-                }
-                void copyToClipboard(
-                  toAbsoluteBrowserHref(activePreviewCitationSourceHref),
-                ).then(() => {
-                  setCopiedCitationLinkKey(activePreviewCitationKey);
-                  window.setTimeout(() => setCopiedCitationLinkKey(null), 1800);
-                });
-              }}
-              className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-[#c7c4d8] bg-white px-2 py-2.5 text-[11px] font-black text-[#464555] shadow-sm transition-colors hover:bg-[#f0ecf9] hover:text-[#3525cd]"
-            >
-              <span
-                className="material-symbols-outlined text-[18px]"
-                aria-hidden="true"
-              >
-                link
-              </span>
-              {copiedCitationLinkKey === activePreviewCitationKey
-                ? tc("citationCopiedLink")
-                : tc("citationCopyLink")}
-            </button>
-
+        <div className="border-app-border space-y-2 border-t p-4">
+          {citationDownloadMutation.isError ? (
+            <p role="alert" className="text-app-danger text-sm">
+              {getApiErrorMessage(citationDownloadMutation.error)}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
             {isActivePreviewCitationSourceExternal ? (
               <a
                 href={activePreviewCitationSourceHref ?? "#"}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#c7c4d8] bg-white px-2 py-2.5 text-[11px] font-black text-[#464555] shadow-sm transition-colors hover:bg-[#f0ecf9] hover:text-[#3525cd]"
+                className={buttonClass("primary", "sm")}
               >
-                <span
-                  className="material-symbols-outlined text-[18px]"
-                  aria-hidden="true"
-                >
-                  open_in_new
-                </span>
                 {tc("citationOpenSource")}
               </a>
             ) : (
-              <Link
+              <Button
+                variant="primary"
+                size="sm"
                 href={activePreviewCitationSourceHref ?? "#"}
-                className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#c7c4d8] bg-white px-2 py-2.5 text-[11px] font-black text-[#464555] shadow-sm transition-colors hover:bg-[#f0ecf9] hover:text-[#3525cd]"
               >
-                <span
-                  className="material-symbols-outlined text-[18px]"
-                  aria-hidden="true"
-                >
-                  open_in_new
-                </span>
                 {tc("citationOpenSource")}
-              </Link>
+              </Button>
             )}
-
-            <button
-              type="button"
+            <Button size="sm" onClick={copyLink}>
+              {copiedCitationLinkKey === activePreviewCitationKey
+                ? tc("citationCopiedLink")
+                : tc("citationCopyLink")}
+            </Button>
+            <Button
+              size="sm"
               disabled={citationDownloadMutation.isPending}
-              onClick={() => {
-                citationDownloadMutation.mutate(activePreviewCitation);
-              }}
-              className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-[#c7c4d8] bg-white px-2 py-2.5 text-[11px] font-black text-[#464555] shadow-sm transition-colors hover:bg-[#f0ecf9] hover:text-[#3525cd] disabled:cursor-not-allowed disabled:opacity-60"
+              onClick={() =>
+                citationDownloadMutation.mutate(activePreviewCitation)
+              }
             >
-              <span
-                className="material-symbols-outlined text-[18px]"
-                aria-hidden="true"
-              >
-                download
-              </span>
               {citationDownloadMutation.isPending
                 ? tc("citationDownloading")
                 : tc("citationDownload")}
-            </button>
+            </Button>
           </div>
-          {citationDownloadMutation.isError ? (
-            <p className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-              {getApiErrorMessage(citationDownloadMutation.error)}
-            </p>
-          ) : null}
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ms-3"
             onClick={() => {
               setPreviewCitationSet(null);
               setIsKnowledgeHubOpen(true);
             }}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#3525cd] px-4 py-3 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#2b1fa6]"
           >
-            <span
-              className="material-symbols-outlined text-[18px]"
-              aria-hidden="true"
-            >
-              insights
-            </span>
             {tc("citationReadCollectionInsights")}
-          </button>
+          </Button>
         </div>
-      ) : (
-        <div className="border-t border-[#e4e1ee] bg-white p-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-lg border border-[#c7c4d8] bg-[#f0ecf9] p-2">
-              <p className="mb-1 text-[9px] font-bold tracking-wider text-[#464555] uppercase">
-                {tc("confidenceMetric")}
-              </p>
-              <p className="text-lg font-semibold text-[#3525cd]">
-                {selectedCitationTurn
-                  ? selectedCitationTurn.response.confidence_category === "high"
-                    ? tc("confidenceHigh")
-                    : selectedCitationTurn.response.confidence_category ===
-                        "medium"
-                      ? tc("confidenceMedium")
-                      : tc("confidenceLow")
-                  : "—"}
-              </p>
-            </div>
-            <div className="rounded-lg border border-[#c7c4d8] bg-[#f0ecf9] p-2">
-              <p className="mb-1 text-[9px] font-bold tracking-wider text-[#464555] uppercase">
-                {tc("sourcesMetric")}
-              </p>
-              <p className="text-lg font-semibold text-[#3525cd]">
-                {selectedCitationDocumentCount > 0
-                  ? String(selectedCitationDocumentCount).padStart(2, "0")
-                  : "—"}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      ) : null}
     </aside>
   );
 }

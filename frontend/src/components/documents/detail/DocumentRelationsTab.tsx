@@ -107,24 +107,24 @@ function QueryState({
 function RelatedRow({ item, t }: { item: RelatedDocumentItem; t: Translate }) {
   const anchor = item.evidence.anchor;
   return (
-    <li className="rounded-lg border border-[#e9e6f5] bg-white px-3 py-2">
+    <li className="border-app-border border-t pt-5">
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href={`/documents/${encodeURIComponent(item.document.document_id)}`}
-          className="text-sm font-semibold text-[#3525cd] hover:underline"
+          className="text-app-accent text-sm font-semibold hover:underline"
         >
           {item.document.filename}
         </Link>
         {item.document.file_type ? (
-          <span className="rounded bg-[#f0ecf9] px-1.5 py-0.5 text-[10px] font-bold text-[#5d58a8] uppercase">
+          <span className="bg-app-subtle text-app-ink-muted rounded px-1.5 py-0.5 text-xs font-semibold">
             {item.document.file_type}
           </span>
         ) : null}
       </div>
       {anchor ? (
-        <p className="mt-1 text-xs text-[#4f4a66] italic">“{anchor}”</p>
+        <p className="text-app-ink mt-1 text-xs italic">“{anchor}”</p>
       ) : null}
-      <p className="mt-1 text-[11px] text-[#69637f]">
+      <p className="text-app-ink-muted mt-1 text-xs">
         {evidenceParts(item, t).join(" · ")}
       </p>
     </li>
@@ -164,10 +164,8 @@ export function DocumentRelationsTab({ documentId }: { documentId: string }) {
     <section className="space-y-3" data-testid="document-relations">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-            {t("title")}
-          </h3>
-          <p className="text-xs text-[#69637f]">{t("description")}</p>
+          <h3 className="text-app-ink text-base font-semibold">{t("title")}</h3>
+          <p className="text-app-ink-muted text-xs">{t("description")}</p>
         </div>
         <div role="group" aria-label={t("viewLabel")} className="flex gap-1">
           {(["list", "graph"] as const).map((mode) => (
@@ -178,8 +176,8 @@ export function DocumentRelationsTab({ documentId }: { documentId: string }) {
               onClick={() => setView(mode)}
               className={`rounded-md px-3 py-1 text-xs font-semibold ${
                 view === mode
-                  ? "bg-[#3525cd] text-white"
-                  : "border border-[#d7d4e8] text-[#4f4a66]"
+                  ? "bg-app-accent text-app-on-accent"
+                  : "border-app-border text-app-ink border"
               }`}
             >
               {mode === "list" ? t("viewList") : t("viewGraph")}
@@ -206,9 +204,9 @@ export function DocumentRelationsTab({ documentId }: { documentId: string }) {
           <div className="space-y-4">
             {groupByReason(items).map(([reason, rows]) => (
               <div key={reason} className="space-y-2">
-                <h4 className="text-xs font-bold text-[#2f2a46]">
+                <h4 className="text-app-ink text-base font-semibold">
                   {relationReasonLabel(t, reason)}{" "}
-                  <span className="font-normal text-[#69637f]">
+                  <span className="text-app-ink-muted font-normal">
                     ({rows.length})
                   </span>
                 </h4>
@@ -227,7 +225,7 @@ export function DocumentRelationsTab({ documentId }: { documentId: string }) {
                   onClick={() =>
                     setOffset(Math.max(0, offset - RELATIONS_PAGE_SIZE))
                   }
-                  className="rounded-md border border-[#d7d4e8] px-3 py-1 text-xs font-semibold text-[#4f4a66] disabled:opacity-50"
+                  className="border-app-border text-app-ink rounded-md border px-3 py-1 text-xs font-semibold disabled:opacity-50"
                 >
                   {t("previous")}
                 </button>
@@ -235,7 +233,7 @@ export function DocumentRelationsTab({ documentId }: { documentId: string }) {
                   type="button"
                   disabled={!data.has_more}
                   onClick={() => setOffset(offset + RELATIONS_PAGE_SIZE)}
-                  className="rounded-md border border-[#d7d4e8] px-3 py-1 text-xs font-semibold text-[#4f4a66] disabled:opacity-50"
+                  className="border-app-border text-app-ink rounded-md border px-3 py-1 text-xs font-semibold disabled:opacity-50"
                 >
                   {t("next")}
                 </button>
@@ -245,12 +243,12 @@ export function DocumentRelationsTab({ documentId }: { documentId: string }) {
         )
       ) : (
         <div className="space-y-2">
-          <label className="flex items-center gap-2 text-xs text-[#4f4a66]">
+          <label className="text-app-ink flex items-center gap-2 text-xs">
             {t("depthLabel")}
             <select
               value={depth}
               onChange={(event) => setDepth(event.target.value === "2" ? 2 : 1)}
-              className="rounded border border-[#d7d4e8] px-2 py-1 text-xs"
+              className="border-app-border rounded border px-2 py-1 text-xs"
             >
               <option value="1">{t("depthOne")}</option>
               <option value="2">{t("depthTwo")}</option>

@@ -18,9 +18,9 @@ describe("agreement level helpers", () => {
     expect(agreementLevelLabel("conflicting", t)).toBe(
       "conflict.level.conflicting",
     );
-    expect(agreementLevelClass("conflicting")).toContain("bg-rose-50");
-    expect(agreementLevelClass("partial")).toContain("bg-amber-50");
-    expect(agreementLevelClass("full")).toContain("bg-emerald-50");
+    expect(agreementLevelClass("conflicting")).toContain("text-app-danger");
+    expect(agreementLevelClass("partial")).toContain("text-app-warning");
+    expect(agreementLevelClass("full")).toContain("text-app-success");
   });
 });
 

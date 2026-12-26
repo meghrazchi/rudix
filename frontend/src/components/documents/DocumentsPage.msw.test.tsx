@@ -171,7 +171,7 @@ describe("DocumentsPage upload states (MSW)", () => {
 
     await userEvent.click(
       screen.getByRole("button", {
-        name: /Upload Documents|Open upload modal/i,
+        name: /^Upload document$/i,
       }),
     );
 
@@ -202,7 +202,7 @@ describe("DocumentsPage upload states (MSW)", () => {
     await screen.findByText("policy.pdf");
     await userEvent.click(
       screen.getByRole("button", {
-        name: /Upload Documents|Open upload modal/i,
+        name: /^Upload document$/i,
       }),
     );
 
@@ -234,7 +234,7 @@ describe("DocumentsPage upload states (MSW)", () => {
     await screen.findByText("policy.pdf");
     await userEvent.click(
       screen.getByRole("button", {
-        name: /Upload Documents|Open upload modal/i,
+        name: /^Upload document$/i,
       }),
     );
 
@@ -322,6 +322,7 @@ describe("DocumentsPage filters/sorting/pagination (MSW)", () => {
       ).toBe(true);
     });
 
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
     await userEvent.selectOptions(screen.getByLabelText("Sort"), "updated_at");
     await waitFor(() => {
       expect(

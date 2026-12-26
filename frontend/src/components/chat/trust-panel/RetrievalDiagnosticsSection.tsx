@@ -84,7 +84,7 @@ export function RetrievalDiagnosticsSection({
           {retrievalDiagnostics.retrieval_filters.map((filter) => (
             <span
               key={filter}
-              className="rounded-full border border-[#d7d4e8] bg-[#faf9ff] px-2 py-0.5 text-[10px] font-medium text-[#6a6780]"
+              className="border-app-border bg-app-surface text-app-ink-muted rounded-md border px-2 py-0.5 text-xs font-medium"
             >
               {filter}
             </span>

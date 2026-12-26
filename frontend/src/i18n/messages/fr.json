@@ -2500,7 +2500,6 @@
     "description": "Gérez les documents de votre base de connaissances",
     "upload": "Téléverser un document",
     "noDocuments": "Aucun document pour le moment",
-    "noDocumentsDescription": "Téléversez un document pour commencer",
     "status": {
       "uploaded": "Téléversé",
       "processing": "Traitement",
@@ -2515,11 +2514,7 @@
     "recentDocuments": "Documents récents",
     "page": {
       "readOnlyRole": "Rôle en lecture seule",
-      "openUploadModal": "Ouvrir la fenêtre de téléversement",
-      "uploadTitle": "Téléverser des documents",
       "uploadDescription": "Glissez-déposez vos fichiers ici, ou cliquez pour parcourir. Nous prenons en charge {types} avec une taille maximale de {maxMb} Mo par fichier.",
-      "indexingStatus": "État de l’indexation",
-      "totalFiles": "Nombre total de fichiers",
       "indexedCount": "Indexés : {count}",
       "processingCount": "En traitement : {count}",
       "failedCount": "En échec : {count}",
@@ -2540,8 +2535,6 @@
       "accessDeniedDesc": "Vous n’avez pas l’autorisation de lister les documents dans cette organisation.",
       "noDocumentsFound": "Aucun document trouvé",
       "noDocumentsMatch": "Aucun document ne correspond à « {query} ».",
-      "uploadFirst": "Téléversez votre premier fichier {types} pour lancer l’indexation et la récupération.",
-      "clearSearch": "Effacer la recherche",
       "uploadDocument": "Téléverser un document",
       "roleCannotUpload": "Votre rôle ne peut pas téléverser de nouveaux documents.",
       "tableFilename": "Nom de fichier",
@@ -2558,15 +2551,7 @@
       "deleteSelected": "Supprimer la sélection ({count})",
       "previous": "Précédent",
       "next": "Suivant",
-      "maximize": "Maximiser la précision de récupération",
-      "maximizeDesc": "Découpez les fichiers volumineux en fragments optimisés et conservez un chevauchement de 10 à 15 % pour une récupération haute fidélité dans les workflows de support et d’ingénierie.",
-      "optimizeSettings": "Optimiser les paramètres",
-      "lastActivity": "Dernière activité",
-      "recentUpload": "Téléversement récent disponible",
-      "noRecentUploads": "Aucun téléversement récent",
-      "uploadStart": "Téléversez un document pour commencer",
       "detailTitle": "Détail du document",
-      "close": "Fermer",
       "loadingDetails": "Chargement des détails du document...",
       "detailAccessDenied": "Accès au détail du document refusé",
       "detailAccessDeniedDesc": "Vous n’avez pas l’autorisation d’inspecter ce document.",
@@ -2607,7 +2592,6 @@
       "chunkIndex": "Fragment n° {index}",
       "chunkPage": "Page {n}",
       "chunkTokens": "{n} jetons",
-      "updatedDate": "Mis à jour le {date}",
       "freshnessLabel": "Fraîcheur",
       "freshnessAll": "Tous les niveaux de fraîcheur",
       "freshnessCurrent": "Actuel",
@@ -2630,10 +2614,6 @@
       "bulkDeleteRetained": "{count} conservés par la politique",
       "bulkDeleteErrors": "{count} erreurs",
       "reindexRequested": "Réindexation demandée pour {documentId}. État de la file : {status}.",
-      "onboardingTitle": "Nouveau sur Rudix ?",
-      "onboardingDescription": "Suivez le guide de démarrage pour importer votre premier document, attendre son indexation et poser votre première question.",
-      "onboardingAction": "Ouvrir le guide de démarrage",
-      "goToChat": "Accéder au chat",
       "selectAll": "Tout sélectionner",
       "inspect": "Inspecter",
       "viewDetail": "Afficher le détail",
@@ -2656,7 +2636,16 @@
       "uploadCanceled": "{canceled}/{total} fichier(s) annulés.",
       "uploadAllFailed": "Échec de l’import des {count} fichier(s).",
       "selectDocument": "Sélectionner {filename}",
-      "localUpload": "Import local"
+      "localUpload": "Import local",
+      "filters": "Filtres",
+      "clearFilters": "Effacer les filtres",
+      "moreActions": "Autres actions",
+      "rowActions": "Actions pour {filename}",
+      "dropToUpload": "Déposez les fichiers pour les importer",
+      "fileCount": "{count, plural, one {# fichier} other {# fichiers}}",
+      "noDocumentsForFilters": "Aucun document ne correspond à ces filtres.",
+      "reindexAllConfirmTitle": "Réindexer tous les fichiers en attente ?",
+      "reindexAllConfirmBody": "Les fichiers importés ou en échec sont traités à nouveau : {count}. Les fichiers indexés ne changent pas."
     },
     "deleteModal": {
       "titlePlural": "Supprimer {count} documents ?",
@@ -2771,9 +2760,7 @@
       "charCount": "{n} caractères"
     },
     "detail": {
-      "eyebrow": "Détail du document Rudix",
       "title": "Détails du document",
-      "description": "Examinez les métadonnées, événements de cycle de vie, charges utiles de fragments et erreurs de traitement depuis l’état backend.",
       "loading": "Chargement document detail...",
       "notFoundTitle": "Document introuvable",
       "notFoundDesc": "Le document demandé est introuvable ou n’est pas accessible dans le contexte actuel de votre organisation.",
@@ -2783,7 +2770,7 @@
       "back": "Retour aux documents",
       "askInChat": "Demander dans le chat",
       "viewPipeline": "Voir Pipeline",
-      "moreActions": "Plus d’actions",
+      "moreActions": "Autres actions",
       "reindex": "Re-indexer",
       "reindexQueueing": "Mise en file...",
       "delete": "Supprimer",
@@ -2806,23 +2793,16 @@
       "errorYes": "oui",
       "errorNo": "non",
       "fileSummary": "Fichier summary",
-      "indexingIntelligence": "Indexation intelligence",
       "ocrExtraction": "Extraction OCR",
       "ocrQuality": "OCR qualité",
       "languageSection": "Langue",
       "extractionDiagnostics": "Diagnostics d’extraction",
-      "aiSummary": "Résumé IA",
-      "filenameLabel": "Nom de fichier",
-      "fileTypeLabel": "Fichier type",
       "createdLabel": "Créé",
-      "updatedLabel": "Mis à jour",
       "statusLabel": "Statut",
       "embeddingModel": "Modèle d’embedding",
       "indexVersion": "Version d’index",
       "embeddingProvider": "Fournisseur d’embedding",
       "vectorDimension": "Vecteur dimension",
-      "pipelineSurface": "Surface du pipeline",
-      "backendWorker": "Worker backend",
       "ocrRequired": "OCR requis",
       "detectionMode": "Mode de détection",
       "ocrStatus": "Statut OCR",
@@ -2847,8 +2827,6 @@
       "confidence": "Confiance",
       "source": "Source",
       "overrideLanguage": "Remplacer la langue",
-      "aiSummaryBody": "Le document est actuellement {status} avec {chunks} fragments indexés{pages} et une somme de contrôle conservée pour les vérifications d’intégrité d’ingestion.",
-      "acrossPages": "across {pages} pages",
       "chunkPreviewTitle": "Fragment preview",
       "includeFullText": "Include full fragment text",
       "refreshing": "Actualisation...",
@@ -2889,8 +2867,6 @@
       "errorColTimestamp": "Horodatage",
       "recommendations": "Re-indexation recommendations",
       "lifecycleTitle": "Chronologie du cycle de vie",
-      "previewTitle": "Aperçu du document",
-      "viewOriginal": "Voir Original {type}",
       "downloading": "Préparation du téléchargement...",
       "download": "Download original fichier",
       "documentProcessing": "Traitement du document",
@@ -2927,7 +2903,6 @@
       "copyDocumentId": "Copier l’ID du document",
       "copyChecksum": "Copier la somme de contrôle",
       "graphReindex": "Réindexer le graphe",
-      "graphStatus": "graphe {status}",
       "chunkIdTitle": "ID du segment : {id}",
       "chunkIdShort": "Segment : {id}…",
       "previewCitation": "Aperçu de la citation",
@@ -2963,7 +2938,9 @@
         "deleting": "Suppression",
         "deleted": "Supprimé",
         "delete_requested": "Suppression demandée",
-        "retained_by_policy": "Conservé par la politique"
+        "retained_by_policy": "Conservé par la politique",
+        "quarantined": "En quarantaine",
+        "blocked": "Bloqué"
       },
       "graphStatuses": {
         "not_started": "non démarré",
@@ -3065,11 +3042,8 @@
       "rename": "Renommer",
       "loadingMore": "Chargement de sessions supplémentaires...",
       "loadMore": "Charger plus de sessions ({loaded}/{total})",
-      "conversationTitle": "Conversation",
-      "sessionLabel": "Session :",
       "messagesCount": "{count} messages",
       "updatedLabel": "mis à jour le {date}",
-      "newChatDraft": "Nouveau brouillon de chat. Commencez par une question pour créer une session.",
       "copyTranscript": "Copier",
       "copyTranscriptTitle": "Copier la transcription en Markdown",
       "exportTranscript": "Exporter",
@@ -3121,11 +3095,7 @@
       "composerAgentRunning": "Agent en cours d’exécution…",
       "composerGenerating": "Génération de la réponse…",
       "composerSend": "Envoyer le message",
-      "knowledgeHubTitle": "Hub de connaissances",
-      "knowledgeHubSubtitle": "Informations en direct depuis le contexte actuel",
-      "contextMapTitle": "Carte du contexte",
-      "contextMapExpand": "AGRANDIR",
-      "contextMapConnected": "CONNECTÉ : {count} SOURCES",
+      "knowledgeHubTitle": "Sources et détails",
       "sourceDocsTitle": "Documents sources",
       "sourceDocsAsk": "Posez une question pour voir les documents sources.",
       "sourceDocsNotFound": "Aucune citation n’est affichée car l’assistant n’a pas trouvé de preuve fondée pour cette réponse.",
@@ -3147,7 +3117,6 @@
       "confidenceLow": "Faible",
       "sourcesMetric": "Sources",
       "citationDetailsTitle": "Détails de citation",
-      "citationDetailsSubtitle": "Preuves utilisées dans cette réponse",
       "citationPositionMetric": "Position",
       "citationPositionPage": "Page {page}",
       "citationPositionChunk": "Fragment {chunk}",
@@ -3162,7 +3131,7 @@
       "citationDownloading": "Téléchargement",
       "citationOtherFindings": "Autres éléments dans le document",
       "citationRelatedEmpty": "Aucune autre citation n’a été trouvée dans ce document.",
-      "citationReadCollectionInsights": "Lire les insights de la collection",
+      "citationReadCollectionInsights": "Toutes les sources de cette réponse",
       "citationPage": "• Page {page}",
       "citationPassage": "Le passage ci-dessous a été récupéré depuis la base de connaissances indexée comme correspondance très pertinente pour votre requête.",
       "citationSection": "Section : {section}",
@@ -3215,7 +3184,7 @@
       "documentsSelected": "{count} document(s) sélectionné(s)",
       "documentSelect": "Sélectionner",
       "documentSelected": "Sélectionné",
-      "scopeAllDocuments": "tous les documents ({count})",
+      "scopeAllDocuments": "Tous les documents ({count})",
       "scopeCollectionsSelected": "{n} collection(s) sélectionnée(s)",
       "scopeAllDocumentsSelected": "all documents · {n} selected",
       "collectionsTitle": "collections",
@@ -3233,7 +3202,6 @@
       "onboardingTitle": "Commencez par téléverser un document",
       "onboardingDescription": "Ajoutez d’abord un fichier PDF, DOCX ou texte à votre base de connaissances, puis posez vos questions ici.",
       "onboardingAction": "Accéder aux documents",
-      "you": "Vous",
       "previewCitation": "Aperçu de {filename}",
       "citationMarker": "Source {number} : {title}",
       "explainAnswer": "Expliquer cette réponse",
@@ -3243,17 +3211,20 @@
       "reportIssue": "Signaler un problème",
       "regenerateAnswer": "Régénérer la réponse",
       "closeCitationDetails": "Fermer les détails de citation",
-      "closeKnowledgeHub": "Fermer le centre de connaissances",
+      "closeKnowledgeHub": "Fermer les sources et détails",
       "answerExplanation": "Explication de la réponse",
       "saveKnowledgeCard": "Enregistrer comme fiche de connaissance",
       "closeAnswerExplanation": "Fermer l’explication",
       "assistantName": "Rudix AI",
-      "emptyGreeting": "Rudix est là.",
       "explainAnswerShort": "Expliquer la réponse",
       "staleCitationsNotice": "Certaines citations proviennent de sources périmées, expirées ou archivées.",
       "loadingChunkText": "Chargement du texte de l’extrait...",
-      "citationPageUpper": "PAGE {page}",
-      "citationScoreLower": "score {score}"
+      "citationScoreLower": "score {score}",
+      "chatActions": "Actions du chat",
+      "suggestionsLabel": "Questions avec une réponse vérifiée",
+      "stoppedNotice": "Vous avez arrêté cette réponse.",
+      "askAgain": "Reposer la question",
+      "offlineNotice": "Vous êtes hors ligne. Vous pourrez envoyer votre question au retour de la connexion."
     },
     "composer": {
       "scopeCollection": "Collection",
@@ -3269,12 +3240,12 @@
       "agenticLabel": "Agentique",
       "contextButton": "Contexte ({count})",
       "contextAriaLabel": "Contexte ({label}) - cliquez pour afficher ou modifier",
-      "placeholder": "Tapez un message ou utilisez '/' pour les commandes…",
-      "disclaimer": "L'IA peut se tromper. Vérifiez les informations importantes avec les citations fournies.",
+      "placeholder": "Posez une question sur vos documents",
+      "disclaimer": "L'IA peut se tromper. Vérifiez les sources.",
       "agenticDisabled": "Le mode agentique est désactivé pour ce déploiement.",
       "agenticConnectorWarning": "Le mode agentique bascule vers la récupération standard lorsque des sources de connecteurs sont sélectionnées.",
       "chatDisabled": "Le chat est désactivé jusqu'à ce qu'au moins un document soit indexé.",
-      "chatDisabledHint": "Passez en mode Sans RAG pour chatter sans documents.",
+      "chatDisabledHint": "Pour discuter sans documents, choisissez \"Sans documents\".",
       "scopeAriaLabel": "Type de portée",
       "collectionAriaLabel": "Sélectionner une collection",
       "answerLanguageAriaLabel": "Langue de réponse",
@@ -3283,7 +3254,7 @@
       "loadingCollections": "Chargement des collections…",
       "selectScope": "choisir la portée",
       "scopeAllDocuments": "Tous les documents",
-      "scopeNoRag": "Sans RAG",
+      "scopeNoRag": "Sans documents",
       "selectCollections": "sélectionner des collections",
       "additionalSettings": "Paramètres avancés",
       "additionalSettingsTitle": "Paramètres avancés",
@@ -3302,7 +3273,10 @@
       "collectionsSelected": "{n} collection(s) selected",
       "collectionsTitle": "collections",
       "collectionsSubtitle": "choose one or more collections to scope retrieval.",
-      "collectionScopeHint": "collection scope"
+      "collectionScopeHint": "collection scope",
+      "addDocuments": "Ajouter des documents",
+      "documentParts": "{count, plural, one {# fragment} other {# fragments}}",
+      "sourceCount": "{count, plural, one {# source} other {# sources}}"
     },
     "citationPreview": {
       "documentFallback": "Document",
@@ -3345,7 +3319,8 @@
         "deprecated": "Déprécié",
         "draft": "Brouillon",
         "unreviewed": "Non révisé",
-        "unknown": "Inconnu"
+        "unknown": "Inconnu",
+        "archived": "Archivé"
       },
       "documentStatuses": {
         "uploaded": "Uploaded",
@@ -4590,10 +4565,6 @@
     "create": "Créer une collection",
     "noCollections": "Aucune collection pour le moment",
     "page": {
-      "relativeJustNow": "à l’instant",
-      "relativeMinutesAgo": "il y a {n} min",
-      "relativeHoursAgo": "il y a {n} h",
-      "relativeDaysAgo": "il y a {n} j",
       "policyLabelOrgWide": "Toute l’organisation",
       "policyLabelAdminOnly": "Administrateurs uniquement",
       "policyLabelSelectedRoles": "Rôles sélectionnés",
@@ -4604,16 +4575,8 @@
       "policyDescSelectedMembers": "Seuls les membres explicitement listés peuvent accéder à cette collection.",
       "policyOptOrgWide": "Toute l’organisation - tous les membres",
       "policyOptAdminOnlyFull": "Administrateurs uniquement - propriétaires et administrateurs",
-      "metricTotalCollections": "Nombre total de collections",
-      "metricVisibleDocs": "Docs visibles",
-      "metricIndexedDocs": "Docs indexés",
-      "metricRestricted": "Restreint",
-      "noDescription": "Aucune description",
-      "indexingProgress": "Progression de l’indexation",
       "editAriaLabel": "Modifier",
       "deleteAriaLabel": "Supprimer",
-      "createNewTitle": "Créer une nouvelle collection",
-      "createNewDesc": "Connectez de nouvelles sources de données et commencez à créer votre base de connaissances RAG personnalisée.",
       "loadingPolicy": "Chargement de la politique d’accès…",
       "policyDeniedTitle": "Accès à la politique refusé",
       "policyDeniedDesc": "Vous n’avez pas l’autorisation de gérer la politique d’accès de cette collection.",
@@ -4643,27 +4606,19 @@
       "loadingCollection": "Chargement de la collection…",
       "drawerDeniedTitle": "Accès refusé",
       "drawerDeniedDesc": "Vous n’avez pas l’autorisation de voir cette collection.",
-      "collectionMetadata": "Métadonnées de la collection",
-      "drawerDocsCount": "{n} docs",
       "drawerIndexedCount": "{n} indexé(s)",
-      "indexingHealthTitle": "Santé de l’indexation",
-      "completionLabel": "Achèvement",
       "ownerLabel": "Propriétaire",
       "accessPolicySectionTitle": "Politique d’accès",
-      "indexedDocumentsTitle": "Documents indexés",
       "docsTotal": "{n} au total",
       "docRemovedFeedback": "Document retiré de la collection.",
       "loadingDocuments": "Chargement documents…",
       "noDocumentsTitle": "Aucun document pour le moment.",
       "noDocumentsDesc": "Ajoutez des documents depuis la page Documents.",
-      "docStatusReady": "Prêt",
-      "docStatusIndexing": "Indexation…",
       "removeAriaLabel": "Retirer",
       "removeDocConfirm": "Retirer « {filename} » de cette collection ?",
       "previousDocs": "Précédent",
       "docsShowing": "{shown} sur {total}",
       "nextDocs": "Suivant",
-      "openChatForCollection": "Ouvrir le chat pour cette collection",
       "fieldNameLabel": "Nom",
       "fieldNamePlaceholder": "ex. Manuel d’ingénierie",
       "fieldDescLabel": "Description",
@@ -4678,20 +4633,15 @@
       "noCollectionsTitle": "Aucune collection trouvée.",
       "noCollectionsDesc": "Créez d’abord une collection depuis la page Collections.",
       "docCountLabel": "{n, plural, one {# doc} other {# docs}}",
-      "eyebrow": "Base de connaissances",
-      "pageTitle": "Collections",
-      "pageDescription": "Organisez les documents en bases de connaissances gouvernées pour une récupération et un chat limités au périmètre. Appliquez des politiques d’accès granulaires pour assurer la sécurité de vos opérations RAG.",
       "filterPlaceholder": "Filtrer par nom…",
-      "accessFilterLabel": "Accès :",
       "filterAllPolicies": "Toutes les politiques",
-      "sortLabel": "Trier :",
       "sortLastUpdated": "Dernière mise à jour",
       "sortNameAZ": "Nom A-Z",
       "sortDocCount": "Nombre de docs",
       "newCollectionButton": "Nouvelle collection",
       "traceIdSuffix": "(ID de trace : {id})",
       "collectionsNotAvailableTitle": "Collections indisponibles",
-      "collectionsNotAvailableDesc": "Définissez NEXT_PUBLIC_FEATURE_COLLECTIONS_ENABLED=true pour l’activer.",
+      "collectionsNotAvailableDesc": "Les collections sont désactivées dans cet environnement. Contactez votre administrateur.",
       "loadingCollectionsTitle": "Chargement des collections…",
       "apiNotDeployedTitle": "Collections pas encore disponibles",
       "apiNotDeployedDesc": "L’API des collections n’est pas déployée dans cet environnement.",
@@ -4701,18 +4651,14 @@
       "noCollectionsYetTitle": "Aucune collection pour le moment.",
       "noCollectionsYetDesc": "Créez votre première collection pour regrouper des documents pour une récupération et un chat délimités.",
       "clearFilters": "Effacer les filtres",
-      "newCollectionEmpty": "Nouvelle collection",
       "dialogTitleNew": "Nouvelle collection",
       "dialogTitleEdit": "Modifier la collection",
-      "previousPage": "Précédent",
       "pageOf": "Page {page} sur {total}",
-      "nextPage": "Suivant",
       "feedbackCreated": "Collection « {name} » créée.",
       "feedbackUpdated": "Collection « {name} » mise à jour.",
       "feedbackDeleted": "Collection supprimée.",
       "deleteConfirm": "Supprimer la collection « {name} » ? Les documents ne seront pas supprimés.",
       "manageDocumentsTitle": "Manage documents",
-      "manageDocumentsSubtitle": "Search and select documents to add to this collection.",
       "manageDocumentsButton": "Add documents",
       "manageDocumentsSearchPlaceholder": "Search documents…",
       "manageDocumentsSelected": "{n, plural, one {# document selected} other {# documents selected}}",
@@ -4720,576 +4666,615 @@
       "documentSourceFallback": "Indexed document",
       "docSavedFeedback": "Collection documents updated.",
       "selectAllOnPage": "Select all on this page",
-      "select": "Select",
-      "selected": "Selected",
-      "saveDocuments": "Save documents",
       "updateDocuments": "Update documents",
-      "loadMoreDocs": "Load more"
+      "loadMoreDocs": "Load more",
+      "tableName": "Nom",
+      "tableAccess": "Accès",
+      "tableDocuments": "Documents",
+      "tableUpdated": "Mis à jour",
+      "tableActions": "Actions",
+      "rowActions": "Actions pour {name}",
+      "openDetails": "Détails",
+      "askInChat": "Demander dans le chat",
+      "docsIndexedOf": "{indexed} sur {total} indexés",
+      "dynamicLabel": "Rempli par des règles",
+      "summaryCollections": "{n, plural, one {# collection} other {# collections}}",
+      "summaryRestricted": "{n} avec accès restreint",
+      "filters": "Filtres",
+      "sortBy": "Trier",
+      "deleteTitle": "Supprimer la collection",
+      "removeDocTitle": "Retirer de la collection",
+      "dynamicToggle": "Remplir par des règles",
+      "dynamicToggleHint": "Les documents qui respectent les règles sont ajoutés et retirés automatiquement.",
+      "membershipRules": "Règles",
+      "refreshNow": "Actualiser maintenant",
+      "refreshing": "Actualisation…",
+      "rulesRefreshed": "Règles actualisées : {n, plural, one {# document correspond} other {# documents correspondent}}.",
+      "noRules": "Pas encore de règles.",
+      "rulesMatchAll": "Respecte toutes ces règles",
+      "rulesMatchAny": "Respecte au moins une règle",
+      "lastChecked": "Dernière vérification",
+      "dynamicNoDocuments": "Aucun document ne respecte encore les règles. Modifiez-les ou actualisez.",
+      "memberPickerUnavailable": "La liste des membres n'est pas configurée dans cet environnement. Contactez votre administrateur."
+    },
+    "rules": {
+      "match": "Correspondance",
+      "all": "Toutes les conditions",
+      "any": "Une des conditions",
+      "field": "Champ de la règle",
+      "operator": "Opérateur de la règle",
+      "value": "Valeur de la règle",
+      "add": "Ajouter une condition",
+      "remove": "Retirer la condition",
+      "showPreview": "Afficher l'aperçu",
+      "hidePreview": "Masquer l'aperçu",
+      "previewTitle": "Documents correspondants",
+      "runPreview": "Lancer l'aperçu",
+      "running": "En cours…",
+      "matching": "Recherche des documents…",
+      "matches": "{n, plural, =0 {Aucun document ne correspond} one {# document correspond} other {# documents correspondent}}",
+      "first20": "(20 premiers affichés)",
+      "fields": {
+        "file_type": "Type de fichier",
+        "language": "Langue",
+        "status": "Statut",
+        "ingestion_source": "Source",
+        "trust_status": "Statut de confiance",
+        "uploaded_by_user_id": "Importé par (ID utilisateur)",
+        "tags": "Étiquettes"
+      },
+      "operators": {
+        "eq": "est",
+        "neq": "n'est pas",
+        "in": "est l'un de",
+        "not_in": "n'est aucun de",
+        "contains": "contient",
+        "not_contains": "ne contient pas"
+      },
+      "values": {
+        "pdf": "PDF",
+        "txt": "TXT",
+        "docx": "DOCX",
+        "en": "Anglais",
+        "de": "Allemand",
+        "es": "Espagnol",
+        "fr": "Français",
+        "indexed": "Indexé",
+        "processing": "En traitement",
+        "uploaded": "Importé",
+        "failed": "Échec",
+        "upload": "Import manuel",
+        "connector": "Connecteur",
+        "current": "À jour",
+        "verified": "Vérifié",
+        "draft": "Brouillon",
+        "stale": "Obsolète",
+        "deprecated": "Déprécié",
+        "expired": "Expiré"
+      }
     }
   },
   "connectors": {
-    "title": "Connecteurs",
-    "description": "Connect external données sources",
-    "addConnector": "Add connecteur",
-    "noConnectors": "No connecteurs configured",
     "page": {
-      "pageDescription": "Connectez des sources de connaissances externes et gardez Rudix synchronisé.",
-      "stats": {
-        "connectedSources": "Sources connectées",
-        "noneYet": "Aucune pour l'instant",
-        "total": "{count} au total",
-        "syncsActive": "Synchronisations actives",
-        "active": "Actif",
-        "noneActive": "Aucune active",
-        "failedSyncs": "Synchronisations échouées",
-        "needsAttention": "Nécessite une attention",
-        "allClear": "Tout est en ordre",
-        "reauthRequired": "Réauthentification requise",
-        "actionRequired": "Action requise",
-        "allHealthy": "Tout est sain"
-      },
       "table": {
         "sectionTitle": "Sources connectées",
-        "addNewSource": "Ajouter une source",
         "headerSource": "Source",
         "headerStatus": "Statut",
-        "headerLastSync": "Dernière synchro.",
-        "headerItemsIndexed": "Éléments indexés",
-        "headerActions": "Actions",
+        "headerLastSync": "Dernière synchronisation",
+        "headerItemsIndexed": "Documents",
         "noSourcesYet": "Aucune source connectée pour l'instant.",
-        "browseCatalog": "Parcourir le catalogue ci-dessous",
-        "accountLabel": "Compte : {id}",
-        "providerLabel": "Fournisseur : {key}",
         "lastSyncNever": "Jamais",
-        "syncStatusSuccess": "Réussi",
-        "syncStatusPaused": "En pause",
-        "syncStatusNeedsAttention": "Nécessite une attention",
-        "syncStatusUnknown": "Inconnu",
-        "ariaViewDetails": "Voir les détails de {name}",
-        "ariaSyncNow": "Synchroniser maintenant pour {name}",
-        "ariaSettings": "Paramètres pour {name}",
-        "ariaDelete": "Supprimer la source connectée {name}",
         "titleViewDetails": "Voir les détails",
-        "titleSyncNow": "Synchroniser maintenant",
-        "titleSettings": "Paramètres",
         "deleteConfirm": "Supprimer la source connectée \"{name}\" ? Cela la déconnectera de Rudix.",
-        "optionalTitle": "Les connecteurs sont facultatifs",
         "optionalDescription": "Vous pouvez aussi importer des documents directement. Les connecteurs synchronisent automatiquement le contenu de Confluence, Google Drive, SharePoint et Notion.",
-        "optionalAction": "Importer des documents à la place"
+        "optionalAction": "Importer des documents à la place",
+        "menu": "Actions pour {name}",
+        "deleteAction": "Supprimer la source",
+        "account": "Compte {id}",
+        "headerActions": "Actions"
       },
       "status": {
-        "active": "ACTIF",
-        "error": "ERREUR",
-        "paused": "EN PAUSE"
+        "active": "Connectée",
+        "error": "À vérifier",
+        "paused": "En pause"
       },
       "catalog": {
-        "sectionTitle": "Catalogue de connecteurs",
-        "sectionDescription": "Choisissez parmi notre bibliothèque croissante d'intégrations natives.",
+        "sectionTitle": "Ajouter une source",
+        "sectionDescription": "Choisissez où se trouvent vos contenus. Rudix les lit seulement.",
         "confluenceDesc": "Importer des pages wiki, espaces d'équipe et documents techniques.",
         "googleDriveDesc": "Indexer Docs, Sheets et dossiers Drive d'entreprise partagés.",
         "sharepointDesc": "Connecter des sites Microsoft 365, bibliothèques de documents et fichiers OneDrive.",
         "notionDesc": "Accéder aux bases de données, documents de projet et notes de l'espace de travail.",
-        "connected": "CONNECTÉ",
+        "connected": "Connectée",
         "addAnother": "Ajouter un autre",
         "connect": "Connecter",
         "genericDesc": "Synchronisez le contenu de {name} dans Rudix.",
-        "loading": "Chargement des connecteurs…",
-        "loadError": "Le catalogue des connecteurs n'a pas pu être chargé.",
-        "retry": "Réessayer",
-        "empty": "Aucun connecteur n'est disponible dans cet environnement."
-      }
+        "empty": "Aucun connecteur n'est disponible dans cet environnement.",
+        "connectTo": "Connecter {name}",
+        "addAnotherOf": "Ajouter une autre connexion {name}"
+      },
+      "attention": "{count, plural, one {# source demande votre attention} other {# sources demandent votre attention}}"
     },
     "detail": {
-      "loading": "Loading connector details…",
-      "back": "Back to connectors",
-      "eyebrow": "Connector details",
+      "loading": "Chargement du connecteur…",
+      "back": "Retour aux connecteurs",
       "statuses": {
-        "connected": "Connected",
-        "active": "Active",
-        "paused": "Paused",
-        "queued": "Queued",
-        "running": "Running",
-        "completed": "Completed",
-        "failed": "Failed",
-        "cancelled": "Cancelled",
-        "revoked": "Revoked",
-        "disabled": "Disabled",
-        "error": "Error",
-        "expired": "Expired",
-        "unknown": "Unknown",
-        "needsAttention": "Needs attention",
-        "healthy": "Healthy"
+        "connected": "Connecté",
+        "active": "Actif",
+        "paused": "En pause",
+        "queued": "En attente",
+        "running": "En cours",
+        "completed": "Terminé",
+        "failed": "Échoué",
+        "cancelled": "Annulé",
+        "revoked": "Révoqué",
+        "disabled": "Désactivé",
+        "error": "Erreur",
+        "expired": "Expiré",
+        "unknown": "Inconnu",
+        "needsAttention": "À vérifier",
+        "healthy": "En bon état"
       },
       "syncStates": {
-        "running": "Running",
-        "queued": "Queued",
-        "disconnected": "Disconnected",
-        "needsAttention": "Needs attention",
-        "lastSyncFailed": "Last sync failed",
-        "paused": "Paused",
-        "noSchedule": "No schedule",
-        "healthy": "Healthy"
+        "running": "En cours",
+        "queued": "En attente",
+        "disconnected": "Déconnecté",
+        "needsAttention": "À vérifier",
+        "lastSyncFailed": "Échec de la dernière synchronisation",
+        "paused": "En pause",
+        "noSchedule": "Aucune planification",
+        "healthy": "En bon état"
       },
       "time": {
-        "never": "Never",
-        "justNow": "Just now",
-        "notScheduled": "Not scheduled",
-        "dueNow": "Due now"
+        "never": "Jamais",
+        "notScheduled": "Non planifiée",
+        "dueNow": "Prévue maintenant"
       },
       "currentJob": {
-        "title": "Current sync job",
-        "inProgress": "{trigger} sync in progress",
-        "progress": "Progress",
-        "processing": "Processing items…"
+        "inProgress": "{trigger, select, scheduled {Synchronisation planifiée} other {Synchronisation manuelle}} en cours",
+        "counts": "{done} éléments sur {seen}"
       },
       "credentials": {
-        "title": "Credential Diagnostics",
-        "status": "Credential Status",
-        "scopes": "Granted Scopes",
-        "noScopes": "No scopes cached.",
-        "trustState": "Trust State",
-        "badge": "Credential {status}",
-        "expires": "Expires {date}"
+        "title": "Identifiants",
+        "status": "Statut",
+        "scopes": "Autorisations accordées",
+        "noScopes": "Aucune autorisation enregistrée.",
+        "expiresLabel": "Expire"
       },
       "schedule": {
-        "title": "Sync Schedule",
-        "everyMinutes": "Every {count} min",
-        "manualOnly": "Manual only",
-        "pause": "Pause schedule",
-        "resume": "Resume schedule",
-        "none": "No sync schedule configured."
-      },
-      "errors": {
-        "title": "Recent Errors",
-        "none": "No recent errors",
-        "healthy": "Your connection is healthy."
+        "everyMinutes": "Toutes les {count} min",
+        "manualOnly": "Manuelle uniquement",
+        "pause": "Suspendre la planification",
+        "resume": "Reprendre la planification",
+        "none": "Aucune"
       },
       "log": {
-        "title": "Live Extraction Log",
-        "download": "Download log",
-        "expand": "Expand",
-        "collapse": "Collapse",
-        "initializing": "Initializing…",
-        "empty": "No sync activity yet. Start a sync to see logs here.",
-        "processing": "Processing…",
-        "starting": "Starting {trigger} sync (v{version})…",
-        "discovered": "{count} items discovered, indexing…",
-        "complete": "Sync complete - {upserted} upserted, {deleted} deleted.",
-        "unknownError": "Sync failed with an unknown error.",
-        "cancelled": "Sync was cancelled.",
-        "scanned": "+{delta} items scanned - {indexed} indexed so far…",
-        "seen": "{seen} items seen - {indexed} indexed…"
+        "title": "Journal de synchronisation",
+        "download": "Télécharger le journal",
+        "processing": "Traitement…",
+        "starting": "{trigger, select, scheduled {Synchronisation planifiée} other {Synchronisation manuelle}} démarrée (v{version})",
+        "discovered": "{count} éléments trouvés, indexation…",
+        "complete": "Synchronisation terminée : {upserted} enregistrés, {deleted} supprimés.",
+        "unknownError": "La synchronisation a échoué pour une raison inconnue.",
+        "cancelled": "La synchronisation a été annulée.",
+        "scanned": "{delta} éléments de plus lus, {indexed} enregistrés jusqu’ici",
+        "seen": "{seen} éléments lus, {indexed} enregistrés"
       },
       "actions": {
-        "more": "More actions",
-        "reconnecting": "Reconnecting…",
-        "reconnect": "Reconnect",
-        "queuing": "Queuing…",
-        "fullResync": "Force full resync",
-        "disconnecting": "Disconnecting…",
-        "disconnect": "Disconnect",
-        "askInChat": "Ask in chat",
-        "syncing": "Syncing…",
-        "starting": "Starting…",
-        "syncNow": "Sync now",
-        "retry": "Retry"
+        "more": "Plus d’actions",
+        "reconnecting": "Reconnexion…",
+        "reconnect": "Reconnecter",
+        "queuing": "Mise en attente…",
+        "fullResync": "Tout relire",
+        "disconnecting": "Déconnexion…",
+        "disconnect": "Déconnecter",
+        "askInChat": "Demander dans le chat",
+        "syncing": "Synchronisation…",
+        "starting": "Démarrage…",
+        "syncNow": "Synchroniser maintenant",
+        "retry": "Réessayer"
       },
       "stats": {
-        "syncStatus": "Sync status",
-        "indexedItems": "Indexed items",
-        "lastSync": "Last sync",
-        "nextSync": "Next sync"
+        "syncStatus": "Synchronisation",
+        "indexedItems": "Documents",
+        "lastSync": "Dernière synchronisation",
+        "nextSync": "Prochaine synchronisation",
+        "schedule": "Planification"
       },
       "runs": {
-        "title": "Recent sync runs",
-        "description": "History of sync executions with item counts and error details.",
-        "loading": "Loading runs…",
-        "emptyTitle": "No sync runs yet",
-        "emptyDescription": "Trigger a sync to see run history here."
+        "title": "Synchronisations récentes",
+        "emptyTitle": "Pas encore de synchronisation",
+        "emptyDescription": "Lancez-en une avec \"Synchroniser maintenant\"."
       },
       "table": {
-        "status": "Status",
-        "trigger": "Trigger",
-        "seen": "Seen",
-        "upserted": "Upserted",
-        "deleted": "Deleted",
-        "duration": "Duration",
-        "started": "Started"
+        "status": "Statut",
+        "trigger": "Déclencheur",
+        "duration": "Durée",
+        "started": "Début",
+        "items": "Éléments",
+        "itemCounts": "{seen} vus, {upserted} enregistrés, {deleted} supprimés",
+        "actions": "Actions"
       },
       "permissions": {
-        "loading": "Loading permission review…",
-        "loadError": "Unable to load permission review.",
-        "title": "Permission review",
-        "description": "Admin must confirm scope before indexing can begin",
-        "confirmed": "Confirmed",
-        "pending": "Pending review",
-        "broadTitle": "Broad permission scope detected",
-        "broadDescription": "One or more granted scopes provide access beyond the minimum required. Review the warnings below and consider narrowing the scope before confirming.",
-        "scopeWarnings": "Scope warnings",
-        "grantedScopes": "Granted scopes",
-        "sourceFilters": "Selected source filters",
-        "syncDirection": "Sync direction",
-        "retention": "Retention",
-        "access": "Access",
-        "restrictedAccess": "Restricted to assigned collection",
-        "allMembers": "All organisation members",
-        "permissionsConfirmed": "Permissions confirmed",
-        "confirmedAt": "Confirmed {date}",
-        "confirming": "Confirming…",
-        "confirmAction": "Confirm permissions and allow sync",
-        "blockedDescription": "Syncing is blocked until an admin explicitly confirms the permission scope above.",
+        "title": "Vérification des autorisations",
+        "pending": "En attente de confirmation",
+        "broadTitle": "Autorisations étendues détectées",
+        "broadDescription": "Au moins une autorisation dépasse le nécessaire. Vérifiez les avertissements et réduisez la portée si possible avant de confirmer.",
+        "scopeWarnings": "Avertissements sur les autorisations",
+        "grantedScopes": "Autorisations accordées",
+        "sourceFilters": "Filtres de la source",
+        "syncDirection": "Sens",
+        "retention": "Conservation",
+        "access": "Accès",
+        "restrictedAccess": "Seulement la collection attribuée",
+        "allMembers": "Tous les membres de l’organisation",
+        "permissionsConfirmed": "Autorisations confirmées",
+        "confirmAction": "Confirmer les autorisations et permettre la synchronisation",
+        "blockedDescription": "La synchronisation reste bloquée jusqu’à ce qu’un administrateur confirme la portée ci-dessus.",
         "warningTypes": {
-          "write_permission": "Write access",
-          "admin_scope": "Admin scope",
-          "org_wide_access": "Org-wide access",
-          "broad_read": "Broad read"
+          "write_permission": "Accès en écriture",
+          "admin_scope": "Autorisation d’administration",
+          "org_wide_access": "Accès à toute l’organisation",
+          "broad_read": "Lecture étendue"
+        },
+        "blockedNotice": "La synchronisation attend qu’un administrateur confirme les autorisations.",
+        "reviewAction": "Vérifier les autorisations",
+        "values": {
+          "read_only": "Lecture seule",
+          "indexed_until_connector_removed": "Jusqu’à la suppression du connecteur"
         }
       },
       "conflicts": {
-        "title": "Sync Conflicts",
-        "openCount": "{count} open",
-        "refresh": "Refresh conflicts",
-        "all": "All",
-        "loading": "Loading conflicts…",
-        "loadError": "Failed to load conflicts.",
-        "noOpen": "No open conflicts",
-        "none": "No conflicts found",
-        "clean": "Your sync is running cleanly.",
-        "nothingForFilter": "Nothing to show for this filter.",
-        "showing": "Showing {shown} of {total}",
-        "collapse": "Collapse detail",
-        "expand": "Expand detail",
-        "resolve": "Resolve",
-        "dismiss": "Dismiss",
-        "noDetail": "No detail available.",
-        "resolvedAt": "Resolved {date}",
+        "refresh": "Actualiser les conflits",
+        "all": "Tous",
+        "showing": "{shown} sur {total}",
+        "resolve": "Résoudre",
+        "dismiss": "Ignorer",
+        "noDetail": "Aucun détail disponible.",
+        "resolvedAt": "Résolu <date></date>",
         "statuses": {
-          "open": "Open",
-          "resolved": "Resolved",
-          "dismissed": "Dismissed"
+          "open": "Ouverts",
+          "resolved": "Résolus",
+          "dismissed": "Ignorés"
         },
         "types": {
-          "acl_changed": "ACL changed",
-          "renamed": "Renamed",
-          "moved": "Moved",
-          "permission_revoked": "Permission revoked"
-        }
+          "acl_changed": "Droits d’accès modifiés",
+          "renamed": "Renommé",
+          "moved": "Déplacé",
+          "permission_revoked": "Autorisation révoquée"
+        },
+        "label": "Statut du conflit",
+        "strategy": "Résolution",
+        "empty": "Aucun conflit"
+      },
+      "tabsLabel": "Sections du connecteur",
+      "tabs": {
+        "sync": "Synchronisation",
+        "conflicts": "Conflits",
+        "access": "Autorisations"
+      },
+      "triggers": {
+        "manual": "Manuelle",
+        "scheduled": "Planifiée"
+      },
+      "confirm": {
+        "fullResyncTitle": "Tout relire ?",
+        "fullResync": "Tous les éléments de cette source sont relus et réindexés. Cela peut durer pour les grandes sources.",
+        "disconnectTitle": "Déconnecter {name} ?",
+        "disconnect": "La synchronisation s’arrête et l’accès enregistré est révoqué. La source reste dans la liste."
       }
     },
     "setup": {
-      "loading": "Loading provider metadata…",
-      "loadErrorTitle": "Unable to load provider",
-      "loadErrorDescription": "Provider metadata is unavailable.",
-      "backToConnectors": "Back to connectors",
-      "eyebrow": "Connector setup wizard",
-      "connectTitle": "Connect {provider}",
-      "authType": "Auth type",
-      "providerDescriptionFallback": "Use the guided setup to connect the provider and capture source scope metadata.",
-      "submitting": "Submitting connection details…",
+      "loading": "Chargement de la source…",
+      "loadErrorTitle": "Impossible de charger cette source",
+      "loadErrorDescription": "Aucune information de configuration n’est disponible.",
+      "backToConnectors": "Retour aux sources",
+      "connectTitle": "Connecter {provider}",
+      "authType": "Connexion",
+      "providerDescriptionFallback": "Connectez cette source et choisissez ce qui est synchronisé.",
       "common": {
-        "enabled": "enabled"
+        "enabled": "activé"
       },
       "wizard": {
-        "back": "Back",
-        "cancel": "Cancel",
-        "connecting": "Connecting…",
-        "complete": "Complete Connection",
-        "next": "Next"
+        "back": "Retour",
+        "cancel": "Annuler",
+        "connecting": "Connexion…",
+        "complete": "Connecter",
+        "next": "Suivant"
       },
       "steps": {
-        "basics": "Basics",
-        "scope": "Scope",
-        "permissions": "Permissions",
-        "review": "Review"
+        "basics": "Nom",
+        "scope": "Périmètre",
+        "permissions": "Autorisations",
+        "review": "Vérification"
       },
       "validation": {
-        "required": "This field is required.",
-        "url": "Use an absolute http(s) URL."
+        "required": "Ce champ est obligatoire.",
+        "url": "Saisissez une adresse http(s) complète."
       },
       "basics": {
-        "connectionName": "Connection name",
-        "namePlaceholder": "{provider} for Engineering",
-        "tenantAccountId": "Tenant / account ID",
-        "externalAccountId": "External account ID",
-        "tenantHelper": "Optional metadata used to distinguish multiple Microsoft 365 tenants or accounts.",
-        "accountHelper": "Optional metadata used to distinguish multiple accounts from the same provider.",
-        "providerOverview": "Provider overview",
-        "providerFallback": "This provider is managed through the shared connector wizard.",
-        "authModel": "Auth model"
+        "connectionName": "Nom de la connexion",
+        "namePlaceholder": "{provider} pour l’ingénierie",
+        "tenantAccountId": "ID du locataire ou du compte",
+        "externalAccountId": "ID du compte externe",
+        "tenantHelper": "Facultatif. Aide à distinguer plusieurs locataires ou comptes Microsoft 365.",
+        "accountHelper": "Facultatif. Aide à distinguer plusieurs comptes de la même source."
       },
       "scope": {
-        "noFields": "This provider does not require additional setup fields.",
-        "title": "Selected sync scope",
-        "noneSelected": "No explicit source scope selected.",
-        "savedDescription": "Source selection is saved as connector metadata and reused by sync jobs.",
-        "aclSummary": "ACL metadata will be captured for trust-aware citations.",
-        "enableField": "Enable {field}"
+        "noFields": "Cette source n’a pas d’autres réglages.",
+        "aclSummary": "Les droits d’accès sont lus avec le contenu."
       },
       "review": {
-        "untitled": "Untitled connection",
-        "sourceScope": "Source scope",
-        "noFilter": "No explicit source filter selected.",
-        "nextTitle": "What happens next",
-        "oauthNext": "We’ll start OAuth, then save the connection once the provider redirects back.",
-        "directNext": "We’ll save the connection directly using the configured provider fields.",
-        "selectedAuthModel": "Selected auth model"
+        "sourceScope": "Ce qui est synchronisé",
+        "noFilter": "Aucun filtre : tout ce que le compte peut ouvrir.",
+        "nextTitle": "Étape suivante",
+        "oauthNext": "Vous vous connectez chez le fournisseur et autorisez l’accès. La connexion est enregistrée à votre retour.",
+        "directNext": "La connexion est enregistrée avec ces réglages."
       },
       "permissions": {
-        "broadTitle": "Broad permission scope detected",
-        "broadDescription": "The selected configuration grants broad access. Review each warning below and narrow the scope where possible before confirming.",
-        "requestedScopes": "Requested OAuth scopes",
-        "noOAuthScopes": "This provider uses API token authentication - no OAuth scopes are requested.",
-        "syncDirection": "Sync direction",
-        "syncDescription": "Read-only. Rudix never writes, edits, or deletes content in the connected source.",
-        "retention": "Retention",
-        "retentionDescription": "Indexed content is stored until the connector is removed or a document is deleted at the source.",
-        "access": "Access",
-        "accessDescription": "Indexed results are available to all members of your organisation via the assigned collection.",
-        "confirmTitle": "I confirm I have reviewed the requested permissions",
-        "confirmBroad": "I understand this connector requests broad access and accept responsibility for the scope configured above.",
-        "confirmNormal": "I understand what data this connector will access and confirm it is appropriate for indexing.",
+        "broadTitle": "Accès très étendu",
+        "broadDescription": "La configuration choisie accorde un accès étendu. Vérifiez chaque avertissement et réduisez le périmètre si possible avant de confirmer.",
+        "requestedScopes": "Autorisations OAuth demandées",
+        "noOAuthScopes": "Ce fournisseur utilise un jeton d’API ; aucune autorisation OAuth n’est demandée.",
+        "syncDirection": "Sens de la synchronisation",
+        "syncDescription": "Lecture seule. Rudix n’écrit, ne modifie et ne supprime jamais de contenu dans la source connectée.",
+        "retention": "Conservation",
+        "retentionDescription": "Le contenu indexé est conservé jusqu’à la suppression de la connexion ou du document dans la source.",
+        "access": "Accès",
+        "accessDescription": "Le contenu indexé est accessible à tous les membres de votre organisation via la collection attribuée.",
+        "confirmTitle": "Je confirme avoir vérifié les autorisations demandées",
+        "confirmBroad": "Je comprends que ce connecteur demande un accès étendu et j’assume la responsabilité du périmètre configuré.",
+        "confirmNormal": "Je comprends à quelles données ce connecteur accède et je confirme qu’elles peuvent être indexées.",
         "risks": {
-          "write_permission": "'{scope}' grants write or delete access - Rudix only needs read-only scopes.",
-          "admin_scope": "'{scope}' grants admin-level access beyond what indexing requires.",
-          "org_wide_access": "'{scope}' grants access to your entire organisation with no source filter. Consider restricting to specific folders or sites.",
-          "broad_read": "'{scope}' appears to grant broad read access - confirm this is the minimum required scope."
+          "write_permission": "« {scope} » permet d’écrire ou de supprimer. Rudix n’a besoin que d’un accès en lecture.",
+          "admin_scope": "« {scope} » accorde un accès administrateur qui n’est pas nécessaire à l’indexation.",
+          "org_wide_access": "« {scope} » donne accès à toute votre organisation sans filtre. Limitez-le si possible à certains dossiers ou sites.",
+          "broad_read": "« {scope} » semble accorder un accès étendu en lecture. Vérifiez qu’il s’agit du minimum nécessaire."
         }
       },
       "fields": {
         "google_drive": {
           "folder_ids": {
-            "label": "Folder IDs",
-            "description": "Limit sync to specific Google Drive folders.",
+            "label": "ID des dossiers",
+            "description": "Limiter la synchronisation à certains dossiers Google Drive.",
             "placeholder": "folder-id-1, folder-id-2"
           },
           "drive_ids": {
-            "label": "Shared drive IDs",
-            "description": "Limit sync to specific shared drives.",
+            "label": "ID des Drive partagés",
+            "description": "Limiter la synchronisation à certains Drive partagés.",
             "placeholder": "drive-id-1, drive-id-2"
           },
           "include_shared_drives": {
-            "label": "Include shared drives",
-            "description": "Include content from shared drives."
+            "label": "Inclure les Drive partagés",
+            "description": "Inclure le contenu des Drive partagés."
           }
         },
         "notion": {
           "page_ids": {
-            "label": "Page IDs",
-            "description": "Limit sync to specific Notion page UUIDs. Leave blank for all accessible pages.",
+            "label": "ID des pages",
+            "description": "Limiter la synchronisation à certaines pages Notion (UUID). Laissez vide pour toutes les pages accessibles.",
             "placeholder": "page-id-1, page-id-2"
           },
           "database_ids": {
-            "label": "Database IDs",
-            "description": "Limit sync to specific Notion database UUIDs.",
+            "label": "ID des bases de données",
+            "description": "Limiter la synchronisation à certaines bases de données Notion (UUID).",
             "placeholder": "database-id-1, database-id-2"
           },
           "include_child_pages": {
-            "label": "Include child pages",
-            "description": "Recursively include child pages."
+            "label": "Inclure les sous-pages",
+            "description": "Inclure les sous-pages de tous les niveaux."
           },
           "include_comments": {
-            "label": "Include page comments",
-            "description": "Import page comments as searchable items."
+            "label": "Inclure les commentaires de page",
+            "description": "Importer les commentaires de page comme éléments consultables."
           },
           "include_attachments": {
-            "label": "Include file attachments",
-            "description": "Download and ingest attached file, image, and PDF blocks."
+            "label": "Inclure les pièces jointes",
+            "description": "Télécharger et indexer les fichiers, images et PDF joints."
           },
           "max_page_depth": {
-            "label": "Maximum block depth",
-            "description": "Maximum nested-block depth to traverse."
+            "label": "Profondeur maximale des blocs",
+            "description": "Nombre de niveaux de blocs imbriqués à lire."
           },
           "import_property_metadata": {
-            "label": "Import database properties",
-            "description": "Include database property values in searchable metadata."
+            "label": "Importer les propriétés des bases de données",
+            "description": "Rendre consultables les valeurs des propriétés."
           }
         },
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
-            "label": "SharePoint site IDs",
-            "description": "Use site:SITE_ID values. Leave blank to discover sources first."
+            "label": "ID des sites SharePoint",
+            "description": "Utilisez des valeurs site:SITE_ID. Laissez vide pour découvrir d’abord les sources."
           },
           "drive_ids": {
-            "label": "Drive IDs",
-            "description": "Use drive:DRIVE_ID values for libraries or OneDrive drives."
+            "label": "ID des lecteurs",
+            "description": "Utilisez des valeurs drive:DRIVE_ID pour les bibliothèques ou lecteurs OneDrive."
           },
           "folder_ids": {
-            "label": "Folder IDs",
-            "description": "Use folder:DRIVE_ID:FOLDER_ID values to limit sync."
+            "label": "ID des dossiers",
+            "description": "Utilisez des valeurs folder:DRIVE_ID:FOLDER_ID pour limiter la synchronisation."
           },
           "allowed_file_types": {
-            "label": "Allowed file types",
-            "description": "MIME types or export formats allowed for ingestion."
+            "label": "Types de fichiers autorisés",
+            "description": "Types MIME ou formats d’export autorisés."
           },
           "max_file_size_mb": {
-            "label": "Maximum file size (MB)",
-            "description": "Skip downloaded files larger than this limit."
+            "label": "Taille maximale des fichiers (Mo)",
+            "description": "Les fichiers plus volumineux sont ignorés."
           },
           "include_folder_paths": {
-            "label": "Included folder paths",
-            "description": "Only sync paths matching these prefixes."
+            "label": "Chemins de dossiers inclus",
+            "description": "Synchroniser uniquement les chemins qui commencent ainsi."
           },
           "exclude_folder_paths": {
-            "label": "Excluded folder paths",
-            "description": "Skip paths matching these prefixes."
+            "label": "Chemins de dossiers exclus",
+            "description": "Ignorer les chemins qui commencent ainsi."
           },
           "sync_frequency_minutes": {
-            "label": "Sync frequency (minutes)",
-            "description": "Suggested sync interval for this source."
+            "label": "Fréquence de synchronisation (minutes)",
+            "description": "Intervalle suggéré pour cette source."
           },
           "max_downloads_per_sync": {
-            "label": "Maximum downloads per sync",
-            "description": "Safety limit for files downloaded in one run."
+            "label": "Téléchargements maximum par synchronisation",
+            "description": "Limite de fichiers téléchargés par exécution."
           },
           "permission_import_behavior": {
-            "label": "Permission import behavior",
-            "description": "Choose whether direct permissions are imported for ACL-aware citations."
+            "label": "Importation des autorisations",
+            "description": "Définit si les autorisations directes sont importées pour les citations."
           }
         }
       },
       "confluenceGuide": {
-        "title": "Atlassian app setup required",
-        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
-        "introduction": "Rudix connects to Confluence through an OAuth 2.0 (3LO) app that you own in the Atlassian Developer Console. Complete these steps once, then return here to connect.",
-        "open": "open",
-        "step1Title": "Create an app",
-        "step1Instruction": "click Create → OAuth 2.0 integration and give it a name, such as Rudix.",
-        "step2Title": "Enable Confluence API",
-        "step2Instruction": "under APIs and features, click Add next to Confluence API.",
-        "step3Title": "Add the callback URL",
-        "step3Instruction": "under Authorization, paste this exact URL:",
-        "copyCallback": "Copy callback URL",
-        "step4Title": "Grant permissions",
-        "step4Instruction": "under Confluence API → Permissions, add these OAuth scopes:",
-        "scopeDescription1": "Read pages, blog posts, and attachments",
-        "scopeDescription2": "List accessible spaces",
-        "scopeDescription3": "Refresh access tokens without re-authentication",
-        "required": "Required",
-        "recommended": "Recommended",
-        "step5Title": "Add credentials to your deployment",
-        "step5Instruction": "copy the Client ID and Client Secret from the app settings page, then set the backend environment variable:",
-        "credentialsNote": "The same Atlassian app credentials can be reused for other compatible providers by adding another entry to the array.",
-        "readOnlyNote": "Rudix requests read-only scopes only. It cannot create, edit, or delete any Confluence content."
+        "title": "Configuration requise de l’application Atlassian",
+        "subtitle": "Préparation unique : créez une application OAuth avant la connexion",
+        "introduction": "Rudix se connecte à Confluence via une application OAuth 2.0 (3LO) qui vous appartient dans la console développeur Atlassian. Suivez ces étapes une seule fois, puis revenez ici.",
+        "open": "ouvrez",
+        "step1Title": "Créer une application",
+        "step1Instruction": "cliquez sur Create → OAuth 2.0 integration et donnez un nom, par exemple Rudix.",
+        "step2Title": "Activer l’API Confluence",
+        "step2Instruction": "sous APIs and features, cliquez sur Add à côté de Confluence API.",
+        "step3Title": "Ajouter l’URL de rappel",
+        "step3Instruction": "sous Authorization, collez cette URL exacte :",
+        "copyCallback": "Copier l’URL de rappel",
+        "step4Title": "Accorder les autorisations",
+        "step4Instruction": "sous Confluence API → Permissions, ajoutez ces autorisations OAuth :",
+        "scopeDescription1": "Lire les pages, articles de blog et pièces jointes",
+        "scopeDescription2": "Lister les espaces accessibles",
+        "scopeDescription3": "Renouveler l’accès sans nouvelle connexion",
+        "required": "obligatoire",
+        "recommended": "recommandé",
+        "step5Title": "Ajouter les identifiants à votre déploiement",
+        "step5Instruction": "copiez le Client ID et le Client Secret depuis les paramètres de l’application, puis définissez la variable d’environnement du backend :",
+        "credentialsNote": "Les mêmes identifiants Atlassian peuvent servir pour d’autres fournisseurs compatibles : ajoutez une entrée au tableau.",
+        "readOnlyNote": "Rudix ne demande qu’un accès en lecture. Il ne peut ni créer, ni modifier, ni supprimer du contenu Confluence."
       },
       "capabilities": {
         "delta_sync": {
-          "label": "Incremental sync",
-          "description": "Only changed items are fetched after the first full sync"
+          "label": "Modifications seules",
+          "description": "Après la première synchronisation complète, seules les modifications sont lues"
         },
         "webhooks": {
-          "label": "Real-time updates",
-          "description": "Provider can push change notifications via webhooks"
+          "label": "Mises à jour en temps réel",
+          "description": "Le fournisseur peut signaler les changements par webhooks"
         },
         "acls": {
-          "label": "Permission-aware",
-          "description": "Access control lists are synced alongside content"
+          "label": "Droits d’accès",
+          "description": "Les listes d’accès sont synchronisées avec le contenu"
         },
         "attachments": {
-          "label": "Attachments",
-          "description": "File attachments on items are included in sync"
+          "label": "Pièces jointes",
+          "description": "Les pièces jointes sont incluses dans la synchronisation"
         },
         "comments": {
-          "label": "Comments",
-          "description": "Comments on items are included in sync"
+          "label": "Commentaires",
+          "description": "Les commentaires sont inclus dans la synchronisation"
         },
         "folders": {
-          "label": "Folder hierarchy",
-          "description": "Folder and space structure is preserved during sync"
+          "label": "Arborescence des dossiers",
+          "description": "La structure des dossiers et espaces est conservée"
         },
         "export_formats": {
-          "label": "Export formats",
-          "description": "Multiple content export formats are available for this provider"
+          "label": "Formats d’export",
+          "description": "Plusieurs formats d’export sont disponibles pour ce fournisseur"
         },
         "files": {
-          "label": "Files",
-          "description": "File objects are indexed through the shared document pipeline"
+          "label": "Fichiers",
+          "description": "Les fichiers sont indexés comme les documents importés"
         },
         "deletions": {
-          "label": "Deletions",
-          "description": "Deleted source items are propagated as tombstones"
+          "label": "Suppressions",
+          "description": "Les éléments supprimés dans la source le sont aussi ici"
         },
         "deep_links": {
-          "label": "Deep links",
-          "description": "Citations can open the original source item directly"
+          "label": "Liens vers l’original",
+          "description": "Les citations peuvent ouvrir directement l’élément d’origine"
         },
         "rate_limits": {
-          "label": "Rate-limit aware",
-          "description": "Sync respects the provider API rate limits and retries automatically"
+          "label": "Respecte les limites du fournisseur",
+          "description": "La synchronisation respecte les limites de l’API et réessaie automatiquement"
         }
       },
       "googleDriveGuide": {
-        "title": "Google Cloud project setup required",
-        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
-        "introduction": "Rudix connects to Google Drive through an OAuth 2.0 app you own in Google Cloud Console. Complete these steps once, then return here to connect.",
-        "open": "open",
-        "step1Title": "Create a project",
-        "step1Instruction": "click the project selector and choose New Project.",
-        "step2Title": "Enable the Google Drive API",
-        "step2Instruction": "go to APIs & Services → Library, find Google Drive API, and click Enable.",
-        "step3Title": "Configure the OAuth consent screen",
-        "step3Instruction": "under APIs & Services → OAuth consent screen, choose Internal or External, enter the app details, and save.",
-        "step4Title": "Create OAuth credentials",
-        "step4Instruction": "under APIs & Services → Credentials, create an OAuth client ID for a web application and add this authorized redirect URI:",
-        "copyCallback": "Copy callback URL",
-        "step5Title": "Add required OAuth scopes",
-        "step5Instruction": "on the OAuth consent screen, add these scopes:",
-        "scopeDescription1": "Read files, folders, and metadata",
-        "scopeDescription2": "Read file metadata without downloading content",
-        "required": "Required",
-        "recommended": "Recommended",
-        "step6Title": "Add credentials to your deployment",
-        "step6Instruction": "copy the Client ID and Client Secret, then set the backend environment variable:",
-        "readOnlyNote": "Rudix requests read-only scopes only. It cannot create, edit, or delete Drive files."
+        "title": "Configuration requise du projet Google Cloud",
+        "subtitle": "Préparation unique : créez une application OAuth avant la connexion",
+        "introduction": "Rudix se connecte à Google Drive via une application OAuth 2.0 qui vous appartient dans Google Cloud Console. Suivez ces étapes une seule fois, puis revenez ici.",
+        "open": "ouvrez",
+        "step1Title": "Créer un projet",
+        "step1Instruction": "ouvrez le sélecteur de projet et choisissez New Project.",
+        "step2Title": "Activer l’API Google Drive",
+        "step2Instruction": "allez dans APIs & Services → Library, cherchez Google Drive API et cliquez sur Enable.",
+        "step3Title": "Configurer l’écran de consentement OAuth",
+        "step3Instruction": "sous APIs & Services → OAuth consent screen, choisissez Internal ou External, saisissez les informations de l’application et enregistrez.",
+        "step4Title": "Créer les identifiants OAuth",
+        "step4Instruction": "sous APIs & Services → Credentials, créez un OAuth client ID pour une application web et ajoutez cette URI de redirection :",
+        "copyCallback": "Copier l’URL de rappel",
+        "step5Title": "Ajouter les autorisations OAuth requises",
+        "step5Instruction": "sur l’écran de consentement OAuth, ajoutez ces autorisations :",
+        "scopeDescription1": "Lire les fichiers, dossiers et métadonnées",
+        "scopeDescription2": "Lire les métadonnées sans télécharger le contenu",
+        "required": "obligatoire",
+        "recommended": "recommandé",
+        "step6Title": "Ajouter les identifiants à votre déploiement",
+        "step6Instruction": "copiez le Client ID et le Client Secret, puis définissez la variable d’environnement du backend :",
+        "readOnlyNote": "Rudix ne demande qu’un accès en lecture. Il ne peut ni créer, ni modifier, ni supprimer des fichiers Drive."
       },
       "notionGuide": {
-        "title": "Notion integration setup required",
-        "subtitle": "One-time prerequisite - create a public OAuth integration before connecting",
-        "introduction": "Rudix connects to Notion through a public OAuth 2.0 integration you own in the Notion developer portal. Complete these steps once, then return here to connect.",
-        "open": "open",
-        "step1Title": "Create an integration",
-        "step1Instruction": "create a new integration, name it, select your workspace, and set the integration type to Public.",
-        "step2Title": "Add the redirect URI",
-        "step2Instruction": "under OAuth Domain & URIs, add this exact URL to Redirect URIs:",
-        "copyCallback": "Copy callback URL",
-        "step3Title": "Add credentials to your deployment",
-        "step3Instruction": "copy the OAuth client ID and secret, then set the backend environment variable:",
-        "step4Title": "Choose scope in the wizard",
-        "step4Instruction": "optionally limit sync to specific pages or databases. Leave blank to index all accessible content.",
-        "readOnlyNote": "Rudix requests read-only access only. It cannot create, edit, or delete Notion pages, databases, or comments."
+        "title": "Configuration requise de l’intégration Notion",
+        "subtitle": "Préparation unique : créez une intégration OAuth publique avant la connexion",
+        "introduction": "Rudix se connecte à Notion via une intégration OAuth 2.0 publique qui vous appartient dans le portail développeur Notion. Suivez ces étapes une seule fois, puis revenez ici.",
+        "open": "ouvrez",
+        "step1Title": "Créer une intégration",
+        "step1Instruction": "créez une intégration, nommez-la, choisissez votre espace de travail et réglez le type sur Public.",
+        "step2Title": "Ajouter l’URI de redirection",
+        "step2Instruction": "sous OAuth Domain & URIs, ajoutez cette URL exacte à Redirect URIs :",
+        "copyCallback": "Copier l’URL de rappel",
+        "step3Title": "Ajouter les identifiants à votre déploiement",
+        "step3Instruction": "copiez l’OAuth client ID et le secret, puis définissez la variable d’environnement du backend :",
+        "step4Title": "Choisir le périmètre dans l’assistant",
+        "step4Instruction": "limitez si besoin la synchronisation à certaines pages ou bases de données. Laissez vide pour indexer tout le contenu accessible.",
+        "readOnlyNote": "Rudix ne demande qu’un accès en lecture. Il ne peut ni créer, ni modifier, ni supprimer des pages, bases de données ou commentaires Notion."
       },
       "microsoftGuide": {
-        "title": "Microsoft 365 tenant setup required",
-        "subtitle": "One-time prerequisite - create an Azure app registration before connecting",
-        "introduction": "Rudix connects to SharePoint and OneDrive through Microsoft Graph. Configure OAuth, then choose the sites, libraries, drives, folders, file types, and sync frequency to use.",
-        "open": "open the",
-        "azurePortal": "Azure portal",
-        "step1Title": "Register an app",
-        "step1Instruction": "create an app registration and record the tenant, client ID, and client secret.",
-        "step2Title": "Add the redirect URI",
-        "step2Instruction": "under Authentication, add this exact callback URL:",
-        "step3Title": "Grant Microsoft Graph permissions",
-        "step3Instruction": "add the read-only scopes below so Rudix can validate the tenant, discover sources, and read documents.",
-        "copyCallback": "Copy callback URL",
-        "scopeDescription1": "Refresh access without reauthorizing the app",
-        "scopeDescription2": "Read OneDrive files and document library content",
-        "scopeDescription3": "Discover SharePoint sites and libraries",
-        "scopeDescription4": "Validate the signed-in Microsoft account",
-        "required": "Required",
-        "recommended": "Recommended",
-        "step4Title": "Choose source scope in the wizard",
-        "step4Instruction": "select SharePoint sites, libraries, OneDrive drives, and folders, then configure file types and sync frequency.",
-        "readOnlyNote": "Rudix requests read-only Graph scopes only. It does not modify or delete Microsoft 365 content."
+        "title": "Configuration requise du locataire Microsoft 365",
+        "subtitle": "Préparation unique : inscrivez une application dans Azure avant la connexion",
+        "introduction": "Rudix se connecte à SharePoint et OneDrive via Microsoft Graph. Configurez OAuth, puis choisissez les sites, bibliothèques, lecteurs, dossiers, types de fichiers et la fréquence de synchronisation.",
+        "open": "ouvrez le",
+        "azurePortal": "portail Azure",
+        "step1Title": "Inscrire une application",
+        "step1Instruction": "inscrivez une application et notez le locataire, le Client ID et le Client Secret.",
+        "step2Title": "Ajouter l’URI de redirection",
+        "step2Instruction": "sous Authentication, ajoutez cette URL de rappel exacte :",
+        "step3Title": "Accorder les autorisations Microsoft Graph",
+        "step3Instruction": "ajoutez les autorisations de lecture ci-dessous pour que Rudix puisse valider le locataire, découvrir les sources et lire les documents.",
+        "copyCallback": "Copier l’URL de rappel",
+        "scopeDescription1": "Renouveler l’accès sans autoriser à nouveau l’application",
+        "scopeDescription2": "Lire les fichiers OneDrive et les bibliothèques de documents",
+        "scopeDescription3": "Découvrir les sites et bibliothèques SharePoint",
+        "scopeDescription4": "Valider le compte Microsoft connecté",
+        "required": "obligatoire",
+        "recommended": "recommandé",
+        "step4Title": "Choisir le périmètre dans l’assistant",
+        "step4Instruction": "choisissez les sites SharePoint, bibliothèques, lecteurs OneDrive et dossiers, puis réglez les types de fichiers et la fréquence.",
+        "readOnlyNote": "Rudix ne demande que des autorisations Graph en lecture. Il ne modifie ni ne supprime de contenu Microsoft 365."
       },
       "providers": {
         "google_drive": {
-          "description": "Connect Google Drive folders and shared drives while preserving permissions and source metadata."
+          "description": "Connectez des dossiers et Drive partagés en conservant les autorisations et les informations de la source."
         },
         "notion": {
-          "description": "Connect a Notion workspace and index pages, databases, and searchable metadata."
+          "description": "Connectez un espace de travail Notion et indexez pages, bases de données et métadonnées."
         },
         "microsoft-sharepoint-onedrive": {
-          "description": "Connect Microsoft 365 sites, libraries, folders, and OneDrive content with provenance and ACL metadata."
+          "description": "Connectez les sites, bibliothèques, dossiers et contenus OneDrive de Microsoft 365 avec leur origine et leurs droits d’accès."
         }
+      },
+      "capabilitiesTitle": "Ce qui est inclus",
+      "authTypes": {
+        "oauth2": "Avec votre compte chez le fournisseur (OAuth)",
+        "api_token": "Jeton d’API",
+        "service_account": "Compte de service",
+        "basic": "Nom d’utilisateur et mot de passe",
+        "none": "Aucune connexion nécessaire"
       }
     }
   },
@@ -7179,11 +7164,6 @@
     "revokeKey": "Révoquer la clé"
   },
   "agentWorkspace": {
-    "page": {
-      "eyebrow": "Espace agent",
-      "title": "Workflows agentiques avec exécution traçable",
-      "description": "Créez un plan, exécutez un travail fondé, inspectez le raisonnement et révisez les approbations sans perdre le contexte d’audit."
-    },
     "statuses": {
       "queued": "En attente",
       "running": "En cours",
@@ -7213,28 +7193,22 @@
     "outputShort": "Sortie",
     "outputs": "Sorties",
     "error": "Erreur",
-    "loadingRun": "Chargement de l’exécution…",
-    "loadingRuns": "Chargement des exécutions…",
-    "untitledRun": "Exécution sans titre",
-    "viewTrace": "Voir la trace",
+    "untitledRun": "Tâche sans titre",
+    "viewTrace": "Historique complet",
     "cancelling": "Annulation…",
-    "cancelRun": "Annuler l’exécution",
+    "cancelRun": "Annuler la tâche",
     "steps": "Étapes",
     "toolCalls": "Appels d’outils",
-    "cost": "Coût",
     "started": "Démarré",
-    "runFailed": "Échec de l’exécution",
+    "runFailed": "La tâche a échoué",
     "traceId": "ID de trace",
-    "reasoningTimeline": "Chronologie du raisonnement",
-    "toolCallLog": "Journal des appels d’outils",
-    "effectivePolicy": "Politique effective",
+    "reasoningTimeline": "Étapes en détail",
+    "effectivePolicy": "Politique",
     "finalAnswer": "Réponse finale",
-    "noResponse": "Aucune réponse",
     "citations": "Citations ({count})",
     "source": "Source {number}",
-    "newRun": "Nouvelle exécution",
-    "selectRun": "Sélectionnez ou démarrez une exécution pour l’inspecter ici",
-    "recentRuns": "Exécutions récentes",
+    "newRun": "Nouvelle tâche",
+    "recentRuns": "Tâches récentes",
     "total": "{count} au total",
     "cancel": "Annuler",
     "apply": "Appliquer",
@@ -7243,12 +7217,7 @@
       "description": "Aucune réponse"
     },
     "noTools": {
-      "title": "Appels d’outils",
-      "description": "Appels d’outils"
-    },
-    "noRuns": {
-      "title": "Sélectionnez ou démarrez une exécution pour l’inspecter ici",
-      "description": "Sélectionnez ou démarrez une exécution pour l’inspecter ici"
+      "description": "Cette tâche n’a encore utilisé aucun outil."
     },
     "approval": {
       "required": "Approbation requise",
@@ -7256,15 +7225,13 @@
       "approve": "Approuver",
       "reject": "Rejeter",
       "reason": "Motif",
-      "humanRequired": "Intervention humaine requise",
       "waiting": "{count} actions attendent une approbation.",
       "history": "Historique des approbations"
     },
     "queue": {
       "expired": "Expiré",
       "expiresIn": "Expire dans {minutes}m {seconds}s",
-      "run": "Exécution",
-      "id": "ID",
+      "run": "Tâche",
       "reasonOptional": "Motif (facultatif)…",
       "approving": "Approbation…",
       "requestChanges": "Demander des modifications",
@@ -7277,40 +7244,37 @@
       "posting": "Publication…",
       "postComment": "Publier le commentaire",
       "commentPosted": "Commentaire publié.",
-      "title": "File d’approbation",
+      "title": "En attente d’approbation",
       "loading": "Chargement des approbations…",
-      "emptyTitle": "Aucune approbation en attente",
-      "emptyDescription": "Les actions de l’agent nécessitant une approbation apparaîtront ici."
+      "emptyTitle": "Rien n’attend votre approbation."
     },
     "builder": {
-      "knowledgeSource": "Source de connaissances",
-      "organizationScope": "Limité à l’organisation actuelle",
-      "workflowPreset": "Préréglage du workflow",
-      "objective": "Objectif",
-      "objectivePlaceholder": "Décrivez ce que le workflow doit accomplir…",
-      "executionMode": "Mode d’exécution",
-      "budgetControls": "Contrôles budgétaires",
-      "softCaps": "Limites souples",
+      "workflowPreset": "Type de tâche",
+      "objective": "Que faut-il faire ?",
+      "objectivePlaceholder": "Décrivez le résultat attendu…",
+      "executionMode": "Mode de travail",
       "maxSteps": "Étapes max.",
       "maxToolCalls": "Appels d’outils max.",
       "maxCost": "Coût max. (USD)",
-      "estimate": "Estimation",
       "estimateSummary": "Environ {steps} étapes et jusqu’à {cost} selon les limites actuelles.",
-      "planPreview": "Aperçu du plan",
-      "approvalGated": "Ce plan comprend des actions soumises à approbation.",
+      "planPreview": "Plan",
+      "approvalGated": "Certaines étapes de ce plan nécessitent une approbation.",
       "buildingPlan": "Création du plan…",
-      "previewPlan": "Aperçu du plan",
+      "previewPlan": "Afficher le plan",
       "startingRun": "Démarrage…",
-      "executeWorkflow": "Exécuter le workflow"
+      "executeWorkflow": "Démarrer la tâche",
+      "useExample": "Utiliser un texte d’exemple",
+      "moreSettings": "Mode de travail et limites",
+      "strategy": "Stratégie : {strategy}"
     },
     "scope": {
-      "title": "Périmètre",
+      "title": "Sources",
       "selectScope": "Sélectionner le périmètre",
       "allDocuments": "Tous les documents accessibles",
       "collection": "Collection",
       "collections": "Collections",
       "connectors": "Connecteurs",
-      "noRag": "Sans RAG",
+      "noRag": "Sans documents",
       "files": "Fichiers",
       "searchDocuments": "Rechercher des documents indexés…",
       "loadingDocuments": "Chargement des documents…",
@@ -7377,12 +7341,12 @@
       }
     },
     "progress": {
-      "title": "Progression de l'exécution",
+      "title": "Avancement de la tâche",
       "empty": "Aucune étape pour l'instant.",
       "state": {
         "approvalTitle": "En attente d'approbation",
-        "approvalBody": "L'exécution est en pause jusqu'à ce que quelqu'un approuve ou rejette l'action en attente.",
-        "budgetTitle": "L'exécution s'est arrêtée à sa limite de {kind}",
+        "approvalBody": "La tâche est en pause jusqu’à ce que quelqu’un approuve ou refuse l’action en attente.",
+        "budgetTitle": "La tâche s’est arrêtée à sa limite : {kind}",
         "budgetBody": "Elle a répondu avec les preuves réunies jusque-là. Augmentez le budget ou précisez la question pour aller plus loin.",
         "budgetFailedBody": "Elle s'est arrêtée avant de pouvoir répondre. Augmentez le budget ou précisez la question pour réessayer."
       },
@@ -7445,38 +7409,74 @@
       "maxTokens": "Jetons max.",
       "maxCost": "Coût max. (USD)",
       "specMax": "Jetons de spécification max. par outil"
+    },
+    "detailTabs": "Détails de la tâche",
+    "backToTasks": "Toutes les tâches",
+    "trace": {
+      "title": "Historique de la tâche",
+      "back": "Retour aux tâches de l’agent",
+      "noObjective": "Aucune description",
+      "export": "Exporter",
+      "exporting": "Exportation…",
+      "shareAction": "Partager",
+      "started": "Début",
+      "completed": "Fin",
+      "cancelled": "Annulée",
+      "steps": "Étapes",
+      "toolCalls": "Appels d’outils",
+      "cost": "Coût",
+      "surface": "Lancée via",
+      "traceId": "ID de trace",
+      "error": "Erreur",
+      "redacted": "Certains champs sont masqués par la politique de conservation de votre organisation.",
+      "viaLink": "Vous avez ouvert cet historique via un lien partagé. Les champs sensibles sont masqués.",
+      "timeline": "Ce qui s’est passé",
+      "eventCount": "{count, plural, one {# événement} other {# événements}}",
+      "noEvents": "Rien n’a été enregistré pour cette tâche.",
+      "events": {
+        "run_started": "Tâche démarrée",
+        "run_completed": "Tâche terminée",
+        "run_failed": "Échec de la tâche",
+        "run_cancelled": "Tâche annulée",
+        "step_started": "Étape démarrée",
+        "step_completed": "Étape terminée",
+        "step_failed": "Échec de l’étape",
+        "step_skipped": "Étape ignorée",
+        "tool_called": "Outil appelé",
+        "tool_result": "Résultat de l’outil",
+        "approval_requested": "Approbation demandée",
+        "approval_decided": "Approbation décidée"
+      },
+      "share": {
+        "title": "Partager l’historique",
+        "description": "Crée un lien à durée limitée, par exemple pour l’assistance. Les champs sensibles y sont masqués.",
+        "label": "Libellé (facultatif)",
+        "labelPlaceholder": "Ticket d’assistance 123",
+        "expiresIn": "Expire dans",
+        "hours": "{count} heures",
+        "days": "{count} jours",
+        "cancel": "Annuler",
+        "create": "Créer le lien",
+        "creating": "Création…",
+        "createdTitle": "Lien créé",
+        "createdDescription": "Il fonctionne jusqu’au {date}. Les champs sensibles y sont masqués.",
+        "copy": "Copier le lien",
+        "copied": "Copié",
+        "done": "Terminé"
+      }
     }
   },
   "graphExplorer": {
-    "eyebrow": "Graphe d’entreprise",
-    "title": "Explorateur de graphe",
-    "description": "Recherchez des entités étayées, inspectez les relations et ouvrez les preuves sources depuis la même interface.",
     "entities": "Entités",
     "relationships": "Relations",
-    "id": "ID",
-    "filter": "Filtrer",
-    "reset": "Réinitialiser",
     "clearFilters": "Effacer les filtres",
     "previous": "Précédent",
     "next": "Suivant",
     "backToDashboard": "Retour au tableau de bord",
     "search": "Rechercher",
-    "results": "Résultats",
-    "matchingEntities": "{count} entités correspondantes",
     "loading": "Chargement de l’explorateur…",
-    "entityResults": "Résultats des entités",
     "showingEntities": "Affichage de {shown} sur {total} entités",
-    "pageOf": "Page {page} sur {pages}",
-    "filterHint": "Utilisez les filtres pour limiter le graphe aux enregistrements étayés.",
-    "overview": {
-      "title": "Aperçu du graphe",
-      "avgConfidence": "Confiance moyenne {value}",
-      "lowConfidence": "Faible confiance",
-      "belowThreshold": "Entités sous le seuil",
-      "entityTypes": "Types d’entité"
-    },
     "relationship": {
-      "description": "Parcourez les relations d’entités de l’organisation.",
       "loading": "Chargement des relations…",
       "emptyTitle": "Aucune relation trouvée",
       "emptyDescription": "Élargissez les filtres ou attendez la fin de l’extraction.",
@@ -7484,7 +7484,6 @@
     },
     "filters": {
       "relationshipType": "Type de relation",
-      "minConfidence": "Confiance min.",
       "searchPlaceholder": "Nom, alias ou source externe",
       "entityType": "Type d’entité",
       "allEntityTypes": "Tous les types",
@@ -7504,17 +7503,18 @@
       "relation": "Relation",
       "toEntity": "Entité cible",
       "confidence": "Confiance",
-      "status": "Statut",
       "entity": "Entité",
-      "aliases": "Alias",
       "evidence": "Preuves",
       "documents": "Documents",
-      "updated": "Mis à jour"
+      "updated": "Mis à jour",
+      "type": "Type",
+      "status": "Statut"
     },
     "errors": {
       "restrictedTitle": "Explorateur restreint",
       "restrictedDescription": "Vous n’êtes pas autorisé à consulter les données du graphe de cette organisation.",
-      "unavailable": "Explorateur indisponible"
+      "unavailable": "Explorateur indisponible",
+      "relationsUnavailable": "Relations indisponibles"
     },
     "empty": {
       "title": "Aucune entité trouvée",
@@ -7537,6 +7537,55 @@
       "system": "Système",
       "process": "Processus",
       "obligation": "Obligation"
+    },
+    "tabsLabel": "Vues du graphe",
+    "filtersButton": "Filtres",
+    "summary": {
+      "entities": "{n, plural, one {# entité} other {# entités}}",
+      "relations": "{n, plural, one {# relation} other {# relations}}",
+      "avgConfidence": "Confiance moyenne {value}",
+      "lowConfidence": "{n} avec une confiance faible"
+    },
+    "entity": {
+      "back": "Retour au graphe de connaissances",
+      "loading": "Chargement de l’entité…",
+      "restrictedTitle": "Entité restreinte",
+      "restrictedDescription": "Vous n’êtes pas autorisé à voir les données du graphe de cette organisation.",
+      "unavailable": "Entité indisponible",
+      "notFoundTitle": "Entité introuvable",
+      "notFoundDescription": "Elle a peut-être été supprimée ou vous n’y avez pas accès.",
+      "id": "ID",
+      "openDocument": "Ouvrir le document",
+      "openEvidence": "Ouvrir la preuve",
+      "document": "Document {id}",
+      "page": "Page {page}",
+      "pages": "Pages {pages}",
+      "confidence": "Confiance {value}",
+      "evidenceCount": "{n, plural, one {# preuve} other {# preuves}}",
+      "noExcerpt": "Aucun extrait",
+      "tabs": {
+        "relationships": "Relations",
+        "evidence": "Preuves",
+        "documents": "Documents",
+        "related": "Entités liées",
+        "aliases": "Alias"
+      },
+      "related": {
+        "direct": "Directement liées",
+        "nearby": "À portée",
+        "depth": "Étapes",
+        "depthOption": "{n, plural, one {Jusqu’à # étape} other {Jusqu’à # étapes}}",
+        "loading": "Chargement des entités liées…"
+      },
+      "empty": {
+        "relationships": "Aucune relation",
+        "relationshipsHint": "Aucune n’a été trouvée ou les filtres les masquent.",
+        "evidence": "Aucune preuve source",
+        "documents": "Aucun document lié",
+        "direct": "Aucune entité liée",
+        "nearby": "Aucun voisin trouvé",
+        "aliases": "Aucun alias"
+      }
     }
   },
   "adminRoles": {
@@ -10538,6 +10587,94 @@
       "overview": {
         "description": "Tout ce que vous pouvez gérer, par tâche."
       }
+    }
+  },
+  "verifiedAnswers": {
+    "newAnswer": "Nouvelle réponse",
+    "search": "Rechercher des réponses",
+    "filterStatus": "Statut",
+    "allStatuses": "Tous les statuts",
+    "listLabel": "Réponses",
+    "count": "{n, plural, one {# réponse} other {# réponses}}",
+    "loading": "Chargement des réponses…",
+    "errorTitle": "Impossible de charger les réponses",
+    "emptyTitle": "Pas encore de réponses",
+    "emptyHint": "Enregistrez une bonne réponse depuis une discussion ou écrivez-en une.",
+    "noMatch": "Aucune réponse ne correspond à votre recherche",
+    "clearSearch": "Effacer la recherche",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "pageOf": "Page {page} sur {total}",
+    "stale": "Peut-être obsolète",
+    "status": {
+      "draft": "Brouillon",
+      "pending_review": "À vérifier",
+      "approved": "Approuvée",
+      "published": "Vérifiée",
+      "archived": "Archivée",
+      "deprecated": "Obsolète"
+    },
+    "card": {
+      "label": "Réponse : {title}",
+      "sources": "Sources",
+      "document": "Document {id}",
+      "page": "p. {page}",
+      "deprecatedNote": "Cette réponse est obsolète et n’est plus proposée. Restaurez-la pour la réutiliser.",
+      "staleNote": "La date de révision ou d’expiration de cette réponse est dépassée ; elle est peut-être obsolète.",
+      "expires": "Expire le {date}",
+      "reviewDue": "Révision prévue le {date}"
+    },
+    "actions": {
+      "more": "Plus d’actions pour {title}",
+      "submit": "Soumettre à vérification",
+      "approve": "Approuver",
+      "reject": "Refuser",
+      "publish": "Publier",
+      "deprecate": "Marquer comme obsolète",
+      "restore": "Restaurer",
+      "duplicate": "Dupliquer",
+      "archive": "Archiver",
+      "cancel": "Annuler"
+    },
+    "confirm": {
+      "deprecate": "Marquer cette réponse comme obsolète ? Elle ne sera plus proposée.",
+      "restore": "Restaurer cette réponse en brouillon ?",
+      "archive": "Archiver cette réponse ?",
+      "rejectTitle": "Refuser la réponse",
+      "rejectReason": "Motif",
+      "rejectConfirm": "Confirmer le refus"
+    },
+    "create": {
+      "titleManual": "Nouvelle réponse",
+      "titleMessage": "Enregistrer comme réponse vérifiée",
+      "titleFeedback": "Enregistrer la réponse issue d’un retour",
+      "noteMessage": "Un brouillon est créé à partir de la réponse choisie, avec ses sources.",
+      "noteFeedback": "Un brouillon est créé à partir de la réponse concernée par ce retour.",
+      "title": "Titre",
+      "question": "Question",
+      "questionHint": "La question telle qu’elle est posée.",
+      "questionOptional": "Question (facultatif)",
+      "questionOptionalHint": "Si vide, le début de la réponse est utilisé.",
+      "answer": "Réponse",
+      "tags": "Étiquettes",
+      "tagsHint": "Séparez par des virgules.",
+      "reviewDate": "Date de révision",
+      "expiryDate": "Date d’expiration",
+      "submit": "Créer le brouillon",
+      "submitting": "Création…"
+    },
+    "admin": {
+      "tabsLabel": "Listes de réponses",
+      "all": "Toutes les réponses",
+      "stale": "Dépassées",
+      "staleEmpty": "Aucune réponse vérifiée n’a dépassé sa date.",
+      "staleCount": "{n, plural, one {# réponse vérifiée a dépassé sa date de révision ou d’expiration.} other {# réponses vérifiées ont dépassé leur date de révision ou d’expiration.}}"
+    },
+    "suggested": {
+      "heading": "Réponses vérifiées",
+      "expand": "Développer",
+      "collapse": "Réduire",
+      "sources": "{n, plural, one {# source} other {# sources}}"
     }
   }
 }

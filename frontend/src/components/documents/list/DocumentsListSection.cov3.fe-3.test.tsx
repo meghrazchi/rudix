@@ -26,7 +26,10 @@ vi.mock("@tanstack/react-virtual", () => ({
 }));
 
 vi.mock("@/components/documents/list/DocumentsFilterBar", () => ({
-  DocumentsFilterBar: () => null,
+  DocumentsFilterBar: () => <div data-testid="filters" />,
+}));
+vi.mock("@/components/documents/list/DocumentsBulkBar", () => ({
+  DocumentsBulkBar: () => null,
 }));
 vi.mock("@/components/documents/list/DocumentsTable", () => ({
   DocumentsTable: () => <div data-testid="table" />,
@@ -47,10 +50,6 @@ vi.mock("@/components/documents/list/DocumentsTableRow", () => ({
     </tr>
   ),
 }));
-vi.mock("@/components/onboarding/OnboardingCtaBanner", () => ({
-  OnboardingCtaBanner: () => <div data-testid="onboarding" />,
-}));
-
 const tp = (key: string, values?: Record<string, unknown>) =>
   values ? `${key}:${JSON.stringify(values)}` : key;
 
@@ -61,7 +60,8 @@ function renderSection(overrides: Record<string, unknown> = {}) {
     capabilities: { canUpload: true },
     actionFeedback: null,
     actionRequestId: null,
-    setFilenameSearch: vi.fn(),
+    clearFilters: vi.fn(),
+    isLibraryEmpty: false,
     debouncedFilenameSearch: "",
     documentsQuery: {
       isLoading: false,
@@ -132,14 +132,19 @@ describe("DocumentsListSection", () => {
     expect(
       screen.getByText('noDocumentsMatch:{"query":"zzz"}'),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("onboarding")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "clearSearch" }));
-    expect(ctl.setFilenameSearch).toHaveBeenCalledWith("");
+    expect(screen.getByTestId("filters")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "clearFilters" }));
+    expect(ctl.clearFilters).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the filters when no search caused the empty list", () => {
+    renderSection();
+    expect(screen.getByText("noDocumentsForFilters")).toBeInTheDocument();
   });
 
   it("offers an upload to roles that can upload", async () => {
-    const ctl = renderSection();
-    expect(screen.getByTestId("onboarding")).toBeInTheDocument();
+    const ctl = renderSection({ isLibraryEmpty: true });
+    expect(screen.queryByTestId("filters")).not.toBeInTheDocument();
     await userEvent.click(
       screen.getByRole("button", { name: "uploadDocument" }),
     );
@@ -147,7 +152,10 @@ describe("DocumentsListSection", () => {
   });
 
   it("explains that the role cannot upload", () => {
-    renderSection({ capabilities: { canUpload: false } });
+    renderSection({
+      isLibraryEmpty: true,
+      capabilities: { canUpload: false },
+    });
     expect(screen.getByText("roleCannotUpload")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "uploadDocument" }),

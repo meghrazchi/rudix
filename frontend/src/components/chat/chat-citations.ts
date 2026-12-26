@@ -205,62 +205,43 @@ export function toAbsoluteBrowserHref(href: string): string {
   return new URL(href, window.location.origin).toString();
 }
 
-export function conflictStatusLabel(
-  status: "preferred" | "conflicting" | "neutral" | null | undefined,
-): string | null {
-  if (status === "preferred") {
-    return "Preferred";
-  }
-  if (status === "conflicting") {
-    return "Conflicting";
-  }
-  return null;
-}
-
 export function citationProviderLabel(
   citation: ChatCitationResponse,
 ): string | null {
   return citation.source_provider_label ?? citation.source_provider ?? null;
 }
 
+/** How current a source is; `problem` is null when nothing is wrong. */
+export type CitationFreshness = {
+  /** Key below `chat.citationPreview.freshness`; null for other states. */
+  key: "expired" | "stale" | "unreviewed" | "archived" | null;
+  /** English fallback, or the state as the server names it. */
+  label: string;
+  problem: "danger" | "warning" | null;
+};
+
 export function citationFreshnessLabel(
   citation: ChatCitationResponse,
-): { label: string; className: string } | null {
+): CitationFreshness | null {
   const status = citation.doc_review_status ?? null;
   if (citation.doc_expired_warning || status === "expired") {
-    return {
-      label: "Expired",
-      className:
-        "rounded-full bg-rose-100 px-2 py-1 text-[10px] font-semibold text-rose-800 uppercase",
-    };
+    return { key: "expired", label: "Expired", problem: "danger" };
   }
   if (status === "stale") {
-    return {
-      label: "Stale",
-      className:
-        "rounded-full bg-orange-100 px-2 py-1 text-[10px] font-semibold text-orange-800 uppercase",
-    };
+    return { key: "stale", label: "Stale", problem: "warning" };
   }
   if (status === "needs_review") {
-    return {
-      label: "Needs review",
-      className:
-        "rounded-full bg-amber-100 px-2 py-1 text-[10px] font-semibold text-amber-800 uppercase",
-    };
+    return { key: "unreviewed", label: "Needs review", problem: "warning" };
   }
   if (status === "archived") {
-    return {
-      label: "Archived",
-      className:
-        "rounded-full bg-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-700 uppercase",
-    };
+    return { key: "archived", label: "Archived", problem: "warning" };
   }
   if (citation.doc_review_status || citation.source_trust_status) {
     return {
+      key: null,
       // Without a review status, the condition above implies a trust status.
       label: (status ?? citation.source_trust_status!).replaceAll("_", " "),
-      className:
-        "rounded-full bg-sky-100 px-2 py-1 text-[10px] font-semibold text-sky-800 uppercase",
+      problem: null,
     };
   }
   return null;

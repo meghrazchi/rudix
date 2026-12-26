@@ -337,13 +337,13 @@ describe("DocumentsUploadModal", () => {
     });
     expect(screen.queryByRole("button", { name: "Cancel all" })).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent(/^All good$/);
-    expect(screen.getByRole("status").className).toContain("emerald");
+    expect(screen.getByRole("status").className).toContain("app-success");
   });
 
   it.each([
-    ["queued", "amber"],
-    ["canceled", "slate"],
-    ["uploading", "f3f1ff"],
+    ["queued", "app-warning"],
+    ["canceled", "bg-app-subtle"],
+    ["uploading", "bg-app-surface"],
   ] as const)("styles %s feedback", (state, marker) => {
     setup({ feedback: { state, message: "msg" } });
     expect(screen.getByRole("status").className).toContain(marker);
@@ -367,7 +367,7 @@ describe("DocumentsUploadModal", () => {
         items: [item("success"), item("success")],
       },
     });
-    const bar = container.querySelector(".bg-\\[\\#4b39db\\]") as HTMLElement;
+    const bar = container.querySelector(".bg-app-accent.h-full") as HTMLElement;
     expect(bar.style.width).toBe("100%");
   });
 });

@@ -367,7 +367,6 @@ export function useDocumentDetail(documentId: string) {
     canForceReindexDocument(currentStatus),
   );
   const canAskInChat = currentStatus === "indexed";
-  const canShowMoreActions = capabilities.canDelete || capabilities.canReindex;
   const canDownloadOriginal =
     currentStatus !== "deleted" && currentStatus !== "deleting";
   const canGoPrevChunks = chunksOffset > 0;
@@ -453,7 +452,6 @@ export function useDocumentDetail(documentId: string) {
     canReindex,
     canForceReindex,
     canAskInChat,
-    canShowMoreActions,
     canDownloadOriginal,
     canGoPrevChunks,
     canGoNextChunks,

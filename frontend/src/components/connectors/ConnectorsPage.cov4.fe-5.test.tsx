@@ -5,8 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ConnectorsPage } from "@/components/connectors/ConnectorsPage";
 
-const mockApi = vi.hoisted(() => ({ push: vi.fn() }));
-
 vi.mock("@/lib/api/connector-providers", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/connector-providers")>()),
   listProviders: async () => ({
@@ -39,18 +37,12 @@ vi.mock("@/lib/api/connectors", async (importOriginal) => ({
     total: 1,
   }),
 }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mockApi.push }),
-}));
 vi.mock("@/components/help/ContextualHelpLink", () => ({
   ContextualHelpLink: () => null,
 }));
-vi.mock("@/components/onboarding/OnboardingCtaBanner", () => ({
-  OnboardingCtaBanner: () => null,
-}));
 
 describe("ConnectorsPage row actions", () => {
-  it("opens the connection details from its row", async () => {
+  it("opens the connection details from its row menu", async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -62,10 +54,13 @@ describe("ConnectorsPage row actions", () => {
 
     await userEvent.click(
       await screen.findByRole("button", {
-        name: "View details for Engineering Confluence",
+        name: "Actions for Engineering Confluence",
       }),
     );
 
-    expect(mockApi.push).toHaveBeenCalledWith("/connectors/conn-1");
+    expect(screen.getByRole("link", { name: "View details" })).toHaveAttribute(
+      "href",
+      "/connectors/conn-1",
+    );
   });
 });

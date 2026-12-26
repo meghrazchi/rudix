@@ -11,10 +11,10 @@ import { LoadMoreFooter } from "@/components/pagination/LoadMoreFooter";
 import { PickerSearchInput } from "@/components/pagination/PickerSearchInput";
 import type { CollectionSearchList } from "@/components/collections/useCollectionSearchList";
 
-import {
-  accessPolicyBadgeClass,
-  accessPolicyLabel,
-} from "@/components/collections/collection-format";
+import { accessPolicyLabel } from "@/components/collections/collection-format";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Dialog } from "@/components/ui/Overlay";
 
 // ── Assign collections dialog (exported) ─────────────────────────────────────
 
@@ -67,113 +67,73 @@ export function AssignCollectionsDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-[#17172a]/40 px-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md rounded-2xl border border-[#d7d4e8] bg-white p-6 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-[#2a2640]">
-              {tc("assignTitle")}
-            </h2>
-            <p className="text-xs text-[#68647b]">{documentName}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-          >
-            {tc("cancel")}
-          </button>
-        </div>
-
-        {collectionSearch ? (
-          <PickerSearchInput
-            className="mb-3"
-            value={collectionSearch.search}
-            onChange={collectionSearch.setSearch}
-            placeholder={tc("filterPlaceholder")}
-            ariaLabel={`${tCommon("search")}: ${tc("assignTitle")}`}
-          />
-        ) : null}
-
-        {loadingCollections ? (
-          <LoadingState compact title={tc("loadingCollections")} />
-        ) : collectionList.length === 0 ? (
-          <EmptyState
-            compact
-            title={tc("noCollectionsTitle")}
-            description={tc("noCollectionsDesc")}
-          />
-        ) : (
-          <ul className="max-h-64 space-y-1 overflow-auto">
-            {collectionList.map((col) => (
-              <li key={col.collection_id}>
-                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#e5e3f1] px-3 py-2 hover:bg-[#f5f3ff]">
-                  <input
-                    type="checkbox"
-                    checked={selected.has(col.collection_id)}
-                    onChange={() => toggle(col.collection_id)}
-                    className="accent-[#3525cd]"
-                  />
-                  <span className="flex-1">
-                    <span className="block text-sm font-semibold text-[#2a2640]">
-                      {col.name}
-                    </span>
-                    <span className="block text-xs text-[#68647b]">
-                      {tc("docCountLabel", { n: col.document_count })} ·{" "}
-                      <span
-                        className={`rounded-full border px-1.5 py-0.5 text-[10px] font-bold uppercase ${accessPolicyBadgeClass(col.access_policy)}`}
-                      >
-                        {accessPolicyLabel(col.access_policy, tc)}
-                      </span>
-                    </span>
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {collectionSearch && !loadingCollections ? (
-          <LoadMoreFooter
-            shown={collectionList.length}
-            total={collectionSearch.total}
-            hasMore={collectionSearch.hasMore}
-            isLoadingMore={collectionSearch.isLoadingMore}
-            onLoadMore={collectionSearch.loadMore}
-            searchHint
-          />
-        ) : null}
-
-        {saveError ? (
-          <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-            {saveError}
-          </p>
-        ) : null}
-
-        <div className="mt-4 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-[#d2cee6] bg-white px-4 py-2 text-sm font-semibold text-[#2a2640] hover:bg-[#f3f1ff]"
-          >
-            {tc("cancel")}
-          </button>
-          <button
-            type="button"
+    <Dialog
+      open
+      title={tc("assignTitle")}
+      description={documentName}
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>{tc("cancel")}</Button>
+          <Button
+            variant="primary"
             disabled={saving || loadingCollections}
             onClick={() => onSave(Array.from(selected))}
-            className="rounded-xl bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving ? tc("saving") : tc("save")}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </>
+      }
+    >
+      {collectionSearch ? (
+        <PickerSearchInput
+          className="mb-3"
+          value={collectionSearch.search}
+          onChange={collectionSearch.setSearch}
+          placeholder={tc("filterPlaceholder")}
+          ariaLabel={`${tCommon("search")}: ${tc("assignTitle")}`}
+        />
+      ) : null}
+
+      {loadingCollections ? (
+        <LoadingState compact title={tc("loadingCollections")} />
+      ) : collectionList.length === 0 ? (
+        <EmptyState
+          compact
+          title={tc("noCollectionsTitle")}
+          description={tc("noCollectionsDesc")}
+        />
+      ) : (
+        <ul className="divide-app-border max-h-72 divide-y overflow-auto">
+          {collectionList.map((col) => (
+            <li key={col.collection_id} className="py-2.5">
+              <Checkbox
+                label={col.name}
+                description={`${tc("docCountLabel", { n: col.document_count })} · ${accessPolicyLabel(col.access_policy, tc)}`}
+                checked={selected.has(col.collection_id)}
+                onChange={() => toggle(col.collection_id)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {collectionSearch && !loadingCollections ? (
+        <LoadMoreFooter
+          shown={collectionList.length}
+          total={collectionSearch.total}
+          hasMore={collectionSearch.hasMore}
+          isLoadingMore={collectionSearch.isLoadingMore}
+          onLoadMore={collectionSearch.loadMore}
+          searchHint
+        />
+      ) : null}
+
+      {saveError ? (
+        <p role="alert" className="text-app-danger mt-3">
+          {saveError}
+        </p>
+      ) : null}
+    </Dialog>
   );
 }

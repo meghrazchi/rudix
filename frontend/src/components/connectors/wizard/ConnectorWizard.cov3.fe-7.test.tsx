@@ -35,6 +35,10 @@ describe("ConnectorWizard navigation edges", () => {
     render(<ConnectorWizard config={config(["one", "two"])} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("two").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
     expect(
       screen.getByRole("button", { name: "Complete Connection" }),
     ).toBeInTheDocument();

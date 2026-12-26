@@ -81,19 +81,19 @@ export function ClaimSupportSection({
                 return (
                   <div
                     key={`claim-${claim.claim_index}-${claim.claim_text}`}
-                    className="rounded-lg border border-[#e2dff1] bg-white px-3 py-2"
+                    className="border-app-border bg-app-surface rounded-lg border px-3 py-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="text-[11px] leading-4 font-medium text-[#1b1b24]">
+                        <p className="text-app-ink text-xs leading-4 font-medium">
                           {claim.claim_text}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-1">
                           <span className={badge.cls}>{badge.label}</span>
-                          <span className="text-[10px] text-[#9d98b5]">
+                          <span className="text-app-ink-subtle text-xs">
                             {t("claims.claimN", { n: claim.claim_index })}
                           </span>
-                          <span className="text-[10px] text-[#9d98b5]">
+                          <span className="text-app-ink-subtle text-xs">
                             {t("claims.supportPct", {
                               pct: pct(claim.support_score),
                             })}
@@ -113,7 +113,7 @@ export function ClaimSupportSection({
                               type="button"
                               key={`${claim.claim_index}-${index}-${citation.document_id}-${citation.chunk_id}`}
                               onClick={() => onOpenCitation(citation)}
-                              className="rounded-full border border-[#d7d4e8] bg-[#faf9ff] px-2 py-0.5 text-[10px] font-medium text-[#3525cd] transition-colors hover:bg-[#ede9f9]"
+                              className="border-app-border bg-app-surface text-app-accent hover:bg-app-subtle rounded-md border px-2 py-0.5 text-xs font-medium transition-colors"
                               aria-label={t("claims.previewAria", {
                                 index,
                                 claim: claim.claim_index,
@@ -129,7 +129,7 @@ export function ClaimSupportSection({
                         })}
                       </div>
                     ) : (
-                      <p className="mt-2 text-[10px] text-[#9d98b5]">
+                      <p className="text-app-ink-subtle mt-2 text-xs">
                         {t("claims.noMapped")}
                       </p>
                     )}
@@ -137,7 +137,7 @@ export function ClaimSupportSection({
                 );
               })
             ) : (
-              <div className="rounded-lg border border-dashed border-[#d7d4e8] bg-white px-3 py-2 text-[11px] text-[#6a6780]">
+              <div className="border-app-border bg-app-surface text-app-ink-muted rounded-lg border border-dashed px-3 py-2 text-xs">
                 {t("claims.noMapping")}
               </div>
             )}

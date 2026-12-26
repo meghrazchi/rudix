@@ -197,11 +197,11 @@ describe("SharedSessionPage content", () => {
     );
     renderPage();
 
-    expect(await screen.findByText("FILE")).toHaveClass("text-[#464555]");
-    expect(screen.getByText("DOCX")).toHaveClass("text-emerald-600");
-    expect(screen.getByText("XLSX")).toHaveClass("text-amber-600");
-    expect(screen.getByText("PNG")).toHaveClass("text-[#464555]");
-    expect(screen.getByText("PDF")).toHaveClass("text-[#3525cd]");
+    expect(await screen.findByText("FILE")).toHaveClass("text-app-ink");
+    expect(screen.getByText("DOCX")).toHaveClass("text-app-success");
+    expect(screen.getByText("XLSX")).toHaveClass("text-app-warning");
+    expect(screen.getByText("PNG")).toHaveClass("text-app-ink");
+    expect(screen.getByText("PDF")).toHaveClass("text-app-accent");
     expect(screen.getByText("JIRA")).toBeInTheDocument();
     expect(screen.getByText("Stale")).toBeInTheDocument();
     expect(screen.getByText("Revoked")).toBeInTheDocument();

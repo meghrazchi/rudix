@@ -384,7 +384,7 @@ describe("ChatPage", () => {
     expect(askButton).toBeDisabled();
 
     const textarea = screen.getByPlaceholderText(
-      "Type a message or use '/' for commands...",
+      "Ask about your documents and sources",
     );
     fireEvent.change(textarea, { target: { value: "   " } });
     expect(askButton).toBeDisabled();
@@ -469,7 +469,7 @@ describe("ChatPage", () => {
     await screen.findByRole("button", { name: /Select scope/i });
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "When is the policy active?" } },
     );
     await userEvent.click(
@@ -520,7 +520,7 @@ describe("ChatPage", () => {
       "Policy became active in May 2026.",
     );
     expect(citedHighlight.closest("mark")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Full Doc" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Full document" })).toHaveAttribute(
       "href",
       "/documents/doc-indexed-1?chunk_id=chunk-1&page=2&back=%2Fchat",
     );
@@ -573,7 +573,7 @@ describe("ChatPage", () => {
     await screen.findByRole("button", { name: /Select scope/i });
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "What is the policy status?" } },
     );
     await userEvent.click(
@@ -718,7 +718,7 @@ describe("ChatPage", () => {
     renderPage(queryClient);
     await screen.findByRole("button", { name: /Select scope/i });
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "check debug visibility" } },
     );
     await waitFor(() => {
@@ -843,7 +843,7 @@ describe("ChatPage", () => {
     );
     await screen.findByRole("button", { name: /Select scope/i });
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "show debug" } },
     );
     await waitFor(() => {
@@ -1013,7 +1013,7 @@ describe("ChatPage", () => {
 
     await screen.findByRole("button", { name: /Select scope/i });
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "all files check" } },
     );
     await userEvent.click(
@@ -1106,7 +1106,7 @@ describe("ChatPage", () => {
     });
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "collection scope check" } },
     );
     await userEvent.click(
@@ -1257,14 +1257,14 @@ describe("ChatPage", () => {
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: /Select scope/i }),
-      ).toHaveTextContent(/select scope - 1 document\(s\) selected/i);
+      ).toHaveTextContent(/1 document\(s\) selected/i);
     });
 
     await openAdditionalSettings();
     const topKSlider = screen.getByRole("slider", { name: /Top-k/i });
     fireEvent.change(topKSlider, { target: { value: "9" } });
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "scope check" } },
     );
     await userEvent.click(
@@ -1394,7 +1394,7 @@ describe("ChatPage", () => {
     );
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "connector scope check" } },
     );
     await userEvent.click(
@@ -1471,7 +1471,7 @@ describe("ChatPage", () => {
     );
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "connector root check" } },
     );
     await userEvent.click(
@@ -1593,7 +1593,7 @@ describe("ChatPage", () => {
     );
 
     const textarea = screen.getByPlaceholderText(
-      "Type a message or use '/' for commands...",
+      "Ask about your documents and sources",
     );
     expect(textarea).not.toBeDisabled();
 
@@ -1727,7 +1727,7 @@ describe("ChatPage", () => {
     await openAdditionalSettings();
     await userEvent.click(screen.getByRole("checkbox", { name: /Agentic/i }));
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "agentic question" } },
     );
     await userEvent.click(
@@ -1803,7 +1803,7 @@ describe("ChatPage", () => {
     await openAdditionalSettings();
     await userEvent.click(screen.getByRole("checkbox", { name: /Agentic/i }));
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "agentic failing question" } },
     );
     await userEvent.click(
@@ -1898,7 +1898,7 @@ describe("ChatPage", () => {
 
     await openAdditionalSettings();
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "fallback question" } },
     );
     await userEvent.click(
@@ -2036,7 +2036,7 @@ describe("ChatPage", () => {
     await openAdditionalSettings();
     await userEvent.click(screen.getByRole("checkbox", { name: /Agentic/i }));
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "approval question" } },
     );
     await userEvent.click(
@@ -2122,7 +2122,7 @@ describe("ChatPage", () => {
 
     await screen.findByRole("button", { name: /Select scope/i });
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "hello" } },
     );
     await userEvent.click(
@@ -2202,7 +2202,7 @@ describe("ChatPage", () => {
 
     await screen.findByRole("button", { name: /Select scope/i });
     const textarea = screen.getByPlaceholderText(
-      "Type a message or use '/' for commands...",
+      "Ask about your documents and sources",
     );
     fireEvent.change(textarea, { target: { value: "retry me" } });
     fireEvent.keyDown(textarea, { key: "Enter", ctrlKey: true });
@@ -2346,7 +2346,7 @@ describe("ChatPage", () => {
         screen
           .getAllByText(/How many days of leave are allowed\?/i)
           .map((element) => element.tagName),
-      ).toContain("SPAN"); // the label in the chat header
+      ).toContain("H2"); // the title in the chat header
     });
   });
 
@@ -2515,7 +2515,7 @@ describe("ChatPage", () => {
     renderPage();
     await screen.findByRole("button", { name: /Select scope/i });
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "unknown question" } },
     );
     await userEvent.click(
@@ -2603,7 +2603,7 @@ describe("ChatPage", () => {
     await screen.findByRole("button", { name: /Select scope/i });
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "first" } },
     );
     await userEvent.click(
@@ -2614,7 +2614,7 @@ describe("ChatPage", () => {
     ).toBeInTheDocument();
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "second" } },
     );
     await userEvent.click(
@@ -2724,7 +2724,7 @@ describe("ChatPage", () => {
     await screen.findByRole("button", { name: /Select scope/i });
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "repeat me" } },
     );
     await userEvent.click(
@@ -2844,7 +2844,7 @@ describe("ChatPage", () => {
       within(scopeMenu).getByRole("button", { name: /All documents/i }),
     ).toBeInTheDocument();
     expect(
-      within(scopeMenu).getByRole("button", { name: /No RAG/i }),
+      within(scopeMenu).getByRole("button", { name: /Without documents/i }),
     ).toBeInTheDocument();
   });
 
@@ -3023,7 +3023,7 @@ describe("ChatPage", () => {
     ).toBeDisabled();
   });
 
-  it("enables submit in No RAG mode even when no documents are indexed", async () => {
+  it("enables submit in without-documents mode even when no documents are indexed", async () => {
     vi.mocked(listDocuments).mockResolvedValue({
       items: [],
       total: 0,
@@ -3072,14 +3072,14 @@ describe("ChatPage", () => {
 
     const scopeMenu = await openScopeMenu();
     await userEvent.click(
-      within(scopeMenu).getByRole("button", { name: /No RAG/i }),
+      within(scopeMenu).getByRole("button", { name: /Without documents/i }),
     );
     await userEvent.click(
       within(scopeMenu).getByRole("button", { name: /Apply/i }),
     );
 
     const textarea = screen.getByPlaceholderText(
-      "Type a message or use '/' for commands...",
+      "Ask about your documents and sources",
     );
     expect(textarea).not.toBeDisabled();
 
@@ -3174,21 +3174,17 @@ describe("ChatPage", () => {
     await screen.findByRole("button", { name: /Select scope/i });
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "What is the policy?" } },
     );
     await userEvent.click(
       screen.getByRole("button", { name: /Send message/i }),
     );
 
-    const chipCandidates = await screen.findAllByText(/all documents \(1\)/i);
+    const answer = await screen.findByRole("article", { name: "Rudix AI" });
     expect(
-      chipCandidates.some(
-        (element) =>
-          element.className.includes("inline-flex") &&
-          element.className.includes("rounded-full"),
-      ),
-    ).toBe(true);
+      within(answer).getByText(/all documents \(1\)/i),
+    ).toBeInTheDocument();
   });
 
   it("opens answer explanation in a modal dialog", async () => {
@@ -3216,7 +3212,7 @@ describe("ChatPage", () => {
     renderPage();
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "What is the policy?" } },
     );
     await userEvent.click(
@@ -3307,7 +3303,7 @@ describe("ChatPage", () => {
     );
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "Scoped query" } },
     );
     await userEvent.click(
@@ -3445,7 +3441,7 @@ describe("ChatPage", () => {
     renderPage();
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "Collection deep link query" } },
     );
     await userEvent.click(
@@ -3534,7 +3530,7 @@ describe("ChatPage", () => {
     renderPage();
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "Agentic collection query" } },
     );
     await userEvent.click(
@@ -3607,7 +3603,7 @@ describe("ChatPage", () => {
     renderPage();
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "Connector deep link query" } },
     );
     await userEvent.click(
@@ -3632,7 +3628,7 @@ describe("ChatPage", () => {
 
   it("renders the answer language selector in the composer toolbar", async () => {
     renderPage();
-    await screen.findByRole("heading", { name: /Conversation/i });
+    await screen.findByPlaceholderText("Ask about your documents and sources");
 
     await openAdditionalSettings();
     const selector = screen.getByRole("combobox", { name: "Answer language" });
@@ -3646,7 +3642,7 @@ describe("ChatPage", () => {
 
   it("passes answer_language=de to queryChat when German is selected", async () => {
     renderPage();
-    await screen.findByRole("heading", { name: /Conversation/i });
+    await screen.findByPlaceholderText("Ask about your documents and sources");
 
     await openAdditionalSettings();
     await userEvent.selectOptions(
@@ -3655,7 +3651,7 @@ describe("ChatPage", () => {
     );
 
     fireEvent.change(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "How many leave days?" } },
     );
 
@@ -3733,10 +3729,10 @@ describe("ChatPage", () => {
     });
 
     renderPage();
-    await screen.findByRole("heading", { name: /Conversation/i });
+    await screen.findByPlaceholderText("Ask about your documents and sources");
 
     const textarea = screen.getByPlaceholderText(
-      "Type a message or use '/' for commands...",
+      "Ask about your documents and sources",
     );
     await waitFor(() => {
       expect(textarea).not.toBeDisabled();
@@ -3793,7 +3789,7 @@ describe("ChatPage", () => {
   });
 
   it("grows the composer textarea from one line up to ten lines", async () => {
-    const composerPlaceholder = "Type a message or use '/' for commands...";
+    const composerPlaceholder = "Ask about your documents and sources";
 
     vi.mocked(listDocuments).mockResolvedValue({
       items: [
@@ -3824,8 +3820,7 @@ describe("ChatPage", () => {
     const sendButton = screen.getByRole("button", { name: /Send message/i });
 
     expect(textarea).toHaveStyle({ height: "48px" });
-    expect(sendButton).toHaveClass("opacity-0");
-    expect(sendButton.parentElement).toHaveClass("top-1/2");
+    expect(sendButton).toBeDisabled();
 
     fireEvent.change(textarea, {
       target: { value: "Line one\nLine two" },
@@ -3840,8 +3835,7 @@ describe("ChatPage", () => {
       expect(currentTextarea).toHaveValue("Line one\nLine two");
       expect(currentTextarea).toHaveStyle({ height: "72px" });
       expect(currentTextarea).toHaveStyle({ overflowY: "hidden" });
-      expect(currentSendButton).toHaveClass("opacity-100");
-      expect(currentSendButton.parentElement).toHaveClass("bottom-2.5");
+      expect(currentSendButton).toBeEnabled();
     });
 
     fireEvent.change(textarea, {

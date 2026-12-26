@@ -1,7 +1,12 @@
 "use client";
 
+import clsx from "clsx";
 import { useTranslations } from "next-intl";
 
+import {
+  StatusText,
+  type StatusTextTone,
+} from "@/components/documents/StatusText";
 import {
   budgetKindOf,
   budgetStoppedWithoutAnswer,
@@ -31,11 +36,11 @@ const KNOWN_TOOLS = new Set([
   "explain_relation",
 ]);
 
-const TONE_CLASS: Record<OutcomeTone, string> = {
-  success: "text-emerald-700",
-  pending: "text-amber-700",
-  neutral: "text-[#68647b]",
-  failed: "text-rose-700",
+const OUTCOME_TONE: Record<OutcomeTone, StatusTextTone> = {
+  success: "neutral",
+  pending: "warning",
+  neutral: "neutral",
+  failed: "danger",
 };
 
 type Translate = ReturnType<typeof useTranslations>;
@@ -48,7 +53,8 @@ function rowTitle(row: ProgressRow, t: Translate): string {
     : t("tools.fallback", { tool: row.name });
 }
 
-function StateBanner({
+/** Why the task does not go on: it waits, or it used up its limits. */
+function StateNotice({
   run,
   t,
 }: {
@@ -56,51 +62,34 @@ function StateBanner({
   t: Translate;
 }) {
   const state = runProgressState(run);
-  if (state === "approval_pending") {
-    return (
-      <div
-        role="status"
-        data-testid="agent-progress-approval"
-        className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2"
-      >
-        <p className="text-sm font-semibold text-amber-950">
-          {t("state.approvalTitle")}
-        </p>
-        <p className="text-[12px] text-amber-900">{t("state.approvalBody")}</p>
-      </div>
-    );
-  }
-  if (state === "budget_reached") {
-    const kind = budgetKindOf(run) as BudgetKind;
-    return (
-      <div
-        role="status"
-        data-testid="agent-progress-budget"
-        className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2"
-      >
-        <p className="text-sm font-semibold text-orange-950">
-          {t("state.budgetTitle", { kind: t(`budgetKinds.${kind}`) })}
-        </p>
-        <p className="text-[12px] text-orange-900">
-          {t(
-            budgetStoppedWithoutAnswer(run)
+  if (state !== "approval_pending" && state !== "budget_reached") return null;
+  const isWaiting = state === "approval_pending";
+  return (
+    <div
+      role="status"
+      data-testid={
+        isWaiting ? "agent-progress-approval" : "agent-progress-budget"
+      }
+    >
+      <StatusText
+        tone="warning"
+        label={
+          isWaiting
+            ? t("state.approvalTitle")
+            : t("state.budgetTitle", {
+                kind: t(`budgetKinds.${budgetKindOf(run) as BudgetKind}`),
+              })
+        }
+      />
+      <p className="text-app-ink-muted text-sm">
+        {t(
+          isWaiting
+            ? "state.approvalBody"
+            : budgetStoppedWithoutAnswer(run)
               ? "state.budgetFailedBody"
               : "state.budgetBody",
-          )}
-        </p>
-      </div>
-    );
-  }
-  return null;
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-[#e4e1f2] bg-[#faf9ff] px-3 py-2">
-      <p className="text-[10px] font-bold tracking-wide text-[#9993b0] uppercase">
-        {label}
+        )}
       </p>
-      <p className="mt-0.5 text-sm font-bold text-[#2a2640]">{value}</p>
     </div>
   );
 }
@@ -115,99 +104,94 @@ export function AgentRunProgress({
   compact = false,
 }: {
   run: AgentRunDetailResponse;
+  /** Tighter rows, for the side panel of the chat. */
   compact?: boolean;
 }) {
   const t = useTranslations("agentWorkspace.progress");
   const rows = progressRows(run);
   const budget = budgetView(run);
   const totals = run.usage?.totals;
-  const tokens =
-    budget.tokensLimit != null
-      ? t("usage.tokensOf", {
-          used: formatTokens(budget.tokensUsed),
-          limit: formatTokens(budget.tokensLimit),
-        })
-      : formatTokens(budget.tokensUsed);
-  const cost =
-    budget.costLimit != null
-      ? t("usage.costOf", {
-          used: formatUsd(budget.costUsed),
-          limit: formatUsd(budget.costLimit),
-        })
-      : formatUsd(budget.costUsed);
+  const usage: [string, string][] = [
+    [
+      t("usage.tokens"),
+      budget.tokensLimit != null
+        ? t("usage.tokensOf", {
+            used: formatTokens(budget.tokensUsed),
+            limit: formatTokens(budget.tokensLimit),
+          })
+        : formatTokens(budget.tokensUsed),
+    ],
+    [t("usage.cachedTokens"), formatTokens(totals?.cached_tokens ?? 0)],
+    [
+      t("usage.cost"),
+      budget.costLimit != null
+        ? t("usage.costOf", {
+            used: formatUsd(budget.costUsed),
+            limit: formatUsd(budget.costLimit),
+          })
+        : formatUsd(budget.costUsed),
+    ],
+    [t("usage.cacheHits"), String(totals?.cache_hits ?? 0)],
+  ];
 
   return (
     <section
       aria-label={t("title")}
       data-testid="agent-run-progress"
-      className="space-y-3"
+      className={clsx("text-sm", compact ? "space-y-2" : "space-y-4")}
     >
-      <StateBanner run={run} t={t} />
-      <div
-        className={`grid gap-2 ${compact ? "grid-cols-2" : "sm:grid-cols-2 xl:grid-cols-4"}`}
-      >
-        <Metric label={t("usage.tokens")} value={tokens} />
-        <Metric
-          label={t("usage.cachedTokens")}
-          value={formatTokens(totals?.cached_tokens ?? 0)}
-        />
-        <Metric label={t("usage.cost")} value={cost} />
-        <Metric
-          label={t("usage.cacheHits")}
-          value={String(totals?.cache_hits ?? 0)}
-        />
-      </div>
+      <StateNotice run={run} t={t} />
+      <dl className="flex flex-wrap gap-x-8 gap-y-2">
+        {usage.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-app-ink-subtle">{label}</dt>
+            <dd className="text-app-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
       {rows.length === 0 ? (
-        <p className="text-[12px] text-[#68647b]">{t("empty")}</p>
+        <p className="text-app-ink-muted">{t("empty")}</p>
       ) : (
-        <ol className="space-y-1.5">
+        <ol className="divide-app-border border-app-border divide-y border-y">
           {rows.map((row, index) => (
             <li
               key={row.key}
-              className="rounded-lg border border-[#e4e1f2] bg-white px-3 py-2"
+              className={clsx("flex gap-3", compact ? "py-1.5" : "py-2.5")}
             >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold text-[#9993b0]">
-                  {index + 1}
-                </span>
-                <span className="text-sm font-semibold text-[#2a2640]">
-                  {rowTitle(row, t)}
-                </span>
-                {row.kind === "tool" && row.name && (
-                  <span className="rounded bg-[#ece8ff] px-1.5 py-0.5 font-mono text-[10px] text-[#3525cd]">
-                    {row.name}
-                  </span>
-                )}
-                {row.outcome && (
-                  <span
-                    className={`text-[11px] font-semibold ${TONE_CLASS[outcomeView(row.outcome).tone]}`}
-                  >
-                    {t(`outcome.${outcomeView(row.outcome).labelKey}`, {
-                      code: row.outcome,
-                    })}
-                  </span>
-                )}
-                {row.cacheHit && (
-                  <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
-                    {t("cacheHit")}
-                  </span>
-                )}
-              </div>
-              {(row.totalTokens > 0 || row.cachedTokens > 0) && (
-                <p className="mt-0.5 text-[11px] text-[#68647b]">
-                  {t("rows.tokens", {
-                    count: formatTokens(row.totalTokens),
-                    cached: formatTokens(row.cachedTokens),
-                  })}
+              <span className="text-app-ink-subtle w-5 shrink-0 text-end">
+                {index + 1}
+              </span>
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-baseline gap-x-3">
+                  <span className="text-app-ink">{rowTitle(row, t)}</span>
+                  {row.outcome ? (
+                    <StatusText
+                      tone={OUTCOME_TONE[outcomeView(row.outcome).tone]}
+                      label={t(`outcome.${outcomeView(row.outcome).labelKey}`, {
+                        code: row.outcome,
+                      })}
+                    />
+                  ) : null}
+                  {row.cacheHit ? (
+                    <span className="text-app-ink-subtle">{t("cacheHit")}</span>
+                  ) : null}
                 </p>
-              )}
+                {row.totalTokens > 0 || row.cachedTokens > 0 ? (
+                  <p className="text-app-ink-subtle">
+                    {t("rows.tokens", {
+                      count: formatTokens(row.totalTokens),
+                      cached: formatTokens(row.cachedTokens),
+                    })}
+                  </p>
+                ) : null}
+              </div>
             </li>
           ))}
         </ol>
       )}
-      {run.usage?.truncated && (
-        <p className="text-[11px] text-[#68647b]">{t("truncated")}</p>
-      )}
+      {run.usage?.truncated ? (
+        <p className="text-app-ink-muted">{t("truncated")}</p>
+      ) : null}
     </section>
   );
 }

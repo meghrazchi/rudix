@@ -33,21 +33,23 @@ export function RelatedSourcesSection({
       {relatedSources.unavailable ? (
         <WarningBanner tone="neutral">{t("unavailable")}</WarningBanner>
       ) : relatedSources.sources.length === 0 ? (
-        <p className="text-[11px] text-[#6a6780]">{t("none")}</p>
+        <p className="text-app-ink-muted text-xs">{t("none")}</p>
       ) : (
         <ul className="space-y-1">
           {relatedSources.sources.map((source) => (
             <li
               key={source.document_id}
-              className="flex flex-wrap items-center justify-between gap-2 text-[11px]"
+              className="flex flex-wrap items-center justify-between gap-2 text-xs"
             >
               <Link
                 href={`/documents/${encodeURIComponent(source.document_id)}`}
-                className="font-medium text-[#3525cd] hover:underline"
+                className="text-app-accent font-medium hover:underline"
               >
                 {source.filename}
               </Link>
-              <span className="text-[#6a6780]">{reason(source.reason)}</span>
+              <span className="text-app-ink-muted">
+                {reason(source.reason)}
+              </span>
             </li>
           ))}
         </ul>

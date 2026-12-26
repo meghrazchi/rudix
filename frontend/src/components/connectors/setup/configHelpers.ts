@@ -162,13 +162,14 @@ export function configSummary(
   values: Record<string, string | boolean>,
   enabledLabel: string,
   aclSummary: string,
+  labelOf: typeof fieldLabel = fieldLabel,
 ): string[] {
   const fields = provider.config_schema.properties ?? {};
   const selected: string[] = [];
 
   for (const [name, field] of Object.entries(fields)) {
     const value = values[name];
-    const label = fieldLabel(name, field);
+    const label = labelOf(name, field);
     if (field.type === "boolean") {
       if (Boolean(value)) {
         selected.push(`${label}: ${enabledLabel}`);

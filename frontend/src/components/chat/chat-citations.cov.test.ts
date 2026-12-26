@@ -8,7 +8,6 @@ import {
   citationFreshnessLabel,
   citationOrdinal,
   citationProviderLabel,
-  conflictStatusLabel,
   getCitationScore,
   getCitationSourceHref,
   isExternalHref,
@@ -61,10 +60,6 @@ describe("citation basics", () => {
       "gdrive",
     );
     expect(citationProviderLabel(cit())).toBeNull();
-    expect(conflictStatusLabel("preferred")).toBe("Preferred");
-    expect(conflictStatusLabel("conflicting")).toBe("Conflicting");
-    expect(conflictStatusLabel("neutral")).toBeNull();
-    expect(conflictStatusLabel(undefined)).toBeNull();
   });
 });
 
@@ -179,8 +174,8 @@ describe("citationFreshnessLabel", () => {
       citationFreshnessLabel(cit({ doc_expired_warning: true })),
     ).toMatchObject({ label: "Expired" });
     expect(
-      citationFreshnessLabel(cit({ doc_review_status: "expired" }))?.className,
-    ).toContain("rose");
+      citationFreshnessLabel(cit({ doc_review_status: "expired" }))?.problem,
+    ).toBe("danger");
     expect(
       citationFreshnessLabel(cit({ doc_review_status: "stale" })),
     ).toMatchObject({ label: "Stale" });

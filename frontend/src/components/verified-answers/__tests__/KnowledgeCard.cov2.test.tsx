@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -105,10 +105,26 @@ function renderCard(
   const invalidate = vi.spyOn(qc, "invalidateQueries");
   render(
     <QueryClientProvider client={qc}>
-      <KnowledgeCard answer={a} queryKey={["kc"]} {...props} />
+      <KnowledgeCard defaultOpen answer={a} queryKey={["kc"]} {...props} />
     </QueryClientProvider>,
   );
   return { invalidate };
+}
+
+/** Opens the "More actions" menu of the card. */
+async function openMenu() {
+  await userEvent.click(screen.getByRole("button", { name: /^More actions/ }));
+}
+
+/** Picks an action from the menu and answers its question. */
+async function pick(action: string, answerWith: string) {
+  await openMenu();
+  await userEvent.click(screen.getByRole("button", { name: action }));
+  await userEvent.click(
+    within(screen.getByRole("dialog", { name: action })).getByRole("button", {
+      name: answerWith,
+    }),
+  );
 }
 
 beforeEach(() => {
@@ -139,8 +155,8 @@ describe("citations", () => {
     );
     expect(screen.getByText(/x{120}…/)).toBeInTheDocument();
     expect(screen.getByText("p. 4")).toBeInTheDocument();
-    expect(screen.getByText("Document abcdef12…")).toBeInTheDocument();
-    expect(screen.getByText("[2]")).toBeInTheDocument();
+    expect(screen.getByText("Document abcdef12")).toBeInTheDocument();
+    expect(screen.getByText("2.")).toBeInTheDocument();
   });
 
   it("previews the sibling citations of the same document at the clicked index", async () => {
@@ -201,10 +217,7 @@ describe("workflow actions", () => {
     await user.click(screen.getByRole("button", { name: "Reject" }));
     const confirm = screen.getByRole("button", { name: "Confirm rejection" });
     expect(confirm).toBeDisabled();
-    await user.type(
-      screen.getByLabelText("Rejection reason (required)"),
-      "no sources",
-    );
+    await user.type(screen.getByLabelText(/^Reason/), "no sources");
     await user.click(confirm);
     await waitFor(() =>
       expect(mocks.api.rejectVerifiedAnswer).toHaveBeenCalledWith(
@@ -212,9 +225,7 @@ describe("workflow actions", () => {
         "no sources",
       ),
     );
-    await waitFor(() =>
-      expect(screen.queryByLabelText("Rejection reason (required)")).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByLabelText(/^Reason/)).toBeNull());
   });
 
   it("cancels the rejection form", async () => {
@@ -222,7 +233,7 @@ describe("workflow actions", () => {
     renderCard(answer({ status: "pending_review" }));
     await user.click(screen.getByRole("button", { name: "Reject" }));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByLabelText("Rejection reason (required)")).toBeNull();
+    expect(screen.queryByLabelText(/^Reason/)).toBeNull();
     expect(mocks.api.rejectVerifiedAnswer).not.toHaveBeenCalled();
   });
 
@@ -236,48 +247,38 @@ describe("workflow actions", () => {
   });
 
   it("deprecates a published card only after confirmation", async () => {
-    const confirm = vi.spyOn(window, "confirm");
-    const user = userEvent.setup();
     renderCard(answer({ status: "published" }));
-    confirm.mockReturnValueOnce(false);
-    await user.click(screen.getByRole("button", { name: "Deprecate" }));
+    await pick("Deprecate", "Cancel");
     expect(mocks.api.deprecateVerifiedAnswer).not.toHaveBeenCalled();
-    confirm.mockReturnValueOnce(true);
-    await user.click(screen.getByRole("button", { name: "Deprecate" }));
+    await pick("Deprecate", "Deprecate");
     await waitFor(() =>
       expect(mocks.api.deprecateVerifiedAnswer).toHaveBeenCalledWith("a1"),
     );
   });
 
   it("restores a deprecated card only after confirmation and explains the state", async () => {
-    const confirm = vi.spyOn(window, "confirm");
-    const user = userEvent.setup();
     renderCard(answer({ status: "deprecated", is_stale: true }));
-    expect(screen.getByText(/has been deprecated/)).toBeInTheDocument();
+    expect(screen.getByText(/This answer is deprecated/)).toBeInTheDocument();
     expect(screen.queryByText(/past its review or expiry date/)).toBeNull();
+    await openMenu();
     expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
-    confirm.mockReturnValueOnce(false);
-    await user.click(screen.getByRole("button", { name: "Restore" }));
+    await userEvent.keyboard("{Escape}");
+    await pick("Restore", "Cancel");
     expect(mocks.api.restoreVerifiedAnswer).not.toHaveBeenCalled();
-    confirm.mockReturnValueOnce(true);
-    await user.click(screen.getByRole("button", { name: "Restore" }));
+    await pick("Restore", "Restore");
     await waitFor(() =>
       expect(mocks.api.restoreVerifiedAnswer).toHaveBeenCalledWith("a1"),
     );
   });
 
   it("archives only after confirmation", async () => {
-    const confirm = vi.spyOn(window, "confirm");
-    const user = userEvent.setup();
     renderCard(answer({ status: "published", is_stale: true }));
     expect(
       screen.getByText(/past its review or expiry date/),
     ).toBeInTheDocument();
-    confirm.mockReturnValueOnce(false);
-    await user.click(screen.getByRole("button", { name: "Archive" }));
+    await pick("Archive", "Cancel");
     expect(mocks.api.archiveVerifiedAnswer).not.toHaveBeenCalled();
-    confirm.mockReturnValueOnce(true);
-    await user.click(screen.getByRole("button", { name: "Archive" }));
+    await pick("Archive", "Archive");
     await waitFor(() =>
       expect(mocks.api.archiveVerifiedAnswer).toHaveBeenCalledWith("a1"),
     );
@@ -288,6 +289,7 @@ describe("workflow actions", () => {
     const onDuplicated = vi.fn();
     const user = userEvent.setup();
     renderCard(answer(), { onDuplicated });
+    await openMenu();
     await user.click(screen.getByRole("button", { name: "Duplicate" }));
     await waitFor(() => expect(onDuplicated).toHaveBeenCalledWith("a2"));
   });
@@ -296,6 +298,7 @@ describe("workflow actions", () => {
     mocks.api.duplicateVerifiedAnswer.mockResolvedValue({ answer_id: "a2" });
     const user = userEvent.setup();
     renderCard(answer());
+    await openMenu();
     await user.click(screen.getByRole("button", { name: "Duplicate" }));
     await waitFor(() =>
       expect(mocks.api.duplicateVerifiedAnswer).toHaveBeenCalledWith("a1"),
@@ -314,22 +317,24 @@ describe("workflow actions", () => {
 });
 
 describe("roles and display options", () => {
-  it("lets reviewers approve but not publish, archive or restore", () => {
+  it("lets reviewers approve but not publish, archive or restore", async () => {
     mocks.role = "reviewer";
     renderCard(answer({ status: "pending_review" }));
     expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
+    await openMenu();
     expect(
       screen.getByRole("button", { name: "Duplicate" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
   });
 
-  it("lets members submit and duplicate drafts only", () => {
+  it("lets members submit and duplicate drafts only", async () => {
     mocks.role = "member";
     renderCard(answer());
     expect(
       screen.getByRole("button", { name: "Submit for review" }),
     ).toBeInTheDocument();
+    await openMenu();
     expect(
       screen.getByRole("button", { name: "Duplicate" }),
     ).toBeInTheDocument();
@@ -340,22 +345,36 @@ describe("roles and display options", () => {
     mocks.role = "viewer";
     renderCard(answer({ status: "pending_review" }));
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Duplicate" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /More actions/ })).toBeNull();
   });
 
-  it("hides actions and the details link when showActions is false and renders tags", () => {
+  it("hides the actions when showActions is false and renders tags", () => {
     renderCard(answer({ tags: " billing , ,refund " }), { showActions: false });
-    expect(screen.queryByRole("link", { name: "View details" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Duplicate" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /More actions/ })).toBeNull();
     expect(screen.getByText("billing")).toBeInTheDocument();
     expect(screen.getByText("refund")).toBeInTheDocument();
   });
 
-  it("links to the admin detail page by default", () => {
-    renderCard(answer());
-    expect(screen.getByRole("link", { name: "View details" })).toHaveAttribute(
-      "href",
-      "/admin/verified-answers/a1",
+  it("shows the title and question, and opens the answer on demand", async () => {
+    renderCard(
+      answer({
+        status: "published",
+        review_date: "2026-08-01",
+        expiry_date: "2027-01-01",
+      }),
+      { defaultOpen: false },
     );
+    const row = screen.getByRole("button", { name: /Refund Policy/ });
+    expect(row).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Line one")).toBeNull();
+    // Verified is the normal state and needs no label.
+    expect(screen.queryByText("Verified")).toBeNull();
+
+    await userEvent.click(row);
+    expect(screen.getByText("Line one")).toBeInTheDocument();
+    expect(screen.getByText("Expires 2027-01-01")).toBeInTheDocument();
+    expect(screen.getByText("Review due 2026-08-01")).toBeInTheDocument();
+    await userEvent.click(row);
+    expect(screen.queryByText("Line one")).toBeNull();
   });
 });

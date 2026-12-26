@@ -14,6 +14,7 @@ const mockConnectorApi = vi.hoisted(() => ({
   getConnectorConnection: vi.fn(),
   refreshConnectorCredential: vi.fn(),
   disconnectConnector: vi.fn(),
+  getPermissionReview: vi.fn(),
 }));
 
 const mockSyncApi = vi.hoisted(() => ({
@@ -32,6 +33,8 @@ vi.mock("@/lib/api/connectors", async (importOriginal) => {
       mockConnectorApi.refreshConnectorCredential(...args),
     disconnectConnector: (...args: unknown[]) =>
       mockConnectorApi.disconnectConnector(...args),
+    getPermissionReview: (...args: unknown[]) =>
+      mockConnectorApi.getPermissionReview(...args),
   };
 });
 
@@ -45,13 +48,12 @@ vi.mock("@/lib/api/connector-sync", () => ({
   cancelSyncRun: vi.fn(),
   getSyncJob: vi.fn(),
   getSyncRun: vi.fn(),
+  listSyncConflicts: async () => ({ items: [], total: 3 }),
 }));
 
-const routerPush = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: routerPush }),
-}));
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
 
 function makeDetail(): ConnectorConnectionDetail {
   return {
@@ -140,6 +142,14 @@ function renderPage() {
 describe("ConnectorConnectionDetailPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState(null, "", "/connectors/conn-1");
+    mockConnectorApi.getPermissionReview.mockResolvedValue({
+      is_confirmed: false,
+      is_broad_scope: false,
+      scope_warnings: [],
+      permission_snapshot: {},
+      reviewed_at: null,
+    });
     mockConnectorApi.getConnectorConnection.mockResolvedValue(makeDetail());
     mockConnectorApi.refreshConnectorCredential.mockResolvedValue({});
     mockConnectorApi.disconnectConnector.mockResolvedValue({});
@@ -154,17 +164,34 @@ describe("ConnectorConnectionDetailPage", () => {
   });
 
   it("renders scope and diagnostics for a connection", async () => {
+    window.history.replaceState(null, "", "/connectors/conn-1?tab=access");
     renderPage();
+    expect(
+      await screen.findByRole("heading", { name: "Engineering Docs" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Granted scopes")).toBeInTheDocument();
+    expect(screen.getByText("read:confluence-content.all")).toBeInTheDocument();
+    expect(screen.getByText("Active")).toBeInTheDocument();
+  });
 
-    await waitFor(() => {
-      expect(screen.getByText("Engineering Docs")).toBeInTheDocument();
-      expect(screen.getByText("Granted Scopes")).toBeInTheDocument();
-      expect(
-        screen.getByText("read:confluence-content.all"),
-      ).toBeInTheDocument();
-      expect(screen.getByText("Trust State")).toBeInTheDocument();
-      expect(screen.getByText("Healthy")).toBeInTheDocument();
-    });
+  it("says that syncing waits for the permission review and links to it", async () => {
+    renderPage();
+    expect(
+      await screen.findByText(
+        "Syncing waits until an admin confirms the permissions.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Review permissions" }),
+    ).toHaveAttribute("href", "?tab=access");
+  });
+
+  it("counts the open conflicts in their tab", async () => {
+    renderPage();
+    await userEvent.click(
+      await screen.findByRole("tab", { name: "Conflicts 3" }),
+    );
+    expect(await screen.findByText("No conflicts")).toBeInTheDocument();
   });
 
   it("links ask in chat to the connector scoped chat view", async () => {
@@ -251,12 +278,14 @@ describe("ConnectorConnectionDetailPage", () => {
       await screen.findByRole("button", { name: /more actions/i }),
     );
     await user.click(screen.getByRole("button", { name: /disconnect/i }));
+    expect(mockConnectorApi.disconnectConnector).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Disconnect" }));
 
     await waitFor(() => {
       expect(mockConnectorApi.disconnectConnector).toHaveBeenCalledWith(
         "conn-1",
       );
-      expect(routerPush).toHaveBeenCalledWith("/connectors");
+      expect(window.location.pathname).toBe("/admin/sources/connectors");
     });
   });
 });

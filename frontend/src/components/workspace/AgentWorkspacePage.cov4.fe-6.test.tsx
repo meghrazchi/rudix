@@ -25,6 +25,10 @@ const mockApi = vi.hoisted(() => ({
   listDocuments: vi.fn(),
 }));
 
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
+
 vi.mock("@/lib/api/agent", () => ({
   listAgentRuns: (...args: unknown[]) => mockApi.listAgentRuns(...args),
   getAgentRun: (...args: unknown[]) => mockApi.getAgentRun(...args),
@@ -96,19 +100,17 @@ function renderPage() {
 }
 
 function objectiveBox() {
-  return screen.getByPlaceholderText(
-    "Describe what the workflow should accomplish…",
-  );
+  return screen.getByPlaceholderText("Describe the result you need…");
 }
 
 function previewButton() {
-  return screen.getByRole("button", { name: "Preview plan" });
+  return screen.getByRole("button", { name: "Show the plan" });
 }
 
 async function previewRequest(user: UserEvent): Promise<AgentRuntimeRequest> {
   const before = mockApi.previewWorkflowPlan.mock.calls.length;
   await user.click(previewButton());
-  await screen.findByText("Plan preview");
+  await screen.findByRole("heading", { name: "Plan" });
   expect(mockApi.previewWorkflowPlan).toHaveBeenCalledTimes(before + 1);
   const [payload] = mockApi.previewWorkflowPlan.mock.calls[before] as [
     PreviewPayload,
@@ -173,11 +175,12 @@ describe("AgentWorkspacePage run started while offline", () => {
     const user = userEvent.setup();
     mockApi.createAgentRun.mockReturnValue(new Promise(() => {}));
     renderPage();
+    await screen.findByRole("heading", { name: "New task" });
     await user.type(objectiveBox(), "Start the run");
     await previewRequest(user);
 
     act(() => onlineManager.setOnline(false));
-    await user.click(screen.getByRole("button", { name: "Execute workflow" }));
+    await user.click(screen.getByRole("button", { name: "Start the task" }));
     expect(mockApi.createAgentRun).not.toHaveBeenCalled();
     // Editing drops the previewed plan while the mutation is still paused.
     await user.type(objectiveBox(), " again");

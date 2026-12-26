@@ -1,7 +1,18 @@
+import type { ReactNode } from "react";
+import {
+  Check,
+  Copy,
+  Info,
+  RotateCw,
+  Share,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { ChatTurnHandlers } from "@/components/chat/hooks/useChatTurnHandlers";
+import { IconButton } from "@/components/ui/IconButton";
 
 /** Per-turn view state, all primitives so `ChatTurnItem` memoises (R05-11). */
 export type ChatTurnView = {
@@ -14,6 +25,8 @@ export type ChatTurnView = {
   feedbackRating: "up" | "down" | null;
 };
 
+const ICON = "h-4 w-4";
+
 export function ChatTurnActions({
   turn,
   view,
@@ -24,145 +37,102 @@ export function ChatTurnActions({
   handlers: ChatTurnHandlers;
 }) {
   const tc = useTranslations("chat.page");
-  const {
-    isLatestTurn,
-    regenerateDisabled,
-    isTrustPanelOpen,
-    isCopied,
-    feedbackEnabled,
-    feedbackRating,
-  } = view;
+  const messageId = turn.response.message_id;
+  const answered = !turn.response.not_found;
+
+  const action = (
+    label: string,
+    icon: ReactNode,
+    onClick: () => void,
+    options: {
+      title?: string;
+      className?: string;
+      disabled?: boolean;
+      "aria-expanded"?: boolean;
+      "aria-pressed"?: boolean;
+    } = {},
+  ) => (
+    <IconButton
+      size="sm"
+      label={label}
+      icon={icon}
+      onClick={onClick}
+      {...options}
+    />
+  );
 
   return (
-    <div className="mt-3 flex items-center gap-1 px-1 pt-3">
-      {!turn.response.not_found ? (
-        <div className="group relative">
-          <button
-            type="button"
-            aria-label={tc("explainAnswer")}
-            aria-expanded={isTrustPanelOpen}
-            onClick={() => handlers.toggleTrustPanel(turn.response.message_id)}
-            className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-[#f1f0f5] ${isTrustPanelOpen ? "text-[#3525cd]" : "text-[#9d98b5] hover:text-[#6a6780]"}`}
-          >
-            <span
-              className="material-symbols-outlined text-[16px]"
-              aria-hidden="true"
-              style={{
-                fontVariationSettings: isTrustPanelOpen
-                  ? "'FILL' 1"
-                  : "'FILL' 0",
-              }}
-            >
-              info
-            </span>
-          </button>
-          <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 rounded bg-[#2a2640] px-2 py-0.5 text-[10px] whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100">
-            {tc("explainAnswerShort")}
-          </span>
-        </div>
-      ) : null}
-      {!turn.response.not_found ? (
-        <div className="group relative">
-          <button
-            type="button"
-            aria-label={tc("copyAnswer")}
-            onClick={() => handlers.copyAnswer(turn)}
-            className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-[#f1f0f5] ${isCopied ? "text-[#3525cd]" : "text-[#9d98b5] hover:text-[#6a6780]"}`}
-          >
-            <span
-              className="material-symbols-outlined text-[16px]"
-              aria-hidden="true"
-            >
-              {isCopied ? "check" : "content_copy"}
-            </span>
-          </button>
-          <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 rounded bg-[#2a2640] px-2 py-0.5 text-[10px] whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100">
-            {isCopied ? tc("copiedTooltip") : tc("copyTooltip")}
-          </span>
-        </div>
-      ) : null}
-      {!turn.response.not_found ? (
-        <div className="group relative">
-          <button
-            type="button"
-            aria-label={tc("shareAnswer")}
-            onClick={() => handlers.shareAnswer(turn.response.message_id)}
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[#9d98b5] transition-colors hover:bg-[#f1f0f5] hover:text-[#6a6780]"
-          >
-            <span
-              className="material-symbols-outlined text-[16px]"
-              aria-hidden="true"
-            >
-              ios_share
-            </span>
-          </button>
-          <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 rounded bg-[#2a2640] px-2 py-0.5 text-[10px] whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100">
-            {tc("shareAnswer")}
-          </span>
-        </div>
-      ) : null}
-      {feedbackEnabled ? (
+    <div className="-ms-1.5 mt-3 flex items-center gap-1">
+      {answered ? (
         <>
-          <div className="group relative">
-            <button
-              type="button"
-              aria-label={tc("markHelpful")}
-              onClick={() => handlers.rateHelpful(turn.response.message_id)}
-              className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-[#f1f0f5] ${feedbackRating === "up" ? "text-emerald-600" : "text-[#9d98b5] hover:text-[#6a6780]"}`}
-            >
-              <span
-                className="material-symbols-outlined text-[16px]"
-                aria-hidden="true"
-              >
-                thumb_up
-              </span>
-            </button>
-            <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 rounded bg-[#2a2640] px-2 py-0.5 text-[10px] whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100">
-              {tc("helpfulTooltip")}
-            </span>
-          </div>
-          <div className="group relative">
-            <button
-              type="button"
-              aria-label={tc("reportIssue")}
-              onClick={() => handlers.reportIssue(turn.response.message_id)}
-              className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-[#f1f0f5] ${feedbackRating === "down" ? "text-rose-500" : "text-[#9d98b5] hover:text-[#6a6780]"}`}
-            >
-              <span
-                className="material-symbols-outlined text-[16px]"
-                aria-hidden="true"
-              >
-                thumb_down
-              </span>
-            </button>
-            <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 rounded bg-[#2a2640] px-2 py-0.5 text-[10px] whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100">
-              {tc("notHelpfulTooltip")}
-            </span>
-          </div>
+          {action(
+            tc("copyAnswer"),
+            view.isCopied ? (
+              <Check aria-hidden="true" className={ICON} />
+            ) : (
+              <Copy aria-hidden="true" className={ICON} />
+            ),
+            () => handlers.copyAnswer(turn),
+            {
+              title: view.isCopied ? tc("copiedTooltip") : tc("copyAnswer"),
+              className: view.isCopied ? "text-app-accent!" : undefined,
+            },
+          )}
+          {action(
+            tc("shareAnswer"),
+            <Share aria-hidden="true" className={ICON} />,
+            () => handlers.shareAnswer(messageId),
+          )}
         </>
       ) : null}
-      {isLatestTurn ? (
-        <div className="group relative">
-          <button
-            type="button"
-            aria-label={tc("regenerateAnswer")}
-            onClick={() => {
-              handlers.regenerate(turn.question);
-            }}
-            disabled={regenerateDisabled}
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[#9d98b5] transition-colors hover:bg-[#f1f0f5] hover:text-[#6a6780] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <span
-              className="material-symbols-outlined text-[16px]"
-              aria-hidden="true"
-            >
-              refresh
-            </span>
-          </button>
-          <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 rounded bg-[#2a2640] px-2 py-0.5 text-[10px] whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100">
-            {tc("regenerateTooltip")}
-          </span>
-        </div>
+      {view.feedbackEnabled ? (
+        <>
+          {action(
+            tc("markHelpful"),
+            <ThumbsUp aria-hidden="true" className={ICON} />,
+            () => handlers.rateHelpful(messageId),
+            {
+              "aria-pressed": view.feedbackRating === "up",
+              className:
+                view.feedbackRating === "up" ? "text-app-success!" : undefined,
+            },
+          )}
+          {action(
+            tc("reportIssue"),
+            <ThumbsDown aria-hidden="true" className={ICON} />,
+            () => handlers.reportIssue(messageId),
+            {
+              "aria-pressed": view.feedbackRating === "down",
+              className:
+                view.feedbackRating === "down" ? "text-app-danger!" : undefined,
+            },
+          )}
+        </>
+      ) : null}
+      {view.isLatestTurn
+        ? action(
+            tc("regenerateAnswer"),
+            <RotateCw aria-hidden="true" className={ICON} />,
+            () => handlers.regenerate(turn.question),
+            { disabled: view.regenerateDisabled },
+          )
+        : null}
+      {answered ? (
+        <button
+          type="button"
+          aria-label={tc("explainAnswer")}
+          aria-expanded={view.isTrustPanelOpen}
+          onClick={() => handlers.toggleTrustPanel(messageId)}
+          className="app-focus text-app-ink-muted hover:bg-app-muted hover:text-app-ink ms-1 inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-sm transition-colors"
+        >
+          <Info aria-hidden="true" className={ICON} />
+          {tc("explainAnswerShort")}
+        </button>
+      ) : null}
+      {view.isCopied ? (
+        <span role="status" className="text-app-ink-muted text-xs">
+          {tc("copiedTooltip")}
+        </span>
       ) : null}
     </div>
   );

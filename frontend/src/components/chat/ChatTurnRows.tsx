@@ -49,12 +49,12 @@ export function ChatTurnRows({
   const items = virtualizer.getVirtualItems();
   return (
     <div
-      className="relative mx-auto w-full max-w-3xl"
+      className="relative mx-auto w-full max-w-[720px]"
       style={{ height: virtualizer.getTotalSize() }}
       data-testid="chat-thread-virtual"
     >
       <ul
-        className="absolute top-0 left-0 flex w-full flex-col gap-12"
+        className="absolute start-0 top-0 flex w-full flex-col gap-12"
         style={{ transform: `translateY(${items[0]?.start ?? 0}px)` }}
       >
         {items.map((item) =>

@@ -159,38 +159,78 @@ Failed Jobs
 
 ## Documents page
 
-Features:
-
-- Upload PDF/TXT/DOCX.
-- Show upload progress.
-- Show processing status.
-- Show document list.
-- Delete/re-index document.
-- Filter by status.
-
-Table columns:
-
-```text
-Filename
-Type
-Status
-Pages
-Chunks
-Uploaded By
-Created At
-Actions
-```
+- One table, name first: name (with collections and tags), status, source, updated, and a
+  row menu. Freshness and quality are named in the status column only when they are a
+  problem. A phone shows name, status and the menu.
+- "Upload document" is the one primary button, and files can be dropped anywhere on the
+  page. An empty library shows a large upload area instead of filters and table.
+- Search and status are in sight; type, freshness, quality and sort are behind "Filters".
+- Selecting rows shows the bulk actions above the table.
+- "Inspect" opens a drawer with facts and chunk previews. "Re-index all" is in the page
+  menu and asks for confirmation.
 
 ## Document detail page
 
-Sections:
+- Facts under the title: status, type, pages, chunks, updated. A document that is not fresh
+  says so in one line.
+- "Ask in Chat" is the primary button (indexed documents only), "Download original file"
+  the second; the menu holds pipeline link, copy id or checksum, re-index and delete.
+- Tabs: overview (file summary, language, diagnostics, lifecycle timeline), chunks, quality,
+  metadata, versions, related documents, errors.
 
-1. Metadata.
-2. Processing status.
-3. Extracted pages preview.
-4. Chunks preview.
-5. Qdrant vector status.
-6. Related chat questions.
+Shared small parts for lists and details are in `components/documents`: `StatusText` (a
+state in words, a dot only for a problem), `RelativeDate` (full date on hover) and
+`MenuItem` (one entry of an actions menu in a `Popover`).
+
+## Collections page
+
+- One table: name (with "Filled by rules" and the description), documents, access, owner,
+  updated, and a menu with details, ask in chat, edit and delete.
+- Search and access are in sight, the sort order is behind "Filters".
+- The name opens a drawer with facts, rules, access policy and documents. Adding documents,
+  removing one and deleting a collection open a dialog; the last two ask first.
+- The rule builder and the policy editor use the shared form parts and `collections.rules`.
+
+## Knowledge graph pages
+
+- `/graph` has two tabs, entities and relationships. Lists follow the filters shortly after
+  the last change; there is no apply button. The type filter shows the number per type.
+- `/graph/entities/[entityId]` shows type, confidence, status and last change, then a tab
+  each for relationships, evidence, documents, related entities and aliases.
+
+## Saved answers and verified answers
+
+- `/knowledge` lists published answers: title and question per row, opened in place with the
+  answer, its sources, tags and dates. Viewers read; members and up can write a new answer.
+- `/admin/sources/verified-answers` has the tabs needs review, all answers, outdated and
+  deprecated. The next step (submit, approve, publish) is a button; duplicate, deprecate,
+  restore and archive are in the menu and ask first. Rejecting asks for a reason.
+- What a role may do is in `verified-answers-format.ts` and follows the role checks of the API.
+
+## Connector pages
+
+- `/connectors` lists the sources a person may ask in. `/admin/sources/connectors` manages them:
+  one table (name with provider and account, status, documents, last sync, menu) and below it
+  "Add a source", the providers of this server. Deleting asks first.
+- `/connectors/[connectionId]` shows sync status, documents, last and next sync and the schedule
+  under the title. "Sync now" is the primary button; pausing the schedule, reconnecting,
+  reading everything again and disconnecting are in the menu, the last two ask first.
+- Its tabs: sync (progress, log of the sync that runs, recent syncs with their errors), conflicts
+  (count of open ones) and permissions (review and credentials). While the permissions are not
+  confirmed, one line above the tabs says so and links to the review.
+- `/connectors/new/[providerKey]` connects a source in four steps (basics, scope, permissions,
+  review). The one-time preparation at the provider is a closed guide above the steps.
+
+## Agent tasks
+
+- `/workspace/agent` starts with what waits for a decision (approve, request changes, reject,
+  comment), then the recent tasks next to the open one. A phone shows the list first.
+- A task shows its state, open approvals and answer before the tabs: steps (with tokens and
+  cost), tool calls and policy. Rows open to show inputs and outputs.
+- "New task" asks what should be done, the kind of task and the sources. Way of working and
+  limits are behind one row. The plan is always shown before the task can be started.
+- `/workspace/agent/[runId]/trace` is the full record of a task, to export or to share with a
+  link that expires.
 
 ## Chat page
 
@@ -201,6 +241,17 @@ Sidebar (all pages)   recent chats and connected sources
 Center                messages, scope and composer
 Right panel           citations and evidence, when opened
 ```
+
+- A new chat shows a greeting and the composer in the middle. Below it: up to four questions from
+  published verified answers; without any, nothing is shown.
+- One bordered composer box: text, scope button, settings button, send or stop. Enter sends,
+  Shift+Enter starts a new line. Scope and settings open towards the larger free space.
+- Messages and composer share one column of 720 px. An answer is text without a card, followed by a
+  numbered source list; only a source with a problem (stale, expired, archived) gets a dot.
+- Copy, export and share of the whole chat are in the "Chat actions" menu next to its title.
+- "Explain answer" opens the trust panel as a drawer; it fills the screen on phones.
+- A stopped answer offers "Ask again"; a failed one keeps the question and offers "Retry"; without
+  a network the composer says so.
 
 ## Chat response UI
 
