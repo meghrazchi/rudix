@@ -99,8 +99,10 @@ describe("AdminVectorIndexPage", () => {
       "aria-valuenow",
       "25",
     );
-    expect(screen.getByText("Building")).toBeInTheDocument();
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.getByText("Reading documents again")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Versions are not used yet/),
+    ).not.toBeInTheDocument();
   });
 
   it("shows the legacy-mode notice and no rebuild", async () => {
@@ -118,9 +120,9 @@ describe("AdminVectorIndexPage", () => {
     });
     renderPage();
 
-    await screen.findByRole("note");
-    expect(screen.getByText("Not versioned")).toBeInTheDocument();
-    expect(screen.getByText("No rebuild running")).toBeInTheDocument();
+    await screen.findByText(/Versions are not used yet/);
+    expect(screen.getByText("Without a number")).toBeInTheDocument();
+    expect(screen.getByText("No rebuild is running.")).toBeInTheDocument();
   });
 
   it("shows the not-adopted empty state", async () => {
@@ -133,15 +135,17 @@ describe("AdminVectorIndexPage", () => {
     });
     renderPage();
 
-    await screen.findByText("No active generation yet");
+    await screen.findByText("No version is registered yet");
   });
 
   it("shows a loading state first", () => {
     mocks.getVectorIndexStatus.mockReturnValue(new Promise(() => undefined));
     renderPage();
     expect(
-      screen.getByText("Loading vector index status..."),
+      screen.getByRole("heading", { name: "Search index" }),
     ).toBeInTheDocument();
+    expect(screen.queryByText("In use")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("shows an error with the request id and retries", async () => {
@@ -151,7 +155,7 @@ describe("AdminVectorIndexPage", () => {
       .mockResolvedValueOnce(BUILDING);
     renderPage();
 
-    await screen.findByText("Unable to load the vector index status");
+    await screen.findByRole("button", { name: "Retry" });
     expect(screen.getByText("req-123")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Retry" }));
     await screen.findByText("text-embedding-3-small");
@@ -169,15 +173,31 @@ describe("AdminVectorIndexPage", () => {
     mocks.getVectorIndexStatus.mockRejectedValue(apiError(403));
     renderPage();
 
-    await screen.findByText("Admin access restricted");
+    await screen.findByRole("region", { name: "Forbidden state" });
+    expect(
+      screen.queryByRole("heading", { name: "Search index" }),
+    ).not.toBeInTheDocument();
   });
 
   it("never requests the status for lower roles", async () => {
     mocks.authState = session("member");
     renderPage();
 
-    await screen.findByText("Admin access restricted");
+    await screen.findByRole("region", { name: "Forbidden state" });
+    expect(
+      screen.queryByRole("heading", { name: "Search index" }),
+    ).not.toBeInTheDocument();
     expect(mocks.getVectorIndexStatus).not.toHaveBeenCalled();
+  });
+
+  it("counts missing progress as zero", async () => {
+    mocks.getVectorIndexStatus.mockResolvedValue({
+      ...BUILDING,
+      progress: null,
+    });
+    renderPage();
+
+    await screen.findByText("0 of 0 (0%)");
   });
 
   it("polls only while a generation is building", () => {

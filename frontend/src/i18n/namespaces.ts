@@ -102,6 +102,7 @@ export const APP_NAMESPACES = [
   "adminQuotas",
   "adminPortability",
   "reports",
+  "adminTroubleshooting",
   "adminVectorIndex",
   "adminBots",
   "adminEmail",

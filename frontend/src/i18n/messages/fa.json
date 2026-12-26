@@ -7887,79 +7887,102 @@
     }
   },
   "adminFeatureFlags": {
-    "badges": {
-      "enabled": "فعال",
-      "disabled": "غیرفعال",
-      "orgOverride": "تنظیم سازمان",
-      "envDefault": "پیش‌فرض محیط",
-      "experimental": "آزمایشی"
-    },
-    "modal": {
-      "enableTitle": "فعال‌سازی «{label}»",
-      "disableTitle": "غیرفعال‌سازی «{label}»",
-      "description": "این کار پیش‌فرض محیط را برای سازمان شما بازنویسی می‌کند.",
-      "reasonOptional": "دلیل (اختیاری)",
-      "reasonPlaceholder": "چرا این تغییر لازم است؟"
-    },
-    "actions": {
-      "cancel": "انصراف",
-      "saving": "در حال ذخیره…",
-      "confirm": "تأیید",
-      "disable": "غیرفعال کردن",
-      "enable": "فعال کردن",
-      "resetDefault": "بازنشانی به پیش‌فرض"
-    },
-    "access": {
-      "restrictedTitle": "بخش مدیریت محدود است",
-      "restrictedDescription": "فقط مالک و مدیر می‌توانند پرچم‌های قابلیت را مدیریت کنند.",
-      "deniedTitle": "دسترسی رد شد",
-      "deniedDescription": "شما اجازه مدیریت پرچم‌های قابلیت را ندارید."
-    },
-    "states": {
-      "loading": "در حال بارگذاری پرچم‌های قابلیت…"
-    },
-    "header": {
-      "eyebrow": "پرچم‌های قابلیت",
-      "title": "کنترل‌های انتشار",
-      "description": "پیش‌فرض‌های محیط را در سطح سازمان بازنویسی کنید. تغییرات ثبت می‌شوند و با حذف تنظیم سازمان قابل بازگشت هستند."
-    },
-    "table": {
-      "flag": "قابلیت",
-      "status": "وضعیت",
-      "source": "منبع",
-      "envDefault": "پیش‌فرض محیط",
-      "reason": "دلیل",
-      "actions": "عملیات"
-    },
     "flags": {
-      "agents": "حالت عامل‌محور",
-      "mcp": "یکپارچه‌سازی MCP",
-      "connectors": "اتصال‌دهنده‌ها",
-      "evaluations": "ارزیابی‌ها",
-      "chunking_profiles": "پروفایل‌های بخش‌بندی",
-      "adaptive_chunking": "بخش‌بندی تطبیقی",
-      "graph_rag": "Graph RAG",
-      "graph_extraction": "استخراج گراف",
-      "graph_explorer": "مرورگر گراف",
-      "advanced_pdf_extraction": "استخراج پیشرفته PDF",
-      "language_aware_rag": "RAG آگاه از زبان",
-      "pipeline_explorer": "مرورگر خط پردازش",
-      "local_llm_profiles": "پروفایل‌های LLM محلی",
-      "experimental_profiles": "پروفایل‌های آزمایشی",
-      "provider_fallback": "ارائه‌دهنده جایگزین",
-      "external_mcp_connectors": "اتصال‌دهنده‌های MCP خارجی",
-      "query_rewrite_preview": "پیش‌نمایش بازنویسی پرس‌وجو",
-      "org_memory": "حافظه سازمان",
-      "authorization_enforcement": "اعمال مجوزها",
-      "query_rewriting": "بازنویسی پرسش",
-      "tree_search_reasoning": "جست‌وجوی درختی",
-      "hybrid_retrieval": "جست‌وجوی ترکیبی",
-      "context_packing": "انتخاب زمینه",
-      "dynamic_retrieval_routing": "راهبرد جست‌وجوی پویا",
-      "grounded_answer_verification": "راستی‌آزمایی پاسخ با منابع",
-      "conflict_detection": "تشخیص تعارض منابع",
-      "planner_critic_refiner": "برنامه‌ریز، بازبین و اصلاح‌گر",
-      "chat_tool_orchestration": "هماهنگی ابزارهای گفتگو"
+      "agents": "عامل",
+      "mcp": "دسترسی برنامه‌های هوش مصنوعی (MCP)",
+      "connectors": "منابع متصل",
+      "evaluations": "آزمون‌های کیفیت",
+      "chunking_profiles": "قواعد دلخواه برای بخش‌بندی سندها",
+      "adaptive_chunking": "بخش‌بندی متناسب با نوع سند",
+      "graph_rag": "استفاده از گراف دانش در پاسخ",
+      "graph_extraction": "یافتن افراد، محصولات و پیوندها",
+      "graph_explorer": "مرور گراف دانش",
+      "advanced_pdf_extraction": "خواندن بهتر PDF",
+      "language_aware_rag": "پاسخ به زبان پرسش‌کننده",
+      "pipeline_explorer": "گام‌های پردازش سند",
+      "local_llm_profiles": "مدل‌ها روی سرور خودتان",
+      "experimental_profiles": "پروفایل‌های آزمایشی مدل",
+      "provider_fallback": "ارائه‌دهنده دوم هنگام خطا",
+      "external_mcp_connectors": "ابزارهای سرورهای MCP دیگر",
+      "query_rewrite_preview": "نمایش پرسش بازنویسی‌شده",
+      "org_memory": "حافظه",
+      "authorization_enforcement": "جلوگیری از دسترسی بدون مجوز",
+      "query_rewriting": "پرسش‌های روشن‌تر",
+      "tree_search_reasoning": "مقایسه چند پاسخ",
+      "hybrid_retrieval": "جست‌وجو با معنا و واژه",
+      "context_packing": "فقط بهترین بخش‌ها",
+      "dynamic_retrieval_routing": "روش جست‌وجو برای هر پرسش",
+      "grounded_answer_verification": "بررسی پاسخ با منابع",
+      "conflict_detection": "نشان دادن تناقض‌ها",
+      "planner_critic_refiner": "بازبینی پاسخ‌های دشوار",
+      "chat_tool_orchestration": "ابزارهای گفتگو",
+      "org_model_credentials": "کلید اختصاصی برای ارائه‌دهندگان مدل",
+      "organization_full_export": "خروجی کامل سازمان"
+    },
+    "about": {
+      "agents": "کار را در چند گام انجام می‌دهد و پیش از هر تغییری می‌پرسد.",
+      "chat_tool_orchestration": "گفتگو خودش ابزارهای مناسب هر پرسش را انتخاب می‌کند. آزمایشی.",
+      "org_memory": "ترجیح‌ها و روش‌های معمول کار را به خاطر می‌سپارد.",
+      "mcp": "برنامه‌های دیگر می‌توانند با دسترسی همان فرد از پایگاه دانش بپرسند.",
+      "external_mcp_connectors": "Rudix می‌تواند از ابزارهای سرورهای MCP متصل‌شده استفاده کند.",
+      "query_rewriting": "پرسش را پیش از جست‌وجو بازنویسی می‌کند تا سندهای مناسب‌تری پیدا شود.",
+      "query_rewrite_preview": "جزئیات پاسخ نشان می‌دهد چه پرسشی جست‌وجو شده است.",
+      "hybrid_retrieval": "واژه‌های دقیق مانند نام محصول و شماره را هم پیدا می‌کند.",
+      "dynamic_retrieval_routing": "روش جست‌وجوی مناسب هر پرسش را انتخاب می‌کند.",
+      "context_packing": "بخش‌های ضعیف و تکراری را کنار می‌گذارد و توکن کمتری مصرف می‌کند.",
+      "language_aware_rag": "زبان پرسش را تشخیص می‌دهد و به همان زبان پاسخ می‌دهد.",
+      "grounded_answer_verification": "گزاره‌های بدون منبع را حذف می‌کند. یک فراخوانی مدل بیشتر برای هر پاسخ.",
+      "conflict_detection": "وقتی منابع با هم نمی‌خوانند به خواننده می‌گوید.",
+      "planner_critic_refiner": "پاسخ را بازبینی و در صورت نیاز بهتر می‌کند. برای پرسش‌های حساس کندتر است.",
+      "tree_search_reasoning": "برای پرسش حساس چند پاسخ می‌نویسد و مستندترین را نگه می‌دارد. پرهزینه‌تر است.",
+      "connectors": "سندها را از برنامه‌های دیگر می‌آورد و به‌روز نگه می‌دارد.",
+      "advanced_pdf_extraction": "جدول، تصویر و چیدمان صفحه را تشخیص می‌دهد.",
+      "chunking_profiles": "مدیران تعیین می‌کنند سندها چگونه بخش‌بندی شوند.",
+      "adaptive_chunking": "شیوه بخش‌بندی را از روی ساختار هر سند انتخاب می‌کند.",
+      "pipeline_explorer": "هر گام پردازش و محل توقف را نشان می‌دهد.",
+      "graph_extraction": "از سندها گراف دانش می‌سازد. به پایگاه داده گراف نیاز دارد.",
+      "graph_explorer": "صفحه‌ای برای دیدن یافته‌ها و پیوند آن‌ها.",
+      "graph_rag": "پاسخ‌ها می‌توانند پیوند میان سندها را دنبال کنند. به پایگاه داده گراف نیاز دارد.",
+      "local_llm_profiles": "پروفایل‌ها می‌توانند از مدلی که خودتان اجرا می‌کنید استفاده کنند.",
+      "provider_fallback": "در این حالت پرسش و بخش‌های خصوصی به ارائه‌دهنده دوم فرستاده می‌شود.",
+      "experimental_profiles": "پروفایل‌هایی را بیازمایید که هنوز برای همه آماده نیستند.",
+      "org_model_credentials": "فراخوانی مدل با حساب خود سازمان انجام می‌شود.",
+      "evaluations": "پاسخ‌ها را با پرسش‌هایی که جوابشان معلوم است می‌سنجد.",
+      "authorization_enforcement": "روشن نگه دارید. اگر خاموش باشد، دسترسی بدون مجوز فقط ثبت می‌شود و جلوی آن گرفته نمی‌شود.",
+      "organization_full_export": "مالکان می‌توانند همه سندها و داده‌ها را در یک فایل دریافت کنند."
+    },
+    "groups": {
+      "assistants": "دستیارها و ابزارها",
+      "answers": "پاسخ‌ها",
+      "documents": "سندها و منابع",
+      "models": "مدل‌ها",
+      "control": "کیفیت، امنیت و داده",
+      "other": "سایر"
+    },
+    "search": "یافتن قابلیت",
+    "show": "نمایش",
+    "filters": {
+      "all": "همه قابلیت‌ها",
+      "on": "روشن",
+      "off": "خاموش",
+      "changed": "تغییرکرده در اینجا"
+    },
+    "noMatch": "قابلیتی پیدا نشد",
+    "noMatchHint": "واژه دیگری را امتحان کنید یا همه را نمایش دهید.",
+    "changed": "تغییر برای سازمان شما: {when}",
+    "changedNoDate": "برای سازمان شما تغییر کرده است",
+    "resetOn": "بازگشت به پیش‌فرض (روشن)",
+    "resetOff": "بازگشت به پیش‌فرض (خاموش)",
+    "byOperator": "{state}. مدیر این نصب آن را تعیین می‌کند.",
+    "on": "روشن",
+    "off": "خاموش",
+    "dialog": {
+      "onTitle": "روشن شود: {label}؟",
+      "offTitle": "خاموش شود: {label}؟",
+      "scope": "برای همه افراد سازمان اعمال و در گزارش ممیزی ثبت می‌شود.",
+      "reason": "دلیل (اختیاری)",
+      "turnOn": "روشن کردن",
+      "turnOff": "خاموش کردن"
     }
   },
   "adminFailedJobs": {
@@ -8854,46 +8877,30 @@
     }
   },
   "adminVectorIndex": {
-    "header": {
-      "eyebrow": "نمایه جستجو",
-      "title": "نمایه برداری",
-      "description": "مدل جاسازی که به پرسش‌های شما پاسخ می‌دهد و پیشرفت بازسازی پس‌زمینه برای سازمان شما. بازسازی جستجو را متوقف نمی‌کند."
-    },
-    "legacyNotice": "نمایه جستجو هنوز از نسل‌های نسخه‌دار استفاده نمی‌کند. پرسش‌ها با مدل جاسازی پیکربندی‌شده پاسخ داده می‌شوند.",
+    "legacyNotice": "هنوز از نسخه‌ها استفاده نمی‌شود. جست‌وجو با مدل تنظیم‌شده کار می‌کند.",
     "active": {
-      "title": "نمایه فعال",
-      "model": "مدل جاسازی",
+      "title": "در حال استفاده",
+      "model": "مدل جست‌وجو",
       "dimensions": "ابعاد",
-      "generation": "نسل",
-      "legacyGeneration": "بدون نسخه",
-      "activatedAt": "فعال از",
-      "notAdoptedTitle": "هنوز نسل فعالی وجود ندارد",
-      "notAdoptedDescription": "نمایه فعلی هنوز به‌عنوان یک نسل ثبت نشده است. جستجو مانند قبل کار می‌کند."
+      "generation": "نسخه",
+      "legacyGeneration": "بدون شماره",
+      "activatedAt": "در حال استفاده از",
+      "notAdoptedTitle": "هنوز نسخه‌ای ثبت نشده است",
+      "notAdoptedDescription": "جست‌وجو کار می‌کند. مدیر نصب می‌تواند نمایه را ثبت کند تا نسخه‌ها اینجا دیده شوند."
     },
     "building": {
-      "title": "بازسازی در حال انجام",
-      "model": "مدل جاسازی جدید",
-      "state": "وضعیت",
+      "title": "بازسازی",
+      "model": "مدل جدید",
+      "state": "گام",
       "startedAt": "شروع",
       "states": {
-        "building": "در حال ساخت",
-        "verifying": "در حال بررسی"
+        "building": "خواندن دوباره سندها",
+        "verifying": "بررسی نتیجه"
       },
-      "progressLabel": "اسناد سازمان شما",
-      "progressValue": "{done} از {total} ({percent}٪)",
-      "servingNote": "جستجو تا زمان بررسی و جابه‌جایی بازسازی از نمایه فعال استفاده می‌کند.",
-      "noneTitle": "بازسازی در حال انجام نیست",
-      "noneDescription": "نمایه فعال به‌روز است."
-    },
-    "states": {
-      "loading": "در حال بارگذاری وضعیت نمایه برداری...",
-      "errorTitle": "بارگذاری وضعیت نمایه برداری ممکن نشد",
-      "retry": "تلاش دوباره",
-      "emptyTitle": "وضعیتی موجود نیست"
-    },
-    "access": {
-      "restrictedTitle": "دسترسی مدیر محدود است",
-      "restrictedDescription": "فقط مالکان و مدیران می‌توانند وضعیت نمایه برداری را ببینند."
+      "progressLabel": "سندهای سازمان شما",
+      "progressValue": "{done} از {total} ({percent})",
+      "servingNote": "تا بررسی نمایه جدید، جست‌وجو با نمایه فعلی ادامه دارد.",
+      "noneTitle": "بازسازی در جریان نیست."
     }
   },
   "adminBots": {
@@ -10272,5 +10279,39 @@
       "confirmTitle": "گام‌های نخست دوباره نشان داده شود؟",
       "confirmBody": "همهٔ افراد سازمان بار دیگر که Rudix را باز کنند فهرست را می‌بینند. سندها و گفتگوها دست نمی‌خورند."
     }
+  },
+  "adminTroubleshooting": {
+    "about": "در چه موردی کمک می‌خواهید؟",
+    "kind": "نوع",
+    "kinds": {
+      "chat_message": "پاسخ گفتگو",
+      "document": "سند",
+      "connector_sync": "به‌روزرسانی منبع",
+      "evaluation_run": "آزمون کیفیت",
+      "failed_job": "کار ناموفق"
+    },
+    "id": "شناسه",
+    "idHint": "شماره بلند مورد، مثلاً از نشانی وب یا گزارش ممیزی.",
+    "idInvalid": "شناسه کامل را وارد کنید، مانند 123e4567-e89b-12d3-a456-426614174000.",
+    "leaveOut": "حذف از فایل",
+    "leaveOutHint": "گذرواژه، کلید و توکن هرگز در فایل نیست.",
+    "redact": {
+      "redact_prompts": "پرسش‌ها و دستورهای مدل",
+      "redact_snippets": "بخش‌هایی از سندها",
+      "redact_pii": "داده‌های شخصی",
+      "redact_source_content": "نام فایل و محتوای منابع"
+    },
+    "logs": "گزارش پردازش",
+    "file": "فایل",
+    "format": "قالب",
+    "formats": {
+      "json": "همه جزئیات برای پشتیبانی (JSON)",
+      "md": "خلاصه خواندنی (Markdown)"
+    },
+    "contents": "شامل گام‌های پردازش، مدل، زمان و توکن، نتایج جست‌وجو، هشدارها و کدهای خطا است.",
+    "download": "دریافت فایل",
+    "done": "فایل {name} دریافت شد.",
+    "audited": "هر دریافت در گزارش ممیزی ثبت می‌شود.",
+    "notFound": "در سازمان شما موردی با این نوع و شناسه پیدا نشد."
   }
 }

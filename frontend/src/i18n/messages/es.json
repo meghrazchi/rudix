@@ -7889,79 +7889,102 @@
     }
   },
   "adminFeatureFlags": {
-    "badges": {
-      "enabled": "Activado",
-      "disabled": "Desactivado",
-      "orgOverride": "Anulación de la organización",
-      "envDefault": "Valor del entorno",
-      "experimental": "Experimental"
-    },
-    "modal": {
-      "enableTitle": "Activar \"{label}\"",
-      "disableTitle": "Desactivar \"{label}\"",
-      "description": "Esto anulará el valor predeterminado del entorno para tu organización.",
-      "reasonOptional": "Motivo (opcional)",
-      "reasonPlaceholder": "¿Por qué se necesita este cambio?"
-    },
-    "actions": {
-      "cancel": "Cancelar",
-      "saving": "Guardando…",
-      "confirm": "Confirmar",
-      "disable": "Desactivar",
-      "enable": "Activar",
-      "resetDefault": "Restablecer valor"
-    },
-    "access": {
-      "restrictedTitle": "Área de administración restringida",
-      "restrictedDescription": "Solo los propietarios y administradores pueden gestionar las funciones experimentales.",
-      "deniedTitle": "Acceso denegado",
-      "deniedDescription": "No tienes permiso para gestionar las funciones experimentales."
-    },
-    "states": {
-      "loading": "Cargando funciones experimentales…"
-    },
-    "header": {
-      "eyebrow": "Funciones experimentales",
-      "title": "Controles de despliegue",
-      "description": "Anula los valores del entorno en la organización. Los cambios se auditan y pueden revertirse eliminando la anulación."
-    },
-    "table": {
-      "flag": "Función",
-      "status": "Estado",
-      "source": "Origen",
-      "envDefault": "Valor del entorno",
-      "reason": "Motivo",
-      "actions": "Acciones"
-    },
     "flags": {
-      "agents": "Modo de agentes",
-      "mcp": "Integración MCP",
-      "connectors": "Conectores",
-      "evaluations": "Evaluaciones",
-      "chunking_profiles": "Perfiles de fragmentación",
-      "adaptive_chunking": "Fragmentación adaptativa",
-      "graph_rag": "Graph RAG",
-      "graph_extraction": "Extracción de grafos",
-      "graph_explorer": "Explorador de grafos",
-      "advanced_pdf_extraction": "Extracción avanzada de PDF",
-      "language_aware_rag": "RAG sensible al idioma",
-      "pipeline_explorer": "Explorador de canalización",
-      "local_llm_profiles": "Perfiles LLM locales",
-      "experimental_profiles": "Perfiles experimentales",
-      "provider_fallback": "Proveedor alternativo",
-      "external_mcp_connectors": "Conectores MCP externos",
-      "query_rewrite_preview": "Vista previa de reescritura",
-      "org_memory": "Memoria de la organización",
-      "authorization_enforcement": "Aplicación de permisos",
-      "query_rewriting": "Reformulación de la consulta",
-      "tree_search_reasoning": "Búsqueda en árbol",
-      "hybrid_retrieval": "Búsqueda híbrida",
-      "context_packing": "Selección de contexto",
-      "dynamic_retrieval_routing": "Estrategia de búsqueda dinámica",
-      "grounded_answer_verification": "Verificación de la respuesta con las fuentes",
-      "conflict_detection": "Detección de conflictos entre fuentes",
-      "planner_critic_refiner": "Planificador, revisor y refinador",
-      "chat_tool_orchestration": "Orquestación de herramientas del chat"
+      "agents": "Agente",
+      "mcp": "Acceso para apps de IA (MCP)",
+      "connectors": "Fuentes conectadas",
+      "evaluations": "Pruebas de calidad",
+      "chunking_profiles": "Reglas propias para dividir documentos",
+      "adaptive_chunking": "Dividir documentos según su tipo",
+      "graph_rag": "Usar el grafo en las respuestas",
+      "graph_extraction": "Detectar personas, productos y relaciones",
+      "graph_explorer": "Explorar el grafo de conocimiento",
+      "advanced_pdf_extraction": "Mejor lectura de PDF",
+      "language_aware_rag": "Responder en el idioma de la persona",
+      "pipeline_explorer": "Pasos de procesamiento de un documento",
+      "local_llm_profiles": "Modelos en servidores propios",
+      "experimental_profiles": "Perfiles de modelo experimentales",
+      "provider_fallback": "Segundo proveedor si falla el primero",
+      "external_mcp_connectors": "Herramientas de otros servidores MCP",
+      "query_rewrite_preview": "Mostrar la pregunta reformulada",
+      "org_memory": "Memoria",
+      "authorization_enforcement": "Bloquear el acceso sin permiso",
+      "query_rewriting": "Preguntas más claras",
+      "tree_search_reasoning": "Comparar varias respuestas",
+      "hybrid_retrieval": "Búsqueda por significado y palabras",
+      "context_packing": "Solo los mejores pasajes",
+      "dynamic_retrieval_routing": "Método de búsqueda por pregunta",
+      "grounded_answer_verification": "Comprobar respuestas con las fuentes",
+      "conflict_detection": "Señalar contradicciones",
+      "planner_critic_refiner": "Revisión de respuestas difíciles",
+      "chat_tool_orchestration": "Herramientas en el chat",
+      "org_model_credentials": "Claves propias de proveedores",
+      "organization_full_export": "Exportación completa de la organización"
+    },
+    "about": {
+      "agents": "Resuelve una tarea en varios pasos y pregunta antes de cambiar algo.",
+      "chat_tool_orchestration": "El chat elige qué herramientas ayudan con una pregunta. Experimental.",
+      "org_memory": "Recuerda preferencias y formas habituales de trabajar.",
+      "mcp": "Otras apps de IA pueden consultar la base de conocimiento con los permisos de la persona.",
+      "external_mcp_connectors": "Rudix puede usar herramientas de los servidores MCP que conecte.",
+      "query_rewriting": "Reformula la pregunta antes de buscar para encontrar documentos más adecuados.",
+      "query_rewrite_preview": "Los detalles de la respuesta muestran qué se buscó.",
+      "hybrid_retrieval": "También encuentra palabras exactas, como nombres de producto y números.",
+      "dynamic_retrieval_routing": "Elige la forma de buscar que conviene a la pregunta.",
+      "context_packing": "Descarta pasajes débiles y repetidos. Ahorra tokens.",
+      "language_aware_rag": "Reconoce el idioma de la pregunta y responde en él.",
+      "grounded_answer_verification": "Elimina afirmaciones sin respaldo. Una llamada más al modelo por respuesta.",
+      "conflict_detection": "Avisa cuando las fuentes no coinciden.",
+      "planner_critic_refiner": "Revisa la respuesta y la mejora si hace falta. Más lento en preguntas delicadas.",
+      "tree_search_reasoning": "Escribe varias respuestas a preguntas delicadas y conserva la mejor respaldada. Cuesta más.",
+      "connectors": "Trae documentos de otras apps y los mantiene al día.",
+      "advanced_pdf_extraction": "Reconoce tablas, imágenes y el diseño de la página.",
+      "chunking_profiles": "Los administradores definen cómo se dividen los documentos en pasajes.",
+      "adaptive_chunking": "Elige la división según la estructura del documento.",
+      "pipeline_explorer": "Muestra cada paso y dónde se detuvo.",
+      "graph_extraction": "Crea un grafo de conocimiento con los documentos. Necesita la base de datos de grafos.",
+      "graph_explorer": "Una página para ver lo detectado y cómo se relaciona.",
+      "graph_rag": "Las respuestas siguen relaciones entre documentos. Necesita la base de datos de grafos.",
+      "local_llm_profiles": "Los perfiles pueden usar un modelo que usted aloja.",
+      "provider_fallback": "La pregunta y los pasajes privados se envían entonces al segundo proveedor.",
+      "experimental_profiles": "Pruebe perfiles que aún no están listos para todos.",
+      "org_model_credentials": "Las llamadas usan la cuenta de la propia organización.",
+      "evaluations": "Comprueba respuestas con preguntas de solución conocida.",
+      "authorization_enforcement": "Déjelo activado. Si se desactiva, el acceso sin permiso solo se registra, no se bloquea.",
+      "organization_full_export": "Los propietarios pueden descargar todos los documentos y datos en un archivo."
+    },
+    "groups": {
+      "assistants": "Asistentes y herramientas",
+      "answers": "Respuestas",
+      "documents": "Documentos y fuentes",
+      "models": "Modelos",
+      "control": "Calidad, seguridad y datos",
+      "other": "Otras"
+    },
+    "search": "Buscar una función",
+    "show": "Mostrar",
+    "filters": {
+      "all": "Todas las funciones",
+      "on": "Activadas",
+      "off": "Desactivadas",
+      "changed": "Cambiadas aquí"
+    },
+    "noMatch": "Ninguna función coincide",
+    "noMatchHint": "Pruebe otra palabra o muestre todas las funciones.",
+    "changed": "Cambiada para su organización {when}",
+    "changedNoDate": "Cambiada para su organización",
+    "resetOn": "Volver al valor predeterminado (activada)",
+    "resetOff": "Volver al valor predeterminado (desactivada)",
+    "byOperator": "{state}. La define el operador de esta instalación.",
+    "on": "Activada",
+    "off": "Desactivada",
+    "dialog": {
+      "onTitle": "¿Activar: {label}?",
+      "offTitle": "¿Desactivar: {label}?",
+      "scope": "Se aplica a toda la organización y queda en el registro de auditoría.",
+      "reason": "Motivo (opcional)",
+      "turnOn": "Activar",
+      "turnOff": "Desactivar"
     }
   },
   "adminFailedJobs": {
@@ -8856,46 +8879,30 @@
     }
   },
   "adminVectorIndex": {
-    "header": {
-      "eyebrow": "Índice de búsqueda",
-      "title": "Índice vectorial",
-      "description": "El modelo de embeddings que responde a sus preguntas y el progreso de una reconstrucción en segundo plano para su organización. Las reconstrucciones no interrumpen la búsqueda."
-    },
-    "legacyNotice": "El índice de búsqueda aún no usa generaciones con versión. Las preguntas se responden con el modelo de embeddings configurado.",
+    "legacyNotice": "Aún no se usan versiones. La búsqueda funciona con el modelo configurado.",
     "active": {
-      "title": "Índice activo",
-      "model": "Modelo de embeddings",
+      "title": "En uso",
+      "model": "Modelo de búsqueda",
       "dimensions": "Dimensiones",
-      "generation": "Generación",
-      "legacyGeneration": "Sin versión",
-      "activatedAt": "Activo desde",
-      "notAdoptedTitle": "Aún no hay una generación activa",
-      "notAdoptedDescription": "El índice actual aún no se ha registrado como generación. La búsqueda sigue funcionando como antes."
+      "generation": "Versión",
+      "legacyGeneration": "Sin número",
+      "activatedAt": "En uso desde",
+      "notAdoptedTitle": "Aún no hay ninguna versión registrada",
+      "notAdoptedDescription": "La búsqueda funciona. El operador puede registrar el índice para seguir aquí sus versiones."
     },
     "building": {
-      "title": "Reconstrucción en curso",
-      "model": "Nuevo modelo de embeddings",
-      "state": "Estado",
+      "title": "Reconstrucción",
+      "model": "Modelo nuevo",
+      "state": "Paso",
       "startedAt": "Iniciada",
       "states": {
-        "building": "Construyendo",
-        "verifying": "Verificando"
+        "building": "Leyendo los documentos de nuevo",
+        "verifying": "Comprobando el resultado"
       },
       "progressLabel": "Documentos de su organización",
-      "progressValue": "{done} de {total} ({percent} %)",
-      "servingNote": "La búsqueda sigue usando el índice activo hasta que la reconstrucción se verifique y se active.",
-      "noneTitle": "No hay reconstrucciones en curso",
-      "noneDescription": "El índice activo está al día."
-    },
-    "states": {
-      "loading": "Cargando el estado del índice vectorial...",
-      "errorTitle": "No se pudo cargar el estado del índice vectorial",
-      "retry": "Reintentar",
-      "emptyTitle": "No hay estado disponible"
-    },
-    "access": {
-      "restrictedTitle": "Acceso de administrador restringido",
-      "restrictedDescription": "Solo propietarios y administradores pueden ver el estado del índice vectorial."
+      "progressValue": "{done} de {total} ({percent})",
+      "servingNote": "La búsqueda usa el índice actual hasta comprobar el nuevo.",
+      "noneTitle": "No hay ninguna reconstrucción en curso."
     }
   },
   "adminBots": {
@@ -10274,5 +10281,39 @@
       "confirmTitle": "¿Mostrar de nuevo los primeros pasos?",
       "confirmBody": "Todos en la organización verán la lista la próxima vez que abran Rudix. Los documentos y chats no cambian."
     }
+  },
+  "adminTroubleshooting": {
+    "about": "¿Con qué necesita ayuda?",
+    "kind": "Tipo",
+    "kinds": {
+      "chat_message": "Respuesta del chat",
+      "document": "Documento",
+      "connector_sync": "Actualización de una fuente",
+      "evaluation_run": "Prueba de calidad",
+      "failed_job": "Tarea fallida"
+    },
+    "id": "ID",
+    "idHint": "El número largo del elemento, por ejemplo de su dirección web o del registro de auditoría.",
+    "idInvalid": "Introduzca un ID completo, como 123e4567-e89b-12d3-a456-426614174000.",
+    "leaveOut": "Omitir",
+    "leaveOutHint": "Nunca se incluyen contraseñas, claves ni tokens.",
+    "redact": {
+      "redact_prompts": "Preguntas e instrucciones al modelo",
+      "redact_snippets": "Pasajes de documentos",
+      "redact_pii": "Datos personales",
+      "redact_source_content": "Nombres de archivo y contenido de las fuentes"
+    },
+    "logs": "Registro de procesamiento",
+    "file": "Archivo",
+    "format": "Formato",
+    "formats": {
+      "json": "Todos los detalles, para soporte (JSON)",
+      "md": "Resumen para leer (Markdown)"
+    },
+    "contents": "Contiene los pasos de procesamiento, el modelo, tiempo y tokens, resultados de búsqueda, avisos y códigos de error.",
+    "download": "Descargar archivo",
+    "done": "Se descargó el archivo {name}.",
+    "audited": "Cada descarga queda en el registro de auditoría.",
+    "notFound": "No se encontró nada con ese tipo e ID en su organización."
   }
 }

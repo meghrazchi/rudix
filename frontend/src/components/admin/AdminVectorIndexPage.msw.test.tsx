@@ -97,7 +97,7 @@ describe("AdminVectorIndexPage MSW", () => {
     renderPage();
 
     await screen.findByText("text-embedding-3-large");
-    expect(screen.getByText("Verifying")).toBeInTheDocument();
+    expect(screen.getByText("Checking the result")).toBeInTheDocument();
     expect(screen.getByText("4 of 4 (100%)")).toBeInTheDocument();
     expect(statusRequests).toBe(1);
   });
@@ -122,7 +122,7 @@ describe("AdminVectorIndexPage MSW", () => {
     );
     renderPage();
 
-    await screen.findByText("Unable to load the vector index status");
+    await screen.findByRole("button", { name: "Retry" });
     expect(screen.getByText("req-vi-500")).toBeInTheDocument();
   });
 });

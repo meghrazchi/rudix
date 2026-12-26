@@ -7883,79 +7883,102 @@
     }
   },
   "adminFeatureFlags": {
-    "badges": {
-      "enabled": "مفعّل",
-      "disabled": "معطّل",
-      "orgOverride": "تجاوز المؤسسة",
-      "envDefault": "إعداد البيئة",
-      "experimental": "تجريبي"
-    },
-    "modal": {
-      "enableTitle": "تفعيل «{label}»",
-      "disableTitle": "تعطيل «{label}»",
-      "description": "سيؤدي هذا إلى تجاوز الإعداد الافتراضي للبيئة في مؤسستك.",
-      "reasonOptional": "السبب (اختياري)",
-      "reasonPlaceholder": "لماذا يلزم هذا التغيير؟"
-    },
-    "actions": {
-      "cancel": "إلغاء",
-      "saving": "جارٍ الحفظ…",
-      "confirm": "تأكيد",
-      "disable": "تعطيل",
-      "enable": "تفعيل",
-      "resetDefault": "إعادة إلى الافتراضي"
-    },
-    "access": {
-      "restrictedTitle": "منطقة الإدارة مقيّدة",
-      "restrictedDescription": "يمكن للمالك والمسؤول فقط إدارة علامات الميزات.",
-      "deniedTitle": "تم رفض الوصول",
-      "deniedDescription": "ليس لديك إذن لإدارة علامات الميزات."
-    },
-    "states": {
-      "loading": "جارٍ تحميل علامات الميزات…"
-    },
-    "header": {
-      "eyebrow": "علامات الميزات",
-      "title": "عناصر التحكم في الطرح",
-      "description": "تجاوز إعدادات البيئة على مستوى المؤسسة. تُدقّق التغييرات ويمكن التراجع عنها بإزالة التجاوز."
-    },
-    "table": {
-      "flag": "الميزة",
-      "status": "الحالة",
-      "source": "المصدر",
-      "envDefault": "إعداد البيئة",
-      "reason": "السبب",
-      "actions": "الإجراءات"
-    },
     "flags": {
-      "agents": "وضع الوكلاء",
-      "mcp": "تكامل MCP",
-      "connectors": "الموصلات",
-      "evaluations": "التقييمات",
-      "chunking_profiles": "ملفات تعريف التجزئة",
-      "adaptive_chunking": "التجزئة التكيفية",
-      "graph_rag": "Graph RAG",
-      "graph_extraction": "استخراج الرسم البياني",
-      "graph_explorer": "مستكشف الرسم البياني",
-      "advanced_pdf_extraction": "استخراج PDF المتقدم",
-      "language_aware_rag": "RAG المدرك للغة",
-      "pipeline_explorer": "مستكشف خط المعالجة",
-      "local_llm_profiles": "ملفات LLM المحلية",
-      "experimental_profiles": "الملفات التجريبية",
-      "provider_fallback": "المزود الاحتياطي",
-      "external_mcp_connectors": "موصلات MCP الخارجية",
-      "query_rewrite_preview": "معاينة إعادة صياغة الاستعلام",
-      "org_memory": "ذاكرة المؤسسة",
-      "authorization_enforcement": "فرض الصلاحيات",
-      "query_rewriting": "إعادة صياغة الاستعلام",
-      "tree_search_reasoning": "البحث الشجري",
-      "hybrid_retrieval": "البحث الهجين",
-      "context_packing": "اختيار السياق",
-      "dynamic_retrieval_routing": "استراتيجية البحث الديناميكية",
-      "grounded_answer_verification": "التحقق من الإجابة بالمصادر",
-      "conflict_detection": "كشف التعارض بين المصادر",
-      "planner_critic_refiner": "المخطط والمراجع والمحسّن",
-      "chat_tool_orchestration": "تنسيق أدوات المحادثة"
+      "agents": "الوكيل",
+      "mcp": "وصول تطبيقات الذكاء الاصطناعي (MCP)",
+      "connectors": "المصادر المتصلة",
+      "evaluations": "اختبارات الجودة",
+      "chunking_profiles": "قواعد خاصة لتقسيم المستندات",
+      "adaptive_chunking": "تقسيم المستندات حسب نوعها",
+      "graph_rag": "استخدام الرسم المعرفي في الإجابات",
+      "graph_extraction": "العثور على الأشخاص والمنتجات والروابط",
+      "graph_explorer": "تصفح الرسم المعرفي",
+      "advanced_pdf_extraction": "قراءة أفضل لملفات PDF",
+      "language_aware_rag": "الإجابة بلغة السائل",
+      "pipeline_explorer": "خطوات معالجة المستند",
+      "local_llm_profiles": "نماذج على خوادمك",
+      "experimental_profiles": "ملفات نماذج تجريبية",
+      "provider_fallback": "مزود ثانٍ عند تعطل الأول",
+      "external_mcp_connectors": "أدوات خوادم MCP أخرى",
+      "query_rewrite_preview": "عرض السؤال المعاد صياغته",
+      "org_memory": "الذاكرة",
+      "authorization_enforcement": "منع الوصول دون إذن",
+      "query_rewriting": "أسئلة أوضح",
+      "tree_search_reasoning": "مقارنة عدة إجابات",
+      "hybrid_retrieval": "البحث بالمعنى وبالكلمات",
+      "context_packing": "أفضل المقاطع فقط",
+      "dynamic_retrieval_routing": "طريقة بحث لكل سؤال",
+      "grounded_answer_verification": "التحقق من الإجابات بالمصادر",
+      "conflict_detection": "إظهار التناقضات",
+      "planner_critic_refiner": "مراجعة الإجابات الصعبة",
+      "chat_tool_orchestration": "أدوات المحادثة",
+      "org_model_credentials": "مفاتيح خاصة لمزودي النماذج",
+      "organization_full_export": "تصدير كامل للمؤسسة"
+    },
+    "about": {
+      "agents": "ينجز المهمة على عدة خطوات ويسأل قبل تغيير أي شيء.",
+      "chat_tool_orchestration": "تختار المحادثة الأدوات المفيدة لكل سؤال. ميزة تجريبية.",
+      "org_memory": "تتذكر التفضيلات وأساليب العمل المعتادة.",
+      "mcp": "يمكن لتطبيقات أخرى سؤال قاعدة المعرفة ضمن صلاحيات الشخص.",
+      "external_mcp_connectors": "يمكن لـ Rudix استخدام أدوات خوادم MCP التي تربطها.",
+      "query_rewriting": "يعيد صياغة السؤال قبل البحث للعثور على مستندات أنسب.",
+      "query_rewrite_preview": "تعرض تفاصيل الإجابة السؤال الذي جرى البحث عنه.",
+      "hybrid_retrieval": "يعثر أيضًا على الكلمات الدقيقة مثل أسماء المنتجات والأرقام.",
+      "dynamic_retrieval_routing": "يختار طريقة البحث المناسبة للسؤال.",
+      "context_packing": "يستبعد المقاطع الضعيفة والمكررة ويوفر الرموز.",
+      "language_aware_rag": "يتعرف على لغة السؤال ويجيب بها.",
+      "grounded_answer_verification": "يحذف العبارات التي لا يدعمها مصدر. استدعاء إضافي للنموذج لكل إجابة.",
+      "conflict_detection": "ينبه القارئ عندما تختلف المصادر.",
+      "planner_critic_refiner": "يراجع الإجابة ويحسنها عند الحاجة. أبطأ في الأسئلة الحساسة.",
+      "tree_search_reasoning": "يكتب عدة إجابات للسؤال الحساس ويحتفظ بالأقوى سندًا. أعلى تكلفة.",
+      "connectors": "تجلب المستندات من تطبيقات أخرى وتبقيها محدثة.",
+      "advanced_pdf_extraction": "يتعرف على الجداول والصور وتخطيط الصفحة.",
+      "chunking_profiles": "يحدد المشرفون كيفية تقسيم المستندات إلى مقاطع.",
+      "adaptive_chunking": "يختار التقسيم وفق بنية كل مستند.",
+      "pipeline_explorer": "يعرض كل خطوة وأين توقفت المعالجة.",
+      "graph_extraction": "يبني رسمًا معرفيًا من المستندات. يحتاج إلى قاعدة بيانات الرسوم.",
+      "graph_explorer": "صفحة لعرض ما عُثر عليه وكيف يرتبط.",
+      "graph_rag": "يمكن للإجابات تتبع الروابط بين المستندات. يحتاج إلى قاعدة بيانات الرسوم.",
+      "local_llm_profiles": "يمكن لملفات النماذج استخدام نموذج تشغله بنفسك.",
+      "provider_fallback": "يُرسل السؤال والمقاطع الخاصة عندئذ إلى المزود الثاني.",
+      "experimental_profiles": "جرّب ملفات نماذج ليست جاهزة للجميع بعد.",
+      "org_model_credentials": "تعمل استدعاءات النماذج بحساب المؤسسة.",
+      "evaluations": "تفحص الإجابات بأسئلة معروفة الإجابة.",
+      "authorization_enforcement": "أبقه مفعّلًا. عند إيقافه يُسجَّل الوصول دون إذن فقط ولا يُمنع.",
+      "organization_full_export": "يمكن للمالكين تنزيل كل المستندات والبيانات في ملف واحد."
+    },
+    "groups": {
+      "assistants": "المساعدون والأدوات",
+      "answers": "الإجابات",
+      "documents": "المستندات والمصادر",
+      "models": "النماذج",
+      "control": "الجودة والأمان والبيانات",
+      "other": "أخرى"
+    },
+    "search": "ابحث عن ميزة",
+    "show": "عرض",
+    "filters": {
+      "all": "كل الميزات",
+      "on": "المفعّلة",
+      "off": "المتوقفة",
+      "changed": "المعدّلة هنا"
+    },
+    "noMatch": "لا توجد ميزة مطابقة",
+    "noMatchHint": "جرّب كلمة أخرى أو اعرض كل الميزات.",
+    "changed": "عُدّلت لمؤسستك {when}",
+    "changedNoDate": "عُدّلت لمؤسستك",
+    "resetOn": "العودة إلى الافتراضي (مفعّلة)",
+    "resetOff": "العودة إلى الافتراضي (متوقفة)",
+    "byOperator": "{state}. يحددها مشغّل هذا التثبيت.",
+    "on": "مفعّلة",
+    "off": "متوقفة",
+    "dialog": {
+      "onTitle": "تفعيل: {label}؟",
+      "offTitle": "إيقاف: {label}؟",
+      "scope": "ينطبق هذا على جميع أفراد مؤسستك ويُسجَّل في سجل التدقيق.",
+      "reason": "السبب (اختياري)",
+      "turnOn": "تفعيل",
+      "turnOff": "إيقاف"
     }
   },
   "adminFailedJobs": {
@@ -8850,46 +8873,30 @@
     }
   },
   "adminVectorIndex": {
-    "header": {
-      "eyebrow": "فهرس البحث",
-      "title": "الفهرس المتجهي",
-      "description": "نموذج التضمين الذي يجيب عن أسئلتك، وتقدّم إعادة البناء في الخلفية لمؤسستك. لا تُوقف إعادة البناء البحث."
-    },
-    "legacyNotice": "لا يستخدم فهرس البحث أجيالًا ذات إصدارات بعد. تتم الإجابة عن الأسئلة باستخدام نموذج التضمين المُعدّ.",
+    "legacyNotice": "لا تُستخدم الإصدارات بعد. يعمل البحث بالنموذج المضبوط.",
     "active": {
-      "title": "الفهرس النشط",
-      "model": "نموذج التضمين",
+      "title": "قيد الاستخدام",
+      "model": "نموذج البحث",
       "dimensions": "الأبعاد",
-      "generation": "الجيل",
-      "legacyGeneration": "بدون إصدار",
-      "activatedAt": "نشط منذ",
-      "notAdoptedTitle": "لا يوجد جيل نشط بعد",
-      "notAdoptedDescription": "لم يُسجَّل الفهرس الحالي كجيل بعد. يستمر البحث في العمل كما كان."
+      "generation": "الإصدار",
+      "legacyGeneration": "بلا رقم",
+      "activatedAt": "قيد الاستخدام منذ",
+      "notAdoptedTitle": "لم يُسجَّل أي إصدار بعد",
+      "notAdoptedDescription": "البحث يعمل. يمكن للمشغّل تسجيل الفهرس لمتابعة إصداراته هنا."
     },
     "building": {
-      "title": "إعادة البناء قيد التنفيذ",
-      "model": "نموذج التضمين الجديد",
-      "state": "الحالة",
+      "title": "إعادة البناء",
+      "model": "النموذج الجديد",
+      "state": "الخطوة",
       "startedAt": "بدأ في",
       "states": {
-        "building": "قيد البناء",
-        "verifying": "قيد التحقق"
+        "building": "قراءة المستندات من جديد",
+        "verifying": "فحص النتيجة"
       },
       "progressLabel": "مستندات مؤسستك",
-      "progressValue": "{done} من {total} ({percent}%)",
-      "servingNote": "يستمر البحث في استخدام الفهرس النشط حتى يتم التحقق من إعادة البناء والتبديل إليها.",
-      "noneTitle": "لا توجد إعادة بناء قيد التنفيذ",
-      "noneDescription": "الفهرس النشط محدّث."
-    },
-    "states": {
-      "loading": "جارٍ تحميل حالة الفهرس المتجهي...",
-      "errorTitle": "تعذّر تحميل حالة الفهرس المتجهي",
-      "retry": "إعادة المحاولة",
-      "emptyTitle": "لا تتوفر حالة"
-    },
-    "access": {
-      "restrictedTitle": "وصول المسؤول مقيّد",
-      "restrictedDescription": "يمكن للمالكين والمسؤولين فقط عرض حالة الفهرس المتجهي."
+      "progressValue": "{done} من {total} ({percent})",
+      "servingNote": "يستمر البحث بالفهرس الحالي حتى فحص الجديد.",
+      "noneTitle": "لا توجد إعادة بناء جارية."
     }
   },
   "adminBots": {
@@ -10268,5 +10275,39 @@
       "confirmTitle": "إظهار الخطوات الأولى من جديد؟",
       "confirmBody": "سيرى كل من في المؤسسة القائمة عند فتح Rudix في المرة التالية. تبقى المستندات والمحادثات كما هي."
     }
+  },
+  "adminTroubleshooting": {
+    "about": "ما الذي تحتاج المساعدة فيه؟",
+    "kind": "النوع",
+    "kinds": {
+      "chat_message": "إجابة في المحادثة",
+      "document": "مستند",
+      "connector_sync": "تحديث مصدر",
+      "evaluation_run": "اختبار جودة",
+      "failed_job": "مهمة فاشلة"
+    },
+    "id": "المعرّف",
+    "idHint": "الرقم الطويل للعنصر، مثلًا من عنوان الويب أو سجل التدقيق.",
+    "idInvalid": "أدخل معرّفًا كاملًا مثل 123e4567-e89b-12d3-a456-426614174000.",
+    "leaveOut": "استبعاد",
+    "leaveOutHint": "لا تُضمَّن كلمات المرور والمفاتيح والرموز أبدًا.",
+    "redact": {
+      "redact_prompts": "الأسئلة والتعليمات للنموذج",
+      "redact_snippets": "مقاطع من المستندات",
+      "redact_pii": "البيانات الشخصية",
+      "redact_source_content": "أسماء الملفات ومحتوى المصادر"
+    },
+    "logs": "سجل المعالجة",
+    "file": "الملف",
+    "format": "الصيغة",
+    "formats": {
+      "json": "كل التفاصيل للدعم (JSON)",
+      "md": "ملخص للقراءة (Markdown)"
+    },
+    "contents": "يحتوي على خطوات المعالجة والنموذج والوقت والرموز ونتائج البحث والتحذيرات ورموز الأخطاء.",
+    "download": "تنزيل الملف",
+    "done": "تم تنزيل الملف {name}.",
+    "audited": "يُسجَّل كل تنزيل في سجل التدقيق.",
+    "notFound": "لم يُعثر على شيء بهذا النوع والمعرّف في مؤسستك."
   }
 }
