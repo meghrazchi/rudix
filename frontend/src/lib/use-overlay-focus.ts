@@ -69,6 +69,11 @@ export function useOverlayFocus({
       if (!container.hasAttribute("tabindex")) {
         container.setAttribute("tabindex", "-1");
       }
+      // Someone who already clicked into the overlay keeps their place.
+      const active = document.activeElement;
+      if (active !== container && container.contains(active)) {
+        return;
+      }
       nextFocus.focus();
     };
 

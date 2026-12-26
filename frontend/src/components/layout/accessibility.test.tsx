@@ -271,7 +271,7 @@ describe("command menu dialog", () => {
     const user = userEvent.setup();
     renderShell();
     await user.keyboard("{Meta>}k{/Meta}");
-    const dialog = screen.getByRole("dialog", {
+    const dialog = await screen.findByRole("dialog", {
       name: /global search and quick navigation/i,
     });
     expect(dialog).toBeInTheDocument();
@@ -286,7 +286,7 @@ describe("command menu dialog", () => {
     renderShell();
     await user.keyboard("{Meta>}k{/Meta}");
     expect(
-      screen.getByRole("dialog", { name: /global search/i }),
+      await screen.findByRole("dialog", { name: /global search/i }),
     ).toBeInTheDocument();
     await user.keyboard("{Escape}");
     await waitFor(() => {
