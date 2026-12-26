@@ -314,6 +314,7 @@ test.describe("Admin bots and email (R09-04, R09-05, R09-06)", () => {
           label: "HR channel",
           collection_ids: ["col-hr"],
           document_ids: [],
+          scope_label_id: null,
         },
       ],
       allowed_scope_modes: ["all", "collection", "documents"],
