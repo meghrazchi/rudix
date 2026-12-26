@@ -55,11 +55,18 @@ class DetachedEmitter:
             await self._task
 
     async def close(self, timeout: float = 5.0) -> None:
-        """Best effort at shutdown: write what is buffered, but never hold the exit up."""
-        try:
-            await asyncio.wait_for(self.drain(), timeout)
-        except TimeoutError as exc:
-            report_failure(SOURCE, None, exc)
+        """Best effort at shutdown: write what is buffered, but never hold the exit up.
+
+        A writer that was cancelled, or belongs to another event loop, must not stop the rest
+        of the shutdown, so its outcome is not raised here.
+        """
+        task = self._task
+        if task is None or task.done() or task.get_loop() is not asyncio.get_running_loop():
+            return
+        _, pending = await asyncio.wait({task}, timeout=timeout)
+        if pending:
+            task.cancel()
+            report_failure(SOURCE, None, TimeoutError("activity buffer was not written"))
 
     async def _run(self) -> None:
         while self._buffer:

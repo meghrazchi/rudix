@@ -334,6 +334,26 @@ async def test_close_does_not_hold_up_shutdown(monkeypatch: pytest.MonkeyPatch) 
     await lifespan.close_activity_emitter()
 
 
+async def test_a_cancelled_writer_does_not_stop_the_shutdown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def slow(*_: Any) -> None:
+        await asyncio.sleep(60)
+
+    for finished in (True, False):  # cancelled before the shutdown, or during it
+        emitter = detached.DetachedEmitter()
+        monkeypatch.setattr(emitter, "_write", slow)
+        gate.remember(org := uuid4(), True)
+        emitter.submit(org, activity)
+        assert emitter._task is not None
+        await asyncio.sleep(0)
+        emitter._task.cancel()
+        if finished:
+            await asyncio.wait({emitter._task})
+        await emitter.close()
+        assert emitter._task.cancelled()
+
+
 # --- sources ----------------------------------------------------------------------------
 
 
