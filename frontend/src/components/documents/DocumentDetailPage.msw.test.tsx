@@ -352,7 +352,7 @@ describe("DocumentDetailPage MSW", () => {
     expect(screen.getByText("Ready for chat")).toBeInTheDocument();
     expect(screen.getByText("upserted 80 chunks")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Chunking diagnostics" }),
+      await screen.findByRole("heading", { name: "Chunking diagnostics" }),
     ).toBeInTheDocument();
     expect(screen.getByText("pdf_ocr_applied")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: /chunks/i }));

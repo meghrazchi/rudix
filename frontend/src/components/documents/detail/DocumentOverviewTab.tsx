@@ -1,14 +1,23 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 
-import { DocumentChunkingDiagnosticsPanel } from "@/components/documents/DocumentChunkingDiagnosticsPanel";
 import { DocumentExtractionDiagnosticsPanel } from "@/components/documents/DocumentExtractionDiagnosticsPanel";
 import { DocumentGraphInsightsPanel } from "@/components/documents/DocumentGraphInsightsPanel";
 import { DocumentLanguagePanel } from "@/components/documents/detail/DocumentLanguagePanel";
 import { DocumentOcrPanels } from "@/components/documents/detail/DocumentOcrPanels";
 import { RelativeDate } from "@/components/documents/RelativeDate";
 import type { DetailSectionProps } from "@/components/documents/detail/useDocumentDetail";
+
+// Brings its own data checks; the rest of the tab shows without it.
+const DocumentChunkingDiagnosticsPanel = dynamic(
+  () =>
+    import("@/components/documents/DocumentChunkingDiagnosticsPanel").then(
+      (module) => module.DocumentChunkingDiagnosticsPanel,
+    ),
+  { ssr: false },
+);
 
 /** Overview tab: errors, file summary, indexing, OCR, language, diagnostics. */
 export function DocumentOverviewTab({

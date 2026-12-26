@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -8,7 +9,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
 import { RecoveryCodesPanel } from "@/components/auth/RecoveryCodesPanel";
-import { TotpEnrolmentPanel } from "@/components/auth/TotpEnrolmentPanel";
 import { Notice } from "@/components/admin/kit/Notice";
 import { Section } from "@/components/admin/kit/Section";
 import { ErrorState } from "@/components/states/ErrorState";
@@ -29,6 +29,15 @@ import {
 } from "@/lib/api/mfa";
 import { isStepUpCancelledError } from "@/lib/auth/step-up";
 import { useStepUp } from "@/lib/auth/use-step-up";
+
+// Only needed while somebody sets up a second step.
+const TotpEnrolmentPanel = dynamic(
+  () =>
+    import("@/components/auth/TotpEnrolmentPanel").then(
+      (module) => module.TotpEnrolmentPanel,
+    ),
+  { ssr: false },
+);
 
 const passwordSchema = z.object({ password: z.string().min(1) });
 type PasswordValues = z.infer<typeof passwordSchema>;
