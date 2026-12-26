@@ -3,9 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { useForm } from "react-hook-form";
 
-import { ScopeLabelsSection } from "@/components/protect/ScopeLabelsSection";
 import {
   Card,
   Field,
@@ -14,6 +14,7 @@ import {
   PRIMARY_BUTTON,
   QueryView,
 } from "@/components/protect/ui";
+import { SkeletonBlock } from "@/components/states/SkeletonBlock";
 import {
   getProtectSettings,
   updateProtectSettings,
@@ -25,6 +26,15 @@ import {
   type ProtectSettingsFormValues,
 } from "@/lib/schemas/protect-forms";
 import { useEffectivePermissions } from "@/lib/use-permissions";
+
+// Below the form, so it loads apart from the page (bundle budget).
+const ScopeLabelsSection = dynamic(
+  () =>
+    import("@/components/protect/ScopeLabelsSection").then(
+      (m) => m.ScopeLabelsSection,
+    ),
+  { ssr: false, loading: () => <SkeletonBlock rows={4} /> },
+);
 
 const daysOrNull = (value: string) => (value === "" ? null : Number(value));
 
