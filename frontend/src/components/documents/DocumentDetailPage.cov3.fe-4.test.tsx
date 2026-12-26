@@ -33,7 +33,10 @@ vi.mock("@/components/chat/DocumentPreviewModal", () => ({
 
 function makeCtl(overrides: Record<string, unknown> = {}) {
   return {
-    td: (key: string) => key,
+    // Only the states that need words have a help text.
+    td: Object.assign((key: string) => key, {
+      has: (key: string) => key === "statusHelp.infected",
+    }),
     detailQuery: {
       isLoading: false,
       isError: false,
@@ -145,6 +148,14 @@ describe("DocumentDetailPage shell", () => {
     expect(screen.getByText("freshnessWarning")).toBeInTheDocument();
     expect(screen.getByText("graphStatuses.failed")).toBeInTheDocument();
     expect(screen.getByText("9")).toBeInTheDocument();
+  });
+
+  it("explains a state that needs words, such as an infected file", () => {
+    hook.ctl = makeCtl({ ...loaded, currentStatus: "infected" });
+    render(<DocumentDetailPage documentId="doc-1" />);
+
+    expect(screen.getByText("statuses.infected")).toBeInTheDocument();
+    expect(screen.getByText("statusHelp.infected")).toBeInTheDocument();
   });
 
   it("keeps quiet about a finished graph run and a current document", () => {

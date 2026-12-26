@@ -1,38 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import {
-  KeyRound,
-  MoreHorizontal,
-  Pause,
-  Play,
-  RotateCcw,
-  Unplug,
-} from "lucide-react";
+import { KeyRound, MoreHorizontal, RotateCcw, Unplug } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { ConnectionActions } from "@/components/connectors/detail/use-connection-detail";
 import { MenuItem } from "@/components/documents/MenuItem";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Popover } from "@/components/ui/Popover";
-import type { SyncJob } from "@/lib/api/connector-sync";
 
 type Asked = "fullResync" | "disconnect";
 
 /** Less frequent actions of a connection; the far-reaching ones ask first. */
 export function ConnectionMenu({
   name,
-  job,
   actions,
 }: {
   name: string;
-  job: SyncJob | undefined;
   actions: ConnectionActions;
 }) {
   const t = useTranslations("connectors.detail");
   const [asked, setAsked] = useState<Asked | null>(null);
-  const isJobActive = job?.status === "active";
-  const { reconnect, fullResync, disconnect, setSchedule } = actions;
+  const { reconnect, fullResync, disconnect } = actions;
 
   return (
     <>
@@ -47,25 +36,6 @@ export function ConnectionMenu({
           };
           return (
             <div className="w-60 p-1">
-              {job ? (
-                <MenuItem
-                  icon={
-                    isJobActive ? (
-                      <Pause aria-hidden="true" />
-                    ) : (
-                      <Play aria-hidden="true" />
-                    )
-                  }
-                  label={t(isJobActive ? "schedule.pause" : "schedule.resume")}
-                  disabled={setSchedule.isPending}
-                  onClick={closeAnd(() =>
-                    setSchedule.mutate({
-                      jobId: job.id,
-                      status: isJobActive ? "paused" : "active",
-                    }),
-                  )}
-                />
-              ) : null}
               <MenuItem
                 icon={<KeyRound aria-hidden="true" />}
                 label={t(

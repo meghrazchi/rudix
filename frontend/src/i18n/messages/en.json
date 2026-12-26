@@ -2518,7 +2518,13 @@
       "fileCount": "{count, plural, one {# file} other {# files}}",
       "noDocumentsForFilters": "No document matches these filters.",
       "reindexAllConfirmTitle": "Re-index all pending files?",
-      "reindexAllConfirmBody": "Files that are uploaded or failed are processed again: {count}. Indexed files stay as they are."
+      "reindexAllConfirmBody": "Files that are uploaded or failed are processed again: {count}. Indexed files stay as they are.",
+      "statusPendingScan": "Pending scan",
+      "statusInfected": "Infected",
+      "statusExtractionFailed": "Text not readable",
+      "statusOcrApplied": "Read with OCR",
+      "statusSkipped": "Skipped",
+      "statusUnsupported": "Unsupported"
     },
     "deleteModal": {
       "titlePlural": "Delete {count} documents?",
@@ -2813,7 +2819,13 @@
         "delete_requested": "Delete requested",
         "retained_by_policy": "Retained by policy",
         "quarantined": "Quarantined",
-        "blocked": "Blocked"
+        "blocked": "Blocked",
+        "pending_scan": "Pending scan",
+        "infected": "Infected",
+        "extraction_failed": "Text not readable",
+        "ocr_applied": "Read with OCR",
+        "skipped": "Skipped",
+        "unsupported": "Unsupported"
       },
       "graphStatuses": {
         "not_started": "not started",
@@ -2840,6 +2852,17 @@
         "expired": "expired",
         "deprecated": "deprecated",
         "archived": "archived"
+      },
+      "statusHelp": {
+        "pending_scan": "The file waits for the security scan.",
+        "infected": "Malware was found in this file. It is not indexed.",
+        "extraction_failed": "No text could be read from this file.",
+        "ocr_applied": "The file has scanned pages, so its text was read with OCR.",
+        "skipped": "An identical copy is already in the workspace, so this file was not indexed again.",
+        "unsupported": "This file format cannot be indexed.",
+        "quarantined": "The file is held back until an administrator has checked it.",
+        "blocked": "A data protection rule blocked this file.",
+        "retained_by_policy": "A retention rule keeps this file. It cannot be deleted yet."
       }
     },
     "relations": {
@@ -4715,11 +4738,37 @@
         "expiresLabel": "Expires"
       },
       "schedule": {
-        "everyMinutes": "Every {count} min",
+        "everyMinutes": "Every {count} minutes",
         "manualOnly": "Manual only",
-        "pause": "Pause schedule",
-        "resume": "Resume schedule",
-        "none": "None"
+        "none": "None",
+        "title": "Schedule",
+        "timeZone": "Times are shown in your time zone ({zone}).",
+        "everyHours": "{count, plural, one {Every hour} other {Every # hours}}",
+        "everyDays": "{count, plural, one {Every day} other {Every # days}}",
+        "everyWeek": "Every week",
+        "next": "Next sync {date}",
+        "off": "Off",
+        "more": "{count, plural, one {and 1 more} other {and # more}}",
+        "menu": "Actions for \"{name}\"",
+        "add": "Add schedule",
+        "change": "Change",
+        "changeLater": "Change when the sync is done",
+        "remove": "Remove",
+        "save": "Save",
+        "addTitle": "Add a schedule",
+        "addDescription": "The first sync starts within a few minutes. The next ones follow at the chosen interval.",
+        "changeTitle": "Change the schedule",
+        "changeDescription": "The changed schedule replaces the old one and is switched on. Its first sync starts within a few minutes and reads the whole source again.",
+        "frequency": "How often",
+        "name": "Name",
+        "nameHint": "Optional. Without a name, the interval is shown.",
+        "oldKept": "The new schedule was added, but the old one could not be removed. Remove it from the list.",
+        "emptyTitle": "No schedule",
+        "emptyDescription": "This source does not sync on its own.",
+        "removed": "Removed schedules ({count})",
+        "useAgain": "Use again",
+        "removeTitle": "Remove this schedule?",
+        "removeDescription": "The source no longer syncs by this schedule. Documents stay, and you can use the schedule again later."
       },
       "log": {
         "title": "Sync log",
@@ -4745,7 +4794,8 @@
         "syncing": "Syncing…",
         "starting": "Starting…",
         "syncNow": "Sync now",
-        "retry": "Retry"
+        "retry": "Retry",
+        "stopSync": "Stop sync"
       },
       "stats": {
         "syncStatus": "Sync status",
@@ -4834,7 +4884,9 @@
         "fullResyncTitle": "Read everything again?",
         "fullResync": "All items of this source are read and indexed again. This can take a while for large sources.",
         "disconnectTitle": "Disconnect {name}?",
-        "disconnect": "Syncing stops and the stored access is revoked. The source stays in the list."
+        "disconnect": "Syncing stops and the stored access is revoked. The source stays in the list.",
+        "stopSyncTitle": "Stop this sync?",
+        "stopSync": "What was saved so far stays. The schedule is not changed."
       }
     },
     "setup": {
@@ -4863,7 +4915,8 @@
       },
       "validation": {
         "required": "This field is required.",
-        "url": "Use an absolute http(s) URL."
+        "url": "Use an absolute http(s) URL.",
+        "id": "Enter only the IDs, without spaces or slashes."
       },
       "basics": {
         "connectionName": "Connection name",
@@ -4909,7 +4962,7 @@
         "google_drive": {
           "folder_ids": {
             "label": "Folder IDs",
-            "description": "Limit sync to specific Google Drive folders.",
+            "description": "Sync only these folders and what is in them. The ID is the last part of the folder's web address.",
             "placeholder": "folder-id-1, folder-id-2"
           },
           "drive_ids": {

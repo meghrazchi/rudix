@@ -2645,7 +2645,13 @@
       "fileCount": "{count, plural, one {# Datei} other {# Dateien}}",
       "noDocumentsForFilters": "Kein Dokument passt zu diesen Filtern.",
       "reindexAllConfirmTitle": "Alle offenen Dateien neu indexieren?",
-      "reindexAllConfirmBody": "Hochgeladene oder fehlgeschlagene Dateien werden erneut verarbeitet: {count}. Indexierte Dateien bleiben unverändert."
+      "reindexAllConfirmBody": "Hochgeladene oder fehlgeschlagene Dateien werden erneut verarbeitet: {count}. Indexierte Dateien bleiben unverändert.",
+      "statusPendingScan": "Wartet auf Prüfung",
+      "statusInfected": "Infiziert",
+      "statusExtractionFailed": "Text nicht lesbar",
+      "statusOcrApplied": "Mit OCR gelesen",
+      "statusSkipped": "Übersprungen",
+      "statusUnsupported": "Nicht unterstützt"
     },
     "deleteModal": {
       "titlePlural": "{count} Dokumente löschen?",
@@ -2940,7 +2946,13 @@
         "delete_requested": "Löschung angefordert",
         "retained_by_policy": "Durch Richtlinie aufbewahrt",
         "quarantined": "In Quarantäne",
-        "blocked": "Blockiert"
+        "blocked": "Blockiert",
+        "pending_scan": "Wartet auf Prüfung",
+        "infected": "Infiziert",
+        "extraction_failed": "Text nicht lesbar",
+        "ocr_applied": "Mit OCR gelesen",
+        "skipped": "Übersprungen",
+        "unsupported": "Nicht unterstützt"
       },
       "graphStatuses": {
         "not_started": "nicht gestartet",
@@ -2967,6 +2979,17 @@
         "expired": "abgelaufen",
         "deprecated": "veraltet (nicht empfohlen)",
         "archived": "archiviert"
+      },
+      "statusHelp": {
+        "pending_scan": "Die Datei wartet auf die Sicherheitsprüfung.",
+        "infected": "In dieser Datei wurde Schadsoftware gefunden. Sie wird nicht indexiert.",
+        "extraction_failed": "Aus dieser Datei konnte kein Text gelesen werden.",
+        "ocr_applied": "Die Datei enthält gescannte Seiten, der Text wurde mit OCR gelesen.",
+        "skipped": "Eine identische Kopie ist bereits im Arbeitsbereich, die Datei wurde nicht erneut indexiert.",
+        "unsupported": "Dieses Dateiformat kann nicht indexiert werden.",
+        "quarantined": "Die Datei wird zurückgehalten, bis ein Administrator sie geprüft hat.",
+        "blocked": "Eine Datenschutzregel hat diese Datei blockiert.",
+        "retained_by_policy": "Eine Aufbewahrungsregel hält diese Datei. Sie kann noch nicht gelöscht werden."
       }
     },
     "relations": {
@@ -4842,11 +4865,37 @@
         "expiresLabel": "Läuft ab"
       },
       "schedule": {
-        "everyMinutes": "Alle {count} Min.",
+        "everyMinutes": "Alle {count} Minuten",
         "manualOnly": "Nur manuell",
-        "pause": "Zeitplan pausieren",
-        "resume": "Zeitplan fortsetzen",
-        "none": "Keiner"
+        "none": "Keiner",
+        "title": "Zeitplan",
+        "timeZone": "Zeiten in Ihrer Zeitzone ({zone}).",
+        "everyHours": "{count, plural, one {Jede Stunde} other {Alle # Stunden}}",
+        "everyDays": "{count, plural, one {Jeden Tag} other {Alle # Tage}}",
+        "everyWeek": "Jede Woche",
+        "next": "Nächste Synchronisierung {date}",
+        "off": "Aus",
+        "more": "{count, plural, one {und 1 weiterer} other {und # weitere}}",
+        "menu": "Aktionen für \"{name}\"",
+        "add": "Zeitplan hinzufügen",
+        "change": "Ändern",
+        "changeLater": "Ändern, wenn die Synchronisierung fertig ist",
+        "remove": "Entfernen",
+        "save": "Speichern",
+        "addTitle": "Zeitplan hinzufügen",
+        "addDescription": "Die erste Synchronisierung startet in wenigen Minuten. Die nächsten folgen im gewählten Abstand.",
+        "changeTitle": "Zeitplan ändern",
+        "changeDescription": "Der geänderte Zeitplan ersetzt den alten und ist eingeschaltet. Seine erste Synchronisierung startet in wenigen Minuten und liest die ganze Quelle neu ein.",
+        "frequency": "Wie oft",
+        "name": "Name",
+        "nameHint": "Optional. Ohne Namen wird der Abstand angezeigt.",
+        "oldKept": "Der neue Zeitplan wurde hinzugefügt, der alte konnte aber nicht entfernt werden. Entfernen Sie ihn in der Liste.",
+        "emptyTitle": "Kein Zeitplan",
+        "emptyDescription": "Diese Quelle synchronisiert sich nicht von selbst.",
+        "removed": "Entfernte Zeitpläne ({count})",
+        "useAgain": "Wieder verwenden",
+        "removeTitle": "Diesen Zeitplan entfernen?",
+        "removeDescription": "Die Quelle wird nicht mehr nach diesem Zeitplan synchronisiert. Dokumente bleiben, und Sie können den Zeitplan später wieder verwenden."
       },
       "log": {
         "title": "Synchronisierungsprotokoll",
@@ -4872,7 +4921,8 @@
         "syncing": "Synchronisiert…",
         "starting": "Startet…",
         "syncNow": "Jetzt synchronisieren",
-        "retry": "Erneut versuchen"
+        "retry": "Erneut versuchen",
+        "stopSync": "Synchronisierung stoppen"
       },
       "stats": {
         "syncStatus": "Synchronisierung",
@@ -4961,7 +5011,9 @@
         "fullResyncTitle": "Alles neu einlesen?",
         "fullResync": "Alle Elemente dieser Quelle werden neu gelesen und indexiert. Bei großen Quellen kann das dauern.",
         "disconnectTitle": "{name} trennen?",
-        "disconnect": "Die Synchronisierung stoppt und der gespeicherte Zugriff wird widerrufen. Die Quelle bleibt in der Liste."
+        "disconnect": "Die Synchronisierung stoppt und der gespeicherte Zugriff wird widerrufen. Die Quelle bleibt in der Liste.",
+        "stopSyncTitle": "Diese Synchronisierung stoppen?",
+        "stopSync": "Bereits Gespeichertes bleibt. Der Zeitplan ändert sich nicht."
       }
     },
     "setup": {
@@ -4990,7 +5042,8 @@
       },
       "validation": {
         "required": "Dieses Feld ist erforderlich.",
-        "url": "Geben Sie eine vollständige http(s)-Adresse ein."
+        "url": "Geben Sie eine vollständige http(s)-Adresse ein.",
+        "id": "Geben Sie nur die IDs ein, ohne Leerzeichen oder Schrägstriche."
       },
       "basics": {
         "connectionName": "Name der Verbindung",
@@ -5036,7 +5089,7 @@
         "google_drive": {
           "folder_ids": {
             "label": "Ordner-IDs",
-            "description": "Nur bestimmte Google-Drive-Ordner synchronisieren.",
+            "description": "Nur diese Ordner mit ihrem Inhalt synchronisieren. Die ID ist der letzte Teil der Webadresse des Ordners.",
             "placeholder": "folder-id-1, folder-id-2"
           },
           "drive_ids": {

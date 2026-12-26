@@ -27,6 +27,12 @@ export function useDocumentsFilterOptions() {
     { value: "deleting", label: tp("statusDeleting") },
     { value: "deleted", label: tp("statusDeleted") },
     { value: "retained_by_policy", label: tp("statusRetainedByPolicy") },
+    { value: "pending_scan", label: tp("statusPendingScan") },
+    { value: "infected", label: tp("statusInfected") },
+    { value: "extraction_failed", label: tp("statusExtractionFailed") },
+    { value: "ocr_applied", label: tp("statusOcrApplied") },
+    { value: "skipped", label: tp("statusSkipped") },
+    { value: "unsupported", label: tp("statusUnsupported") },
   ];
   const freshnessFilterOptions: Array<{
     value: FreshnessFilter;

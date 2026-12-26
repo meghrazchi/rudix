@@ -17,7 +17,6 @@ import {
   retrySyncRun,
   triggerFullResync,
   triggerSyncNow,
-  updateSyncJobStatus,
   type SyncRunsListResponse,
 } from "@/lib/api/connector-sync";
 import { getApiErrorMessage } from "@/lib/api/errors";
@@ -53,7 +52,10 @@ export function useConnectionData(connectionId: string) {
   });
 
   const jobItems = jobs.data?.items ?? [];
-  const job = jobItems.find((item) => item.status === "active") ?? jobItems[0];
+  // A disabled schedule was removed, but "Sync now" may still run it.
+  const job =
+    jobItems.find((item) => item.status === "active") ??
+    jobItems.find((item) => item.status !== "disabled");
   const runs = runsQuery.data?.items ?? [];
   const activeRun = runs.find(isActiveRun);
   const activeRunId = activeRun?.id ?? "";
@@ -92,7 +94,17 @@ export function useConnectionData(connectionId: string) {
     wasActive.current = Boolean(activeRunId);
   }, [activeRunId, connectionId, queryClient]);
 
-  return { connection, job, runs, runsQuery, activeRun, liveRun };
+  return {
+    connection,
+    jobs: jobItems,
+    jobsQuery: jobs,
+    job,
+    syncJobId: (job ?? jobItems[0])?.id,
+    runs,
+    runsQuery,
+    activeRun,
+    liveRun,
+  };
 }
 
 /** Everything an admin can do with the connection, with one shared error. */
@@ -124,12 +136,6 @@ export function useConnectionActions(
     onSuccess: () => reload(runsKey),
     onError,
   });
-  const setSchedule = useMutation({
-    mutationFn: (change: { jobId: string; status: "active" | "paused" }) =>
-      updateSyncJobStatus(connectionId, change.jobId, change.status),
-    onSuccess: () => reload(queryKeys.connectorSyncJobs(connectionId)),
-    onError,
-  });
   const reconnect = useMutation({
     mutationFn: () => refreshConnectorCredential(connectionId),
     onSuccess: () => reload(connectionKey),
@@ -153,7 +159,6 @@ export function useConnectionActions(
     error,
     sync,
     fullResync,
-    setSchedule,
     reconnect,
     retry,
     disconnect,

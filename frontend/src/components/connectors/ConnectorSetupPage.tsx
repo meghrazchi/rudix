@@ -58,6 +58,7 @@ function scopeIsValid(provider: ProviderSummary, state: ConnectorSetupState) {
   return Object.entries(properties).every(
     ([name, field]) =>
       !validateConfigField(
+        name,
         field,
         state.config_values[name] ?? "",
         required.includes(name),

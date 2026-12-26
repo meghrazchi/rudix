@@ -169,7 +169,10 @@ function renderPage() {
 }
 
 function statValue(label: string): string {
-  return screen.getByText(label).nextElementSibling?.textContent ?? "";
+  return (
+    screen.getByText(label, { selector: "dt" }).nextElementSibling
+      ?.textContent ?? ""
+  );
 }
 
 beforeEach(() => {
@@ -333,21 +336,22 @@ describe("ConnectorConnectionDetailPage time labels", () => {
       [],
     );
     renderPage();
-    expect(await screen.findByText("Every 60 min")).toBeInTheDocument();
+    await screen.findByRole("switch", { name: "Every hour" });
+    expect(statValue("Schedule")).toBe("Every hourHourly sync");
     expect(statValue("Next sync")).toBe("in 40 minutes");
   });
 
-  it("calls an overdue sync due now, counted from the creation", async () => {
+  it("calls the first sync of a new schedule due now", async () => {
     setData([makeJob()], []);
     renderPage();
-    await screen.findByText("Every 30 min");
+    await screen.findByRole("switch", { name: "Every 30 minutes" });
     expect(statValue("Next sync")).toBe("Due now");
   });
 
   it("shows manual-only schedules without a next date", async () => {
     setData([makeJob({ schedule: { type: "manual_only" } })], []);
     renderPage();
-    await screen.findByText("Hourly sync");
+    await screen.findByRole("switch", { name: "Manual only" });
     expect(statValue("Next sync")).toBe("Not scheduled");
     expect(statValue("Schedule")).toBe("Manual onlyHourly sync");
   });
@@ -400,15 +404,12 @@ describe("ConnectorConnectionDetailPage panels", () => {
     expect(statValue("Expires")).toBe("in 2 days");
   });
 
-  it("names a disabled schedule and offers to resume it", async () => {
+  it("does not count a removed schedule", async () => {
     setData([makeJob({ status: "disabled" })], []);
     renderPage();
-    await screen.findByText("Every 30 min");
-    expect(statValue("Schedule")).toBe("Every 30 minHourly sync, Disabled");
-    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    expect(
-      screen.getByRole("button", { name: "Resume schedule" }),
-    ).toBeEnabled();
+    await screen.findByText("Removed schedules (1)");
+    expect(statValue("Schedule")).toBe("None");
+    expect(statValue("Sync status")).toBe("No schedule");
   });
 
   it("renders durations, unknown statuses and recent errors in the table", async () => {

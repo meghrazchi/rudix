@@ -2645,7 +2645,13 @@
       "fileCount": "{count, plural, one {# archivo} other {# archivos}}",
       "noDocumentsForFilters": "Ningún documento coincide con estos filtros.",
       "reindexAllConfirmTitle": "¿Reindexar todos los archivos pendientes?",
-      "reindexAllConfirmBody": "Los archivos subidos o con error se procesan de nuevo: {count}. Los archivos indexados no cambian."
+      "reindexAllConfirmBody": "Los archivos subidos o con error se procesan de nuevo: {count}. Los archivos indexados no cambian.",
+      "statusPendingScan": "Pendiente de análisis",
+      "statusInfected": "Infectado",
+      "statusExtractionFailed": "Texto no legible",
+      "statusOcrApplied": "Leído con OCR",
+      "statusSkipped": "Omitido",
+      "statusUnsupported": "No compatible"
     },
     "deleteModal": {
       "titlePlural": "¿Eliminar {count} documentos?",
@@ -2940,7 +2946,13 @@
         "delete_requested": "Eliminación solicitada",
         "retained_by_policy": "Retenido por política",
         "quarantined": "En cuarentena",
-        "blocked": "Bloqueado"
+        "blocked": "Bloqueado",
+        "pending_scan": "Pendiente de análisis",
+        "infected": "Infectado",
+        "extraction_failed": "Texto no legible",
+        "ocr_applied": "Leído con OCR",
+        "skipped": "Omitido",
+        "unsupported": "No compatible"
       },
       "graphStatuses": {
         "not_started": "no iniciado",
@@ -2967,6 +2979,17 @@
         "expired": "caducado",
         "deprecated": "obsoleto",
         "archived": "archivado"
+      },
+      "statusHelp": {
+        "pending_scan": "El archivo espera el análisis de seguridad.",
+        "infected": "Se encontró software malicioso en este archivo. No se indexa.",
+        "extraction_failed": "No se pudo leer texto de este archivo.",
+        "ocr_applied": "El archivo tiene páginas escaneadas; su texto se leyó con OCR.",
+        "skipped": "Ya hay una copia idéntica en el espacio de trabajo, así que no se indexó de nuevo.",
+        "unsupported": "Este formato de archivo no se puede indexar.",
+        "quarantined": "El archivo está retenido hasta que un administrador lo revise.",
+        "blocked": "Una regla de protección de datos bloqueó este archivo.",
+        "retained_by_policy": "Una regla de conservación mantiene este archivo. Aún no se puede eliminar."
       }
     },
     "relations": {
@@ -4842,11 +4865,37 @@
         "expiresLabel": "Caduca"
       },
       "schedule": {
-        "everyMinutes": "Cada {count} min",
+        "everyMinutes": "Cada {count} minutos",
         "manualOnly": "Solo manual",
-        "pause": "Pausar programación",
-        "resume": "Reanudar programación",
-        "none": "Ninguna"
+        "none": "Ninguna",
+        "title": "Programación",
+        "timeZone": "Horas en tu zona horaria ({zone}).",
+        "everyHours": "{count, plural, one {Cada hora} other {Cada # horas}}",
+        "everyDays": "{count, plural, one {Cada día} other {Cada # días}}",
+        "everyWeek": "Cada semana",
+        "next": "Próxima sincronización {date}",
+        "off": "Desactivada",
+        "more": "{count, plural, one {y 1 más} other {y # más}}",
+        "menu": "Acciones de \"{name}\"",
+        "add": "Añadir programación",
+        "change": "Cambiar",
+        "changeLater": "Cambiar cuando termine la sincronización",
+        "remove": "Quitar",
+        "save": "Guardar",
+        "addTitle": "Añadir una programación",
+        "addDescription": "La primera sincronización empieza en unos minutos. Las siguientes siguen el intervalo elegido.",
+        "changeTitle": "Cambiar la programación",
+        "changeDescription": "La programación cambiada sustituye a la anterior y queda activada. Su primera sincronización empieza en unos minutos y vuelve a leer toda la fuente.",
+        "frequency": "Con qué frecuencia",
+        "name": "Nombre",
+        "nameHint": "Opcional. Sin nombre se muestra el intervalo.",
+        "oldKept": "La nueva programación se añadió, pero la anterior no se pudo quitar. Quítala de la lista.",
+        "emptyTitle": "Sin programación",
+        "emptyDescription": "Esta fuente no se sincroniza sola.",
+        "removed": "Programaciones quitadas ({count})",
+        "useAgain": "Volver a usar",
+        "removeTitle": "¿Quitar esta programación?",
+        "removeDescription": "La fuente deja de sincronizarse con esta programación. Los documentos se conservan y puedes volver a usarla más tarde."
       },
       "log": {
         "title": "Registro de sincronización",
@@ -4872,7 +4921,8 @@
         "syncing": "Sincronizando…",
         "starting": "Iniciando…",
         "syncNow": "Sincronizar ahora",
-        "retry": "Reintentar"
+        "retry": "Reintentar",
+        "stopSync": "Detener sincronización"
       },
       "stats": {
         "syncStatus": "Sincronización",
@@ -4961,7 +5011,9 @@
         "fullResyncTitle": "¿Volver a leer todo?",
         "fullResync": "Todos los elementos de esta fuente se leen e indexan de nuevo. Puede tardar en fuentes grandes.",
         "disconnectTitle": "¿Desconectar {name}?",
-        "disconnect": "La sincronización se detiene y se revoca el acceso guardado. La fuente sigue en la lista."
+        "disconnect": "La sincronización se detiene y se revoca el acceso guardado. La fuente sigue en la lista.",
+        "stopSyncTitle": "¿Detener esta sincronización?",
+        "stopSync": "Lo guardado hasta ahora se conserva. La programación no cambia."
       }
     },
     "setup": {
@@ -4990,7 +5042,8 @@
       },
       "validation": {
         "required": "Este campo es obligatorio.",
-        "url": "Use una URL http(s) completa."
+        "url": "Use una URL http(s) completa.",
+        "id": "Introduzca solo los ID, sin espacios ni barras."
       },
       "basics": {
         "connectionName": "Nombre de la conexión",
@@ -5036,7 +5089,7 @@
         "google_drive": {
           "folder_ids": {
             "label": "ID de carpetas",
-            "description": "Limita la sincronización a carpetas concretas de Google Drive.",
+            "description": "Sincroniza solo estas carpetas y su contenido. El ID es la última parte de la dirección web de la carpeta.",
             "placeholder": "folder-id-1, folder-id-2"
           },
           "drive_ids": {

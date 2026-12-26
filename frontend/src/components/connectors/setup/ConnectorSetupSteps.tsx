@@ -102,6 +102,7 @@ export function ScopeStep({ state, onChange, provider }: StepProps) {
           );
         }
         const problem = validateConfigField(
+          name,
           field,
           value,
           required.includes(name),

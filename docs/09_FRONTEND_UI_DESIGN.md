@@ -213,11 +213,16 @@ state in words, a dot only for a problem), `RelativeDate` (full date on hover) a
   one table (name with provider and account, status, documents, last sync, menu) and below it
   "Add a source", the providers of this server. Deleting asks first.
 - `/connectors/[connectionId]` shows sync status, documents, last and next sync and the schedule
-  under the title. "Sync now" is the primary button; pausing the schedule, reconnecting,
-  reading everything again and disconnecting are in the menu, the last two ask first.
-- Its tabs: sync (progress, log of the sync that runs, recent syncs with their errors), conflicts
-  (count of open ones) and permissions (review and credentials). While the permissions are not
-  confirmed, one line above the tabs says so and links to the review.
+  under the title. "Sync now" is the primary button; reconnecting, reading everything again and
+  disconnecting are in the menu, the last two ask first.
+- Its tabs: sync (progress, "Stop sync", log of the sync that runs, schedules, recent syncs with
+  their errors), conflicts (count of open ones) and permissions (review and credentials). While
+  the permissions are not confirmed, one line above the tabs says so and links to the review.
+- Schedules can be added, changed, switched off and removed. The API knows intervals from 5
+  minutes to one week, no time of day, and cannot change an interval: a changed schedule is a new
+  one that replaces the old one and reads the source once in full. Removed schedules (status
+  `disabled`) stay in a closed list and can be used again. Nothing can be switched on while the
+  permissions are not confirmed.
 - `/connectors/new/[providerKey]` connects a source in four steps (basics, scope, permissions,
   review). The one-time preparation at the provider is a closed guide above the steps.
 

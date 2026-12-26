@@ -326,7 +326,7 @@ describe("ConnectorConnectionDetailPage actions", () => {
       }),
     );
     renderPage();
-    await screen.findByText("Hourly sync");
+    await screen.findByRole("switch", { name: "Every hour" });
     await userEvent.click(screen.getByRole("button", { name: /sync now/i }));
 
     expect(
@@ -340,18 +340,15 @@ describe("ConnectorConnectionDetailPage actions", () => {
   it("shows the error when a sync cannot be started", async () => {
     api.triggerSyncNow.mockRejectedValue(new Error("sync refused"));
     renderPage();
-    await screen.findByText("Hourly sync");
+    await screen.findByRole("switch", { name: "Every hour" });
     await userEvent.click(screen.getByRole("button", { name: /sync now/i }));
     expect(await screen.findByText("sync refused")).toBeInTheDocument();
   });
 
   it("pauses an active schedule and reloads the jobs", async () => {
     renderPage();
-    await screen.findByText("Hourly sync");
-    await openMenu();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Pause schedule" }),
-    );
+    await screen.findByRole("switch", { name: "Every hour" });
+    await userEvent.click(screen.getByRole("switch", { name: "Every hour" }));
     await waitFor(() =>
       expect(api.updateSyncJobStatus).toHaveBeenCalledWith(
         "conn-1",
@@ -369,11 +366,8 @@ describe("ConnectorConnectionDetailPage actions", () => {
     });
     api.updateSyncJobStatus.mockRejectedValue(new Error("resume failed"));
     renderPage();
-    await screen.findByText("Hourly sync");
-    await openMenu();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Resume schedule" }),
-    );
+    await screen.findByRole("switch", { name: "Every hour" });
+    await userEvent.click(screen.getByRole("switch", { name: "Every hour" }));
     expect(api.updateSyncJobStatus).toHaveBeenCalledWith(
       "conn-1",
       "job-1",
@@ -398,7 +392,7 @@ describe("ConnectorConnectionDetailPage actions", () => {
 
   it("queues a full resync", async () => {
     renderPage();
-    await screen.findByText("Hourly sync");
+    await screen.findByRole("switch", { name: "Every hour" });
     await choose(/read everything again/i);
     await waitFor(() =>
       expect(api.triggerFullResync).toHaveBeenCalledWith("conn-1", "job-1"),
