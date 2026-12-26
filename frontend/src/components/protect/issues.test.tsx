@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -518,6 +519,14 @@ describe("timeline", () => {
     await user.click(screen.getByRole("button", { name: "Show text" }));
     expect(await screen.findByText("What do we charge?")).toBeInTheDocument();
     expect(screen.getByText("We charge 10.")).toBeInTheDocument();
+    // A new connection is not a person who reads the text: no second audit row.
+    const loads = sent(TIMELINE).length;
+    await act(async () => {
+      onlineManager.setOnline(false);
+      onlineManager.setOnline(true);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(sent(TIMELINE)).toHaveLength(loads);
     expect(screen.getAllByText("The text is shortened.")).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "Hide text" }));
     expect(screen.queryByText("What do we charge?")).not.toBeInTheDocument();

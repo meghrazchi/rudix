@@ -102,6 +102,8 @@ export function IssueTimeline({
   const list = useInfiniteList<TimelinePage, TimelineStep>({
     queryKey: queryKeys.protect.timeline(issueId, showContent),
     pageSize: 50,
+    // Each load of the text is audited, so only a person may cause one.
+    refetchOnReconnect: false,
     fetchPage: ({ cursor }) =>
       getAiIssueTimeline(issueId, { includeContent: showContent, cursor }),
   });
