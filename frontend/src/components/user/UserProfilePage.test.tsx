@@ -386,6 +386,8 @@ describe("password", () => {
     render();
     await ready();
     press("Change password");
+    // The dialog loads when it is opened.
+    await screen.findByRole("dialog");
     return dialog();
   };
   const fill = (current: string, next: string, repeat = next) => {

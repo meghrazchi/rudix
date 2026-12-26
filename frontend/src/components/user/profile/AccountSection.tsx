@@ -3,11 +3,11 @@
 import { useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { PasswordDialog } from "@/components/user/profile/PasswordDialog";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import {
   deletePersonalAccount,
@@ -15,6 +15,15 @@ import {
   signOutAllDevices,
 } from "@/lib/api/profile";
 import { useAuthSession } from "@/lib/use-auth-session";
+
+// Loads when it is opened (bundle budget).
+const PasswordDialog = dynamic(
+  () =>
+    import("@/components/user/profile/PasswordDialog").then(
+      (m) => m.PasswordDialog,
+    ),
+  { ssr: false },
+);
 
 type RowProps = {
   title: string;

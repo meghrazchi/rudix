@@ -192,7 +192,7 @@ describe("sign-in rules", () => {
     renderWithProviders(<SecurityPolicyPage />);
     expect(screen.getByText(/runs this installation/)).toBeInTheDocument();
     expect(screen.getByText(/list of devices is not/)).toBeInTheDocument();
-    expect(screen.getByText(/does not report/)).toBeInTheDocument();
+    expect(await screen.findByText(/does not report/)).toBeInTheDocument();
   });
 
   it("shows load errors of every part with a retry", async () => {
