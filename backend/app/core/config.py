@@ -61,6 +61,7 @@ from app.core.settings.enums import (
     RlsEnforcement,
 )
 from app.core.settings.evaluation_pipeline import EvaluationPipelineSettings
+from app.core.settings.evaluation_runs import EvaluationRunSettings, validate_evaluation_lease
 from app.core.settings.features import (
     FeaturesSettings,
     validate_agents_default,
@@ -98,6 +99,7 @@ from app.core.settings.storage import (
     StorageSettings,
     validate_upload_security,
 )
+from app.core.settings.token_efficiency import TokenEfficiencySettings
 from app.core.settings.tracing import TracingSettings
 from app.core.settings.workers import WorkersSettings
 
@@ -150,6 +152,8 @@ class Settings(
     RetrievalQualitySettings,
     # 1.2.0 (R12-11): evaluation through the chat pipeline.
     EvaluationPipelineSettings,
+    # 1.8.0 (R18-02): evaluation run engine v2.
+    EvaluationRunSettings,
     GraphSettings,
     McpSettings,
     ConnectorsSettings,
@@ -170,6 +174,8 @@ class Settings(
     # 1.9.0: AI Protect.
     AiSecuritySettings,
     AiContentSettings,
+    # Token efficiency: one profile over the token switches.
+    TokenEfficiencySettings,
     BaseSettings,
 ):
     model_config = SettingsConfigDict(
@@ -226,6 +232,7 @@ class Settings(
         validate_auth_cookies(self)
         validate_upload_security(self)
         validate_timeouts(self)
+        validate_evaluation_lease(self)
         validate_auth_provider(self)
         validate_ai_providers(self)
         validate_gemini(self)

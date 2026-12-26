@@ -67,6 +67,12 @@ from app.interfaces.http import (
     data_scopes,
     document_relations,
     documents,
+    evaluation_calibration,
+    evaluation_reference,
+    evaluation_run_actions,
+    evaluation_run_items,
+    evaluation_schedules,
+    evaluation_set_export,
     evaluation_sets,
     evaluations,
     events,
@@ -166,7 +172,13 @@ protected_router.include_router(agent_runs.router)
 protected_router.include_router(agent_runs.admin_trace_router)
 protected_router.include_router(ab_testing.router)
 protected_router.include_router(evaluation_sets.router)
+protected_router.include_router(evaluation_set_export.router)
 protected_router.include_router(evaluations.router)
+protected_router.include_router(evaluation_run_actions.router)
+protected_router.include_router(evaluation_run_items.router)
+protected_router.include_router(evaluation_schedules.router)
+protected_router.include_router(evaluation_calibration.router)
+protected_router.include_router(evaluation_reference.router)
 protected_router.include_router(pipeline.router)
 protected_router.include_router(prompt_templates.router)
 protected_router.include_router(notifications.router)

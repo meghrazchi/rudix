@@ -32,6 +32,7 @@ from app.core.config import settings
 from app.core.logging import log_query_event
 from app.core.metrics import record_chat_result_cache
 from app.core.question_normalization import normalise_question
+from app.core.token_profile import token_setting
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
 
 # Bumped when the stored value shape or the key material changes.
@@ -74,6 +75,7 @@ _ANSWER_SETTINGS: Final = (
     "feature_enable_table_aware_retrieval",
     "table_retrieval_boost_multiplier",
     "feature_enable_ocr_quality_downranking",
+    "chat_parent_context_dedupe_enabled",
 )
 
 # Whole setting groups that change the answer: every confidence weight, threshold, and
@@ -86,7 +88,8 @@ def _answer_settings() -> dict[str, Any]:
     names.update(
         name for name in type(settings).model_fields if name.startswith(_ANSWER_SETTING_PREFIXES)
     )
-    return {name: getattr(settings, name, None) for name in sorted(names)}
+    # The effective values, so a token profile change is a different key.
+    return {name: token_setting(name) for name in sorted(names)}
 
 
 def record_cache_failure(ctx: ChatContext, cache: str, exc: Exception) -> None:

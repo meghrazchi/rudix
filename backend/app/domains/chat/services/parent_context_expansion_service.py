@@ -36,6 +36,8 @@ class ParentExpansionResult:
     """Total child chunks (chunk_level=1) present in the input set."""
     tokens_used: int
     """Estimated token count of all inserted parent texts (post-truncation)."""
+    repeated_parent_count: int = 0
+    """Child chunks that kept their own text because an earlier one brought the parent."""
 
 
 class ParentContextExpansionService:
@@ -47,6 +49,7 @@ class ParentContextExpansionService:
         chunks: list,
         enabled: bool = True,
         max_tokens_per_chunk: int = 512,
+        dedupe: bool = False,
     ) -> ParentExpansionResult:
         """Build a context map substituting parent text for qualifying child chunks.
 
@@ -56,6 +59,9 @@ class ParentContextExpansionService:
             enabled: When ``False``, returns an empty result with no expansion.
             max_tokens_per_chunk: Hard cap on parent-text tokens per chunk. Parent
                 texts that exceed this limit are truncated at a word boundary.
+            dedupe: Insert each parent text once (``CHAT_PARENT_CONTEXT_DEDUPE_ENABLED``). The
+                next children of the same parent keep their own, shorter text, so every
+                chunk stays citable and its passage is still in the prompt.
 
         Returns:
             A :class:`ParentExpansionResult` with the context map and diagnostics.
@@ -78,6 +84,8 @@ class ParentContextExpansionService:
 
         context_map: dict[str, str] = {}
         total_tokens = 0
+        inserted: set[str] = set()
+        repeated = 0
 
         for chunk in chunks:
             parent_text = getattr(chunk, "parent_text", None)
@@ -87,6 +95,10 @@ class ParentContextExpansionService:
             expanded = _truncate_to_budget(parent_text.strip(), max_tokens_per_chunk)
             if not expanded:
                 continue
+            if dedupe and expanded in inserted:
+                repeated += 1
+                continue
+            inserted.add(expanded)
 
             context_map[str(chunk.chunk_id)] = expanded
             total_tokens += _estimate_tokens(expanded)
@@ -96,4 +108,5 @@ class ParentContextExpansionService:
             expanded_count=len(context_map),
             child_hit_count=child_hit_count,
             tokens_used=total_tokens,
+            repeated_parent_count=repeated,
         )

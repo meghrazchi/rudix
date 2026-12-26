@@ -1,4 +1,4 @@
-import { EvaluationsPage } from "@/components/evaluations/EvaluationsPage";
+import { RunPage } from "@/components/evaluations/run-center/RunPage";
 
 type EvaluationRunDetailRoutePageProps = {
   params: Promise<{
@@ -11,5 +11,5 @@ export default async function EvaluationRunDetailRoutePage({
 }: EvaluationRunDetailRoutePageProps) {
   const { runId } = await params;
 
-  return <EvaluationsPage initialRunId={runId} />;
+  return <RunPage runId={runId} />;
 }

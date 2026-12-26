@@ -236,6 +236,7 @@ async def _seed_evaluation(organization: Organization, document: Document) -> No
             await session.flush()
 
             run = EvaluationRun(
+                organization_id=organization.id,
                 evaluation_set_id=evaluation_set.id,
                 status=EvaluationRunStatus.completed.value,
                 config={"seed": True},
@@ -244,6 +245,7 @@ async def _seed_evaluation(organization: Organization, document: Document) -> No
             await session.flush()
 
             result = EvaluationResult(
+                organization_id=organization.id,
                 evaluation_run_id=run.id,
                 evaluation_question_id=question.id,
                 generated_answer="placeholder content",

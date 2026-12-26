@@ -307,6 +307,7 @@ def _final(
     mode: AgentRuntimeMode, result: GroundedAnswer, source: str, *, debug: Any
 ) -> FinalAnswer:
     tokens, cost = _usage(result)
+    failure = result.verifier_result.failure if result.verifier_result is not None else None
     output: dict[str, Any] = {
         answer_key(mode): result.answer,
         "not_found": result.not_found,
@@ -321,6 +322,8 @@ def _final(
             "reason": result.reason,
             "invalid_citation_count": result.invalid_citation_count,
             "verification_failed": result.verification_failed,
+            # Set when the verifier gave no verdict (strict mode then refused the answer).
+            **({"verification_degraded": failure} if failure is not None else {}),
             "policy_blocked": bool(result.policy_result and result.policy_result.blocked),
             **topic_grounding(result.topic_refusal),
         },

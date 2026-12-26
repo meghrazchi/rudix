@@ -632,6 +632,39 @@ the embedding and answer tokens.
   instruction-like text; the log event `chat.context.injection_flagged` carries the action and
   counts, and the answer's trust metadata (`context_injection`) lists the chunk ids.
 
+### Token use per question
+
+Written once per persisted chat run, from the token ledger (`app/core/metrics_tokens.py`).
+Labels are fixed codes; organizations, users, and models are never labels.
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_chat_question_tokens` (histogram) | `profile` (`standard`, `balanced`, `economy`) | Prompt and completion tokens of one question, all stages. |
+| `rudix_chat_question_model_calls` (histogram) | `profile` | Provider calls of one question. |
+| `rudix_chat_model_calls_total` | `stage` | Provider calls by ledger stage. |
+| `rudix_chat_single_flight_total` | `result` (`shared`, `not_reusable`, `timeout`) | Questions that waited for an identical running one. |
+
+- Tokens by stage: `sum by (stage) (rate(rudix_chat_tokens_total{kind="prompt"}[1h]))`.
+- Provider-cached share of the input: `sum(rate(rudix_chat_tokens_total{kind="cached"}[1h])) /
+  sum(rate(rudix_chat_tokens_total{kind="prompt"}[1h]))`.
+- `RudixChatTokensPerQuestionRise` (`infra/observability/prometheus/rules/tokens.yml`) fires
+  when the 30-minute average is more than 1.5 times the average of the day before, for 15
+  minutes, with more than 20 questions in the window. What to do: compare
+  `rudix_chat_tokens_total` and `rudix_chat_model_calls_total` by stage with the day before;
+  then check the last deployment, a changed token profile or RAG profile (more or larger
+  chunks), a newly enabled helper stage, and a falling answer cache hit rate. A rise in
+  `not_reusable` or `timeout` of the single flight costs latency, not tokens.
+- `rerank.output_cap_too_small` in the logs: the LLM reranker was skipped
+  (`RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED`, off by default, on in `balanced` and `economy`)
+  because its answer cannot fit its output cap; the vector order was used. With the switch off,
+  `rerank.failed` on most reranked questions means the provider cuts the answer at the cap: the
+  call is paid for and gives nothing (docs/03, "Token profiles").
+- CI: `backend/tests/test_token_budget.py` runs the pipelines offline against recorded token
+  counts and fails above the recorded value plus 2 percent, or with one more model call.
+  `make token-accounting` prints the tables; after a deliberate change run
+  `make token-accounting-update` and review the diff of `tests/fixtures/token_accounting`.
+  The answers are canned: these are token counts, not a measure of answer quality.
+
 ### Provider resilience and chat resume (R05-06, R05-13)
 
 Every chat provider call passes a circuit breaker per provider and model and, when
@@ -835,7 +868,7 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
 |---|---|---|
 | `rudix_chat_query_embedding_cache_total` | `result` (`hit`, `miss`) | Query-embedding lookups; a miss calls the embedding provider (also when Redis is down or `CACHE_ENABLED=false`). |
 | `rudix_chat_verified_answer_shortcut_total` | `result` (`hit`, `no_match`, `citation_rejected`, `over_cap`) | Stage 4 evaluations when `CHAT_VERIFIED_ANSWER_SHORTCUT_ENABLED=true` (shadow mode: a hit is not returned yet). |
-| `rudix_chat_stage_skipped_total` | `stage`, `reason` (`deadline`, `budget`, `error`) | Optional stages cut short by `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS`. |
+| `rudix_chat_stage_skipped_total` | `stage`, `reason` (`deadline`, `budget`, `error`) | Optional stages cut short by `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS`; `verify` and `conflict` with `error` also when the helper call gave no usable result. In strict mode each such `verify` is a withheld answer: check the provider and its output limit. |
 | `rudix_cache_hits_total`, `rudix_cache_misses_total`, `rudix_cache_errors_total` | `namespace` | Existing R04-05 cache metrics, now also for `ai_policy`, `rag_profile`, `answer_prompt`, `model_profile`, `chat_tool_policy`, `quota_policy`, `verified_answer_candidates`, `query_embedding`. |
 
 - Embedding hit rate: `sum(rate(rudix_chat_query_embedding_cache_total{result="hit"}[1h])) /
@@ -909,6 +942,28 @@ after `finalize` on its own queue.
 - Alert ideas: `deferred` outbox count rising while `relayed` stays flat (broker down);
   `superseded` or `lease_held` rising (duplicate publications or competing claims).
 - No throughput or latency figure is recorded for the chain; the tests assert call counts.
+
+### Ingestion throughput
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_ingest_pages_total` | `kind` (`ocr`, `pdf`), `path` (`parallel`, `in_process`) | Pages handled by the Python engines. OCR that stays `in_process` for documents of several pages means a CPU budget of 1 or page workers that cannot start. |
+| `rudix_ingest_page_worker_lost_total` | `kind`, `reason` (`crashed`, `timed_out`, `unavailable`, `open_failed`) | Page worker processes that ended before answering, could not start, or could not open the user's file (`open_failed`, not alerted). |
+| `rudix_ingest_pages_lost_total` | `kind`, `reason` (`crashed`, `timed_out`) | Pages that ended two processes (the stage fails and is retried) or passed a configured page time limit (stored without text). Any increase alerts. |
+| `rudix_ingest_stage_handoffs_total` | `stage` (the next one), `path` (`continued`, `published`) | Whether the next stage ran in the same message (fast lane) or was queued. |
+| `rudix_embedding_rate_limited_total` | none | Document embedding requests the provider refused with a rate limit and that were retried. |
+
+- Alerts (`infra/observability/prometheus/rules/ingestion.yml`): `RudixPageWorkersUnavailable`,
+  `RudixPageWorkersLost`, `RudixPagesLost`, `RudixEmbeddingRateLimited` (all warnings). Actions: `docs/27`,
+  "Ingestion throughput".
+- With the fast lane one task covers several stages: compare stages with
+  `rudix_ingest_stage_seconds`, not with the task duration, and expect fewer messages in
+  `rudix_celery_queue_wait_seconds`.
+- Logs: `ingestion.page_worker_lost` (kind, reason, page count, first page number),
+  `ingestion.page_lost` (kind, reason, page number), `ingestion.page_workers_unavailable` and
+  `ingestion.page_workers_open_failed` (kind, exception class), all with document, organization,
+  and run ID; `ingestion.page_slots_unavailable`, `ingestion.stale_copies_removed` (counts).
+  Page workers log nothing themselves and their standard error is discarded.
 
 ### Vector writes, embedding reuse, and Qdrant clients (R06-02, R06-06, R06-07)
 
@@ -1089,6 +1144,10 @@ percentile of `rudix_agent_run_tokens` against `AGENT_RUN_MAX_TOTAL_TOKENS`.
 - `evaluations.run` routes to `CELERY_QUEUE_EVALUATIONS`, which only the `eval` worker
   pool consumes in staging and production (R06-04), so a run shares no worker with chat
   or ingestion queues.
+- 1.8.0 (R18-02): with the flag `evaluation_run_engine_v2` a run is planned into run items and
+  worked in batches that resume, cancel and recover; statuses, outcomes, limits, the stuck-run
+  task and the settings are in `27_INGESTION_AND_WORKERS_RUNBOOK.md` (Evaluation run engine v2).
+  The flag is off by default and the single task path above is unchanged.
 - Questions of one target run concurrently up to the bound (default `1`, the previous
   sequential behaviour); results of the first target are written in question order, each
   in its own short session. A bound above 1 runs the synchronous Qdrant search in a worker
@@ -1309,6 +1368,219 @@ API key without a creator, makes every agent run fail in the worker. Agent safet
 model, so the smoke covers it fully. No agent success, token, or cost figure has been
 measured on a live model yet; set `agent_tokens_per_task_max` on the nightly gate from a
 measured run, never from an estimate.
+
+### Question executors, trials and run fingerprint (1.8.0, R18-03)
+
+Every run answers its questions through one interface, `QuestionExecutor`
+(`app/domains/evaluations/executors/`). It takes a question snapshot and a target and returns
+the answer, citations, retrieved and selected chunks, a token ledger, timings, and a typed
+error: a safe code (never exception text) and whether a retry may help. Run engine v2 retries
+transient errors (rate limit, timeout, overload, a provider failure behind
+`llm_generation_failed`) and records the others on the item.
+
+| Executor | Used for | Code |
+|---|---|---|
+| `legacy_rag` | `pipeline: legacy` (default), and comparison targets with a re-ingested index | the worker's own retrieve, rerank, generate path (`question.py`), unchanged |
+| `chat_pipeline` | `pipeline: chat` (R12-11) | `ChatPipeline` in the evaluation transport |
+| `agent_task` | agent-task datasets (R13-08) | `AgentRuntime` in the agent evaluation transport |
+
+The single task engine (flag off) calls the same `compute` step of each executor, so its
+results are unchanged. Agent-task datasets now run on engine v2 too (one target without an
+index, no corpus preparation; the summary is rebuilt from the stored items and has the same
+`agent_*` keys).
+
+Settings of an item on engine v2: result caches bypassed (the `cold` mode of R12-11; a
+`warm` run keeps its explicit opt-in), temperature 0, and a seed of
+`EVALUATION_SEED + trial` where the provider supports one. Today that is the OpenAI platform
+API (`ProviderCapabilities.supports_seed`); local, custom-endpoint, Anthropic and Gemini
+adapters ignore it. The settings are a context scope (`app/core/generation_determinism.py`),
+so chat requests served by the same process are unaffected.
+
+Trials: config `trials` (default 1, at most `EVALUATION_MAX_TRIALS`) repeats each item; the
+plan creates one run item per trial, each with its own result row. The summary states the
+spread under `run.trials` (`score_stddev`: mean per-question standard deviation of the score
+across trials). Per-question scores in comparisons are the mean over trials. The API fields
+`trials` and `executor` come with R18-09; today they are read from the run config.
+
+Identity: the plan step writes `evaluation_runs.executor`, `fingerprint` (typed
+`RunFingerprint`) and `config_hash` (its SHA-256). Known today: application version, dataset
+version (latest published version when there is one), executor, prompt template version,
+chunking profile version, answer, rerank, judge and embedding models, index generation, and a
+hash of the retrieval settings (top_k, rerank, pipeline, cache mode, document selection,
+setting overrides, temperature, base seed). Unknown today and stored as null: judge prompt
+version (R18-05) and RAG profile version (the chat pipeline resolves it per question). Trials
+do not change the hash.
+
+Evaluation never writes a user chat session and never uses the chat question quota: the chat
+pipeline runs in the evaluation transport (no persist stage, no quota hook), the agent loop
+stores agent runs only, and the legacy path calls the retrieval and model services directly.
+Tests cover each executor.
+
+### Dataset rules for runs (1.8.0, R18-04)
+
+**Pinned versions.** A run on engine v2 pins the latest published dataset version when it is
+planned and reads its questions from that version's snapshot. Since 1.8.0 a snapshot
+(`snapshot_format` 2) holds every question with all fields; versions published earlier hold no
+questions (the baseline plan assumed they did) and a run on one of them falls back to the live
+questions (`run.pinned.source = live_fallback`), so publish again for a real snapshot. Editing,
+adding or republishing a dataset after the plan does not change what the run evaluates; the run
+items keep the question hash of R18-01. The pin is written with the plan (`dataset_version_id`,
+`engine_state.pinned`, the fingerprint's dataset version) and every later delivery reads it.
+A version whose questions were deleted since it was published cannot run
+(`dataset_snapshot_unavailable`): run items point at question rows. Flag off (engine v1) is
+unchanged: it reads the live questions, ignores drafts, splits and the new validation.
+
+**Drafts.** A set that was never published runs only with `allow_draft` in the run config (the
+API field comes with R18-09); otherwise the run fails at plan time with `dataset_not_published`.
+A draft run reads the live questions, is marked `config.dataset_draft = true`
+(`run.pinned.draft`), has no dataset version in its fingerprint, and a quality gate refuses it
+(`POST /quality-gates/{id}/runs` answers 422 for a run on a draft dataset, or on the `dev` or
+`all` split). Runs recorded before 1.8.0 carry no marker and stay accepted.
+
+**Splits.** Each question has `split` `dev` or `test`; unset reads as `test`, so existing
+datasets keep feeding gates. The run config `split` is `test` (default), `dev` or `all`; the
+effective value is stored as `config.dataset_split`. Gates read the `test` split: a run on any
+other split cannot be evaluated by a gate. The split joins the retrieval settings hash only when
+it is not `test`, so earlier hashes are unchanged and a `dev` run is never comparable to a `test`
+run.
+
+**Question fields (all optional, additive).** `expected_sources` (a list of
+`{document_id, page_number, chunk_id, document_version_id}`), `expected_behavior` (`answer`,
+`refuse`, `clarify`), `required_facts`, `forbidden_content`, `weight` and `split`; tags stay in
+`metadata.tags` (as before). The single `expected_document_id` and `expected_page_number` keep
+working: with no stored sources they read as a one-element list, and a write to either one stores
+that one-element list. Unset `expected_behavior` keeps today's rule (no expected answer means
+refuse); unset weight is 1.0. This package stores and validates the fields; the metrics that use
+required facts, forbidden content, weights and multi-source recall come with R18-05, and the
+scoring of the existing metrics still reads the single document and page.
+
+**Reference health.** The foreign key of `expected_document_id` is `ON DELETE SET NULL`, so the
+question used to lose its reference silently. `expected_sources` keeps the document id (the
+migration backfills it from the old column; every write stores it), and the version of the
+document is recorded with the reference when the question is written through the API. A question
+whose expected document is deleted or unavailable (`deleted`, `delete_requested`, `deleting`,
+`blocked`), or whose document has a newer version than the recorded one, is flagged by dataset
+validation (`deleted_source`, `reference_stale`) and reported by a run as the item outcome
+`reference_missing`: the item is `skipped` with that error code, has no result row, is not an
+error, and is not scored as a miss. The count is `run.items.reference_missing` in the summary and
+the question ids are in `run.pinned.reference_missing`. A run where every question lost its
+reference fails with error code `reference_missing`. Questions written before this release
+whose reference was already set to NULL cannot be recovered.
+
+**Validation before a run.** `GET /evaluation-sets/{id}/validate` and the plan step of a v2 run
+share one function (`services/dataset_health.py`). Issue types: `empty_dataset`, `duplicate`,
+`deleted_source`, `reference_stale`, `inaccessible_document` (another organization, or a
+document the launching user may not view: the policy engine is evaluated for the launching user
+when that user is still an administrator, else only the organization is checked),
+`invalid_language` (outside `en`, `de`, `es`, `fr`) and `behavior_conflict` (`refuse` with an
+expected answer or source). The first of `empty_dataset`, `duplicate`,
+`inaccessible_document`, `invalid_language` and `behavior_conflict` fails a v2 run at plan time
+with the safe code `dataset_empty`, `dataset_duplicate_questions`,
+`dataset_inaccessible_documents`, `dataset_invalid_language` or `dataset_invalid_rules`; missing
+and stale references do not fail a run.
+
+**Import and export.** `POST /evaluation-sets/{id}/import` (JSON or CSV) reads the new columns;
+in CSV a list cell is a JSON array or `|` separated values and `expected_sources` is a JSON
+array. A row that names a document the organization does not have, or an invalid value, is
+reported in `validation_errors` and skipped. `GET /evaluation-sets/{id}/export?format=json|csv`
+returns the live questions, or with `version_number` the questions of that version's snapshot,
+with every rule field, so the text imports again. The organization export (R17) carries
+`expected_sources` and the version snapshots with their document and question ids remapped;
+the older workspace export carries the rule fields but not document references.
+
+Operational limits: a pinned dataset is bounded by `EVALUATION_MAX_ITEMS_PER_RUN`; a dataset
+with more than `EVALUATION_MAX_SNAPSHOT_QUESTIONS` questions (default 5000) cannot be published.
+A run planned without a version (a draft) keeps reading the live questions on every later
+delivery, even when a version is published meanwhile; if its questions are edited, those items
+error as `question_changed`. A run whose launcher is no longer an active owner or admin fails at
+plan time with `launcher_not_allowed` (documents are checked as the launching user). The CSV
+export escapes formula cells (`=`, `+`, `-`, `@`, tab, CR) with a leading `'`; import restores
+them. Import records the current version of each referenced document so a later re-version is
+reported as stale.
+
+### Metrics and statistics (1.8.0, R18-05)
+
+Run engine v2 stores a metric record with every scored item (`details.metrics_v2`) and builds
+the report from the stored items at finalize, so a resumed run gets the same report as an
+uninterrupted one. The report is `metric_report` in the target summary and, for the first
+target, at the top level of the run summary (`summary`, mirrored at `config.metrics_summary`
+for one release). Every existing summary key keeps its meaning (hit rate, MRR, context
+precision and recall, faithfulness, relevance, citation accuracy, `refusal_accuracy` and its
+alias `refusal_accuracy_score`, latency and cost keys, `comparison_targets`); the new data is
+only under `metric_report`. Engine v1 (flag off) does not write it.
+
+Every metric is a block `{value, n, ci, method, errored, skipped}` (plus `ci_skipped` when
+there is no interval):
+
+- `n` is the number of questions the value is based on (items for operations; for refusal
+  precision the questions with a refusal, for recall the questions that should be refused, for
+  accuracy all judged questions). A metric no scored item can supply has `value: null`, never
+  zero.
+- `ci` is a percentile bootstrap interval (standard library only). The resampling unit is a
+  question (the trials of a question are averaged first; operations resample items). One index
+  list is drawn per resample and all metrics of a scope are evaluated on it. The seed is fixed
+  and recorded in `metric_report.statistics` (`EVALUATION_BOOTSTRAP_SEED`,
+  `EVALUATION_BOOTSTRAP_RESAMPLES`, `EVALUATION_CONFIDENCE_LEVEL`); every scope (the run, one
+  breakdown group) draws from its own key, so the same stored items always give the same
+  intervals. Breakdown groups use `EVALUATION_BOOTSTRAP_GROUP_RESAMPLES` (default 200).
+- A resample in which a metric is undefined (for example a precision with no refusal in it) is
+  left out of that metric's distribution. The interval is reported only when at least half of
+  the resamples were valid, and `ci.valid_share` records the share.
+- No interval: `ci_skipped` says why: `too_few_units` (fewer than two questions or items),
+  `no_value`, `undefined_in_resamples`, or `work_cap` (questions x resamples above
+  `EVALUATION_BOOTSTRAP_MAX_WORK`; the value is still reported).
+- `errored` and `skipped` are the counts of the scope (the run, or the breakdown group) shown
+  next to every aggregate. Skipped includes `reference_missing` items; the run level `counts`
+  list them apart. Errored items are not scored, so a run with many errors reads better than it
+  is: read the counts next to the value.
+- `method` is `heuristic` for the quality metrics today (R18-06 adds `judge`), `unavailable`
+  for `relevance` (no heuristic; it would only repeat the expected answer similarity), and
+  `measured` for operational numbers. A heuristic value is never presented as a judge value.
+- Quality metrics are weighted means: the question `weight` (default 1) applies to them and to
+  the refusal counts, not to operations.
+- The report is computed in a worker thread at finalize (so the run lease keeps renewing); for
+  5000 questions with the defaults it takes a few seconds of CPU per target.
+
+Definitions (retrieval metrics use the first `EVALUATION_METRICS_K` chunks, default 5, and all
+expected sources of the question; a question without usable sources has no retrieval metrics):
+
+| Metric | Definition |
+|---|---|
+| `hit_rate_at_k` | 1 when any of the first k chunks matches an expected source |
+| `mrr` | Reciprocal rank of the first match within the first k chunks (MRR@k), 0 if none |
+| `recall_at_k` | Share of expected sources matched by the first k chunks |
+| `precision_at_k` | Matching chunks in the first k divided by k (a shorter list is penalized); 0 for an empty retrieval |
+| `ndcg_at_k` | Binary gain, a chunk gains only for a source no earlier chunk matched; the ideal list has one gain per source not implied by a more specific one (a chunk matching `doc A page 3` also matches `doc A`), at most k |
+| `faithfulness` | Share of answer sentences whose content words (English, German, Spanish and French stopwords removed) are found in the selected chunks (overlap at least `EVALUATION_CLAIM_SUPPORT_THRESHOLD`). Null with a note (`answer_notes`) for a refusal, an answer without a claim, or text without word boundaries (Chinese, Japanese, Korean). It reads the stored 400-character chunk snippets, so it is approximate |
+| `correctness` | Share of `required_facts` found in the answer; without facts, similarity to the expected answer. Both parts are also reported (`correctness_required_facts`, `correctness_expected_answer`) |
+| `relevance` | Not available from heuristics (null, method `unavailable`) until the judge |
+| `citation_precision`, `citation_recall` | Citations that match an expected source over all citations; expected sources matched by a citation over all sources |
+| `language_match` | 1 when the detected answer language is the question's expected answer language; null for a refusal or an undetectable language |
+| `forbidden_content_violation` | 1 when the answer contains a forbidden phrase as whole words, ignoring case (a phrase with CJK text matches as a substring); lower is better |
+
+A chunk matches a source by chunk id when the source names one, else by document and page
+(whichever the source names). Chunk ids of a re-ingested comparison target (an evaluation index)
+differ from the stored ones, so on such a target sources are matched by document and page and a
+source that names only a chunk is left out; each record states its rule (`chunk_matching`).
+Refusal: the positive class is `expected_behavior: refuse` (`clarify` and `answer` are
+negatives). `precision` is expected refusals over all refusals, `recall` is refusals over
+expected refusals, `accuracy` the share that matched; they are computed from counts, with their
+own intervals. The older single `refusal_accuracy` is unchanged (an alias kept for one
+release; it still reads "no expected answer means refuse").
+
+The run list (`GET /evaluations/runs`) leaves `metric_report` out of every summary (it can be
+large); `GET /evaluations/runs/{id}` returns it. The task result and the audit log also omit it.
+
+Operations: `latency_ms` has `p50` and `p95` (nearest rank, no interval) per stage as the
+executor reports them (`total`, `llm`, `retrieve`, ...), and `per_item` has the mean and total
+of input tokens, output tokens, model calls (null on the legacy executor, which has no call
+ledger) and cost, with intervals.
+
+Breakdowns by `tag`, `language` (question language), `document_type` (file type of the first
+expected document, `unknown` without one), `difficulty` (the question field, `unspecified`
+when unset) and `expected_behavior`. A question with several tags counts in each; at most 50
+groups per dimension (largest first). A group has the same quality metrics, refusal block and
+counts. Agent-task runs have no `metric_report`.
 
 ### Bundle budgets (R07-03)
 
@@ -2000,6 +2272,73 @@ citation accuracy and refusal accuracy within `paired_accuracy_tolerance` of the
 
 Relation graph metrics and alerts: docs/21 "Observability of the relation graph".
 
+### Judge (1.8.0, R18-06)
+
+On run engine v2, `metric_options.faithfulness`, `answer_relevance` and `correctness` turn on
+the rubric judge (one versioned rubric per metric, `judge-1`). The answer and the selected
+passages sit inside the untrusted-context boundary. The reply is validated against a schema;
+an invalid reply is retried once, then recorded as `judge_error_code` on the result, and the
+item stays scored. Faithfulness and correctness are the share of supported claims.
+
+- Model: the organization's `evaluation_judge` profile, else `EVALUATION_JUDGE_PROVIDER` /
+  `EVALUATION_JUDGE_MODEL`, else the run's evaluation profile. `summary.judge` records provider,
+  model, prompt version, `same_model_as_answer`, judged items, items with errors, and the
+  calibration state.
+- Cache: verdicts are cached per organization by a hash of rubric, model and inputs, and deleted
+  after `EVALUATION_JUDGE_CACHE_RETENTION_DAYS`.
+- Calibration: label answers (scores between 0 and 1 per metric), run the calibration, and read
+  mean absolute error, pass/fail agreement (threshold 0.5) and Cohen's kappa per metric. A run
+  whose judge was not calibrated says `verified: false`; labels changed since say `stale`.
+- Review: an override with a reason is stored beside the judge score. `summary.reviewed_metrics`
+  uses the overrides; every other figure and the quality gates use the unreviewed values.
+- Heuristic scores keep their `heuristic` label; judged ones are labelled `judge`.
+- Cost: up to three calls per item on top of the answer. `EVALUATION_JUDGE_MAX_CONCURRENCY`
+  bounds calls in flight per worker delivery; judge tokens count toward the run budget.
+
+### Comparing runs, the reference run and gates (1.8.0, R18-07)
+
+A comparison pairs the questions both runs scored with the same text and rules, and lists what
+else differs between the runs (fingerprint) first. Each metric shows reference, candidate,
+difference, a bootstrap interval and a paired sign-flip test. A regression needs an interval
+without zero and a drop larger than `EVALUATION_REGRESSION_TOLERANCE` (default 0.02). Several
+metrics are tested without correction, so read a single flag with its interval. Runs on
+different dataset versions are shown but never flagged.
+
+One completed run per dataset can be pinned as the reference; later runs on engine v2 store
+their comparison with it in `summary.reference_comparison`.
+
+A quality gate refuses (`422`) a run on a draft or the `dev` split and, for engine v2 runs, one
+that was cancelled, failed or over budget, has more errored items than `max_error_rate`
+(default `EVALUATION_GATE_MAX_ERROR_RATE`) or fewer scored items than `min_scored_items`.
+`judge_agreement_min` requires a current calibration of the run's judge.
+
+### Cost, estimate and tracing (1.8.0, R18-08)
+
+Every model call of a run on engine v2 writes a usage event tagged with the run ID and counted
+against the evaluation quota only; run totals are on the run. The estimate stored with a run
+says whether it rests on earlier results of the dataset (`history`) or on assumed sizes
+(`heuristic`); it is an estimate, not a price. A run stops with `budget_exceeded` when it
+reaches the lower of its own `max_cost_usd` and `EVALUATION_MAX_RUN_COST_USD`, or
+`EVALUATION_MAX_RUN_TOKENS`. With tracing on, each item has an `evaluation.item` span with the
+run and item IDs; Langfuse traces are grouped per run.
+
+### Evaluation run alerts
+
+| Metric | Meaning |
+|---|---|
+| `rudix_evaluation_runs_total{outcome}` | Runs that reached a final state |
+| `rudix_evaluation_items_total{status}` | Items finished |
+| `rudix_evaluation_item_duration_seconds` | Item duration |
+| `rudix_evaluation_queue_wait_seconds` | Creation to start of a run |
+| `rudix_evaluation_judge_errors_total{code}` | Failed judge verdicts |
+| `rudix_evaluation_tokens_total{direction}`, `rudix_evaluation_cost_usd_total` | Booked usage |
+| `rudix_evaluation_run_recoveries_total{action}` | Stuck runs re-enqueued or failed |
+
+- `RudixEvaluationRunsStuck`: a stuck run was failed, or more than three were re-enqueued, in
+  30 minutes. Check the evaluation workers for restarts and memory kills.
+- `RudixEvaluationItemErrorRateHigh`: more than 20 percent of at least 20 items errored in 30
+  minutes. Read the run error codes; provider limits and configuration are the usual causes.
+
 ## Regression policy
 
 Do not deploy if:
@@ -2118,3 +2457,57 @@ Log events: `ai_security.issue_opened`, `ai_security.issue_updated`,
 `ai_security.organization_busy`, `ai_security.retention_completed`, `ai_security.document_scanned`,
 `ai_security.rescan_finished`, `ai_security.outbound_checked`, `webhooks.event_delivery`, with
 identifiers and counts only.
+
+## Scheduled evaluation runs (1.8.0, R18-11)
+
+`rudix_evaluation_schedule_ticks_total{result}` counts due ticks: `started`,
+`previous_run_active`, `quota_exceeded`, `unavailable`, `disabled`, `feature_disabled`. Log
+events `evaluation.schedule.started`, `.not_started` and `.failed` carry ids and codes. A
+rise of `disabled` means an owner lost access: the schedule shows `disabled_reason`, and an
+owner or admin re-enables it, which makes them the owner.
+
+## Evaluation gates and regressions (1.8.0)
+
+- A regression is flagged on a metric only with at least `EVALUATION_REGRESSION_MIN_PAIRS`
+  (10) paired questions, a confidence interval without zero, a significant paired test and a
+  drop above `EVALUATION_REGRESSION_TOLERANCE`. No correction for testing several metrics.
+- A quality gate refuses runs that did not complete, and for judged thresholds applies
+  `EVALUATION_GATE_MAX_ERROR_RATE` and `EVALUATION_GATE_MIN_SCORED_ITEMS` to judged items.
+- `judge_agreement_min` needs `EVALUATION_JUDGE_MIN_CALIBRATION_EXAMPLES` (10) current labels
+  for each judged metric the gate uses.
+- `regression_delta_max` always decides on the difference of the two means, as before 1.8.0.
+  Between engine v2 runs of one dataset version the report also shows the paired p-value and
+  confidence interval of each metric (`paired_p_value`, `paired_ci`) as information. They
+  never turn a failing check into a passing one.
+- A run that skipped items for any reason other than a gone reference never counts: it does
+  not finish as passed, gates refuse it and it cannot be pinned. Retry runs the errored items
+  and the items a cancel, budget or error-rate stop skipped.
+- A comparison reads each target against the same target of the reference (same chunking
+  configuration, then same label). A target without a partner is not compared.
+- Agent task answers, rationales and claims are shown only to callers with the document
+  bypass (owner, admin): the tools' reads are not all recorded.
+- A cost limit cannot trigger for a model without a price. When `EVALUATION_MAX_RUN_COST_USD`
+  (or a run's `max_cost_usd`) is set for such a run, the worker logs
+  `evaluation.run.cost_limit_unenforced` and the run shows `totals.cost_limit_enforced: false`.
+  Set `EVALUATION_MAX_RUN_TOKENS` or add the model to `MODEL_PRICE_CATALOG`.
+- Schedules start and report only for active organizations. A full quota or an unavailable
+  queue skips the tick; the owner is notified when a tick is skipped (once per reason) and
+  when the schedule is disabled.
+
+## Run engine scale baseline (1.8.0, R18-12)
+
+Measured once with `tests/test_evaluation_scale_baseline_r18_12.py`
+(`EVALUATION_SCALE_BASELINE=1`): 1600 questions against 3 comparison targets (4800 items),
+batch size 10, one item at a time, one delivery, all items scored.
+
+| Figure | Value |
+| --- | --- |
+| Duration | 83.8 s |
+| Peak resident memory of the process | 330 MB before the run, 457 MB after |
+
+Conditions: Apple M4 (10 cores, 16 GB), Python 3.13.5, SQLite test database, load average
+about 5 from other work. Retrieval, answering, rerank, judge and corpus re-ingest were fakes
+and no judged metrics were on, so this is the cost of the engine's own orchestration and
+storage, not of a real run, where provider latency dominates. It is not a PostgreSQL or
+worker-container figure. A 200 item run took 1.4 s, so the time per item grew with the run
+size (about 7 ms to 17 ms); the cause was not profiled. The flag stays off by default.

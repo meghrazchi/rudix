@@ -24,6 +24,7 @@ from app.application.chat.pipeline.ledger import TokenLedger
 from app.application.chat.transports import evaluation as evaluation_transport
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import Settings, settings
+from app.core.token_profile import PROFILE_VALUES, explicit_settings
 from app.domains.chat.schemas.chat import ChatCitationResponse
 from app.domains.chat.services.retrieved_chunk import RetrievedChunk
 from app.domains.evaluations.services import setting_overrides as overrides_module
@@ -303,6 +304,7 @@ def _fake_ctx(*, not_found: bool = False, repair: bool = False, retry: int = 0) 
         cache=cache,
         latencies_ms={"total": 12},
         degradations=[],
+        config=SimpleNamespace(token_profile="economy"),
     )
 
 
@@ -373,6 +375,12 @@ async def test_chat_pipeline_question_reads_the_ledger(monkeypatch: pytest.Monke
     details = computed.details
     assert details["pipeline"] == "chat"
     assert details["cache_mode"] == "warm"
+    # The variant the question was answered with.
+    assert details["token_profile"] == "economy"
+    assert details["token_settings"] == {
+        name: getattr(settings, name) if name in explicit_settings() else value
+        for name, value in sorted(PROFILE_VALUES["economy"].items())
+    }
     assert details["token_input_count"] == 300
     assert details["token_output_count"] == 55
     assert details["token_cached_count"] == 64

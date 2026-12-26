@@ -273,8 +273,11 @@ Reuse, concurrency, and the run marker (R06-06):
   already replaced the chunk rows they reference: chat retrieval keeps only hits whose
   chunk row exists (`SourceProvenanceService.filter_active_chunks`, the same single
   statement as the active-source check), so no answer cites a replaced chunk.
-- `EMBEDDING_MAX_CONCURRENT_BATCHES` (default `1`, sequential) bounds both the embed batches
-  of one stage run and the provider batches inside one `EmbeddingService.embed_chunks` call;
+- `EMBEDDING_MAX_CONCURRENT_BATCHES` (default `4`; `1` is sequential) bounds the embed batches
+  of one stage run, the provider batches inside one `EmbeddingService.embed_chunks` call, and
+  the provider requests of one worker process together. A rate limit halves that last bound
+  (down to 1); runs of successful requests raise it again. Chunks with the same text in one
+  batch are embedded once;
   results keep their order and artifact parts stay keyed by batch index. A
   `ProviderQuotaExceededError` with a `Retry-After` (OpenAI and local adapters read
   `retry-after-ms` / `retry-after`) pauses every batch of the service until that deadline
@@ -797,6 +800,10 @@ uses the original question, the graph branch is dropped (vector only), rerank ke
 retrieval order, conflict detection is skipped, tree search falls back to one generation, the
 standard-mode verifier and the refiner are skipped. In strict grounded verification the
 answer is withheld (not found, `verification_failed`); unverified text is never returned.
+The same holds, with or without a budget, when the verifier gives no verdict: its call failed,
+its output was invalid, or it was cut at a token limit (reason `error`). Standard mode then
+keeps the answer, lists the degradation, and does not cache it. A failed conflict detection is
+listed the same way instead of reading as "sources agree".
 Every degradation is listed in the trust metadata `stage_degradations` (`stage`, `reason`:
 `deadline`, `budget` or `error`, `action`). Rerank batches run concurrently, at most
 `RERANK_MAX_CONCURRENT_BATCHES` (default 4) at a time, merged in batch order.
@@ -1092,6 +1099,61 @@ user:    Security rule: document text between <<<CONTEXT 3f9c...>>> and
 - Providers cache only prefixes above their minimum size (for example about 1024 tokens on
   OpenAI and most Claude models); a shorter system message is sent the same way but is not
   cached. Cache reads and writes are recorded per stage (docs/12).
+
+### Token profiles
+
+`TOKEN_PROFILE` picks one set of values for the token switches (`app/core/token_profile.py`).
+`standard`, the default, changes nothing. An organization admin may choose another profile
+(`PATCH /model-provider-settings`, docs/07).
+
+| Setting | `balanced` | `economy` |
+|---|---|---|
+| `CHAT_LEAN_PROMPT_ENABLED` | on | on |
+| `CHAT_ANSWER_MAX_OUTPUT_TOKENS` | 4096 | 2048 |
+| `CHAT_ADAPTIVE_REWRITE_ENABLED`, `_VERIFIER_`, `_CONFLICT_` | on | on |
+| `CHAT_PARENT_CONTEXT_DEDUPE_ENABLED` | on | on |
+| `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` | on | on |
+| `RERANK_DEFAULT_CANDIDATE_CHARS` | unchanged | 800 |
+| `AGENT_LEAN_TOOL_RESULTS_ENABLED` | on | on |
+| `AGENT_HISTORY_KEEP_RECENT_RESULTS` | unchanged | 2 |
+| `GRAPH_EXTRACTION_SKIP_UNLINKABLE_CHUNKS` | on | on |
+| `GRAPH_EXTRACTION_COMBINED_ENABLED` | off | on |
+
+- Precedence: an evaluation override, then a value the deployment sets explicitly (environment
+  or `.env`), then the profile (the organization's choice, else `TOKEN_PROFILE`), then the
+  default. `GET /model-provider-settings/effective-policy` lists the settings a deployment
+  value holds back. A `.env` copied from an older `.env.example` sets several of them to
+  `false`: remove those lines, or the profile has no effect on them.
+- `balanced` and `economy` can change answers and extracted graphs. Neither was evaluated with
+  a real model; see `docs/roadmap/TOKEN_EFFICIENCY_PLAN.md`.
+- The effective values are part of the answer cache key, and evaluation runs record
+  `token_profile` and `token_settings` per question.
+- Injection boundary, citation validation, permission checks, and strict-mode verification are
+  the same in every profile. Refusals are not: `balanced` and `economy` skip the standard-mode
+  verifier for confident answers (`CHAT_ADAPTIVE_VERIFIER_ENABLED`), so an unsupported claim it
+  would have removed stays in such an answer. Strict mode always verifies.
+- `CHAT_ANSWER_MAX_OUTPUT_TOKENS` limits the answer call only. The verifier, refiner, and
+  conflict outputs grow with the answer and have no cap of their own.
+- Celery workers do not open the cache Redis, so an agent run, a graph extraction, or an
+  evaluation question there reads the organization's profile from the database once.
+
+Reranker and single flight:
+
+- The LLM listwise reranker asks for scores keyed by chunk UUID within `max(64, 8 x batch)`
+  output tokens. For five or more candidates in a batch no valid answer fits, so a provider
+  that enforces `max_tokens` cuts it and the vector order is used, after a paid call. A server
+  that ignores the cap returns usable scores.
+  `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` (default `false`, on in `balanced` and `economy`)
+  skips the call: the same order for less behind a cap, but a lost rerank on a server that
+  ignores it, so set it to `false` explicitly there. `RERANK_COMPACT_PROMPT_ENABLED` (default
+  `false`) labels the candidates `c1`, `c2` with a cap that fits, so reranking takes effect
+  with both; other context may be selected.
+- `CHAT_ANSWER_SINGLE_FLIGHT_ENABLED` (default `true`): a question with the same answer cache
+  key as one the same process is answering waits for it, then reads the answer cache again.
+  The wait is at most `CHAT_ANSWER_SINGLE_FLIGHT_WAIT_SECONDS` (default 5) and at most a
+  quarter of what is left of `CHAT_TOTAL_DEADLINE_MS`. The running question lets the others go
+  as soon as its answer cannot be cached (not found, a degraded stage, flagged context, low
+  confidence). A question that waited for nothing is answered as usual, later by the wait.
 
 ### Lean answer prompt and output (1.2.0, R12-05)
 

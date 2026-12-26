@@ -14,11 +14,13 @@ from sqlalchemy import text
 
 from app.core.config import settings
 from app.core.llm_call_context import llm_task, llm_usage_ledger
+from app.core.token_profile import token_flag, token_profile_scope
 from app.domains.graph.services.extraction_routing import (
     ExtractionRoute,
     ExtractionUsage,
     resolve_extraction_route,
 )
+from app.domains.model_provider.services.token_profile_service import organization_token_profile
 from app.models.enums import GraphExtractionStatus
 from app.workers.ingestion.deps import current_deps
 from app.workers.ingestion.errors import DocumentPipelineTransientError
@@ -94,7 +96,12 @@ async def _run_document_graph_extraction_async(
         document.organization_id, session_factory=deps.SessionLocal
     )
     usage = ExtractionUsage()
-    with llm_task(route.task_type, document_id=document.id), llm_usage_ledger():
+    token_profile = await _organization_profile(deps, document.organization_id)
+    with (
+        llm_task(route.task_type, document_id=document.id),
+        llm_usage_ledger(),
+        token_profile_scope(token_profile),
+    ):
         try:
             return await _extract_document_graph(
                 deps,
@@ -112,6 +119,29 @@ async def _run_document_graph_extraction_async(
             )
         finally:
             await record_extraction_usage(deps, document, usage, route=route)
+
+
+async def _organization_profile(deps: Any, organization_id: UUID) -> str | None:
+    """The organization's token profile; an unreadable one keeps the deployment's, so a
+    settings read never fails an extraction."""
+    try:
+        async with deps.SessionLocal() as session:
+            return await organization_token_profile(session, organization_id)
+    except Exception as exc:
+        deps.log_document_event(
+            event="document.graph_extraction.token_profile_unavailable",
+            organization_id=str(organization_id),
+            error_type=type(exc).__name__,
+        )
+        return None
+
+
+def combined_arguments() -> dict[str, bool]:
+    """Ask the entity pass for the relations too (``GRAPH_EXTRACTION_COMBINED_ENABLED``)."""
+    combined = settings.feature_enable_relation_extraction and token_flag(
+        "graph_extraction_combined_enabled"
+    )
+    return {"with_relations": True} if combined else {}
 
 
 def _merge_usage(usage: ExtractionUsage, result: Any) -> None:
@@ -187,6 +217,7 @@ async def _extract_document_graph(
             document_language=document.language,
             organization_id=str(document.organization_id),
             route=route,
+            **combined_arguments(),
         )
         _merge_usage(usage, _entity_result)
         # R06-10: resolution reads per entity, then one write transaction per batch.
@@ -297,13 +328,21 @@ async def _extract_document_graph(
             for _item in _entity_result.entities:
                 _entity_names_by_chunk.setdefault(_item.source_chunk_index, []).append(_item.name)
 
-            _rel_result = await deps.relation_extraction_service.extract_from_chunks(
-                chunks=_chunk_pairs,
-                entity_name_to_id=_entity_name_to_id,
-                entity_names_by_chunk=_entity_names_by_chunk,
-                organization_id=str(document.organization_id),
-                route=route,
-            )
+            _combined = getattr(_entity_result, "combined_relations", None)
+            if _combined is not None:
+                _rel_result = deps.relation_extraction_service.resolve_combined(
+                    _combined,
+                    entity_name_to_id=_entity_name_to_id,
+                    organization_id=str(document.organization_id),
+                )
+            else:
+                _rel_result = await deps.relation_extraction_service.extract_from_chunks(
+                    chunks=_chunk_pairs,
+                    entity_name_to_id=_entity_name_to_id,
+                    entity_names_by_chunk=_entity_names_by_chunk,
+                    organization_id=str(document.organization_id),
+                    route=route,
+                )
             _merge_usage(usage, _rel_result)
             await deps.graph_service.create_relations_with_evidence_batch(
                 organization_id=document.organization_id,

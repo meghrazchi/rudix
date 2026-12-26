@@ -39,6 +39,8 @@ class RedisRateLimitSettings(BaseModel):
     rate_limit_upload_requests: int = Field(default=20, ge=1, le=10000)
     rate_limit_chat_requests: int = Field(default=30, ge=1, le=10000)
     rate_limit_evaluation_requests: int = Field(default=10, ge=1, le=10000)
+    # Comparison reads of evaluation runs, counted apart from starting and changing runs.
+    rate_limit_evaluation_read_requests: int = Field(default=60, ge=1, le=10000)
     rate_limit_delete_requests: int = Field(default=20, ge=1, le=10000)
     rate_limit_admin_requests: int = Field(default=15, ge=1, le=10000)
     rate_limit_connector_requests: int = Field(default=15, ge=1, le=10000)

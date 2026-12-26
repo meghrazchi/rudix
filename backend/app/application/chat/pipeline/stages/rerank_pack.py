@@ -24,7 +24,7 @@ from app.application.chat.pipeline.stages._related_expansion import (
 )
 from app.application.chat.pipeline.stages._retrieval_quality import not_found_threshold
 from app.application.chat.pipeline.stages._topics import topic_blocks_context
-from app.application.chat.pipeline.stages.policies import run_with_budget
+from app.application.chat.pipeline.stages.policies import record_stage_degradation, run_with_budget
 from app.core.config import settings
 from app.core.logging import log_query_event
 from app.domains.chat.services.confidence_calibration import (
@@ -201,6 +201,9 @@ class RerankPackStage:
             return
         result = outcome.value
         record_aux_usage(ctx, "conflict", result.usage)
+        if result.failed:
+            # Not compared is not "no conflict": shown in the trust metadata, never cached.
+            record_stage_degradation(ctx, "conflict", "error")
         ret.conflict_detection_result = result
         ret.conflict_detection_applied = result.applied
         ret.conflict_detection_latency_ms = int((perf_counter() - started) * 1000)

@@ -51,11 +51,17 @@ export type CreateEvaluationQuestionRequest = Omit<
 };
 type BaseEvaluationRunConfig = Schemas["EvaluationRunConfig"];
 type BaseRunEvaluationRequest = Schemas["RunEvaluationRequest"];
-export type RunEvaluationResponse = Schemas["RunEvaluationResponse"];
+// The generated types mark defaulted fields as required; older fixtures and callers omit them.
+type Defaulted<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+export type RunEvaluationResponse = Defaulted<
+  Schemas["RunEvaluationResponse"],
+  "replayed"
+>;
 export type EvaluationRunResultResponse = Omit<
   Schemas["EvaluationRunResultResponse"],
-  "detected_answer_language" | "language_match_score"
+  "detected_answer_language" | "language_match_score" | "answer_restricted"
 > & {
+  answer_restricted?: boolean;
   detected_answer_language?: string | null;
   language_match_score?: number | null;
 };
@@ -88,8 +94,12 @@ export type EvaluationRunConfig = Omit<
   model_profile_id?: string | null;
 };
 
-export type RunEvaluationRequest = Omit<BaseRunEvaluationRequest, "config"> & {
+export type RunEvaluationRequest = Omit<
+  BaseRunEvaluationRequest,
+  "config" | "dry_run"
+> & {
   config?: EvaluationRunConfig;
+  dry_run?: boolean;
 };
 
 export type UpdateEvaluationSetRequest = Schemas["UpdateEvaluationSetRequest"];

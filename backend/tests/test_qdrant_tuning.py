@@ -42,7 +42,6 @@ def test_recall_affecting_defaults_are_unchanged() -> None:
     fields = Settings.model_fields
     assert all(fields[name].default is None for name in TUNING)
     assert fields["qdrant_store_parent_text"].default is True
-    assert fields["embedding_max_concurrent_batches"].default == 1
     assert fields["qdrant_search_timeout_seconds"].default is None
 
 

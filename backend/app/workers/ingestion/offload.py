@@ -42,11 +42,14 @@ def _advance(iterator: Iterator[Any], step: concurrent.futures.Future[Any]) -> N
         step.set_exception(exc)
 
 
-async def iterate_cpu[T](iterator: Iterator[T]) -> AsyncIterator[T]:
+async def iterate_cpu[T](
+    iterator: Iterator[T], *, on_cancel: Callable[[], None] | None = None
+) -> AsyncIterator[T]:
     """Async-iterate a blocking iterator, advancing it in a worker thread each step.
 
     On cancellation the in-flight ``next`` call is awaited to completion before cleanup
     (a thread cannot be interrupted), and the iterator is then closed in a worker thread.
+    ``on_cancel`` runs before that wait and may ask the step to end early.
     So generator ``finally`` blocks never overlap an in-flight step and run in order.
     """
     loop = asyncio.get_running_loop()
@@ -58,6 +61,8 @@ async def iterate_cpu[T](iterator: Iterator[T]) -> AsyncIterator[T]:
                 item = await asyncio.wrap_future(step)
             except asyncio.CancelledError:
                 # Cancelling the wrapper cannot stop a running thread; wait for it.
+                if on_cancel is not None:
+                    on_cancel()
                 await asyncio.to_thread(concurrent.futures.wait, [step])
                 raise
             if item is _DONE:

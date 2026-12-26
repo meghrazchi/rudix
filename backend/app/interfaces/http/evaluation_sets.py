@@ -38,6 +38,12 @@ from app.domains.evaluations.schemas.evaluations import (
     UpdateEvaluationSetRequest,
     ValidateDatasetResponse,
 )
+from app.interfaces.http.evaluation_question_fields import (
+    ensure_publishable,
+    prepare_import,
+    question_rules,
+    sources_response,
+)
 from app.models.enums import OrganizationRole
 from app.models.evaluation import EvaluationDatasetVersion, EvaluationQuestion, EvaluationSet
 
@@ -165,6 +171,12 @@ def _to_question_response(question: EvaluationQuestion) -> EvaluationQuestionRes
         expected_answer_language=question.expected_answer_language,
         source_language=question.source_language,
         translation_notes=question.translation_notes,
+        expected_sources=sources_response(question),
+        expected_behavior=question.expected_behavior,  # type: ignore[arg-type]
+        required_facts=list(question.required_facts or []),
+        forbidden_content=list(question.forbidden_content or []),
+        weight=question.weight,
+        split=question.split,  # type: ignore[arg-type]
         created_at=question.created_at,
         updated_at=question.updated_at,
     )
@@ -463,6 +475,7 @@ async def publish_evaluation_set(
             status_code=status.HTTP_409_CONFLICT,
             detail="Cannot publish an evaluation set with no questions",
         )
+    ensure_publishable(question_count)
 
     evaluation_set = await evaluation_repository.publish_evaluation_set(
         db_session,
@@ -616,12 +629,17 @@ async def import_evaluation_cases(
         db_session=db_session,
     )
 
+    parsed, documents = await prepare_import(
+        payload.data, payload.format, principal=principal, db_session=db_session
+    )
     imported, skipped, errors = await evaluation_repository.bulk_import_questions(
         db_session,
         evaluation_set_id=evaluation_set.id,
         raw_data=payload.data,
         fmt=payload.format,
         skip_duplicates=payload.skip_duplicates,
+        allowed_document_ids=documents,
+        parsed=parsed,
     )
 
     if imported > 0:
@@ -684,6 +702,7 @@ async def validate_evaluation_dataset(
         db_session,
         evaluation_set_id=evaluation_set.id,
         organization_id=organization_id,
+        principal=principal,
     )
     issues = [DatasetValidationIssue(**issue) for issue in raw_issues]
 
@@ -917,6 +936,13 @@ async def create_evaluation_question(
 
     metadata_payload = dict(payload.metadata)
     metadata_payload["tags"] = payload.tags
+    rules = await question_rules(
+        payload,
+        legacy_document_id=expected_document_id,
+        legacy_page=payload.expected_page_number,
+        principal=principal,
+        db_session=db_session,
+    )
 
     question = await evaluation_repository.create_evaluation_question(
         db_session,
@@ -932,6 +958,7 @@ async def create_evaluation_question(
         expected_answer_language=payload.expected_answer_language,
         source_language=payload.source_language,
         translation_notes=payload.translation_notes,
+        rules=rules,
     )
     await audit_log_service.record(
         db_session,
@@ -1091,6 +1118,14 @@ async def update_evaluation_question(
             raw_metadata.update(payload.metadata)
         metadata = raw_metadata
 
+    rules = await question_rules(
+        payload,
+        legacy_document_id=expected_document_id,
+        legacy_page=payload.expected_page_number,
+        principal=principal,
+        db_session=db_session,
+        existing_ref=(evaluation_set.id, parsed_question_id),
+    )
     question = await evaluation_repository.update_evaluation_question(
         db_session,
         evaluation_question_id=parsed_question_id,
@@ -1109,6 +1144,7 @@ async def update_evaluation_question(
         expected_answer_language=payload.expected_answer_language,
         source_language=payload.source_language,
         translation_notes=payload.translation_notes,
+        rules=rules,
     )
     if question is None:
         raise HTTPException(

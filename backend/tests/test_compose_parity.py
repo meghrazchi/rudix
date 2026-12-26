@@ -82,6 +82,20 @@ def production() -> dict[str, Any]:
     return _load("production")
 
 
+def test_every_worker_runs_an_init_process() -> None:
+    """Celery as process 1 would keep page workers of a killed task process as zombies."""
+    documents = [yaml.safe_load(_LOCAL.read_text())]
+    documents += [_load(name) for name in ("staging", "production", "integration")]
+    for document in documents:
+        workers = {
+            name: service
+            for name, service in document["services"].items()
+            if name == "worker" or name.startswith("worker-")
+        }
+        assert workers
+        assert [name for name, s in workers.items() if s.get("init") is not True] == []
+
+
 def _normalized(service: dict[str, Any]) -> dict[str, Any]:
     service = copy.deepcopy(service)
     for key in ALLOWED_SERVICE_KEYS:

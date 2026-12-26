@@ -1,0 +1,27 @@
+# Model token use per chat question (docs/roadmap/TOKEN_EFFICIENCY_PLAN.md). Series come from
+# backend/app/core/metrics_tokens.py. The comparison is with the platform's own last day, so
+# the rule needs no tuning per model; it stays silent below 20 questions in 30 minutes.
+# Runbook: docs/12_EVALUATION_AND_MONITORING.md "Token use per question".
+groups:
+  - name: rudix-chat-tokens
+    rules:
+      - record: rudix:chat_question_tokens:avg30m
+        expr: >-
+          sum(rate(rudix_chat_question_tokens_sum[30m]))
+          / sum(rate(rudix_chat_question_tokens_count[30m]))
+
+      - alert: RudixChatTokensPerQuestionRise
+        expr: >-
+          rudix:chat_question_tokens:avg30m
+          > 1.5 * (
+          sum(rate(rudix_chat_question_tokens_sum[1d] offset 1h))
+          / sum(rate(rudix_chat_question_tokens_count[1d] offset 1h)))
+          and sum(increase(rudix_chat_question_tokens_count[30m])) > 20
+        for: 15m
+        labels:
+          severity: warning
+          service: chat
+        annotations:
+          summary: "Tokens per chat question rose by more than half"
+          description: "A question now uses {{ $value | humanize }} model tokens on average, over 1.5 times the average of the day before. Compare rudix_chat_tokens_total by stage and rudix_chat_model_calls_total by stage, then the last deployment, token profile, and RAG profile changes."
+          runbook: "docs/12_EVALUATION_AND_MONITORING.md#token-use-per-question"

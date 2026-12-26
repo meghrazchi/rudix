@@ -89,6 +89,71 @@ def upcast_row(row: EncodedRow, steps: Sequence[RowFn]) -> EncodedRow:
     return row
 
 
+# Registrations, oldest revision first.
+no_change(
+    "20261224_0001",
+    "org_model_provider_settings",
+    "new nullable column token_profile; older rows import as NULL (the deployment's profile)",
+)
+
+
+# --- 1.8.0 (R18-01): evaluation run data model --------------------------------------------
+# Archives written before this revision lack every new column. They are all nullable or
+# have a constant default, so the importer fills them with the model default; the tenant
+# column is set to the target organization (RuleKind.TARGET_ORG) and an old run reads as an
+# empty fingerprint with no dataset version. No row rewrite is needed.
+_RUN_MODEL_REVISION = "20261216_0001"
+no_change(
+    _RUN_MODEL_REVISION,
+    "evaluation_runs",
+    "new columns are nullable or defaulted; old runs have an empty fingerprint",
+)
+no_change(
+    _RUN_MODEL_REVISION,
+    "evaluation_results",
+    "new columns are nullable or defaulted; old results have no run item",
+)
+no_change(
+    _RUN_MODEL_REVISION,
+    "evaluation_run_items",
+    "new table; archives written earlier contain no rows for it",
+)
+no_change(
+    "20261216_0002",
+    "evaluation_results",
+    "backfills organization_id, adds the index and the unique constraint; no column changes",
+)
+no_change(
+    "20261216_0002",
+    "evaluation_runs",
+    "backfills organization_id from the dataset; no column changes",
+)
+
+
+# --- 1.8.0 (R18-04): evaluation question rules -----------------------------------------------
+# Archives written before this revision have no rule columns on questions: they are nullable and
+# read as the legacy behavior. An old version snapshot holds no questions (snapshot format 1),
+# which a run reads as "use the live questions".
+no_change(
+    "20261216_0003",
+    "evaluation_questions",
+    "new columns are nullable; a NULL field reads as the legacy behavior",
+)
+
+
+# --- 1.8.0 (R18-06): judge tables ------------------------------------------------------------
+# New tables only; archives written earlier contain no rows for them.
+for _table in ("evaluation_calibration_examples", "evaluation_item_reviews"):
+    no_change("20261216_0004", _table, "new table; earlier archives have no rows for it")
+
+# --- 1.8.0 (R18-07): reference runs ----------------------------------------------------------
+no_change(
+    "20261216_0005",
+    "evaluation_reference_runs",
+    "new table; earlier archives have no rows for it",
+)
+
+
 # 1.9.0 (R19-03) creates the table and seeds the built-in rows; no archived row is older.
 no_change("20261220_0003", "ai_security_policies", "table created and seeded")
 no_change("20261220_0006", "ai_security_policies", "built-in restricted_topic policy seeded")

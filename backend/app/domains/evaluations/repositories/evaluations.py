@@ -1,12 +1,15 @@
-import csv
-import io
-import json
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.models import AuthenticatedPrincipal
+from app.domains.evaluations.dataset_io import parse_import_rows
+from app.domains.evaluations.question_import import apply_rules, build_import_question
+from app.domains.evaluations.question_rules import SNAPSHOT_FORMAT, question_to_snapshot
+from app.domains.evaluations.services.dataset_health import validate_questions
 from app.models.enums import EvaluationDatasetStatus, EvaluationRunStatus
 from app.models.evaluation import (
     EvaluationDatasetVersion,
@@ -176,10 +179,20 @@ class EvaluationRepository:
         evaluation_set.status = EvaluationDatasetStatus.published.value
         evaluation_set.version = next_version
 
+        # R18-04: the snapshot holds the questions, so a run pinned to this version measures
+        # what was published, whatever is edited afterwards.
         snapshot = {
             "name": evaluation_set.name,
             "description": evaluation_set.description,
             "question_count": question_count,
+            "snapshot_format": SNAPSHOT_FORMAT,
+            "scope": dict(evaluation_set.scope_json or {}),
+            "questions": [
+                question_to_snapshot(question)
+                for question in await self.list_all_evaluation_questions(
+                    session, evaluation_set_id=evaluation_set_id
+                )
+            ],
         }
         dataset_version = EvaluationDatasetVersion(
             evaluation_set_id=evaluation_set_id,
@@ -239,6 +252,12 @@ class EvaluationRepository:
                 expected_page_number=question.expected_page_number,
                 difficulty=question.difficulty,
                 metadata_json=dict(question.metadata_json or {}),
+                expected_sources=question.expected_sources,
+                expected_behavior=question.expected_behavior,
+                required_facts=question.required_facts,
+                forbidden_content=question.forbidden_content,
+                weight=question.weight,
+                split=question.split,
             )
             session.add(new_question)
 
@@ -262,6 +281,7 @@ class EvaluationRepository:
         expected_answer_language: str | None = None,
         source_language: str | None = None,
         translation_notes: str | None = None,
+        rules: dict | None = None,
     ) -> EvaluationQuestion:
         evaluation_question = EvaluationQuestion(
             evaluation_set_id=evaluation_set_id,
@@ -276,6 +296,11 @@ class EvaluationRepository:
             expected_answer_language=expected_answer_language,
             source_language=source_language,
             translation_notes=translation_notes,
+        )
+        apply_rules(
+            evaluation_question,
+            rules or {},
+            legacy_touched=expected_document_id is not None or expected_page_number is not None,
         )
         session.add(evaluation_question)
         await session.flush()
@@ -317,6 +342,7 @@ class EvaluationRepository:
         expected_answer_language: str | None = None,
         source_language: str | None = None,
         translation_notes: str | None = None,
+        rules: dict | None = None,
     ) -> EvaluationQuestion | None:
         result = await session.execute(
             select(EvaluationQuestion).where(
@@ -355,6 +381,16 @@ class EvaluationRepository:
             evaluation_question.source_language = source_language
         if translation_notes is not None:
             evaluation_question.translation_notes = translation_notes
+        apply_rules(
+            evaluation_question,
+            rules or {},
+            legacy_touched=(
+                clear_expected_document
+                or expected_document_id is not None
+                or clear_expected_page
+                or expected_page_number is not None
+            ),
+        )
         await session.flush()
         await session.refresh(evaluation_question)
         return evaluation_question
@@ -470,23 +506,17 @@ class EvaluationRepository:
         raw_data: str,
         fmt: str,
         skip_duplicates: bool,
+        allowed_document_ids: set[UUID] | dict[UUID, str | None] | None = None,
+        parsed: tuple[list[Any], list[str]] | None = None,
     ) -> tuple[int, int, list[str]]:
-        rows: list[dict] = []
-        errors: list[str] = []
-
-        if fmt == "json":
-            try:
-                parsed = json.loads(raw_data)
-                rows = parsed if isinstance(parsed, list) else []
-            except json.JSONDecodeError as exc:
-                return 0, 0, [f"JSON parse error: {exc}"]
-        else:
-            reader = csv.DictReader(io.StringIO(raw_data))
-            for i, row in enumerate(reader, start=2):
-                rows.append({k: (v or "").strip() for k, v in row.items()})
-                if i > 1001:
-                    errors.append("Import limited to 1000 rows per request")
-                    break
+        rows, errors = parsed if parsed is not None else parse_import_rows(raw_data, fmt)
+        if fmt == "json" and errors:
+            return 0, 0, errors
+        documents = (
+            allowed_document_ids
+            if isinstance(allowed_document_ids, dict)
+            else dict.fromkeys(allowed_document_ids or (), None)
+        )
 
         existing_texts: set[str] = set()
         if skip_duplicates:
@@ -497,46 +527,20 @@ class EvaluationRepository:
         imported = 0
         skipped = 0
         for idx, row in enumerate(rows):
+            if not isinstance(row, dict):
+                errors.append(f"Row {idx + 1}: expected an object")
+                continue
             question_text = str(row.get("question", "")).strip()
             if not question_text:
                 errors.append(f"Row {idx + 1}: question is required")
                 continue
-
             if skip_duplicates and question_text.lower() in existing_texts:
                 skipped += 1
                 continue
-
-            raw_answer = row.get("expected_answer") or row.get("answer")
-            expected_answer = str(raw_answer).strip() if raw_answer else None
-
-            raw_page = row.get("expected_page_number") or row.get("page")
-            expected_page: int | None = None
-            if raw_page:
-                try:
-                    expected_page = int(str(raw_page).strip())
-                    if expected_page < 1:
-                        expected_page = None
-                except (ValueError, TypeError):
-                    pass
-
-            raw_difficulty = row.get("difficulty")
-            difficulty: str | None = None
-            if raw_difficulty and str(raw_difficulty).strip().lower() in {"easy", "medium", "hard"}:
-                difficulty = str(raw_difficulty).strip().lower()
-
-            raw_tags = row.get("tags")
-            tags: list[str] = []
-            if raw_tags:
-                tags = [t.strip() for t in str(raw_tags).split(",") if t.strip()]
-
-            eq = EvaluationQuestion(
-                evaluation_set_id=evaluation_set_id,
-                question=question_text,
-                expected_answer=expected_answer,
-                expected_page_number=expected_page,
-                difficulty=difficulty,
-                metadata_json={"tags": tags} if tags else {},
-            )
+            eq, error = build_import_question(evaluation_set_id, row, idx, documents=documents)
+            if eq is None:
+                errors.append(error or f"Row {idx + 1}: invalid")
+                continue
             session.add(eq)
             existing_texts.add(question_text.lower())
             imported += 1
@@ -545,6 +549,25 @@ class EvaluationRepository:
             await session.flush()
 
         return imported, skipped, errors
+
+    async def get_dataset_version(
+        self,
+        session: AsyncSession,
+        *,
+        evaluation_set_id: UUID,
+        version_number: int | None = None,
+    ) -> EvaluationDatasetVersion | None:
+        """One version (the latest when ``version_number`` is None); snapshots are large, so
+        callers that need one do not list them all."""
+        query = select(EvaluationDatasetVersion).where(
+            EvaluationDatasetVersion.evaluation_set_id == evaluation_set_id
+        )
+        if version_number is not None:
+            query = query.where(EvaluationDatasetVersion.version_number == version_number)
+        result = await session.execute(
+            query.order_by(EvaluationDatasetVersion.version_number.desc()).limit(1)
+        )
+        return result.scalar_one_or_none()
 
     async def list_dataset_versions(
         self,
@@ -565,64 +588,15 @@ class EvaluationRepository:
         *,
         evaluation_set_id: UUID,
         organization_id: UUID,
+        principal: AuthenticatedPrincipal | None = None,
     ) -> list[dict]:
-        from app.models.document import Document
-        from app.models.enums import DocumentStatus
-
-        questions_result = await session.execute(
-            select(EvaluationQuestion).where(
-                EvaluationQuestion.evaluation_set_id == evaluation_set_id
-            )
+        # R18-04: one implementation for this endpoint and the plan step of a run.
+        questions = await self.list_all_evaluation_questions(
+            session, evaluation_set_id=evaluation_set_id
         )
-        questions = list(questions_result.scalars().all())
-        issues: list[dict] = []
-        seen_texts: set[str] = set()
-
-        for question in questions:
-            preview = question.question[:80]
-            normalized = question.question.strip().lower()
-
-            if normalized in seen_texts:
-                issues.append(
-                    {
-                        "evaluation_question_id": str(question.id),
-                        "question_preview": preview,
-                        "issue_type": "duplicate",
-                        "detail": "Duplicate question text detected within the dataset",
-                    }
-                )
-            else:
-                seen_texts.add(normalized)
-
-            if question.expected_document_id is not None:
-                doc_result = await session.execute(
-                    select(Document).where(Document.id == question.expected_document_id)
-                )
-                doc = doc_result.scalar_one_or_none()
-                if doc is None or doc.status in (
-                    DocumentStatus.deleted.value,
-                    DocumentStatus.delete_requested.value,
-                    DocumentStatus.blocked.value,
-                ):
-                    issues.append(
-                        {
-                            "evaluation_question_id": str(question.id),
-                            "question_preview": preview,
-                            "issue_type": "deleted_source",
-                            "detail": "Expected document is deleted or inaccessible",
-                        }
-                    )
-                elif doc.organization_id != organization_id:
-                    issues.append(
-                        {
-                            "evaluation_question_id": str(question.id),
-                            "question_preview": preview,
-                            "issue_type": "inaccessible_document",
-                            "detail": "Expected document belongs to a different organization",
-                        }
-                    )
-
-        return issues
+        return await validate_questions(
+            session, organization_id=organization_id, questions=questions, principal=principal
+        )
 
     async def create_evaluation_run(
         self,
@@ -634,8 +608,19 @@ class EvaluationRepository:
         prompt_template_version_id: UUID | None = None,
         started_at: datetime | None = None,
         completed_at: datetime | None = None,
+        organization_id: UUID | None = None,
     ) -> EvaluationRun:
+        if organization_id is None:
+            # R18-01: callers that only know the dataset still write the tenant column.
+            organization_id = (
+                await session.execute(
+                    select(EvaluationSet.organization_id).where(
+                        EvaluationSet.id == evaluation_set_id
+                    )
+                )
+            ).scalar_one_or_none()
         evaluation_run = EvaluationRun(
+            organization_id=organization_id,
             evaluation_set_id=evaluation_set_id,
             status=status,
             config=config or {},
@@ -736,6 +721,11 @@ class EvaluationRepository:
         merged_config = dict(current_config)
         merged_config.update(config_patch)
         evaluation_run.config = merged_config
+        # R18-01: the summary has its own column; ``config.metrics_summary`` stays for one
+        # release because the API, the gates and the frontend still read it there.
+        metrics_summary = config_patch.get("metrics_summary")
+        if isinstance(metrics_summary, dict):
+            evaluation_run.summary = dict(metrics_summary)
         await session.flush()
         await session.refresh(evaluation_run)
         return evaluation_run
@@ -753,8 +743,18 @@ class EvaluationRepository:
         answer_relevance_score: float | None = None,
         latency_ms: int | None = None,
         details: dict | None = None,
+        organization_id: UUID | None = None,
     ) -> EvaluationResult:
+        if organization_id is None:
+            organization_id = (
+                await session.execute(
+                    select(EvaluationRun.organization_id).where(
+                        EvaluationRun.id == evaluation_run_id
+                    )
+                )
+            ).scalar_one_or_none()
         evaluation_result = EvaluationResult(
+            organization_id=organization_id,
             evaluation_run_id=evaluation_run_id,
             evaluation_question_id=evaluation_question_id,
             generated_answer=generated_answer,

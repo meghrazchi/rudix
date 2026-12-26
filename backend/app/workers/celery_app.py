@@ -1,10 +1,12 @@
 import logging
+import os
 from time import perf_counter
 from typing import Any
 
 from celery import Celery  # type: ignore[import-untyped]
 from celery.schedules import crontab  # type: ignore[import-untyped]
 from celery.signals import (  # type: ignore[import-untyped]
+    celeryd_after_setup,
     task_failure,
     task_postrun,
     task_prerun,
@@ -95,6 +97,10 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "documents.delete": _route(settings.celery_queue_documents_deletion),
     "documents.reindex": _route(settings.celery_queue_documents_reindex),
     "evaluations.run": _route(settings.celery_queue_evaluations),
+    # 1.8.0 (R18-02): control task, no model calls.
+    "evaluations.runs.recover": _route(settings.celery_task_default_queue),
+    "evaluations.schedules.run_due": _route(settings.celery_task_default_queue),
+    "evaluations.judge.calibrate": _route(settings.celery_queue_evaluations),
     "connectors.sync.run": _route(settings.celery_queue_connector_sync),
     "connectors.sync.schedule_poll": _route(settings.celery_queue_connector_sync),
     "documents.graph_reindex": _route(settings.celery_queue_documents_reindex),
@@ -224,6 +230,16 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
         "schedule": settings.agent_run_reap_interval_seconds,
     },
     # anchor: D1
+    # 1.8.0 (R18-02): re-enqueue or fail evaluation runs that lost their worker.
+    "evaluations-runs-recover": {
+        "task": "evaluations.runs.recover",
+        "schedule": settings.evaluation_stuck_run_check_interval_seconds,
+    },
+    # 1.8.0 (R18-11): start due evaluation schedules and report regressions.
+    "evaluations-schedules-run-due": {
+        "task": "evaluations.schedules.run_due",
+        "schedule": settings.evaluation_schedule_poll_interval_seconds,
+    },
     "connector-sync-reap": {
         "task": "connectors.sync.reap",
         "schedule": settings.connector_sync_reap_interval_seconds,
@@ -369,6 +385,29 @@ def _check_worker_limits(*_: object, **__: object) -> None:
         check_consumer_timeout(settings)
     except ConsumerTimeoutConfigError as exc:
         raise SystemExit(str(exc)) from exc
+
+
+@celeryd_after_setup.connect
+def _publish_pool_size(sender: Any = None, instance: Any = None, **__: object) -> None:
+    """The page worker budget reserves memory for every process of this pool. Set in the
+    environment before the pool starts, because forked and spawned children inherit it."""
+    from app.workers.ingestion.page_workers.slots import POOL_SIZE_ENV
+
+    autoscale_max = getattr(instance, "max_concurrency", None) or 0
+    os.environ[POOL_SIZE_ENV] = str(max(int(instance.concurrency or 1), int(autoscale_max)))
+
+
+@worker_init.connect
+def _remove_stale_copies(*_: object, **__: object) -> None:
+    """Document copies of a killed worker; a failure must not keep the worker from starting."""
+    from app.workers.ingestion.temp_files import remove_stale_copies
+
+    try:
+        remove_stale_copies()
+    except Exception as exc:
+        logging.getLogger(__name__).warning(
+            "worker.stale_copy_cleanup_failed: %s", type(exc).__name__
+        )
 
 
 @worker_process_init.connect

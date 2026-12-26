@@ -48,6 +48,12 @@ def time_limit_conf(config: Settings) -> dict[str, Any]:
     }
 
 
+def longest_hard_limit(config: Settings) -> int:
+    """No task runs longer than this many seconds, unless its worker was killed."""
+    limits = [limit.hard for limit in config.celery_task_time_limits.values()]
+    return max([config.celery_task_default_time_limit, *limits])
+
+
 def hard_limits_over_consumer_timeout(config: Settings) -> list[tuple[str, int]]:
     """(task name or ``<default>``, hard limit) pairs that are not below the timeout."""
     timeout = config.celery_broker_consumer_timeout_seconds

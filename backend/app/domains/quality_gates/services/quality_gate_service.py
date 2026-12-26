@@ -8,7 +8,9 @@ configured on the gate.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
+from typing import Any
 
 from app.domains.quality_gates.schemas.quality_gates import (
     BaselineMetricDelta,
@@ -45,6 +47,30 @@ _REGRESSION_METRICS: list[tuple[str, str]] = [
     ("refusal_accuracy_score", "Refusal Accuracy"),
     ("language_adherence_score", "Language Adherence"),
 ]
+
+# Summary key to the paired comparison metrics that measure it, the preferred one first.
+# Keys without an entry keep the comparison of means.
+_PAIRED_KEYS: dict[str, tuple[str, ...]] = {
+    "retrieval_hit_rate": ("retrieval.hit_rate_at_k",),
+    "faithfulness_score": ("judge.faithfulness", "answer.faithfulness"),
+    "answer_relevance_score": ("judge.relevance",),
+    "refusal_accuracy_score": ("refusal.accuracy",),
+    "language_adherence_score": ("answer.language_match",),
+}
+
+
+def _paired_information(paired: Mapping[str, Any] | None, summary_key: str) -> dict[str, Any]:
+    """The paired test's p-value and interval of a metric, reported next to the delta of the
+    means. It never decides the check."""
+    for name in _PAIRED_KEYS.get(summary_key, ()):
+        block = (paired or {}).get(name)
+        if block is None:
+            continue
+        if block.get("insufficient_data") or block.get("not_comparable_reason"):
+            return {}
+        return {"paired_p_value": block.get("p_value"), "paired_ci": block.get("ci")}
+    return {}
+
 
 _SAFETY_THRESHOLD_KEY = "safety_pass_rate_min"
 # Maps safety threshold field → (safety summary key, label); R13-08 adds the agent cases.
@@ -135,6 +161,7 @@ def evaluate_regression(
     thresholds: QualityGateThresholds,
     evaluation_summary: dict | None,
     baseline_summary: dict | None,
+    paired: Mapping[str, Any] | None = None,
 ) -> tuple[list[GateCheckResult], list[BaselineMetricDelta]]:
     """Compare current metrics against a baseline and return regression checks + deltas.
 
@@ -185,6 +212,7 @@ def evaluate_regression(
                 current=current,
                 delta=delta,
                 regressed=regressed,
+                **_paired_information(paired, summary_key),
             )
         )
         if regressed:

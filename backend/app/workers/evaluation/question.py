@@ -68,6 +68,8 @@ class EvaluationQuestionComputation:
     metrics: EvaluationQuestionMetrics
     latency_ms: int
     details: dict[str, Any]
+    # R18-06: the full selected passages, for the judge. Never stored.
+    context_chunks: tuple[RetrievedChunk, ...] = ()
 
 
 def _to_retrieved_chunk(candidate: RetrievedCandidate) -> RetrievedChunk:
@@ -493,4 +495,5 @@ async def _evaluate_question_pipeline_async(
         metrics=question_metrics,
         latency_ms=total_latency_ms,
         details=details,
+        context_chunks=tuple(selected_chunks),
     )

@@ -1,7 +1,7 @@
 """data scope labels, assignments and metadata rules (1.9.0, R19-01)
 
 Revision ID: 20261220_0001
-Revises: 20261215_0002
+Revises: 20261216_0006
 Create Date: 2026-12-20 00:00:01.000000
 
 Adds three empty tables:
@@ -30,7 +30,7 @@ from alembic import op
 from app.db.rls import TENANT_RLS_POLICY_NAME, build_strict_policy_sql
 
 revision: str = "20261220_0001"
-down_revision: str | None = "20261215_0002"
+down_revision: str | None = "20261216_0006"
 branch_labels: Sequence[str] | None = None
 depends_on: Sequence[str] | None = None
 

@@ -58,6 +58,8 @@ DEFAULT_TASK_TIME_LIMITS: dict[str, dict[str, int]] = {
     # Evaluations run a dataset end to end; connector syncs checkpoint per page (D1), so a
     # time-limited run resumes from its checkpoint on retry.
     "evaluations.run": dict(_LONG),
+    # Verdicts are cached per batch, so a redelivery does not pay for a judged example again.
+    "evaluations.judge.calibrate": dict(_LONG),
     "safety_evals.run": dict(_LONG),
     "connectors.sync.run": dict(_LONG),
     "maintenance.retention.purge": dict(_LONG),

@@ -39,6 +39,7 @@ services:
 
   worker:
     image: ${RUDIX_WORKER_IMAGE}
+    init: true
     command: celery -A app.workers.celery_app:celery_app worker --loglevel=INFO
     env_file:
       - ../../.env.ci.integration

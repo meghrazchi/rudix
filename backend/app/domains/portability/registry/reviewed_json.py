@@ -62,10 +62,10 @@ REVIEWED_JSON_COLUMNS: dict[str, frozenset[str]] = {
             "security_scan_result",
         ]
     ),
-    "evaluation_dataset_versions": frozenset(["snapshot"]),
-    "evaluation_questions": frozenset(["metadata"]),
+    "evaluation_calibration_examples": frozenset(["context", "human_scores"]),
+    "evaluation_questions": frozenset(["forbidden_content", "metadata", "required_facts"]),
     "evaluation_results": frozenset(["details"]),
-    "evaluation_runs": frozenset(["config"]),
+    "evaluation_runs": frozenset(["config", "fingerprint", "summary"]),
     "evaluation_sets": frozenset(["scope"]),
     "external_item_tombstones": frozenset(["metadata"]),
     "external_items": frozenset(["metadata", "permissions"]),
