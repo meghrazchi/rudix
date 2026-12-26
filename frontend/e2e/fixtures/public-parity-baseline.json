@@ -172,8 +172,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "639b77375a4db8c7d43faf2f4d3febd6bb0a2a087cdb3abe4fae32c1ae6ead2e",
-    "mainStructureSha256": "6264ba5b1e92f65389255ecc96055ed9d86e52767182f6db4324d1af5f0f8d24"
+    "mainTextSha256": "47024667bd91ef95d24c0c9494e970cd0964c5f295182ca0961437974cdf989e",
+    "mainStructureSha256": "b0346a90e31d1c99db3a7b5d9e751c9d12fb92c974ee90c117e2c01b1b6b51f3"
   },
   "/ar/legal/acceptable-use": {
     "title": "سياسة الاستخدام المقبول | Rudix",
@@ -1577,8 +1577,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "639b77375a4db8c7d43faf2f4d3febd6bb0a2a087cdb3abe4fae32c1ae6ead2e",
-    "mainStructureSha256": "6264ba5b1e92f65389255ecc96055ed9d86e52767182f6db4324d1af5f0f8d24"
+    "mainTextSha256": "47024667bd91ef95d24c0c9494e970cd0964c5f295182ca0961437974cdf989e",
+    "mainStructureSha256": "b0346a90e31d1c99db3a7b5d9e751c9d12fb92c974ee90c117e2c01b1b6b51f3"
   },
   "/de/legal/acceptable-use": {
     "title": "Nutzungsrichtlinien | Rudix",
@@ -3024,8 +3024,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "639b77375a4db8c7d43faf2f4d3febd6bb0a2a087cdb3abe4fae32c1ae6ead2e",
-    "mainStructureSha256": "6264ba5b1e92f65389255ecc96055ed9d86e52767182f6db4324d1af5f0f8d24"
+    "mainTextSha256": "47024667bd91ef95d24c0c9494e970cd0964c5f295182ca0961437974cdf989e",
+    "mainStructureSha256": "b0346a90e31d1c99db3a7b5d9e751c9d12fb92c974ee90c117e2c01b1b6b51f3"
   },
   "/en/legal/acceptable-use": {
     "title": "Acceptable Use Policy | Rudix",
@@ -4465,8 +4465,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "639b77375a4db8c7d43faf2f4d3febd6bb0a2a087cdb3abe4fae32c1ae6ead2e",
-    "mainStructureSha256": "6264ba5b1e92f65389255ecc96055ed9d86e52767182f6db4324d1af5f0f8d24"
+    "mainTextSha256": "47024667bd91ef95d24c0c9494e970cd0964c5f295182ca0961437974cdf989e",
+    "mainStructureSha256": "b0346a90e31d1c99db3a7b5d9e751c9d12fb92c974ee90c117e2c01b1b6b51f3"
   },
   "/es/legal/acceptable-use": {
     "title": "Política de uso aceptable | Rudix",
@@ -5930,8 +5930,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "639b77375a4db8c7d43faf2f4d3febd6bb0a2a087cdb3abe4fae32c1ae6ead2e",
-    "mainStructureSha256": "6264ba5b1e92f65389255ecc96055ed9d86e52767182f6db4324d1af5f0f8d24"
+    "mainTextSha256": "47024667bd91ef95d24c0c9494e970cd0964c5f295182ca0961437974cdf989e",
+    "mainStructureSha256": "b0346a90e31d1c99db3a7b5d9e751c9d12fb92c974ee90c117e2c01b1b6b51f3"
   },
   "/fa/legal/acceptable-use": {
     "title": "سیاست استفاده قابل‌قبول | Rudix",
@@ -7356,8 +7356,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "639b77375a4db8c7d43faf2f4d3febd6bb0a2a087cdb3abe4fae32c1ae6ead2e",
-    "mainStructureSha256": "6264ba5b1e92f65389255ecc96055ed9d86e52767182f6db4324d1af5f0f8d24"
+    "mainTextSha256": "47024667bd91ef95d24c0c9494e970cd0964c5f295182ca0961437974cdf989e",
+    "mainStructureSha256": "b0346a90e31d1c99db3a7b5d9e751c9d12fb92c974ee90c117e2c01b1b6b51f3"
   },
   "/fr/legal/acceptable-use": {
     "title": "Politique d’utilisation acceptable | Rudix",
