@@ -109,6 +109,8 @@ export const scanInsightsSchema = z.object({
   documents_scanned: z.number(),
   documents_restricted: z.number(),
   documents_over_shared: z.number(),
+  // Of the last complete scan; null before the first one.
+  documents_failed: z.number().nullable(),
   oldest_scan_at: z.string().nullable(),
   last_full_scan_at: z.string().nullable(),
   active_rescan: rescanSchema.nullable(),

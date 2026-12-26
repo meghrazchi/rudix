@@ -6,6 +6,9 @@ transaction open. ``record_ingestion`` and ``record_rescan`` write the result in
 transaction under the document's row lock; a rescan that read an older text, or older
 policies, writes nothing. Both are idempotent: the same text gives the same rows.
 
+``record_leftover`` is for a document whose last ingestion did not finish. Its stored text is
+not the text that people see as the document, so the scan may only make things stricter.
+
 Matched text never leaves ``scan``: findings are counts, pages, and chunk numbers.
 """
 
@@ -37,6 +40,7 @@ from app.domains.ai_security.content.scan_policy import (
 )
 from app.domains.ai_security.repositories.content_detectors import ContentDetectorRepository
 from app.domains.ai_security.repositories.data_scan import (
+    LEFTOVER_STATUSES,
     DataScanPolicyRepository,
     Places,
     ScanTargetRepository,
@@ -104,11 +108,16 @@ class ScanResult:
 
 @dataclass(frozen=True)
 class IndexState:
-    """Which text of a document is indexed."""
+    """Which text of a document is stored."""
 
+    status: str
     version_id: UUID | None
     index_version: str | None
     chunks_created_at: datetime | None
+
+    @property
+    def leftover(self) -> bool:
+        return self.status in LEFTOVER_STATUSES
 
 
 def _covers(policy: DataScanPolicy, places: Places) -> bool:
@@ -215,15 +224,18 @@ async def scan(
 async def index_state(
     session: AsyncSession, organization_id: UUID, document_id: UUID
 ) -> IndexState | None:
-    """What is indexed for the document, under its row lock; ``None`` while it is not
-    ``indexed``: an ingestion owns it, or it is gone or blocked."""
+    """What is stored for the document, under its row lock; ``None`` while an ingestion owns it
+    or when it is gone. An ingestion that starts changes the status, so the state differs."""
     document = await _targets.lock_document(
         session, organization_id=organization_id, document_id=document_id
     )
-    if document is None or document.status != DocumentStatus.indexed.value:
+    if document is None or document.status not in (
+        DocumentStatus.indexed.value,
+        *LEFTOVER_STATUSES,
+    ):
         return None
     index_version, created_at = await _targets.newest_chunk(session, document_id=document_id)
-    return IndexState(document.current_version_id, index_version, created_at)
+    return IndexState(document.status, document.current_version_id, index_version, created_at)
 
 
 async def record_ingestion(
@@ -276,6 +288,36 @@ async def record_rescan(
             restrict = result is not None and result.keeps_away
             await set_restriction(session, document, restrict, source="rescan", result=result)
     _report(organization_id, document_id, result, source="rescan")
+    return True
+
+
+async def record_leftover(
+    organization_id: UUID,
+    document_id: UUID,
+    results: Sequence[ScanResult],
+    *,
+    state: IndexState,
+    session_factory: SessionFactory = SessionLocal,
+) -> bool:
+    """Store the scans of the text that an unfinished ingestion left behind, one per index
+    version. This may restrict the document and open or raise a finding. It never lifts a
+    restriction, ends a finding, touches an accepted one, or changes the status or the recorded
+    reason of it: the next ingestion does. Returns False like ``record_rescan``."""
+    async with session_factory() as session, session.begin():
+        if await index_state(session, organization_id, document_id) != state:
+            return False
+        now = datetime.now(UTC)
+        current = await fingerprint(session, organization_id, document_id)
+        if any(current != result.plan.fingerprint(result.accepted) for result in results):
+            return False
+        document = await session.get_one(Document, document_id)
+        for result in results:
+            await _store_findings(session, document, result.detections, now, leftover=True)
+            await session.flush()
+            if result.keeps_away:
+                await set_restriction(session, document, True, source="rescan", result=result)
+    for result in results:
+        _report(organization_id, document_id, result, source="rescan")
     return True
 
 
@@ -342,8 +384,19 @@ def _report(
     )
 
 
+def _raises(row: ContentFinding, found: Detection) -> bool:
+    return row.status == FindingStatus.remediated.value or (
+        row.status == FindingStatus.open.value and found.count > row.match_count
+    )
+
+
 async def _store_findings(
-    session: AsyncSession, document: Document, detections: Sequence[Detection], now: datetime
+    session: AsyncSession,
+    document: Document,
+    detections: Sequence[Detection],
+    now: datetime,
+    *,
+    leftover: bool = False,
 ) -> None:
     rows = {
         row.detector_id: row
@@ -360,9 +413,12 @@ async def _store_findings(
         row = rows.get(found.detector_id)
         if found.count == 0:
             # A check that did not finish proves nothing about an earlier finding.
-            if row is not None and found.error is None:
+            if row is not None and found.error is None and not leftover:
                 row.status = FindingStatus.remediated.value
                 row.match_count, row.locations = 0, []
+            continue
+        if leftover and row is not None and not _raises(row, found):
+            row.last_seen_at = now
             continue
         if row is None:
             row = ContentFinding(
@@ -378,7 +434,8 @@ async def _store_findings(
             # Gone and back, or an accepted finding that grew: somebody has to look again.
             row.status = FindingStatus.open.value
             row.reviewed_by_id, row.reviewed_at = None, None
-        row.document_version_id = document.current_version_id
+        # The current version may be the one that was never indexed.
+        row.document_version_id = None if leftover else document.current_version_id
         row.detector_version = found.version
         row.match_count = found.count
         row.confidence = found.band.value

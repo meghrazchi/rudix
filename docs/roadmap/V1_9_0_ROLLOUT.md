@@ -64,7 +64,7 @@ What to watch:
   Records stay until their retention ends.
 - Documents that a policy restricted stay out of assistant and agent retrieval after the flag is
   off. To release them, disable the policy or accept the finding and let the rescan finish while
-  the flag is still on.
+  the flag is still on. A failed, quarantined, or blocked document must be processed again.
 - `alembic downgrade 20261215_0002` removes the schema. It deletes every label, policy, issue,
   note, detector, and finding, makes restricted documents available again, drops the encrypted
   webhook secrets, and lets chat links show later messages again. Export what must be kept.

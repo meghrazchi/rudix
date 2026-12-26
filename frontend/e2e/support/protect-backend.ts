@@ -328,6 +328,7 @@ export async function installProtectBackend(
           documents_scanned: 9,
           documents_restricted: 1,
           documents_over_shared: 1,
+          documents_failed: 1,
           oldest_scan_at: null,
           last_full_scan_at: "2026-12-20T09:00:00Z",
           active_rescan: null,

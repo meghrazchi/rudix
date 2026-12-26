@@ -2014,10 +2014,13 @@ Order of the steps, rollback, and privacy notes: `docs/roadmap/V1_9_0_ROLLOUT.md
 - [ ] Once `data_scan_policies_v2` is on, somebody owns the policies. A policy adds to the
       `DLP_*` settings and to the scan of synced files, and cannot weaken them: the stricter
       action wins.
-- [ ] Documents whose last scan did not finish (`GET /data-scan/insights`, coverage) are looked
-      at: one with more than 20,000 stored chunks is never scanned completely and keeps its
-      restriction. Rescans cover indexed documents only, so a document whose reindex failed is
-      scanned when it is processed again, although its old text may still be searchable.
+- [ ] Documents whose last scan did not finish (`documents_failed` in `GET /data-scan/insights`) are
+      looked at: one with more than 20,000 stored chunks is never scanned completely and keeps its
+      restriction.
+- [ ] Failed, quarantined, and blocked documents are processed again or deleted. Their old text
+      may still be searchable. Rescans cover it and can restrict it, but only a successful
+      ingestion lifts the restriction, also after the finding was accepted. When a policy changes
+      while a document is processed and that ingestion fails, the next rescan covers it.
 - [ ] Documents with `restricted_from_ai` stay restricted after the flag is turned off.
       PostgreSQL decides this on every path; the filter in Qdrant only saves work.
 - [ ] `ai_activity_ensure_partition` and `ai_activity_drop_partition` are the only new

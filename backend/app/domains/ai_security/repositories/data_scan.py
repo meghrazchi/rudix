@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import case, func, select, union_all, update
+from sqlalchemy import ColumnElement, and_, case, func, or_, select, union_all, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,7 +19,25 @@ from app.models.connector_source import SourceDocument
 from app.models.document import Document, DocumentChunk
 from app.models.enums import DocumentStatus
 
+# The last ingestion of these did not finish. When it was a new version, the text from before is
+# still stored, and the assistant may read it.
+LEFTOVER_STATUSES = (
+    DocumentStatus.failed.value,
+    DocumentStatus.quarantined.value,
+    DocumentStatus.blocked.value,
+)
 ACTIVE_RUN = (RescanStatus.queued.value, RescanStatus.running.value)
+
+
+def _scannable() -> ColumnElement[bool]:
+    """Indexed, or left over with stored text."""
+    has_text = (
+        select(DocumentChunk.id).where(DocumentChunk.document_id == Document.id).correlate(Document)
+    ).exists()
+    return or_(
+        Document.status == DocumentStatus.indexed.value,
+        and_(Document.status.in_(LEFTOVER_STATUSES), has_text),
+    )
 
 
 @dataclass
@@ -158,10 +176,7 @@ class ScanTargetRepository:
     ) -> list[UUID]:
         stmt = (
             select(Document.id)
-            .where(
-                Document.organization_id == organization_id,
-                Document.status == DocumentStatus.indexed.value,
-            )
+            .where(Document.organization_id == organization_id, _scannable())
             .order_by(Document.id)
             .limit(limit)
         )
@@ -171,23 +186,31 @@ class ScanTargetRepository:
 
     async def count_documents(self, session: AsyncSession, *, organization_id: UUID) -> int:
         stmt = select(func.count(Document.id)).where(
-            Document.organization_id == organization_id,
-            Document.status == DocumentStatus.indexed.value,
+            Document.organization_id == organization_id, _scannable()
         )
         return int(await session.scalar(stmt) or 0)
 
-    async def passages(
-        self, session: AsyncSession, *, organization_id: UUID, document_id: UUID, limit: int
-    ) -> list[tuple[int, int | None, str]]:
-        """``(chunk index, page, text)`` of the chunks that hold the whole text:
-        parents and chunks without a parent, of the document's newest index version."""
-        newest = (
+    async def index_versions(self, session: AsyncSession, *, document_id: UUID) -> list[str | None]:
+        """Newest first. An ingestion that failed can leave chunks of two versions."""
+        stmt = (
             select(DocumentChunk.index_version)
             .where(DocumentChunk.document_id == document_id)
-            .order_by(DocumentChunk.created_at.desc())
-            .limit(1)
-            .scalar_subquery()
+            .group_by(DocumentChunk.index_version)
+            .order_by(func.max(DocumentChunk.created_at).desc())
         )
+        return list((await session.execute(stmt)).scalars().all())
+
+    async def passages(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        document_id: UUID,
+        index_version: str | None,
+        limit: int,
+    ) -> list[tuple[int, int | None, str]]:
+        """``(chunk index, page, text)`` of the chunks that hold the whole text of the index
+        version: parents and chunks without a parent."""
         rows = await session.execute(
             select(DocumentChunk.chunk_index, DocumentChunk.page_number, DocumentChunk.text)
             .join(Document, Document.id == DocumentChunk.document_id)
@@ -195,7 +218,7 @@ class ScanTargetRepository:
                 DocumentChunk.document_id == document_id,
                 Document.organization_id == organization_id,
                 DocumentChunk.parent_chunk_id.is_(None),
-                DocumentChunk.index_version == newest,
+                DocumentChunk.index_version == index_version,
             )
             .order_by(DocumentChunk.chunk_index)
             .limit(limit)

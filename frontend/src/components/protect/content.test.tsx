@@ -59,6 +59,7 @@ describe("content overview", () => {
     documents_scanned: 18,
     documents_restricted: 2,
     documents_over_shared: 1,
+    documents_failed: 5,
     oldest_scan_at: null,
     last_full_scan_at: "2026-12-01T10:00:00Z",
     active_rescan: null,
@@ -76,6 +77,8 @@ describe("content overview", () => {
     const user = userEvent.setup();
     renderProtect(<ContentInsightsPage />);
     expect(await screen.findByText(/Last full scan/)).toBeInTheDocument();
+    const failed = screen.getByText("Could not be scanned").parentElement;
+    expect(failed).toHaveTextContent("5 in the last full scan");
     expect(screen.getByText("Cards")).toBeInTheDocument();
     expect(screen.getByText("Sales")).toBeInTheDocument();
     const start = screen.getByRole("button", { name: /Scan all documents/ });
@@ -88,7 +91,7 @@ describe("content overview", () => {
     answer("GET /data-scan/insights", insights({ active_rescan: RUN }));
     await user.click(start);
     expect(
-      await screen.findByText("Scan running: 4 of 10"),
+      await screen.findByText("Scan running: 3 of 10"),
     ).toBeInTheDocument();
     const keys = sent("POST /data-scan/rescan").map(
       (call) => (call.headers as Record<string, string>)["Idempotency-Key"],
@@ -102,10 +105,16 @@ describe("content overview", () => {
     granted.delete("ai_security:manage");
     answer(
       "GET /data-scan/insights",
-      insights({ last_full_scan_at: null, by_detector: [], by_collection: [] }),
+      insights({
+        last_full_scan_at: null,
+        documents_failed: null,
+        by_detector: [],
+        by_collection: [],
+      }),
     );
     renderProtect(<ContentInsightsPage />);
     expect(await screen.findByText(/no full scan yet/)).toBeInTheDocument();
+    expect(screen.queryByText("Could not be scanned")).not.toBeInTheDocument();
     expect(screen.getAllByText("Nothing found")).toHaveLength(2);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });

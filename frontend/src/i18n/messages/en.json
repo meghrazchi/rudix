@@ -10339,6 +10339,8 @@
       "restricted": "Kept from the AI",
       "overShared": "Sensitive and shared widely",
       "ofDocuments": "of {total} documents",
+      "notScanned": "Could not be scanned",
+      "inLastScan": "in the last full scan",
       "rescan": "Scan all documents again",
       "rescanProgress": "Scan running: {done} of {total}",
       "byDetector": "Open findings by detector",

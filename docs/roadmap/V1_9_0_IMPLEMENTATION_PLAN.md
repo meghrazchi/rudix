@@ -581,8 +581,9 @@ recommended option unless a point below says otherwise.
 - Answers given before a topic was blocked stay in the chat history and can be read there.
 - Links made while the guard was off are not checked later; a chat link then shows no message from
   after the guard was switched on. The title of a shared session can still be changed.
-- Rescans cover indexed documents. One whose reindex failed keeps its old text searchable and is
-  scanned when it is processed again.
+- A document whose reindex failed or was held back keeps its old text searchable. Rescans cover it
+  and can restrict it; only a successful ingestion lifts that. When a policy changes while a
+  document is processed and that ingestion fails, no rescan starts for it by itself.
 - A check looks at one run, session, or person, like the detectors, and at most at the newest 500
   waiting outbox rows.
 - An imported detector whose configuration is not valid is switched off.

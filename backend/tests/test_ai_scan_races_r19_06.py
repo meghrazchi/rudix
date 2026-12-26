@@ -135,8 +135,10 @@ async def test_a_slow_rescan_does_not_apply_an_old_policy(
     assert await _queued(db_session) == 1
 
 
-@pytest.mark.parametrize("status", ["processing", "failed", "quarantined", "blocked"])
-async def test_only_indexed_documents_are_rescanned(db_session: AsyncSession, status: str) -> None:
+@pytest.mark.parametrize("status", ["uploaded", "processing", "deleting", "deleted"])
+async def test_a_document_that_something_else_works_on_is_not_rescanned(
+    db_session: AsyncSession, status: str
+) -> None:
     org_id, (target,), policy = await _world(db_session, "warn", "Clean.")
     await _set(db_session, target, status=status, restricted_from_ai=True)
     factory = factory_of(db_session)

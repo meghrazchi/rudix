@@ -160,13 +160,16 @@ class CollectionFindings(BaseModel):
 
 
 class DataScanInsightsResponse(BaseModel):
-    """Open findings only; ``documents_*`` count indexed documents."""
+    """Open findings only; ``documents_*`` count indexed documents, except
+    ``documents_failed``: those that the last complete rescan could not scan to the end
+    (null before the first one)."""
 
     generated_at: datetime
     documents_total: int
     documents_scanned: int
     documents_restricted: int
     documents_over_shared: int
+    documents_failed: int | None
     oldest_scan_at: datetime | None
     last_full_scan_at: datetime | None
     active_rescan: RescanResponse | None

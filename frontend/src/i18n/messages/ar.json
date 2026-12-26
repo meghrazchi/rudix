@@ -10460,6 +10460,8 @@
       "restricted": "محجوبة عن الذكاء الاصطناعي",
       "overShared": "حساسة ومشارَكة على نطاق واسع",
       "ofDocuments": "من {total} مستند",
+      "notScanned": "تعذّر فحصها",
+      "inLastScan": "في آخر فحص كامل",
       "rescan": "إعادة فحص كل المستندات",
       "rescanProgress": "الفحص جارٍ: {done} من {total}",
       "byDetector": "النتائج المفتوحة حسب أداة الكشف",

@@ -187,6 +187,7 @@ class FindingService:
             documents_over_shared=await self._repository.over_shared_documents(
                 session, organization_id=organization_id
             ),
+            documents_failed=completed.documents_failed if completed else None,
             oldest_scan_at=coverage.oldest_scan_at,
             last_full_scan_at=completed.finished_at if completed else None,
             active_rescan=rescan_response(newest)

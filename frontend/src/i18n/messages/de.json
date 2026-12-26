@@ -10466,6 +10466,8 @@
       "restricted": "Für KI gesperrt",
       "overShared": "Sensibel und breit geteilt",
       "ofDocuments": "von {total} Dokumenten",
+      "notScanned": "Nicht scannbar",
+      "inLastScan": "beim letzten vollständigen Scan",
       "rescan": "Alle Dokumente neu scannen",
       "rescanProgress": "Scan läuft: {done} von {total}",
       "byDetector": "Offene Funde nach Detektor",

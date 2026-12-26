@@ -45,7 +45,7 @@ def run_rescan(self: RudixTask, *, organization_id: str, run_id: str) -> bool:
 
 @celery_app.task(name=DOCUMENT_TASK, bind=True, base=RudixTask, ignore_result=True)
 def rescan_one(self: RudixTask, *, organization_id: str, document_id: str) -> bool:
-    return run_async(rescan_document(UUID(organization_id), UUID(document_id)))
+    return bool(run_async(rescan_document(UUID(organization_id), UUID(document_id))))
 
 
 @celery_app.task(name="ai_security.rescan.resume", bind=True, base=RudixTask, ignore_result=True)

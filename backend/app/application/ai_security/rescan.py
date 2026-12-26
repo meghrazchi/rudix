@@ -9,7 +9,8 @@ documents are ingested on, and an organization uses at most one worker at a time
 lease (``next_batch_at``). A worker that is killed loses the one document it was working on; the
 sweep queues the run again when the lease is over. A redelivered or doubled task finds the
 lease taken and stops. A document that fails is counted, logged, and passed over; so is one
-whose scan killed its worker ``_MAX_ATTEMPTS`` times.
+whose scan killed its worker ``_MAX_ATTEMPTS`` times. A scan that did not finish (a detector
+failed, or the text is too long) counts as failed too.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
+from enum import IntEnum
 from typing import Any, cast
 from uuid import UUID, uuid4
 
@@ -25,9 +27,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application import outbox
 from app.application.ai_security.data_scan import (
+    IndexState,
+    ScanResult,
     fingerprint,
     index_state,
     load_document_plan,
+    record_leftover,
     record_rescan,
     scan,
     set_restriction,
@@ -198,54 +203,103 @@ def _installation_rule(segments: list[Segment]) -> DlpScanResult | None:
     )
 
 
+type _Passages = list[tuple[int, int | None, str]]
+
+
 async def _read(
-    session: AsyncSession, organization_id: UUID, document_id: UUID
-) -> tuple[ScanPlan | None, list[tuple[int, int | None, str]]]:
+    session: AsyncSession, organization_id: UUID, document_id: UUID, state: IndexState
+) -> tuple[ScanPlan | None, list[_Passages]]:
+    """The texts to scan: the indexed one, or every one that is left over."""
     plan = await load_document_plan(session, organization_id, document_id)
     if plan is None:
         return None, []
-    # One more than the cap: a longer document must not pass as scanned.
-    return plan, await _targets.passages(
-        session, organization_id=organization_id, document_id=document_id, limit=_MAX_CHUNKS + 1
+    versions = [state.index_version]
+    if state.leftover:
+        versions = await _targets.index_versions(session, document_id=document_id)
+    texts = [
+        await _targets.passages(
+            session,
+            organization_id=organization_id,
+            document_id=document_id,
+            index_version=version,
+            # One more than the cap: a longer document must not pass as scanned.
+            limit=_MAX_CHUNKS + 1,
+        )
+        for version in versions
+    ]
+    return plan, [passages for passages in texts if passages]
+
+
+class RescanOutcome(IntEnum):
+    """``nothing`` is false: nothing was stored."""
+
+    nothing = 0
+    stored = 1
+    incomplete = 2
+
+
+async def _scan_text(
+    organization_id: UUID,
+    document_id: UUID,
+    plan: ScanPlan,
+    passages: _Passages,
+    session_factory: SessionFactory,
+) -> ScanResult:
+    segments = await asyncio.to_thread(_segments, passages[:_MAX_CHUNKS])
+    return await scan(
+        organization_id,
+        plan,
+        segments,
+        document_id=document_id,
+        installation=await asyncio.to_thread(_installation_rule, segments),
+        truncated=len(passages) > _MAX_CHUNKS,
+        session_factory=session_factory,
     )
 
 
 async def rescan_document(
     organization_id: UUID, document_id: UUID, *, session_factory: SessionFactory = SessionLocal
-) -> bool:
-    """Scan one indexed document from its stored chunks. False when nothing was stored: the
-    document is not indexed (its ingestion scans it), has no text here, or changed while it
-    was scanned; then it is queued again."""
+) -> RescanOutcome:
+    """Scan one document from its stored chunks. ``nothing``: an ingestion is working on it
+    (and scans it), it has no text here, or it changed while it was scanned; then it is queued
+    again. A document whose last ingestion did not finish can only become stricter
+    (``record_leftover``)."""
     async with session_factory() as session, session.begin():
         state = await index_state(session, organization_id, document_id)
         if state is None:
-            return False
-        plan, passages = await _read(session, organization_id, document_id)
-    result = None
-    if plan is not None:
-        if not passages:
-            # Nothing was read, which does not mean that nothing is there.
-            return False
-        segments = await asyncio.to_thread(_segments, passages[:_MAX_CHUNKS])
-        result = await scan(
+            return RescanOutcome.nothing
+        plan, texts = await _read(session, organization_id, document_id, state)
+    if not texts and (plan is not None or state.leftover):
+        # Nothing was read, which does not mean that nothing is there. Without a plan a
+        # restriction ends, but not on text that is left over.
+        return RescanOutcome.nothing
+    results = [
+        await _scan_text(organization_id, document_id, plan, passages, session_factory)
+        for passages in texts
+        if plan is not None
+    ]
+    if state.leftover:
+        stored = await record_leftover(
+            organization_id, document_id, results, state=state, session_factory=session_factory
+        )
+    else:
+        stored = await record_rescan(
             organization_id,
-            plan,
-            segments,
-            document_id=document_id,
-            installation=await asyncio.to_thread(_installation_rule, segments),
-            truncated=len(passages) > _MAX_CHUNKS,
+            document_id,
+            results[0] if results else None,
+            state=state,
             session_factory=session_factory,
         )
-    stored = await record_rescan(
-        organization_id, document_id, result, state=state, session_factory=session_factory
-    )
     if not stored:
         async with session_factory() as session, session.begin():
             if await index_state(session, organization_id, document_id) is not None:
                 await queue_document(
                     session, organization_id=organization_id, document_id=document_id
                 )
-    return stored
+        return RescanOutcome.nothing
+    if any(result.decision.incomplete for result in results):
+        return RescanOutcome.incomplete
+    return RescanOutcome.stored
 
 
 # --- one batch --------------------------------------------------------------------------
@@ -288,7 +342,10 @@ async def run_batch(
         try:
             if attempt > _MAX_ATTEMPTS:
                 raise _TooManyAttemptsError
-            await rescan_document(organization_id, document_id, session_factory=session_factory)
+            outcome = await rescan_document(
+                organization_id, document_id, session_factory=session_factory
+            )
+            failed = outcome == RescanOutcome.incomplete
         except Exception as exc:
             failed = True
             count(RESCAN_DOCUMENT_ERRORS_TOTAL)

@@ -4265,15 +4265,19 @@ stricter action wins, so a policy never weakens them.
 | `POST, PUT /data-scan/policies` | `name`, `enabled`, `detector_ids`, `scope` (`all`, `collections` with `collection_ids`, `connector_sources` with `source_ids`), `action`, `min_findings`, `min_confidence`; `PUT .../{id}` also `version`. A change starts a rescan |
 | `GET /data-scan/findings` | Filters `status`, `detector_id`, `document_id`, `confidence`, `over_shared`; keyset `cursor`, `limit` 1 to 100. Counts and places (page, chunk), never the matched text. `document_name` is null when the caller may not open the document |
 | `PATCH /data-scan/findings/{id}` | `status` `open` or `accepted`. Policies ignore an accepted finding until it grows. `remediated` is set by a scan that finds nothing any more |
-| `GET /data-scan/insights` | Coverage, restricted and over-shared documents, open findings by detector and by the 20 most affected collections, the running rescan |
-| `POST /data-scan/rescan` | Scan every indexed document again (`202`). Needs `Idempotency-Key`; the same key returns the same run. `409 rescan_running`, `data_scan_disabled` |
+| `GET /data-scan/insights` | Coverage, restricted and over-shared documents, open findings by detector and by the 20 most affected collections, the running rescan. `documents_failed`: documents the last complete rescan could not scan to the end, null before the first one |
+| `POST /data-scan/rescan` | Scan every document with stored text again (`202`). Needs `Idempotency-Key`; the same key returns the same run. `409 rescan_running`, `data_scan_disabled` |
 
 - Actions, from weak to strong: `allow`, `warn`, `restrict_from_ai`, `quarantine`, `reject`; the
   strongest one wins. With `restrict_from_ai` people who may open the document still find and
   read it, and the assistant and agents never do, also after the flag is turned off.
 - A rescan does not quarantine or reject a document that is in use: it restricts it and records
-  `warn`. It covers indexed documents, and passes over one that ended its worker three times
-  (`documents_failed`).
+  `warn`. It passes over a document that ended its worker three times. `documents_failed` counts
+  these and the documents that could not be scanned to the end; `documents_scanned` includes them.
+- A rescan covers indexed documents, and `failed`, `quarantined`, and `blocked` ones with stored
+  text, because the assistant may still read the text from before a failed reindex. For those it
+  may restrict the document and open or raise a finding. It never lifts a restriction, ends a
+  finding, touches an accepted one, or changes the status. The next ingestion that succeeds does.
 - A new version of a document is scanned before it is indexed. A restriction that the new text
   does not need ends when the new text replaces the old one, not before.
 - A document that joins or leaves a collection is scanned again when a policy covers

@@ -43,7 +43,8 @@ function RescanControl({
     return (
       <p role="status" className="text-sm">
         {t("rescanProgress", {
-          done: active.documents_scanned + active.documents_failed,
+          // Documents that failed are among those that were worked on.
+          done: active.documents_scanned,
           total: active.documents_total,
         })}
       </p>
@@ -68,21 +69,23 @@ function RescanControl({
 function Numbers({ data }: { data: ScanInsights }) {
   const t = useTranslations("protect.content");
   const format = useFormatter();
-  const tiles = [
-    ["scanned", data.documents_scanned],
-    ["restricted", data.documents_restricted],
-    ["overShared", data.documents_over_shared],
-  ] as const;
+  const ofAll = t("ofDocuments", { total: data.documents_total });
+  const tiles: [string, number, string][] = [
+    ["scanned", data.documents_scanned, ofAll],
+    ["restricted", data.documents_restricted, ofAll],
+    ["overShared", data.documents_over_shared, ofAll],
+  ];
+  if (data.documents_failed !== null) {
+    tiles.push(["notScanned", data.documents_failed, t("inLastScan")]);
+  }
   return (
-    <dl className="grid gap-4 sm:grid-cols-3">
-      {tiles.map(([key, value]) => (
+    <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {tiles.map(([key, value, note]) => (
         <div key={key} className="rounded-xl bg-[#faf9ff] p-4">
           <dt className="text-sm text-[#5f5b72]">{t(key)}</dt>
           <dd className="text-2xl font-bold">
             {format.number(value)}{" "}
-            <span className="text-sm font-normal text-[#5f5b72]">
-              {t("ofDocuments", { total: data.documents_total })}
-            </span>
+            <span className="text-sm font-normal text-[#5f5b72]">{note}</span>
           </dd>
         </div>
       ))}

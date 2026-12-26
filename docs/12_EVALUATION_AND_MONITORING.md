@@ -2094,7 +2094,7 @@ organization, user, document, or tool.
 | `rudix_ai_security_outbound_check_seconds` | `point` | How long they take |
 | `rudix_ai_security_data_scan_documents_total` | `source`, `outcome` | Documents judged by a data scan policy, at ingestion or in a rescan |
 | `rudix_ai_security_rescan_runs_total` | `outcome` | Rescans that ended |
-| `rudix_ai_security_rescan_document_errors_total` | none | Documents a rescan passed over |
+| `rudix_ai_security_rescan_document_errors_total` | none | Documents a rescan passed over after an error; scans that did not finish are in `documents_failed` only |
 
 Alerts (`infra/observability/prometheus/rules/ai_security.yml`):
 

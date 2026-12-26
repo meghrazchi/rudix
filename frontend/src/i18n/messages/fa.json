@@ -10464,6 +10464,8 @@
       "restricted": "دور از هوش مصنوعی",
       "overShared": "حساس و گسترده به اشتراک‌گذاشته",
       "ofDocuments": "از {total} سند",
+      "notScanned": "پویش‌نشدنی",
+      "inLastScan": "در آخرین پویش کامل",
       "rescan": "پویش دوباره همه سندها",
       "rescanProgress": "پویش در جریان: {done} از {total}",
       "byDetector": "یافته‌های باز بر پایه آشکارساز",

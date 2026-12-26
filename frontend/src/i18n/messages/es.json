@@ -10466,6 +10466,8 @@
       "restricted": "Excluidos de la IA",
       "overShared": "Sensibles y muy compartidos",
       "ofDocuments": "de {total} documentos",
+      "notScanned": "No se pudieron analizar",
+      "inLastScan": "en el último análisis completo",
       "rescan": "Volver a analizar todo",
       "rescanProgress": "Análisis en curso: {done} de {total}",
       "byDetector": "Hallazgos abiertos por detector",

@@ -188,6 +188,7 @@ async def test_scan_review_and_insights(
     active = (await cov_client.get(f"{BASE}/insights", headers=headers)).json()
     assert active["active_rescan"]["id"] == started.json()["id"]
     assert (active["documents_scanned"], active["last_full_scan_at"]) == (0, None)
+    assert active["documents_failed"] is None
 
     body = _policy(detector.id)
     await cov_client.post(f"{BASE}/policies", headers=headers, json=body)
@@ -200,6 +201,7 @@ async def test_scan_review_and_insights(
     counted = ("documents_total", "documents_scanned", "documents_restricted")
     assert [insights[name] for name in counted] == [3, 3, 3]
     assert insights["active_rescan"] is None and insights["last_full_scan_at"]
+    assert insights["documents_failed"] == 0
     assert insights["by_detector"][0]["findings"] == 3
     assert [item["documents"] for item in insights["by_collection"]] == [1]
     assert insights["documents_over_shared"] >= 2
