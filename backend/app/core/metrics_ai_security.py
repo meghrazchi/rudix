@@ -125,6 +125,7 @@ UNTAGGED_EVENTS = Gauge(
     "rudix_ai_security_untagged_events",
     "Evaluated events that still wait for their restricted topics",
     registry=registry,
+    multiprocess_mode="mostrecent",
 )
 ANSWER_TOPIC_CHECKS_TOTAL = Counter(
     "rudix_ai_security_answer_topic_checks_total",

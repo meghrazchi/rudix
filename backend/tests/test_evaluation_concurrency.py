@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import asyncio
 import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -298,6 +300,34 @@ def test_persist_failure_stops_the_run_and_cancels_the_rest(
     assert len(wiring.write_order) == 2
     assert wiring.gauge[-1] == 0
     assert len(env.run_async(_rows(env, run_id))) == 2
+
+
+def test_concurrent_questions_use_one_session_at_a_time(
+    ingestion_env: IngestionEnv,  # noqa: F811
+) -> None:
+    """The read of the restricted documents (R19-06) waits for a result that is being written,
+    and the other way round: closing one session must not end the work of another."""
+    env = ingestion_env
+    run_id, org_id, document_id = _seed_run(env)
+    Wiring(env, document_id)
+    now, most, opened = 0, 0, 0
+
+    @asynccontextmanager
+    async def _counted() -> AsyncIterator[Any]:
+        nonlocal now, most, opened
+        async with env.factory() as session:
+            now, opened = now + 1, opened + 1
+            most = max(most, now)
+            await asyncio.sleep(0.003)
+            try:
+                yield session
+            finally:
+                now -= 1
+
+    env.monkeypatch.setattr(evaluation_tasks, "SessionLocal", _counted)
+    _run(env, run_id, org_id, 3)
+    assert opened >= 2 * len(QUESTIONS) - 1  # a read and a write each; one search failed
+    assert most == 1
 
 
 def test_in_flight_gauge_helper(monkeypatch: pytest.MonkeyPatch) -> None:
