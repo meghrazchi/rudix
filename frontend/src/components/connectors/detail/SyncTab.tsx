@@ -1,11 +1,14 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import {
   formatDuration,
+  isActiveRun,
   runTone,
 } from "@/components/connectors/detail/connection-format";
+import { StopSyncButton } from "@/components/connectors/detail/StopSyncButton";
 import { SyncLog } from "@/components/connectors/detail/SyncLog";
 import type { LogEntry } from "@/components/connectors/detail/use-sync-log";
 import {
@@ -54,16 +57,22 @@ function CurrentSync({ run }: { run: SyncRun }) {
           style={{ width: `${percent ?? 5}%` }}
         />
       </div>
+      <StopSyncButton run={run} />
     </section>
   );
 }
 
 function RunRow({
   run,
+  canStop,
+  canRetry,
   isRetrying,
   onRetry,
 }: {
   run: SyncRun;
+  /** Another sync that runs besides the one shown on top. */
+  canStop: boolean;
+  canRetry: boolean;
   isRetrying: boolean;
   onRetry: (runId: string) => void;
 }) {
@@ -102,7 +111,8 @@ function RunRow({
         {run.started_at ? <RelativeDate value={run.started_at} /> : "-"}
       </PlainCell>
       <PlainCell className="text-end">
-        {run.status === "failed" ? (
+        {canStop ? <StopSyncButton run={run} /> : null}
+        {canRetry ? (
           <Button
             size="sm"
             disabled={isRetrying}
@@ -116,10 +126,12 @@ function RunRow({
   );
 }
 
-/** Progress of the running sync, the last runs and the live log. */
+/** The running sync, its live log, the schedules and the last runs. */
 export function SyncTab({
   runs,
   activeRun,
+  schedules,
+  removedJobIds,
   isLoading,
   error,
   onReload,
@@ -129,6 +141,9 @@ export function SyncTab({
 }: {
   runs: SyncRun[];
   activeRun: SyncRun | undefined;
+  schedules: ReactNode;
+  /** The server does not repeat runs of a removed schedule. */
+  removedJobIds: ReadonlySet<string>;
   isLoading: boolean;
   error: unknown;
   onReload: () => void;
@@ -141,6 +156,7 @@ export function SyncTab({
     <div className="space-y-8">
       {activeRun ? <CurrentSync run={activeRun} /> : null}
       <SyncLog entries={log} isActive={Boolean(activeRun)} />
+      {schedules}
       <section aria-labelledby="sync-runs-title">
         <h2
           id="sync-runs-title"
@@ -171,6 +187,10 @@ export function SyncTab({
               <RunRow
                 key={run.id}
                 run={run}
+                canStop={isActiveRun(run) && run.id !== activeRun?.id}
+                canRetry={
+                  run.status === "failed" && !removedJobIds.has(run.sync_job_id)
+                }
                 isRetrying={isRetrying}
                 onRetry={onRetry}
               />

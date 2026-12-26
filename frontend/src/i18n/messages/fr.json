@@ -2645,7 +2645,13 @@
       "fileCount": "{count, plural, one {# fichier} other {# fichiers}}",
       "noDocumentsForFilters": "Aucun document ne correspond à ces filtres.",
       "reindexAllConfirmTitle": "Réindexer tous les fichiers en attente ?",
-      "reindexAllConfirmBody": "Les fichiers importés ou en échec sont traités à nouveau : {count}. Les fichiers indexés ne changent pas."
+      "reindexAllConfirmBody": "Les fichiers importés ou en échec sont traités à nouveau : {count}. Les fichiers indexés ne changent pas.",
+      "statusPendingScan": "En attente d’analyse",
+      "statusInfected": "Infecté",
+      "statusExtractionFailed": "Texte illisible",
+      "statusOcrApplied": "Lu par OCR",
+      "statusSkipped": "Ignoré",
+      "statusUnsupported": "Non pris en charge"
     },
     "deleteModal": {
       "titlePlural": "Supprimer {count} documents ?",
@@ -2940,7 +2946,13 @@
         "delete_requested": "Suppression demandée",
         "retained_by_policy": "Conservé par la politique",
         "quarantined": "En quarantaine",
-        "blocked": "Bloqué"
+        "blocked": "Bloqué",
+        "pending_scan": "En attente d’analyse",
+        "infected": "Infecté",
+        "extraction_failed": "Texte illisible",
+        "ocr_applied": "Lu par OCR",
+        "skipped": "Ignoré",
+        "unsupported": "Non pris en charge"
       },
       "graphStatuses": {
         "not_started": "non démarré",
@@ -2967,6 +2979,17 @@
         "expired": "expiré",
         "deprecated": "déprécié",
         "archived": "archivé"
+      },
+      "statusHelp": {
+        "pending_scan": "Le fichier attend l’analyse de sécurité.",
+        "infected": "Un logiciel malveillant a été détecté dans ce fichier. Il n’est pas indexé.",
+        "extraction_failed": "Aucun texte n’a pu être lu dans ce fichier.",
+        "ocr_applied": "Le fichier contient des pages numérisées, son texte a été lu par OCR.",
+        "skipped": "Une copie identique existe déjà dans l’espace de travail, le fichier n’a pas été réindexé.",
+        "unsupported": "Ce format de fichier ne peut pas être indexé.",
+        "quarantined": "Le fichier est retenu jusqu’à la vérification par un administrateur.",
+        "blocked": "Une règle de protection des données a bloqué ce fichier.",
+        "retained_by_policy": "Une règle de conservation garde ce fichier. Il ne peut pas encore être supprimé."
       }
     },
     "relations": {
@@ -4842,11 +4865,37 @@
         "expiresLabel": "Expire"
       },
       "schedule": {
-        "everyMinutes": "Toutes les {count} min",
+        "everyMinutes": "Toutes les {count} minutes",
         "manualOnly": "Manuelle uniquement",
-        "pause": "Suspendre la planification",
-        "resume": "Reprendre la planification",
-        "none": "Aucune"
+        "none": "Aucune",
+        "title": "Planification",
+        "timeZone": "Heures dans votre fuseau horaire ({zone}).",
+        "everyHours": "{count, plural, =1 {Toutes les heures} other {Toutes les # heures}}",
+        "everyDays": "{count, plural, =1 {Tous les jours} other {Tous les # jours}}",
+        "everyWeek": "Toutes les semaines",
+        "next": "prochaine synchronisation {date}",
+        "off": "Désactivée",
+        "more": "{count, plural, one {et 1 autre} other {et # autres}}",
+        "menu": "Actions pour \"{name}\"",
+        "add": "Ajouter une planification",
+        "change": "Modifier",
+        "changeLater": "Modifier après la synchronisation",
+        "remove": "Retirer",
+        "save": "Enregistrer",
+        "addTitle": "Ajouter une planification",
+        "addDescription": "La première synchronisation démarre dans quelques minutes. Les suivantes respectent l’intervalle choisi.",
+        "changeTitle": "Modifier la planification",
+        "changeDescription": "La planification modifiée remplace l’ancienne et est activée. Sa première synchronisation démarre dans quelques minutes et relit toute la source.",
+        "frequency": "À quelle fréquence",
+        "name": "Nom",
+        "nameHint": "Facultatif. Sans nom, l’intervalle est affiché.",
+        "oldKept": "La nouvelle planification a été ajoutée, mais l’ancienne n’a pas pu être retirée. Retirez-la de la liste.",
+        "emptyTitle": "Aucune planification",
+        "emptyDescription": "Cette source ne se synchronise pas d’elle-même.",
+        "removed": "Planifications retirées ({count})",
+        "useAgain": "Réutiliser",
+        "removeTitle": "Retirer cette planification ?",
+        "removeDescription": "La source ne se synchronise plus selon cette planification. Les documents restent et vous pourrez la réutiliser plus tard."
       },
       "log": {
         "title": "Journal de synchronisation",
@@ -4872,7 +4921,8 @@
         "syncing": "Synchronisation…",
         "starting": "Démarrage…",
         "syncNow": "Synchroniser maintenant",
-        "retry": "Réessayer"
+        "retry": "Réessayer",
+        "stopSync": "Arrêter la synchronisation"
       },
       "stats": {
         "syncStatus": "Synchronisation",
@@ -4961,7 +5011,9 @@
         "fullResyncTitle": "Tout relire ?",
         "fullResync": "Tous les éléments de cette source sont relus et réindexés. Cela peut durer pour les grandes sources.",
         "disconnectTitle": "Déconnecter {name} ?",
-        "disconnect": "La synchronisation s’arrête et l’accès enregistré est révoqué. La source reste dans la liste."
+        "disconnect": "La synchronisation s’arrête et l’accès enregistré est révoqué. La source reste dans la liste.",
+        "stopSyncTitle": "Arrêter cette synchronisation ?",
+        "stopSync": "Ce qui est déjà enregistré reste. La planification ne change pas."
       }
     },
     "setup": {
@@ -4990,7 +5042,8 @@
       },
       "validation": {
         "required": "Ce champ est obligatoire.",
-        "url": "Saisissez une adresse http(s) complète."
+        "url": "Saisissez une adresse http(s) complète.",
+        "id": "Saisissez uniquement les identifiants, sans espaces ni barres obliques."
       },
       "basics": {
         "connectionName": "Nom de la connexion",
@@ -5036,7 +5089,7 @@
         "google_drive": {
           "folder_ids": {
             "label": "ID des dossiers",
-            "description": "Limiter la synchronisation à certains dossiers Google Drive.",
+            "description": "Synchronise uniquement ces dossiers et leur contenu. L’identifiant est la dernière partie de l’adresse web du dossier.",
             "placeholder": "folder-id-1, folder-id-2"
           },
           "drive_ids": {

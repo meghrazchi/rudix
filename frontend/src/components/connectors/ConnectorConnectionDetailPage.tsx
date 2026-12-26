@@ -7,20 +7,21 @@ import { useLocale, useTranslations } from "next-intl";
 import { ConnectorConflictPanel } from "@/components/connectors/ConnectorConflictPanel";
 import { ConnectorPermissionReviewPanel } from "@/components/connectors/ConnectorPermissionReviewPanel";
 import {
-  intervalMinutes,
+  firstSyncAt,
   isActiveRun,
-  nextSyncAt,
   syncState,
   syncStateTone,
 } from "@/components/connectors/detail/connection-format";
 import { ConnectionMenu } from "@/components/connectors/detail/ConnectionMenu";
 import { CredentialSection } from "@/components/connectors/detail/CredentialSection";
+import { ScheduleSection } from "@/components/connectors/detail/ScheduleSection";
 import { SyncTab } from "@/components/connectors/detail/SyncTab";
 import {
   CONNECTIONS_HREF,
   useConnectionActions,
   useConnectionData,
 } from "@/components/connectors/detail/use-connection-detail";
+import { useFrequencyLabel } from "@/components/connectors/detail/use-frequency-label";
 import { useSyncLog } from "@/components/connectors/detail/use-sync-log";
 import { RelativeDate } from "@/components/documents/RelativeDate";
 import { StatusText } from "@/components/documents/StatusText";
@@ -34,15 +35,20 @@ import { listSyncConflicts, type SyncJob } from "@/lib/api/connector-sync";
 import { getPermissionReview } from "@/lib/api/connectors";
 import { queryKeys } from "@/lib/api/query";
 
-/** Interval, name and, when it does not run, the state of the schedule. */
-function ScheduleFact({ job }: { job: SyncJob | undefined }) {
+/** Interval and name of the schedule, its state when off, and how many more. */
+function ScheduleFact({
+  job,
+  more,
+}: {
+  job: SyncJob | undefined;
+  more: number;
+}) {
   const t = useTranslations("connectors.detail");
+  const frequencyLabel = useFrequencyLabel();
   if (!job) return <>{t("schedule.none")}</>;
   return (
     <>
-      {job.schedule.type === "interval"
-        ? t("schedule.everyMinutes", { count: intervalMinutes(job) })
-        : t("schedule.manualOnly")}
+      {frequencyLabel(job)}
       <span className="text-app-ink-muted block">
         <bdi>{job.name}</bdi>
         {job.status === "active" ? null : (
@@ -54,6 +60,11 @@ function ScheduleFact({ job }: { job: SyncJob | undefined }) {
           </>
         )}
       </span>
+      {more > 0 ? (
+        <span className="text-app-ink-muted block">
+          {t("schedule.more", { count: more })}
+        </span>
+      ) : null}
     </>
   );
 }
@@ -75,7 +86,7 @@ export function ConnectorConnectionDetailPage({
   const locale = useLocale();
   const data = useConnectionData(connectionId);
   const { job, runs, activeRun } = data;
-  const actions = useConnectionActions(connectionId, job?.id);
+  const actions = useConnectionActions(connectionId, data.syncJobId);
   const log = useSyncLog(data.liveRun);
   const reviewQuery = useQuery({
     queryKey: queryKeys.connectorPermissionReview(connectionId),
@@ -147,11 +158,7 @@ export function ConnectorConnectionDetailPage({
                 ? t("actions.starting")
                 : t("actions.syncNow")}
           </Button>
-          <ConnectionMenu
-            name={connection.display_name}
-            job={job}
-            actions={actions}
-          />
+          <ConnectionMenu name={connection.display_name} actions={actions} />
         </>
       }
       facts={[
@@ -174,9 +181,21 @@ export function ConnectorConnectionDetailPage({
         },
         {
           label: t("stats.nextSync"),
-          value: <NextSyncFact at={nextSyncAt(job)} />,
+          value: <NextSyncFact at={firstSyncAt(data.jobs, runs)} />,
         },
-        { label: t("stats.schedule"), value: <ScheduleFact job={job} /> },
+        {
+          label: t("stats.schedule"),
+          value: (
+            <ScheduleFact
+              job={job}
+              more={
+                data.jobs.filter(
+                  (other) => other.status === "active" && other.id !== job?.id,
+                ).length
+              }
+            />
+          ),
+        },
       ]}
     >
       {actions.error ? (
@@ -208,6 +227,28 @@ export function ConnectorConnectionDetailPage({
                   data.liveRun && isActiveRun(data.liveRun)
                     ? data.liveRun
                     : undefined
+                }
+                removedJobIds={
+                  new Set(
+                    data.jobs
+                      .filter((other) => other.status === "disabled")
+                      .map((other) => other.id),
+                  )
+                }
+                schedules={
+                  <ScheduleSection
+                    connectionId={connection.id}
+                    jobs={data.jobs}
+                    runs={runs}
+                    isLoading={data.jobsQuery.isLoading}
+                    error={data.jobsQuery.error}
+                    onReload={() => void data.jobsQuery.refetch()}
+                    isBlocked={
+                      reviewQuery.data?.is_confirmed === false ||
+                      connection.status !== "active"
+                    }
+                    isSyncing={Boolean(activeRun)}
+                  />
                 }
                 isLoading={data.runsQuery.isLoading}
                 error={data.runsQuery.error}

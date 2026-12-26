@@ -52,6 +52,12 @@ function parseStatusFilter(value: string | null): StatusFilter {
     "deleting",
     "deleted",
     "retained_by_policy",
+    "pending_scan",
+    "infected",
+    "extraction_failed",
+    "ocr_applied",
+    "skipped",
+    "unsupported",
   ];
   return supported.includes(value as DocumentStatus)
     ? (value as DocumentStatus)
@@ -116,13 +122,13 @@ function parseOffset(value: string | null): number {
   return parsed;
 }
 
+const DANGER_STATUSES = ["failed", "blocked", "infected", "extraction_failed"];
+const WARNING_STATUSES = ["quarantined", "retained_by_policy", "unsupported"];
+
 /** Only problems are coloured; the word says the rest. */
 function statusTone(status: string): StatusTextTone {
-  if (status === "failed" || status === "blocked") return "danger";
-  if (status === "quarantined" || status === "retained_by_policy") {
-    return "warning";
-  }
-  return "neutral";
+  if (DANGER_STATUSES.includes(status)) return "danger";
+  return WARNING_STATUSES.includes(status) ? "warning" : "neutral";
 }
 
 function freshnessTone(status: FreshnessFilter | undefined): StatusTextTone {

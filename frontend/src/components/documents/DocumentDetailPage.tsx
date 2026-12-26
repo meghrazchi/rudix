@@ -105,6 +105,11 @@ export function DocumentDetailPage({ documentId }: DocumentDetailPageProps) {
             : ""}
         </p>
       ) : null}
+      {td.has(`statusHelp.${currentStatus}`) ? (
+        <p className="text-app-ink-muted max-w-3xl text-sm">
+          {td(`statusHelp.${currentStatus}`)}
+        </p>
+      ) : null}
       {detail.review_status && WARN_FRESHNESS.includes(detail.review_status) ? (
         <p className="border-app-warning text-app-ink max-w-3xl border-s-2 ps-3 text-sm">
           {td("freshnessWarning", {

@@ -2639,7 +2639,13 @@
       "fileCount": "{count, plural, one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملف}}",
       "noDocumentsForFilters": "لا يوجد مستند يطابق عوامل التصفية هذه.",
       "reindexAllConfirmTitle": "إعادة فهرسة كل الملفات المعلقة؟",
-      "reindexAllConfirmBody": "تُعالج الملفات المرفوعة أو الفاشلة من جديد: {count}. تبقى الملفات المفهرسة كما هي."
+      "reindexAllConfirmBody": "تُعالج الملفات المرفوعة أو الفاشلة من جديد: {count}. تبقى الملفات المفهرسة كما هي.",
+      "statusPendingScan": "بانتظار الفحص",
+      "statusInfected": "مصاب",
+      "statusExtractionFailed": "تعذرت قراءة النص",
+      "statusOcrApplied": "قُرئ بتقنية OCR",
+      "statusSkipped": "تم تخطيه",
+      "statusUnsupported": "غير مدعوم"
     },
     "deleteModal": {
       "titlePlural": "حذف {count} مستندات؟",
@@ -2934,7 +2940,13 @@
         "delete_requested": "طُلب الحذف",
         "retained_by_policy": "محتفظ به وفق السياسة",
         "quarantined": "في الحجر",
-        "blocked": "محظور"
+        "blocked": "محظور",
+        "pending_scan": "بانتظار الفحص",
+        "infected": "مصاب",
+        "extraction_failed": "تعذرت قراءة النص",
+        "ocr_applied": "قُرئ بتقنية OCR",
+        "skipped": "تم تخطيه",
+        "unsupported": "غير مدعوم"
       },
       "graphStatuses": {
         "not_started": "لم يبدأ",
@@ -2961,6 +2973,17 @@
         "expired": "منتهي",
         "deprecated": "مهمل",
         "archived": "مؤرشف"
+      },
+      "statusHelp": {
+        "pending_scan": "الملف بانتظار الفحص الأمني.",
+        "infected": "عُثر على برمجية خبيثة في هذا الملف ولن يُفهرس.",
+        "extraction_failed": "تعذرت قراءة أي نص من هذا الملف.",
+        "ocr_applied": "يحتوي الملف على صفحات ممسوحة ضوئيًا، فقُرئ نصه بتقنية OCR.",
+        "skipped": "توجد نسخة مطابقة في مساحة العمل، لذا لم يُفهرس الملف مجددًا.",
+        "unsupported": "لا يمكن فهرسة صيغة هذا الملف.",
+        "quarantined": "الملف محتجز حتى يراجعه مسؤول.",
+        "blocked": "حظرت قاعدة لحماية البيانات هذا الملف.",
+        "retained_by_policy": "تُبقي قاعدة احتفاظ هذا الملف. لا يمكن حذفه بعد."
       }
     },
     "relations": {
@@ -4836,11 +4859,37 @@
         "expiresLabel": "تنتهي"
       },
       "schedule": {
-        "everyMinutes": "كل {count} دقيقة",
+        "everyMinutes": "{count, plural, few {كل # دقائق} other {كل # دقيقة}}",
         "manualOnly": "يدوية فقط",
-        "pause": "إيقاف الجدولة مؤقتًا",
-        "resume": "استئناف الجدولة",
-        "none": "لا توجد"
+        "none": "لا توجد",
+        "title": "الجدولة",
+        "timeZone": "الأوقات حسب منطقتك الزمنية ({zone}).",
+        "everyHours": "{count, plural, one {كل ساعة} two {كل ساعتين} few {كل # ساعات} other {كل # ساعة}}",
+        "everyDays": "{count, plural, one {كل يوم} two {كل يومين} few {كل # أيام} other {كل # يومًا}}",
+        "everyWeek": "كل أسبوع",
+        "next": "المزامنة التالية {date}",
+        "off": "متوقفة",
+        "more": "{count, plural, one {وواحدة أخرى} two {واثنتان أخريان} few {و# أخرى} other {و# أخرى}}",
+        "menu": "إجراءات \"{name}\"",
+        "add": "إضافة جدولة",
+        "change": "تغيير",
+        "changeLater": "التغيير بعد انتهاء المزامنة",
+        "remove": "إزالة",
+        "save": "حفظ",
+        "addTitle": "إضافة جدولة",
+        "addDescription": "تبدأ المزامنة الأولى خلال دقائق قليلة، وتتبعها البقية بالفاصل المختار.",
+        "changeTitle": "تغيير الجدولة",
+        "changeDescription": "تحل الجدولة المعدلة محل القديمة وتكون مفعّلة. تبدأ مزامنتها الأولى خلال دقائق قليلة وتقرأ المصدر كله من جديد.",
+        "frequency": "عدد المرات",
+        "name": "الاسم",
+        "nameHint": "اختياري. من دون اسم يظهر الفاصل الزمني.",
+        "oldKept": "أُضيفت الجدولة الجديدة، لكن تعذرت إزالة القديمة. أزلها من القائمة.",
+        "emptyTitle": "لا توجد جدولة",
+        "emptyDescription": "لا تتم مزامنة هذا المصدر تلقائيًا.",
+        "removed": "الجدولات المُزالة ({count})",
+        "useAgain": "استخدام مجددًا",
+        "removeTitle": "هل تريد إزالة هذه الجدولة؟",
+        "removeDescription": "لن يُزامَن المصدر وفق هذه الجدولة. تبقى المستندات ويمكنك استخدام الجدولة لاحقًا."
       },
       "log": {
         "title": "سجل المزامنة",
@@ -4866,7 +4915,8 @@
         "syncing": "جارٍ المزامنة…",
         "starting": "جارٍ البدء…",
         "syncNow": "المزامنة الآن",
-        "retry": "إعادة المحاولة"
+        "retry": "إعادة المحاولة",
+        "stopSync": "إيقاف المزامنة"
       },
       "stats": {
         "syncStatus": "المزامنة",
@@ -4955,7 +5005,9 @@
         "fullResyncTitle": "هل تريد قراءة كل شيء مجددًا؟",
         "fullResync": "تُقرأ كل عناصر هذا المصدر وتُفهرس من جديد. قد يستغرق ذلك وقتًا للمصادر الكبيرة.",
         "disconnectTitle": "هل تريد فصل {name}؟",
-        "disconnect": "تتوقف المزامنة ويُلغى الوصول المخزّن. يبقى المصدر في القائمة."
+        "disconnect": "تتوقف المزامنة ويُلغى الوصول المخزّن. يبقى المصدر في القائمة.",
+        "stopSyncTitle": "هل تريد إيقاف هذه المزامنة؟",
+        "stopSync": "يبقى ما حُفظ حتى الآن. لا تتغير الجدولة."
       }
     },
     "setup": {
@@ -4984,7 +5036,8 @@
       },
       "validation": {
         "required": "هذا الحقل مطلوب.",
-        "url": "استخدم عنوان http(s) كاملًا."
+        "url": "استخدم عنوان http(s) كاملًا.",
+        "id": "أدخل المعرّفات فقط، من دون مسافات أو خطوط مائلة."
       },
       "basics": {
         "connectionName": "اسم الاتصال",
@@ -5030,7 +5083,7 @@
         "google_drive": {
           "folder_ids": {
             "label": "معرّفات المجلدات",
-            "description": "قصر المزامنة على مجلدات محددة في Google Drive.",
+            "description": "مزامنة هذه المجلدات ومحتواها فقط. المعرّف هو الجزء الأخير من عنوان الويب للمجلد.",
             "placeholder": "folder-id-1, folder-id-2"
           },
           "drive_ids": {

@@ -20,6 +20,7 @@ describe("filter parsers", () => {
   it("parses status filter with fallbacks", () => {
     expect(parseStatusFilter(null)).toBe("all");
     expect(parseStatusFilter("indexed")).toBe("indexed");
+    expect(parseStatusFilter("infected")).toBe("infected");
     expect(parseStatusFilter("bogus")).toBe("all");
   });
 
@@ -61,6 +62,10 @@ describe("state tones", () => {
     ["blocked", "danger"],
     ["quarantined", "warning"],
     ["retained_by_policy", "warning"],
+    ["infected", "danger"],
+    ["extraction_failed", "danger"],
+    ["unsupported", "warning"],
+    ["pending_scan", "neutral"],
   ] as const)("marks status %s as %s", (status, tone) => {
     expect(statusTone(status)).toBe(tone);
   });

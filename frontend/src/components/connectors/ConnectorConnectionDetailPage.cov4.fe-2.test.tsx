@@ -170,7 +170,8 @@ describe("ConnectorConnectionDetailPage schedule", () => {
     renderPage();
 
     expect(
-      (await screen.findByText("Hourly sync")).parentElement,
+      (await screen.findByText("Hourly sync", { selector: "bdi" }))
+        .parentElement,
     ).toHaveTextContent("Hourly sync, archived");
   });
 });

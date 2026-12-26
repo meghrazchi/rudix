@@ -95,11 +95,17 @@ export function externalAccountPlaceholder(providerKey: string): string {
   return "acme.atlassian.net";
 }
 
+/** IDs are pasted from web addresses; a part of the address is no ID. */
+function isIdList(name: string): boolean {
+  return name === "folder_ids" || name === "drive_ids";
+}
+
 export function validateConfigField(
+  name: string,
   field: ProviderConfigSchemaField,
   rawValue: string | boolean,
   required: boolean,
-): "required" | "url" | null {
+): "required" | "url" | "id" | null {
   if (field.type === "boolean") {
     return null;
   }
@@ -113,6 +119,9 @@ export function validateConfigField(
   }
   if (field.format === "uri" && !/^https?:\/\/.+/i.test(value)) {
     return "url";
+  }
+  if (isIdList(name) && toStringArray(value).some((id) => /[\s/]/.test(id))) {
+    return "id";
   }
   return null;
 }

@@ -13,6 +13,9 @@ export type SyncState =
 
 const CREDENTIAL_PROBLEMS = ["error", "expired", "revoked"];
 const DEFAULT_INTERVAL_MINUTES = 60;
+/** The server keeps every interval between 5 minutes and one week. */
+const MIN_INTERVAL_MINUTES = 5;
+const MAX_INTERVAL_MINUTES = 10_080;
 
 export function isActiveRun(run: SyncRun): boolean {
   return run.status === "running" || run.status === "queued";
@@ -59,16 +62,37 @@ export function runTone(status: string): StatusTextTone {
 }
 
 export function intervalMinutes(job: SyncJob): number {
-  return job.schedule.interval_minutes ?? DEFAULT_INTERVAL_MINUTES;
+  const minutes = job.schedule.interval_minutes ?? DEFAULT_INTERVAL_MINUTES;
+  return Math.min(
+    Math.max(minutes, MIN_INTERVAL_MINUTES),
+    MAX_INTERVAL_MINUTES,
+  );
 }
 
-/** The planned start of the next sync; null when nothing is planned. */
-export function nextSyncAt(job: SyncJob | undefined): string | null {
-  if (!job || job.status !== "active" || job.schedule.type !== "interval") {
-    return null;
-  }
-  const from = new Date(job.last_run_at ?? job.created_at).getTime();
-  return new Date(from + intervalMinutes(job) * 60_000).toISOString();
+/**
+ * The planned start of the next sync; null when nothing is planned. The server
+ * counts from the last scheduled start, a sync by hand does not move it. A
+ * schedule that never ran is due at once.
+ */
+export function nextSyncAt(job: SyncJob, runs: SyncRun[]): string | null {
+  if (job.status !== "active" || job.schedule.type !== "interval") return null;
+  const lastScheduled = runs.find(
+    (run) => run.sync_job_id === job.id && run.trigger_type === "scheduled",
+  );
+  const from = lastScheduled?.created_at ?? job.last_run_at;
+  if (!from) return job.created_at;
+  return new Date(
+    new Date(from).getTime() + intervalMinutes(job) * 60_000,
+  ).toISOString();
+}
+
+/** The first planned sync of all schedules. */
+export function firstSyncAt(jobs: SyncJob[], runs: SyncRun[]): string | null {
+  const planned = jobs
+    .map((job) => nextSyncAt(job, runs))
+    .filter((at) => at !== null)
+    .sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
+  return planned[0] ?? null;
 }
 
 /** "45s" or "2m 5s"; a dash for a run that never started. */
