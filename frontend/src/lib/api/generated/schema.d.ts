@@ -15293,7 +15293,9 @@ export interface components {
         };
         /**
          * DataScanInsightsResponse
-         * @description Open findings only; ``documents_*`` count indexed documents.
+         * @description Open findings only; ``documents_*`` count indexed documents, except
+         *     ``documents_failed``: those that the last complete rescan could not scan to the end
+         *     (null before the first one).
          */
         DataScanInsightsResponse: {
             /**
@@ -15309,6 +15311,8 @@ export interface components {
             documents_restricted: number;
             /** Documents Over Shared */
             documents_over_shared: number;
+            /** Documents Failed */
+            documents_failed: number | null;
             /** Oldest Scan At */
             oldest_scan_at: string | null;
             /** Last Full Scan At */

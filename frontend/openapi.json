@@ -48118,6 +48118,17 @@
             "type": "integer",
             "title": "Documents Over Shared"
           },
+          "documents_failed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documents Failed"
+          },
           "oldest_scan_at": {
             "anyOf": [
               {
@@ -48174,6 +48185,7 @@
           "documents_scanned",
           "documents_restricted",
           "documents_over_shared",
+          "documents_failed",
           "oldest_scan_at",
           "last_full_scan_at",
           "active_rescan",
@@ -48181,7 +48193,7 @@
           "by_collection"
         ],
         "title": "DataScanInsightsResponse",
-        "description": "Open findings only; ``documents_*`` count indexed documents."
+        "description": "Open findings only; ``documents_*`` count indexed documents, except\n``documents_failed``: those that the last complete rescan could not scan to the end\n(null before the first one)."
       },
       "DataScanPolicyCreateRequest": {
         "properties": {
