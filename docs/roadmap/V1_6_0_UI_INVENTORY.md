@@ -60,7 +60,7 @@ file only; gates in child components are not followed, so treat an empty gate co
 | apiKeys | admin | developers | `/admin/developers/api-keys` | API keys | yes | by permission and `api_keys:list` | Keys for programs that act for a person | yes |
 | serviceAccounts | admin | developers | `/admin/developers/service-accounts` | Service accounts | yes | by permission and `service_accounts:list` | Accounts for systems, not people | yes |
 | webhooks | admin | developers | `/admin/developers/webhooks` | Webhooks | yes | by permission and `webhooks:list` | Notify other systems about events | yes |
-| organizationProfile | admin | organization | `/admin/organization` | Organization | yes | owner, admin | Name, logo and plan | yes |
+| organizationProfile | admin | organization | `/admin/organization` | Organization | yes | owner, admin | Name and plan | yes |
 | workspaceDefaults | admin | organization | `/admin/organization/defaults` | Defaults | yes | owner, admin | Starting values for everyone, and onboarding | yes |
 | billing | admin | organization | `/admin/organization/billing` | Billing | yes | by permission and `billing:view` | Plan, invoices and payment | yes |
 | limits | admin | organization | `/admin/organization/limits` | Limits | yes | owner, admin | How much the organization may use | yes |
@@ -98,7 +98,7 @@ found in the page component.
 | `/admin/organization/email` | AdminEmailPage | email | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | Sender and delivery of messages |
 | `/admin/organization/features` | AdminFeatureFlagsPage | features | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | Turn features on or off |
 | `/admin/organization/limits` | AdminQuotasPage | limits | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | How much the organization may use |
-| `/admin/organization` | OrganizationPage | organizationProfile | admin sidebar | owner, admin | - | - | Name, logo and plan |
+| `/admin/organization` | OrganizationPage | organizationProfile | admin sidebar | owner, admin | - | - | Name and plan |
 | `/admin` | AdminOverviewPage | adminOverview | admin sidebar | anyone with an admin page | canOpen | - | What needs attention and where to change it |
 | `/admin/people/access` | AccessCheckerPage | accessChecker | admin sidebar | by permission and `security_center:view` | - | - | Why someone can or cannot see something |
 | `/admin/people/members` | AdminTeamPage | members | admin sidebar | owner, admin, security_admin and `team:view` | ForbiddenState | - | People in the organization and invitations |
