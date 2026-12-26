@@ -10,7 +10,7 @@ referenced by the exported organization's members. `set after import` values are
 on every imported row whose secret was redacted or reissued. Secret columns are
 dropped, redacted, or reissued; secrets are never exported.
 
-Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_child 22. By policy: export 116, reference_only 5, skip 16.
+Tables: 144. By scope: ephemeral 8, identity 4, instance 11, tenant 99, tenant_child 22. By policy: export 120, reference_only 5, skip 19.
 
 | Table | Scope | Policy | Parent path | Column rules |
 |---|---|---|---|---|
@@ -68,10 +68,17 @@ Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_c
 | `document_versions` | tenant | export | - | remap_user: `created_by_user_id` |
 | `documents` | tenant | export | - | `storage_bucket`: object_ref<br>`storage_object_key`: object_ref<br>remap_user: `review_owner_id`, `trusted_by_id`, `uploaded_by_user_id` |
 | `email_delivery_logs` | tenant | export | - | remap_user: `user_id` |
-| `evaluation_dataset_versions` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | remap_user: `published_by_id` |
-| `evaluation_questions` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | remap_user: `owner_id` |
-| `evaluation_results` | tenant_child | export | `evaluation_run_id` -> `evaluation_runs`; `evaluation_set_id` -> `evaluation_sets` | - |
-| `evaluation_runs` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | - |
+| `evaluation_calibration_examples` | tenant | export | - | remap_user: `created_by_id` |
+| `evaluation_dataset_versions` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | `snapshot`: json_refs (`$.questions[*].id` -> `evaluation_questions`, `$.questions[*].expected_document_id` -> `documents`, `$.questions[*].expected_sources[*].document_id` -> `documents`, `$.questions[*].expected_sources[*].document_version_id` -> `document_versions`, `$.questions[*].expected_sources[*].chunk_id` -> `document_chunks`)<br>remap_user: `published_by_id` |
+| `evaluation_item_reviews` | tenant | export | - | remap_user: `reviewer_id` |
+| `evaluation_judge_cache` | tenant | skip | - | - |
+| `evaluation_judge_calibrations` | tenant | skip | - | - |
+| `evaluation_questions` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | `expected_sources`: json_refs (`$[*].document_id` -> `documents`, `$[*].document_version_id` -> `document_versions`, `$[*].chunk_id` -> `document_chunks`)<br>remap_user: `owner_id` |
+| `evaluation_reference_runs` | tenant | export | - | remap_user: `pinned_by_id` |
+| `evaluation_results` | tenant_child | export | `evaluation_run_id` -> `evaluation_runs`; `evaluation_set_id` -> `evaluation_sets` | `organization_id`: target_org |
+| `evaluation_run_items` | tenant | export | - | - |
+| `evaluation_runs` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | `idempotency_key`: drop<br>`organization_id`: target_org |
+| `evaluation_schedules` | tenant | skip | - | remap_user: `owner_id` |
 | `evaluation_sets` | tenant | export | - | remap_user: `owner_id` |
 | `external_item_tombstones` | tenant | export | - | - |
 | `external_items` | tenant | export | - | - |
@@ -152,4 +159,4 @@ Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_c
 | `webhooks` | tenant | export | - | `secret_hash`: reissue<br>`secret_prefix`: redact<br>remap_user: `created_by_id`<br>set after import: `status`='disabled' |
 | `workspace_portability_jobs` | ephemeral | skip | - | `archive_object_key`: drop<br>remap_user: `created_by_user_id` |
 
-Exported tables: 116.
+Exported tables: 120.

@@ -52,6 +52,19 @@ class QualityGateThresholds(BaseModel):
             "value from its baseline is treated as a regression failure."
         ),
     )
+    # R18-07: what makes an evaluation run unusable for this gate. Unset keeps the
+    # deployment default for engine v2 runs and no limit for older runs.
+    max_error_rate: float | None = Field(default=None, ge=0.0, le=1.0)
+    min_scored_items: int | None = Field(default=None, ge=1)
+    judge_agreement_min: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description=(
+            "Require a calibration of the run's judge, on current labels, with at least this "
+            "pass/fail agreement with the human scores on every measured metric."
+        ),
+    )
     # R12-11: token and call budgets of the chat-pipeline evaluation path.
     tokens_per_question_max: float | None = Field(
         default=None,
@@ -212,6 +225,14 @@ class GateCheckResult(BaseModel):
     detail: str | None = None
 
 
+class PairedInterval(BaseModel):
+    """The confidence interval of a paired difference."""
+
+    low: float
+    high: float
+    level: float
+
+
 class BaselineMetricDelta(BaseModel):
     metric: str
     label: str
@@ -219,6 +240,9 @@ class BaselineMetricDelta(BaseModel):
     current: float | None
     delta: float | None
     regressed: bool
+    # Information only (engine v2 runs of one dataset version): the check reads ``delta``.
+    paired_p_value: float | None = None
+    paired_ci: PairedInterval | None = None
 
 
 class QualityGateRunResponse(BaseModel):

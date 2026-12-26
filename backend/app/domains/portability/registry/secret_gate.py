@@ -34,7 +34,17 @@ NON_SECRET_COLUMNS: dict[str, frozenset[str]] = {
     "document_references": frozenset(["mention_hash"]),
     "document_versions": frozenset(["content_hash", "extraction_hash"]),
     "documents": frozenset(["storage_object_key"]),
-    "evaluation_runs": frozenset(["model_profile_key"]),
+    "evaluation_results": frozenset(["input_tokens", "output_tokens"]),
+    "evaluation_run_items": frozenset(["question_hash"]),
+    "evaluation_runs": frozenset(
+        [
+            "config_hash",
+            "fingerprint",
+            "model_profile_key",
+            "total_input_tokens",
+            "total_output_tokens",
+        ]
+    ),
     "external_items": frozenset(["acl_hash", "content_hash"]),
     "feature_permissions": frozenset(["feature_key"]),
     "org_ai_response_policies": frozenset(

@@ -412,3 +412,56 @@ async def test_get_evaluation_run_invalid_id_returns_404(
     )
     assert response.status_code == 404
     assert response.json()["detail"] == "Evaluation run not found"
+
+
+@pytest.mark.asyncio
+async def test_run_list_omits_the_metric_report_and_detail_keeps_it(
+    evaluations_run_detail_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """R18-05: the report is large; the list response is slim, the detail is complete."""
+    repository = EvaluationRepository()
+    user, organization = await _seed_user_and_org(
+        db_session, role=OrganizationRole.viewer, slug_prefix="eval-run-report"
+    )
+    evaluation_set = await repository.create_evaluation_set(
+        db_session, organization_id=organization.id, name="Report Set"
+    )
+    report = {"version": 1, "breakdowns": {"tag": {"a": {"questions": 1}}}}
+    run = await repository.create_evaluation_run(
+        db_session,
+        evaluation_set_id=evaluation_set.id,
+        status=EvaluationRunStatus.completed.value,
+        config={
+            "metrics_summary": {
+                "retrieval_hit_rate": 0.5,
+                "metric_report": report,
+                "comparison_targets": [{"label": "A", "metric_report": report}],
+            }
+        },
+    )
+    await db_session.commit()
+    token = create_app_access_token(
+        subject=user.external_auth_id,
+        organization_id=str(organization.id),
+        expires_in_seconds=600,
+    )
+    headers = _headers(token=token, organization_id=str(organization.id))
+
+    listed = await evaluations_run_detail_client.get(
+        "/api/v1/evaluations/runs",
+        headers=headers,
+        params={"evaluation_set_id": str(evaluation_set.id)},
+    )
+    assert listed.status_code == 200
+    summary = listed.json()["items"][0]["summary"]
+    assert summary["retrieval_hit_rate"] == 0.5
+    assert "metric_report" not in summary
+    assert "metric_report" not in summary["comparison_targets"][0]
+    assert "metric_report" not in listed.text
+
+    detail = await evaluations_run_detail_client.get(
+        f"/api/v1/evaluations/runs/{run.id}", headers=headers
+    )
+    assert detail.status_code == 200
+    assert detail.json()["summary"]["metric_report"] == report

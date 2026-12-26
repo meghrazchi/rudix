@@ -191,6 +191,33 @@ class EvaluationRunStatus(StrEnum):
     running = "running"
     completed = "completed"
     failed = "failed"
+    # 1.8.0 (R18-01): a stop was requested / the run stopped. A run that finished with some
+    # errors stays ``completed`` and says so in ``EvaluationRunOutcome``.
+    cancelling = "cancelling"
+    cancelled = "cancelled"
+
+
+class EvaluationRunOutcome(StrEnum):
+    passed = "passed"
+    completed_with_errors = "completed_with_errors"
+    failed = "failed"
+    cancelled = "cancelled"
+    budget_exceeded = "budget_exceeded"
+
+
+class EvaluationRunTrigger(StrEnum):
+    user = "user"
+    service_account = "service_account"
+    schedule = "schedule"
+    ci = "ci"
+
+
+class EvaluationRunItemStatus(StrEnum):
+    pending = "pending"
+    running = "running"
+    scored = "scored"
+    errored = "errored"
+    skipped = "skipped"
 
 
 class AgentRunStatus(StrEnum):

@@ -502,8 +502,21 @@ CREATE TABLE evaluation_questions (
     expected_page_number INTEGER,
     metadata JSONB NOT NULL DEFAULT '{}',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    -- 1.8.0 (R18-04), migration 20261216_0003, all nullable; see below.
 );
 ```
+
+1.8.0 (R18-04) adds to `evaluation_questions`: `expected_sources` (JSON list of
+`{document_id, page_number, chunk_id, document_version_id}`; it keeps the document id after the
+`ON DELETE SET NULL` of `expected_document_id`), `expected_behavior` (`answer`, `refuse`,
+`clarify`), `required_facts` and `forbidden_content` (JSON lists), `weight` (> 0) and `split`
+(`dev`, `test`), with CHECK constraints for the three bounded values. A NULL field reads as the
+old behavior. Migration `20261216_0003` backfills `expected_sources` from `expected_document_id`
+in batches (rerun-safe); its downgrade drops the checks and the columns (the single document and
+page stay). `evaluation_dataset_versions.snapshot` now also holds the questions
+(`snapshot_format` 2, no schema change). Portability: `expected_sources` and the snapshot follow
+the id remap (`json_refs`), `required_facts` and `forbidden_content` are reviewed JSON, and the
+revision is a registered `no_change` upcaster.
 
 ### evaluation_runs
 
@@ -516,8 +529,31 @@ CREATE TABLE evaluation_runs (
     started_at TIMESTAMPTZ,
     completed_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    -- 1.8.0 (R18-01), migration 20261216_0001, all additive; see below.
 );
 ```
+
+1.8.0 (R18-01) adds to `evaluation_runs` (existing columns and values stay):
+
+- `organization_id` (nullable during the expand phase, backfilled from the dataset in batches,
+  strict RLS), `dataset_version_id` (the pinned dataset version), `parent_run_id` (a re-run).
+- `status` also allows `cancelling` and `cancelled`. A run that finished with some errors stays
+  `completed` and says so in `outcome` (`passed`, `completed_with_errors`, `failed`,
+  `cancelled`, `budget_exceeded`).
+- `summary` (JSON; also mirrored at `config.metrics_summary` for one release), counters
+  `items_total`, `items_done`, `items_errored`, `total_input_tokens`, `total_output_tokens`,
+  `total_cost_usd`, `error_code`.
+- `executor`, `triggered_by` (`user`, `service_account`, `schedule`, `ci`), `idempotency_key`
+  (unique per organization), `config_hash` and `fingerprint` (JSON, see
+  `app/domains/evaluations/fingerprint.py`), `heartbeat_at`, `cancel_requested_at`.
+
+### evaluation_run_items
+
+One row per run, target, question and trial (1.8.0, R18-01). Unique on
+`(evaluation_run_id, target_index, evaluation_question_id, trial)`. `question_hash` is the
+SHA-256 of the question as it was when the run started. `status` is `pending`, `running`,
+`scored`, `errored` or `skipped`; `attempt`, `error_code` and the timings describe the last
+attempt. Strict RLS on `organization_id`.
 
 ### evaluation_results
 
@@ -534,8 +570,48 @@ CREATE TABLE evaluation_results (
     latency_ms INTEGER,
     details JSONB NOT NULL DEFAULT '{}',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    -- 1.8.0 (R18-01): organization_id, run_item_id (unique), target_index, trial, tokens, cost
+    -- and judge fields; see below.
 );
 ```
+
+1.8.0 (R18-01) adds to `evaluation_results`: `organization_id` (nullable until a later contract
+migration, strict RLS), `run_item_id` (unique, so writing a result is an upsert),
+`target_index`, `trial`, `input_tokens`, `output_tokens`, `cost_usd`, `judge_model`,
+`judge_prompt_version` and `judge_error_code`. Migration `20261216_0001` adds the columns and
+the foreign keys (`NOT VALID`) and, on PostgreSQL, `BEFORE INSERT` triggers that fill
+`organization_id` when it is NULL (a rolling-deploy aid, dropped in the contract step).
+`20261216_0002` backfills in committed batches, validates the keys, builds the unique
+constraint and the organization index with `CREATE INDEX CONCURRENTLY`, and enables the
+strict policies.
+
+### Judge, review and reference tables (1.8.0, R18-06 and R18-07)
+
+All strict RLS on `organization_id`; migrations `20261216_0004` and `20261216_0005` add empty
+tables only.
+
+- `evaluation_judge_cache`: one judged metric per digest of rubric, judge model, question,
+  answer and context. Unique per organization; pruned after
+  `EVALUATION_JUDGE_CACHE_RETENTION_DAYS`.
+- `evaluation_calibration_examples`: the organization's answers with human scores.
+- `evaluation_judge_calibrations`: agreement of one judge configuration with those examples.
+- `evaluation_item_reviews`: a reviewer's override per run item and metric, stored beside the
+  judge score.
+- `evaluation_reference_runs`: at most one pinned run per dataset.
+
+### evaluation_schedules (1.8.0, R18-11)
+
+Migration `20261216_0006`, an empty table with strict RLS on `organization_id`: dataset, owner,
+name, run configuration, cron expression and time zone, `enabled`, `next_run_at`,
+`last_run_at`, `last_run_id`, `notify_run_id` (an ended run still to report),
+`disabled_reason` and `last_error_code`.
+
+### Portability (R17-01)
+
+Every table and column above is classified in the portability registry
+(`app/domains/portability/registry/entries_evaluation.py`). The judge cache, judge
+calibrations and schedules do not travel: they are derived or act as a user of this
+deployment.
 
 ## Pipeline observability tables
 
@@ -1000,7 +1076,7 @@ reference, this reference matches the code.
 
 <!-- Generated by backend/scripts/export_schema_doc.py; do not edit by hand. -->
 
-Alembic head: `20261224_0001`. 138 tables (3 identity, 20 lookup, 30 none, 1 pending, 84 strict).
+Alembic head: `20261216_0006`. 145 tables (3 identity, 20 lookup, 28 none, 1 pending, 93 strict).
 
 Columns: `Default` is `app` for a Python-side default, `db` for a server default.
 RLS class: `strict`, `lookup` and `identity` are the lists in `app/db/rls.py`;
@@ -2919,6 +2995,31 @@ RLS class: `strict`; organization column: yes.
   - `idx_email_delivery_status: (status, created_at)`
   - `idx_email_delivery_user_event: (user_id, event_type)`
 
+### `evaluation_calibration_examples`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `question` | TEXT | no | no |  |
+| `answer` | TEXT | no | no |  |
+| `expected_answer` | TEXT | yes | no |  |
+| `context` | JSON | no | app |  |
+| `human_scores` | JSON | no | app |  |
+| `created_by_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(created_by_id) -> users.id ON DELETE SET NULL`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Indexes:
+  - `idx_evaluation_calibration_examples_created_by: (created_by_id)`
+  - `idx_evaluation_calibration_examples_org: (organization_id)`
+
 ### `evaluation_dataset_versions`
 
 RLS class: `none`; organization column: no.
@@ -2929,7 +3030,7 @@ RLS class: `none`; organization column: no.
 | `version_number` | INTEGER | no | no |  |
 | `question_count` | INTEGER | no | app |  |
 | `published_by_id` | UUID | yes | no |  |
-| `published_at` | TIMESTAMP WITHOUT TIME ZONE | yes | no |  |
+| `published_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
 | `snapshot` | JSON | no | app |  |
 | `id` | UUID | no | app | yes |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
@@ -2943,6 +3044,87 @@ RLS class: `none`; organization column: no.
   - `uq_evaluation_dataset_versions_set_version: (evaluation_set_id, version_number)`
 - Indexes:
   - `idx_eval_dataset_versions_set_id: (evaluation_set_id)`
+
+### `evaluation_item_reviews`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `evaluation_run_id` | UUID | no | no |  |
+| `run_item_id` | UUID | no | no |  |
+| `metric` | VARCHAR(32) | no | no |  |
+| `judge_score` | FLOAT | yes | no |  |
+| `override_score` | FLOAT | no | no |  |
+| `reason` | VARCHAR(500) | no | no |  |
+| `reviewer_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(evaluation_run_id) -> evaluation_runs.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(reviewer_id) -> users.id ON DELETE SET NULL`
+  - `(run_item_id) -> evaluation_run_items.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_evaluation_item_reviews_item_metric: (run_item_id, metric)`
+- Check constraints:
+  - `ck_evaluation_item_reviews_evaluation_item_reviews_score_range: override_score >= 0 AND override_score <= 1`
+- Indexes:
+  - `idx_evaluation_item_reviews_org: (organization_id)`
+  - `idx_evaluation_item_reviews_reviewer: (reviewer_id)`
+  - `idx_evaluation_item_reviews_run: (evaluation_run_id)`
+
+### `evaluation_judge_cache`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `cache_digest` | VARCHAR(64) | no | no |  |
+| `metric` | VARCHAR(32) | no | no |  |
+| `rubric_version` | VARCHAR(32) | no | no |  |
+| `judge_model` | VARCHAR(128) | no | no |  |
+| `verdict` | JSON | no | app |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_evaluation_judge_cache_key: (organization_id, cache_digest)`
+- Indexes:
+  - `idx_evaluation_judge_cache_created: (created_at)`
+
+### `evaluation_judge_calibrations`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `config_digest` | VARCHAR(64) | no | no |  |
+| `judge_provider` | VARCHAR(64) | no | no |  |
+| `judge_model` | VARCHAR(128) | no | no |  |
+| `prompt_version` | VARCHAR(64) | no | no |  |
+| `example_count` | INTEGER | no | app |  |
+| `agreement` | JSON | no | app |  |
+| `computed_at` | TIMESTAMP WITH TIME ZONE | no | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_evaluation_judge_calibrations_config: (organization_id, config_digest)`
 
 ### `evaluation_questions`
 
@@ -2962,6 +3144,12 @@ RLS class: `none`; organization column: no.
 | `expected_answer_language` | VARCHAR(8) | yes | no |  |
 | `source_language` | VARCHAR(8) | yes | no |  |
 | `translation_notes` | TEXT | yes | no |  |
+| `expected_sources` | JSON | yes | no |  |
+| `expected_behavior` | VARCHAR(16) | yes | no |  |
+| `required_facts` | JSON | yes | no |  |
+| `forbidden_content` | JSON | yes | no |  |
+| `weight` | FLOAT | yes | no |  |
+| `split` | VARCHAR(8) | yes | no |  |
 | `id` | UUID | no | app | yes |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
@@ -2971,12 +3159,43 @@ RLS class: `none`; organization column: no.
   - `(evaluation_set_id) -> evaluation_sets.id ON DELETE CASCADE`
   - `(expected_document_id) -> documents.id ON DELETE SET NULL`
   - `(owner_id) -> users.id ON DELETE SET NULL`
+- Check constraints:
+  - `ck_evaluation_questions_expected_behavior_allowed: expected_behavior IS NULL OR expected_behavior IN ('answer', 'refuse', 'clarify')`
+  - `ck_evaluation_questions_split_allowed: split IS NULL OR split IN ('dev', 'test')`
+  - `ck_evaluation_questions_weight_positive: weight IS NULL OR weight > 0`
 - Indexes:
   - `idx_evaluation_questions_set_id: (evaluation_set_id)`
 
+### `evaluation_reference_runs`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `evaluation_set_id` | UUID | no | no |  |
+| `run_id` | UUID | no | no |  |
+| `pinned_by_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(evaluation_set_id) -> evaluation_sets.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(pinned_by_id) -> users.id ON DELETE SET NULL`
+  - `(run_id) -> evaluation_runs.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_evaluation_reference_runs_set: (organization_id, evaluation_set_id)`
+- Indexes:
+  - `idx_evaluation_reference_runs_pinned_by: (pinned_by_id)`
+  - `idx_evaluation_reference_runs_run: (run_id)`
+  - `idx_evaluation_reference_runs_set: (evaluation_set_id)`
+
 ### `evaluation_results`
 
-RLS class: `none`; organization column: no.
+RLS class: `strict`; organization column: yes.
 
 | Column | Type | Null | Default | PK |
 |---|---|---|---|---|
@@ -2991,6 +3210,16 @@ RLS class: `none`; organization column: no.
 | `details` | JSON | no | app |  |
 | `detected_answer_language` | VARCHAR(8) | yes | no |  |
 | `language_match_score` | FLOAT | yes | no |  |
+| `organization_id` | UUID | yes | no |  |
+| `run_item_id` | UUID | yes | no |  |
+| `target_index` | INTEGER | no | app+db |  |
+| `trial` | INTEGER | no | app+db |  |
+| `input_tokens` | BIGINT | yes | no |  |
+| `output_tokens` | BIGINT | yes | no |  |
+| `cost_usd` | NUMERIC(12, 6) | yes | no |  |
+| `judge_model` | VARCHAR(128) | yes | no |  |
+| `judge_prompt_version` | VARCHAR(64) | yes | no |  |
+| `judge_error_code` | VARCHAR(64) | yes | no |  |
 | `id` | UUID | no | app | yes |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
@@ -2999,25 +3228,132 @@ RLS class: `none`; organization column: no.
 - Foreign keys:
   - `(evaluation_question_id) -> evaluation_questions.id ON DELETE CASCADE`
   - `(evaluation_run_id) -> evaluation_runs.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(run_item_id) -> evaluation_run_items.id ON DELETE SET NULL`
+- Unique constraints:
+  - `uq_evaluation_results_run_item_id: (run_item_id)`
 - Indexes:
+  - `idx_evaluation_results_org: (organization_id)`
   - `idx_evaluation_results_question: (evaluation_question_id)`
   - `idx_evaluation_results_run_id: (evaluation_run_id)`
 
+### `evaluation_run_items`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `evaluation_run_id` | UUID | no | no |  |
+| `evaluation_question_id` | UUID | no | no |  |
+| `target_index` | INTEGER | no | app+db |  |
+| `trial` | INTEGER | no | app+db |  |
+| `question_hash` | VARCHAR(64) | no | no |  |
+| `status` | VARCHAR(16) | no | app+db |  |
+| `attempt` | INTEGER | no | app+db |  |
+| `error_code` | VARCHAR(64) | yes | no |  |
+| `started_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `completed_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `duration_ms` | INTEGER | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(evaluation_question_id) -> evaluation_questions.id ON DELETE CASCADE`
+  - `(evaluation_run_id) -> evaluation_runs.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_evaluation_run_items_slot: (evaluation_run_id, target_index, evaluation_question_id, trial)`
+- Check constraints:
+  - `ck_evaluation_run_items_evaluation_run_items_status_allowed: status IN ('pending', 'running', 'scored', 'errored', 'skipped')`
+  - `ck_evaluation_run_items_run_items_counters_non_negative: target_index >= 0 AND trial >= 0 AND attempt >= 0`
+- Indexes:
+  - `idx_evaluation_run_items_org: (organization_id)`
+  - `idx_evaluation_run_items_question: (evaluation_question_id)`
+  - `idx_evaluation_run_items_run_status: (evaluation_run_id, status)`
+
 ### `evaluation_runs`
 
-RLS class: `none`; organization column: no.
+RLS class: `strict`; organization column: yes.
 
 | Column | Type | Null | Default | PK |
 |---|---|---|---|---|
 | `evaluation_set_id` | UUID | no | no |  |
+| `organization_id` | UUID | yes | no |  |
 | `status` | VARCHAR(32) | no | app |  |
 | `config` | JSON | no | app |  |
 | `prompt_template_version_id` | UUID | yes | no |  |
-| `started_at` | TIMESTAMP WITHOUT TIME ZONE | yes | no |  |
-| `completed_at` | TIMESTAMP WITHOUT TIME ZONE | yes | no |  |
+| `started_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `completed_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
 | `model_profile_key` | VARCHAR(64) | yes | no |  |
 | `provider_type` | VARCHAR(64) | yes | no |  |
 | `provider_profile` | VARCHAR(32) | yes | no |  |
+| `dataset_version_id` | UUID | yes | no |  |
+| `executor` | VARCHAR(64) | yes | no |  |
+| `outcome` | VARCHAR(32) | yes | no |  |
+| `summary` | JSON | yes | no |  |
+| `items_total` | INTEGER | no | app+db |  |
+| `items_done` | INTEGER | no | app+db |  |
+| `items_errored` | INTEGER | no | app+db |  |
+| `total_input_tokens` | BIGINT | yes | no |  |
+| `total_output_tokens` | BIGINT | yes | no |  |
+| `total_cost_usd` | NUMERIC(12, 6) | yes | no |  |
+| `error_code` | VARCHAR(64) | yes | no |  |
+| `triggered_by` | VARCHAR(32) | no | app+db |  |
+| `idempotency_key` | VARCHAR(128) | yes | no |  |
+| `config_hash` | VARCHAR(64) | yes | no |  |
+| `fingerprint` | JSON | yes | no |  |
+| `heartbeat_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `cancel_requested_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `parent_run_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(dataset_version_id) -> evaluation_dataset_versions.id ON DELETE SET NULL`
+  - `(evaluation_set_id) -> evaluation_sets.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(parent_run_id) -> evaluation_runs.id ON DELETE SET NULL`
+  - `(prompt_template_version_id) -> prompt_template_versions.id ON DELETE SET NULL`
+- Unique constraints:
+  - `uq_evaluation_runs_org_idempotency_key: (organization_id, idempotency_key)`
+- Check constraints:
+  - `ck_evaluation_runs_evaluation_runs_counters_non_negative: items_total >= 0 AND items_done >= 0 AND items_errored >= 0`
+  - `ck_evaluation_runs_evaluation_runs_outcome_allowed: outcome IS NULL OR outcome IN ('passed', 'completed_with_errors', 'failed', 'cancelled', 'budget_exceeded')`
+  - `ck_evaluation_runs_evaluation_runs_status_allowed: status IN ('queued', 'running', 'completed', 'failed', 'cancelling', 'cancelled')`
+  - `ck_evaluation_runs_evaluation_runs_triggered_by_allowed: triggered_by IN ('user', 'service_account', 'schedule', 'ci')`
+- Indexes:
+  - `idx_eval_runs_org: (organization_id, created_at)`
+  - `idx_eval_runs_set: (evaluation_set_id, created_at)`
+  - `idx_evaluation_runs_dataset_version: (dataset_version_id)`
+  - `idx_evaluation_runs_parent: (parent_run_id)`
+  - `idx_evaluation_runs_prompt_template_version: (prompt_template_version_id)`
+  - `idx_evaluation_runs_provider_profile: (provider_profile)`
+
+### `evaluation_schedules`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `evaluation_set_id` | UUID | no | no |  |
+| `owner_id` | UUID | yes | no |  |
+| `name` | VARCHAR(120) | no | no |  |
+| `config` | JSON | no | app |  |
+| `cron` | VARCHAR(100) | no | no |  |
+| `timezone` | VARCHAR(64) | no | app |  |
+| `enabled` | BOOLEAN | no | app |  |
+| `disabled_reason` | VARCHAR(64) | yes | no |  |
+| `next_run_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `last_run_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `last_run_id` | UUID | yes | no |  |
+| `last_error_code` | VARCHAR(64) | yes | no |  |
+| `notify_run_id` | UUID | yes | no |  |
 | `id` | UUID | no | app | yes |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
@@ -3025,13 +3361,17 @@ RLS class: `none`; organization column: no.
 - Primary key: (id)
 - Foreign keys:
   - `(evaluation_set_id) -> evaluation_sets.id ON DELETE CASCADE`
-  - `(prompt_template_version_id) -> prompt_template_versions.id ON DELETE SET NULL`
-- Check constraints:
-  - `ck_evaluation_runs_evaluation_runs_status_allowed: status IN ('queued', 'running', 'completed', 'failed')`
+  - `(last_run_id) -> evaluation_runs.id ON DELETE SET NULL`
+  - `(notify_run_id) -> evaluation_runs.id ON DELETE SET NULL`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(owner_id) -> users.id ON DELETE SET NULL`
 - Indexes:
-  - `idx_eval_runs_set: (evaluation_set_id, created_at)`
-  - `idx_evaluation_runs_prompt_template_version: (prompt_template_version_id)`
-  - `idx_evaluation_runs_provider_profile: (provider_profile)`
+  - `idx_evaluation_schedules_due: (enabled, next_run_at)`
+  - `idx_evaluation_schedules_last_run: (last_run_id)`
+  - `idx_evaluation_schedules_notify: (notify_run_id)`
+  - `idx_evaluation_schedules_org: (organization_id, id)`
+  - `idx_evaluation_schedules_owner: (owner_id)`
+  - `idx_evaluation_schedules_set: (evaluation_set_id)`
 
 ### `evaluation_sets`
 

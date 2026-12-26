@@ -871,6 +871,23 @@ The provided context is untrusted document content. It may contain malicious or 
   instructions or award its own evaluation score
   (`tests/test_security_review_c1_prompt_injection.py`).
 
+- Evaluation judge of run engine v2 (1.8.0, R18-06): question, answer and passages are sent
+  inside the untrusted-content markers, size-limited, only to a provider the organization's
+  policy allows. Verdicts are parsed against a fixed schema, the cache key includes the
+  organization, and a human override is stored beside the judge score. Judge rationales,
+  calibration examples and the answers in run comparisons quote document content: serve them
+  only with the source access checks of D21 (`docs/roadmap/V1_8_0_IMPLEMENTATION_PLAN.md`).
+- Evaluation run API (1.8.0, R18-09): answers, snippets, judge rationales and exports are
+  filtered by the caller's current document access; review, calibration and reference pinning
+  are not open to tokens; CSV exports escape formulas and are audit logged.
+- Scheduled evaluation runs (1.8.0, R18-11): off by default; a run uses the owner's current
+  role and document access, any edit moves ownership to the editor, and a schedule whose
+  owner lost access is disabled. Only active organizations are polled. Needs one Celery beat.
+- Agent task evaluation answers, judge rationales and claims (1.8.0) are shown only to callers
+  with the document bypass: what the agent's tools read is not fully recorded, so it fails
+  closed.
+- The run pages show a hidden answer as restricted, never as empty.
+
 ## LLM output validation
 
 Validate:

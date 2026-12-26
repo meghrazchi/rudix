@@ -43,6 +43,8 @@ ALLOWED_ATTRIBUTES: Final[frozenset[str]] = frozenset(
         "celery.action",
         "rudix.request_id",
         "rudix.organization_id",
+        "rudix.evaluation.run_id",
+        "rudix.evaluation.item_id",
         "rudix.llm.provider",
         "rudix.llm.model",
         "rudix.qdrant.collection",

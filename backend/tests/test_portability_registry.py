@@ -226,6 +226,7 @@ EXPECTED_DEFERRED = [
     ("documents", "current_version_id"),
     ("documents", "duplicate_of_document_id"),
     ("documents", "superseded_by_document_id"),
+    ("evaluation_runs", "parent_run_id"),
 ]
 
 

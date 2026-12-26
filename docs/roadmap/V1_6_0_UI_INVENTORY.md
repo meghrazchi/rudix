@@ -8,10 +8,10 @@ page and the English message file). Regenerate with `npm run inventory:routes` i
 child components are not followed, so treat an empty gate column as "none at page
 level" and not as "open to everyone".
 
-- App routes (signed-in): 74
+- App routes (signed-in): 78
 - Public routes: 40
 - App routes with no entry in `APP_ROUTES` (no route-level role guard): 1
-- App routes reachable only by typing the URL: 30
+- App routes reachable only by typing the URL: 34
 
 ## 1. Navigation definition (`APP_ROUTES`)
 
@@ -98,8 +98,12 @@ flags found in the page component.
 | `/documents/[documentId]` | DocumentDetailPage | documents | none (deep link only) | owner, admin, member, viewer, reviewer, developer | documents:view | - | - | Document detail |
 | `/documents` | DocumentsPage | documents | sidebar | owner, admin, member, viewer, reviewer, developer | documents:view | - | - | Manage and monitor uploaded documents |
 | `/evaluations/ab-tests` | AbTestPanel | evaluations | none (deep link only) | owner, admin, member, viewer, reviewer, developer | evaluations:view | - | - | Ab test panel |
+| `/evaluations/calibration` | CalibrationPage | evaluations | none (deep link only) | owner, admin, member, viewer, reviewer, developer | evaluations:view | - | - | Calibration |
 | `/evaluations` | EvaluationsPage | evaluations | sidebar | owner, admin, member, viewer, reviewer, developer | evaluations:view | ForbiddenState, redirects | - | Track and compare evaluation runs |
-| `/evaluations/runs/[runId]` | EvaluationsPage | evaluations | none (deep link only) | owner, admin, member, viewer, reviewer, developer | evaluations:view | ForbiddenState, redirects | - | Evaluations |
+| `/evaluations/runs/[runId]/compare` | ComparePage | evaluations | none (deep link only) | owner, admin, member, viewer, reviewer, developer | evaluations:view | - | - | Compare |
+| `/evaluations/runs/[runId]` | RunPage | evaluations | none (deep link only) | owner, admin, member, viewer, reviewer, developer | evaluations:view | redirects | - | Run |
+| `/evaluations/runs` | RunsPage | evaluations | none (deep link only) | owner, admin, member, viewer, reviewer, developer | evaluations:view | redirects | - | Runs |
+| `/evaluations/schedules` | SchedulesPage | evaluations | none (deep link only) | owner, admin, member, viewer, reviewer, developer | evaluations:view | - | - | Schedules |
 | `/graph/entities/[entityId]` | GraphEntityDetailPage | graph | none (deep link only) | owner, admin, member, viewer, reviewer, developer | graph:view | ForbiddenState | - | Graph entity detail |
 | `/graph` | GraphExplorerPage | graph | sidebar | owner, admin, member, viewer, reviewer, developer | graph:view | ForbiddenState | - | Search entities, relationships, and evidence-backed provenance |
 | `/knowledge` | KnowledgePage | none | none (deep link only) | - | - | - | - | Knowledge |
@@ -157,7 +161,6 @@ Admin routes without a landing card: `/admin/agent-policy`, `/admin/audit`, `/ad
 
 - AdminAuditLogsPage: `/admin/audit-logs`, `/admin/audit`
 - ConnectorsPage: `/connectors`, `/settings/connectors`
-- EvaluationsPage: `/evaluations`, `/evaluations/runs/[runId]`
 - ReportSectionPage: `/reports/[section]`, `/reports`
 
 ## 5. Public routes

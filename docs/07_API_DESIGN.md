@@ -2498,6 +2498,10 @@ scope instead of role. Logged-in users keep the role checks listed for each rout
 | `POST /quality-gates/{id}/runs`           | owner, admin                  | `quality_gates:run`                         |
 | `GET /quality-gates/runs/{id}/report`     | owner, admin, member, viewer  | `quality_gates:run`                         |
 
+Run summaries: `GET /evaluations/runs` omits `summary.metric_report` (1.8.0, R18-05; the report
+holds breakdowns and can be large); `GET /evaluations/runs/{id}` returns it. Metric definitions
+(P@k over k, MRR@k, nDCG, intervals) are in `docs/12_EVALUATION_AND_MONITORING.md`.
+
 A token missing the scope gets `403` (`Token does not have the required scopes`). Every other
 quality-gate route, including override, stays human-only. A gate run triggered by a service
 account stores `triggered_by_id = null`; the audit entry carries `actor_type`,
@@ -2510,6 +2514,54 @@ the token's own organisation, so another organisation's set or run answers `404`
 With `config.pipeline = "chat"` (1.2.0, R12-11) such a run asks its questions as a
 synthetic `admin` principal of the token's organisation (no user), and a user's run asks as
 that user, who must still be an `owner` or `admin` member when the worker starts.
+
+### Evaluation runs (1.8.0, R18-09)
+
+All additive. Any role may view; run actions need owner or admin (or an `evaluations:run`
+token); review, calibration and pinning need an owner or admin user. Another organization's
+id is `404`.
+
+| Route | Request | Response |
+| --- | --- | --- |
+| `POST /evaluations/run` | config gains `trials`, `executor`, `dataset_version`, `split`, `max_cost_usd`, `allow_draft`; `dry_run`; header `Idempotency-Key` | `202` run with `replayed`; `200` estimate for a dry run |
+| `GET /evaluations/runs/{id}/items` | `status`, `target`, `tag`, `changed`, `reference_run_id`, `cursor`, `limit` (max 100) | `items`, `next_cursor` |
+| `POST /evaluations/runs/{id}/cancel` | none | `200` run action |
+| `POST /evaluations/runs/{id}/retry` | none | `202` run action |
+| `POST /evaluations/runs/{id}/rerun` | none | `202` run action |
+| `GET /evaluations/runs/{id}/export` | `format=csv\|json` | streamed file |
+| `POST /evaluations/runs/{id}/items/{item_id}/review` | `metric`, `score`, `reason` | the stored review |
+| `GET /evaluations/runs/{id}/comparison` | `reference_run_id` | comparison report |
+| `GET /evaluations/runs/{id}/comparison/items` | `reference_run_id`, `change`, `after`, `limit` | changed questions |
+| `GET`, `PUT /evaluation-sets/{id}/reference-run` | `run_id` (or null) | `reference_run_id` |
+| `GET /evaluations/calibration` | none | agreement and `verified` |
+| `GET`, `POST`, `DELETE /evaluations/calibration/examples` | `after_id`, `limit` | examples |
+| `POST /evaluations/calibration/run` | none | `202` |
+| `GET /evaluations/schedules`, `/{id}` | `after_id`, `limit` | schedules |
+| `POST`, `PATCH`, `DELETE /evaluations/schedules` | `evaluation_set_id`, `name`, `cron`, `timezone`, `enabled`, `config` | schedule; needs the flag `evaluation_schedules` (disable and delete always work) |
+
+Answers, snippets and judge rationales are returned only for documents the caller can open
+now; otherwise the row has `answer_restricted: true`. Errors use `detail.code`:
+`idempotency_key_reused`, `requires_run_engine_v2`, `executor_not_allowed`,
+`cancel_not_supported`, `retry_not_supported`, `run_not_finished`, `nothing_to_retry`,
+`cost_limit_unpriced_model` (`max_cost_usd` with a model that has no price and no
+`EVALUATION_MAX_RUN_TOKENS`; `rerun` checks it again). A dry run estimate has `unpriced`; the
+costs are then `null`.
+
+`retry` queues the errored items and the items a cancel, budget or error-rate stop skipped.
+Comparisons match each target with the same target of the reference (chunking configuration,
+then label) and answer `409` when there is none. `comparison`, `comparison/items` and
+`items?changed=` use their own read limit
+(`RATE_LIMIT_EVALUATION_READ_REQUESTS`, default 60 per window). `comparison/items` also takes
+`change=regressed|fixed`. The run detail has `progress.items_retryable`, the items `retry`
+would queue. Agent task answers are restricted for callers
+without the document bypass. A quality gate's metric deltas carry `paired_p_value` and
+`paired_ci` as information when the two runs can be paired.
+
+The web pages for these routes are `/evaluations/runs`, `/evaluations/runs/{id}`,
+`/evaluations/runs/{id}/compare`, `/evaluations/calibration` and `/evaluations/schedules`.
+Comparison metric blocks have `insufficient_data` and, for judged metrics of different judges,
+`not_comparable_reason: judge_differs`.
+Progress is pushed as the realtime event `evaluation.run` (ids and counts).
 
 ### Machine access for the CI evaluation bootstrap
 
@@ -2669,6 +2721,52 @@ Response:
   "updated_at": "2026-05-07T10:00:00Z"
 }
 ```
+
+Additive fields (1.8.0, R18-04), all optional on create and update and always present in the
+response (`expected_sources` is the effective list: the single expected document and page read as
+one entry):
+
+```json
+{
+  "expected_sources": [
+    {"document_id": "uuid", "page_number": 4, "chunk_id": null, "document_version_id": "uuid"}
+  ],
+  "expected_behavior": "answer",
+  "required_facts": ["20 paid leave days"],
+  "forbidden_content": ["30 days"],
+  "weight": 2.0,
+  "split": "dev"
+}
+```
+
+`expected_behavior` is `answer`, `refuse` or `clarify` (unset: no expected answer means refuse),
+`split` is `dev` or `test` (unset reads as `test`), `weight` is greater than zero (unset: 1.0).
+Every `document_id` must be a UUID (`422` otherwise) of a document of the organization the
+caller may use (`404` otherwise); import applies the same check per row. On update, a field sent
+as `null` clears it; a field that is left out is unchanged. A write to the legacy
+`expected_document_id` or `expected_page_number` of a question that has sources rewrites only
+the first source that names a document (its chunk and recorded version stay while the document
+is the same); the other sources are kept. A question without sources gets one entry. Explicit
+`expected_sources` win and their first entry fills the legacy fields. Publishing a dataset with
+more than `EVALUATION_MAX_SNAPSHOT_QUESTIONS` questions (default 5000) is `409`. The CSV export
+prefixes a text cell that starts with `=`, `+`, `-`, `@`, tab or carriage return with `'` (so a
+spreadsheet does not run it as a formula); import removes one such `'`. The validate issue of an
+empty dataset has `evaluation_question_id` `dataset`.
+
+### GET `/evaluation-sets/{evaluation_set_id}/export`
+
+Query: `format` (`json` default, or `csv`), `version_number` (optional: the questions of that
+published version; `404` if unknown, `409` for a version published before snapshots held
+questions). Roles: owner, admin, member. Response:
+`{"evaluation_set_id", "format", "version_number", "question_count", "data"}` where `data` is the
+text in the import format with every rule field.
+
+`GET /evaluation-sets/{id}/validate` also reports `empty_dataset`, `reference_stale`,
+`invalid_language` and `behavior_conflict`, and `inaccessible_document` now includes documents the
+caller may not view. `POST /evaluation-sets/{id}/import` accepts `expected_document_id`,
+`expected_sources`, `expected_behavior`, `required_facts`, `forbidden_content`, `weight` and
+`split` per case. `POST /quality-gates/{id}/runs` answers `422` for an evaluation run on a draft
+dataset or a split other than `test`.
 
 ### GET `/evaluation-sets/{evaluation_set_id}/questions`
 

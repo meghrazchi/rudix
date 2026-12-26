@@ -129,18 +129,20 @@ function ValidationPanel({ evaluationSetId }: ValidationPanelProps) {
         {t("issuesFound", { count: issue_count })}
       </p>
       <ul className="space-y-1">
-        {issues.slice(0, 5).map((issue: DatasetValidationIssue) => (
-          <li
-            key={issue.evaluation_question_id + issue.issue_type}
-            className="rounded border border-red-100 bg-red-50 px-2 py-1 text-xs text-red-700"
-          >
-            <span className="font-medium capitalize">
-              {issue.issue_type.replace(/_/g, " ")}
-            </span>
-            {" — "}
-            {issue.question_preview}
-          </li>
-        ))}
+        {issues
+          .slice(0, 5)
+          .map((issue: DatasetValidationIssue, index: number) => (
+            <li
+              key={`${issue.evaluation_question_id}-${issue.issue_type}-${index}`}
+              className="rounded border border-red-100 bg-red-50 px-2 py-1 text-xs text-red-700"
+            >
+              <span className="font-medium capitalize">
+                {issue.issue_type.replace(/_/g, " ")}
+              </span>
+              {" — "}
+              {issue.question_preview}
+            </li>
+          ))}
         {issues.length > 5 && (
           <li className="text-xs text-gray-500">
             {t("moreIssues", { count: issues.length - 5 })}

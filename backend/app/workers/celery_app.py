@@ -93,6 +93,10 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "documents.delete": _route(settings.celery_queue_documents_deletion),
     "documents.reindex": _route(settings.celery_queue_documents_reindex),
     "evaluations.run": _route(settings.celery_queue_evaluations),
+    # 1.8.0 (R18-02): control task, no model calls.
+    "evaluations.runs.recover": _route(settings.celery_task_default_queue),
+    "evaluations.schedules.run_due": _route(settings.celery_task_default_queue),
+    "evaluations.judge.calibrate": _route(settings.celery_queue_evaluations),
     "connectors.sync.run": _route(settings.celery_queue_connector_sync),
     "connectors.sync.schedule_poll": _route(settings.celery_queue_connector_sync),
     "documents.graph_reindex": _route(settings.celery_queue_documents_reindex),
@@ -209,6 +213,16 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
         "schedule": settings.agent_run_reap_interval_seconds,
     },
     # anchor: D1
+    # 1.8.0 (R18-02): re-enqueue or fail evaluation runs that lost their worker.
+    "evaluations-runs-recover": {
+        "task": "evaluations.runs.recover",
+        "schedule": settings.evaluation_stuck_run_check_interval_seconds,
+    },
+    # 1.8.0 (R18-11): start due evaluation schedules and report regressions.
+    "evaluations-schedules-run-due": {
+        "task": "evaluations.schedules.run_due",
+        "schedule": settings.evaluation_schedule_poll_interval_seconds,
+    },
     "connector-sync-reap": {
         "task": "connectors.sync.reap",
         "schedule": settings.connector_sync_reap_interval_seconds,

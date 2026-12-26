@@ -1026,3 +1026,118 @@ latency during a full evaluation run" is a staging load-test check; it has not b
 | Eval vectors still appear in the production collection | Setting not set on the worker that ran the evaluation | Set it on every worker; purge the leftovers with the script. |
 | Run fails with `EvaluationCollectionMismatchError` | Vector size changed (model change) | Finish the generation swap, drop the evaluation collection, rerun. |
 | Many questions fail with provider rate-limit errors | Bound too high | Lower `EVALUATION_MAX_CONCURRENT_QUESTIONS`. |
+
+## Evaluation run engine v2 (1.8.0, R18-02)
+
+Behind the F159 flag `evaluation_run_engine_v2` (env `FEATURE_ENABLE_EVALUATION_RUN_ENGINE_V2`,
+organization override over the environment default, default off). A run keeps the engine it
+started on (`config.run_engine`, written by the first delivery of the queued run), so flipping
+the flag never moves a run in flight. Agent-task datasets stay on the single task path until
+R18-03. With the flag off nothing changes: one task per run, `_clear_stale_results` on retry.
+
+### How a run proceeds
+
+The entry point is still the task `evaluations.run` (queue `CELERY_QUEUE_EVALUATIONS`).
+
+1. Start: a queued run moves to `running` (conditional update). If the organization already has
+   `EVALUATION_MAX_CONCURRENT_RUNS_PER_ORG` runs in `running` or `cancelling`, the run stays
+   `queued` and the task re-enqueues itself after `EVALUATION_RUN_DEFER_SECONDS` (a soft limit:
+   two runs starting at the same instant can both pass). A deferral writes the run heartbeat, so
+   a waiting run is not stuck and keeps one chain. Runs without a heartbeat inside
+   `EVALUATION_ACTIVE_RUN_WINDOW_SECONDS` (for example a dead run of the single task engine) do
+   not count toward the limit.
+2. Plan (once): pins the latest dataset version when versions exist (`dataset_version_id`),
+   otherwise records what the run measures in `config.engine_state.pinned`; creates one
+   `evaluation_run_items` row per target and question (re-planning creates nothing twice); fails
+   the run with `too_many_items` above `EVALUATION_MAX_ITEMS_PER_RUN`. The cost estimate is a
+   count of items until R18-08.
+3. Work: per target, prepare the corpus, then claim `EVALUATION_BATCH_SIZE` pending items at a
+   time with one conditional update (`status = 'pending'` to `running`, `SKIP LOCKED` on
+   PostgreSQL), evaluate them (`EVALUATION_RUN_MAX_CONCURRENT_ITEMS` at once) and write each
+   result as an upsert keyed by the item. A delivery stops after
+   `EVALUATION_BATCH_TIME_BUDGET_SECONDS` and enqueues the next one. Budget and error rate are
+   checked after every item. The evaluation index of a target is prepared once and kept for the
+   whole run; it is removed when the run finalizes, fails, is cancelled or is failed by
+   recovery (the purge service stays the safety net). The deadline is checked before the next
+   target is prepared.
+4. Finalize: when no item is pending or running, the summary is built from the stored items
+   and the status moves once (`running` or `cancelling` to its final status); only the winner
+   audits and notifies.
+
+Items: transient provider errors (rate limit, timeout, overload) retry in place with backoff
+and jitter up to `EVALUATION_ITEM_MAX_ATTEMPTS`; anything else errors the item with a safe
+code (`item_failed`, `provider_blocked`, `context_too_long`, ...), never the provider message.
+
+Final status and `outcome`: all items scored without error is `completed` / `passed`; some
+errors is `completed` / `completed_with_errors`; an error share above `EVALUATION_MAX_ERROR_RATE`
+(checked during the run once `EVALUATION_ERROR_RATE_MIN_ITEMS` items finished, and at the end)
+or no scored item is `failed` / `failed`; a reached `EVALUATION_MAX_RUN_COST_USD` or
+`EVALUATION_MAX_RUN_TOKENS` is `failed` / `budget_exceeded`; a cancel is `cancelled`. Pending
+items of a stopped run become `skipped`.
+
+### Run lease and submitter
+
+- One delivery works a run at a time. The lease (`config.engine_state.lease`, owner token plus
+  expiry, taken and renewed under a row lock) lasts `EVALUATION_RUN_LEASE_SECONDS` and is renewed
+  in the background every third of it, also during corpus preparation and long retries. A delivery
+  that does not get the lease returns `busy` and does not re-enqueue; a delivery that loses it
+  stops without touching items or the index. Recovery only takes a run over when the lease
+  has expired (checked again under the row lock). A slice that ends on its time budget releases
+  the lease before it enqueues the next one. A delivery that finds the lease held (for example
+  the redelivery after a worker kill, while the dead worker's lease is still live) re-enqueues
+  itself with a countdown of the remaining lease time (at most the lease length), so the run is
+  never left with nothing queued; a finished run is not re-enqueued. Progress resets the
+  recovery counter.
+- The keeper runs on the worker's event loop, so blocking calls are always run in a thread
+  (items, retrieval) and `EVALUATION_RUN_LEASE_SECONDS` must exceed twice `REQUEST_TIMEOUT_SECONDS`
+  (checked at startup). A delivery that lost the lease during corpus preparation stops and does
+  not delete the index. A task out of time (soft limit) stops renewing.
+- Items carry the claim token `attempt`: a result or status write from a delivery whose claim
+  was released and re-taken matches no row.
+- The submitting user and request id are stored when the run is planned and reused by every
+  slice and by recovery. A `chat` pipeline run without a stored user fails with `principal_missing`
+  instead of running as a synthetic admin.
+- `config.run_engine` is written only for v2; with the flag off no marker is written.
+
+### Resume, cancel, stuck runs
+
+- Resume: a redelivered or retried task continues with the pending items; nothing is deleted. An
+  infrastructure error inside a batch returns the unfinished items to `pending` and retries
+  the task. If the worker is killed, its `running` items are released when the next delivery
+  or the recovery task sees no heartbeat for `EVALUATION_STUCK_RUN_THRESHOLD_SECONDS`.
+- Cancel: `cancel_requested_at` is checked between items (service function
+  `RunControlRepository.request_cancel`; the API route is R18-09). A queued run is cancelled
+  at once; a running run becomes `cancelling`, running items finish, pending items are skipped.
+- Recovery: the beat task `evaluations.runs.recover` (every
+  `EVALUATION_STUCK_RUN_CHECK_INTERVAL_SECONDS`, default queue) re-enqueues v2 runs whose
+  heartbeat (else last update) is older than the threshold and releases their running items
+  (items out of attempts error as `worker_lost`). After `EVALUATION_STUCK_RUN_MAX_RECOVERIES`
+  it fails the run with `worker_lost`. Batches, items and the run heartbeat write
+  `heartbeat_at`.
+
+### Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `FEATURE_ENABLE_EVALUATION_RUN_ENGINE_V2` | `false` | Flag default (organization override wins) |
+| `EVALUATION_ITEM_MAX_ATTEMPTS` | `3` | Tries per item for transient errors |
+| `EVALUATION_ITEM_RETRY_BASE_SECONDS` / `_MAX_SECONDS` | `2` / `60` | Backoff base and cap (jitter up to 25% on top) |
+| `EVALUATION_RUN_MAX_CONCURRENT_ITEMS` | `1` | Items of one run at once |
+| `EVALUATION_MAX_CONCURRENT_RUNS_PER_ORG` | `2` | Running runs per organization |
+| `EVALUATION_RUN_DEFER_SECONDS` | `30` | Wait before a deferred run retries |
+| `EVALUATION_RUN_LEASE_SECONDS` | `120` | Run lease length (renewed every third) |
+| `EVALUATION_ACTIVE_RUN_WINDOW_SECONDS` | `3600` | A run counts toward the org limit while its heartbeat is this recent |
+| `EVALUATION_SEED`, `EVALUATION_MAX_TRIALS` | `20260101`, `10` | Base seed of evaluation items (trial n uses base + n); most trials per item |
+| `EVALUATION_METRICS_K` | `5` | Cut-off k of hit rate, recall, precision and nDCG at k |
+| `EVALUATION_BOOTSTRAP_RESAMPLES`, `EVALUATION_CONFIDENCE_LEVEL` | `1000`, `0.95` | Bootstrap intervals of the run summary (resamples 100 to 5000) |
+| `EVALUATION_BOOTSTRAP_GROUP_RESAMPLES`, `EVALUATION_BOOTSTRAP_MAX_WORK` | `200`, `10000000` | Resamples of breakdown groups; scopes with more questions x resamples than this get no intervals |
+| `EVALUATION_BOOTSTRAP_SEED` | `1801` | Fixed seed of the intervals (recorded in the summary, so a rebuilt summary is identical) |
+| `EVALUATION_CLAIM_SUPPORT_THRESHOLD` | `0.6` | Word overlap that makes an answer sentence supported by the selected chunks |
+| `EVALUATION_MAX_ITEMS_PER_RUN` | `5000` | Fail above this many items |
+| `EVALUATION_MAX_RUN_COST_USD`, `EVALUATION_MAX_RUN_TOKENS` | unset | Budget; unset is none |
+| `EVALUATION_MAX_ERROR_RATE`, `EVALUATION_ERROR_RATE_MIN_ITEMS` | `0.5`, `20` | Error rate limit and its early-check sample |
+| `EVALUATION_BATCH_SIZE`, `EVALUATION_BATCH_TIME_BUDGET_SECONDS` | `10`, `600` | Claim size; slice length (keep well below the 1500 s soft limit) |
+| `EVALUATION_STUCK_RUN_THRESHOLD_SECONDS`, `_CHECK_INTERVAL_SECONDS`, `_MAX_RECOVERIES` | `900`, `120`, `3` | Recovery task |
+
+Rollback: unset the flag. Runs on v2 finish on v2; new runs use the single task path. Rows
+written by v2 (items, results with `run_item_id`) are valid for the old readers.

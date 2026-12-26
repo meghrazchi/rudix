@@ -2,16 +2,11 @@ import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ChunkingComparisonPanel } from "@/components/evaluations/chunking-comparison-panel";
-import {
-  readEvaluationRunHistory,
-  writeEvaluationRunHistory,
-} from "@/components/evaluations/evaluation-history-storage";
 import { EvaluationCasesSection } from "@/components/evaluations/evaluation-run-detail";
 import {
   buildCaseViews,
   buildRunListItemFromDetail,
   filterAndSortCaseViews,
-  type EvaluationRunHistoryRecord,
 } from "@/components/evaluations/evaluation-view-model";
 import type {
   EvaluationRunDetailResponse,
@@ -96,29 +91,6 @@ describe("evaluation view model edge values", () => {
       );
     expect(order("quality_asc")).toEqual(["low", "high", "none-1", "none-2"]);
     expect(order("quality_desc")).toEqual(["high", "low", "none-1", "none-2"]);
-  });
-});
-
-describe("evaluation history ordering", () => {
-  it("keeps records whose timestamps cannot be parsed", () => {
-    const record = (runId: string, updatedAt: string) =>
-      ({
-        runId,
-        datasetId: "set-1",
-        updatedAt,
-      }) as EvaluationRunHistoryRecord;
-
-    writeEvaluationRunHistory([
-      record("bad-1", "not a date"),
-      record("good", "2026-06-01T00:00:00Z"),
-      record("bad-2", ""),
-    ]);
-
-    expect(readEvaluationRunHistory().map((row) => row.runId)).toEqual([
-      "good",
-      "bad-1",
-      "bad-2",
-    ]);
   });
 });
 

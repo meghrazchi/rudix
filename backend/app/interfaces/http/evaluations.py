@@ -1,10 +1,12 @@
 import csv
 import io
+import re
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.evaluations.workflows import trigger_evaluation_workflow
@@ -23,6 +25,8 @@ from app.domains.evaluations.benchmark_suites import (
     get_benchmark_suite,
     list_benchmark_suites,
 )
+from app.domains.evaluations.dataset_io import csv_safe
+from app.domains.evaluations.metrics.report import strip_report
 from app.domains.evaluations.repositories.evaluations import EvaluationRepository
 from app.domains.evaluations.schemas.evaluations import (
     _MIN_COVERAGE_WARNING_THRESHOLD,
@@ -43,12 +47,20 @@ from app.domains.evaluations.schemas.evaluations import (
     RunComparisonResponse,
     RunEvaluationRequest,
     RunEvaluationResponse,
+    RunProgress,
     TriggerBenchmarkRunRequest,
     TriggerBenchmarkRunResponse,
     _build_release_gate_recommendation,
 )
+from app.domains.evaluations.schemas.run_api import RunDryRunResponse
 from app.domains.evaluations.services.evaluation_metrics_service import score_language_adherence
+from app.domains.evaluations.services.source_access import SourceAccess
 from app.domains.quota.services.plan_enforcement_service import plan_enforcement_service
+from app.interfaces.http.evaluation_access import (
+    retryable_items,
+    run_state_fields,
+    target_progress,
+)
 from app.models.enums import EvaluationRunStatus, OrganizationRole
 from app.models.evaluation import EvaluationQuestion, EvaluationResult, EvaluationRun
 from app.models.permissions import PermissionType
@@ -59,6 +71,7 @@ from app.workers.evaluation_tasks import run_evaluation as run_evaluation_task
 router = APIRouter(prefix="/evaluations", tags=["evaluations"])
 evaluation_repository = EvaluationRepository()
 audit_log_service = AuditLogService()
+_IDEMPOTENCY_KEY = re.compile(r"[A-Za-z0-9_.:-]{8,128}")
 
 
 def _organization_id_from_principal(principal: AuthenticatedPrincipal) -> UUID:
@@ -116,7 +129,12 @@ def _request_id_from_request(request: Request) -> str | None:
     return request.headers.get("x-request-id")
 
 
-@router.post("/run", response_model=RunEvaluationResponse, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/run",
+    response_model=RunEvaluationResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={status.HTTP_200_OK: {"model": RunDryRunResponse, "description": "Dry run"}},
+)
 async def trigger_evaluation(
     request: Request,
     payload: RunEvaluationRequest,
@@ -132,13 +150,23 @@ async def trigger_evaluation(
     _: Annotated[None, Depends(enforce_rate_limit(RateLimitScope.evaluation))],
     __: Annotated[None, Depends(enforce_rate_limit(RateLimitScope.admin))],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> RunEvaluationResponse:
+    if idempotency_key is not None and not _IDEMPOTENCY_KEY.fullmatch(idempotency_key):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "invalid_idempotency_key",
+                "message": "Idempotency-Key must be 8-128 letters, digits, or _ . : -",
+            },
+        )
     request_id = _request_id_from_request(request)
     organization_id = _organization_id_from_principal(principal)
     # A service account (or an API key whose creator is gone) is not a users.id, so it
     # cannot fill the audit user foreign key; it is named in the audit metadata instead.
     user_id = _user_id_from_principal(principal) if credential_acts_for_user(principal) else None
-    return await trigger_evaluation_workflow(
+    result = await trigger_evaluation_workflow(
+        idempotency_key=idempotency_key,
         request_id=request_id,
         payload=payload,
         principal=principal,
@@ -151,6 +179,12 @@ async def trigger_evaluation(
         plan_enforcement_service=plan_enforcement_service,
         run_evaluation_task=run_evaluation_task,
     )
+    if isinstance(result, RunDryRunResponse):
+        # A dry run creates nothing: 200, outside the declared 202 schema.
+        return JSONResponse(  # type: ignore[return-value]
+            status_code=status.HTTP_200_OK, content=result.model_dump(mode="json")
+        )
+    return result
 
 
 @router.get("/runs/{evaluation_run_id}", response_model=EvaluationRunDetailResponse)
@@ -197,9 +231,15 @@ async def get_evaluation_run_detail(
         evaluation_run_id=evaluation_run.id,
     )
 
+    access = await SourceAccess.load(
+        db_session,
+        principal=principal,
+        organization_id=organization_id,
+        details=[result.details for result, _ in rows],
+    )
     items: list[EvaluationRunResultResponse] = []
     for evaluation_result, evaluation_question in rows:
-        details = _normalize_mapping(evaluation_result.details)
+        details, restricted = access.redact(_normalize_mapping(evaluation_result.details))
         metrics = _normalize_mapping(details.get("metrics"))
         status_value = details.get("status")
         if isinstance(status_value, str) and status_value.strip():
@@ -213,7 +253,8 @@ async def get_evaluation_run_detail(
                 evaluation_question_id=str(evaluation_result.evaluation_question_id),
                 question=evaluation_question.question,
                 status=normalized_status,
-                generated_answer=evaluation_result.generated_answer,
+                generated_answer=None if restricted else evaluation_result.generated_answer,
+                answer_restricted=restricted,
                 retrieval_score=evaluation_result.retrieval_score,
                 faithfulness_score=evaluation_result.faithfulness_score,
                 citation_accuracy_score=evaluation_result.citation_accuracy_score,
@@ -235,6 +276,7 @@ async def get_evaluation_run_detail(
     summary = _normalize_mapping(summary_value) if isinstance(summary_value, dict) else None
     config_payload = dict(raw_config)
     config_payload.pop("metrics_summary", None)
+    config_payload.pop("idempotency", None)
 
     run_failure_reason: str | None = None
     run_failure_type: str | None = None
@@ -261,6 +303,14 @@ async def get_evaluation_run_detail(
         total=total,
         returned=len(items),
     )
+    state_fields = run_state_fields(evaluation_run)
+    progress = cast(RunProgress, state_fields["progress"])
+    progress.targets = await target_progress(
+        db_session, organization_id=organization_id, run_id=evaluation_run.id
+    )
+    progress.items_retryable = await retryable_items(
+        db_session, organization_id=organization_id, run_id=evaluation_run.id
+    )
     return EvaluationRunDetailResponse(
         evaluation_run_id=str(evaluation_run.id),
         evaluation_set_id=str(evaluation_run.evaluation_set_id),
@@ -282,6 +332,14 @@ async def get_evaluation_run_detail(
         model_profile_key=evaluation_run.model_profile_key,
         provider_type=evaluation_run.provider_type,
         provider_profile=evaluation_run.provider_profile,
+        executor=evaluation_run.executor,
+        fingerprint=evaluation_run.fingerprint,
+        parent_run_id=(str(evaluation_run.parent_run_id) if evaluation_run.parent_run_id else None),
+        dataset_version_id=(
+            str(evaluation_run.dataset_version_id) if evaluation_run.dataset_version_id else None
+        ),
+        cancel_requested_at=evaluation_run.cancel_requested_at,
+        **state_fields,
     )
 
 
@@ -384,7 +442,8 @@ def _extract_run_name(run: EvaluationRun) -> str | None:
 
 
 def _to_run_summary_response(run: EvaluationRun) -> EvaluationRunSummaryResponse:
-    summary = _extract_run_summary(run)
+    # The metric report is large (breakdowns); it stays on the run detail endpoint.
+    summary = strip_report(_extract_run_summary(run))
     return EvaluationRunSummaryResponse(
         evaluation_run_id=str(run.id),
         evaluation_set_id=str(run.evaluation_set_id),
@@ -398,6 +457,7 @@ def _to_run_summary_response(run: EvaluationRun) -> EvaluationRunSummaryResponse
         model_profile_key=run.model_profile_key,
         provider_type=run.provider_type,
         provider_profile=run.provider_profile,
+        **run_state_fields(run),
     )
 
 
@@ -448,11 +508,22 @@ def _compute_metric_deltas(
     return deltas
 
 
+class _SafeCsvWriter:
+    """A CSV writer whose text cells cannot be read as spreadsheet formulas."""
+
+    def __init__(self, buffer: io.StringIO) -> None:
+        self._writer = csv.writer(buffer)
+
+    def writerow(self, row: list[str]) -> None:
+        self._writer.writerow([csv_safe(cell) for cell in row])
+
+
 def _result_pair_to_response(
     evaluation_result: EvaluationResult,
     evaluation_question: EvaluationQuestion,
+    access: SourceAccess,
 ) -> EvaluationRunResultResponse:
-    details = _normalize_mapping(evaluation_result.details)
+    details, restricted = access.redact(_normalize_mapping(evaluation_result.details))
     metrics = _normalize_mapping(details.get("metrics"))
     status_value = details.get("status")
     if isinstance(status_value, str) and status_value.strip():
@@ -465,7 +536,8 @@ def _result_pair_to_response(
         evaluation_question_id=str(evaluation_result.evaluation_question_id),
         question=evaluation_question.question,
         status=normalized_status,
-        generated_answer=evaluation_result.generated_answer,
+        generated_answer=None if restricted else evaluation_result.generated_answer,
+        answer_restricted=restricted,
         retrieval_score=evaluation_result.retrieval_score,
         faithfulness_score=evaluation_result.faithfulness_score,
         citation_accuracy_score=evaluation_result.citation_accuracy_score,
@@ -526,6 +598,7 @@ def _build_case_rows(
     tags_filter: list[str],
     case_status_filter: str,
     failure_type_filter: str | None,
+    access: SourceAccess,
 ) -> list[CaseComparisonRow]:
     map_a: dict[str, tuple[EvaluationResult, EvaluationQuestion]] = {
         str(r.evaluation_question_id): (r, q) for r, q in results_a
@@ -550,8 +623,8 @@ def _build_case_rows(
         if tags_filter and not any(tag in tags for tag in tags_filter):
             continue
 
-        resp_a = _result_pair_to_response(*entry_a) if entry_a else None
-        resp_b = _result_pair_to_response(*entry_b) if entry_b else None
+        resp_a = _result_pair_to_response(*entry_a, access) if entry_a else None
+        resp_b = _result_pair_to_response(*entry_b, access) if entry_b else None
 
         regression = False
         improvement = False
@@ -598,13 +671,14 @@ async def _resolve_comparison(
     *,
     run_a_id_str: str,
     run_b_id_str: str,
-    organization_id: UUID,
+    principal: AuthenticatedPrincipal,
     db_session: AsyncSession,
     difficulty_filter: str | None,
     tags_filter: list[str],
     case_status_filter: str,
     failure_type_filter: str | None,
 ) -> RunComparisonResponse:
+    organization_id = _organization_id_from_principal(principal)
     try:
         parsed_a = UUID(run_a_id_str)
     except ValueError as exc:
@@ -643,6 +717,12 @@ async def _resolve_comparison(
     summary_b = _extract_run_summary(run_b_obj)
     metric_deltas = _compute_metric_deltas(summary_a, summary_b)
 
+    access = await SourceAccess.load(
+        db_session,
+        principal=principal,
+        organization_id=organization_id,
+        details=[result.details for result, _ in (*results_a, *results_b)],
+    )
     cases = _build_case_rows(
         results_a,
         results_b,
@@ -650,6 +730,7 @@ async def _resolve_comparison(
         tags_filter=tags_filter,
         case_status_filter=case_status_filter,
         failure_type_filter=failure_type_filter,
+        access=access,
     )
 
     regression_count = sum(1 for c in cases if c.regression)
@@ -706,7 +787,6 @@ async def compare_evaluation_runs(
     ] = "all",
     failure_type: Annotated[str | None, Query()] = None,
 ) -> RunComparisonResponse:
-    organization_id = _organization_id_from_principal(principal)
     tags_filter = [t.strip() for t in tags.split(",") if t.strip()] if tags else []
     valid_case_statuses = {"all", "regression", "improvement", "failed_any"}
     resolved_case_status = case_status if case_status in valid_case_statuses else "all"
@@ -714,7 +794,7 @@ async def compare_evaluation_runs(
     comparison = await _resolve_comparison(
         run_a_id_str=run_a,
         run_b_id_str=run_b,
-        organization_id=organization_id,
+        principal=principal,
         db_session=db_session,
         difficulty_filter=difficulty,
         tags_filter=tags_filter,
@@ -751,11 +831,10 @@ async def export_comparison_report(
     run_b: Annotated[str, Query(description="Comparison run ID")],
     export_format: Annotated[Literal["csv", "json"], Query(alias="format")] = "csv",
 ) -> Response:
-    organization_id = _organization_id_from_principal(principal)
     comparison = await _resolve_comparison(
         run_a_id_str=run_a,
         run_b_id_str=run_b,
-        organization_id=organization_id,
+        principal=principal,
         db_session=db_session,
         difficulty_filter=None,
         tags_filter=[],
@@ -781,7 +860,7 @@ async def export_comparison_report(
     run_b_label = comparison.run_b.run_name or comparison.run_b.evaluation_run_id[:8]
 
     buffer = io.StringIO()
-    writer = csv.writer(buffer)
+    writer = _SafeCsvWriter(buffer)
 
     writer.writerow(["# Evaluation Run Comparison Report"])
     writer.writerow(["Run A", run_a_label, comparison.run_a.evaluation_run_id])
@@ -989,6 +1068,7 @@ async def trigger_benchmark_run(
     evaluation_run = await evaluation_repository.create_evaluation_run(
         db_session,
         evaluation_set_id=eval_set.id,
+        organization_id=eval_set.organization_id,
         config=run_config,
     )
     evaluation_run.provider_profile = payload.provider_profile

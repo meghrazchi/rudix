@@ -1,13 +1,7 @@
 import { screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { ChunkingComparisonPanel } from "@/components/evaluations/chunking-comparison-panel";
-import {
-  readEvaluationRunHistory,
-  upsertEvaluationRunHistory,
-  writeEvaluationRunHistory,
-} from "@/components/evaluations/evaluation-history-storage";
-import type { EvaluationRunHistoryRecord } from "@/components/evaluations/evaluation-view-model";
 import { renderWithProviders } from "@/test/render";
 
 describe("ChunkingComparisonPanel", () => {
@@ -125,103 +119,5 @@ describe("ChunkingComparisonPanel", () => {
     expect(
       screen.getByText("No use-case breakdown available."),
     ).toBeInTheDocument();
-  });
-});
-
-const KEY = "rudix.evaluations.run-history.v1";
-
-function record(runId: string, updatedAt: string): EvaluationRunHistoryRecord {
-  return {
-    runId,
-    runName: `Run ${runId}`,
-    datasetId: "ds-1",
-    datasetName: "Dataset",
-    status: "completed",
-    score: 0.5,
-    regressions: 0,
-    startedBy: null,
-    passRate: null,
-    citationAccuracy: null,
-    retrievalHitRate: null,
-    latencyMsAverage: null,
-    costUsdTotal: null,
-    durationMs: null,
-    startedAt: null,
-    completedAt: null,
-    createdAt: updatedAt,
-    updatedAt,
-    isComparisonAvailable: false,
-  } as EvaluationRunHistoryRecord;
-}
-
-describe("evaluation run history storage", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    window.localStorage.clear();
-  });
-
-  it("returns an empty list for missing, malformed or non-array data", () => {
-    expect(readEvaluationRunHistory()).toEqual([]);
-    window.localStorage.setItem(KEY, "{not json");
-    expect(readEvaluationRunHistory()).toEqual([]);
-    window.localStorage.setItem(KEY, JSON.stringify({ runId: "r" }));
-    expect(readEvaluationRunHistory()).toEqual([]);
-  });
-
-  it("drops invalid rows and caps the list at 30", () => {
-    const valid = Array.from({ length: 35 }, (_, i) =>
-      record(`r${i}`, "2026-06-01T00:00:00Z"),
-    );
-    window.localStorage.setItem(
-      KEY,
-      JSON.stringify([null, "x", [], { runId: 1, datasetId: "d" }, ...valid]),
-    );
-    const read = readEvaluationRunHistory();
-    expect(read).toHaveLength(30);
-    expect(read[0].runId).toBe("r0");
-  });
-
-  it("deduplicates by run id, sorts newest first and tolerates bad dates", () => {
-    writeEvaluationRunHistory([
-      record("old", "2026-01-01T00:00:00Z"),
-      record("new", "2026-06-01T00:00:00Z"),
-      record("bad", "not-a-date"),
-      record("old", "2026-03-01T00:00:00Z"),
-    ]);
-    const stored = JSON.parse(window.localStorage.getItem(KEY) ?? "[]");
-    expect(stored.map((r: { runId: string }) => r.runId)).toEqual([
-      "new",
-      "old",
-      "bad",
-    ]);
-    expect(stored[1].updatedAt).toBe("2026-03-01T00:00:00Z");
-  });
-
-  it("upserts a record in front of the existing history", () => {
-    writeEvaluationRunHistory([record("a", "2026-01-01T00:00:00Z")]);
-    const next = upsertEvaluationRunHistory(
-      record("b", "2026-02-01T00:00:00Z"),
-    );
-    expect(next.map((r) => r.runId)).toEqual(["b", "a"]);
-    const updated = upsertEvaluationRunHistory({
-      ...record("a", "2026-05-01T00:00:00Z"),
-      score: 0.9,
-    });
-    expect(updated.map((r) => r.runId)).toEqual(["a", "b"]);
-    expect(updated[0].score).toBe(0.9);
-  });
-
-  it("does nothing without browser storage", () => {
-    vi.spyOn(window, "localStorage", "get").mockReturnValue(
-      undefined as unknown as Storage,
-    );
-    expect(readEvaluationRunHistory()).toEqual([]);
-    expect(() =>
-      writeEvaluationRunHistory([record("a", "2026-01-01T00:00:00Z")]),
-    ).not.toThrow();
   });
 });

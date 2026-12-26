@@ -267,7 +267,8 @@ function normalizeRunStatus(
   if (normalized === "queued") {
     return "queued";
   }
-  if (normalized === "running") {
+  if (normalized === "running" || normalized === "cancelling") {
+    // A run that is being cancelled still runs until its worker stops.
     return "running";
   }
   if (normalized === "completed") {

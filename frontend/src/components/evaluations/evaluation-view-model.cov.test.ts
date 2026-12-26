@@ -208,8 +208,22 @@ describe("buildRunListItemFromDetail", () => {
         source: "live",
       }).status;
     expect(
-      ["queued", "running", "failed", "completed", "canceled"].map(status),
-    ).toEqual(["queued", "running", "failed", "completed", "cancelled"]);
+      [
+        "queued",
+        "running",
+        "failed",
+        "completed",
+        "canceled",
+        "cancelling",
+      ].map(status),
+    ).toEqual([
+      "queued",
+      "running",
+      "failed",
+      "completed",
+      "cancelled",
+      "running",
+    ]);
   });
 });
 

@@ -54,7 +54,20 @@ SQL_UNRESOLVED = re.compile(
     r"(?:ALTER\s+TABLE(?:\s+IF\s+EXISTS)?|UPDATE|INSERT\s+INTO|DELETE\s+FROM)\s+(?:ONLY\s+)?\?"
 )
 # revision -> reasons a scan result may stay unresolved (a dynamic table name was reviewed by hand)
-UNRESOLVED_ALLOWLIST: dict[str, str] = {}
+UNRESOLVED_ALLOWLIST: dict[str, str] = {
+    "20261216_0001": "FK helper takes the table as a parameter; only evaluation_runs and "
+    "evaluation_results are passed (reviewed, both are registered as no_change)",
+    "20261216_0003": "batch_alter_table(TABLE) calls on evaluation_questions only (reviewed, "
+    "registered as no_change)",
+    "20261216_0004": "RLS statements from a literal list of the four new judge tables "
+    "(reviewed; the exported two are registered as no_change)",
+    "20261216_0005": "RLS statements of the one new table evaluation_reference_runs "
+    "(reviewed, registered as no_change)",
+    "20261216_0006": "RLS statements of the one new table evaluation_schedules "
+    "(reviewed, not exported)",
+    "20261216_0002": "dynamic parts are index and constraint names; the table is always "
+    "evaluation_results (reviewed, registered as no_change)",
+}
 SNAPSHOT = Path(__file__).parent / "fixtures" / "portability_schema_snapshot.json"
 
 

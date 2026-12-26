@@ -1,37 +1,38 @@
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.evaluations.run_creation import (
+    IdempotencyRaceError,
+    create_and_enqueue,
+    ensure_can_start,
+)
+from app.application.evaluations.run_options import (
+    IDEMPOTENCY_KEY,
+    dry_run_response,
+    replay_of,
+    request_hash,
+    resolve_run_options,
+)
 from app.auth.dependencies import ensure_document_ids_access
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
-from app.core.logging import log_evaluation_event
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.admin.services.chunking_profile_service import ChunkingProfileService
 from app.domains.ai.providers.factory import default_chat_model_name
 from app.domains.evaluations.repositories.evaluations import EvaluationRepository
 from app.domains.evaluations.schemas.evaluations import RunEvaluationRequest, RunEvaluationResponse
+from app.domains.evaluations.schemas.run_api import RunDryRunResponse
 from app.domains.prompt_templates.services.prompt_template_service import PromptTemplateService
 from app.domains.prompt_templates.services.rendering import PromptTemplateValidationError
-from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.plan_enforcement_service import PlanEnforcementService
 from app.models.enums import PromptTemplateKey
-from app.workers.dispatch import enqueue
 
 _chunking_profile_service = ChunkingProfileService()
 _prompt_template_service = PromptTemplateService()
-
-
-async def _safe_commit_audit_only(db_session: AsyncSession, *, wrote_audit: bool) -> None:
-    if not wrote_audit:
-        return
-    try:
-        await db_session.commit()
-    except Exception:
-        await db_session.rollback()
 
 
 async def trigger_evaluation_workflow(
@@ -47,14 +48,26 @@ async def trigger_evaluation_workflow(
     plan_enforcement_service: PlanEnforcementService,
     run_evaluation_task: Any,
     actor_metadata: Mapping[str, str] | None = None,
-) -> RunEvaluationResponse:
+    idempotency_key: str | None = None,
+    triggered_by: str | None = None,
+    before_commit: Callable[[UUID], Awaitable[None]] | None = None,
+) -> RunEvaluationResponse | RunDryRunResponse:
     """Create and enqueue an evaluation run.
 
     ``user_id`` is ``None`` for a caller that is not a user (a service account): the run and
     its audit rows then name no user, and ``actor_metadata`` identifies the credential.
     """
     actor = dict(actor_metadata or {})
-    log_user_id = str(user_id) if user_id is not None else None
+    body_hash = request_hash(payload)
+    if idempotency_key is not None and not payload.dry_run:
+        replay = await replay_of(
+            db_session,
+            organization_id=organization_id,
+            key=idempotency_key,
+            body_hash=body_hash,
+        )
+        if replay is not None:
+            return replay
     try:
         evaluation_set_id = UUID(payload.evaluation_set_id)
     except ValueError as exc:
@@ -105,25 +118,21 @@ async def trigger_evaluation_workflow(
             )
         )
 
-    if settings.evaluation_prevent_duplicate_active_runs:
-        active_runs = await evaluation_repository.count_active_runs_for_set(
-            db_session,
-            evaluation_set_id=evaluation_set_id,
-        )
-        if active_runs > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="An evaluation run is already active for this evaluation set",
-            )
-
-    await plan_enforcement_service.ensure_within_limit(
+    options = await resolve_run_options(
         db_session,
         organization_id=organization_id,
-        quota_type=QuotaType.evaluations,
-        requested_amount=1,
-        resource="evaluation runs",
-        guidance="Upgrade your plan or reduce evaluation usage.",
+        evaluation_set=evaluation_set,
+        config=payload.config,
+        dry_run=payload.dry_run,
     )
+    if not payload.dry_run:
+        await ensure_can_start(
+            db_session,
+            organization_id=organization_id,
+            evaluation_set_id=evaluation_set_id,
+            evaluation_repository=evaluation_repository,
+            plan_enforcement_service=plan_enforcement_service,
+        )
 
     try:
         prompt_version = await _prompt_template_service.resolve_active_version(
@@ -162,6 +171,7 @@ async def trigger_evaluation_workflow(
             "version_id": str(prompt_version.id),
         },
     }
+    config_payload.update(options.config_patch)
     if len(normalized_comparison_targets) == 1:
         single_target = normalized_comparison_targets[0]
         config_payload["chunking_profile_id"] = single_target.get("chunking_profile_id")
@@ -169,113 +179,63 @@ async def trigger_evaluation_workflow(
         config_payload["chunking_strategy"] = single_target.get("chunking_strategy")
         config_payload["profile_version"] = single_target.get("profile_version")
 
-    evaluation_run = await evaluation_repository.create_evaluation_run(
-        db_session,
-        evaluation_set_id=evaluation_set_id,
-        config=config_payload,
-        prompt_template_version_id=prompt_version.id,
-    )
-    await audit_log_service.record(
-        db_session,
-        organization_id=organization_id,
-        user_id=user_id,
-        action="evaluation.run.requested",
-        resource_type="evaluation_run",
-        resource_id=evaluation_run.id,
-        request_id=request_id,
-        metadata={
-            "evaluation_set_id": str(evaluation_set_id),
-            "top_k": config_payload["top_k"],
-            "rerank": config_payload["rerank"],
-            "selected_document_count": len(selected_document_ids_as_strings),
-            "comparison_target_count": len(normalized_comparison_targets),
-            "chunking_strategy": config_payload.get("chunking_strategy"),
-            "pipeline": config_payload["pipeline"],
-            "cache_mode": config_payload["cache_mode"],
-            "setting_override_keys": sorted(payload.config.setting_overrides),
-            "prompt_template_key": PromptTemplateKey.answer_generation.value,
-            "prompt_template_version": prompt_version.version_number,
-            "status_code": status.HTTP_202_ACCEPTED,
-            **actor,
-        },
-    )
-    await plan_enforcement_service.record_usage(
-        db_session,
-        organization_id=organization_id,
-        quota_type=QuotaType.evaluations,
-        amount=1,
-    )
-    await db_session.commit()
-    await db_session.refresh(evaluation_run)
-
-    try:
-        task_result = await enqueue(
-            run_evaluation_task,
-            str(evaluation_run.id),
-            request_id=request_id,
-            organization_id=str(organization_id),
-            user_id=log_user_id,
-        )
-    except Exception as exc:
-        _ = await evaluation_repository.update_evaluation_run_status(
-            db_session,
-            evaluation_run_id=evaluation_run.id,
-            status="failed",
-            mark_completed=True,
-        )
-        await audit_log_service.record(
+    if payload.dry_run:
+        return await dry_run_response(
             db_session,
             organization_id=organization_id,
             user_id=user_id,
-            action="evaluation.run.enqueue_failed",
-            resource_type="evaluation_run",
-            resource_id=evaluation_run.id,
+            evaluation_set=evaluation_set,
+            config_payload=config_payload,
+            options=options,
+        )
+    if idempotency_key is not None:
+        config_payload[IDEMPOTENCY_KEY] = {"request_hash": body_hash}
+
+    try:
+        evaluation_run = await create_and_enqueue(
+            db_session,
+            organization_id=organization_id,
+            user_id=user_id,
+            evaluation_set_id=evaluation_set_id,
+            config_payload=config_payload,
+            prompt_template_version_id=prompt_version.id,
+            dataset_version_id=options.dataset_version_id,
+            idempotency_key=idempotency_key,
+            triggered_by=triggered_by,
+            before_commit=before_commit,
+            actor=actor,
             request_id=request_id,
-            metadata={
-                "status_code": status.HTTP_503_SERVICE_UNAVAILABLE,
-                "error_type": exc.__class__.__name__,
-                **actor,
+            evaluation_repository=evaluation_repository,
+            audit_log_service=audit_log_service,
+            plan_enforcement_service=plan_enforcement_service,
+            run_evaluation_task=run_evaluation_task,
+            audit_metadata={
+                "evaluation_set_id": str(evaluation_set_id),
+                "top_k": config_payload["top_k"],
+                "rerank": config_payload["rerank"],
+                "selected_document_count": len(selected_document_ids_as_strings),
+                "comparison_target_count": len(normalized_comparison_targets),
+                "chunking_strategy": config_payload.get("chunking_strategy"),
+                "pipeline": config_payload["pipeline"],
+                "cache_mode": config_payload["cache_mode"],
+                "setting_override_keys": sorted(payload.config.setting_overrides),
+                "prompt_template_key": PromptTemplateKey.answer_generation.value,
+                "prompt_template_version": prompt_version.version_number,
             },
         )
-        await db_session.commit()
-
-        log_evaluation_event(
-            event="evaluation.run.enqueue_failed",
-            organization_id=str(organization_id),
-            user_id=log_user_id,
-            job_id=str(evaluation_run.id),
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            error=exc.__class__.__name__,
+    except IdempotencyRaceError as exc:
+        replay = await replay_of(
+            db_session,
+            organization_id=organization_id,
+            key=str(idempotency_key),
+            body_hash=body_hash,
         )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Evaluation run could not be queued",
-        ) from exc
-
-    wrote_audit = await audit_log_service.record(
-        db_session,
-        organization_id=organization_id,
-        user_id=user_id,
-        action="evaluation.run.queued",
-        resource_type="evaluation_run",
-        resource_id=evaluation_run.id,
-        request_id=request_id,
-        metadata={
-            "task_id": str(task_result.id),
-            "status_code": status.HTTP_202_ACCEPTED,
-            **actor,
-        },
-    )
-    await _safe_commit_audit_only(db_session, wrote_audit=wrote_audit)
-
-    log_evaluation_event(
-        event="evaluation.run.queued",
-        organization_id=str(organization_id),
-        user_id=log_user_id,
-        job_id=str(evaluation_run.id),
-        task_id=str(task_result.id),
-        status_code=status.HTTP_202_ACCEPTED,
-    )
+        if replay is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Evaluation run could not be created; retry the request",
+            ) from exc
+        return replay
     return RunEvaluationResponse(
         evaluation_run_id=str(evaluation_run.id),
         status="queued",

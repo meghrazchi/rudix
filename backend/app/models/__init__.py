@@ -67,8 +67,17 @@ from app.models.evaluation import (
     EvaluationQuestion,
     EvaluationResult,
     EvaluationRun,
+    EvaluationRunItem,
     EvaluationSet,
 )
+from app.models.evaluation_judge import (
+    EvaluationCalibrationExample,
+    EvaluationItemReview,
+    EvaluationJudgeCache,
+    EvaluationJudgeCalibration,
+)
+from app.models.evaluation_reference import EvaluationReferenceRun
+from app.models.evaluation_schedule import EvaluationSchedule
 from app.models.failed_job import FailedJob, FailedJobAuditLog
 from app.models.feature_flags import OrgFeatureFlagOverride
 from app.models.feedback_review_item import FeedbackReviewItem
@@ -170,10 +179,17 @@ __all__ = [
     "DocumentStageArtifact",
     "DocumentVersion",
     "EmailDeliveryLog",
+    "EvaluationCalibrationExample",
     "EvaluationDatasetVersion",
+    "EvaluationItemReview",
+    "EvaluationJudgeCache",
+    "EvaluationJudgeCalibration",
     "EvaluationQuestion",
+    "EvaluationReferenceRun",
     "EvaluationResult",
     "EvaluationRun",
+    "EvaluationRunItem",
+    "EvaluationSchedule",
     "EvaluationSet",
     "ExternalItem",
     "ExternalItemTombstone",
