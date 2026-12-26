@@ -1,172 +1,175 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { AdminOrgMemoryPage } from "@/components/admin/AdminOrgMemoryPage";
-import type { SessionState } from "@/lib/auth-session";
-import type {
-  WorkflowListResponse,
-  WorkflowResponse,
-} from "@/lib/api/org-memory";
+import { apiError } from "@/test/api-error";
+import { renderWithProviders } from "@/test/render";
+import { chooseRowAction, openRowMenu } from "@/test/row-menu";
 
-const mockState = vi.hoisted(() => ({
-  authState: { status: "unauthenticated", session: null } as SessionState,
+const m = vi.hoisted(() => ({
+  state: {} as unknown,
+  list: vi.fn(),
+  archive: vi.fn(),
+  remove: vi.fn(),
 }));
-
-const mockApi = vi.hoisted(() => ({
-  adminListWorkflows: vi.fn(),
-  adminArchiveWorkflow: vi.fn(),
-  adminDeleteWorkflow: vi.fn(),
-}));
-
 vi.mock("@/lib/use-auth-session", () => ({
-  useAuthSession: () => ({
-    state: mockState.authState,
-    setAuthenticatedSession: vi.fn(),
-    signOut: vi.fn(),
-  }),
+  useAuthSession: () => ({ state: m.state }),
+}));
+vi.mock("@/lib/api/org-memory", () => ({
+  adminListWorkflows: (params: unknown) => m.list(params),
+  adminArchiveWorkflow: (id: string) => m.archive(id),
+  adminDeleteWorkflow: (id: string) => m.remove(id),
 }));
 
-vi.mock("@/lib/api/org-memory", async (importOriginal) => {
-  const original =
-    await importOriginal<typeof import("@/lib/api/org-memory")>();
-  return {
-    ...original,
-    adminListWorkflows: (params?: unknown) =>
-      mockApi.adminListWorkflows(params),
-    adminArchiveWorkflow: (workflowId: string) =>
-      mockApi.adminArchiveWorkflow(workflowId),
-    adminDeleteWorkflow: (workflowId: string) =>
-      mockApi.adminDeleteWorkflow(workflowId),
-  };
+const workflow = (over: Record<string, unknown> = {}) => ({
+  workflow_id: "w1",
+  name: "Check a contract",
+  description: "Three steps",
+  workflow_type: "contract_review",
+  status: "active",
+  steps: [
+    { label: "Find terms", query_template: "List the terms" },
+    { label: "Compare", query_template: null },
+  ],
+  use_count: 4,
+  role_scope: ["admin", "security_admin"],
+  ...over,
 });
-
-function makeAdminSession(role: "admin" | "owner" = "admin"): SessionState {
-  return {
-    status: "authenticated",
-    session: {
-      userId: "user-1",
-      email: "admin@example.com",
-      organizationId: "org-1",
-      organizationName: "Org 1",
-      role,
-    },
-  };
-}
-
-function makeWorkflow(
-  overrides: Partial<WorkflowResponse> = {},
-): WorkflowResponse {
-  return {
-    workflow_id: "workflow-1",
-    organization_id: "org-1",
-    created_by_id: "user-1",
-    name: "Audit evidence pack",
-    description: "Reusable audit evidence workflow",
-    workflow_type: "audit_evidence_pack",
-    status: "active",
-    steps: [
-      {
-        label: "Collect evidence",
-        query_template: "Find audit evidence for the quarter",
-        scope: "collection",
-        collection_ids: ["collection-1"],
-      },
-    ],
-    role_scope: ["owner", "admin"],
-    collection_scope_ids: ["collection-1"],
-    verified_knowledge_card_id: "card-1",
-    use_count: 3,
-    created_at: "2026-06-20T10:00:00Z",
-    updated_at: "2026-06-20T10:00:00Z",
-    ...overrides,
-  };
-}
-
-function makeListResponse(
-  items: WorkflowResponse[] = [makeWorkflow()],
-): WorkflowListResponse {
-  return {
-    items,
-    total: items.length,
-    limit: 50,
-    offset: 0,
-  };
-}
-
-function renderPage() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <AdminOrgMemoryPage />
-    </QueryClientProvider>,
-  );
-}
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const closed = () =>
+  waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  mockState.authState = makeAdminSession();
-  mockApi.adminListWorkflows.mockResolvedValue(makeListResponse());
-  mockApi.adminArchiveWorkflow.mockResolvedValue(
-    makeWorkflow({ status: "archived" }),
-  );
-  mockApi.adminDeleteWorkflow.mockResolvedValue(undefined);
+  vi.resetAllMocks();
+  m.state = { status: "authenticated", session: { role: "admin" } };
+  m.list.mockResolvedValue({ items: [workflow()], total: 1 });
 });
 
-describe("AdminOrgMemoryPage", () => {
-  it("renders saved workflows for admins", async () => {
-    renderPage();
+it("is for signed-in owners and admins", () => {
+  for (const state of [
+    { status: "unauthenticated", session: null },
+    { status: "authenticated", session: null },
+    { status: "authenticated", session: { role: "member" } },
+  ]) {
+    m.state = state;
+    const { unmount } = renderWithProviders(<AdminOrgMemoryPage />);
+    expect(screen.getByText("Forbidden")).toBeInTheDocument();
+    unmount();
+  }
+  expect(m.list).not.toHaveBeenCalled();
+});
 
-    // The header renders while loading; wait for the workflow row itself.
-    expect(await screen.findByText("Audit evidence pack")).toBeInTheDocument();
-    expect(screen.getByText("Org Memory")).toBeInTheDocument();
-    expect(
-      screen.getByText("Reusable audit evidence workflow"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument();
+it("shows an error with retry, then the empty list", async () => {
+  m.list.mockRejectedValueOnce(apiError(500, "Memory is down"));
+  m.list.mockResolvedValueOnce({});
+  renderWithProviders(<AdminOrgMemoryPage />);
+  await screen.findByText("Memory is down");
+  press("Retry");
+  expect(await screen.findByText("Nothing saved yet")).toBeInTheDocument();
+});
+
+it("lists workflows and shows their steps", async () => {
+  m.list.mockResolvedValue({
+    items: [
+      workflow(),
+      workflow({
+        workflow_id: "w2",
+        name: "Old one",
+        description: null,
+        status: "archived",
+        role_scope: null,
+        workflow_type: "custom",
+      }),
+    ],
+    total: 2,
   });
+  renderWithProviders(<AdminOrgMemoryPage />);
+  const row = within(
+    (await screen.findByText("Check a contract")).closest("tr")!,
+  );
+  for (const text of [
+    "Three steps",
+    "Contract review",
+    "Admin, Security Admin",
+    "4",
+    "In use",
+  ]) {
+    expect(row.getByText(text)).toBeInTheDocument();
+  }
+  const old = within(screen.getByText("Old one").closest("tr")!);
+  for (const text of ["Own", "Everyone", "Archived"]) {
+    expect(old.getByText(text)).toBeInTheDocument();
+  }
+  press("Columns");
+  fireEvent.click(screen.getByRole("checkbox", { name: "Steps" }));
+  expect(row.getByText("2")).toBeInTheDocument();
 
-  it("blocks non-admin users", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "user-2",
-        email: "member@example.com",
-        organizationId: "org-1",
-        organizationName: "Org 1",
-        role: "member",
-      },
-    };
+  fireEvent.click(screen.getByText("Old one"));
+  const drawer = within(screen.getByRole("dialog"));
+  expect(drawer.getByText("1. Find terms")).toBeInTheDocument();
+  expect(drawer.getByText("List the terms")).toBeInTheDocument();
+  expect(drawer.getByText("2. Compare")).toBeInTheDocument();
+  press("Close");
+  await closed();
+  await chooseRowAction("Show steps", "Check a contract");
+  expect(screen.getByRole("dialog")).toHaveTextContent("Three steps");
+});
 
-    renderPage();
+it("searches and filters on the server from the first page", async () => {
+  m.list.mockImplementation(async (params: { offset: number }) => ({
+    items: [workflow({ name: `From ${params.offset}` })],
+    total: 30,
+  }));
+  renderWithProviders(<AdminOrgMemoryPage />);
+  await screen.findByText("From 0");
+  press("Next page");
+  await screen.findByText("From 25");
+  type("Search workflows", " con ");
+  type("Kind", "custom");
+  type("Status", "archived");
+  await waitFor(() =>
+    expect(m.list).toHaveBeenLastCalledWith({
+      status: "archived",
+      workflow_type: "custom",
+      query: "con",
+      limit: 25,
+      offset: 0,
+    }),
+  );
+});
 
-    await waitFor(() => {
-      expect(screen.getByText("Forbidden")).toBeInTheDocument();
-    });
-    expect(mockApi.adminListWorkflows).not.toHaveBeenCalled();
+it("archives a workflow and shows a failure", async () => {
+  m.archive.mockRejectedValueOnce(apiError(500, "Not archived"));
+  renderWithProviders(<AdminOrgMemoryPage />);
+  await chooseRowAction("Archive");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Not archived");
+  press("Dismiss");
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  m.list.mockResolvedValue({
+    items: [workflow({ status: "archived" })],
+    total: 1,
   });
+  await chooseRowAction("Archive");
+  expect(await screen.findByText("Archived")).toBeInTheDocument();
+  await openRowMenu();
+  expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
+});
 
-  it("can archive and delete workflows", async () => {
-    const user = userEvent.setup();
-    renderPage();
-
-    await waitFor(() => {
-      expect(screen.getByText("Audit evidence pack")).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByRole("button", { name: "Archive" }));
-    await waitFor(() => {
-      expect(mockApi.adminArchiveWorkflow).toHaveBeenCalledWith("workflow-1");
-    });
-
-    await user.click(screen.getByRole("button", { name: "Delete" }));
-    await user.click(screen.getByRole("button", { name: "Confirm delete" }));
-    await waitFor(() => {
-      expect(mockApi.adminDeleteWorkflow).toHaveBeenCalledWith("workflow-1");
-    });
-  });
+it("asks before it deletes", async () => {
+  m.remove.mockRejectedValueOnce(apiError(500, "Not deleted"));
+  renderWithProviders(<AdminOrgMemoryPage />);
+  await chooseRowAction("Delete");
+  press("Cancel");
+  await closed();
+  expect(m.remove).not.toHaveBeenCalled();
+  await chooseRowAction("Delete");
+  press("Delete");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Not deleted");
+  press("Delete");
+  await closed();
+  expect(m.remove).toHaveBeenLastCalledWith("w1");
+  await waitFor(() => expect(m.list).toHaveBeenCalledTimes(2));
 });

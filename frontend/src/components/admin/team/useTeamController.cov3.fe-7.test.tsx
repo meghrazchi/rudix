@@ -11,10 +11,13 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminTeamPage } from "@/components/admin/AdminTeamPage";
-import { MembersSection } from "@/components/admin/team/MembersSection";
 import { useTeamController } from "@/components/admin/team/useTeamController";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { StepUpCancelledError } from "@/lib/auth/step-up";
+import { setAddress } from "@/test/live-navigation";
+import { chooseRowAction, openRowMenu } from "@/test/row-menu";
+
+vi.mock("next/navigation", () => import("@/test/live-navigation"));
 
 const api = vi.hoisted(() => ({
   listTeamMembers: vi.fn(),
@@ -156,14 +159,31 @@ function click(name: string, container?: HTMLElement) {
 }
 
 async function openConfirm(action: "Remove" | "Deactivate" | "Revoke") {
-  fireEvent.click(await screen.findByRole("button", { name: action }));
-  return screen.getByRole("alertdialog");
+  await chooseRowAction(action);
+  const dialog = screen.getByRole("dialog");
+  // Only the removal of a member asks for the email.
+  const typed = within(dialog).queryByRole("textbox");
+  expect(Boolean(typed)).toBe(action === "Remove");
+  if (typed)
+    fireEvent.change(typed, { target: { value: "alice@example.com" } });
+  return dialog;
+}
+
+const showInvitations = () =>
+  setAddress("/admin/people/members?tab=invitations");
+
+async function chooseRole(value: string) {
+  await chooseRowAction("Change role");
+  fireEvent.change(screen.getByLabelText("Role for alice@example.com"), {
+    target: { value },
+  });
 }
 
 describe("team management controller", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     stepUp.cancel = false;
+    setAddress("/admin/people/members");
     seed();
   });
 
@@ -172,16 +192,14 @@ describe("team management controller", () => {
     renderPage();
     await screen.findByText("No members found");
 
-    fireEvent.change(screen.getByLabelText("Search members"), {
+    fireEvent.change(screen.getByRole("searchbox"), {
       target: { value: "  zed " },
     });
-    expect(
-      await screen.findByText("No members match “zed”"),
-    ).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Filter by role"), {
+    expect(await screen.findByText("Nothing matches")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Role"), {
       target: { value: "admin" },
     });
-    fireEvent.change(screen.getByLabelText("Filter by status"), {
+    fireEvent.change(screen.getByLabelText("Status"), {
       target: { value: "invited" },
     });
 
@@ -194,6 +212,15 @@ describe("team management controller", () => {
         status: "invited",
       }),
     );
+    click("Remove filter Role");
+    click("Remove filter Status");
+    await waitFor(() =>
+      expect(api.listTeamMembers).toHaveBeenLastCalledWith({
+        limit: 20,
+        offset: 0,
+        search: "zed",
+      }),
+    );
   });
 
   it("pages forwards and backwards through members", async () => {
@@ -203,60 +230,17 @@ describe("team management controller", () => {
     });
     renderPage();
 
-    expect(await screen.findByText("1–2 of 45")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
-    // A click while the page refetches lands on a disabled button and is ignored, so
-    // click again until the page has moved (the handlers are covered separately below).
-    await waitFor(() => {
-      if (screen.queryByText("1–2 of 45")) click("Next");
-      expect(screen.getByText("21–22 of 45")).toBeInTheDocument();
-    });
+    expect(await screen.findByText("1 to 20 of 45")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Previous page" }),
+    ).toBeDisabled();
+    click("Next page");
+    expect(await screen.findByText("21 to 40 of 45")).toBeInTheDocument();
     expect(api.listTeamMembers).toHaveBeenLastCalledWith(
       expect.objectContaining({ offset: 20 }),
     );
-    await waitFor(() => {
-      if (screen.queryByText("21–22 of 45")) click("Previous");
-      expect(screen.getByText("1–2 of 45")).toBeInTheDocument();
-    });
-  });
-
-  it("steps the page index from the Previous and Next buttons", async () => {
-    seed({ members: [member()], total: 45 });
-    const client = newClient();
-    const { result } = renderHook(() => useTeamController(), {
-      wrapper: ({ children }: { children: React.ReactNode }) => (
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
-      ),
-    });
-    await waitFor(() => expect(result.current.membersTotal).toBe(45));
-    const setPageIndex = vi.fn();
-    render(
-      <QueryClientProvider client={client}>
-        <MembersSection
-          ctl={{
-            ...result.current,
-            setPageIndex,
-            offset: 20,
-            hasPrev: true,
-            hasNext: true,
-            membersQuery: {
-              ...result.current.membersQuery,
-              isFetching: false,
-            } as typeof result.current.membersQuery,
-          }}
-        />
-      </QueryClientProvider>,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    const [[previous], [next]] = setPageIndex.mock.calls as [
-      [(page: number) => number],
-      [(page: number) => number],
-    ];
-    expect(previous(1)).toBe(0);
-    expect(previous(0)).toBe(0);
-    expect(next(1)).toBe(2);
+    click("Previous page");
+    expect(await screen.findByText("1 to 20 of 45")).toBeInTheDocument();
   });
 
   it("retries failed member and invitation loads", async () => {
@@ -265,12 +249,12 @@ describe("team management controller", () => {
     renderPage();
 
     await screen.findByText("members down");
-    await screen.findByText("invites down");
-    for (const button of screen.getAllByRole("button", { name: "Retry" })) {
-      fireEvent.click(button);
-    }
-
+    click("Retry");
     expect(await screen.findByText("alice@example.com")).toBeInTheDocument();
+
+    act(showInvitations);
+    await screen.findByText("invites down");
+    click("Retry");
     expect(
       await screen.findByText("No pending invitations"),
     ).toBeInTheDocument();
@@ -280,16 +264,15 @@ describe("team management controller", () => {
     api.updateTeamMemberRole.mockResolvedValue({});
     renderPage();
 
-    const select = await screen.findByLabelText("Role for alice@example.com");
-    expect(
-      screen.queryByRole("button", { name: "Save" }),
-    ).not.toBeInTheDocument();
-    fireEvent.change(select, { target: { value: "viewer" } });
+    await chooseRole("member");
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Role for alice@example.com"), {
+      target: { value: "viewer" },
+    });
     click("Save");
 
-    expect(await screen.findByText("Role updated.")).toHaveClass(
-      "text-emerald-800",
-    );
+    expect(await screen.findByText("Role updated.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(api.updateTeamMemberRole).toHaveBeenCalledWith("member-1", {
       role: "viewer",
     });
@@ -300,26 +283,36 @@ describe("team management controller", () => {
     api.updateTeamMemberRole.mockRejectedValue(error);
     renderPage();
 
-    fireEvent.change(
-      await screen.findByLabelText("Role for alice@example.com"),
-      { target: { value: "admin" } },
-    );
+    await chooseRole("admin");
+    expect(screen.getByText(/Admins can manage people/)).toBeInTheDocument();
     click("Save");
 
-    expect(await screen.findByText(getApiErrorMessage(error))).toHaveClass(
-      "text-rose-800",
+    const dialog = screen.getByRole("dialog");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      getApiErrorMessage(error),
     );
+    click("Cancel", dialog);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("marks a suspended member without a name", async () => {
+    stepUp.cancel = false;
+    seed({ members: [member({ name: "", status: "suspended" })] });
+    renderPage();
+    expect(await screen.findByText("Suspended")).toBeInTheDocument();
+    await chooseRowAction("Change role");
+    expect(
+      screen.getByRole("dialog", {
+        name: "Change the role of alice@example.com",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("stays quiet when the role step-up is cancelled", async () => {
     stepUp.cancel = true;
     renderPage();
-    await screen.findByText("No pending invitations");
-
-    fireEvent.change(
-      await screen.findByLabelText("Role for alice@example.com"),
-      { target: { value: "admin" } },
-    );
+    await chooseRole("admin");
+    expect(screen.getByText(/Admins can manage people/)).toBeInTheDocument();
     click("Save");
 
     await waitFor(() => expect(stepUp.run).toHaveBeenCalled());
@@ -330,17 +323,18 @@ describe("team management controller", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("shows owners as a fixed badge", async () => {
+  it("offers neither a role change nor removal for owners", async () => {
     seed({ members: [member({ role: "owner", email: "own@example.com" })] });
     renderPage();
 
-    const row = (await screen.findByText("own@example.com")).closest("tr");
-    expect(within(row as HTMLElement).getByText("Owner")).toHaveClass(
-      "bg-violet-100",
-    );
+    await openRowMenu();
+    expect(screen.getByRole("cell", { name: "Owner" })).toBeInTheDocument();
     expect(
-      within(row as HTMLElement).queryByRole("combobox"),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Set password" }),
+    ).toBeInTheDocument();
+    for (const name of ["Change role", "Deactivate", "Remove"]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
   });
 
   it.each([
@@ -355,18 +349,19 @@ describe("team management controller", () => {
         invitations: action === "Revoke" ? [invitation()] : [],
       });
       api[call].mockResolvedValue({});
+      if (action === "Revoke") showInvitations();
       renderPage();
 
       const dialog = await openConfirm(action);
       // A member without a name is identified by email.
-      expect(dialog.getAttribute("aria-label")).toContain(
+      expect(within(dialog).getByRole("heading")).toHaveTextContent(
         action === "Revoke" ? "bob@example.com" : "alice@example.com",
       );
       click(action, dialog);
 
       expect(await screen.findByText(message)).toBeInTheDocument();
       expect(api[call]).toHaveBeenCalledWith(id);
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     },
   );
 
@@ -381,14 +376,17 @@ describe("team management controller", () => {
     });
     const error = new Error(`${action} refused`);
     api[call].mockRejectedValue(error);
+    if (action === "Revoke") showInvitations();
     renderPage();
 
     click(action, await openConfirm(action));
 
-    expect(await screen.findByText(getApiErrorMessage(error))).toHaveClass(
-      "text-rose-800",
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      getApiErrorMessage(error),
     );
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    click("Dismiss");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("locks the confirm dialog while the request runs", async () => {
@@ -399,10 +397,7 @@ describe("team management controller", () => {
     click("Remove", dialog);
 
     expect(
-      await within(dialog).findByRole("button", { name: "Working…" }),
-    ).toBeDisabled();
-    expect(
-      within(dialog).getByRole("button", { name: "Cancel" }),
+      await within(dialog).findByRole("button", { name: "Remove", busy: true }),
     ).toBeDisabled();
   });
 
@@ -423,21 +418,22 @@ describe("team management controller", () => {
       ],
     });
     api.resendInvitation.mockResolvedValue({});
+    showInvitations();
     renderPage();
 
     const first = (await screen.findByText("bob@example.com")).closest(
       "tr",
     ) as HTMLElement;
     expect(within(first).getByText("Security Admin")).toBeInTheDocument();
-    expect(within(first).getByText("—")).toBeInTheDocument();
-    expect(within(first).getByText("3×")).toBeInTheDocument();
+    expect(within(first).getByText("-")).toBeInTheDocument();
+    expect(within(first).getByText("3 times")).toBeInTheDocument();
     const second = screen
       .getByText("cat@example.com")
       .closest("tr") as HTMLElement;
     expect(within(second).getByText("Billing Admin")).toBeInTheDocument();
-    expect(within(second).getByText("1×")).toBeInTheDocument();
+    expect(within(second).getByText("Once")).toBeInTheDocument();
 
-    click("Resend", second);
+    await chooseRowAction("Resend", "cat@example.com");
     expect(await screen.findByText("Invitation resent.")).toBeInTheDocument();
     expect(api.resendInvitation).toHaveBeenCalledWith("inv-2");
   });
@@ -446,21 +442,24 @@ describe("team management controller", () => {
     seed({ members: [], invitations: [invitation()] });
     const error = new Error("mail bounced");
     api.resendInvitation.mockRejectedValue(error);
+    showInvitations();
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Resend" }));
+    await chooseRowAction("Resend");
 
-    expect(await screen.findByText(getApiErrorMessage(error))).toHaveClass(
-      "text-rose-800",
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      getApiErrorMessage(error),
     );
   });
 
   it("opens the invite dialog from the onboarding nudge and closes it", async () => {
     renderPage();
 
-    click("Send an invite →");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Send an invite" }),
+    );
     const dialog = screen.getByRole("dialog", { name: "Invite team member" });
-    click("Close dialog", dialog);
+    click("Close", dialog);
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -483,14 +482,12 @@ describe("team management controller", () => {
     api.setMemberPassword.mockResolvedValue(undefined);
     renderPage();
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Set password" }),
-    );
+    await chooseRowAction("Set password");
     let dialog = screen.getByRole("dialog", { name: "Set member password" });
     click("Cancel", dialog);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    click("Set password");
+    await chooseRowAction("Set password");
     dialog = screen.getByRole("dialog");
     fireEvent.change(within(dialog).getByPlaceholderText("Min 8 characters"), {
       target: { value: "long-enough-1" },
@@ -513,7 +510,7 @@ describe("team management controller", () => {
     seed({ members: [member({ name: "" })] });
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Reset MFA" }));
+    await chooseRowAction("Reset MFA");
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(
       "alice@example.com will be signed out everywhere",
@@ -540,7 +537,7 @@ describe("team management controller", () => {
     api.resetTeamMemberMfa.mockReturnValue(new Promise(() => {}));
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Reset MFA" }));
+    await chooseRowAction("Reset MFA");
     const dialog = screen.getByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Reason"), {
       target: { value: "lost phone" },

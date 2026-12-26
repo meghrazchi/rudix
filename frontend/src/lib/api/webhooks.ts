@@ -18,17 +18,6 @@ export const WEBHOOK_EVENT_TYPES = [
 
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 
-export const WEBHOOK_EVENT_LABELS: Record<WebhookEventType, string> = {
-  "document.indexed": "Document indexed",
-  "document.failed": "Document processing failed",
-  "document.deleted": "Document deleted",
-  "evaluation.completed": "Evaluation completed",
-  "evaluation.failed": "Evaluation failed",
-  "feedback.created": "Feedback submitted",
-  "connector.sync_failed": "Connector sync failed",
-  "quota.reached": "Quota limit reached",
-};
-
 export type Webhook = Overlay<
   Served<Schemas["WebhookResponse"]>,
   {

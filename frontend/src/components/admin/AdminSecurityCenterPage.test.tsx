@@ -1,370 +1,224 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminSecurityCenterPage } from "@/components/admin/AdminSecurityCenterPage";
-import type { SessionState } from "@/lib/auth-session";
-import type { AuditLogListResponse } from "@/lib/api/admin-usage";
-import type {
-  LoginPolicy,
-  SecurityPosture,
-  SecuritySession,
-} from "@/lib/api/security";
-import type {
-  OrganizationProfile,
-  OrganizationSettings,
-} from "@/lib/api/organization";
-import type { TeamMemberListResponse } from "@/lib/api/team";
+import { securityTodos } from "@/components/admin/security/todo";
+import { apiError } from "@/test/api-error";
+import { renderWithProviders } from "@/test/render";
 
-const mockState = vi.hoisted(() => ({
-  authState: { status: "unauthenticated", session: null } as SessionState,
+const m = vi.hoisted(() => ({
+  session: null as unknown,
+  can: true,
+  policy: vi.fn(),
+  posture: vi.fn(),
+  sessions: vi.fn(),
+  organization: vi.fn(),
+  members: vi.fn(),
+  audit: vi.fn(),
 }));
-
-const mockSecurityApi = vi.hoisted(() => ({
-  getSecurityCapabilities: vi.fn(),
-  getLoginPolicy: vi.fn(),
-  getSecurityPosture: vi.fn(),
-  getSessions: vi.fn(),
-}));
-
-const mockOrganizationApi = vi.hoisted(() => ({
-  getOrganizationCapabilities: vi.fn(),
-  getOrganizationSettings: vi.fn(),
-  getOrganizationProfile: vi.fn(),
-}));
-
-const mockTeamApi = vi.hoisted(() => ({
-  getTeamCapabilities: vi.fn(),
-  listTeamMembers: vi.fn(),
-}));
-
-const mockAdminUsageApi = vi.hoisted(() => ({
-  listAuditLogs: vi.fn(),
-}));
-
-const originalEnv = { ...process.env };
-
 vi.mock("@/lib/use-auth-session", () => ({
-  useAuthSession: () => ({
-    state: mockState.authState,
-    setAuthenticatedSession: vi.fn(),
-    signOut: vi.fn(),
-  }),
+  useAuthSession: () => ({ state: { session: m.session } }),
 }));
-
 vi.mock("@/lib/api/security", () => ({
-  getSecurityCapabilities: () => mockSecurityApi.getSecurityCapabilities(),
-  getLoginPolicy: () => mockSecurityApi.getLoginPolicy(),
-  getSecurityPosture: () => mockSecurityApi.getSecurityPosture(),
-  getSessions: () => mockSecurityApi.getSessions(),
+  getSecurityCapabilities: () => ({
+    loginPolicyEnabled: m.can,
+    postureEnabled: m.can,
+    sessionsEnabled: m.can,
+  }),
+  getLoginPolicy: () => m.policy(),
+  getSecurityPosture: () => m.posture(),
+  getSessions: () => m.sessions(),
 }));
-
 vi.mock("@/lib/api/organization", () => ({
-  getOrganizationCapabilities: () =>
-    mockOrganizationApi.getOrganizationCapabilities(),
-  getOrganizationSettings: () => mockOrganizationApi.getOrganizationSettings(),
-  getOrganizationProfile: () => mockOrganizationApi.getOrganizationProfile(),
+  getOrganizationCapabilities: () => ({ settingsEnabled: m.can }),
+  getOrganizationSettings: () => m.organization(),
 }));
-
 vi.mock("@/lib/api/team", () => ({
-  getTeamCapabilities: () => mockTeamApi.getTeamCapabilities(),
-  listTeamMembers: (...args: unknown[]) => mockTeamApi.listTeamMembers(...args),
+  getTeamCapabilities: () => ({ listMembersEnabled: m.can }),
+  listTeamMembers: (query: { role?: string }) => m.members(query),
+}));
+vi.mock("@/lib/api/admin-usage", () => ({
+  listAuditLogs: (query: unknown) => m.audit(query),
 }));
 
-vi.mock("@/lib/api/admin-usage", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/api/admin-usage")>(
-    "@/lib/api/admin-usage",
+const policy = (over = {}) => ({
+  domain_allowlist: ["Acme.com"],
+  session_timeout_hours: 24,
+  sso_required: true,
+  invite_only: true,
+  mfa_required: true,
+  mfa_grace_period_days: 7,
+  ...over,
+});
+const event = (action: string, over = {}) => ({
+  id: action,
+  action,
+  result: "success",
+  severity: null,
+  ...over,
+});
+const allKinds = [
+  "auth.login.success",
+  "auth.refresh.failed",
+  "document.upload.done",
+  "policy.updated",
+  "chat.shared",
+  "api_key.created",
+  "admin.updated",
+].map((action) => event(action));
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.can = true;
+  m.session = { role: "owner", organizationId: "org-1" };
+  m.policy.mockResolvedValue(policy());
+  m.posture.mockResolvedValue({ last_audit_at: "2026-06-05T00:00:00Z" });
+  m.sessions.mockResolvedValue([{ id: "s1" }, { id: "s2" }]);
+  m.organization.mockResolvedValue({
+    retention_days: 90,
+    source_download: "admins",
+    allowed_email_domains: ["acme.com", "partner.org"],
+  });
+  m.members.mockImplementation(({ role }) =>
+    Promise.resolve({ total: role === "owner" ? 1 : role ? 3 : 40 }),
   );
-  return {
-    ...actual,
-    listAuditLogs: (...args: unknown[]) =>
-      mockAdminUsageApi.listAuditLogs(...args),
-  };
+  m.audit.mockResolvedValue({ items: allKinds, total: 7 });
 });
 
-const LOGIN_POLICY_FIXTURE: LoginPolicy = {
-  domain_allowlist: [],
-  session_timeout_hours: null,
-  sso_required: false,
-  invite_only: true,
-  mfa_required: false,
-  mfa_grace_period_days: 7,
-  mfa_required_since: null,
-};
-
-const POSTURE_FIXTURE: SecurityPosture = {
-  prompt_injection_protection: true,
-  citation_validation: true,
-  tenant_isolation: true,
-  output_validation: false,
-  tool_policy_enforced: true,
-  last_audit_at: "2026-05-30T07:00:00Z",
-};
-
-const SESSIONS_FIXTURE: SecuritySession[] = [
-  {
-    id: "sess-1",
-    device: "Macbook Pro",
-    ip_address: "127.0.0.1",
-    location: "Berlin",
-    created_at: "2026-05-28T10:00:00Z",
-    last_active_at: "2026-05-30T07:00:00Z",
-    is_current: true,
-  },
-  {
-    id: "sess-2",
-    device: "iPhone",
-    ip_address: "127.0.0.2",
-    location: "Berlin",
-    created_at: "2026-05-28T10:00:00Z",
-    last_active_at: "2026-05-30T08:00:00Z",
-    is_current: false,
-  },
-];
-
-const ORG_SETTINGS_FIXTURE: OrganizationSettings = {
-  default_member_role: "member",
-  invite_only: true,
-  allowed_email_domains: [],
-  default_document_visibility: "private",
-  default_collection: null,
-  retention_days: null,
-  source_download: "all",
-  evaluation_access: true,
-  agentic_access: true,
-  mcp_access: true,
-  analytics_enabled: true,
-};
-
-const ORG_PROFILE_FIXTURE: OrganizationProfile = {
-  id: "org-1",
-  name: "Org One",
-  slug: "org-one",
-  primary_domain: "example.com",
-  domain_allowlist: [],
-  support_email: "support@example.com",
-  description: null,
-  created_at: "2026-05-01T00:00:00Z",
-  plan: "Enterprise",
-};
-
-const TEAM_FIXTURE: TeamMemberListResponse = {
-  items: [
-    {
-      member_id: "m-1",
-      user_id: "u-1",
-      name: "Owner",
-      email: "owner@example.com",
-      role: "owner",
-      custom_role_id: null,
-      status: "active",
-      created_at: "2026-05-01T00:00:00Z",
-      updated_at: "2026-05-01T00:00:00Z",
-    },
-    {
-      member_id: "m-2",
-      user_id: "u-2",
-      name: "Admin",
-      email: "admin@example.com",
-      role: "admin",
-      custom_role_id: null,
-      status: "active",
-      created_at: "2026-05-01T00:00:00Z",
-      updated_at: "2026-05-01T00:00:00Z",
-    },
-  ],
-  total: 2,
-  limit: 200,
-  offset: 0,
-};
-
-const AUDIT_FIXTURE: AuditLogListResponse = {
-  items: [
-    {
-      audit_log_id: "a-1",
-      organization_id: "org-1",
-      user_id: "u-1",
-      action: "auth.login.succeeded",
-      resource_type: "auth_session",
-      resource_id: "u-1",
-      request_id: "req-1",
-      result: "success",
-      severity: "info",
-      ip_address: "127.0.0.1",
-      session_id: "s-1",
-      document_id: null,
-      collection_id: null,
-      metadata: {},
-      created_at: "2026-05-30T07:00:00Z",
-    },
-  ],
-  total: 1,
-  next_cursor: null,
-  limit: 100,
-  offset: 0,
-  range: { from: "2026-05-01", to: "2026-05-30" },
-};
-
-function renderPage() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
-  });
-
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <AdminSecurityCenterPage />
-    </QueryClientProvider>,
-  );
-}
-
 describe("AdminSecurityCenterPage", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-
-    process.env = {
-      ...originalEnv,
-      NEXT_PUBLIC_SETTINGS_BILLING_URL: "https://billing.example.com",
-      NEXT_PUBLIC_SETTINGS_API_KEYS_URL: "https://api.example.com/keys",
-      NEXT_PUBLIC_SETTINGS_WEBHOOKS_URL: "https://api.example.com/webhooks",
-      NEXT_PUBLIC_AUTH_SSO_URL: "https://sso.example.com/start",
-    };
-
-    mockSecurityApi.getSecurityCapabilities.mockReturnValue({
-      sessionsEnabled: true,
-      revokeSessionEnabled: true,
-      revokeAllSessionsEnabled: true,
-      loginPolicyEnabled: true,
-      postureEnabled: true,
-      auditEnabled: true,
-      auditExportEnabled: true,
-    });
-    mockSecurityApi.getLoginPolicy.mockResolvedValue(LOGIN_POLICY_FIXTURE);
-    mockSecurityApi.getSecurityPosture.mockResolvedValue(POSTURE_FIXTURE);
-    mockSecurityApi.getSessions.mockResolvedValue(SESSIONS_FIXTURE);
-
-    mockOrganizationApi.getOrganizationCapabilities.mockReturnValue({
-      profileEnabled: true,
-      settingsEnabled: true,
-      ingestionEnabled: true,
-      transferOwnershipEnabled: false,
-      archiveEnabled: false,
-      exportEnabled: false,
-      deleteEnabled: false,
-    });
-    mockOrganizationApi.getOrganizationSettings.mockResolvedValue(
-      ORG_SETTINGS_FIXTURE,
-    );
-    mockOrganizationApi.getOrganizationProfile.mockResolvedValue(
-      ORG_PROFILE_FIXTURE,
-    );
-
-    mockTeamApi.getTeamCapabilities.mockReturnValue({
-      listMembersEnabled: true,
-      inviteEnabled: true,
-      updateRoleEnabled: true,
-      removeMemberEnabled: true,
-    });
-    mockTeamApi.listTeamMembers.mockResolvedValue(TEAM_FIXTURE);
-
-    mockAdminUsageApi.listAuditLogs.mockResolvedValue(AUDIT_FIXTURE);
-  });
-
-  afterEach(() => {
-    process.env = { ...originalEnv };
-  });
-
-  it("renders forbidden state for non-admin roles", () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "member-1",
-        email: "member@example.com",
-        role: "member",
-        organizationId: "org-1",
-        organizationName: "Org One",
-        accessToken: "token",
-      },
-    };
-
-    renderPage();
-
+  it("is closed to other roles and when the server denies access", async () => {
+    m.session = { role: "member", organizationId: "org-1" };
+    const { unmount } = renderWithProviders(<AdminSecurityCenterPage />);
     expect(screen.getByText("Security center restricted")).toBeInTheDocument();
-    expect(mockAdminUsageApi.listAuditLogs).not.toHaveBeenCalled();
-  });
-
-  it("renders security sections, warnings, and deep links for admin users", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "admin-1",
-        email: "admin@example.com",
-        role: "admin",
-        organizationId: "org-1",
-        organizationName: "Org One",
-        accessToken: "token",
-      },
-    };
-
-    renderPage();
-
-    expect(
-      await screen.findByRole("heading", {
-        name: "Organization Security Center",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByText("Security Posture Summary"),
-    ).toBeInTheDocument();
-    expect(await screen.findByText("Security Controls")).toBeInTheDocument();
-    expect(
-      await screen.findByText("Security Recommendations"),
-    ).toBeInTheDocument();
-    expect(
-      (await screen.findAllByText("MFA is not required")).length,
-    ).toBeGreaterThan(0);
-    expect(
-      await screen.findByRole("link", {
-        name: /Billing and plan controls/i,
-      }),
-    ).toHaveAttribute("href", "https://billing.example.com");
-    expect(
-      await screen.findByRole("link", { name: /^API keys/i }),
-    ).toHaveAttribute("href", "https://api.example.com/keys");
-    expect(
-      await screen.findByRole("link", { name: /^Webhooks/i }),
-    ).toHaveAttribute("href", "https://api.example.com/webhooks");
-    expect(
-      await screen.findByRole("link", { name: /^Audit logs/i }),
-    ).toHaveAttribute("href", "/admin/audit-logs");
-    expect(
-      await screen.findByRole("link", { name: /^Role settings/i }),
-    ).toHaveAttribute("href", "/settings?tab=organization");
-    expect(
-      await screen.findByRole("link", { name: /^Data retention/i }),
-    ).toHaveAttribute("href", "/settings?tab=organization");
-  });
-
-  it("shows forbidden state when backend permission is denied", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "admin-1",
-        email: "admin@example.com",
-        role: "admin",
-        organizationId: "org-1",
-        organizationName: "Org One",
-        accessToken: "token",
-      },
-    };
-    mockAdminUsageApi.listAuditLogs.mockRejectedValue({ status: 403 });
-
-    renderPage();
-
+    expect(m.audit).not.toHaveBeenCalled();
+    unmount();
+    m.session = { role: "admin", organizationId: null };
+    m.members.mockRejectedValue(apiError(403));
+    renderWithProviders(<AdminSecurityCenterPage />);
     expect(
       await screen.findByText("Security center unavailable"),
     ).toBeInTheDocument();
+  });
+
+  it("says when nothing is left to do and shows the state", async () => {
+    renderWithProviders(<AdminSecurityCenterPage />);
+    expect(await screen.findByText(/Nothing to do/)).toBeInTheDocument();
+    expect(
+      screen.getByText("1 owners and 3 admins of 40 people"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("acme.com, partner.org")).toBeInTheDocument();
+    expect(screen.getByText("90 days")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: "7 events; in the latest 100: 0 failed, 0 severe",
+      }),
+    ).toHaveAttribute("href", "/admin/security/audit-log");
+    expect(m.audit).toHaveBeenCalledWith(
+      expect.objectContaining({ organization_id: "org-1", limit: 100 }),
+    );
+  });
+
+  it("lists what to improve with a link to the setting", async () => {
+    m.policy.mockResolvedValue(
+      policy({ domain_allowlist: [], mfa_required: false }),
+    );
+    m.organization.mockResolvedValue({
+      retention_days: null,
+      source_download: "all",
+    });
+    m.posture.mockResolvedValue({ tenant_isolation: false });
+    m.audit.mockResolvedValue({
+      items: [
+        event("admin.updated", { result: "failure", severity: " High " }),
+      ],
+      total: null,
+    });
+    renderWithProviders(<AdminSecurityCenterPage />);
+    expect(
+      await screen.findByRole("link", {
+        name: "Open: Two-step verification is not required",
+      }),
+    ).toHaveAttribute("href", "/admin/security/policy");
+    expect(
+      screen.getByRole("link", { name: "Open: Data is kept forever" }),
+    ).toHaveAttribute("href", "/admin/organization/defaults");
+    expect(
+      screen.getByText(/login and logout, token refresh failures/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("All")).toBeInTheDocument();
+    // Only the server decides this, so there is no setting to open.
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(
+      screen.getAllByRole("link", { name: /^Open: / }).length + 1,
+    );
+    expect(screen.getByText("No limit")).toBeInTheDocument();
+    expect(screen.getByText(/1 failed, 1 severe/)).toBeInTheDocument();
+  });
+
+  it("never hides a failed check", async () => {
+    m.policy.mockRejectedValue(apiError(500, "Policy is down"));
+    renderWithProviders(<AdminSecurityCenterPage />);
+    expect(await screen.findByText("Policy is down")).toBeInTheDocument();
+    expect(await screen.findByText(/can be incomplete/)).toBeInTheDocument();
+    expect(screen.getByText("Could not be loaded")).toBeInTheDocument();
+    m.policy.mockResolvedValue(policy());
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(screen.queryByText("Policy is down")).toBeNull(),
+    );
+    expect(await screen.findByText(/Nothing to do/)).toBeInTheDocument();
+  });
+
+  it("says what this installation does not offer", async () => {
+    m.can = false;
+    renderWithProviders(<AdminSecurityCenterPage />);
+    expect(await screen.findByText(/Nothing to do/)).toBeInTheDocument();
+    expect(screen.getAllByText("Not available here")).toHaveLength(5);
+    expect(m.policy).not.toHaveBeenCalled();
+  });
+});
+
+describe("securityTodos", () => {
+  const none = {
+    policy: undefined,
+    posture: undefined,
+    organization: undefined,
+    audit: undefined,
+  };
+  const ids = (signals: object) =>
+    securityTodos({ ...none, ...signals } as Parameters<
+      typeof securityTodos
+    >[0]).map((todo) => todo.id);
+
+  it("does not call unknown settings a problem", () => {
+    expect(ids({})).toEqual([]);
+    expect(ids({ posture: { tenant_isolation: null } })).toEqual([]);
+  });
+
+  it("puts urgent items first", () => {
+    expect(
+      ids({
+        policy: policy({
+          mfa_required: false,
+          sso_required: false,
+          session_timeout_hours: null,
+        }),
+        posture: {
+          tenant_isolation: false,
+          prompt_injection_protection: false,
+          citation_validation: false,
+          output_validation: false,
+        },
+        audit: [],
+      }),
+    ).toEqual([
+      "mfa-disabled",
+      "tenant-isolation-inactive",
+      "prompt-injection-disabled",
+      "citation-validation-disabled",
+      "output-validation-disabled",
+      "sso-optional",
+      "session-timeout-weak",
+      "audit-events-empty",
+    ]);
   });
 });

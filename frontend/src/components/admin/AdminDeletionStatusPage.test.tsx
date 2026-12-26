@@ -1,201 +1,141 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { AdminDeletionStatusPage } from "@/components/admin/AdminDeletionStatusPage";
-import type { SessionState } from "@/lib/auth-session";
-import type {
-  AdminDocumentDeletionItem,
-  AdminDocumentDeletionListResponse,
-} from "@/lib/api/documents";
+import { apiError } from "@/test/api-error";
+import { renderWithProviders } from "@/test/render";
 
-const mockState = vi.hoisted(() => ({
-  authState: { status: "unauthenticated", session: null } as SessionState,
+const m = vi.hoisted(() => ({
+  role: "owner",
+  list: vi.fn(),
+  retry: vi.fn(),
 }));
-
-const mockApi = vi.hoisted(() => ({
-  listAdminDocumentDeletion: vi.fn(),
-  retryDeleteDocument: vi.fn(),
-}));
-
 vi.mock("@/lib/use-auth-session", () => ({
-  useAuthSession: () => ({
-    state: mockState.authState,
-    setAuthenticatedSession: vi.fn(),
-    signOut: vi.fn(),
-  }),
+  useAuthSession: () => ({ state: { session: { role: m.role } } }),
+}));
+vi.mock("@/lib/realtime/polling", () => ({
+  useRealtimeAwareInterval: () => false,
+}));
+vi.mock("@/lib/api/documents", () => ({
+  listAdminDocumentDeletion: (query: unknown) => m.list(query),
+  retryDeleteDocument: (id: string) => m.retry(id),
 }));
 
-vi.mock("@/lib/api/documents", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/api/documents")>();
-  return {
-    ...actual,
-    listAdminDocumentDeletion: (opts?: unknown) =>
-      mockApi.listAdminDocumentDeletion(opts),
-    retryDeleteDocument: (documentId: string) =>
-      mockApi.retryDeleteDocument(documentId),
-  };
+const item = (over: Record<string, unknown> = {}) => ({
+  document_id: "d1",
+  filename: "old.pdf",
+  file_type: "pdf",
+  status: "failed",
+  deletion_requested_at: "2026-06-01T00:00:00Z",
+  deletion_hold_reason: null,
+  error_message: "Storage is down",
+  ...over,
+});
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.role = "owner";
+  m.list.mockResolvedValue({ items: [item()], total: 1 });
 });
 
-const EMPTY_RESPONSE: AdminDocumentDeletionListResponse = {
-  items: [],
-  total: 0,
-  limit: 50,
-  offset: 0,
-};
+it("is for owners and admins", () => {
+  m.role = "viewer";
+  renderWithProviders(<AdminDeletionStatusPage />);
+  expect(screen.getByText("Admin access required")).toBeInTheDocument();
+  expect(m.list).not.toHaveBeenCalled();
+});
 
-const SAMPLE_ITEM: AdminDocumentDeletionItem = {
-  document_id: "doc-uuid-1",
-  filename: "contract.pdf",
-  file_type: "pdf",
-  status: "delete_requested",
-  organization_id: "org-uuid-1",
-  deletion_requested_at: "2026-06-02T08:00:00Z",
-  deletion_hold_reason: null,
-  error_message: null,
-  created_at: "2026-05-01T00:00:00Z",
-  updated_at: "2026-06-02T08:00:00Z",
-};
-
-const RETAINED_ITEM: AdminDocumentDeletionItem = {
-  document_id: "doc-uuid-2",
-  filename: "legal-brief.pdf",
-  file_type: "pdf",
-  status: "retained_by_policy",
-  organization_id: "org-uuid-1",
-  deletion_requested_at: "2026-06-01T12:00:00Z",
-  deletion_hold_reason: "Document is under legal_hold and cannot be deleted.",
-  error_message: null,
-  created_at: "2026-04-01T00:00:00Z",
-  updated_at: "2026-06-01T12:00:00Z",
-};
-
-function makeQueryClient() {
-  return new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+it("shows state and reason; a kept document has no new attempt", async () => {
+  m.list.mockResolvedValue({
+    items: [
+      item(),
+      item({
+        document_id: "d2",
+        filename: "kept.pdf",
+        status: "retained_by_policy",
+        deletion_hold_reason: "Legal hold",
+        error_message: null,
+      }),
+      item({
+        document_id: "d3",
+        filename: "wait.pdf",
+        status: "delete_requested",
+        error_message: null,
+        deletion_requested_at: null,
+      }),
+    ],
+    total: 3,
   });
-}
+  renderWithProviders(<AdminDeletionStatusPage />);
+  const row = (name: string) => within(screen.getByText(name).closest("tr")!);
+  await screen.findByText("old.pdf");
+  expect(row("old.pdf").getByText("Not fully deleted")).toBeInTheDocument();
+  expect(row("old.pdf").getByText("Storage is down")).toBeInTheDocument();
+  expect(row("kept.pdf").getByText("Kept by a rule")).toBeInTheDocument();
+  expect(row("kept.pdf").getByText("Legal hold")).toBeInTheDocument();
+  expect(row("kept.pdf").queryByRole("button")).toBeNull();
+  expect(row("wait.pdf").getByText("Waiting")).toBeInTheDocument();
+  expect(row("wait.pdf").getAllByText("-")).toHaveLength(2);
+  press("Columns");
+  for (const name of ["Type", "Document ID"]) {
+    fireEvent.click(screen.getByRole("checkbox", { name }));
+  }
+  expect(row("old.pdf").getByText("d1")).toBeInTheDocument();
+});
 
-function renderPage() {
-  const queryClient = makeQueryClient();
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <AdminDeletionStatusPage />
-    </QueryClientProvider>,
+it("starts a deletion again and shows a failure with its ID", async () => {
+  m.retry.mockRejectedValueOnce(apiError(500, "Not started", "req-9"));
+  m.retry.mockRejectedValueOnce(apiError(500, "Again not"));
+  renderWithProviders(<AdminDeletionStatusPage />);
+  await screen.findByText("old.pdf");
+  press("Try again");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Not started (Request ID: req-9)",
   );
-}
+  press("Dismiss");
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  press("Try again");
+  expect(await screen.findByRole("alert")).toHaveTextContent(/^Again not$/);
+  press("Try again");
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "The deletion of old.pdf starts again.",
+  );
+  expect(m.retry).toHaveBeenLastCalledWith("d1");
+  await waitFor(() => expect(m.list).toHaveBeenCalledTimes(2));
+  press("Dismiss");
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+});
 
-describe("AdminDeletionStatusPage", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "user-1",
-        organizationId: "org-1",
-        organizationName: "Test Org",
-        role: "admin",
-        email: "admin@example.com",
-        displayName: "Admin",
-        token: "tok",
-        expiresAt: Date.now() + 3_600_000,
-      },
-    } as SessionState;
-  });
+it("pages, and adds failed deletions from the first page", async () => {
+  m.list.mockImplementation(async (query: { offset: number }) => ({
+    items: [item({ filename: `From ${query.offset}` })],
+    total: 60,
+  }));
+  renderWithProviders(<AdminDeletionStatusPage />);
+  await screen.findByText("From 0");
+  press("Next page");
+  await screen.findByText("From 50");
+  fireEvent.click(screen.getByRole("checkbox", { name: /Also show/ }));
+  await waitFor(() =>
+    expect(m.list).toHaveBeenLastCalledWith({
+      include_failed: true,
+      limit: 50,
+      offset: 0,
+    }),
+  );
+});
 
-  it("shows empty state when no documents are in deletion lifecycle", async () => {
-    mockApi.listAdminDocumentDeletion.mockResolvedValue(EMPTY_RESPONSE);
-    renderPage();
-
-    await waitFor(() => {
-      expect(
-        screen.getByText(/no documents in deletion states/i),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("renders delete_requested documents with retry button", async () => {
-    mockApi.listAdminDocumentDeletion.mockResolvedValue({
-      ...EMPTY_RESPONSE,
-      items: [SAMPLE_ITEM],
-      total: 1,
-    });
-    renderPage();
-
-    await waitFor(() => {
-      expect(screen.getByText("contract.pdf")).toBeInTheDocument();
-    });
-    expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
-    // status badge in the table row
-    expect(screen.getAllByText(/delete requested/i).length).toBeGreaterThan(0);
-  });
-
-  it("renders retained_by_policy documents with hold reason and no retry button", async () => {
-    mockApi.listAdminDocumentDeletion.mockResolvedValue({
-      ...EMPTY_RESPONSE,
-      items: [RETAINED_ITEM],
-      total: 1,
-    });
-    renderPage();
-
-    await waitFor(() => {
-      expect(screen.getByText("legal-brief.pdf")).toBeInTheDocument();
-    });
-    expect(
-      screen.getByText(/document is under legal_hold/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /retry/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("calls retryDeleteDocument when retry button is clicked", async () => {
-    mockApi.listAdminDocumentDeletion.mockResolvedValue({
-      ...EMPTY_RESPONSE,
-      items: [SAMPLE_ITEM],
-      total: 1,
-    });
-    mockApi.retryDeleteDocument.mockResolvedValue({
-      document_id: "doc-uuid-1",
-      status: "delete_requested",
-      queue_status: "queued",
-    });
-    renderPage();
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: /retry/i }),
-      ).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
-
-    await waitFor(() => {
-      expect(mockApi.retryDeleteDocument).toHaveBeenCalledWith("doc-uuid-1");
-    });
-    expect(
-      await screen.findByText(/retry queued for document/i),
-    ).toBeInTheDocument();
-  });
-
-  it("shows forbidden state for non-admin users", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "user-2",
-        organizationId: "org-1",
-        organizationName: "Test Org",
-        role: "member",
-        email: "member@example.com",
-        displayName: "Member",
-        token: "tok",
-        expiresAt: Date.now() + 3_600_000,
-      },
-    } as SessionState;
-    renderPage();
-
-    await waitFor(() => {
-      expect(screen.getByText(/admin access required/i)).toBeInTheDocument();
-    });
-  });
+it("shows forbidden, an error with retry, and the empty list", async () => {
+  m.list.mockRejectedValueOnce(apiError(403));
+  const { unmount } = renderWithProviders(<AdminDeletionStatusPage />);
+  expect(await screen.findByText("Forbidden")).toBeInTheDocument();
+  unmount();
+  m.list.mockRejectedValueOnce(apiError(500, "List is down"));
+  m.list.mockResolvedValueOnce({ items: [], total: 0 });
+  renderWithProviders(<AdminDeletionStatusPage />);
+  await screen.findByText("List is down");
+  press("Retry");
+  expect(await screen.findByText("No deletions in progress")).toBeVisible();
 });

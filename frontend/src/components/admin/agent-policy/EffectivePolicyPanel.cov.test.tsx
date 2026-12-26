@@ -85,7 +85,7 @@ describe("EffectivePolicyPanel", () => {
     api.getEffectivePolicyForRun.mockRejectedValue(new Error("nope"));
     renderPanel();
     expect(
-      await screen.findByText(/\S/, { selector: ".text-rose-700" }),
+      await screen.findByText(/\S/, { selector: ".text-app-danger" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByText("Effective policy at run time"),

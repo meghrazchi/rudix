@@ -329,7 +329,8 @@
       "disabled": "تأیید دومرحله‌ای غیرفعال است.",
       "requiredByPolicy": "سازمان شما تأیید دومرحله‌ای را الزامی کرده است، بنابراین نمی‌توان آن را غیرفعال کرد.",
       "invalidPassword": "گذرواژه نادرست است.",
-      "failed": "انجام نشد. لطفاً دوباره تلاش کنید."
+      "failed": "انجام نشد. لطفاً دوباره تلاش کنید.",
+      "disableWarning": "پس از آن فقط گذرواژه برای ورود به حساب شما کافی است."
     },
     "stepUp": {
       "title": "تأیید کنید که خودتان هستید",
@@ -5488,33 +5489,6 @@
         "analyticsEnabled": "آمار استفاده",
         "analyticsEnabledDesc": "شمردن ویژگی‌های استفاده‌شده، بدون پرسش‌ها و سندها."
       },
-      "ingestion": {
-        "title": "پیش‌فرض‌های سند و ورود داده",
-        "allowedFileTypes": "انواع فایل مجاز",
-        "maxUploadSizeMb": "حداکثر اندازه بارگذاری (مگابایت)",
-        "maxPageCount": "حداکثر تعداد صفحات",
-        "duplicateHandling": "نحوه مدیریت موارد تکراری",
-        "reindexPolicy": "سیاست بازنمایه‌سازی",
-        "retryPolicy": "سیاست تلاش دوباره برای نمایه‌سازی ناموفق",
-        "defaultMetadataTags": "برچسب‌های پیش‌فرض فراداده",
-        "autoIndex": "نمایه‌سازی خودکار هنگام بارگذاری",
-        "autoIndexDesc": "هنگام بارگذاری سند، نمایه‌سازی را به‌طور خودکار آغاز کنید",
-        "save": "ذخیره پیش‌فرض‌های ورود داده",
-        "saveAriaLabel": "ذخیره پیش‌فرض‌های ورود داده",
-        "saved": "پیش‌فرض‌های ورود داده ذخیره شدند.",
-        "unavailable": "پیش‌فرض‌های ورود داده در دسترس نیستند و توسط استقرار کنترل می‌شوند.",
-        "restrictedTitle": "پیش‌فرض‌های ورود داده محدود هستند",
-        "restrictedDesc": "پیش‌فرض‌های ورود داده فقط توسط نقش‌های مالک یا مدیر قابل ویرایش‌اند.",
-        "loading": "در حال بارگذاری پیش‌فرض‌های ورود داده...",
-        "dupSkip": "رد کردن (نادیده‌گرفتن مورد تکراری)",
-        "dupReplace": "جایگزینی (بازنویسی مورد موجود)",
-        "dupAllow": "اجازه‌دادن (ایجاد نسخه جدید)",
-        "reindexOnUpdate": "هنگام به‌روزرسانی",
-        "reindexManual": "فقط دستی",
-        "retryNever": "هرگز",
-        "retryOnce": "یک بار تلاش دوباره",
-        "retryThree": "سه بار تلاش دوباره"
-      },
       "admin": {
         "title": "کنترل‌های فقط مدیریتی",
         "desc": "کنترل‌های مدیریتی امنیت و سازمان برای نقش‌های مالک یا مدیر در دسترس‌اند.",
@@ -5553,178 +5527,6 @@
       },
       "saved": "تغییرها ذخیره شد.",
       "notKept": "نگه داشته نشد، چون این نصب هنوز پشتیبانی نمی‌کند: {fields}"
-    },
-    "security": {
-      "title": "امنیت",
-      "deploymentControlled": "کنترل‌شده توسط استقرار",
-      "unavailable": "در دسترس نیست",
-      "notAvailableMsg": "در دسترس نیست؛ توسط استقرار کنترل می‌شود.",
-      "backToDashboard": "بازگشت به داشبورد",
-      "saving": "در حال ذخیره…",
-      "active": "فعال",
-      "inactive": "غیرفعال",
-      "unknown": "نامشخص",
-      "auth": {
-        "title": "احراز هویت و نشست",
-        "authProvider": "ارائه‌دهنده احراز هویت",
-        "email": "ایمیل",
-        "role": "نقش",
-        "accessTokenAttached": "توکن دسترسی پیوست شده است",
-        "refreshCookie": "کوکی تازه‌سازی",
-        "refreshCookieValue": "مدیریت‌شده توسط بک‌اند",
-        "sessionExpiry": "انقضای نشست",
-        "organizationId": "شناسه سازمان",
-        "tokenNote": "مقادیر توکن هرگز نمایش داده نمی‌شوند. فقط فراداده امن نمایش داده می‌شود.",
-        "yes": "بله",
-        "no": "خیر",
-        "unknown": "نامشخص",
-        "notAssigned": "اختصاص داده نشده"
-      },
-      "sessions": {
-        "title": "نشست‌های فعال",
-        "device": "دستگاه",
-        "location": "موقعیت",
-        "lastActive": "آخرین فعالیت",
-        "action": "اقدام",
-        "noSessions": "نشست فعالی یافت نشد.",
-        "current": "فعلی",
-        "thisDevice": "این دستگاه",
-        "revoking": "در حال لغو…",
-        "revoke": "لغو",
-        "revokeAll": "لغو همه نشست‌های دیگر",
-        "revokingAll": "در حال لغو همه…",
-        "revoked": "نشست لغو شد.",
-        "allRevoked": "همه نشست‌های دیگر لغو شدند.",
-        "unavailable": "مدیریت نشست در دسترس نیست و توسط استقرار کنترل می‌شود.",
-        "restrictedTitle": "نشست‌ها محدود هستند",
-        "restrictedDesc": "مجوز مشاهده نشست‌های فعال را ندارید.",
-        "loading": "در حال بارگذاری نشست‌ها...",
-        "unknown": "نامشخص"
-      },
-      "loginPolicy": {
-        "title": "سیاست ورود و احراز هویت",
-        "changePassword": "تغییر رمز عبور",
-        "changePasswordUnavailableLabel": "تغییر رمز عبور",
-        "changePasswordUnavailableDesc": "تغییر رمز عبور توسط ارائه‌دهنده هویت شما مدیریت می‌شود.",
-        "domainAllowlist": "فهرست مجاز دامنه‌ها",
-        "domainAllowlistHint": "دامنه‌های ایمیل مجاز را با ویرگول جدا کنید.",
-        "sessionTimeout": "مهلت پایان نشست",
-        "sessionTimeoutHint": "کاربران پس از این مدت بی‌فعالیتی از حساب خارج می‌شوند.",
-        "enforceSSO": "اجباری‌کردن SSO",
-        "enforceSSODesc": "ورود با رمز عبور را برای سازمان غیرفعال کنید.",
-        "inviteOnly": "دسترسی فقط با دعوت",
-        "inviteOnlyDesc": "عضویت کاربران جدید را فقط به افراد دعوت‌شده محدود کنید.",
-        "requireMFA": "الزام احراز هویت چندمرحله‌ای",
-        "requireMFADesc": "استفاده از TOTP یا کلید سخت‌افزاری را برای همه اعضا اجباری کنید.",
-        "savePolicy": "ذخیره سیاست",
-        "saved": "سیاست ورود ذخیره شد.",
-        "unavailable": "تنظیمات سیاست ورود در دسترس نیستند و توسط استقرار کنترل می‌شوند.",
-        "restrictedTitle": "سیاست ورود محدود است",
-        "restrictedDesc": "سیاست ورود فقط توسط نقش‌های مالک یا مدیر قابل مشاهده و ویرایش است.",
-        "loading": "در حال بارگذاری سیاست ورود...",
-        "hours8": "۸ ساعت",
-        "hours24": "۲۴ ساعت",
-        "days7": "۷ روز",
-        "days30": "۳۰ روز"
-      },
-      "rolePolicy": {
-        "title": "سیاست نقش و دسترسی",
-        "currentRole": "نقش فعلی:",
-        "unavailable": "اطلاعات نقش در دسترس نیست.",
-        "capDocumentAccess": "دسترسی به اسناد",
-        "capCollectionAccess": "دسترسی به مجموعه‌ها",
-        "capEvaluationAccess": "دسترسی ارزیابی",
-        "capAgenticAccess": "دسترسی عامل‌گرا",
-        "capMcpAccess": "دسترسی MCP",
-        "capAdminControls": "کنترل‌های مدیریتی",
-        "ownerDocument": "دسترسی کامل خواندن و نوشتن",
-        "ownerCollection": "دسترسی کامل خواندن و نوشتن",
-        "ownerEvaluation": "فعال",
-        "ownerAgentic": "فعال",
-        "ownerMcp": "فعال",
-        "ownerAdmin": "دسترسی کامل",
-        "adminDocument": "دسترسی کامل خواندن و نوشتن",
-        "adminCollection": "دسترسی کامل خواندن و نوشتن",
-        "adminEvaluation": "فعال",
-        "adminAgentic": "فعال",
-        "adminMcp": "فعال",
-        "adminAdminControls": "فقط تنظیمات سازمان",
-        "memberDocument": "خواندن و نوشتن بر اساس مجموعه",
-        "memberCollection": "مجموعه‌های اختصاص‌یافته",
-        "memberEvaluation": "در صورت فعال‌بودن برای سازمان",
-        "memberAgentic": "در صورت فعال‌بودن برای سازمان",
-        "memberMcp": "در صورت فعال‌بودن برای سازمان",
-        "memberAdmin": "هیچ‌کدام",
-        "viewerDocument": "فقط‌خواندنی",
-        "viewerCollection": "مجموعه‌های اختصاص‌یافته",
-        "viewerEvaluation": "فقط‌خواندنی",
-        "viewerAgentic": "هیچ‌کدام",
-        "viewerMcp": "هیچ‌کدام",
-        "viewerAdmin": "هیچ‌کدام",
-        "reviewerDocument": "دسترسی فقط‌خواندنی برای بررسی",
-        "reviewerCollection": "مجموعه‌های اختصاص‌یافته",
-        "reviewerEvaluation": "امکان بررسی نتایج",
-        "reviewerAgentic": "امکان بررسی اجراها",
-        "reviewerMcp": "هیچ‌کدام",
-        "reviewerAdmin": "هیچ‌کدام",
-        "developerDocument": "فقط‌خواندنی",
-        "developerCollection": "مجموعه‌های اختصاص‌یافته",
-        "developerEvaluation": "امکان بررسی اجراهای فنی",
-        "developerAgentic": "امکان اجرای گردش‌کارهای عامل‌گرا",
-        "developerMcp": "امکان استفاده از ابزارهای مجاز MCP",
-        "developerAdmin": "هیچ‌کدام",
-        "securityAdminDocument": "فقط‌خواندنی",
-        "securityAdminCollection": "مجموعه‌های اختصاص‌یافته",
-        "securityAdminEvaluation": "امکان بررسی ارزیابی‌ها",
-        "securityAdminAgentic": "امکان بررسی فعالیت عامل",
-        "securityAdminMcp": "امکان حسابرسی سیاست MCP",
-        "securityAdminAdminControls": "فقط تنظیمات امنیتی",
-        "billingAdminDocument": "فقط‌خواندنی",
-        "billingAdminCollection": "مجموعه‌های اختصاص‌یافته",
-        "billingAdminEvaluation": "فقط‌خواندنی",
-        "billingAdminAgentic": "هیچ‌کدام",
-        "billingAdminMcp": "هیچ‌کدام",
-        "billingAdminAdminControls": "فقط تنظیمات صورتحساب"
-      },
-      "rateLimits": {
-        "title": "محدودیت نرخ و محافظت در برابر سوءاستفاده",
-        "desc": "محدودیت‌های نرخ توسط استقرار کنترل و در سمت سرور اعمال می‌شوند. مقادیر زیر پیش‌فرض‌های استقرار را نشان می‌دهند.",
-        "uploadRateLimit": "محدودیت نرخ بارگذاری",
-        "chatRateLimit": "محدودیت نرخ گفت‌وگو",
-        "deleteRateLimit": "محدودیت نرخ حذف",
-        "evalRateLimit": "محدودیت نرخ ارزیابی",
-        "apiKeyRateLimit": "محدودیت نرخ کلید API",
-        "agentRateLimit": "محدودیت نرخ عامل",
-        "deploymentControlledValue": "کنترل‌شده توسط استقرار",
-        "notYetAvailable": "هنوز در دسترس نیست"
-      },
-      "posture": {
-        "title": "وضعیت ایمنی هوش مصنوعی",
-        "promptInjection": "محافظت در برابر تزریق پرامپت",
-        "promptInjectionDetail": "ورودی‌های پرامپت مخرب را پایش و فیلتر می‌کند.",
-        "citationValidation": "اعتبارسنجی ارجاعات",
-        "citationValidationDetail": "صحت منابع را برای همه خطوط لوله بازیابی بررسی می‌کند.",
-        "tenantIsolation": "جداسازی مستأجران",
-        "tenantIsolationDetail": "رمزنگاری داده‌های ذخیره‌شده با کلیدهای مدیریت‌شده جداگانه برای هر مستأجر.",
-        "outputValidation": "اعتبارسنجی خروجی",
-        "outputValidationDetail": "خروجی‌های LLM را پیش از ارسال به مشتریان اعتبارسنجی می‌کند.",
-        "toolPolicy": "سیاست ابزار و MCP",
-        "toolPolicyDetail": "فهرست مجاز برای فراخوانی ابزارهای عامل‌گرا و MCP را اعمال می‌کند.",
-        "loading": "در حال بارگذاری وضعیت...",
-        "defaultNote": "داده زنده وضعیت در دسترس نیست و توسط استقرار کنترل می‌شود. پیکربندی پیش‌فرض نمایش داده می‌شود.",
-        "lastAudit": "آخرین حسابرسی: {time}"
-      },
-      "audit": {
-        "title": "گزارش حسابرسی",
-        "noEvents": "رویداد امنیتی اخیری وجود ندارد.",
-        "unavailable": "گزارش حسابرسی در دسترس نیست و توسط استقرار کنترل می‌شود.",
-        "restricted": "دسترسی به گزارش حسابرسی به نقش‌های مالک یا مدیر محدود است.",
-        "loading": "در حال بارگذاری رویدادهای حسابرسی...",
-        "openAuditLogs": "باز کردن گزارش‌های حسابرسی",
-        "exportLog": "خروجی‌گرفتن از گزارش",
-        "noLinks": "هیچ پیوندی برای گزارش‌های حسابرسی پیکربندی نشده است.",
-        "retention": "نگه‌داری گزارش حسابرسی از تنظیمات نگه‌داری فضای کاری شما پیروی می‌کند. خروجی‌ها باید فقط شامل فراداده پاک‌سازی‌شده باشند و هرگز نباید شامل اسرار یا متن خام اسناد خصوصی باشند."
-      }
     },
     "billing": {
       "restricted": "صورتحساب برای مالکان و مدیران مالی است",
@@ -6131,7 +5933,8 @@
       "emailPlaceholder": "colleague@company.com",
       "roleLabel": "نقش",
       "nameLabel": "نام کامل",
-      "namePlaceholder": "جین اسمیت"
+      "namePlaceholder": "جین اسمیت",
+      "description": "ایمیلی با لینک پیوستن برای او فرستاده می‌شود."
     },
     "confirmRemove": {
       "title": "{name} حذف شود؟",
@@ -6148,7 +5951,9 @@
     "empty": {
       "members": "عضوی یافت نشد",
       "membersFiltered": "هیچ عضوی با «{search}» مطابقت ندارد",
-      "invitations": "دعوت‌نامه در انتظاری وجود ندارد"
+      "invitations": "دعوت‌نامه در انتظاری وجود ندارد",
+      "invitationsHint": "افراد دعوت‌شده تا زمان پیوستن اینجا نشان داده می‌شوند.",
+      "membersUnavailable": "فهرست اعضا در این نصب پیکربندی نشده است"
     },
     "toasts": {
       "inviteSent": "دعوت‌نامه ارسال شد.",
@@ -6211,6 +6016,15 @@
       "emailInvalid": "یک نشانی ایمیل معتبر وارد کنید",
       "passwordLength": "گذرواژه باید حداقل ۸ نویسه باشد",
       "passwordMismatch": "گذرواژه‌ها یکسان نیستند"
+    },
+    "tabsLabel": "افراد و دعوت‌ها",
+    "invitations": "دعوت‌ها",
+    "timesSent": "{count, plural, one {یک بار} other {# بار}}",
+    "changeRole": {
+      "action": "تغییر نقش",
+      "title": "تغییر نقش {name}",
+      "description": "نقش تعیین می‌کند این فرد چه چیزی ببیند و چه کاری انجام دهد. بلافاصله اعمال می‌شود.",
+      "adminWarning": "مدیران می‌توانند افراد، منابع و تنظیمات امنیتی را مدیریت کنند."
     }
   },
   "help": {
@@ -6419,20 +6233,10 @@
     "restrictedDescription": "فقط مالک و مدیر می‌توانند به گزارش‌های حسابرسی دسترسی داشته باشند.",
     "unavailable": "گزارش‌های حسابرسی در دسترس نیست",
     "unavailableDescription": "نقش شما دیگر به گزارش‌های حسابرسی دسترسی ندارد.",
-    "eyebrow": "انطباق و حاکمیت",
     "title": "گزارش‌های حسابرسی",
-    "description": "رویدادهای تغییرناپذیر سیستم را در سراسر سازمان برای حسابرسی‌های امنیتی و انطباق ردیابی و بررسی کنید.",
-    "preparingExport": "در حال آماده‌سازی خروجی...",
     "exportCsv": "خروجی CSV",
     "exportJson": "خروجی JSON",
-    "totalEvents": "کل رویدادها",
-    "securityAlerts": "هشدارهای امنیتی",
-    "uniqueActors": "عامل‌های یکتا (صفحه)",
-    "exportStatus": "وضعیت خروجی",
-    "ready": "آماده",
-    "disabled": "غیرفعال",
-    "searchActor": "جستجوی عامل / شناسه",
-    "searchPlaceholder": "req_9a21b... / عامل / سند",
+    "searchPlaceholder": "جستجوی رویدادها",
     "dateRange": "بازه زمانی",
     "actionType": "نوع اقدام",
     "allActions": "همه اقدامات",
@@ -6445,232 +6249,128 @@
     "info": "اطلاعات",
     "warning": "هشدار",
     "critical": "بحرانی",
-    "hideAdvanced": "پنهان‌کردن پیشرفته",
-    "advancedFilters": "فیلترهای پیشرفته",
     "applyFilters": "اعمال فیلترها",
-    "clearFilters": "پاک‌کردن فیلترها",
+    "clearFilters": "حذف فیلترهای اضافی",
     "organization": "سازمان",
-    "organizationPlaceholder": "UUID سازمان فعلی",
-    "actor": "عامل",
-    "actorPlaceholder": "UUID، ایمیل یا سیستم",
+    "actor": "شخص",
     "result": "نتیجه",
-    "allResults": "همه نتایج",
     "success": "موفق",
     "failure": "ناموفق",
     "unknown": "نامشخص",
     "entity": "موجودیت",
-    "entityPlaceholder": "سند، مجموعه...",
     "resourceId": "شناسه منبع",
-    "resourcePlaceholder": "UUID موجودیت",
     "documentId": "شناسه سند",
-    "documentPlaceholder": "UUID سند",
     "collectionId": "شناسه مجموعه",
-    "collectionPlaceholder": "UUID مجموعه",
     "ipAddress": "نشانی IP",
-    "ipPlaceholder": "بخشی از IP یا زیرشبکه",
     "sessionId": "شناسه نشست",
-    "sessionPlaceholder": "نشست / JTI",
     "requestId": "شناسه درخواست",
-    "requestPlaceholder": "شناسه درخواست ردیابی",
-    "auditEvents": "رویدادهای حسابرسی",
-    "showingCompact": "نمایش {start}-{end} از {total}",
-    "endpointUnavailable": "نقطه پایانی گزارش حسابرسی برای این استقرار پیکربندی نشده است.",
-    "endpointUnavailableDescription": "برای نمایش داده‌ها، GET /admin/audit-logs را در بک‌اند فعال کنید.",
-    "loading": "در حال بارگیری رویدادهای حسابرسی...",
-    "empty": "هیچ رویدادی با فیلترهای فعلی مطابقت ندارد.",
-    "timestampUtc": "زمان (UTC)",
+    "endpointUnavailable": "این سامانه گزارش رویدادها را ارائه نمی‌کند",
+    "empty": "رویدادی در این بازه نیست",
     "action": "اقدام",
-    "details": "جزئیات",
     "system": "سیستم",
-    "viewDetails": "مشاهده جزئیات",
-    "showingEvents": "نمایش {start} تا {end} از {total} رویداد",
-    "previous": "قبلی",
-    "next": "بعدی",
-    "closeEventDetails": "بستن جزئیات رویداد",
-    "eventDetails": "جزئیات رویداد",
-    "close": "بستن",
-    "verifiedRecord": "رکورد تغییرناپذیر تأییدشده",
-    "resultSeverity": "نتیجه / شدت",
-    "ipSession": "IP / نشست",
-    "timestamp": "زمان",
-    "relatedLinks": "پیوندهای مرتبط",
     "openDocument": "بازکردن سند",
     "openCollections": "بازکردن مجموعه‌ها",
     "openChatSession": "بازکردن نشست گفتگو",
-    "beforeAfterSummary": "خلاصه قبل/بعد",
     "changedFields": "فیلدهای تغییرکرده",
     "before": "قبل",
     "after": "بعد",
-    "sanitizedMetadata": "فراداده پاک‌سازی‌شده",
-    "exportNotice": "خروجی‌ها فقط شامل فراداده پاک‌سازی‌شده هستند. اسرار و محتوای خصوصی اسناد حذف می‌شوند.",
+    "exportNotice": "اسرار و محتوای اسناد هرگز بخشی از این داده‌ها نیست.",
     "ranges": {
       "7d": "۷ روز گذشته",
       "30d": "۳۰ روز گذشته",
       "90d": "۹۰ روز گذشته"
-    }
+    },
+    "event": "رویداد",
+    "time": "زمان",
+    "moreFilters": "فیلترهای بیشتر",
+    "moreFiltersCount": "فیلترهای بیشتر ({count})",
+    "technicalDetails": "جزئیات فنی"
   },
   "adminSecurityCenter": {
     "restricted": "دسترسی به مرکز امنیت محدود است",
     "restrictedDescription": "فقط مالک و مدیر می‌توانند به مرکز امنیت دسترسی داشته باشند.",
     "unavailable": "مرکز امنیت در دسترس نیست",
     "unavailableDescription": "نقش شما دیگر به این بخش دسترسی ندارد.",
-    "missingOrganization": "زمینه سازمان موجود نیست",
-    "missingOrganizationDescription": "این صفحه را از فضای کاری فعال باز کنید.",
     "title": "مرکز امنیت سازمان",
-    "organizationAdmin": "مدیر سازمان",
     "description": "تنظیمات، هشدارها و کنترل‌های دسترسی امنیتی سازمان را بررسی کنید.",
-    "exportLogs": "خروجی گزارش‌ها",
-    "postureSummary": "خلاصه وضعیت امنیت",
-    "authentication": "احراز هویت",
-    "configured": "پیکربندی‌شده",
-    "active": "فعال",
-    "rolesAccess": "نقش‌ها و دسترسی",
-    "elevated": "{count} دسترسی ویژه",
-    "unavailableShort": "در دسترس نیست",
-    "adminOwner": "{admins} مدیر · {owners} مالک",
-    "teamListingDisabled": "فهرست تیم غیرفعال است",
-    "domainRestrictions": "محدودیت دامنه",
-    "domainCount": "{count} دامنه",
-    "open": "باز",
-    "allowlistActive": "فهرست مجاز فعال",
-    "noRestriction": "بدون محدودیت",
-    "apiWebhooks": "API و وب‌هوک‌ها",
-    "keysConfigured": "کلیدها پیکربندی شده‌اند",
-    "notConfigured": "پیکربندی نشده",
-    "dataRetention": "نگهداری داده",
-    "defaultPolicy": "خط‌مشی پیش‌فرض",
-    "auditHealth": "سلامت حسابرسی",
-    "healthy": "سالم",
     "warning": "هشدار",
-    "securityRecommendations": "توصیه‌های امنیتی",
-    "viewAll": "مشاهده همه",
-    "loadingSecuritySignals": "در حال بارگیری نشانه‌های امنیتی...",
-    "securityRateLimited": "نشانه‌های امنیتی محدود شده‌اند",
-    "auditRateLimited": "حسابرسی محدود شده است",
-    "noWarnings": "هشدار فعالی شناسایی نشد.",
-    "securityControls": "کنترل‌های امنیتی",
-    "notApplicable": "ناموجود",
-    "operational": "عملیاتی: موتور امنیت Rudix",
-    "compliance": "انطباق: SOC2 Type II، ISO 27001",
-    "plan": "طرح",
-    "lastPostureAudit": "آخرین حسابرسی وضعیت",
-    "notAvailable": "در دسترس نیست",
-    "actions": {
-      "fixNow": "رفع فوری",
-      "review": "بررسی",
-      "learnMore": "بیشتر بدانید"
-    },
-    "severity": {
-      "high": "شدت بالا",
-      "medium": "شدت متوسط",
-      "info": "اطلاعات"
-    },
-    "categories": {
-      "infrastructure": "زیرساخت",
-      "identity": "هویت",
-      "policy": "خط‌مشی",
-      "aiSafety": "ایمنی هوش مصنوعی",
-      "integrations": "یکپارچه‌سازی‌ها",
-      "security": "امنیت"
-    },
     "controls": {
       "sessionPolicy": {
-        "label": "خط‌مشی نشست",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "domainRestrictions": {
-        "label": "محدودیت‌های دامنه",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "roleSettings": {
-        "label": "تنظیمات نقش‌ها",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "dataRetention": {
-        "label": "نگهداری داده",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "auditLogs": {
-        "label": "گزارش‌های حسابرسی",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "apiKeys": {
-        "label": "کلیدهای API",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "webhooks": {
-        "label": "وب‌هوک‌ها",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "sso": {
-        "label": "SSO",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       },
       "billing": {
-        "label": "کنترل‌های صورتحساب",
         "description": "این کنترل امنیتی را بررسی و پیکربندی کنید."
       }
     },
     "warnings": {
-      "sessions-visibility-gap": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
-      },
       "mfa-disabled": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "تأیید دومرحله‌ای الزامی نیست",
+        "description": "یک گذرواژه دزدیده‌شده برای ورود کافی است. مرحله دوم را برای همه الزامی کنید."
       },
       "sso-optional": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "ورود با گذرواژه ممکن است",
+        "description": "اگر ارائه‌دهنده هویت دارید فقط ورود یکپارچه را مجاز کنید تا افراد جداشده همه‌جا یکباره دسترسی را از دست بدهند."
       },
       "domain-allowlist-empty": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "هر دامنه ایمیلی مجاز است",
+        "description": "اگر فقط افراد سازمان شما باید حساب داشته باشند، دامنه‌ها را وارد کنید."
       },
       "session-timeout-weak": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "افراد مدت زیادی واردشده می‌مانند",
+        "description": "محدودیت یک روز یا یک هفته بگذارید تا دستگاه گم‌شده باز نماند."
       },
       "retention-unbounded": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "داده‌ها برای همیشه نگه‌داری می‌شوند",
+        "description": "مشخص کنید داده پس از چند روز حذف شود."
       },
       "source-download-open": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "همه می‌توانند فایل‌های منبع را دانلود کنند",
+        "description": "فقط به نقش‌هایی اجازه دهید که نیاز دارند."
       },
       "prompt-injection-disabled": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "دستورهای پنهان در اسناد مسدود نمی‌شوند",
+        "description": "یک سند می‌تواند رفتار دستیار را تغییر دهد. از گرداننده سامانه بخواهید محافظت را روشن کند."
       },
       "citation-validation-disabled": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "منابع پاسخ‌ها بررسی نمی‌شوند",
+        "description": "پاسخ‌ها ممکن است منابع نامرتبط نقل کنند. با گرداننده سامانه تماس بگیرید."
       },
       "tenant-isolation-inactive": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "جدایی سازمان‌ها تأیید نشده است",
+        "description": "همین حالا با گرداننده سامانه تماس بگیرید. ممکن است سازمان‌های دیگر محتوای شما را ببینند."
       },
       "output-validation-disabled": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "پاسخ‌ها پیش از نمایش بررسی نمی‌شوند",
+        "description": "از گرداننده سامانه بخواهید بررسی را روشن کند."
       },
       "audit-events-empty": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "گزارش رویدادها خالی است",
+        "description": "در ۳۰ روز اخیر چیزی ثبت نشده است. ثبت رویدادها را بررسی کنید."
       },
       "audit-control-gaps": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود: {controls}."
-      },
-      "api-keys-control-missing": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
-      },
-      "webhooks-control-missing": {
-        "title": "پیکربندی امنیتی نیازمند بررسی است",
-        "description": "این پیکربندی امنیتی باید بررسی و اصلاح شود."
+        "title": "برخی انواع رویداد در گزارش نیست",
+        "description": "در ۱۰۰ رویداد اخیر نیست: {controls}. اگر کسی انجامش نداده باشد مشکلی نیست."
       }
     },
     "auditRules": {
@@ -6688,197 +6388,115 @@
         "description": "دسترسی‌ها و اقدامات ویژه را به‌طور منظم بررسی کنید."
       }
     },
-    "summaries": {
-      "noRetention": "بدون محدودیت نگهداری",
-      "retentionDays": "نگهداری {count} روزه",
-      "loadingRetention": "در حال بارگیری خط‌مشی نگهداری",
-      "deploymentUnavailable": "در این استقرار در دسترس نیست",
-      "loadingSessions": "در حال بارگیری نشست‌ها",
-      "sessionTelemetryUnavailable": "تله‌متری نشست در دسترس نیست",
-      "activeSessions": "{count} نشست فعال",
-      "sessionEndpointUnavailable": "نقطه پایانی نشست در دسترس نیست",
-      "loadingAudit": "در حال بارگیری سلامت حسابرسی",
-      "auditUnavailable": "سلامت حسابرسی در دسترس نیست",
-      "auditEvents": "{events} رویداد، {failures} خطا"
-    }
-  },
-  "adminGovernance": {
-    "restricted": "دسترسی به حاکمیت مدیریت محدود است",
-    "restrictedDescription": "فقط مالک و مدیر می‌توانند خط‌مشی عامل و MCP را مدیریت کنند.",
-    "unavailable": "تنظیمات حاکمیت در دسترس نیست",
-    "unavailableDescription": "نقش شما دیگر به تنظیمات حاکمیت دسترسی ندارد.",
-    "loading": "در حال بارگیری تنظیمات حاکمیت",
-    "loadingDescription": "در حال آماده‌سازی خط‌مشی سازمان.",
-    "loadError": "بارگیری تنظیمات حاکمیت ممکن نیست",
-    "eyebrow": "مدیریت Rudix",
-    "title": "حاکمیت عامل و MCP",
-    "description": "حالت عامل، دسترسی MCP، فهرست ابزارها و بودجه اجرا را کنترل کنید.",
-    "warnings": "هشدارهای حاکمیت",
-    "saveError": "ذخیره خط‌مشی حاکمیت ممکن نیست",
-    "policyToggles": "کلیدهای خط‌مشی",
-    "enableAgenticMode": "فعال‌کردن حالت عامل",
-    "allowMcpExposure": "اجازه دسترسی MCP برای این سازمان",
-    "allowSideEffects": "اجازه ابزارهای دارای اثر جانبی",
-    "sideEffectAcknowledgement": "تأیید می‌کنم این ابزارها می‌توانند داده را تغییر دهند و نیازمند تأیید هستند.",
-    "mcpEndpoint": "نقطه پایانی MCP",
-    "mcpFeatureFlag": "پرچم قابلیت MCP",
-    "enabled": "فعال",
-    "disabled": "غیرفعال",
-    "transport": "انتقال",
-    "endpoint": "نقطه پایانی",
-    "authRequired": "احراز هویت الزامی",
-    "yes": "بله",
-    "no": "خیر",
-    "rateLimit": "محدودیت نرخ",
-    "externalConnectors": "اتصال‌دهنده‌های خارجی",
-    "enabledGlobal": "فعال ({count} سراسری)",
-    "mcpUnavailable": "وضعیت MCP در دسترس نیست",
-    "mcpUnavailableDescription": "بک‌اند هیچ وضعیت MCP برنگرداند.",
-    "toolAllowlist": "فهرست مجاز ابزارها",
-    "toolAllowlistDescription": "فقط ابزارهای انتخاب‌شده برای عامل سازمان در دسترس‌اند.",
-    "effect": {
-      "read_only": "Read only",
-      "side_effect": "Side effect"
+    "retry": "تلاش دوباره",
+    "incomplete": "بخشی از این صفحه بارگذاری نشد.",
+    "todo": {
+      "title": "چه چیزی را بهتر کنید",
+      "none": "کاری نیست. همه تنظیمات قابل بررسی درست‌اند.",
+      "unknown": "همه چیز بررسی نشد و ممکن است فهرست کامل نباشد.",
+      "open": "باز کردن",
+      "openNamed": "باز کردن: {name}"
     },
-    "budgets": "بودجه‌ها",
-    "budget": {
-      "maxSteps": "Max steps",
-      "maxToolCalls": "Max tool calls / run",
-      "maxTimeout": "Max tool timeout (ms)",
-      "maxInputBytes": "Max input bytes",
-      "maxOutputBytes": "Max output bytes",
-      "maxRetries": "Max retry attempts",
-      "maxTokens": "Max total tokens (optional)",
-      "maxCost": "Max total cost USD (optional)"
-    },
-    "externalServers": "سرورهای خارجی MCP",
-    "configuredCount": "{count} پیکربندی‌شده",
-    "remove": "حذف",
-    "noExternalServers": "سرور خارجی MCP وجود ندارد",
-    "noExternalServersDescription": "یک پیکربندی سرور تأییدشده اضافه کنید.",
-    "addExternalServer": "افزودن سرور خارجی",
-    "serverIdPlaceholder": "server_id",
-    "serverUrlPlaceholder": "https://server.example.com/mcp",
-    "auth": {
-      "none": "auth: none",
-      "bearer": "auth: bearer",
-      "header": "auth: header"
-    },
-    "secretRefPlaceholder": "secret ref",
-    "authHeaderPlaceholder": "auth header name (optional)",
-    "allowToolsPlaceholder": "allow tools (comma list)",
-    "exposeMcpSurface": "نمایش در سطح MCP",
-    "requireApprovals": "الزام تأیید برای اثرات جانبی",
-    "addServer": "افزودن سرور",
-    "reset": "بازنشانی",
-    "saving": "در حال ذخیره...",
-    "savePolicy": "ذخیره خط‌مشی حاکمیت",
-    "providerSecurity": {
-      "title": "حریم خصوصی و امنیت ارائه‌دهنده",
-      "description": "ارائه‌دهندگان مجاز هوش مصنوعی، مرزهای محلی داده و تأیید انتخاب مدل را کنترل کنید.",
-      "localOnly": "حالت فقط محلی",
-      "localOnlyDescription": "همه درخواست‌های مدل باید از ارائه‌دهنده محلی استفاده کنند. ارائه‌دهندگان ابری در لایه مسیریابی مسدود می‌شوند.",
-      "cloudFallback": "اجازه جایگزینی ابری",
-      "cloudFallbackDescription": "اگر ارائه‌دهنده محلی ناموفق بود، استفاده از ارائه‌دهنده ابری پیکربندی‌شده مجاز باشد.",
-      "adminOnly": "انتخاب مدل فقط توسط مدیر",
-      "adminOnlyDescription": "فقط مدیران و مالکان می‌توانند تنظیمات ارائه‌دهنده و مدل را تغییر دهند.",
-      "allowedProfiles": "پروفایل‌های مجاز ارائه‌دهنده",
-      "allowedProfilesDescription": "فهرست کلیدهای مجاز ارائه‌دهنده با جداکننده ویرگول، برای نمونه",
-      "profilesPlaceholder": "برای نمونه local, openai",
-      "retentionAcknowledgement": "تأیید می‌کنم گزارش‌ها، ردگیری‌ها و پایش در محدوده استقرار محلی باقی می‌مانند.",
-      "cloudAcknowledgement": "می‌پذیرم که دسترسی ابری ممکن است محتوای اسناد و پرس‌وجوها را به یک سرویس خارجی هوش مصنوعی ارسال کند."
+    "facts": {
+      "title": "در یک نگاه",
+      "loading": "در حال بارگذاری…",
+      "failed": "بارگذاری نشد",
+      "notOffered": "اینجا در دسترس نیست",
+      "admins": "افراد با کنترل کامل",
+      "adminsValue": "{owners} مالک و {admins} مدیر از {total} نفر",
+      "sessions": "دستگاه‌های واردشده شما",
+      "domains": "دامنه‌های ایمیل مجاز",
+      "anyDomain": "همه",
+      "retention": "مدت نگهداری داده",
+      "noRetention": "بدون محدودیت",
+      "days": "{count} روز",
+      "events": "گزارش رویدادها، ۳۰ روز اخیر",
+      "eventsValue": "{count} رویداد؛ در ۱۰۰ مورد اخیر: {failures} ناموفق، {severe} شدید",
+      "checked": "بررسی محافظت از پاسخ‌ها"
     }
   },
   "adminModelProvider": {
-    "restricted": "دسترسی به تنظیمات ارائه‌دهنده محدود است",
-    "restrictedDescription": "فقط مالک و مدیر می‌توانند این تنظیمات را مدیریت کنند.",
-    "unavailable": "تنظیمات ارائه‌دهنده در دسترس نیست",
-    "unavailableDescription": "نقش شما دیگر به این تنظیمات دسترسی ندارد.",
-    "loading": "در حال بارگیری تنظیمات ارائه‌دهنده",
-    "loadingDescription": "در حال آماده‌سازی پیکربندی سازمان.",
-    "loadError": "بارگیری تنظیمات ممکن نیست",
-    "eyebrow": "مدیریت Rudix",
-    "title": "تنظیمات ارائه‌دهنده مدل",
-    "description": "ارائه‌دهنده LLM، مدل‌ها، مهلت، تلاش مجدد و رفتار جایگزین را پیکربندی کنید. کلیدهای API فقط در متغیرهای محیطی مدیریت می‌شوند.",
-    "effectivePolicy": "خط‌مشی مؤثر",
-    "orgOverride": "تنظیم سازمان",
-    "systemDefault": "پیش‌فرض سیستم",
-    "yes": "بله",
-    "no": "خیر",
-    "missingKeyWarning": "هیچ کلید API برای LLM در محیط تنظیم نشده است و فراخوانی‌ها تا زمان پیکربندی ناموفق خواهند بود.",
-    "editOverrides": "ویرایش تنظیمات سازمان",
-    "createOverrides": "ایجاد تنظیمات سازمان",
-    "resetDefaults": "بازنشانی به پیش‌فرض سیستم",
-    "editorDescription": "برای استفاده از پیش‌فرض سیستم، فیلد را خالی بگذارید.",
-    "changeNotePlaceholder": "دلیل این تغییر",
-    "saving": "در حال ذخیره...",
-    "saveSettings": "ذخیره تنظیمات",
-    "cancel": "لغو",
-    "resetTitle": "بازنشانی به پیش‌فرض سیستم؟",
-    "resetDescription": "همه تنظیمات اختصاصی سازمان حذف می‌شوند.",
-    "resetReasonPlaceholder": "دلیل اختیاری",
-    "resetting": "در حال بازنشانی...",
-    "confirmReset": "تأیید بازنشانی",
-    "changeHistory": "تاریخچه تغییرات",
-    "entries": "{count} مورد",
-    "changedBy": "توسط {id}",
+    "missingKeyWarning": "روی این سرور کلیدی برای پاسخ‌ها تنظیم نشده است. تا آن زمان پرسش‌ها ناموفق‌اند.",
+    "resetTitle": "به پیش‌فرض‌ها برگردیم؟",
+    "resetDescription": "همهٔ انتخاب‌های مدل سازمان شما برداشته می‌شود. پرسش‌های تازه بی‌درنگ از مدل‌های این سرور استفاده می‌کنند.",
     "fields": {
       "provider": "ارائه‌دهنده",
-      "llmModel": "مدل LLM",
-      "embeddingModel": "مدل تعبیه‌سازی",
-      "maxTokens": "حداکثر توکن",
-      "timeout": "مهلت (ثانیه)",
-      "maxRetries": "حداکثر تلاش مجدد",
+      "llmModel": "مدل پاسخ‌ها",
+      "embeddingModel": "مدل جست‌وجو",
+      "maxTokens": "بلندترین پاسخ، به توکن",
+      "timeout": "بیشترین انتظار، به ثانیه",
+      "maxRetries": "دفعات تلاش دوباره",
       "fallbackModel": "مدل جایگزین",
-      "disabledModels": "مدل‌های غیرفعال",
-      "keyConfigured": "کلید LLM پیکربندی شده",
-      "maxTokensOptional": "حداکثر توکن (اختیاری)",
-      "timeoutOptional": "مهلت به ثانیه (اختیاری)",
-      "maxRetriesOptional": "حداکثر تلاش مجدد (۰–۱۰، اختیاری)",
-      "fallbackOptional": "مدل جایگزین (اختیاری)",
-      "disabledModelsComma": "مدل‌های غیرفعال (با ویرگول)",
-      "changeNote": "یادداشت تغییر (اختیاری)"
+      "disabledModels": "مدل‌های مسدود",
+      "changeNote": "دلیل تغییر",
+      "wait": "بیشترین انتظار"
+    },
+    "explain": "مدل‌هایی که Rudix برای این سازمان به کار می‌برد. کلیدهای API هرگز اینجا نشان داده نمی‌شوند.",
+    "change": "تغییر مدل‌ها",
+    "useDefaults": "استفاده از پیش‌فرض‌ها",
+    "inUse": "در حال استفاده",
+    "fromOrg": "انتخاب سازمان شما.",
+    "fromSystem": "پیش‌فرض‌های این سرور.",
+    "none": "هیچ",
+    "noLimit": "بدون محدودیت خاص",
+    "seconds": "{count, plural, other {# ثانیه}}",
+    "form": {
+      "intro": "برای نگه‌داشتن پیش‌فرض، فیلد را خالی بگذارید.",
+      "fallbackHint": "وقتی مدل اصلی پاسخ ندهد به کار می‌رود.",
+      "disabledHint": "نام‌ها را با ویرگول جدا کنید.",
+      "noteHint": "اختیاری. در تغییرات پیشین نشان داده می‌شود.",
+      "cannotClear": "مقدار ذخیره‌شده را نمی‌توان اینجا خالی کرد. مقدار دیگری بنویسید یا به پیش‌فرض‌ها برگردید.",
+      "save": "ذخیرهٔ مدل‌ها",
+      "limits": "محدودیت‌ها و مدل‌های مسدود"
+    },
+    "saved": "ذخیره شد. پرسش‌های تازه از این مدل‌ها استفاده می‌کنند.",
+    "history": {
+      "title": "تغییرات پیشین",
+      "change": "تغییر",
+      "noNote": "تنظیمات تغییر کرد",
+      "when": "زمان",
+      "person": "شناسهٔ شخص",
+      "version": "نسخه",
+      "empty": "هنوز تغییری نیست"
     }
   },
   "adminModelDiagnostics": {
-    "restricted": "دسترسی به عیب‌یابی مدل محدود است",
-    "restrictedDescription": "برای مشاهده عیب‌یابی ارائه‌دهنده مدل باید وارد شوید.",
-    "unavailable": "عیب‌یابی مدل در دسترس نیست",
-    "unavailableDescription": "نقش شما به عیب‌یابی ارائه‌دهنده دسترسی ندارد.",
-    "loading": "در حال بارگیری عیب‌یابی ارائه‌دهنده",
-    "loadingDescription": "در حال دریافت پیکربندی ارائه‌دهنده مدل.",
-    "loadError": "بارگیری عیب‌یابی ارائه‌دهنده ممکن نیست",
-    "eyebrow": "مدیریت Rudix",
-    "title": "عیب‌یابی ارائه‌دهنده مدل",
-    "description": "پیکربندی و دسترسی‌پذیری ارائه‌دهندگان تولید و تعبیه‌سازی را بررسی کنید. کلیدهای API و نشانی‌های پایه نمایش داده نمی‌شوند.",
-    "adminDescription": "برای بررسی زنده از «آزمایش اتصال» استفاده کنید.",
-    "empty": "پیکربندی ارائه‌دهنده‌ای یافت نشد.",
-    "generation": "تولید",
-    "embeddings": "تعبیه‌سازی",
-    "providerHeading": "ارائه‌دهنده {name}",
-    "configured": "پیکربندی‌شده",
-    "notConfigured": "پیکربندی‌نشده",
-    "taskAssignments": "تخصیص وظایف",
-    "capabilitiesTitle": "قابلیت‌ها",
+    "empty": "هیچ مدلی تنظیم نشده است",
+    "generation": "پاسخ‌ها",
+    "embeddings": "جست‌وجو",
+    "configured": "تنظیم شده",
+    "notConfigured": "روی این سرور نیست",
     "capabilities": {
       "jsonMode": "حالت JSON",
-      "toolCalling": "فراخوانی ابزار",
+      "toolCalling": "ابزارها",
       "streaming": "پخش جریانی",
       "embedding": "تعبیه‌سازی"
     },
     "contextWindow": "زمینه {count}k",
-    "reindexWarning": "بُعد مدل تعبیه‌سازی با اندازه مخزن برداری مطابقت ندارد. بازفهرست‌سازی کامل لازم است.",
-    "credentialsWarning": "اعتبارنامه ارائه‌دهنده در محیط استقرار تنظیم نشده است. فراخوانی‌ها تا زمان پیکربندی ناموفق خواهند بود.",
-    "testing": "در حال آزمایش…",
+    "reindexWarning": "مدل جست‌وجو با نمایهٔ کنونی سازگار نیست. پیش از استفاده باید همهٔ اسناد دوباره آماده شوند.",
+    "credentialsWarning": "یکی از مدل‌ها روی این سرور کلید ندارد. تا گرداننده کلیدی نیفزاید، درخواست‌هایش ناموفق است.",
+    "testing": "در حال بررسی…",
     "testConnection": "آزمایش اتصال",
     "statuses": {
-      "ok": "متصل",
+      "ok": "کار می‌کند",
       "configuration_error": "پیکربندی‌نشده",
       "unknown_provider": "ارائه‌دهنده ناشناخته",
-      "unreachable": "غیرقابل دسترسی",
+      "unreachable": "در دسترس نیست",
       "timeout": "پایان مهلت",
-      "error": "خطا"
-    }
+      "error": "ناموفق"
+    },
+    "explain": "بررسی کنید مدل‌ها در دسترس‌اند یا نه. کلیدها و نشانی‌ها هرگز نشان داده نمی‌شوند.",
+    "label": "اتصال‌های مدل",
+    "columns": {
+      "use": "کاربرد",
+      "model": "مدل",
+      "state": "کلید",
+      "can": "توانایی‌ها",
+      "tasks": "کارها",
+      "test": "اتصال"
+    },
+    "dimension": "{count} بُعد",
+    "notTested": "بررسی نشده"
   },
   "adminSafetyEvals": {
     "status": "وضعیت",
@@ -6929,48 +6547,38 @@
   },
   "adminApiKeys": {
     "title": "کلیدهای API",
-    "description": "کلیدهای API محدوده‌دار را برای دسترسی برنامه‌نویسی به Rudix مدیریت کنید.",
     "admin": "مدیریت",
-    "loading": "در حال بارگذاری کلیدهای API…",
     "errors": {
       "permissionRequired": "برای دسترسی به این صفحه به مجوز api_keys:list نیاز دارید.",
       "forbidden": "به مدیریت کلیدهای API دسترسی ندارید."
     },
-    "copyKey": "کپی کلید",
-    "copied": "کپی شد!",
     "created": {
-      "title": "کلید API ساخته شد - اکنون آن را کپی کنید",
-      "description": "این تنها باری است که کلید کامل نمایش داده می‌شود. آن را در مکانی امن نگه دارید."
+      "title": "کلید API شما",
+      "label": "کلید API"
     },
     "prefix": "پیشوند",
-    "scopes": "محدوده‌ها",
-    "done": "تمام",
+    "scopes": "مجاز به",
     "form": {
-      "createTitle": "ساخت کلید API",
+      "createTitle": "کلید API تازه",
       "editTitle": "ویرایش کلید API",
       "name": "نام",
       "namePlaceholder": "برای نمونه، کلید یکپارچه‌سازی CI",
       "description": "توضیحات",
-      "descriptionPlaceholder": "توضیحات اختیاری",
-      "scopesHint": "محدوده‌ها پس از ساخت قابل تغییر نیستند. برای تغییر محدوده‌ها، کلید را بچرخانید."
+      "scopesHint": "فقط موارد لازم را انتخاب کنید. بعداً قابل تغییر نیست."
     },
-    "close": "بستن",
-    "saving": "در حال ذخیره…",
     "createKey": "ساخت کلید",
-    "createKeyWithPlus": "+ ساخت کلید",
     "saveChanges": "ذخیره تغییرات",
-    "cancel": "لغو",
     "scopeLabels": {
-      "documentsRead": "اسناد - خواندن",
-      "documentsWrite": "اسناد - نوشتن",
-      "collectionsRead": "مجموعه‌ها - خواندن",
-      "collectionsWrite": "مجموعه‌ها - نوشتن",
-      "chatWrite": "گفت‌وگو - نوشتن",
-      "evaluationsRun": "ارزیابی‌ها - اجرا",
-      "evaluationsManage": "ارزیابی‌ها - مدیریت مجموعه‌ها و دروازه‌ها (CI)",
-      "qualityGatesRun": "دروازه‌های کیفیت - اجرا (CI)",
-      "webhooksManage": "وب‌هوک‌ها - مدیریت",
-      "connectorsManage": "اتصال‌دهنده‌ها - مدیریت"
+      "documentsRead": "خواندن سندها",
+      "documentsWrite": "تغییر سندها",
+      "collectionsRead": "خواندن مجموعه‌ها",
+      "collectionsWrite": "تغییر مجموعه‌ها",
+      "chatWrite": "پرسیدن سؤال",
+      "evaluationsRun": "اجرای ارزیابی‌ها",
+      "evaluationsManage": "مدیریت ارزیابی‌ها",
+      "qualityGatesRun": "اجرای بررسی‌های کیفیت",
+      "webhooksManage": "مدیریت وب‌هوک‌ها",
+      "connectorsManage": "مدیریت منبع‌های متصل"
     },
     "statuses": {
       "active": "فعال",
@@ -6980,21 +6588,25 @@
     "neverUsed": "هرگز استفاده نشده",
     "expires": "انقضا",
     "edit": "ویرایش",
-    "rotate": "چرخاندن",
+    "rotate": "جایگزینی کلید",
     "revoke": "لغو",
-    "activeKeys": "کلیدهای فعال",
-    "revokedKeys": "کلیدهای لغوشده",
     "empty": {
-      "noActive": "کلید API فعالی وجود ندارد.",
-      "createOne": "یکی بسازید",
-      "enableAccess": "تا دسترسی برنامه‌نویسی فعال شود."
+      "title": "کلید API وجود ندارد",
+      "description": "با یک کلید، برنامه دیگری می‌تواند از Rudix استفاده کند."
     },
     "revokeDialog": {
       "title": "کلید «{name}» لغو شود؟",
       "description": "کلید بلافاصله از کار می‌افتد. این کار قابل بازگشت نیست."
     },
-    "revoking": "در حال لغو…",
-    "revokeKey": "لغو کلید"
+    "revokeKey": "لغو کلید",
+    "startsWith": "شروع با",
+    "noScopes": "هیچ",
+    "status": "وضعیت",
+    "rotateKey": "جایگزینی کلید",
+    "rotateDialog": {
+      "title": "«{name}» جایگزین شود؟",
+      "description": "کلید تازه‌ای می‌گیرید. کلید قبلی فوراً از کار می‌افتد و برنامه‌هایی که از آن استفاده می‌کنند به کلید تازه نیاز دارند."
+    }
   },
   "agentWorkspace": {
     "statuses": {
@@ -7229,20 +6841,6 @@
       "cacheHit": "نتیجه کش‌شده",
       "truncated": "فقط مراحل اول نمایش داده می‌شود."
     },
-    "policy": {
-      "specTokens": "توکن‌های مشخصات",
-      "withinBudget": "در محدوده بودجه",
-      "overBudget": "بیش از بودجه (ارائه نمی‌شود)",
-      "noSpec": "به حلقه ارائه نمی‌شود",
-      "defaultsTitle": "بودجه‌های پیش‌فرض اجرا",
-      "defaultsBody": "پیش‌فرض‌های محیط که هر اجرا با آن‌ها شروع می‌شود. پیش‌فرض‌های توکن و هزینه برای اجراهای حلقه ابزار اعمال می‌شود. درخواست می‌تواند آن‌ها را کاهش دهد اما هرگز افزایش نمی‌دهد.",
-      "runtimeMode": "حالت اجرا",
-      "maxSteps": "حداکثر مراحل",
-      "maxToolCalls": "حداکثر فراخوانی ابزار",
-      "maxTokens": "حداکثر توکن",
-      "maxCost": "حداکثر هزینه (دلار)",
-      "specMax": "حداکثر توکن مشخصات برای هر ابزار"
-    },
     "detailTabs": "جزئیات کار",
     "backToTasks": "همه کارها",
     "trace": {
@@ -7422,25 +7020,14 @@
     }
   },
   "adminRoles": {
-    "adminEyebrow": "مدیریت",
     "title": "نقش‌ها و مجوزها",
     "description": "نقش‌های داخلی را مدیریت و برای سازمان خود نقش‌های سفارشی ایجاد کنید.",
     "createRole": "ایجاد نقش",
-    "createRoleWithPlus": "+ ایجاد نقش",
-    "builtInRoles": "نقش‌های داخلی",
-    "customRoles": "نقش‌های سفارشی",
     "builtInBadge": "داخلی",
-    "basedOn": "بر پایه {role}",
-    "morePermissions": "+{count} مورد دیگر",
-    "viewPermissions": "مشاهده مجوزها",
     "edit": "ویرایش",
     "delete": "حذف",
     "permissions": "مجوزها",
-    "close": "بستن",
     "cancel": "لغو",
-    "empty": "هنوز نقش سفارشی‌ای وجود ندارد.",
-    "createOne": "یک نقش ایجاد کنید",
-    "emptySuffix": "تا مجموعه نقش‌های داخلی را گسترش دهید.",
     "form": {
       "createTitle": "ایجاد نقش سفارشی",
       "editTitle": "ویرایش نقش سفارشی",
@@ -7457,40 +7044,31 @@
     "deleteDialog": {
       "title": "«{name}» حذف شود؟",
       "description": "اعضای دارای این نقش به نقش داخلی پایه خود بازمی‌گردند. این عملیات قابل بازگشت نیست.",
-      "deleting": "در حال حذف…",
       "confirm": "حذف نقش"
     },
     "errors": {
       "permissionRequired": "برای دسترسی به این صفحه به مجوز roles:view نیاز دارید.",
       "accessDenied": "به مدیریت نقش‌ها دسترسی ندارید."
-    }
+    },
+    "type": "نوع",
+    "custom": "سفارشی",
+    "customBasedOn": "سفارشی، بر پایه {role}",
+    "emptyList": "نقشی نیست"
   },
   "adminPermissions": {
-    "adminEyebrow": "مدیریت",
     "title": "مدیریت دسترسی",
     "description": "ماتریس مجوز نقش‌ها و دسترسی‌ها و ممنوعیت‌های صریح در سطح منابع را مدیریت کنید.",
-    "securityNoteLabel": "نکته امنیتی:",
-    "securityNote": "مجوزدهی سمت سرور منبع اصلی تصمیم‌گیری است. بررسی‌های رابط کاربری فقط برای تجربه کاربر هستند و جایگزین کنترل سمت سرور نمی‌شوند. تغییرات ناامن به‌طور خودکار مسدود می‌شوند.",
     "cancel": "لغو",
-    "saving": "در حال ذخیره…",
     "saveChanges": "ذخیره تغییرات",
     "confirmChange": "تأیید تغییر",
     "permission": "مجوز",
     "select": "انتخاب…",
-    "all": "همه",
-    "never": "هرگز",
-    "revoke": "لغو",
-    "revoking": "در حال لغو…",
     "view": "مشاهده",
-    "optional": "(اختیاری)",
     "showing": "نمایش {count} از {total}",
     "tabs": {
       "roleMatrix": "ماتریس نقش‌ها",
-      "resourceGrants": "دسترسی‌های منابع",
-      "resourceDenies": "ممنوعیت‌های منابع",
       "conflicts": "تعارض‌ها",
-      "accessDebugger": "اشکال‌زدای دسترسی",
-      "ariaLabel": "زبانه‌های مجوزها"
+      "conflict": "تعارض"
     },
     "statuses": {
       "active": "فعال",
@@ -7509,122 +7087,131 @@
       "blocking": "مسدودکننده",
       "security_risk": "خطر امنیتی"
     },
-    "outcomes": {
-      "allow": "مجاز",
-      "deny": "غیرمجاز",
-      "neutral": "خنثی",
-      "pass": "موفق",
-      "skip": "ردشده"
-    },
     "columns": {
-      "principal": "هویت",
-      "principalType": "نوع هویت",
-      "principalValue": "مقدار هویت",
       "resource": "منبع",
-      "resourceType": "نوع منبع",
       "resourceId": "شناسه منبع",
       "action": "عملیات",
       "reason": "دلیل",
       "status": "وضعیت",
       "expires": "انقضا",
-      "subject": "موضوع",
       "detected": "شناسایی‌شده",
       "grantId": "شناسه دسترسی",
       "denyId": "شناسه ممنوعیت",
-      "type": "نوع",
       "severity": "شدت"
-    },
-    "filters": {
-      "allResourceTypes": "همه انواع منبع",
-      "allStatuses": "همه وضعیت‌ها",
-      "allSeverities": "همه شدت‌ها"
     },
     "matrix": {
       "notGranted": "اعطا نشده",
       "granted": "اعطاشده",
       "grantedOverridden": "اعطاشده (پیش‌فرض تغییر کرده)",
-      "descriptionBefore": "ماتریس نقش‌ها مجوزهای هر نقش داخلی را نشان می‌دهد. خانه‌های دارای",
-      "descriptionAfter": "با پیش‌فرض‌های Rudix تفاوت دارند.",
-      "editing": "ویرایش: {role}",
-      "editRolePermissions": "ویرایش مجوز نقش‌ها",
       "editRole": "ویرایش {role}",
       "confirmOwnerTitle": "تأیید تغییر نقش مالک",
-      "confirmOwnerDescription": "در حال تغییر نقش مالک هستید. این تغییر بر همه مالکان سازمان اثر می‌گذارد. مطمئن هستید؟"
+      "confirmOwnerDescription": "در حال تغییر نقش مالک هستید. این تغییر بر همه مالکان سازمان اثر می‌گذارد. مطمئن هستید؟",
+      "empty": "نقشی برای مقایسه نیست",
+      "legend": "تیک یعنی نقش این مجوز را دارد. تیک همراه با * با پیش‌فرض Rudix فرق دارد."
     },
     "access": {
-      "grant": "دسترسی",
-      "deny": "ممنوعیت",
-      "grantAction": "دسترسی",
-      "denyAction": "ممنوعیت",
-      "add": "+ افزودن {kind}",
-      "new": "{kind} جدید منبع",
-      "create": "ایجاد {kind}",
-      "empty": "هیچ مورد {kind} با فیلترها مطابقت ندارد.",
-      "emptyGrants": "هیچ دسترسی‌ای با فیلترها مطابقت ندارد.",
-      "emptyDenies": "هیچ ممنوعیتی با فیلترها مطابقت ندارد.",
       "principalPlaceholder": "برای نمونه، UUID کاربر یا نام تیم",
-      "blankAll": "(خالی = همه)",
-      "resourceIdPlaceholder": "برای اعمال روی همه خالی بگذارید",
-      "reasonPlaceholder": "یادداشت ممیزی اختیاری",
-      "revokeTitle": "{kind} لغو شود؟",
-      "allParenthetical": "(همه)"
+      "reasonPlaceholder": "یادداشت ممیزی اختیاری"
     },
     "conflicts": {
       "detailTitle": "جزئیات تعارض",
       "noSummary": "خلاصه‌ای موجود نیست",
       "suggestedRemediation": "راهکار پیشنهادی",
-      "updateStatus": "به‌روزرسانی وضعیت",
-      "resolutionPlaceholder": "یادداشت حل مشکل (اختیاری)",
       "markInvestigating": "علامت‌گذاری در حال بررسی",
       "markResolved": "علامت‌گذاری حل‌شده",
       "dismiss": "رد کردن",
-      "scanning": "در حال اسکن…",
       "runScan": "اجرای اسکن",
       "scanComplete": "اسکن کامل شد - {detected} تعارض شناسایی و {created} مورد ایجاد شد.",
-      "empty": "هیچ تعارضی با فیلترهای فعلی مطابقت ندارد.",
-      "runAScan": "یک اسکن اجرا کنید",
-      "emptySuffix": "تا تعارض‌های جدید شناسایی شوند."
+      "description": "قاعده‌های اجازه و منع که با هم تناقض دارند. بررسی، موارد تازه را پیدا می‌کند.",
+      "none": "تعارضی پیدا نشد",
+      "noneHint": "پس از تغییر قاعده‌ها یا نقش‌ها یک بررسی اجرا کنید.",
+      "note": "یادداشت (اختیاری)"
     },
     "debugger": {
-      "description": "موتور خط‌مشی را برای هر کاربر شبیه‌سازی کنید تا دلیل مجاز یا غیرمجاز بودن دسترسی را ببینید. فقط فراداده ساختاری بازگردانده می‌شود و محتوای منبع نمایش داده نمی‌شود.",
-      "checkAccess": "بررسی دسترسی",
-      "subjectUserId": "شناسه کاربر موضوع",
-      "subjectPlaceholder": "UUID کاربر مورد بررسی",
-      "resourcePlaceholder": "برای بررسی دسترسی عمومی خالی بگذارید",
-      "checking": "در حال بررسی…",
-      "subjectRequired": "شناسه کاربر موضوع الزامی است.",
-      "rule": "قانون",
-      "policyTrace": "ردیابی خط‌مشی",
-      "howToGrant": "روش اعطای دسترسی",
-      "requestId": "شناسه درخواست"
+      "description": "موتور خط‌مشی را برای هر کاربر شبیه‌سازی کنید تا دلیل مجاز یا غیرمجاز بودن دسترسی را ببینید. فقط فراداده ساختاری بازگردانده می‌شود و محتوای منبع نمایش داده نمی‌شود."
     },
     "errors": {
       "rolesViewRequired": "به مجوز roles:view نیاز دارید.",
       "securityViewRequired": "به مجوز security_center:view نیاز دارید.",
       "pagePermissionRequired": "برای دسترسی به این صفحه به مجوز roles:view نیاز دارید."
+    },
+    "edit": "ویرایش",
+    "rules": {
+      "who": "چه کسی",
+      "whoValue": "شناسه کاربر یا نام",
+      "what": "چه چیزی",
+      "idHint": "برای شامل شدن همه موارد این نوع، خالی بگذارید.",
+      "allOfThem": "همه",
+      "remove": "حذف قاعده",
+      "grant": {
+        "title": "قواعد اجازه",
+        "description": "به یک فرد، تیم یا نقش دسترسی به چیزی بدهید که نقش او شامل آن نیست.",
+        "add": "افزودن قاعده اجازه",
+        "formTitle": "قاعده اجازه تازه",
+        "empty": "قاعده اجازه‌ای نیست",
+        "removeTitle": "این قاعده اجازه حذف شود؟",
+        "removeDescription": "{who} این دسترسی را فوراً از دست می‌دهد: {action}، {resource}."
+      },
+      "deny": {
+        "title": "قواعد منع",
+        "description": "یک فرد، تیم یا نقش را منع کنید، حتی اگر نقش او اجازه دهد. منع همیشه برتری دارد.",
+        "add": "افزودن قاعده منع",
+        "formTitle": "قاعده منع تازه",
+        "empty": "قاعده منعی نیست",
+        "removeTitle": "این قاعده منع حذف شود؟",
+        "removeDescription": "این کار دسترسی را برمی‌گرداند: {who} دوباره می‌تواند هر چه نقشش اجازه می‌دهد انجام دهد ({action}، {resource})."
+      }
+    },
+    "principals": {
+      "user": "فرد",
+      "team": "تیم",
+      "group": "گروه",
+      "role": "نقش"
+    },
+    "resources": {
+      "document": "سند",
+      "collection": "مجموعه",
+      "connector": "منبع متصل",
+      "connector_source_item": "موردی از یک منبع",
+      "citation": "استناد",
+      "graph_entity": "مدخل گراف دانش",
+      "graph_evidence": "شاهد گراف دانش",
+      "evaluation": "ارزیابی",
+      "saved_answer": "پاسخ ذخیره‌شده",
+      "knowledge_card": "کارت دانش",
+      "api_key": "کلید API"
+    },
+    "actionNames": {
+      "read_only": "فقط خواندن",
+      "list": "دیدن در فهرست‌ها",
+      "view": "باز کردن و خواندن",
+      "search": "جستجو",
+      "chat": "استفاده در گفتگو",
+      "cite": "استناد کردن",
+      "create": "ساختن",
+      "manage": "مدیریت",
+      "sync": "همگام‌سازی",
+      "export": "خروجی گرفتن",
+      "evaluate": "ارزیابی کردن",
+      "delete": "حذف کردن"
     }
   },
   "adminAccessDebugger": {
-    "eyebrow": "مدیریت · امنیت",
-    "title": "اشکال‌زدای دسترسی",
-    "description": "موتور خط‌مشی مجوز را شبیه‌سازی کنید تا دقیقاً ببینید چرا کاربر می‌تواند یا نمی‌تواند به منبعی دسترسی داشته باشد. فقط فراداده ساختاری بازگردانده می‌شود و هر شبیه‌سازی ثبت ممیزی می‌شود.",
-    "securityNoteLabel": "نکته امنیتی:",
-    "securityNote": "این ابزار منطق مجوزدهی عملیاتی را با فراداده واقعی پایگاه داده، شامل دسترسی‌ها، ممنوعیت‌ها، ACLها و عضویت مجموعه‌ها شبیه‌سازی می‌کند. نتایج با کنترل سمت سرور یکسان‌اند. همه شبیه‌سازی‌ها سازمان‌محور و ثبت‌شده هستند.",
-    "showLess": "نمایش کمتر",
-    "more": "+{count} مورد دیگر",
+    "title": "بررسی دسترسی",
+    "description": "یک فرد و یک مورد را انتخاب کنید تا ببینید دسترسی دارد یا نه، و چرا. محتوایی نشان داده نمی‌شود و هر بررسی در گزارش حسابرسی ثبت می‌شود.",
     "statuses": {
-      "allowed": "مجاز",
-      "inherited": "مجاز (از طریق مجموعه)",
-      "denied": "غیرمجاز",
-      "restricted": "محدود (ACL اتصال‌دهنده)",
-      "unavailable": "در دسترس نیست",
-      "staleAcl": "ACL قدیمی",
-      "unknown": "نامشخص"
+      "allowed": "دسترسی دارد",
+      "inherited": "از راه یک مجموعه دسترسی دارد",
+      "denied": "دسترسی ندارد",
+      "restricted": "دسترسی ندارد: منبع متصل آن را محدود کرده است",
+      "unavailable": "دسترسی ندارد: مورد در دسترس نیست",
+      "staleAcl": "نامطمئن: مجوزهای منبع به‌روز نیست",
+      "unknown": "نتیجه مشخص نشد"
     },
     "outcomes": {
-      "allow": "مجاز",
-      "deny": "غیرمجاز",
-      "pass": "عبور",
+      "allow": "اجازه می‌دهد",
+      "deny": "منع می‌کند",
+      "pass": "بی‌اثر",
       "skip": "ردشده",
       "neutral": "خنثی"
     },
@@ -7641,12 +7228,11 @@
       "systemPolicy": "خط‌مشی سیستم"
     },
     "links": {
-      "auditLogs": "مشاهده گزارش‌های ممیزی",
-      "accessManagement": "مشاهده مدیریت دسترسی"
+      "auditLogs": "باز کردن گزارش حسابرسی",
+      "accessManagement": "باز کردن قاعده‌های دسترسی"
     },
     "userSearch": {
       "placeholder": "جستجو با نام یا ایمیل…",
-      "ariaLabel": "جستجوی کاربر",
       "clear": "پاک کردن انتخاب کاربر",
       "searching": "در حال جستجو…",
       "empty": "کاربری پیدا نشد"
@@ -7654,105 +7240,87 @@
     "result": {
       "rule": "قانون",
       "reason": "دلیل",
-      "subject": "موضوع",
-      "resource": "منبع",
-      "reasonChain": "زنجیره دلایل",
-      "howToGrant": "روش اعطای دسترسی",
-      "troubleshoot": "عیب‌یابی",
-      "effectivePermissions": "مجوزهای مؤثر ({count})",
+      "reasonChain": "چرا",
+      "howToGrant": "چگونه دسترسی بدهید",
+      "effectivePermissions": "همه مجوزهای این فرد ({count})",
       "policyTrace": "ردیابی خط‌مشی ({count} قانون)",
-      "requestId": "شناسه درخواست"
+      "requestId": "شناسه درخواست",
+      "technical": "جزئیات فنی"
     },
     "empty": {
-      "title": "هنوز شبیه‌سازی‌ای انجام نشده",
-      "description": "کاربر، نوع منبع و عملیات را انتخاب کنید و سپس روی شبیه‌سازی کلیک کنید تا تصمیم کامل دسترسی نمایش داده شود."
+      "description": "پاسخ اینجا نشان داده می‌شود."
     },
     "form": {
-      "title": "پارامترهای شبیه‌سازی",
-      "subjectUser": "کاربر موضوع",
-      "resourceType": "نوع منبع",
+      "subjectUser": "فرد",
+      "resourceType": "مورد",
       "action": "عملیات",
-      "resourceId": "شناسه منبع",
-      "resourceIdOptional": "(اختیاری - ACL واقعی را بارگیری می‌کند)",
-      "resourceIdPlaceholder": "UUID منبع مشخص",
-      "resourceIdHelp": "در صورت ارائه، شبیه‌ساز دسترسی‌ها، ممنوعیت‌ها و عضویت‌های واقعی این منبع را بارگیری می‌کند.",
-      "simulate": "شبیه‌سازی",
-      "simulating": "در حال شبیه‌سازی…",
-      "simulatingAccess": "در حال شبیه‌سازی دسترسی"
+      "resourceId": "شناسه مورد (اختیاری)",
+      "resourceIdHelp": "با شناسه، قاعده‌های همان مورد هم بررسی می‌شود.",
+      "simulate": "بررسی دسترسی"
     },
     "errors": {
-      "permissionRequired": "برای استفاده از اشکال‌زدای دسترسی به مجوز security_center:view نیاز دارید.",
-      "selectUser": "ابتدا کاربر موضوع را انتخاب کنید."
+      "permissionRequired": "برای بررسی دسترسی به مجوز security_center:view نیاز دارید."
     }
   },
   "adminSso": {
-    "title": "ورود یکپارچه سازمانی / SAML",
-    "description": "ورود یکپارچه را پیکربندی کنید تا کاربران دامنه شما از طریق ارائه‌دهنده هویت احراز هویت شوند.",
+    "title": "ورود یکپارچه",
+    "description": "افراد دارای دامنه ایمیل شما از راه ارائه‌دهنده هویت خودتان وارد می‌شوند.",
     "statuses": {
-      "enabled": "فعال",
-      "disabled": "غیرفعال"
+      "enabled": "روشن",
+      "disabled": "خاموش"
     },
     "actions": {
       "edit": "ویرایش",
       "remove": "حذف",
-      "copy": "کپی",
-      "copied": "کپی شد",
       "cancel": "لغو",
-      "testing": "در حال آزمایش...",
       "testConnection": "آزمایش اتصال",
-      "saving": "در حال ذخیره...",
-      "saveConfiguration": "ذخیره پیکربندی"
+      "saveConfiguration": "ذخیره"
     },
     "fields": {
-      "spEntityId": "شناسه موجودیت SP",
-      "acsUrl": "نشانی ACS",
-      "idpMetadataUrl": "نشانی فراداده IdP",
-      "idpSsoUrl": "نشانی SSO ارائه‌دهنده هویت",
-      "idpEntityId": "شناسه موجودیت IdP",
+      "spEntityId": "شناسه نهاد",
+      "acsUrl": "نشانی پاسخ (ACS URL)",
+      "idpMetadataUrl": "نشانی فراداده",
+      "idpSsoUrl": "نشانی ورود",
+      "idpEntityId": "شناسه نهاد ارائه‌دهنده",
       "emailDomain": "دامنه ایمیل",
-      "ssoType": "نوع SSO",
-      "idpMetadataXml": "XML فراداده IdP",
-      "idpSsoUrlOptional": "نشانی SSO ارائه‌دهنده هویت (اختیاری)",
-      "idpEntityIdOptional": "شناسه موجودیت IdP (اختیاری)",
-      "changeNoteOptional": "یادداشت تغییر (اختیاری)",
-      "idpCertificateOptional": "گواهی امضای ارائه‌دهنده هویت (اختیاری)"
+      "ssoType": "پروتکل",
+      "idpMetadataXml": "فراداده XML",
+      "state": "ورود یکپارچه",
+      "idpCertificate": "گواهی امضا",
+      "changeNote": "یادداشت درباره این تغییر"
     },
     "hints": {
-      "emailDomain": "برای نمونه company.com",
-      "metadataUrl": "نشانی نقطه پایانی XML فراداده SAML ارائه‌دهنده هویت",
-      "metadataXml": "محتوای کامل XML ارائه‌دهنده هویت را وارد کنید",
-      "overrideMetadata": "مقدار استخراج‌شده از فراداده را بازنویسی می‌کند",
+      "emailDomain": "برای مثال company.com",
+      "metadataUrl": "ارائه‌دهنده هویت این نشانی را نشان می‌دهد.",
+      "metadataXml": "کل متن را از ارائه‌دهنده هویت بچسبانید.",
+      "overrideMetadata": "فقط وقتی لازم است که در فراداده نباشد.",
       "idpCertificate": "گواهی‌های PEM یا base64 از ارائه‌دهنده هویت. در زمان جابه‌جایی چند گواهی وارد کنید. برای حفظ گواهی فعلی خالی بگذارید."
     },
     "form": {
-      "enableSso": "فعال‌سازی SSO برای این دامنه (کاربران به ارائه‌دهنده هویت هدایت می‌شوند)",
-      "metadataInput": "ورودی فراداده IdP",
-      "metadataUrl": "نشانی فراداده",
-      "pasteXml": "چسباندن XML",
-      "changeNotePlaceholder": "تغییرات انجام‌شده را توضیح دهید"
+      "enableSso": "روشن کردن ورود یکپارچه برای این دامنه",
+      "metadataInput": "روش اتصال",
+      "metadataUrl": "با نشانی فراداده",
+      "pasteXml": "چسباندن فراداده (XML)",
+      "changeNotePlaceholder": "تغییرات انجام‌شده را توضیح دهید",
+      "enableHint": "ابتدا خاموش ذخیره کنید، مقدارها را در ارائه‌دهنده هویت وارد کنید و اتصال را بیازمایید.",
+      "more": "تنظیمات بیشتر"
     },
     "lastTest": {
-      "label": "آخرین آزمایش:",
+      "label": "آخرین آزمایش",
       "success": "موفق",
-      "failure": "ناموفق",
-      "at": "در {date}"
+      "failure": "ناموفق"
     },
     "connection": {
-      "succeeded": "اتصال موفق بود",
-      "failed": "اتصال ناموفق بود"
+      "succeeded": "اتصال کار می‌کند",
+      "failed": "اتصال کار نمی‌کند"
     },
     "delete": {
-      "title": "SSO حذف شود؟",
-      "description": "پیکربندی SSO سازمان شما حذف می‌شود. کاربرانی که اکنون با SSO وارد شده‌اند تا پایان نشست خود تحت تأثیر قرار نمی‌گیرند.",
-      "removing": "در حال حذف...",
-      "confirm": "حذف SSO"
+      "title": "ورود یکپارچه حذف شود؟",
+      "description": "دیگر هیچ‌کس نمی‌تواند از راه ارائه‌دهنده هویت وارد شود و همه تنظیمات از بین می‌رود. افراد واردشده تا پایان نشست می‌مانند. افراد بدون گذرواژه ابتدا به یکی نیاز دارند. این کار برگشت‌پذیر نیست.",
+      "confirm": "حذف ورود یکپارچه"
     },
     "errors": {
-      "permissionRequired": "فقط مالکان و مدیران سازمان می‌توانند به پیکربندی SSO دسترسی داشته باشند.",
-      "loadFailed": "بارگیری پیکربندی SSO ناموفق بود.",
-      "saveFailed": "ذخیره پیکربندی SSO ناموفق بود.",
-      "removeFailed": "حذف پیکربندی SSO ناموفق بود.",
-      "testFailed": "آزمایش اتصال ناموفق بود."
+      "permissionRequired": "فقط مالکان و مدیران سازمان می‌توانند به پیکربندی SSO دسترسی داشته باشند."
     },
     "certificate": {
       "label": "گواهی امضا",
@@ -7761,85 +7329,85 @@
       "invalid": "خوانده نشد",
       "missingGuidance": "تا زمانی که گواهی امضا پیکربندی نشود، ورود با SSO رد می‌شود. فراداده ارائه‌دهنده هویت (XML) را وارد کنید یا گواهی را بچسبانید و ذخیره کنید.",
       "errorGuidance": "اگر کاربران پیام «پاسخ ورود پذیرفته نشد» را می‌بینند، علت در گزارش ممیزی ثبت شده است (auth.sso.callback.failed)."
+    },
+    "notSetUp": "تنظیم نشده است. فقط مالک می‌تواند آن را تنظیم کند.",
+    "giveToIdp": "این مقدارها را در ارائه‌دهنده هویت وارد کنید",
+    "idpDetails": "جزئیات ارائه‌دهنده هویت",
+    "accessWarning": {
+      "enable": "پس از ذخیره، افراد این دامنه به ارائه‌دهنده هویت فرستاده می‌شوند. اگر اتصال کار نکند نمی‌توانند وارد شوند. یک مالک با راه ورود دیگر نگه دارید.",
+      "disable": "پس از ذخیره، هیچ‌کس نمی‌تواند از راه ارائه‌دهنده هویت وارد شود. افراد بدون گذرواژه ابتدا به یکی نیاز دارند.",
+      "domain": "پس از ذخیره، افراد دامنه قبلی دیگر نمی‌توانند از راه ارائه‌دهنده هویت وارد شوند."
     }
   },
   "adminScim": {
-    "title": "تأمین SCIM و تأیید دامنه",
+    "title": "آماده‌سازی و دامنه‌ها",
     "description": "چرخه عمر کاربران را با SCIM 2.0 خودکار و دامنه‌های سازمان را تأیید کنید.",
     "provisioning": {
-      "title": "تأمین SCIM 2.0",
-      "description": "ارائه‌دهنده هویت را برای تأمین و لغو خودکار کاربران متصل کنید."
-    },
-    "statuses": {
-      "active": "فعال",
-      "notConfigured": "پیکربندی نشده"
+      "title": "حساب‌های خودکار (SCIM)",
+      "description": "ارائه‌دهنده هویت حساب‌ها را برای شما می‌سازد، تغییر می‌دهد و خاموش می‌کند."
     },
     "domainStatuses": {
-      "pending": "در انتظار",
-      "verified": "تأییدشده",
-      "failed": "ناموفق"
+      "pending": "در انتظار رکورد DNS",
+      "verified": "تأیید شده",
+      "failed": "تأیید نشده"
     },
     "fields": {
-      "baseUrl": "نشانی پایه SCIM",
-      "tokenHint": "توکن (۴ نویسه آخر)"
+      "baseUrl": "نشانی SCIM",
+      "tokenHint": "پایان توکن"
     },
     "stats": {
-      "provisioned": "تأمین‌شده",
-      "deprovisioned": "لغوشده"
+      "provisioned": "حساب‌های افزوده",
+      "deprovisioned": "حساب‌های خاموش‌شده"
     },
     "sync": {
-      "lastSync": "آخرین همگام‌سازی:",
-      "error": "خطا"
+      "lastSync": "آخرین همگام‌سازی",
+      "error": "آخرین همگام‌سازی ناموفق بود",
+      "never": "هنوز نه"
     },
     "actions": {
-      "rotateToken": "چرخش توکن",
-      "disableScim": "غیرفعال‌سازی SCIM",
-      "enableScim": "فعال‌سازی SCIM",
-      "enabling": "در حال فعال‌سازی…",
-      "disabling": "در حال غیرفعال‌سازی…",
-      "rotating": "در حال چرخش…",
+      "rotateToken": "جایگزینی توکن",
+      "disableScim": "خاموش کردن",
+      "enableScim": "روشن کردن",
       "addDomain": "افزودن دامنه",
-      "adding": "در حال افزودن…",
-      "copy": "کپی",
-      "copied": "کپی شد!",
-      "hide": "پنهان کردن",
-      "instructions": "راهنما",
-      "checking": "در حال بررسی…",
-      "checkDns": "بررسی DNS",
+      "instructions": "نمایش رکورد DNS",
+      "checkDns": "بررسی اکنون",
       "remove": "حذف",
-      "cancel": "لغو"
+      "done": "تمام"
     },
     "token": {
-      "saveWarning": "توکن Bearer مربوط به SCIM را ذخیره کنید؛ دوباره نمایش داده نمی‌شود.",
-      "instructions": "این توکن را به‌عنوان Bearer Token در پیکربندی SCIM ارائه‌دهنده هویت وارد کنید.",
-      "dismiss": "ذخیره کردم، بستن"
+      "instructions": "آن را در ارائه‌دهنده هویت به عنوان توکن Bearer وارد کنید.",
+      "title": "توکن SCIM شما",
+      "label": "توکن"
     },
     "domains": {
-      "title": "تأیید دامنه",
-      "description": "پیش از اعمال کنترل دسترسی مبتنی بر دامنه، مالکیت سازمان را تأیید کنید.",
-      "empty": "هنوز دامنه‌ای افزوده نشده است. برای شروع دامنه‌ای اضافه کنید.",
-      "lastChecked": "آخرین بررسی: {date}",
-      "dnsInstructions": "رکورد DNS TXT زیر را اضافه کنید:",
+      "title": "دامنه‌های شما",
+      "description": "ثابت کنید که دامنه متعلق به سازمان شماست.",
+      "empty": "دامنه‌ای نیست",
+      "lastChecked": "بررسی",
+      "dnsInstructions": "این رکورد TXT را در محل مدیریت دامنه اضافه کنید.",
       "name": "نام",
       "value": "مقدار",
-      "propagationHelp": "پس از افزودن رکورد، روی «بررسی DNS» کلیک کنید. انتشار DNS ممکن است تا ۴۸ ساعت طول بکشد."
+      "propagationHelp": "سپس «بررسی اکنون» را بزنید. ممکن است تا ۴۸ ساعت طول بکشد تا رکورد دیده شود.",
+      "domain": "دامنه",
+      "recordTitle": "رکورد DNS برای {domain}",
+      "removeTitle": "{domain} حذف شود؟",
+      "removeDescription": "تأیید این دامنه از بین می‌رود. برای استفاده دوباره باید دوباره تأیید شود."
     },
     "disable": {
-      "title": "SCIM غیرفعال شود؟",
-      "description": "پیکربندی SCIM و توکن Bearer حذف می‌شوند. کاربران تأمین‌شده باقی می‌مانند، اما همگام‌سازی‌های آینده ناموفق خواهند بود."
+      "title": "حساب‌های خودکار خاموش شود؟",
+      "description": "توکن از کار می‌افتد و ارائه‌دهنده هویت دیگر نمی‌تواند حساب بسازد یا خاموش کند. افرادی که می‌روند تا وقتی اینجا حذفشان نکنید دسترسی دارند. حساب‌های موجود می‌مانند."
     },
     "rotate": {
-      "title": "توکن SCIM چرخانده شود؟",
-      "description": "توکن فعلی بلافاصله نامعتبر می‌شود. پیش از همگام‌سازی بعدی، ارائه‌دهنده هویت را به‌روز کنید."
+      "title": "توکن جایگزین شود؟",
+      "description": "توکن قبلی فوراً از کار می‌افتد. پیش از همگام‌سازی بعدی، توکن تازه را در ارائه‌دهنده هویت وارد کنید."
     },
     "errors": {
       "permissionRequired": "فقط مالکان و مدیران سازمان می‌توانند به تأمین SCIM دسترسی داشته باشند.",
-      "loadFailed": "بارگیری پیکربندی SCIM ناموفق بود.",
       "ownerOnly": "فقط مالکان می‌توانند SCIM را پیکربندی کنند."
     },
     "support": {
       "title": "تأمین پشتیبانی‌شده",
-      "body": "کاربران: ایجاد، به‌روزرسانی، غیرفعال‌سازی و حذف. فیلترها: userName، externalId و emails. غیرفعال‌سازی کاربر همه نشست‌های او را پایان می‌دهد. گروه‌ها پشتیبانی نمی‌شوند."
+      "body": "برای افراد کار می‌کند، نه گروه‌ها. با خاموش شدن حساب، فرد همه‌جا خارج می‌شود."
     }
   },
   "adminFeedbackReview": {
@@ -7944,48 +7512,39 @@
   "adminDocumentDeletion": {
     "access": {
       "adminRequired": "دسترسی مدیر لازم است",
-      "adminRequiredDescription": "شما اجازه مشاهده داشبورد وضعیت حذف را ندارید.",
-      "denied": "دسترسی رد شد",
-      "deniedDescription": "شما اجازه مشاهده وضعیت حذف اسناد را ندارید."
+      "adminRequiredDescription": "شما اجازه مشاهده داشبورد وضعیت حذف را ندارید."
     },
     "header": {
       "title": "وضعیت حذف اسناد",
-      "description": "اسناد در مراحل چرخه حذف. پاک‌سازی‌های متوقف‌شده یا ناموفق را دوباره اجرا کنید."
+      "description": "سندهای در حال حذف. حذف، پرونده، متن و ورودی‌های جستجوی آن را پاک می‌کند."
     },
     "actions": {
-      "allDocuments": "همه اسناد",
-      "retry": "تلاش دوباره",
-      "previous": "قبلی",
-      "next": "بعدی"
+      "retry": "تلاش دوباره"
     },
     "statuses": {
-      "delete_requested": "درخواست حذف",
+      "delete_requested": "در انتظار",
       "deleting": "در حال حذف",
-      "retained_by_policy": "نگهداری‌شده",
-      "failed": "پاک‌سازی ناموفق"
+      "retained_by_policy": "نگه‌داری‌شده طبق قاعده",
+      "failed": "کامل حذف نشد"
     },
     "filters": {
-      "includeFailed": "نمایش اسناد با پاک‌سازی ناموفق"
+      "includeFailed": "نمایش سندهایی که کامل حذف نشده‌اند"
     },
     "feedback": {
-      "retryQueued": "تلاش دوباره برای سند {documentId} در صف قرار گرفت. وضعیت: {status}."
+      "retryQueued": "حذف {name} دوباره آغاز می‌شود."
     },
     "fields": {
-      "trace": "ردیابی",
+      "trace": "شناسه درخواست",
       "filename": "نام فایل",
       "type": "نوع",
       "status": "وضعیت",
-      "requestedAt": "زمان درخواست",
-      "holdError": "توقف / خطا",
-      "actions": "عملیات"
+      "requestedAt": "درخواست",
+      "holdError": "دلیل",
+      "id": "شناسه سند"
     },
     "states": {
-      "loading": "در حال بارگذاری وضعیت حذف...",
-      "emptyTitle": "سندی در وضعیت حذف نیست",
-      "emptyDescription": "همه حذف‌های اسناد با موفقیت تکمیل شده‌اند. هیچ عملیات معلق یا متوقف‌شده‌ای وجود ندارد."
-    },
-    "pagination": {
-      "range": "{start}–{end} از {total}"
+      "emptyTitle": "حذفی در جریان نیست",
+      "emptyDescription": "همه حذف‌های درخواستی پایان یافته‌اند."
     }
   },
   "adminFeatureFlags": {
@@ -8091,136 +7650,111 @@
     "statuses": {
       "failed": "ناموفق",
       "retrying": "در حال تلاش دوباره",
-      "resolved": "حل‌شده",
-      "cancelled": "لغوشده"
+      "resolved": "انجام‌شده",
+      "cancelled": "متوقف‌شده"
     },
     "jobTypes": {
-      "extraction": "استخراج",
-      "deletion_cleanup": "پاک‌سازی حذف",
-      "reindex": "نمایه‌سازی دوباره",
-      "evaluation": "ارزیابی",
-      "dead_letter": "پیام تحویل‌نشده"
+      "extraction": "خواندن سند",
+      "deletion_cleanup": "حذف سند",
+      "reindex": "پردازش دوباره سند",
+      "evaluation": "آزمون کیفیت",
+      "dead_letter": "پیام تحویل‌نشده",
+      "connector_sync": "همگام‌سازی منبع متصل",
+      "connector_sync_schedule": "زمان‌بندی همگام‌سازی"
     },
     "drawer": {
       "title": "جزئیات کار",
-      "closeDrawer": "بستن جزئیات",
-      "auditLog": "گزارش ممیزی"
-    },
-    "actions": {
-      "close": "بستن",
-      "retry": "تلاش دوباره",
-      "retrying": "در حال تلاش دوباره…",
-      "cancel": "لغو",
-      "cancelling": "در حال لغو…",
-      "resolving": "در حال حل…",
-      "markResolved": "علامت‌گذاری به‌عنوان حل‌شده",
-      "view": "مشاهده",
-      "refresh": "تازه‌سازی",
-      "refreshing": "در حال تازه‌سازی…",
-      "bulkRetry": "تلاش دوباره گروهی ({count})",
-      "previous": "قبلی",
-      "next": "بعدی"
+      "auditLog": "کارهای انجام‌شده"
     },
     "fields": {
       "status": "وضعیت",
-      "jobType": "نوع کار",
       "taskName": "نام وظیفه",
       "queue": "صف",
       "attempts": "تلاش‌ها",
-      "retryable": "قابل تلاش دوباره",
+      "retryable": "تلاش تازه",
       "relatedEntity": "{type} مرتبط",
-      "errorCode": "کد خطا",
+      "errorCode": "خطا",
       "lastAttempted": "آخرین تلاش",
       "created": "ایجادشده",
-      "resolved": "حل‌شده",
+      "resolved": "انجام",
       "errorMessage": "پیام خطا",
-      "type": "نوع",
-      "task": "وظیفه"
-    },
-    "values": {
-      "yes": "بله",
-      "notIdempotent": "خیر - غیرتکرارپذیر"
+      "type": "کار"
     },
     "states": {
-      "loadingDetail": "در حال بارگذاری جزئیات کار…",
-      "loadingList": "در حال بارگذاری کارهای ناموفق…",
-      "empty": "هیچ کار ناموفقی با فیلترهای فعلی مطابقت ندارد."
+      "empty": "کار ناموفقی نیست",
+      "emptyHint": "همه کارهای پس‌زمینه به پایان رسیده‌اند."
     },
     "access": {
       "restrictedTitle": "دسترسی مدیر محدود است",
       "restrictedDescription": "فقط مالک و مدیر می‌توانند به داشبورد کارهای ناموفق دسترسی داشته باشند."
     },
     "header": {
-      "eyebrow": "مدیریت Rudix",
       "title": "کارهای ناموفق",
-      "description": "کارهای پس‌زمینه ناموفق شامل استخراج، بخش‌بندی، نمایه‌سازی، ارزیابی و حذف را بررسی و با ایمنی دوباره اجرا کنید."
+      "description": "کارهای پس‌زمینه که به پایان نرسیدند. دوباره تلاش کنید یا اگر کاری نمانده، ببندید."
     },
     "filters": {
-      "allTypes": "همه نوع‌ها",
-      "allStatuses": "همه وضعیت‌ها",
-      "retryableOnly": "فقط قابل تلاش دوباره"
+      "retryableOnly": "ممکن"
     },
-    "table": {
-      "selectJob": "انتخاب کار {id}",
-      "selectAll": "انتخاب همه موارد صفحه"
+    "auditActions": {
+      "retry": "دوباره تلاش شد",
+      "cancel": "متوقف شد",
+      "mark_resolved": "به‌عنوان انجام‌شده علامت خورد"
     },
-    "pagination": {
-      "summary": "مجموع {total} - صفحه {page} از {totalPages}"
-    }
+    "steps": {
+      "retry": "تلاش دوباره",
+      "cancel": "توقف",
+      "resolve": "علامت‌گذاری به‌عنوان انجام‌شده"
+    },
+    "notRepeatable": "این کار را نمی‌توان با اطمینان تکرار کرد، پس تلاش تازه‌ای نیست.",
+    "bulkResult": "{queued, plural, other {# کار دوباره تلاش می‌شود}}{skipped, plural, =0 {.} other {، # کار کنار گذاشته شد چون تکرارپذیر نیست.}}"
   },
   "adminSourceHealth": {
     "header": {
-      "eyebrow": "مدیریت Rudix",
-      "title": "سلامت منابع",
-      "description": "بررسی کنید که آیا فایل‌ها، مجموعه‌ها، اتصال‌دهنده‌ها و منابع مبتنی بر گراف برای پاسخ‌های قابل‌اعتماد به‌اندازه کافی سالم هستند، و در صورت نیاز اقدام کنید."
+      "description": "پرونده‌ها، مجموعه‌ها و منابع متصلی که باید بررسی شوند تا پاسخ‌ها قابل اعتماد بمانند."
     },
     "access": {
       "restrictedTitle": "دسترسی مدیریتی محدود شده",
       "restrictedDescription": "فقط نقش‌های مالک و مدیر می‌توانند به داشبورد سلامت منابع دسترسی داشته باشند."
     },
     "states": {
-      "loadingSummary": "در حال بارگذاری خلاصه…",
-      "loadingCharts": "در حال بارگذاری نمودارها…",
-      "loadingList": "در حال بارگذاری منابع…",
-      "loadingDetail": "در حال بارگذاری جزئیات خطا…",
-      "empty": "هیچ منبعی با فیلترهای فعلی مطابقت ندارد."
+      "empty": "هنوز منبعی نیست",
+      "emptyHint": "منابع پس از نخستین بارگذاری یا اتصال اینجا دیده می‌شوند."
     },
     "metrics": {
       "totalSources": "کل منابع",
-      "indexed": "نمایه‌سازی‌شده",
-      "failedIndexing": "نمایه‌سازی ناموفق",
-      "pending": "در انتظار",
-      "ocrRequired": "نیازمند OCR",
-      "ocrLowConfidence": "اطمینان پایین OCR",
-      "tableExtractionWarnings": "هشدارهای استخراج جدول",
+      "indexed": "آماده جستجو",
+      "failedIndexing": "پردازش نشد",
+      "pending": "در حال انجام",
+      "ocrRequired": "خوانده‌شده با تشخیص متن",
+      "ocrLowConfidence": "اسکن‌های ناخوانا",
+      "tableExtractionWarnings": "جدول‌های نیازمند بررسی",
       "missingMetadata": "فراداده ناقص",
       "stale": "قدیمی",
-      "deprecated": "منسوخ‌شده",
+      "deprecated": "علامت‌خورده به‌عنوان جایگزین‌شده",
       "expired": "منقضی‌شده",
       "unreviewed": "بازبینی‌نشده",
       "needsReview": "نیازمند بازبینی"
     },
     "charts": {
-      "statusDistribution": "توزیع وضعیت منابع",
-      "indexingFailures": "خطاهای نمایه‌سازی (۳۰ روز اخیر)",
-      "staleByCollection": "اسناد قدیمی به تفکیک مجموعه",
-      "ocrQuality": "کیفیت OCR",
-      "reviewNeedsByOwner": "نیاز به بازبینی به تفکیک مالک",
-      "connectorFreshness": "تازگی منابع اتصال‌دهنده",
-      "empty": "هنوز داده‌ای وجود ندارد."
+      "statusDistribution": "بر اساس وضعیت",
+      "indexingFailures": "خطاهای ۳۰ روز گذشته",
+      "staleByCollection": "سندهای قدیمی بر اساس مجموعه",
+      "ocrQuality": "تشخیص متن",
+      "reviewNeedsByOwner": "بازبینی‌های لازم بر اساس مسئول",
+      "connectorFreshness": "آخرین همگام‌سازی منابع متصل",
+      "empty": "هنوز داده‌ای وجود ندارد.",
+      "neverSynced": "هرگز",
+      "daysAgo": "{count, plural, =0 {امروز} other {# روز پیش}}"
     },
     "filters": {
-      "all": "همه",
       "sourceType": "نوع منبع",
       "status": "وضعیت",
-      "statusPlaceholder": "مثلاً indexed، failed",
       "freshness": "تازگی",
-      "ocrQuality": "کیفیت OCR",
-      "reviewStatus": "وضعیت بازبینی",
-      "graphIndexed": "مبتنی بر گراف",
-      "missingMetadataOnly": "فقط فراداده ناقص",
-      "search": "جستجو",
-      "searchPlaceholder": "جستجو بر اساس نام"
+      "ocrQuality": "تشخیص متن",
+      "reviewStatus": "بازبینی",
+      "graphIndexed": "در گراف دانش",
+      "searchPlaceholder": "جستجو بر اساس نام",
+      "metadata": "فراداده"
     },
     "sourceTypes": {
       "file": "فایل",
@@ -8228,70 +7762,104 @@
       "collection": "مجموعه"
     },
     "table": {
-      "sourceName": "نام منبع",
+      "sourceName": "نام",
       "sourceType": "نوع",
       "collection": "مجموعه",
       "owner": "مالک",
       "status": "وضعیت",
-      "lastIndexed": "آخرین نمایه‌سازی",
-      "lastUpdated": "آخرین به‌روزرسانی",
+      "lastIndexed": "پردازش",
+      "lastUpdated": "تغییر",
       "freshness": "تازگی",
-      "ocrQuality": "کیفیت OCR",
-      "reviewStatus": "وضعیت بازبینی",
-      "actions": "عملیات"
+      "ocrQuality": "تشخیص متن",
+      "reviewStatus": "بازبینی"
     },
     "badges": {
       "missingMetadata": "فراداده ناقص"
     },
     "actions": {
-      "reindex": "نمایه‌سازی مجدد",
-      "ocrRetry": "تلاش مجدد OCR",
+      "reindex": "پردازش دوباره",
+      "ocrRetry": "تکرار تشخیص متن",
       "assignReviewer": "تعیین بازبین",
-      "markVerified": "علامت‌گذاری به‌عنوان تأیید‌شده",
-      "markDeprecated": "علامت‌گذاری به‌عنوان منسوخ",
-      "open": "باز کردن",
-      "viewError": "مشاهده خطا",
+      "markVerified": "علامت‌گذاری به‌عنوان تأییدشده",
+      "markDeprecated": "علامت‌گذاری به‌عنوان جایگزین‌شده",
+      "viewError": "نمایش مشکل",
       "export": "خروجی گرفتن",
-      "refresh": "به‌روزرسانی",
-      "refreshing": "در حال به‌روزرسانی…",
-      "previous": "قبلی",
-      "next": "بعدی",
-      "close": "بستن",
-      "save": "ذخیره",
-      "saving": "در حال ذخیره…"
+      "save": "ذخیره"
     },
     "dialog": {
       "assignReviewerTitle": "تعیین بازبین",
-      "reviewerId": "شناسه کاربری بازبین",
-      "reviewerIdPlaceholder": "شناسه کاربر را جای‌گذاری کنید",
-      "dueDate": "تاریخ سررسید بازبینی"
+      "dueDate": "تاریخ سررسید بازبینی",
+      "dueDateHint": "برای نداشتن تاریخ خالی بگذارید."
     },
     "drawer": {
-      "errorTitle": "جزئیات خطای منبع",
+      "errorTitle": "مشکل این منبع",
       "errorMessage": "پیام خطا",
-      "extractionWarnings": "هشدارهای استخراج",
-      "tableWarnings": "هشدارهای استخراج جدول",
-      "tableWarningLine": "صفحه {page} - اطمینان {confidence}٪",
+      "extractionWarnings": "هشدارهای هنگام خواندن",
+      "tableWarnings": "جدول‌های نیازمند بررسی",
+      "tableWarningLine": "صفحه {page}، با اطمینان {confidence}٪",
       "noIssues": "هیچ جزئیات خطایی برای این منبع ثبت نشده است."
     },
-    "pagination": {
-      "summary": "مجموع {total} - صفحه {page} از {totalPages}"
+    "sources": "منابع",
+    "toCheck": "نیازمند بررسی",
+    "allGood": "اکنون چیزی نیاز به بررسی ندارد.",
+    "allNumbers": "همه ارقام",
+    "statuses": {
+      "indexed": "آماده",
+      "uploaded": "بارگذاری‌شده",
+      "processing": "در حال پردازش",
+      "pending_scan": "در انتظار بررسی ویروس",
+      "failed": "ناموفق",
+      "extraction_failed": "خواندن ناموفق",
+      "infected": "ویروس یافت شد",
+      "quarantined": "در قرنطینه",
+      "blocked": "مسدود",
+      "ocr_applied": "متن تشخیص داده شد",
+      "skipped": "رد شده",
+      "unsupported": "پشتیبانی نمی‌شود",
+      "delete_requested": "درخواست حذف",
+      "deleting": "در حال حذف",
+      "retained_by_policy": "نگه‌داری‌شده طبق قاعده",
+      "healthy": "سالم",
+      "degraded": "برخی سندها ناموفق",
+      "pending": "در حال انجام",
+      "archived": "بایگانی‌شده"
+    },
+    "freshness": {
+      "fresh": "به‌روز",
+      "stale": "قدیمی",
+      "expired": "منقضی"
+    },
+    "ocr": {
+      "high": "خوب",
+      "medium": "متوسط",
+      "low": "ناخوانا",
+      "failed": "ناموفق",
+      "not_required": "لازم نیست"
+    },
+    "review": {
+      "current": "جاری",
+      "trusted": "تأییدشده",
+      "needs_review": "نیازمند بازبینی",
+      "stale": "قدیمی",
+      "expired": "منقضی",
+      "archived": "بایگانی‌شده"
+    },
+    "graph": {
+      "yes": "بله",
+      "no": "خیر",
+      "failed": "ناموفق"
     }
   },
   "adminPermissionsAccess": {
     "header": {
-      "eyebrow": "مدیریت Rudix",
-      "title": "مجوزها و دسترسی",
-      "description": "ببینید چه کسی به کدام منابع دسترسی دارد، کاربران با دسترسی بیش‌ازحد را شناسایی کنید و تعارض‌های دسترسی در فایل‌ها، مجموعه‌ها، اتصال‌دهنده‌ها، استنادها و شواهد گراف را برطرف کنید."
+      "title": "چه کسی دسترسی دارد",
+      "description": "هر فرد و آنچه به آن دسترسی دارد. برای بررسی یا تغییر، منوی ردیف را باز کنید."
     },
     "access": {
       "restrictedTitle": "دسترسی مدیریتی محدود شده است",
       "restrictedDescription": "فقط کاربرانی که به مرکز امنیت دسترسی دارند می‌توانند گزارش مجوزها و دسترسی را مشاهده کنند."
     },
     "states": {
-      "loadingSummary": "در حال بارگذاری خلاصه…",
-      "loadingCharts": "در حال بارگذاری نمودارها…",
-      "loadingRows": "در حال بارگذاری ردیف‌های دسترسی…",
       "empty": "هیچ ردیف دسترسی با فیلترهای فعلی مطابقت ندارد."
     },
     "metrics": {
@@ -8301,9 +7869,9 @@
       "externalUsersHeuristic": "کاربران خارجی (تخمینی)",
       "broadAccessUsers": "کاربران با دسترسی گسترده",
       "permissionConflicts": "تعارض‌های مجوز",
-      "orphanedGrants": "مجوزهای بدون منبع",
-      "expiredGrants": "مجوزهای منقضی‌شده",
-      "connectorAclMismatches": "ناهماهنگی ACL اتصال‌دهنده",
+      "orphanedGrants": "قاعده‌های اجازه بدون صاحب",
+      "expiredGrants": "قاعده‌های اجازه منقضی",
+      "connectorAclMismatches": "تفاوت با مجوزهای منبع",
       "resourcesWithoutOwner": "منابع بدون مالک",
       "unauthorizedAttempts": "تلاش‌های دسترسی غیرمجاز"
     },
@@ -8316,52 +7884,49 @@
       "empty": "هنوز داده‌ای وجود ندارد."
     },
     "accessSource": {
-      "explicit_grant": "مجوز صریح",
-      "explicit_deny": "رد صریح",
-      "connector_acl": "ACL اتصال‌دهنده",
+      "explicit_grant": "قاعده اجازه",
+      "explicit_deny": "قاعده منع",
+      "connector_acl": "منبع متصل",
       "conflict": "تعارض",
-      "inherited_org_wide": "به ارث رسیده (کل سازمان)",
-      "inherited_restricted": "به ارث رسیده (محدود)"
+      "inherited_org_wide": "برای همه باز",
+      "inherited_restricted": "محدود"
     },
     "filters": {
-      "all": "همه",
       "role": "نقش",
       "accessSource": "منبع دسترسی",
       "resourceType": "نوع منبع",
-      "resourceTypePlaceholder": "مثلاً document",
       "conflictStatus": "وضعیت تعارض",
-      "search": "جستجو",
       "searchPlaceholder": "جستجو بر اساس کاربر، ایمیل یا منبع"
     },
     "table": {
       "user": "کاربر",
-      "role": "نقش",
       "team": "تیم",
       "resource": "منبع",
       "accessLevel": "سطح دسترسی",
       "accessSource": "منبع دسترسی",
-      "conflictStatus": "وضعیت تعارض",
       "lastAccess": "آخرین دسترسی",
-      "actions": "اقدامات",
       "unknownUser": "کاربر ناشناس"
     },
     "actions": {
-      "manageConflicts": "مدیریت تعارض‌ها",
-      "export": "خروجی گرفتن",
+      "export": "خروجی CSV",
       "refresh": "تازه‌سازی",
-      "refreshing": "در حال تازه‌سازی…",
-      "openDebugger": "باز کردن عیب‌یاب دسترسی",
-      "reviewUser": "بررسی مجوزهای کاربر",
-      "reviewResource": "بررسی مجوزهای منبع",
-      "removeBroadAccess": "حذف دسترسی گسترده",
-      "removing": "در حال حذف…",
-      "fixConflict": "رفع تعارض",
-      "fixing": "در حال رفع…",
-      "previous": "قبلی",
-      "next": "بعدی"
+      "openDebugger": "بررسی این دسترسی",
+      "removeBroadAccess": "حذف دسترسی",
+      "fixConflict": "بررسی تعارض",
+      "reviewRules": "باز کردن قاعده‌های دسترسی"
     },
-    "pagination": {
-      "summary": "مجموع {total} - صفحه {page} از {totalPages}"
+    "toCheck": "نیاز به بررسی",
+    "nothingToCheck": "مورد خاصی نیست.",
+    "allNumbers": "همه عددها",
+    "conflictStatus": {
+      "open": "تعارض: باز",
+      "investigating": "تعارض: در حال بررسی",
+      "resolved": "تعارض: حل‌شده",
+      "dismissed": "تعارض: رد شده"
+    },
+    "removeDialog": {
+      "title": "این دسترسی حذف شود؟",
+      "description": "{person} دسترسی اضافه به {resource} را فوراً از دست می‌دهد."
     }
   },
   "adminUsageAdoption": {
@@ -8660,29 +8225,26 @@
       "restrictedDescription": "فقط مالک و مدیر می‌توانند کارهای ورود یا خروج فضای کاری را درخواست کنند."
     },
     "header": {
-      "eyebrow": "انتقال‌پذیری فضای کاری",
-      "title": "ورود و خروج داده‌ها",
-      "description": "خروجی پاک‌سازی‌شده درخواست کنید، فایل‌های ورود را اعتبارسنجی و نتیجه کارها را دانلود کنید. خروجی شامل فایل اسناد، بردارها، هش کلیدهای API، اسرار وب‌هوک و اطلاعات ورود اتصال‌دهنده‌ها نیست.",
-      "jobsTracked": "کار پیگیری‌شده"
+      "title": "تنظیمات و تاریخچه",
+      "description": "تنظیمات، مجموعه‌ها و تاریخچه را در یک فایل کپی کنید. اسناد، کلیدها و گذرواژه‌ها هرگز در آن نیست."
     },
     "export": {
-      "title": "درخواست خروجی",
-      "description": "بخش‌های فضای کاری را برای بسته‌بندی در فایل JSON انتخاب کنید.",
-      "sanitized": "پاک‌سازی‌شده",
-      "maxRows": "حداکثر ردیف در هر بخش"
+      "title": "خروجی تنظیمات",
+      "description": "محتوای فایل را انتخاب کنید.",
+      "maxRows": "بیشترین تعداد در هر بخش"
     },
     "import": {
-      "title": "اعتبارسنجی ورود",
-      "description": "فایل JSON خروجی فضای کاری Rudix را وارد کنید. اعتبارسنجی همیشه پیش از ایجاد رکوردها انجام می‌شود.",
-      "applyRecords": "اعمال رکوردهای معتبر مجموعه‌ها، فیلدهای فراداده و مجموعه‌داده‌های ارزیابی"
+      "title": "ورود تنظیمات",
+      "description": "کل متن را بچسبانید. همیشه اول بررسی می‌شود.",
+      "applyRecords": "موارد نیز ساخته شود",
+      "content": "محتوای فایل خروجی",
+      "applyHint": "اگر بررسی موفق باشد، مجموعه‌ها، فیلدهای فراداده و مجموعه‌های ارزیابی ساخته می‌شوند."
     },
     "actions": {
-      "creatingExport": "در حال ایجاد خروجی...",
-      "createExport": "ایجاد کار خروجی",
-      "validatingImport": "در حال اعتبارسنجی ورود...",
-      "validateImport": "اعتبارسنجی ورود",
-      "refresh": "تازه‌سازی",
-      "download": "دانلود"
+      "createExport": "خروجی",
+      "validateImport": "بررسی فایل",
+      "download": "دانلود",
+      "applyImport": "بررسی و ورود"
     },
     "sections": {
       "collections": "مجموعه‌ها",
@@ -8696,30 +8258,27 @@
       "webhook_metadata": "فراداده وب‌هوک"
     },
     "validation": {
-      "selectSection": "حداقل یک بخش خروجی را انتخاب کنید.",
-      "objectRequired": "فایل ورود باید یک شیء JSON باشد.",
-      "invalidJson": "JSON نامعتبر است."
+      "selectSection": "دست‌کم یک بخش را انتخاب کنید.",
+      "invalidJson": "این محتوای یک فایل خروجی نیست.",
+      "rowLimit": "عدد صحیحی از ۱ تا {max} وارد کنید."
     },
     "jobs": {
-      "title": "وضعیت کارها",
-      "description": "کارهای اخیر ورود و خروج این سازمان.",
+      "title": "خروجی‌ها و ورودی‌ها",
       "failedRecords": " / {count} ناموفق"
     },
     "states": {
       "loadingTitle": "در حال بارگذاری کارهای انتقال",
       "loadingDescription": "در حال دریافت آخرین فعالیت‌های ورود و خروج.",
       "errorTitle": "بارگذاری کارهای انتقال ممکن نیست",
-      "emptyTitle": "هنوز کار انتقالی وجود ندارد",
-      "emptyDescription": "برای شروع پیگیری، یک خروجی ایجاد یا ورودی را اعتبارسنجی کنید."
+      "emptyTitle": "هنوز خروجی یا ورودی نیست"
     },
     "fields": {
       "type": "نوع",
       "status": "وضعیت",
-      "sections": "بخش‌ها",
-      "records": "رکوردها",
-      "artifact": "فایل",
+      "sections": "محتوا",
+      "records": "موارد",
       "created": "ایجادشده",
-      "actions": "عملیات"
+      "size": "اندازه"
     },
     "jobTypes": {
       "export": "خروجی",
@@ -8734,11 +8293,8 @@
       "validation_failed": "اعتبارسنجی ناموفق",
       "expired": "منقضی‌شده"
     },
-    "values": {
-      "unavailable": "ناموجود"
-    },
     "full": {
-      "title": "خروجی کامل سازمان",
+      "title": "کل سازمان",
       "description": "یک آرشیو رمزگذاری‌شده از کل این سازمان بسازید تا آن را به نمونه دیگری از Rudix منتقل کنید یا به‌عنوان پشتیبان نگه دارید. فقط مالک می‌تواند خروجی بگیرد و آرشیو را فقط با عبارت عبوری که خودتان انتخاب می‌کنید می‌توان باز کرد.",
       "ownerOnly": "فقط مالک",
       "reauthDescription": "برای خروجی گرفتن از سازمان باید رمز عبور خود را دوباره تأیید کنید.",
@@ -9150,13 +8706,7 @@
     }
   },
   "adminBots": {
-    "header": {
-      "eyebrow": "همکاری",
-      "title": "ربات‌های Slack و Teams",
-      "description": "فضاهای کاری را متصل کنید، منابعی را که هر کانال می‌تواند جست‌وجو کند انتخاب کنید، افراد را به حساب‌های Rudix نگاشت کنید و استفاده را دنبال کنید."
-    },
     "states": {
-      "loading": "در حال بارگیری نصب‌های ربات…",
       "forbiddenTitle": "فقط برای مدیران",
       "forbiddenDescription": "فقط مالکان و مدیران این سازمان می‌توانند این تنظیمات را مدیریت کنند.",
       "rateLimited": "درخواست‌ها بیش از حد است. کمی صبر کنید و دوباره تلاش کنید.",
@@ -9164,135 +8714,126 @@
       "errorTitle": "مشکلی پیش آمد",
       "retry": "تلاش دوباره"
     },
-    "selectedTitle": "تنظیمات {name}",
     "slack": {
-      "title": "Slack",
       "connect": "اتصال Slack",
-      "connecting": "در حال باز کردن Slack…",
-      "help": "برنامه Rudix را در Slack تأیید می‌کنید و به اینجا برمی‌گردید.",
       "unsafeUrl": "پیوند ورود Slack معتبر نبود و باز نشد."
     },
     "teams": {
-      "title": "Microsoft Teams",
-      "formLabel": "نصب ربات Teams",
-      "workspaceId": "شناسه ربات یا برنامه",
-      "tenantId": "شناسه مستأجر (اختیاری)",
-      "displayName": "نام نمایشی (اختیاری)",
-      "credential": "اعتبارنامه ربات",
-      "credentialHelp": "به‌صورت رمزگذاری‌شده ذخیره می‌شود و دیگر نمایش داده نمی‌شود.",
-      "required": "الزامی",
-      "submit": "نصب ربات Teams",
-      "saving": "در حال نصب…",
-      "saved": "ربات Teams نصب شد."
-    },
-    "installations": {
-      "title": "نصب‌ها",
-      "emptyTitle": "هنوز رباتی متصل نشده است",
-      "emptyDescription": "برای شروع، Slack را متصل کنید یا ربات Teams را نصب کنید.",
-      "provider": {
-        "slack": "Slack",
-        "teams": "Teams"
-      },
-      "status": {
-        "enabled": "فعال",
-        "disabled": "غیرفعال"
-      },
-      "credentialConfigured": "اعتبارنامه تنظیم شده",
-      "credentialMissing": "بدون اعتبارنامه",
-      "selected": "انتخاب‌شده",
-      "manage": "مدیریت {name}"
-    },
-    "channelScopes": {
-      "title": "منابع کانال",
-      "description": "آنچه یک کانال می‌تواند جست‌وجو کند را محدود کنید. نگاشت فقط دسترسی را محدودتر می‌کند: هر فرد همچنان فقط آنچه حساب Rudix خودش اجازه می‌دهد را می‌بیند.",
-      "loading": "در حال بارگیری منابع کانال…",
-      "empty": "هیچ کانالی نگاشت نشده است. همه کانال‌ها از منابع پیش‌فرض استفاده می‌کنند.",
-      "summary": "{channel} · {collections} مجموعه · {documents} سند",
-      "removeChannel": "حذف کانال {channel}",
-      "remove": "حذف",
-      "addTitle": "نگاشت یک کانال",
-      "channelId": "شناسه کانال",
-      "label": "برچسب (اختیاری)",
-      "collections": "مجموعه‌ها",
-      "documentIds": "شناسه‌های سند (اختیاری)",
-      "documentIdsHelp": "شناسه‌ها را با ویرگول یا فاصله جدا کنید.",
-      "add": "افزودن کانال",
-      "save": "ذخیره تنظیمات کانال",
-      "saving": "در حال ذخیره…",
-      "saved": "تنظیمات کانال ذخیره شد.",
-      "searchCollections": "جست‌وجوی مجموعه‌ها",
-      "loadingCollections": "در حال بارگیری مجموعه‌ها…",
-      "noCollections": "مجموعه‌ای یافت نشد.",
-      "errors": {
-        "channelRequired": "شناسه کانال را وارد کنید.",
-        "duplicateChannel": "این کانال قبلاً نگاشت شده است.",
-        "invalidDocumentIds": "یک یا چند شناسه سند معتبر نیست.",
-        "targetRequired": "حداقل یک مجموعه یا سند انتخاب کنید.",
-        "unknown_collection": "یکی از مجموعه‌های انتخاب‌شده متعلق به این سازمان نیست.",
-        "unknown_document": "یکی از سندهای فهرست‌شده متعلق به این سازمان نیست."
-      }
-    },
-    "allowedScopes": {
-      "title": "دامنه‌های مجاز",
-      "help": "انتخاب کنید ربات چه نوع پرسش‌هایی را بپذیرد.",
-      "modes": {
-        "all": "همه منابع مجاز",
-        "collection": "مجموعه‌ها",
-        "documents": "سندهای مشخص",
-        "none": "بدون دامنه سند"
-      },
-      "requireMapping": "فقط در کانال‌های نگاشت‌شده پاسخ بده"
-    },
-    "mappings": {
-      "title": "افراد",
-      "description": "هر کاربر Slack یا Teams را به حساب Rudix که مجوزهایش اعمال می‌شود پیوند دهید.",
-      "loading": "در حال بارگیری افراد…",
-      "emptyTitle": "هنوز فردی نگاشت نشده است",
-      "externalUser": "شناسه کاربر Slack یا Teams",
-      "rudixUser": "کاربر Rudix",
-      "status": "وضعیت",
-      "statuses": {
-        "active": "فعال",
-        "disabled": "غیرفعال"
-      },
-      "formLabel": "نگاشت یک فرد",
-      "chooseMember": "یک عضو انتخاب کنید",
-      "rudixUserIdPlaceholder": "شناسه کاربر Rudix",
-      "externalEmail": "ایمیل (اختیاری)",
-      "save": "ذخیره فرد",
-      "saving": "در حال ذخیره…",
-      "invalid": "شناسه کاربر، کاربر Rudix و ایمیل را بررسی کنید."
+      "title": "اتصال Teams",
+      "submit": "اتصال",
+      "id": "شناسه ربات",
+      "idHint": "شناسه برنامه ربات در Azure.",
+      "secret": "رمز ربات",
+      "secretHint": "رمزنگاری‌شده ذخیره می‌شود و دیگر نمایش داده نمی‌شود.",
+      "tenant": "شناسه مستأجر",
+      "tenantHint": "فقط اگر ربات به یک سازمان تعلق دارد.",
+      "name": "نام",
+      "nameHint": "نام ربات در این فهرست."
     },
     "usage": {
       "title": "استفاده",
       "range": "بازه",
       "days": "{days} روز گذشته",
-      "loading": "در حال بارگیری استفاده…",
-      "emptyTitle": "هنوز پرسشی نیست",
-      "emptyDescription": "پرسش‌هایی که از طریق این ربات پرسیده شوند اینجا نمایش داده می‌شوند.",
-      "requests": "پرسش‌ها",
-      "distinctUsers": "افراد",
-      "lastActivity": "آخرین فعالیت",
-      "never": "هرگز",
       "outcomes": {
         "requested": "پرسیده‌شده",
         "completed": "پاسخ‌داده‌شده",
         "failed": "ناموفق",
-        "rejected_disabled": "ربات غیرفعال",
-        "rejected_unmapped_user": "فرد نگاشت نشده",
-        "rejected_inactive_user": "حساب غیرفعال",
-        "rejected_rate_limited": "محدودیت نرخ",
-        "rejected_scope": "دامنه مجاز نیست"
-      }
+        "rejected_disabled": "ربات خاموش بود",
+        "rejected_unmapped_user": "فرد وصل نشده",
+        "rejected_inactive_user": "حساب خاموش",
+        "rejected_rate_limited": "پرسش‌های بیش از حد",
+        "rejected_scope": "منبع غیرمجاز"
+      },
+      "empty": "در این بازه پرسشی نبوده",
+      "emptyHint": "پرسش‌های مطرح‌شده با این ربات اینجا دیده می‌شوند.",
+      "questions": "پرسش‌ها",
+      "people": "افراد",
+      "last": "آخرین پرسش"
     },
     "disconnect": {
-      "open": "قطع اتصال",
-      "disconnected": "قطع‌شده",
       "title": "اتصال {name} قطع شود؟",
-      "description": "ربات دیگر پاسخ نمی‌دهد و اعتبارنامه ذخیره‌شده‌اش حذف می‌شود. بعداً می‌توانید دوباره متصلش کنید.",
-      "cancel": "لغو",
-      "confirm": "قطع اتصال",
-      "working": "در حال قطع اتصال…"
+      "action": "قطع اتصال",
+      "text": "ربات فوراً از پاسخ دادن می‌ایستد و رمز ذخیره‌شده‌اش حذف می‌شود. بعداً می‌توانید دوباره آن را وصل کنید."
+    },
+    "list": {
+      "label": "ربات‌های متصل",
+      "name": "نام",
+      "app": "برنامه",
+      "slack": "Slack",
+      "teams": "Microsoft Teams",
+      "status": "وضعیت",
+      "on": "روشن",
+      "off": "خاموش",
+      "noSecret": "رمزی ذخیره نشده",
+      "disconnected": "قطع شده",
+      "workspace": "شناسه فضای کار",
+      "open": "باز کردن تنظیمات",
+      "back": "همه ربات‌ها",
+      "empty": "هنوز رباتی متصل نیست",
+      "emptyHint": "Slack یا Teams را وصل کنید تا افراد همان‌جا که گفتگو می‌کنند بپرسند."
+    },
+    "channels": {
+      "title": "کانال‌ها",
+      "explain": "تعیین کنید کانال در چه چیزی جستجو کند. هر فرد همچنان فقط آنچه حسابش اجازه می‌دهد می‌بیند.",
+      "channel": "کانال",
+      "add": "افزودن کانال",
+      "save": "ذخیره کانال",
+      "edit": "ویرایش",
+      "remove": "حذف",
+      "removeTitle": "{name} حذف شود؟",
+      "removeOpen": "محدودیت برداشته می‌شود: ربات در این کانال همه آنچه فرد اجازه دیدنش را دارد جستجو می‌کند.",
+      "removeStrict": "ربات دیگر در این کانال پاسخ نمی‌دهد.",
+      "empty": "هیچ کانالی منبع اختصاصی ندارد",
+      "emptyOpen": "ربات در همه کانال‌ها آنچه فرد اجازه دیدنش را دارد جستجو می‌کند.",
+      "emptyStrict": "ربات فقط در کانال‌های فهرست پاسخ می‌دهد، پس اکنون هیچ‌جا پاسخ نمی‌دهد.",
+      "id": "شناسه کانال",
+      "idHint": "در Slack: جزئیات کانال را باز کنید و شناسه پایین آن را کپی کنید.",
+      "name": "نام",
+      "nameHint": "فقط در این فهرست دیده می‌شود.",
+      "taken": "این کانال از پیش در فهرست است.",
+      "collections": "مجموعه‌ها",
+      "chosen": "{count, plural, =0 {چیزی انتخاب نشده} other {# انتخاب شده}}",
+      "single": "سندهای تکی",
+      "documents": "شناسه سندها",
+      "documentsShort": "سندها",
+      "documentsHint": "شناسه‌ها را با ویرگول یا خط تازه جدا کنید.",
+      "badDocuments": "یکی از اینها شناسه سند نیست.",
+      "chooseOne": "دست‌کم یک مجموعه یا سند انتخاب کنید.",
+      "errors": {
+        "unknown_collection": "یکی از مجموعه‌های انتخابی دیگر در این سازمان نیست.",
+        "unknown_document": "یکی از شناسه‌های سند به این سازمان تعلق ندارد."
+      }
+    },
+    "collections": {
+      "search": "جستجوی مجموعه‌ها",
+      "empty": "مجموعه‌ای پیدا نشد"
+    },
+    "rules": {
+      "title": "ربات چه چیزی را می‌پذیرد",
+      "onlyListed": "فقط در کانال‌های بالا پاسخ بده",
+      "onlyListedHint": "وگرنه ربات در هر کانالی که دعوت شود پاسخ می‌دهد.",
+      "modes": "افراد می‌توانند درباره اینها بپرسند",
+      "all": "هر چه اجازه دیدنش را دارند",
+      "collection": "مجموعه‌های انتخابی",
+      "documents": "سندهای انتخابی",
+      "none": "پرسش‌های عمومی بدون سند",
+      "oneMode": "دست‌کم یکی را انتخاب کنید."
+    },
+    "people": {
+      "title": "افراد",
+      "explain": "یک فرد Slack یا Teams را به یک حساب وصل کنید. دسترسی همان حساب اعمال می‌شود.",
+      "add": "افزودن فرد",
+      "external": "شناسه Slack یا Teams",
+      "externalHint": "در Slack: نمایه را باز کنید و شناسه عضو را کپی کنید.",
+      "account": "حساب",
+      "email": "ایمیل در Slack یا Teams",
+      "badEmail": "یک نشانی ایمیل معتبر وارد کنید.",
+      "status": "وضعیت",
+      "on": "می‌تواند بپرسد",
+      "off": "خاموش",
+      "turnOff": "خاموش کردن",
+      "turnOn": "روشن کردن",
+      "empty": "هنوز کسی وصل نشده است"
     }
   },
   "adminEmail": {
@@ -9371,7 +8912,6 @@
   },
   "adminModelKeys": {
     "header": {
-      "eyebrow": "هوش مصنوعی و مدل‌ها",
       "title": "کلیدهای مدل سازمان",
       "description": "از کلیدهای OpenAI، Anthropic یا Gemini خودتان استفاده کنید تا هزینه فراخوانی مدل‌ها به حساب شما ثبت شود. کلیدها فقط نوشتنی هستند: Rudix فقط چهار نویسه آخر را نشان می‌دهد."
     },
@@ -9380,12 +8920,8 @@
       "description": "فقط مالکان سازمان می‌توانند کلیدهای مدل را ببینند یا تغییر دهند."
     },
     "states": {
-      "loading": "در حال بارگذاری کلیدهای مدل...",
-      "errorTitle": "کلیدهای مدل بارگذاری نشدند",
-      "retry": "تلاش دوباره",
       "notEnabledTitle": "کلیدهای مدل سازمان فعال نیستند",
-      "notEnabledDescription": "از اپراتور پلتفرم بخواهید کلیدهای مدل سازمان را برای این استقرار فعال کند.",
-      "empty": "هنوز کلیدی تنظیم نشده است. برای استفاده از حساب خودتان نزد ارائه‌دهنده، یک کلید اضافه کنید."
+      "notEnabledDescription": "از اپراتور پلتفرم بخواهید کلیدهای مدل سازمان را برای این استقرار فعال کند."
     },
     "providers": {
       "openai": "OpenAI",
@@ -9395,26 +8931,26 @@
     },
     "status": {
       "active": "فعال",
-      "invalid": "نامعتبر",
       "none": "تنظیم نشده"
     },
     "card": {
-      "label": "برچسب",
       "key": "کلید",
       "lastVerified": "آخرین بررسی",
       "lastUsed": "آخرین استفاده",
       "never": "هرگز",
-      "noKey": "کلید سازمانی وجود ندارد. در صورت مجاز بودن، از کلید پلتفرم استفاده می‌شود.",
-      "invalidNote": "ارائه‌دهنده این کلید را نپذیرفت. برای بازگرداندن فراخوانی‌ها با کلید خودتان، آن را تعویض کنید.",
+      "noKey": "در صورت اجازه از کلید سکو استفاده می‌کند",
+      "invalidNote": "ارائه‌دهنده این کلید را رد کرد. آن را عوض کنید.",
       "verifyOk": "ارائه‌دهنده کلید را پذیرفت.",
       "verifyFailed": "بررسی ناموفق بود.",
-      "verifyError": "بررسی انجام نشد. دوباره تلاش کنید."
+      "verifyError": "بررسی انجام نشد. دوباره تلاش کنید.",
+      "provider": "ارائه‌دهنده",
+      "status": "وضعیت"
     },
     "actions": {
-      "set": "تنظیم کلید",
+      "set": "افزودن کلید",
       "rotate": "تعویض کلید",
-      "verify": "بررسی",
-      "remove": "حذف"
+      "verify": "بررسی کلید",
+      "remove": "حذف کلید"
     },
     "reasons": {
       "invalid_key": "ارائه‌دهنده این کلید را نپذیرفت.",
@@ -9425,7 +8961,7 @@
       "base_url_not_allowed": "نشانی پایه یک میزبان مجاز ارائه‌دهنده نیست."
     },
     "dialog": {
-      "setTitle": "تنظیم کلید {provider}",
+      "setTitle": "افزودن کلید {provider}",
       "rotateTitle": "تعویض کلید {provider}",
       "description": "کلید پیش از ذخیره نزد ارائه‌دهنده بررسی می‌شود و دیگر هرگز نمایش داده نخواهد شد.",
       "apiKey": "کلید API",
@@ -9435,7 +8971,7 @@
       "baseUrlHint": "فقط برای میزبان‌های تأییدشده. برای پیش‌فرض ارائه‌دهنده خالی بگذارید.",
       "cancel": "انصراف",
       "save": "بررسی و ذخیره",
-      "saving": "در حال ذخیره..."
+      "labelHint": "به تیم شما کمک می‌کند کلید را بشناسد."
     },
     "validation": {
       "tooShort": "کلید API را کامل وارد کنید.",
@@ -9448,9 +8984,7 @@
     "remove": {
       "title": "حذف کلید {provider}",
       "description": "فراخوانی‌های این ارائه‌دهنده بلافاصله از کلید شما استفاده نمی‌کنند. فقط اگر سیاست شما اجازه دهد، از کلید پلتفرم استفاده می‌شود.",
-      "cancel": "انصراف",
-      "confirm": "حذف کلید",
-      "removing": "در حال حذف..."
+      "confirm": "حذف کلید"
     },
     "reauth": {
       "title": "رمز عبور خود را تأیید کنید",
@@ -9459,7 +8993,6 @@
       "required": "رمز عبور را وارد کنید.",
       "cancel": "انصراف",
       "confirm": "تأیید",
-      "confirming": "در حال تأیید...",
       "errors": {
         "invalid": "رمز عبور درست نیست.",
         "locked": "حساب موقتاً قفل شده است. بعداً دوباره تلاش کنید.",
@@ -9471,7 +9004,11 @@
     "policy": {
       "title": "فقط از کلیدهای خودمان استفاده شود",
       "description": "در صورت روشن بودن، Rudix هرگز به کلیدهای پلتفرم برنمی‌گردد. پاسخ‌های گفتگو، بردارسازی و دیگر قابلیت‌های مدل برای هر ارائه‌دهنده تا زمانی که برای آن کلیدی اضافه نکنید کار نمی‌کنند.",
-      "noPlatformKeys": "این استقرار کلید پلتفرم ندارد، بنابراین همیشه کلیدهای خودتان لازم است."
+      "noPlatformKeys": "این استقرار کلید پلتفرم ندارد، بنابراین همیشه کلیدهای خودتان لازم است.",
+      "section": "از کلید چه کسی استفاده می‌شود",
+      "confirmTitle": "فقط از کلیدهای خودتان استفاده شود؟",
+      "confirmDescription": "هر قابلیتی از ارائه‌دهنده‌ای که کلید خودتان را ندارد فوراً برای همه از کار می‌افتد. می‌توانید بعداً خاموشش کنید.",
+      "confirm": "فقط کلیدهای خودمان"
     },
     "errors": {
       "rateLimited": "تغییرات یا بررسی‌های بیش از حد. کمی صبر کنید و دوباره تلاش کنید.",
@@ -9502,8 +9039,8 @@
       "switch": "تغییر",
       "confirm": "همه اسناد در پس‌زمینه دوباره امبد می‌شوند. پاسخ‌ها تا آماده شدن نمایه جدید از نمایه فعلی استفاده می‌کنند.",
       "confirmAction": "تأیید تغییر",
-      "cancel": "انصراف",
-      "loadError": "بارگیری تنظیمات امبدینگ ممکن نشد."
+      "loadError": "بارگیری تنظیمات امبدینگ ممکن نشد.",
+      "confirmTitle": "تغییر به {model}؟"
     }
   },
   "adminCredentialBreakdown": {
@@ -9846,7 +9383,10 @@
     "tabs": {
       "roles": {
         "roles": "نقش‌ها",
-        "access": "قواعد دسترسی"
+        "access": "قواعد اجازه",
+        "matrix": "مقایسه نقش‌ها",
+        "denies": "قواعد منع",
+        "conflicts": "تعارض‌ها"
       },
       "accessChecker": {
         "check": "بررسی دسترسی",
@@ -10503,5 +10043,1177 @@
     "done": "فایل {name} دریافت شد.",
     "audited": "هر دریافت در گزارش ممیزی ثبت می‌شود.",
     "notFound": "در سازمان شما موردی با این نوع و شناسه پیدا نشد."
+  },
+  "adminKit": {
+    "actions": "عملیات",
+    "actionsFor": "عملیات {name}",
+    "filters": "فیلترها",
+    "filtersActive": "{count, plural, one {# فیلتر دیگر} other {# فیلتر دیگر}}",
+    "any": "همه",
+    "noMatches": "موردی پیدا نشد",
+    "dismiss": "بستن",
+    "copy": "کپی",
+    "copied": "کپی شد",
+    "copyNamed": "کپی: {name}",
+    "copyFailed": "کپی انجام نشد. متن را انتخاب و خودتان کپی کنید.",
+    "secretOnce": "همین حالا کپی کنید و در جای امن نگه دارید. فقط یک بار نمایش داده می‌شود.",
+    "secretSaved": "ذخیره کردم",
+    "never": "هرگز",
+    "saving": "در حال ذخیره…",
+    "details": "جزئیات",
+    "advanced": "پیشرفته",
+    "save": "ذخیره تغییرات",
+    "saved": "ذخیره شد. تغییر از همین حالا اعمال می‌شود.",
+    "lastChange": "آخرین تغییر",
+    "discard": "کنار گذاشتن تغییرات",
+    "numberRange": "عددی از {min} تا {max} وارد کنید."
+  },
+  "adminServiceAccounts": {
+    "title": "حساب‌های سرویس",
+    "create": "افزودن حساب سرویس",
+    "name": "نام",
+    "environment": "محل استفاده",
+    "environments": {
+      "production": "محیط اصلی",
+      "staging": "پیش از انتشار",
+      "ci": "CI",
+      "development": "توسعه"
+    },
+    "scopes": "مجاز به",
+    "noScopes": "هیچ",
+    "lastUsed": "آخرین استفاده",
+    "neverUsed": "هرگز استفاده نشده",
+    "status": "وضعیت",
+    "active": "فعال",
+    "inactive": "خاموش",
+    "edit": "ویرایش",
+    "deactivate": "خاموش کردن",
+    "reactivate": "روشن کردن",
+    "empty": {
+      "title": "حساب سرویسی نیست",
+      "description": "با حساب سرویس، یک برنامه بدون فرد وارد می‌شود."
+    },
+    "form": {
+      "createTitle": "حساب سرویس تازه",
+      "editTitle": "ویرایش حساب سرویس",
+      "save": "ذخیره تغییرات",
+      "namePlaceholder": "برای مثال ورود شبانه",
+      "description": "توضیح",
+      "environmentHint": "یادداشتی برای افراد است و دسترسی را محدود نمی‌کند.",
+      "scopesHint": "فقط موارد لازم را انتخاب کنید. بعداً قابل تغییر نیست."
+    },
+    "deactivateDialog": {
+      "title": "«{name}» خاموش شود؟",
+      "description": "همه توکن‌های آن فوراً از کار می‌افتد. بعداً می‌توانید آن را روشن کنید."
+    },
+    "errors": {
+      "permissionRequired": "برای دسترسی به این صفحه به مجوز service_accounts:list نیاز دارید.",
+      "forbidden": "به حساب‌های سرویس دسترسی ندارید."
+    },
+    "tokens": {
+      "title": "توکن‌ها",
+      "token": "توکن",
+      "empty": "توکنی نیست",
+      "revoked": "باطل شده",
+      "issue": "افزودن توکن",
+      "issueTitle": "توکن تازه برای {name}",
+      "namePlaceholder": "برای مثال سرور ساخت",
+      "createdTitle": "توکن تازه شما",
+      "rotate": "جایگزینی توکن",
+      "rotateTitle": "«{name}» جایگزین شود؟",
+      "rotateDescription": "توکن تازه‌ای می‌گیرید. توکن قبلی فوراً از کار می‌افتد.",
+      "revoke": "باطل کردن توکن",
+      "revokeTitle": "«{name}» باطل شود؟",
+      "revokeDescription": "فوراً از کار می‌افتد. این کار برگشت‌پذیر نیست."
+    }
+  },
+  "adminWebhooks": {
+    "title": "وب‌هوک‌ها",
+    "add": "افزودن وب‌هوک",
+    "name": "نام",
+    "eventsColumn": "رویدادها",
+    "noEvents": "هیچ",
+    "status": "وضعیت",
+    "statuses": {
+      "active": "فعال",
+      "disabled": "خاموش"
+    },
+    "secretStartsWith": "شروع رمز با",
+    "updated": "تغییر",
+    "edit": "ویرایش",
+    "empty": {
+      "title": "وب‌هوکی نیست",
+      "description": "وب‌هوک وقتی اتفاقی در Rudix می‌افتد به سامانه دیگری خبر می‌دهد."
+    },
+    "events": {
+      "documentIndexed": "سند آماده است",
+      "documentFailed": "خطای سند",
+      "documentDeleted": "سند حذف شد",
+      "evaluationCompleted": "ارزیابی تمام شد",
+      "evaluationFailed": "خطای ارزیابی",
+      "feedbackCreated": "بازخورد تازه",
+      "connectorSyncFailed": "خطای همگام‌سازی منبع",
+      "quotaReached": "رسیدن به سقف"
+    },
+    "form": {
+      "createTitle": "وب‌هوک تازه",
+      "editTitle": "ویرایش وب‌هوک",
+      "save": "ذخیره تغییرات",
+      "active": "ارسال رویدادها",
+      "url": "نشانی",
+      "events": "ارسال هنگام",
+      "description": "توضیح",
+      "retries": "اگر تحویل ناموفق بود",
+      "maxAttempts": "تعداد تلاش (۱ تا ۱۰)",
+      "backoff": "انتظار به ثانیه (۱ تا ۳۶۰۰)"
+    },
+    "secret": {
+      "title": "رمز امضای شما",
+      "label": "رمز امضا",
+      "use": "گیرنده با آن بررسی می‌کند که پیام واقعاً از Rudix آمده است."
+    },
+    "rotate": {
+      "action": "جایگزینی رمز",
+      "title": "رمز «{name}» جایگزین شود؟",
+      "description": "پیام‌های تازه فوراً با رمز تازه امضا می‌شوند. گیرنده تا رمز تازه را نداند آن‌ها را نمی‌پذیرد."
+    },
+    "delete": {
+      "action": "حذف",
+      "confirm": "حذف وب‌هوک",
+      "title": "«{name}» حذف شود؟",
+      "description": "وب‌هوک و گزارش تحویل آن حذف می‌شود. این کار برگشت‌پذیر نیست."
+    },
+    "test": {
+      "send": "ارسال آزمایشی",
+      "delivered": "آزمایش به {name} رسید.",
+      "failed": "آزمایش به {name} نرسید."
+    },
+    "log": {
+      "open": "گزارش تحویل",
+      "title": "تحویل‌های {name}",
+      "description": "۵۰ مورد آخر، تازه‌ترین اول",
+      "empty": "هنوز چیزی ارسال نشده",
+      "delivered": "رسید",
+      "pending": "در انتظار",
+      "failed": "ناموفق",
+      "attempts": "{count, plural, other {# تلاش}}",
+      "nextRetry": "تلاش بعدی",
+      "response": "پاسخ گیرنده"
+    },
+    "errors": {
+      "permissionRequired": "برای دسترسی به این صفحه به مجوز webhooks:list نیاز دارید.",
+      "forbidden": "به وب‌هوک‌ها دسترسی ندارید."
+    }
+  },
+  "adminSecurityPolicy": {
+    "managedElsewhere": "این قواعد را گرداننده این سامانه مدیریت می‌کند.",
+    "rules": {
+      "title": "قواعد ورود برای همه",
+      "description": "از ورود بعدی اعمال می‌شوند.",
+      "sso": "فقط ورود یکپارچه مجاز باشد",
+      "ssoHint": "ورود با گذرواژه خاموش می‌شود.",
+      "mfa": "تأیید دومرحله‌ای الزامی باشد",
+      "mfaHint": "همه ورود را با کدی از یک برنامه تأیید می‌کنند.",
+      "graceInvalid": "عددی از ۰ تا {max} وارد کنید.",
+      "invite": "فقط افراد دعوت‌شده می‌توانند بپیوندند",
+      "inviteHint": "هیچ‌کس بدون دعوت نمی‌تواند حساب بسازد.",
+      "domains": "دامنه‌های ایمیل مجاز",
+      "domainsHint": "با ویرگول جدا کنید. برای مجاز بودن همه خالی بگذارید.",
+      "timeout": "خروج پس از نبود فعالیت به مدت",
+      "timeoutHint": "سپس باید دوباره وارد شوند.",
+      "noTimeout": "بدون محدودیت",
+      "hours": "{count} ساعت",
+      "days": "{count} روز",
+      "save": "ذخیره قواعد",
+      "saved": "قواعد ذخیره شد."
+    },
+    "risks": {
+      "title": "ممکن است برخی افراد دسترسی را از دست بدهند",
+      "confirm": "با این حال ذخیره شود",
+      "sso": "دیگر هیچ‌کس، از جمله خودتان، نمی‌تواند با گذرواژه وارد شود. ابتدا ورود یکپارچه را بیازمایید.",
+      "ownDomain": "دامنه خودتان {domain} در فهرست نیست. ممکن است دسترسی خود را از دست بدهید.",
+      "mfa": "{days, plural, =0 {افراد بدون تأیید دومرحله‌ای از این پس نمی‌توانند وارد شوند.} other {افراد بدون تأیید دومرحله‌ای تا # روز دیگر می‌توانند وارد شوند.}}"
+    },
+    "sessions": {
+      "title": "دستگاه‌های واردشده به حساب شما",
+      "noData": "فهرست دستگاه‌ها در این سامانه در دسترس نیست.",
+      "empty": "دستگاهی نیست",
+      "thisDevice": "همین دستگاه",
+      "signOut": "خروج",
+      "signOutOthers": "خروج از همه دستگاه‌های دیگر",
+      "oneTitle": "از {device} خارج شود؟",
+      "othersTitle": "از همه دستگاه‌های دیگر خارج شود؟",
+      "confirmText": "این کار فوری است. ممکن است کار ذخیره‌نشده آنجا از بین برود.",
+      "done": "خارج شد."
+    },
+    "password": {
+      "title": "گذرواژه شما",
+      "description": "آن را در نمایه خود تغییر می‌دهید.",
+      "change": "تغییر گذرواژه"
+    },
+    "posture": {
+      "title": "محافظت از پاسخ‌ها",
+      "description": "همیشه توسط سرور بررسی می‌شود و اینجا قابل تغییر نیست.",
+      "noData": "این سامانه وضعیت فعلی را گزارش نمی‌کند.",
+      "on": "روشن",
+      "off": "خاموش",
+      "unknown": "نامشخص",
+      "checked": "آخرین بررسی",
+      "prompt_injection_protection": "دستورهای پنهان در اسناد",
+      "prompt_injection_protection_hint": "متن یک سند نمی‌تواند به دستیار دستور بدهد.",
+      "citation_validation": "منابع پاسخ‌ها",
+      "citation_validation_hint": "هر منبع نقل‌شده بررسی می‌شود.",
+      "tenant_isolation": "جدایی سازمان‌ها",
+      "tenant_isolation_hint": "هیچ‌کس محتوای سازمان دیگر را نمی‌بیند.",
+      "output_validation": "ساختار پاسخ‌ها",
+      "output_validation_hint": "پاسخ‌ها پیش از نمایش بررسی می‌شوند.",
+      "tool_policy_enforced": "ابزارهای عامل‌ها",
+      "tool_policy_enforced_hint": "عامل‌ها فقط از ابزارهای مجاز استفاده می‌کنند."
+    },
+    "details": {
+      "title": "جزئیات ورود شما",
+      "email": "ایمیل",
+      "role": "نقش",
+      "provider": "روش ورود",
+      "expires": "تمدید",
+      "organization": "شناسه سازمان"
+    }
+  },
+  "adminDangerZone": {
+    "title": "مالکیت و بستن",
+    "description": "فقط مالک این کارها را می‌بیند. بر همه اثر دارند.",
+    "notOffered": "این سامانه این کارها را ارائه نمی‌کند.",
+    "fallbackName": "سازمان",
+    "export": {
+      "title": "درخواست همه داده‌ها",
+      "description": "فایلی با همه اسناد، فراداده و تنظیمات دریافت می‌کنید.",
+      "action": "درخواست داده",
+      "confirmTitle": "همه داده‌های این سازمان درخواست شود؟",
+      "confirmText": "فایل محتوای خصوصی دارد. آن را در جای امن نگه دارید.",
+      "done": "درخواست فرستاده شد. وقتی فایل آماده شود پیام می‌گیرید.",
+      "ready": "فایل آماده است.",
+      "download": "دانلود"
+    },
+    "transfer": {
+      "title": "واگذاری مالکیت",
+      "description": "شخص دیگری مالک می‌شود. شما مدیر می‌مانید.",
+      "action": "واگذاری",
+      "confirmTitle": "{name} به {person} واگذار شود؟",
+      "confirmText": "حقوق مالک را فوراً از دست می‌دهید. فقط مالک جدید می‌تواند آن را برگرداند.",
+      "done": "مالکیت واگذار شد."
+    },
+    "archive": {
+      "title": "فقط‌خواندنی کردن سازمان",
+      "description": "افراد می‌توانند بخوانند ولی هیچ‌کس نمی‌تواند چیزی را تغییر دهد.",
+      "action": "بایگانی",
+      "confirmTitle": "{name} بایگانی شود؟",
+      "confirmText": "بارگذاری، گفتگو و تغییر برای همه متوقف می‌شود.",
+      "done": "سازمان بایگانی شد."
+    },
+    "delete": {
+      "title": "حذف سازمان",
+      "description": "همه اسناد، گفتگوها، ارزیابی‌ها و گزارش‌ها برای همیشه حذف می‌شوند.",
+      "action": "حذف سازمان",
+      "confirmTitle": "{name} حذف شود؟",
+      "confirmText": "همه دسترسی را از دست می‌دهند و چیزی قابل بازیابی نیست. اگر داده‌ها را لازم دارید ابتدا خروجی بگیرید.",
+      "done": "حذف آغاز شد."
+    }
+  },
+  "adminFreshness": {
+    "description": "چه زمانی پاسخ درباره منبع قدیمی هشدار می‌دهد و کدام منابع را کنار می‌گذارد. برای پاسخ‌های تازه اعمال می‌شود.",
+    "stale": "قدیمی پس از (روز)",
+    "staleHint": "روزهای بدون بازبینی. خالی یعنی تنظیم سند یا ۹۰ روز.",
+    "unreviewed": "هشدار نبود بازبینی پس از (روز)",
+    "unreviewedHint": "روزها از آخرین بازبینی. خالی یعنی ۱۸۰ روز.",
+    "systemDefault": "پیش‌فرض",
+    "daysInvalid": "عددی صحیح از ۱ تا {max} وارد کنید یا خالی بگذارید.",
+    "excludeDeprecated": "کنار گذاشتن منابع جایگزین‌شده",
+    "excludeDeprecatedHint": "سندهای جایگزین‌شده و بایگانی‌شده به کار نمی‌روند. اگر چیز دیگری نماند، پاسخ با هشدار از آن‌ها استفاده می‌کند.",
+    "excludeExpired": "کنار گذاشتن منابع منقضی",
+    "excludeExpiredHint": "سندهایی که تاریخ انقضایشان گذشته به کار نمی‌روند."
+  },
+  "adminProcessing": {
+    "rules": {
+      "description": "پس از بارگذاری با پرونده چه می‌شود.",
+      "restricted": "قواعد پردازش محدود است",
+      "adminsOnly": "فقط مالکان و مدیران می‌توانند این قواعد را تغییر دهند.",
+      "unavailable": "این قواعد برای کل سامانه تعیین شده‌اند و اینجا قابل تغییر نیستند.",
+      "fileTypes": "نوع پرونده‌های مجاز",
+      "fileTypesHint": "با ویرگول جدا کنید.",
+      "maxSize": "بزرگ‌ترین پرونده (مگابایت)",
+      "maxPages": "بیشترین صفحه در هر پرونده",
+      "noOwnLimit": "خالی یعنی بدون محدودیت اختصاصی.",
+      "countInvalid": "عددی صحیح از ۱ وارد کنید یا خالی بگذارید.",
+      "duplicates": "وقتی همان پرونده دوباره بیاید",
+      "duplicateChoices": {
+        "skip": "نگه‌داشتن اولی و نادیده گرفتن جدید",
+        "replace": "جایگزینی اولی",
+        "allow": "ذخیره به‌عنوان نسخه تازه"
+      },
+      "autoIndex": "پرونده‌های تازه بی‌درنگ جستجوپذیر شوند",
+      "autoIndexHint": "وگرنه کسی آن را دستی آغاز می‌کند.",
+      "reindex": "پردازش دوباره",
+      "reindexOnUpdate": "وقتی پرونده تغییر کند",
+      "reindexManual": "فقط دستی",
+      "retry": "پس از خطا",
+      "retryNever": "دوباره تلاش نشود",
+      "retryOnce": "یک بار دیگر تلاش شود",
+      "retryThree": "سه بار دیگر تلاش شود",
+      "tags": "برچسب‌های هر پرونده تازه",
+      "tagsHint": "با ویرگول جدا کنید."
+    },
+    "splitting": {
+      "description": "سندها به بخش‌هایی تقسیم می‌شوند و جستجو بخش‌ها را می‌یابد. بخش‌های کوچک‌تر دقیق‌ترند و بزرگ‌ترها زمینه بیشتری نگه می‌دارند.",
+      "label": "روش‌های تقسیم سند",
+      "restricted": "تقسیم محدود است",
+      "adminsOnly": "فقط مالکان و مدیران می‌توانند روش تقسیم را تغییر دهند.",
+      "off": "روش‌های اختصاصی تقسیم در این سامانه خاموش‌اند. پیش‌فرض سامانه اعمال می‌شود.",
+      "empty": "پیش‌فرض سامانه اعمال می‌شود",
+      "emptyHint": "اگر پاسخ‌ها جزئیات یا زمینه کم دارند، روش خود را بیفزایید.",
+      "add": "افزودن روش تقسیم",
+      "editTitle": "تغییر روش تقسیم",
+      "edit": "ویرایش",
+      "save": "ذخیره",
+      "makeDefault": "استفاده به‌عنوان پیش‌فرض",
+      "use": "کاربرد",
+      "default": "پیش‌فرض",
+      "firstName": "پیش‌فرض سازمان",
+      "fields": {
+        "name": "نام",
+        "strategy": "روش",
+        "size": "اندازه (توکن)",
+        "overlap": "هم‌پوشانی (توکن)",
+        "minimum": "کوچک‌ترین بخش (توکن)",
+        "language": "زبان"
+      },
+      "sizeHint": "از ۱۰۰ تا ۴۰۰۰. هر توکن حدود چهار حرف است.",
+      "overlapHint": "سهم مشترک بخش‌های همسایه. باید کمتر از اندازه باشد.",
+      "minimumHint": "از ۱ تا ۵۰۰ یا خالی.",
+      "languageHint": "کدی کوتاه مانند en یا de. خالی یعنی خودکار.",
+      "errors": {
+        "name": "نامی حداکثر ۱۰۰ نویسه‌ای وارد کنید.",
+        "size": "عددی صحیح از ۱۰۰ تا ۴۰۰۰ وارد کنید.",
+        "overlap": "عددی صحیح تا ۲۰۰۰ و کمتر از اندازه وارد کنید.",
+        "minimum": "عددی صحیح از ۱ تا ۵۰۰ وارد کنید یا خالی بگذارید."
+      },
+      "useAsDefault": "استفاده برای سندهای تازه",
+      "useAsDefaultHint": "سندهای موجود با پردازش دوباره تغییر می‌کنند.",
+      "bestFor": "مناسب برای: {list}.",
+      "moreOptions": "گزینه‌های بیشتر",
+      "compare": "مقایسه روش‌ها",
+      "systemDefault": "پیش‌فرض سامانه: {strategy}، {size} توکن با {overlap} توکن هم‌پوشانی.",
+      "preview": {
+        "title": "آزمایش با یک متن",
+        "text": "متن",
+        "hint": "اندازه بخش‌ها را نشان می‌دهد، نه محتوا را. چیزی ذخیره نمی‌شود.",
+        "tooLong": "حداکثر {max} نویسه به کار ببرید.",
+        "fileType": "در نظر گرفتن به‌عنوان",
+        "run": "تقسیم متن",
+        "parts": "بخش‌ها",
+        "average": "میانگین توکن",
+        "largest": "بزرگ‌ترین بخش (توکن)",
+        "method": "روش به‌کاررفته",
+        "reasons": "دلیل",
+        "asConfigured": "همان‌گونه که بالا انتخاب شد",
+        "noHeading": "بدون عنوان",
+        "part": "بخش {number}، {tokens} توکن، سطح {level}",
+        "parentPart": "بخش {number}، {tokens} توکن، سطح {level}، دارای بخش‌های کوچک‌تر",
+        "sample": "مرخصی سالانه: هر ماه به دست می‌آید. مدیر درخواست‌ها را تأیید می‌کند. مرخصی استعلاجی: برای بیماری و نوبت پزشکی. پرسش‌ها: از گروه منابع انسانی."
+      }
+    }
+  },
+  "adminMetadata": {
+    "label": "فیلدهای سند",
+    "add": "افزودن فیلد",
+    "edit": "ویرایش",
+    "delete": "حذف",
+    "turnOff": "خاموش کردن",
+    "turnOn": "روشن کردن",
+    "active": "در حال استفاده",
+    "inactive": "خاموش",
+    "yes": "بله",
+    "no": "خیر",
+    "empty": "هنوز فیلدی نیست",
+    "emptyHint": "یکی بیفزایید، مثلاً بخش، تا سندها را با آن پالایش کنید.",
+    "fields": {
+      "label": "نام",
+      "type": "نوع",
+      "required": "الزامی",
+      "filterable": "قابل پالایش",
+      "status": "وضعیت",
+      "description": "توضیح",
+      "name": "نام داخلی",
+      "order": "جایگاه"
+    },
+    "types": {
+      "text": "متن",
+      "select": "یک گزینه از فهرست",
+      "multi_select": "چند گزینه از فهرست",
+      "date": "تاریخ",
+      "boolean": "بله یا خیر",
+      "number": "عدد"
+    },
+    "form": {
+      "editTitle": "ویرایش فیلد",
+      "save": "ذخیره",
+      "labelHint": "همان‌گونه که افراد می‌بینند، مثلاً بخش.",
+      "fixed": "بعداً قابل تغییر نیست.",
+      "choices": "گزینه‌ها",
+      "choicesHint": "با ویرگول جدا کنید، مثلاً فروش، پشتیبانی.",
+      "requiredHint": "هنگام توصیف سند باید پر شود.",
+      "filterableHint": "می‌تواند در جستجو پالایه باشد.",
+      "more": "گزینه‌های بیشتر",
+      "nameHint": "برنامه‌ها از آن استفاده می‌کنند. بعداً قابل تغییر نیست.",
+      "nameInvalid": "از حروف کوچک a تا z، رقم و زیرخط استفاده کنید.",
+      "orderHint": "عددی صحیح. عددهای کوچک‌تر زودتر می‌آیند."
+    },
+    "deleteDialog": {
+      "title": "فیلد {name} حذف شود؟",
+      "description": "مقادیر آن از همه سندها پاک می‌شود. بازگشت ندارد. برای نگه‌داشتن آن‌ها فیلد را خاموش کنید."
+    }
+  },
+  "adminOrgMemory": {
+    "explain": "گام‌های ذخیره‌شده برای استفاده دوباره، مثلاً برای بررسی قرارداد. متنی از سندها ذخیره نمی‌شود.",
+    "label": "روندهای ذخیره‌شده",
+    "search": "جستجوی روندها",
+    "open": "نمایش گام‌ها",
+    "archive": "بایگانی",
+    "delete": "حذف",
+    "everyone": "همه",
+    "empty": "هنوز چیزی ذخیره نشده",
+    "emptyHint": "روندها پس از ذخیره از راه API اینجا دیده می‌شوند.",
+    "fields": {
+      "name": "نام",
+      "type": "نوع",
+      "status": "وضعیت",
+      "steps": "گام‌ها",
+      "uses": "استفاده",
+      "roles": "برای"
+    },
+    "statuses": {
+      "active": "در حال استفاده",
+      "archived": "بایگانی‌شده"
+    },
+    "types": {
+      "audit_evidence_pack": "مدارک حسابرسی",
+      "policy_comparison": "مقایسه سیاست‌ها",
+      "contract_review": "بررسی قرارداد",
+      "onboarding_faq": "پرسش‌های افراد تازه",
+      "custom": "سفارشی"
+    },
+    "deleteDialog": {
+      "title": "{name} حذف شود؟",
+      "description": "دیگر کسی نمی‌تواند از این گام‌ها استفاده کند. بازگشت ندارد. برای نگه‌داشتن، بایگانی کنید."
+    }
+  },
+  "adminModelProfiles": {
+    "explain": "برای یک نوع کار مدل دیگری برگزینید، مثلاً مدلی ارزان‌تر برای گام‌های کوچک.",
+    "label": "مدل‌ها بر پایهٔ کار",
+    "columns": {
+      "task": "کاربرد",
+      "model": "مدل",
+      "source": "انتخاب"
+    },
+    "sources": {
+      "org_profile": "سازمان شما",
+      "env_default": "پیش‌فرض"
+    },
+    "tasks": {
+      "chat": "پاسخ‌ها در گفتگو",
+      "summarization": "خلاصه‌ها",
+      "comparison": "مقایسهٔ اسناد",
+      "embeddings": "آماده‌سازی اسناد برای جست‌وجو",
+      "evaluations": "آزمون‌های کیفیت",
+      "agentic": "عامل‌ها",
+      "utility": "گام‌های کمکی کوچک",
+      "rerank": "مرتب‌سازی منابع"
+    },
+    "taskHints": {
+      "utility": "بازنویسی پرسش، بررسی تناقض‌ها و بررسی پاسخ. معمولاً مدلی کوچک‌تر و ارزان‌تر بس است. بدون انتخاب، مدل گفتگو به کار می‌رود.",
+      "rerank": "مفیدترین منابع را اول می‌آورد. llm_listwise از مدل گام‌های کمکی، api از سرویسی میزبانی‌شده و local از مدل خودتان استفاده می‌کند."
+    },
+    "edit": "تغییر",
+    "reset": "استفاده از پیش‌فرض",
+    "resetTitle": "بازگشت به پیش‌فرض برای «{task}»؟",
+    "resetDescription": "انتخاب شما برداشته می‌شود. مدل پیش‌فرض بی‌درنگ به کار می‌رود.",
+    "resetEmbeddings": "شاید لازم باشد اسناد دوباره برای جست‌وجو آماده شوند.",
+    "save": "ذخیرهٔ مدل",
+    "fields": {
+      "provider": "ارائه‌دهنده",
+      "method": "روش",
+      "model": "مدل",
+      "name": "نام",
+      "fallback": "ارائه‌دهندهٔ جایگزین",
+      "fallbackHint": "وقتی اولی پاسخ ندهد به کار می‌رود.",
+      "maxTokens": "بلندترین پاسخ، به توکن",
+      "temperature": "دما",
+      "temperatureHint": "0 یکنواخت و 2 بسیار آزاد است.",
+      "json": "پاسخ به‌صورت JSON",
+      "streaming": "نمایش پاسخ هنگام نوشتن",
+      "experimental": "این مدل آزمایشی است",
+      "note": "دلیل تغییر"
+    },
+    "server": {
+      "title": "آنچه این سرور اجازه می‌دهد",
+      "hint": "گردانندهٔ این سرور تعیین می‌کند.",
+      "localModels": "مدل‌ها روی سرورهای خودتان",
+      "localEmbeddings": "مدل‌های جست‌وجو روی سرورهای خودتان",
+      "fallback": "ارائه‌دهندهٔ جایگزین",
+      "requestOverride": "انتخاب مدل برای هر پرسش",
+      "on": "مجاز",
+      "off": "غیرمجاز"
+    },
+    "more": "گزینه‌های بیشتر"
+  },
+  "adminSearchSetups": {
+    "explain": "هر پیکربندی جست‌وجو تعیین می‌کند Rudix پیش از پاسخ چقدر بخواند و چقدر سخت‌گیر باشد.",
+    "label": "پیکربندی‌های جست‌وجو",
+    "add": "افزودن پیکربندی",
+    "yes": "بله",
+    "no": "خیر",
+    "columns": {
+      "use": "کاربرد",
+      "passages": "قطعه‌ها",
+      "citations": "منابع",
+      "updated": "آخرین تغییر",
+      "safety": "ایمنی",
+      "rerank": "مرتب‌سازی دوبارهٔ منابع",
+      "version": "نسخه"
+    },
+    "use": {
+      "default": "پیش‌فرض همه",
+      "available": "قابل انتخاب",
+      "archived": "بایگانی‌شده",
+      "withArchived": "همراه با بایگانی‌شده‌ها"
+    },
+    "empty": {
+      "title": "هنوز پیکربندی‌ای نیست",
+      "description": "تا زمانی که یکی بیفزایید، Rudix از پیش‌فرض خودش استفاده می‌کند."
+    },
+    "actions": {
+      "edit": "ویرایش",
+      "makeDefault": "استفاده برای همه",
+      "archive": "بایگانی",
+      "unarchive": "بیرون آوردن از بایگانی"
+    },
+    "makeDefault": {
+      "title": "{name} برای همه به کار رود؟",
+      "description": "پرسش‌های تازه بی‌درنگ از این پیکربندی استفاده می‌کنند. مجموعه‌هایی که پیکربندی خود را دارند آن را نگه می‌دارند."
+    },
+    "fields": {
+      "name": "نام",
+      "description": "توضیح",
+      "top_k": "شمار قطعه‌های خوانده‌شده",
+      "confidence_threshold": "کمترین اطمینان",
+      "citation_strictness": "سخت‌گیری در بررسی منابع",
+      "safety_mode": "ایمنی",
+      "rerank_enabled": "مرتب‌سازی دوبارهٔ منابع پیش از پاسخ",
+      "isDefault": "استفاده برای همه",
+      "model_provider": "ارائه‌دهندهٔ مدل پاسخ",
+      "model_name": "مدل پاسخ",
+      "max_context_tokens": "بیشترین متن خواندنی، به توکن",
+      "prompt_template": "دستور ویژه برای مدل",
+      "note": "دلیل تغییر",
+      "rerank_provider": "ارائه‌دهنده",
+      "rerank_model": "مدل",
+      "rerank_timeout_seconds": "بیشترین انتظار، به ثانیه",
+      "rerank_batch_size": "قطعه در هر درخواست",
+      "rerank_input_max_candidates": "قطعه‌های مقایسه‌شده",
+      "rerank_max_candidate_chars": "نویسه در هر قطعه",
+      "rerank_fallback_behavior": "اگر مرتب‌سازی ناموفق بود"
+    },
+    "hints": {
+      "top_k": "قطعه‌های بیشتر پاسخ کامل‌تر اما کندتر و گران‌تر می‌دهند.",
+      "confidence": "از 0 تا 1. مقدار 0 حد پایینی نمی‌گذارد.",
+      "rerank": "منابع بهتر اول، کمی کندتر.",
+      "isDefault": "پرسش‌های تازه بی‌درنگ از این پیکربندی استفاده می‌کنند.",
+      "empty": "برای پیش‌فرض خالی بگذارید.",
+      "prompt_template": "برای متخصصان. برای استفاده از دستور سازمان خالی بگذارید."
+    },
+    "citation": {
+      "strict": "سخت‌گیرانه",
+      "moderate": "متعادل",
+      "lenient": "آسان‌گیرانه"
+    },
+    "safety": {
+      "strict": "سخت‌گیرانه",
+      "standard": "معمولی",
+      "permissive": "آسان‌گیرانه"
+    },
+    "fallback": {
+      "original": "ترتیب نخست بماند",
+      "disabled": "کاری نکن"
+    },
+    "form": {
+      "save": "ذخیرهٔ تغییرات",
+      "create": "افزودن پیکربندی",
+      "rerank": "شیوهٔ مرتب‌سازی منابع",
+      "more": "مدل و گزینه‌های تخصصی"
+    },
+    "versions": {
+      "title": "نسخه‌های پیشین",
+      "empty": "نسخهٔ پیشینی نیست",
+      "version": "نسخهٔ {version}",
+      "current": "در حال استفاده",
+      "restore": "بازگرداندن",
+      "archived": "برای بازگرداندن نسخه، پیکربندی را از بایگانی بیرون بیاورید.",
+      "restoredNote": "بازگشت به نسخهٔ {version}",
+      "confirmTitle": "نسخهٔ {version} بازگردد؟",
+      "confirmDescription": "تازه‌ترین نسخه می‌شود. نسخه‌های میانی می‌مانند."
+    }
+  },
+  "adminPrompts": {
+    "explain": "دستورهایی که Rudix به مدل‌ها می‌دهد. تغییرها با پیش‌نویس آغاز و تنها پس از انتشار اعمال می‌شوند.",
+    "label": "دستورها برای مدل‌ها",
+    "empty": "دستوری یافت نشد",
+    "back": "همهٔ دستورها",
+    "columns": {
+      "name": "کاربرد",
+      "active": "نسخهٔ در حال استفاده",
+      "none": "هیچ",
+      "published": "انتشار",
+      "never": "هرگز",
+      "tests": "آزمون‌های کیفیت"
+    },
+    "keys": {
+      "answer_generation": "پاسخ‌ها",
+      "summarization": "خلاصه‌ها",
+      "comparison": "مقایسهٔ اسناد",
+      "citation_validation": "بررسی منابع",
+      "agent_planning": "برنامهٔ عامل‌ها"
+    },
+    "version": "نسخه",
+    "versionOption": "نسخهٔ {version}، {state}",
+    "states": {
+      "active": "در حال استفاده",
+      "draft": "پیش‌نویس",
+      "review": "در انتظار بازبینی",
+      "published": "پیش‌تر استفاده‌شده"
+    },
+    "noVersions": "هنوز نسخه‌ای نیست",
+    "publishedWhen": "منتشرشده",
+    "createdWhen": "ساخته‌شده",
+    "locked": "نسخهٔ منتشرشده تغییرپذیر نیست. برای تغییر، پیش‌نویسی آغاز کنید.",
+    "values": "متغیرها و مقدارهای آزمایشی",
+    "fields": {
+      "content": "دستور",
+      "variables": "متغیرها",
+      "schema": "قاعده‌های متغیرها",
+      "context": "مقدارهای آزمایشی",
+      "note": "دلیل تغییر"
+    },
+    "hints": {
+      "variables": "یک فهرست JSON.",
+      "schema": "یک شیء JSON.",
+      "context": "مقدارهای ساختگی برای آزمایش، به‌صورت شیء JSON. بدون دادهٔ واقعی."
+    },
+    "errors": {
+      "variables": "این فهرست متغیرها به‌صورت JSON نیست.",
+      "schema": "این یک شیء JSON نیست.",
+      "context": "این یک شیء JSON نیست."
+    },
+    "actions": {
+      "change": "آغاز پیش‌نویس",
+      "copy": "رونوشت به‌عنوان پیش‌نویس تازه",
+      "save": "ذخیرهٔ پیش‌نویس",
+      "send": "ارسال برای بازبینی",
+      "publish": "انتشار",
+      "restore": "استفادهٔ دوباره از این نسخه",
+      "preview": "آزمایش با مقدارها"
+    },
+    "saveFirst": "پیش از ارسال یا انتشار ذخیره کنید.",
+    "previewTitle": "آنچه مدل دریافت می‌کند",
+    "previewHint": "با مقدارهای آزمایشی. از هیچ مدلی پرسیده نشد.",
+    "publishDialog": {
+      "title": "نسخهٔ {version} منتشر شود؟",
+      "description": "همه بی‌درنگ با این دستور پاسخ می‌گیرند. پس از آن تغییرپذیر نیست و تنها می‌توان جایگزینش کرد."
+    },
+    "restoreDialog": {
+      "title": "نسخهٔ {version} دوباره به کار رود؟",
+      "description": "همه بی‌درنگ با این دستور پاسخ می‌گیرند. نسخه‌های دیگر می‌مانند."
+    },
+    "restoredNote": "بازگشت به نسخهٔ {version}",
+    "changes": {
+      "drafted": "پیش‌نویس تازه آماده است.",
+      "saved": "پیش‌نویس ذخیره شد.",
+      "sent": "پیش‌نویس در انتظار بازبینی است.",
+      "published": "منتشر شد. پاسخ‌های تازه از آن استفاده می‌کنند.",
+      "restored": "این نسخه دوباره در حال استفاده است."
+    },
+    "tests": {
+      "title": "آزمون‌های کیفیت با این نسخه",
+      "empty": "هنوز آزمونی با این نسخه نیست",
+      "unnamed": "آزمون بی‌نام",
+      "score": "امتیاز {score}",
+      "noScore": "بدون امتیاز",
+      "states": {
+        "queued": "در انتظار",
+        "running": "در حال اجرا",
+        "completed": "پایان‌یافته",
+        "failed": "ناموفق",
+        "cancelled": "متوقف‌شده"
+      }
+    }
+  },
+  "adminAnswerRules": {
+    "explain": "قاعده‌هایی که هر پاسخ باید رعایت کند. هر بار تنها یک دسته به کار می‌رود.",
+    "label": "قاعده‌های پاسخ",
+    "add": "افزودن قاعده‌ها",
+    "empty": "هنوز قاعده‌ای نیست",
+    "emptyHint": "بدون قاعده، تنها پیکربندی جست‌وجو پاسخ‌ها را محدود می‌کند.",
+    "status": "وضعیت",
+    "inUse": "در حال استفاده",
+    "notInUse": "بدون استفاده",
+    "none": "هیچ",
+    "fields": {
+      "name": "نام",
+      "description": "توضیح",
+      "citations": "منابع در پاسخ‌ها",
+      "confidence": "کمترین اطمینان",
+      "unsure": "وقتی Rudix به اندازهٔ کافی مطمئن نیست",
+      "sources": "کمترین شمار منابع",
+      "stale": "وقتی منبعی قدیمی است",
+      "blocked": "موضوع‌های مسدود",
+      "allowed": "تنها این موضوع‌ها",
+      "disclaimer": "یادداشت روی هر پاسخ",
+      "position": "جای یادداشت",
+      "refusal": "متن هنگام رد پاسخ"
+    },
+    "hints": {
+      "confidence": "از 0 تا 1. برای نبودن محدودیت خالی بگذارید.",
+      "commas": "با ویرگول جدا کنید.",
+      "allowed": "پرسش دربارهٔ هر چیز دیگر رد می‌شود. برای اجازهٔ همه خالی بگذارید.",
+      "sources": "پاسخ‌هایی با منابع کمتر رد می‌شوند.",
+      "disclaimer": "مثلاً اینکه پرسش‌های حقوقی به وکیل نیاز دارند.",
+      "refusal": "برای متن معمول خالی بگذارید."
+    },
+    "citations": {
+      "required": "الزامی",
+      "recommended": "در صورت وجود نشان داده می‌شود",
+      "disabled": "بررسی نمی‌شود"
+    },
+    "unsure": {
+      "refuse": "رد پاسخ",
+      "warn": "پاسخ با هشدار",
+      "allow": "پاسخ عادی"
+    },
+    "stale": {
+      "warn": "پاسخ با هشدار",
+      "refuse": "رد پاسخ",
+      "ignore": "پاسخ عادی"
+    },
+    "position": {
+      "prepend": "پیش از پاسخ",
+      "append": "پس از پاسخ"
+    },
+    "form": {
+      "save": "ذخیرهٔ تغییرات",
+      "more": "قاعده‌ها و متن‌های بیشتر",
+      "active": "این قاعده‌ها در حال استفاده‌اند. تغییرها بی‌درنگ برای همه اعمال می‌شوند.",
+      "cannotClear": "این فهرست را اینجا نمی‌توان خالی کرد. قاعده‌های تازه‌ای بدون موضوع بسازید و به کار ببرید."
+    },
+    "actions": {
+      "edit": "ویرایش",
+      "test": "آزمایش",
+      "activate": "استفاده از این قاعده‌ها",
+      "deactivate": "توقف استفاده",
+      "delete": "حذف"
+    },
+    "activateDialog": {
+      "title": "{name} به کار رود؟",
+      "description": "هر پاسخ تازه بی‌درنگ از این قاعده‌ها پیروی می‌کند.",
+      "replaces": "جای {name} را می‌گیرند."
+    },
+    "deactivateDialog": {
+      "title": "استفاده از {name} متوقف شود؟",
+      "description": "تا قاعده‌های دیگری برنگزینید پاسخ‌های تازه از هیچ قاعده‌ای پیروی نمی‌کنند. به موضوع‌های مسدود دوباره پاسخ داده می‌شود."
+    },
+    "deleteDialog": {
+      "title": "{name} حذف شود؟",
+      "description": "این قاعده‌ها برای همیشه حذف می‌شوند. پاسخ‌ها تغییر نمی‌کنند چون در حال استفاده نیستند."
+    },
+    "test": {
+      "title": "آزمایش {name}",
+      "explain": "ببینید قاعده‌ها با یک پرسش ساختگی چه می‌کنند. چیزی تغییر نمی‌کند.",
+      "question": "پرسش",
+      "confidence": "اطمینان پاسخ",
+      "citations": "منابع یافت‌شده",
+      "stale": "از این میان قدیمی",
+      "run": "آزمایش قاعده‌ها",
+      "result": "نتیجه"
+    },
+    "outcomes": {
+      "allowed": "پاسخ داده شد",
+      "warned": "پاسخ با هشدار",
+      "blocked": "رد شد"
+    },
+    "decisions": {
+      "title": "تصمیم‌های اخیر",
+      "question": "پرسش",
+      "noQuestion": "ثبت نشده",
+      "why": "چرا",
+      "when": "زمان",
+      "empty": "هنوز تصمیمی نیست",
+      "emptyHint": "وقتی قاعده‌ای در حال استفاده باشد و کسی بپرسد دیده می‌شوند."
+    },
+    "reasons": {
+      "blocked_topic": "موضوع مسدود: {value}.",
+      "topic_not_in_allowed_list": "از موضوع‌های مجاز نیست.",
+      "citation_required_but_missing": "بدون منبع.",
+      "min_sources_required": "کمتر از {value} منبع.",
+      "confidence_below_threshold": "اطمینان کمتر از {value}.",
+      "not_found_refused": "چیزی در اسناد یافت نشد.",
+      "not_found_warning": "چیزی در اسناد یافت نشد.",
+      "stale_sources": "منابع قدیمی: {value}.",
+      "stale_sources_warning": "منابع قدیمی: {value}."
+    }
+  },
+  "adminAgents": {
+    "tool": "ابزار",
+    "status": "وضعیت",
+    "on": "روشن",
+    "off": "خاموش",
+    "yes": "بله",
+    "no": "خیر",
+    "none": "هیچ",
+    "tooLong": "ارائه نمی‌شود: توضیح بیش از حد بلند است",
+    "asksFirst": "اول می‌پرسد",
+    "roles": "نقش‌ها",
+    "calls": "دفعات در هر اجرا",
+    "rules": "قاعده",
+    "own": "قاعده اختصاصی",
+    "default": "پیش‌فرض",
+    "size": "اندازه توضیح (توکن)",
+    "notOffered": "ارائه نمی‌شود",
+    "edit": "ویرایش",
+    "useDefault": "استفاده از پیش‌فرض",
+    "searchTools": "جستجوی ابزارها",
+    "noTools": "ابزاری نیست",
+    "toolsTitle": "ابزارهای عامل‌ها",
+    "toolsText": "تعیین کنید چه کسی از ابزار استفاده کند، آیا اول بپرسد و چند بار اجرا شود.",
+    "resetTitle": "برای {name} از پیش‌فرض استفاده شود؟",
+    "resetText": "قاعده شما برای این ابزار حذف می‌شود و نقش‌ها، تأیید و محدودیت‌های پیش‌فرض دوباره اعمال می‌شوند.",
+    "budgets": {
+      "title": "محدودیت هر اجرا",
+      "explain": "اجرا با رسیدن به هر یک از این محدودیت‌ها متوقف می‌شود.",
+      "optional": "برای نداشتن محدودیت خالی بگذارید.",
+      "max_steps": "گام‌ها",
+      "max_tool_calls_per_run": "دفعات استفاده از ابزار",
+      "max_total_cost_usd": "هزینه (دلار)",
+      "max_total_tokens": "توکن‌ها",
+      "max_tool_timeout_ms": "زمان هر استفاده (میلی‌ثانیه)",
+      "max_tool_retry_attempts": "تلاش دوباره پس از خطا",
+      "max_tool_input_bytes": "داده فرستاده‌شده به ابزار (بایت)",
+      "max_tool_output_bytes": "داده برگشتی از ابزار (بایت)"
+    },
+    "defaults": {
+      "title": "پیش‌فرض‌های این سرور",
+      "explain": "هر اجرا با این مقدارها آغاز می‌شود. درخواست می‌تواند آنها را کم کند، نه زیاد. گرداننده آنها را روی سرور تغییر می‌دهد.",
+      "mode": "شیوه کار عامل‌ها",
+      "plan": "اول برنامه‌ریزی",
+      "tool_loop": "گام به گام",
+      "toolSize": "بلندترین توضیح ابزار (توکن)"
+    },
+    "rule": {
+      "explain": "فیلدهای خالی از پیش‌فرض ابزار پیروی می‌کنند.",
+      "save": "ذخیره قاعده",
+      "now": "اکنون {value, number}",
+      "enabled": "عامل‌ها می‌توانند از این ابزار استفاده کنند",
+      "approval": "اول از یک نفر بپرسد",
+      "approvals": {
+        "default": "طبق خود ابزار",
+        "yes": "همیشه بپرسد",
+        "no": "نپرسد"
+      },
+      "noApproval": "در این حالت ابزار بدون بررسی کسی اجرا می‌شود. ابزاری که چیزی را تغییر می‌دهد حفاظت خودش را نگه می‌دارد.",
+      "ownRoles": "خودم نقش‌ها را انتخاب می‌کنم",
+      "roles": "چه کسی می‌تواند استفاده کند",
+      "oneRole": "دست‌کم یک نقش انتخاب کنید.",
+      "more": "محدودیت‌های بیشتر",
+      "max_calls_per_run": "دفعات در هر اجرا",
+      "timeout_ms": "زمان هر استفاده (میلی‌ثانیه)",
+      "max_retry_attempts": "تلاش دوباره پس از خطا",
+      "max_input_bytes": "داده فرستاده‌شده (بایت)",
+      "max_output_bytes": "داده برگشتی (بایت)"
+    },
+    "chatText": "ابزارهایی که گفتگو هنگام نوشتن پاسخ می‌تواند به کار ببرد.",
+    "chatLabel": "ابزارهای گفتگو",
+    "chatOff": "گفتگو اکنون خودش ابزار انتخاب نمی‌کند. گرداننده می‌تواند آن را روشن کند با",
+    "available": "در دسترس",
+    "notAvailable": "در دسترس نیست",
+    "offOnServer": "روی این سرور خاموش است",
+    "offByRule": "با قاعده شما خاموش است",
+    "needsApproval": "نیاز به تأیید دارد و گفتگو نمی‌تواند منتظر بماند",
+    "permission": "مجوز لازم",
+    "flag": "تنظیم سرور",
+    "chat": {
+      "document_search": {
+        "name": "جستجوی سندها",
+        "text": "سندهایی را می‌یابد که فرد اجازه دیدنشان را دارد"
+      },
+      "collection_search": {
+        "name": "جستجوی مجموعه‌ها",
+        "text": "در مجموعه‌های انتخاب‌شده جستجو می‌کند"
+      },
+      "connector_search": {
+        "name": "جستجوی منبع‌های متصل",
+        "text": "مانند Google Drive یا Confluence"
+      },
+      "graph_search": {
+        "name": "جستجوی گراف دانش",
+        "text": "افراد، چیزها و پیوند میان آنها"
+      },
+      "citation_preview": {
+        "name": "نمایش منبع",
+        "text": "بخشی را نشان می‌دهد که پاسخ بر آن استوار است"
+      },
+      "evaluation_lookup": {
+        "name": "دیدن نتیجه آزمون‌ها",
+        "text": "نتایج کیفیت برای مدیران"
+      },
+      "feedback_creation": {
+        "name": "ذخیره بازخورد",
+        "text": "نظر فرد درباره پاسخ را ذخیره می‌کند"
+      },
+      "document_lifecycle_lookup": {
+        "name": "بررسی سند",
+        "text": "می‌گوید سند آماده استفاده است یا نه"
+      }
+    },
+    "warnings": {
+      "changes": "عامل‌ها می‌توانند ابزارهایی را به کار ببرند که چیزی را تغییر می‌دهند. مطمئن شوید کسی گام‌های پرخطر را تأیید می‌کند.",
+      "exposure": "برنامه‌های بیرونی اینجا مجازند، اما MCP روی این سرور خاموش است.",
+      "servers": "سرورهای ابزار بیرونی ثبت شده‌اند، اما این سرور به آنها وصل نمی‌شود.",
+      "noTools": "هیچ ابزاری مجاز نیست. عامل‌ها نمی‌توانند از ابزاری استفاده کنند.",
+      "fallback": "فقط مدل‌های محلی مجازند، اما مدل‌های ابری هنوز می‌توانند جایگزین شوند. آن را خاموش کنید تا چیزی از سرورهایتان خارج نشود.",
+      "logs": "فقط مدل‌های محلی استفاده می‌شوند. بررسی کنید گزارش‌ها هم روی سرورهای شما بمانند و پایین تأیید کنید."
+    },
+    "approvals": {
+      "agentsTitle": "عامل‌ها",
+      "agents": {
+        "label": "عامل‌ها می‌توانند کار انجام دهند",
+        "hint": "عامل در چند گام کار می‌کند و ابزارهای پایین را به کار می‌برد."
+      },
+      "changes": {
+        "label": "عامل‌ها می‌توانند ابزارهای تغییردهنده را به کار ببرند",
+        "hint": "بدون آن، عامل‌ها فقط می‌توانند بخوانند."
+      },
+      "toolsTitle": "ابزارهای مجاز",
+      "toolsText": "عامل‌ها فقط ابزارهای تیک‌خورده را به کار می‌برند.",
+      "noTools": "این سرور ابزاری ارائه نمی‌دهد.",
+      "read_only": {
+        "title": "ابزارهای فقط خواندنی",
+        "hint": "هرگز داده‌ای را تغییر نمی‌دهند."
+      },
+      "side_effect": {
+        "title": "ابزارهای تغییردهنده",
+        "hint": "می‌توانند داده بسازند، تغییر دهند یا حذف کنند.",
+        "blocked": "برای انتخاب، در بالا ابزارهای تغییردهنده را مجاز کنید."
+      },
+      "modelsTitle": "مدل‌ها کجا اجرا می‌شوند",
+      "modelsText": "تعیین کنید آیا متن‌ها می‌توانند به ارائه‌دهنده ابری بروند.",
+      "localOnly": {
+        "label": "فقط از مدل‌های محلی استفاده شود",
+        "hint": "درخواست به ارائه‌دهندگان ابری مسدود می‌شود."
+      },
+      "logsStayLocal": {
+        "label": "گزارش‌ها هم روی سرورهای ما می‌مانند",
+        "hint": "پس از بررسی تیک بزنید."
+      },
+      "fallback": {
+        "label": "مدل ابری می‌تواند جایگزین شود",
+        "hint": "هنگامی که مدل محلی از کار بیفتد استفاده می‌شود."
+      },
+      "bothOn": "مدل‌های ابری هنوز می‌توانند جایگزین شوند. آن را خاموش کنید تا چیزی از سرورهایتان خارج نشود.",
+      "adminOnly": {
+        "label": "فقط مدیران مدل را انتخاب می‌کنند",
+        "hint": "فقط مالکان و مدیران می‌توانند ارائه‌دهنده و مدل را تغییر دهند."
+      },
+      "providers": {
+        "label": "ارائه‌دهندگان مجاز",
+        "hint": "نام‌ها را با ویرگول جدا کنید. خالی یعنی همه ارائه‌دهندگان."
+      },
+      "confirm": {
+        "title": "این قاعده‌ها ذخیره شوند؟",
+        "save": "فهمیدم، ذخیره کن",
+        "changes": "عامل‌ها ابزارهایی می‌گیرند که می‌توانند داده بسازند، تغییر دهند یا حذف کنند. با تأیید از آنها حفاظت کنید.",
+        "cloud": "در این حالت پرسش‌ها و بخش‌هایی از سندها می‌توانند به یک ارائه‌دهنده هوش مصنوعی بیرونی بروند."
+      }
+    }
+  },
+  "adminMcp": {
+    "explain": "برنامه‌های هوش مصنوعی بیرونی، مانند Claude Desktop یا Cursor، می‌توانند از راه MCP از این فضای کار استفاده کنند.",
+    "off": "MCP روی این سرور خاموش است و هیچ برنامه‌ای نمی‌تواند وصل شود. گرداننده آن را روشن می‌کند با",
+    "noSignIn": "برنامه‌ها بدون کلید وصل می‌شوند. فقط برای توسعه استفاده کنید.",
+    "access": {
+      "title": "دسترسی",
+      "enabled": "برنامه‌های بیرونی می‌توانند وصل شوند",
+      "enabledHint": "هر برنامه با یک کلید API وارد می‌شود.",
+      "readOnly": "برنامه‌ها فقط می‌توانند بخوانند",
+      "readOnlyHint": "برنامه‌ها نمی‌توانند چیزی را تغییر دهند، هر چه دیگر مجاز باشد.",
+      "writes": "برنامه‌ها می‌توانند چیزی را تغییر دهند. به هر نقش فقط آنچه لازم دارد بدهید.",
+      "allRoles": "همه نقش‌ها می‌توانند برنامه‌ای وصل کنند",
+      "roles": "نقش‌هایی که می‌توانند برنامه وصل کنند",
+      "nobody": "بدون نقش، هیچ‌کس نمی‌تواند برنامه‌ای وصل کند."
+    },
+    "text": {
+      "title": "متن سندها",
+      "hide": "محافظت از متن سندها",
+      "hidden": "برنامه‌ها به‌جای متن یک جای‌نگهدار می‌بینند.",
+      "shortened": "برنامه‌ها هر بخش را فقط تا طول زیر می‌بینند.",
+      "open": "برنامه‌ها متن کامل سندها را می‌گیرند. فقط برای برنامه‌های کاملاً مورد اعتماد اجازه دهید."
+    },
+    "numbers": {
+      "rate_limit_requests": "درخواست‌ها",
+      "rate_limit_window_seconds": "در این تعداد ثانیه",
+      "max_chunk_chars": "بلندترین بخش (نویسه)",
+      "max_request_bytes": "بزرگ‌ترین درخواست (بایت)",
+      "max_response_bytes": "بزرگ‌ترین پاسخ (بایت)"
+    },
+    "hints": {
+      "max_chunk_chars": "با محافظت، خالی یعنی هیچ متنی نشان داده نشود. بدون محافظت، خالی یعنی بدون محدودیت.",
+      "max_request_bytes": "برای نداشتن محدودیت خالی بگذارید.",
+      "max_response_bytes": "برای نداشتن محدودیت خالی بگذارید."
+    },
+    "limits": "محدودیت سرعت و اندازه",
+    "rateLimit": "محدود کردن تعداد درخواست‌های برنامه",
+    "reach": {
+      "title": "برنامه‌ها به چه چیزی دسترسی دارند",
+      "nothing": "چیزی انتخاب نشده، پس چیزی مجاز نیست.",
+      "collections": {
+        "all": "همه مجموعه‌ها",
+        "chosen": "{count, plural, =0 {مجموعه‌ای انتخاب نشده} one {# مجموعه انتخاب شده} other {# مجموعه انتخاب شده}}"
+      },
+      "resources": {
+        "all": "همه منابع",
+        "label": "منابع مجاز",
+        "hint": "هر خط یک نشانی. ستاره در پایان، هر چیزی با همان آغاز را مجاز می‌کند."
+      },
+      "prompts": {
+        "all": "همه دستورها",
+        "label": "دستورهای مجاز",
+        "hint": "هر خط یک نام."
+      }
+    },
+    "capabilities": {
+      "title": "هر نقش چه کاری می‌تواند بکند",
+      "explain": "این فقط برای کار از راه برنامه بیرونی است.",
+      "default": "پیش‌فرض این سرور",
+      "others": "مجوزهای دیگر",
+      "othersHint": "نام‌های فنی، جدا با ویرگول.",
+      "nothing": "این نقش نمی‌تواند از راه برنامه از ابزاری استفاده کند.",
+      "names": {
+        "documents_read": "دیدن سندها",
+        "documents_chunks_read": "خواندن بخش‌ها",
+        "documents_summary_read": "خواندن خلاصه‌ها",
+        "documents_compare_read": "مقایسه سندها",
+        "pipeline_read": "دیدن وضعیت پردازش",
+        "chat_answer": "پرسیدن سؤال"
+      }
+    },
+    "confirm": {
+      "title": "این دسترسی ذخیره شود؟",
+      "save": "فهمیدم، ذخیره کن",
+      "off": "همه برنامه‌های متصل فوراً از کار می‌افتند.",
+      "writes": "برنامه‌ها دیگر به خواندن محدود نیستند.",
+      "text": "برنامه‌ها متن سندها را می‌گیرند و می‌توانند آن را بیرون از Rudix نگه دارند."
+    },
+    "connect": {
+      "title": "وصل کردن برنامه",
+      "text": "یک کلید API بسازید و نشانی و کلید را در تنظیمات برنامه بگذارید.",
+      "keys": "باز کردن کلیدهای API",
+      "address": "نشانی (نام سرور خود را بگذارید)",
+      "example": "نمونه تنظیمات",
+      "server": "درباره سرور",
+      "state": "وضعیت",
+      "works": "هر چه لازم دارد کار می‌کند",
+      "broken": "کار نمی‌کند: {names}",
+      "name": "نام",
+      "transport": "نوع اتصال",
+      "signIn": "ورود",
+      "keyNeeded": "کلید لازم است",
+      "open": "کلید لازم نیست",
+      "rate": "محدودیت سرور",
+      "ratePer": "{requests, number} درخواست در {seconds, number} ثانیه",
+      "noRate": "ندارد",
+      "process": "گرداننده MCP را به‌صورت فرایندی جدا اجرا می‌کند:"
+    },
+    "tools": {
+      "title": "ابزارهای برنامه‌ها",
+      "name": "ابزار",
+      "needs": "مجوز لازم",
+      "oldName": "نام قدیمی، هنوز کار می‌کند",
+      "empty": "ابزاری نیست",
+      "emptyHint": "ابزارها با روشن شدن MCP دیده می‌شوند."
+    },
+    "activity": {
+      "title": "فعالیت اخیر برنامه‌ها",
+      "action": "چه رخ داد",
+      "what": "درباره",
+      "when": "زمان",
+      "person": "فرد (شناسه)",
+      "empty": "هنوز چیزی نیست"
+    },
+    "servers": {
+      "exposeTitle": "ابزار عامل‌ها برای برنامه‌های بیرونی",
+      "expose": "ارائه ابزار عامل‌ها به برنامه‌های بیرونی",
+      "exposeHint": "فقط ابزارهای مجاز برای عامل‌ها.",
+      "exposeConfirm": "ابزار عامل‌ها به برنامه‌های بیرونی ارائه شود؟",
+      "exposeConfirmText": "برنامه‌هایی که با کلید این فضای کار وارد می‌شوند می‌توانند از این ابزارها استفاده کنند.",
+      "exposeYes": "ارائه ابزارها",
+      "title": "سرورهای ابزار بیرونی",
+      "text": "سرورهای دیگران که عامل‌ها می‌توانند ابزارشان را به کار ببرند.",
+      "notConnected": "این سرور اکنون به سرورهای ابزار بیرونی وصل نمی‌شود. گرداننده آن را روشن می‌کند با",
+      "global": "{count, plural, one {گرداننده # سرور دیگر برای همه تعیین کرده است.} other {گرداننده # سرور دیگر برای همه تعیین کرده است.}}",
+      "add": "افزودن سرور",
+      "save": "ذخیره سرور",
+      "edit": "ویرایش",
+      "remove": "حذف",
+      "removeTitle": "{name} حذف شود؟",
+      "removeText": "عامل‌ها ابزارهای این سرور را از دست می‌دهند. بعداً می‌توانید دوباره آن را بیفزایید.",
+      "empty": "هنوز سروری نیست",
+      "status": "وضعیت",
+      "on": "روشن",
+      "off": "خاموش",
+      "none": "هیچ",
+      "more": "گزینه‌های بیشتر",
+      "fields": {
+        "id": "نام",
+        "url": "نشانی",
+        "auth": "ورود",
+        "header": "نام سرآیند",
+        "secret": "نام راز",
+        "allow": "ابزارهای مجاز",
+        "readOnly": "ابزارهای فقط خواندنی",
+        "changing": "ابزارهای تغییردهنده",
+        "roles": "چه کسی می‌تواند از ابزارهایش استفاده کند",
+        "approval": "پیش از آنکه ابزار چیزی را تغییر دهد از یک نفر بپرسد",
+        "enabled": "استفاده از این سرور",
+        "expose": "ارائه ابزارهایش به برنامه‌های بیرونی"
+      },
+      "hints": {
+        "id": "حروف کوچک، عدد، نقطه و خط تیره. بعداً قابل تغییر نیست.",
+        "url": "نشانی MCP سرور.",
+        "header": "سرآیندی که راز را می‌برد.",
+        "secret": "نامی که گرداننده با آن روی سرور ذخیره کرده است. خود راز را وارد نکنید.",
+        "allow": "نام‌ها را با ویرگول جدا کنید. خالی یعنی هیچ ابزاری مجاز نیست.",
+        "readOnly": "ابزاری که اینجا نیاید تغییردهنده به شمار می‌آید.",
+        "changing": "نام‌ها را با ویرگول جدا کنید.",
+        "approval": "روشن بگذارید مگر آنکه کاملاً به سرور اعتماد دارید.",
+        "expose": "برنامه‌های متصل از راه MCP می‌توانند آنها را به کار ببرند."
+      },
+      "auth": {
+        "none": "ندارد",
+        "bearer": "توکن",
+        "header": "سرآیند اختصاصی"
+      },
+      "problems": {
+        "id": "از حروف کوچک، عدد، نقطه و خط تیره استفاده کنید، دست‌کم دو نویسه.",
+        "taken": "سرور دیگری این نام را دارد.",
+        "url": "نشانی‌ای وارد کنید که با https:// یا http:// آغاز شود.",
+        "both": "یک ابزار نمی‌تواند در هر دو فهرست باشد.",
+        "roles": "دست‌کم یک نقش انتخاب کنید."
+      }
+    }
   }
 }

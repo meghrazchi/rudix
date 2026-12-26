@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { Section } from "@/components/admin/kit/Section";
 import { FullExportForm } from "@/components/admin/portability/FullExportForm";
 import { FullExportJobPanel } from "@/components/admin/portability/FullExportJobPanel";
 import { NotTransferredList } from "@/components/admin/portability/NotTransferredList";
@@ -89,26 +90,8 @@ function FullExportBody() {
   });
 
   return (
-    <section
-      aria-labelledby="full-export-title"
-      className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2
-            id="full-export-title"
-            className="text-lg font-bold text-slate-950"
-          >
-            {t("title")}
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">{t("description")}</p>
-        </div>
-        <span className="rounded-full bg-indigo-50 px-2 py-1 text-[10px] font-bold text-indigo-700 uppercase">
-          {t("ownerOnly")}
-        </span>
-      </div>
-
-      <div className="mt-5 space-y-5">
+    <Section title={t("title")} description={t("description")}>
+      <div className="space-y-6">
         <NotTransferredList />
         {actionError ? <PortabilityErrorAlert error={actionError} /> : null}
         <FullExportForm
@@ -147,11 +130,11 @@ function FullExportBody() {
             onCancel={() => cancel.mutate(latest.job_id)}
           />
         ) : (
-          <p className="text-sm text-slate-500">{t("states.empty")}</p>
+          <p className="text-app-ink-subtle text-sm">{t("states.empty")}</p>
         )}
       </div>
       {reauth.reauthDialog}
-    </section>
+    </Section>
   );
 }
 

@@ -1,144 +1,49 @@
 "use client";
 
-import { useState } from "react";
-
-import Link from "next/link";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import { EmptyState } from "@/components/states/EmptyState";
-import { ErrorState } from "@/components/states/ErrorState";
+import { TabPage } from "@/components/admin/kit/AdminPage";
+import { AdminTable } from "@/components/admin/kit/AdminTable";
+import { Notice } from "@/components/admin/kit/Notice";
+import { StateText, type StateTone } from "@/components/admin/kit/StateText";
+import { When } from "@/components/admin/kit/When";
+import { wordFor } from "@/components/admin/kit/words";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
-import { LoadingState } from "@/components/states/LoadingState";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { Checkbox } from "@/components/ui/Checkbox";
+import type { TableColumn } from "@/components/ui/table/types";
 import {
   listAdminDocumentDeletion,
   retryDeleteDocument,
   type AdminDocumentDeletionItem,
 } from "@/lib/api/documents";
-import type { DocumentStatus } from "@/lib/api/documents";
+import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query";
-import { useRealtimeAwareInterval } from "@/lib/realtime/polling";
 import { canViewAdminUsage } from "@/lib/dashboard";
-import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
+import { extractRequestIdFromError } from "@/lib/forbidden";
+import { useRealtimeAwareInterval } from "@/lib/realtime/polling";
 import { useAuthSession } from "@/lib/use-auth-session";
 
-const PAGE_LIMIT = 50;
-
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  try {
-    return new Date(value).toLocaleString();
-  } catch {
-    return value;
-  }
-}
-
-function statusBadgeClass(status: DocumentStatus): string {
-  if (status === "delete_requested") {
-    return "bg-rose-50 text-rose-600";
-  }
-  if (status === "deleting") {
-    return "bg-slate-200 text-slate-700";
-  }
-  if (status === "retained_by_policy") {
-    return "bg-yellow-100 text-yellow-800";
-  }
-  if (status === "failed") {
-    return "bg-rose-100 text-rose-800";
-  }
-  return "bg-slate-100 text-slate-600";
-}
-
-function isRetryable(item: AdminDocumentDeletionItem): boolean {
-  return (
-    item.status === "delete_requested" ||
-    item.status === "deleting" ||
-    item.status === "failed"
-  );
-}
-
-type DeletionStatusSummary = {
-  delete_requested: number;
-  deleting: number;
-  retained_by_policy: number;
-  failed: number;
+const PAGE_SIZE = 50;
+const STATUSES = [
+  "delete_requested",
+  "deleting",
+  "retained_by_policy",
+  "failed",
+];
+const RETRYABLE = new Set(["delete_requested", "deleting", "failed"]);
+const TONE: Record<string, StateTone> = {
+  failed: "danger",
+  retained_by_policy: "warning",
 };
+const itemId = (item: AdminDocumentDeletionItem) => item.document_id;
+const itemName = (item: AdminDocumentDeletionItem) => item.filename;
 
 export function AdminDeletionStatusPage() {
   const t = useTranslations("adminDocumentDeletion");
   const { state } = useAuthSession();
-  const queryClient = useQueryClient();
-
-  const [offset, setOffset] = useState(0);
-  const [includeFailed, setIncludeFailed] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [feedbackRequestId, setFeedbackRequestId] = useState<string | null>(
-    null,
-  );
-  const [retryingId, setRetryingId] = useState<string | null>(null);
-
-  const canView = canViewAdminUsage(state.session?.role);
-
-  const queryOpts = {
-    include_failed: includeFailed,
-    limit: PAGE_LIMIT,
-    offset,
-  };
-
-  // Under `documents`, so `documents.changed` events refetch it (R07-07).
-  const listInterval = useRealtimeAwareInterval(8_000);
-  const listQuery = useQuery({
-    queryKey: [
-      ...queryKeys.documents.all,
-      "admin-deletion",
-      queryOpts,
-    ] as const,
-    queryFn: () => listAdminDocumentDeletion(queryOpts),
-    enabled: canView,
-    refetchInterval: listInterval,
-    refetchIntervalInBackground: false,
-  });
-
-  const retryMutation = useMutation({
-    mutationFn: (documentId: string) => retryDeleteDocument(documentId),
-    onSuccess: async (result) => {
-      setFeedback(
-        t("feedback.retryQueued", {
-          documentId: result.document_id,
-          status: t(`statuses.${result.status}`),
-        }),
-      );
-      setFeedbackRequestId(null);
-      setRetryingId(null);
-      await queryClient.invalidateQueries({
-        queryKey: [...queryKeys.documents.all, "admin-deletion"],
-      });
-    },
-    onError: (error) => {
-      setFeedback(getApiErrorMessage(error));
-      setFeedbackRequestId(extractRequestIdFromError(error));
-      setRetryingId(null);
-    },
-  });
-
-  const items = listQuery.data?.items ?? [];
-  const total = listQuery.data?.total ?? 0;
-
-  const summary = items.reduce<DeletionStatusSummary>(
-    (acc, item) => {
-      const key = item.status as keyof DeletionStatusSummary;
-      if (key in acc) acc[key] += 1;
-      return acc;
-    },
-    { delete_requested: 0, deleting: 0, retained_by_policy: 0, failed: 0 },
-  );
-
-  const listForbidden = isForbiddenError(listQuery.error);
-  const canGoPrev = offset > 0;
-  const canGoNext = total > offset + PAGE_LIMIT;
-
-  if (!canView) {
+  if (!canViewAdminUsage(state.session?.role)) {
     return (
       <ForbiddenState
         title={t("access.adminRequired")}
@@ -146,235 +51,140 @@ export function AdminDeletionStatusPage() {
       />
     );
   }
+  return <Deletions />;
+}
 
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#1b1b24]">
-            {t("header.title")}
-          </h1>
-          <p className="mt-1 text-sm text-[#6a6780]">
-            {t("header.description")}
-          </p>
-        </div>
-        <Link
-          href="/documents"
-          className="rounded-lg border border-[#d2cee6] px-3 py-1.5 text-sm font-semibold text-[#2f2c45] hover:bg-[#f1eff9]"
-        >
-          {t("actions.allDocuments")}
-        </Link>
-      </div>
+function Deletions() {
+  const t = useTranslations("adminDocumentDeletion");
+  const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [includeFailed, setIncludeFailed] = useState(false);
+  const query = {
+    include_failed: includeFailed,
+    limit: PAGE_SIZE,
+    offset: (page - 1) * PAGE_SIZE,
+  };
+  // Under `documents`, so `documents.changed` events refetch it (R07-07).
+  const refetchInterval = useRealtimeAwareInterval(8_000);
+  const listQuery = useQuery({
+    queryKey: [...queryKeys.documents.all, "admin-deletion", query] as const,
+    queryFn: () => listAdminDocumentDeletion(query),
+    refetchInterval,
+    refetchIntervalInBackground: false,
+  });
+  const retryMutation = useMutation({
+    mutationFn: (item: AdminDocumentDeletionItem) =>
+      retryDeleteDocument(item.document_id),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: [...queryKeys.documents.all, "admin-deletion"],
+      }),
+  });
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {(
-          [
-            {
-              key: "delete_requested",
-              label: t("statuses.delete_requested"),
-              color: "text-rose-600",
-            },
-            {
-              key: "deleting",
-              label: t("statuses.deleting"),
-              color: "text-slate-700",
-            },
-            {
-              key: "retained_by_policy",
-              label: t("statuses.retained_by_policy"),
-              color: "text-yellow-700",
-            },
-            {
-              key: "failed",
-              label: t("statuses.failed"),
-              color: "text-rose-800",
-            },
-          ] as const
-        ).map(({ key, label, color }) => (
-          <div
-            key={key}
-            className="rounded-xl border border-[#e5e3f1] bg-white p-4 shadow-sm"
-          >
-            <p className="text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
-              {label}
-            </p>
-            <p className={`mt-1 text-2xl font-bold ${color}`}>
-              {summary[key as keyof DeletionStatusSummary]}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <div className="flex items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-sm text-[#505f76]">
-          <input
-            type="checkbox"
-            checked={includeFailed}
-            onChange={(e) => {
-              setIncludeFailed(e.target.checked);
-              setOffset(0);
-            }}
-            className="h-4 w-4 rounded border-[#c9c6dc] accent-[#3525cd]"
+  const columns = useMemo<TableColumn<AdminDocumentDeletionItem>[]>(
+    () => [
+      {
+        id: "name",
+        header: t("fields.filename"),
+        cell: (item) => <span className="break-words">{item.filename}</span>,
+      },
+      {
+        id: "status",
+        header: t("fields.status"),
+        cell: (item) => (
+          <StateText
+            tone={TONE[item.status]}
+            label={wordFor(STATUSES, item.status, (known) =>
+              t(`statuses.${known}`),
+            )}
           />
-          {t("filters.includeFailed")}
-        </label>
-        {feedback ? (
-          <p
-            role="status"
-            className="rounded-lg border border-[#ddd7f6] bg-[#f3f1ff] px-3 py-1.5 text-sm text-[#3f3778]"
-          >
-            {feedback}
-            {feedbackRequestId
-              ? ` (${t("fields.trace")}: ${feedbackRequestId})`
-              : ""}
-          </p>
-        ) : null}
-      </div>
+        ),
+      },
+      {
+        id: "reason",
+        header: t("fields.holdError"),
+        cell: (item) => (
+          <span className="break-words">
+            {[item.deletion_hold_reason, item.error_message]
+              .filter(Boolean)
+              .join(" · ") || "-"}
+          </span>
+        ),
+      },
+      {
+        id: "requested",
+        header: t("fields.requestedAt"),
+        cell: (item) => <When value={item.deletion_requested_at} />,
+      },
+      {
+        id: "type",
+        header: t("fields.type"),
+        cell: (item) => item.file_type,
+        defaultHidden: true,
+      },
+      {
+        id: "id",
+        header: t("fields.id"),
+        cell: (item) => <span className="break-all">{item.document_id}</span>,
+        defaultHidden: true,
+      },
+    ],
+    [t],
+  );
 
-      {listQuery.isLoading ? (
-        <LoadingState title={t("states.loading")} />
+  const requestId = extractRequestIdFromError(retryMutation.error);
+  return (
+    <TabPage description={t("header.description")}>
+      {retryMutation.isError ? (
+        <Notice tone="danger" onDismiss={() => retryMutation.reset()}>
+          {getApiErrorMessage(retryMutation.error)}
+          {requestId ? ` (${t("fields.trace")}: ${requestId})` : null}
+        </Notice>
+      ) : retryMutation.isSuccess ? (
+        <Notice tone="success" onDismiss={() => retryMutation.reset()}>
+          {t("feedback.retryQueued", {
+            name: retryMutation.variables.filename,
+          })}
+        </Notice>
       ) : null}
-
-      {listQuery.isError && listForbidden ? (
-        <ForbiddenState
-          compact
-          title={t("access.denied")}
-          description={t("access.deniedDescription")}
-          requestId={extractRequestIdFromError(listQuery.error)}
-        />
-      ) : null}
-
-      {listQuery.isError && !listForbidden ? (
-        <ErrorState
-          error={listQuery.error}
-          description={getApiErrorMessage(listQuery.error)}
-          onRetry={() => void listQuery.refetch()}
-        />
-      ) : null}
-
-      {!listQuery.isLoading && !listQuery.isError && items.length === 0 ? (
-        <EmptyState
-          title={t("states.emptyTitle")}
-          description={t("states.emptyDescription")}
-        />
-      ) : null}
-
-      {!listQuery.isLoading && !listQuery.isError && items.length > 0 ? (
-        <div className="overflow-hidden rounded-xl border border-[#e5e3f1]">
-          <div className="overflow-x-auto">
-            <table className="min-w-full border-collapse bg-white text-start text-sm">
-              <thead className="border-b border-[#e5e3f1] bg-[#f8f7ff]">
-                <tr className="text-[11px] font-semibold tracking-wide text-[#6a6780] uppercase">
-                  <th className="px-4 py-3">{t("fields.filename")}</th>
-                  <th className="px-4 py-3">{t("fields.type")}</th>
-                  <th className="px-4 py-3">{t("fields.status")}</th>
-                  <th className="px-4 py-3">{t("fields.requestedAt")}</th>
-                  <th className="px-4 py-3">{t("fields.holdError")}</th>
-                  <th className="px-4 py-3 text-end">{t("fields.actions")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ece9f6]">
-                {items.map((item) => (
-                  <tr
-                    key={item.document_id}
-                    className="align-top hover:bg-[#faf9ff]"
-                  >
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-[#1b1b24]">
-                        {item.filename}
-                      </p>
-                      <p className="text-xs text-[#7a768f]">
-                        {item.document_id}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 text-xs font-medium text-[#505f76] uppercase">
-                      {item.file_type}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-block rounded-full px-2 py-1 text-xs font-bold tracking-wide uppercase ${statusBadgeClass(item.status)}`}
-                      >
-                        {t(`statuses.${item.status}`)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-[#68647b]">
-                      {formatDate(item.deletion_requested_at)}
-                    </td>
-                    <td className="max-w-xs px-4 py-3">
-                      {item.deletion_hold_reason ? (
-                        <p className="text-xs text-yellow-700">
-                          {item.deletion_hold_reason}
-                        </p>
-                      ) : null}
-                      {item.error_message ? (
-                        <p className="text-xs break-all text-rose-700">
-                          {item.error_message}
-                        </p>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-3 text-end">
-                      {isRetryable(item) ? (
-                        <button
-                          type="button"
-                          disabled={
-                            retryMutation.isPending &&
-                            retryingId === item.document_id
-                          }
-                          onClick={() => {
-                            setRetryingId(item.document_id);
-                            setFeedback(null);
-                            retryMutation.mutate(item.document_id);
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#3525cd] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2a1ea3] disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          <span className="material-symbols-outlined text-[14px]">
-                            refresh
-                          </span>
-                          {t("actions.retry")}
-                        </button>
-                      ) : (
-                        <span className="text-xs text-[#9e9bb5]">—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 border-t border-[#e5e3f1] bg-[#fcfbff] px-4 py-3">
-            <button
-              type="button"
-              disabled={!canGoPrev}
-              onClick={() => setOffset((o) => Math.max(0, o - PAGE_LIMIT))}
-              className="flex items-center gap-1 rounded-lg border border-[#d2cee6] px-3 py-1.5 text-sm font-semibold text-[#2f2c45] hover:bg-[#f1eff9] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <span className="material-symbols-outlined text-[18px] rtl:rotate-180">
-                chevron_left
-              </span>
-              {t("actions.previous")}
-            </button>
-            <p className="text-sm text-[#6a6780]">
-              {t("pagination.range", {
-                start: offset + 1,
-                end: Math.min(offset + PAGE_LIMIT, total),
-                total,
-              })}
-            </p>
-            <button
-              type="button"
-              disabled={!canGoNext}
-              onClick={() => setOffset((o) => o + PAGE_LIMIT)}
-              className="flex items-center gap-1 rounded-lg border border-[#d2cee6] px-3 py-1.5 text-sm font-semibold text-[#2f2c45] hover:bg-[#f1eff9] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {t("actions.next")}
-              <span className="material-symbols-outlined text-[18px] rtl:rotate-180">
-                chevron_right
-              </span>
-            </button>
-          </div>
-        </div>
-      ) : null}
-    </div>
+      <Checkbox
+        label={t("filters.includeFailed")}
+        checked={includeFailed}
+        onChange={(event) => {
+          setIncludeFailed(event.target.checked);
+          setPage(1);
+        }}
+      />
+      <AdminTable
+        label={t("header.title")}
+        columns={columns}
+        rows={listQuery.data?.items ?? []}
+        rowId={itemId}
+        rowLabel={itemName}
+        rowActions={(item) =>
+          RETRYABLE.has(item.status)
+            ? [
+                {
+                  label: t("actions.retry"),
+                  disabled: retryMutation.isPending,
+                  onSelect: () => retryMutation.mutate(item),
+                },
+              ]
+            : []
+        }
+        paging={{
+          kind: "pages",
+          page,
+          pageSize: PAGE_SIZE,
+          total: listQuery.data?.total ?? 0,
+          onPageChange: setPage,
+        }}
+        isLoading={listQuery.isLoading}
+        error={listQuery.error}
+        onRetry={() => void listQuery.refetch()}
+        emptyTitle={t("states.emptyTitle")}
+        emptyDescription={t("states.emptyDescription")}
+      />
+    </TabPage>
   );
 }

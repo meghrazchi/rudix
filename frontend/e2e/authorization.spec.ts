@@ -243,181 +243,94 @@ test("admin can navigate to Conflicts tab on permissions page", async ({
   ).toBeVisible({ timeout: 5000 });
 });
 
-// ── Admin permissions page renders Access Debugger tab ───────────────────────
+// ── Access checker ────────────────────────────────────────────────────────────
 
-test("admin can navigate to Access Debugger tab", async ({ page }) => {
+const CHECKED_PERSON = {
+  user_id: "e2e-user-99",
+  display_name: "Dana Weber",
+  email: "dana@example.com",
+  role: "member",
+};
+
+/** Opens the access checker, picks a person and asks for the answer. */
+async function checkAccess(
+  page: Page,
+  answer: Record<string, unknown>,
+): Promise<Array<Record<string, unknown>>> {
+  const asked: Array<Record<string, unknown>> = [];
   await installBaseApiMocks(page);
-
   await page.route("**/api/v1/auth/effective-permissions", async (route) => {
     await fulfillJson(route, { permissions: adminPermissions });
   });
-
-  await page.route("**/api/v1/admin/permissions/**", async (route) => {
-    await fulfillJson(route, {
-      items: [],
-      roles: [],
-      total: 0,
-      page: 1,
-      page_size: 50,
-    });
-  });
-
-  await page.addInitScript(injectSession(adminSession));
-  await page.goto("/admin/people/roles?tab=access");
-
-  const debugTab = page.getByRole("tab", { name: /access debugger/i });
-  await expect(debugTab).toBeVisible({ timeout: 5000 });
-  await debugTab.click();
-
-  // Debugger form should show resource_type and action fields
-  await expect(
-    page
-      .getByRole("combobox", { name: /resource type/i })
-      .or(
-        page
-          .locator("select[name='resource_type'], select[id*='resource']")
-          .first(),
-      ),
-  ).toBeVisible({ timeout: 5000 });
-});
-
-// ── Access Debugger: allow result renders correctly ───────────────────────────
-
-test("Access Debugger shows allow decision result", async ({ page }) => {
-  await installBaseApiMocks(page);
-
-  await page.route("**/api/v1/auth/effective-permissions", async (route) => {
-    await fulfillJson(route, { permissions: adminPermissions });
-  });
-
-  await page.route("**/api/v1/admin/permissions/**", async (route) => {
-    const url = new URL(route.request().url());
-    if (url.pathname.includes("explain-decision")) {
+  await page.route("**/api/v1/admin/access-debugger/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      asked.push(request.postDataJSON());
       await fulfillJson(route, {
-        decision: "allow",
-        matched_rule: "owner_admin_override",
-        deny_reason: null,
-        subject_user_id: "e2e-user-99",
+        subject_user_id: CHECKED_PERSON.user_id,
+        subject_display_name: CHECKED_PERSON.display_name,
+        subject_email: CHECKED_PERSON.email,
+        subject_role: CHECKED_PERSON.role,
         resource_type: "document",
         resource_id: null,
         action: "view",
-        trace: [
-          { rule: "no_organization_context", outcome: "pass", detail: null },
-          { rule: "owner_admin_override", outcome: "allow", detail: null },
-        ],
+        deny_reason: null,
+        reason_chain: [],
+        trace: [],
         remediation: [],
+        troubleshooting_links: [],
+        effective_permissions: [],
         request_id: "req-e2e-1",
+        ...answer,
       });
       return;
     }
-    await fulfillJson(route, {
-      items: [],
-      roles: [],
-      total: 0,
-      page: 1,
-      page_size: 50,
-    });
+    await fulfillJson(route, { items: [CHECKED_PERSON], total: 1 });
   });
 
   await page.addInitScript(injectSession(adminSession));
-  await page.goto("/admin/people/roles?tab=access");
+  await page.goto("/admin/people/access");
+  await page.getByRole("combobox", { name: /^Person/ }).fill("dana");
+  await page.getByRole("option", { name: /Dana Weber/ }).click();
+  await expect(page.getByLabel("Item", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Action", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Check access" }).click();
+  return asked;
+}
 
-  const debugTab = page.getByRole("tab", { name: /access debugger/i });
-  await debugTab.click();
+test("access checker says that a person has access", async ({ page }) => {
+  const asked = await checkAccess(page, {
+    decision: "allow",
+    extended_status: "allowed",
+    matched_rule: "owner_admin_override",
+    trace: [{ rule: "owner_admin_override", outcome: "allow", detail: null }],
+  });
 
-  // Fill in a subject user ID
-  const userIdInput = page
-    .locator(
-      "input[placeholder*='user'], input[name*='user'], input[id*='user']",
-    )
-    .first();
-  await userIdInput.fill("e2e-user-99");
-
-  // Submit the form
-  const submitBtn = page
-    .getByRole("button", { name: /explain|check|analyze/i })
-    .first();
-  await submitBtn.click();
-
-  // Should display ALLOW
-  await expect(page.getByText(/allow/i).first()).toBeVisible({ timeout: 5000 });
+  await expect(page.getByRole("heading", { name: "Has access" })).toBeVisible();
+  expect(asked).toHaveLength(1);
+  expect(asked[0]).toMatchObject({ subject_user_id: "e2e-user-99" });
 });
 
-// ── Access Debugger: deny result shows remediation ────────────────────────────
-
-test("Access Debugger shows deny decision with remediation", async ({
+test("access checker says why access is missing and what helps", async ({
   page,
 }) => {
-  await installBaseApiMocks(page);
-
-  await page.route("**/api/v1/auth/effective-permissions", async (route) => {
-    await fulfillJson(route, { permissions: adminPermissions });
+  await checkAccess(page, {
+    decision: "deny",
+    extended_status: "denied",
+    matched_rule: "role_permission",
+    deny_reason: "insufficient_role",
+    trace: [
+      {
+        rule: "role_permission",
+        outcome: "deny",
+        detail: "insufficient_role",
+      },
+    ],
+    remediation: ["Upgrade the user's role to admin or owner."],
   });
 
-  await page.route("**/api/v1/admin/permissions/**", async (route) => {
-    const url = new URL(route.request().url());
-    if (url.pathname.includes("explain-decision")) {
-      await fulfillJson(route, {
-        decision: "deny",
-        matched_rule: "role_permission",
-        deny_reason: "insufficient_role",
-        subject_user_id: "e2e-user-42",
-        resource_type: "document",
-        resource_id: null,
-        action: "delete",
-        trace: [
-          { rule: "no_organization_context", outcome: "pass", detail: null },
-          { rule: "tenant_boundary", outcome: "pass", detail: null },
-          {
-            rule: "role_permission",
-            outcome: "deny",
-            detail: "insufficient_role",
-          },
-        ],
-        remediation: [
-          "Upgrade the user's role to admin or owner.",
-          "Grant explicit resource access via the Grants tab.",
-        ],
-        request_id: "req-e2e-2",
-      });
-      return;
-    }
-    await fulfillJson(route, {
-      items: [],
-      roles: [],
-      total: 0,
-      page: 1,
-      page_size: 50,
-    });
-  });
-
-  await page.addInitScript(injectSession(adminSession));
-  await page.goto("/admin/people/roles?tab=access");
-
-  const debugTab = page.getByRole("tab", { name: /access debugger/i });
-  await debugTab.click();
-
-  const userIdInput = page
-    .locator(
-      "input[placeholder*='user'], input[name*='user'], input[id*='user']",
-    )
-    .first();
-  await userIdInput.fill("e2e-user-42");
-
-  const submitBtn = page
-    .getByRole("button", { name: /explain|check|analyze/i })
-    .first();
-  await submitBtn.click();
-
-  // DENY result visible
-  await expect(page.getByText(/deny/i).first()).toBeVisible({ timeout: 5000 });
-  // Remediation advice shown
-  await expect(
-    page
-      .getByText(/upgrade the user/i)
-      .or(page.getByText(/grant explicit/i))
-      .first(),
-  ).toBeVisible({ timeout: 5000 });
+  await expect(page.getByRole("heading", { name: "No access" })).toBeVisible();
+  await expect(page.getByText(/upgrade the user/i)).toBeVisible();
 });
 
 // ── Conflicts tab: scan button triggers POST /conflicts/scan ──────────────────
@@ -470,8 +383,6 @@ test("Conflicts tab scan button calls scan API and shows result", async ({
   const conflictsTab = page.getByRole("tab", { name: /conflicts/i });
   await conflictsTab.click();
 
-  // The floating getting-started checklist covers the scan button.
-
   const scanBtn = page.getByRole("button", { name: /scan/i }).first();
   await scanBtn.click();
 
@@ -509,68 +420,18 @@ test("viewer is redirected away from admin pages", async ({ page }) => {
 
 // ── Security: no provider secrets in API response ─────────────────────────────
 
-test("explain-decision response does not contain secret tokens", async ({
+test("access checker does not show unknown fields of the answer", async ({
   page,
 }) => {
-  await installBaseApiMocks(page);
-
-  const sensitiveValue = "sk-SHOULD_NOT_APPEAR_IN_PAGE";
-
-  await page.route("**/api/v1/auth/effective-permissions", async (route) => {
-    await fulfillJson(route, { permissions: adminPermissions });
+  await checkAccess(page, {
+    decision: "allow",
+    extended_status: "allowed",
+    matched_rule: "owner_admin_override",
+    // An extra field with a secret: the page must not show it.
+    _internal_token: "sk-SHOULD_NOT_APPEAR_IN_PAGE",
   });
+  await expect(page.getByRole("heading", { name: "Has access" })).toBeVisible();
 
-  await page.route("**/api/v1/admin/permissions/**", async (route) => {
-    const url = new URL(route.request().url());
-    if (url.pathname.includes("explain-decision")) {
-      await fulfillJson(route, {
-        decision: "allow",
-        matched_rule: "owner_admin_override",
-        deny_reason: null,
-        subject_user_id: "e2e-user-1",
-        resource_type: "document",
-        resource_id: null,
-        action: "view",
-        trace: [
-          { rule: "owner_admin_override", outcome: "allow", detail: null },
-        ],
-        remediation: [],
-        request_id: "req-e2e-sec",
-        // Injecting a "hidden" secret — frontend must NOT render it
-        _internal_token: sensitiveValue,
-      });
-      return;
-    }
-    await fulfillJson(route, {
-      items: [],
-      roles: [],
-      total: 0,
-      page: 1,
-      page_size: 50,
-    });
-  });
-
-  await page.addInitScript(injectSession(adminSession));
-  await page.goto("/admin/people/roles?tab=access");
-
-  const debugTab = page.getByRole("tab", { name: /access debugger/i });
-  await debugTab.click();
-
-  const userIdInput = page
-    .locator(
-      "input[placeholder*='user'], input[name*='user'], input[id*='user']",
-    )
-    .first();
-  await userIdInput.fill("e2e-user-1");
-
-  const submitBtn = page
-    .getByRole("button", { name: /explain|check|analyze/i })
-    .first();
-  await submitBtn.click();
-
-  await expect(page.getByText(/allow/i).first()).toBeVisible({ timeout: 5000 });
-
-  // The rendered page content should never include the sentinel value
   const content = await page.content();
   expect(content).not.toContain("SHOULD_NOT_APPEAR_IN_PAGE");
 });

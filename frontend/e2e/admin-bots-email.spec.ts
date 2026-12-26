@@ -163,6 +163,19 @@ async function installMocks(page: Page, state: MockState) {
       state.installations = [slackInstallation("disabled", false)];
       return json(route, state.installations[0]);
     }
+    if (path.startsWith("/admin/access-debugger/users")) {
+      return json(route, {
+        items: [
+          {
+            user_id: RUDIX_USER,
+            display_name: "Dana Weber",
+            email: "dana@rudix.test",
+            role: "member",
+          },
+        ],
+        total: 1,
+      });
+    }
     if (path === "/collections") {
       return json(route, {
         items: [{ collection_id: "col-hr", name: "HR handbook" }],
@@ -294,21 +307,22 @@ test.describe("Admin bots and email (R09-04, R09-05, R09-06)", () => {
     state.installations = [slackInstallation()];
     await page.goto("/admin/ai/bots");
     await waitForApp(page);
-    await expect(page.getByText("Settings for E2E Slack")).toBeVisible({
-      timeout: 15_000,
-    });
-
-    await page.getByLabel("Channel ID").fill("C-HR");
-    await page.getByLabel(/Label/).fill("HR channel");
-    await page.getByRole("checkbox", { name: "HR handbook" }).check();
+    await page.getByRole("button", { name: "E2E Slack", exact: true }).click();
     await page.getByRole("button", { name: "Add channel" }).click();
+    const channel = page.getByRole("dialog");
+    await channel.getByLabel(/^Channel ID/).fill("C-HR");
+    await channel.getByLabel(/^Name/).fill("HR channel");
+    await channel.getByRole("checkbox", { name: "HR handbook" }).check();
+    await channel.getByRole("button", { name: "Add channel" }).click();
     await expect(page.getByText("HR channel")).toBeVisible();
-    await page.getByRole("checkbox", { name: "No document scope" }).uncheck();
     await page
-      .getByRole("checkbox", { name: "Only answer in mapped channels" })
+      .getByRole("checkbox", { name: "General questions without documents" })
+      .uncheck();
+    await page
+      .getByRole("checkbox", { name: "Answer only in the channels above" })
       .check();
-    await page.getByRole("button", { name: "Save channel settings" }).click();
-    await expect(page.getByText("Channel settings saved.")).toBeVisible();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect.poll(() => state.config.require_channel_mapping).toBe(true);
     expect(state.config).toEqual({
       channel_scopes: [
         {
@@ -322,10 +336,12 @@ test.describe("Admin bots and email (R09-04, R09-05, R09-06)", () => {
       require_channel_mapping: true,
     });
 
-    const people = page.getByRole("form", { name: "Map a person" });
-    await people.getByLabel("Slack or Teams user ID").fill("U-E2E");
-    await people.getByLabel("Rudix user").fill(RUDIX_USER);
-    await people.getByRole("button", { name: "Save person" }).click();
+    await page.getByRole("button", { name: "Add person" }).click();
+    const person = page.getByRole("dialog");
+    await person.getByLabel(/^Slack or Teams ID/).fill("U-E2E");
+    await person.getByRole("combobox", { name: /^Person/ }).fill("dana");
+    await page.getByRole("option", { name: /Dana Weber/ }).click();
+    await person.getByRole("button", { name: "Add person" }).click();
     await expect(page.getByRole("cell", { name: "U-E2E" })).toBeVisible();
 
     const usage = page.getByRole("region", { name: "Usage" });
@@ -335,9 +351,8 @@ test.describe("Admin bots and email (R09-04, R09-05, R09-06)", () => {
     await page.getByRole("button", { name: "Disconnect" }).first().click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Disconnect" }).click();
-    await expect(
-      page.getByRole("button", { name: "Disconnected" }),
-    ).toBeDisabled();
+    await expect(page.getByText("Disconnected", { exact: true })).toBeVisible();
+
     expect(
       state.requests.some(
         (r) => r.method === "POST" && r.path.endsWith("/disconnect"),

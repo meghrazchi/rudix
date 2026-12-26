@@ -1,10 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminModelKeysPage } from "@/components/admin/AdminModelKeysPage";
 import { ApiClientError } from "@/lib/api/errors";
+import { chooseRowAction } from "@/test/row-menu";
 import type { SessionState } from "@/lib/auth-session";
 import type {
   ModelCredentialList,
@@ -96,6 +103,7 @@ function apiError(
   status: number,
   code: string,
   details: unknown = null,
+  retryable = false,
 ): ApiClientError {
   return new ApiClientError({
     status,
@@ -105,7 +113,7 @@ function apiError(
     requestId: "req-1",
     userMessage: "user",
     actionMessage: null,
-    retryable: false,
+    retryable,
   });
 }
 
@@ -134,9 +142,21 @@ function renderPage() {
   );
 }
 
-async function openSetDialog(name: RegExp, user = userEvent.setup()) {
-  await user.click(await screen.findByRole("button", { name }));
+async function openAddDialog() {
+  fireEvent.click(
+    (await screen.findAllByRole("button", { name: "Add key" }))[0],
+  );
   return screen.findByRole("dialog");
+}
+
+async function openReplaceDialog() {
+  await chooseRowAction("Replace key", "OpenAI");
+  return screen.findByRole("dialog");
+}
+
+/** Row of a provider in the list. */
+async function rowOf(name: string) {
+  return (await screen.findByText(name)).closest("tr")!;
 }
 
 beforeEach(() => {
@@ -166,7 +186,8 @@ describe("AdminModelKeysPage states", () => {
   it("shows a loading state first", async () => {
     api.listModelCredentials.mockReturnValue(new Promise(() => {}));
     renderPage();
-    expect(await screen.findByText("Loading model keys...")).toBeVisible();
+    expect(await screen.findByRole("status")).toBeInTheDocument();
+    expect(screen.queryByText("OpenAI")).not.toBeInTheDocument();
   });
 
   it("explains when organization keys are not enabled (404)", async () => {
@@ -179,12 +200,11 @@ describe("AdminModelKeysPage states", () => {
 
   it("shows an error with a retry", async () => {
     const user = userEvent.setup();
-    api.listModelCredentials.mockRejectedValueOnce(apiError(503, "x"));
+    api.listModelCredentials.mockRejectedValueOnce(
+      apiError(503, "x", null, true),
+    );
     renderPage();
-    expect(
-      await screen.findByText("Could not load model keys"),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await user.click(await screen.findByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Production")).toBeInTheDocument();
   });
 
@@ -194,19 +214,18 @@ describe("AdminModelKeysPage states", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 
-  it("shows the empty hint and a Set action per provider", async () => {
+  it("offers to add a key for every provider", async () => {
     api.listModelCredentials.mockResolvedValue(list({ items: [] }));
     renderPage();
-    expect(await screen.findByText(/No keys set yet/)).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Set key/ })).toHaveLength(4);
-    expect(screen.getAllByText("Not set")).toHaveLength(4);
     expect(
-      screen.getByRole("heading", { name: "Rerank API" }),
-    ).toBeInTheDocument();
+      await screen.findAllByRole("button", { name: "Add key" }),
+    ).toHaveLength(4);
+    expect(screen.getAllByText("Not set")).toHaveLength(4);
+    expect(screen.getByText("Rerank API")).toBeInTheDocument();
   });
 });
 
-describe("provider cards", () => {
+describe("list of providers", () => {
   it("shows label, masked last four, and times, never a secret", async () => {
     api.listModelCredentials.mockResolvedValue(
       list({
@@ -222,19 +241,18 @@ describe("provider cards", () => {
       }),
     );
     renderPage();
-    const openai = await screen.findByRole("article", { name: "OpenAI" });
+    const openai = await rowOf("OpenAI");
     expect(within(openai).getByText("••••7890")).toBeInTheDocument();
     expect(within(openai).getByText("Production")).toBeInTheDocument();
     expect(within(openai).getByText("Active")).toBeInTheDocument();
     expect(within(openai).queryByText("Never")).not.toBeInTheDocument();
-    const anthropic = screen.getByRole("article", { name: "Anthropic" });
-    expect(within(anthropic).getByText("Invalid")).toBeInTheDocument();
+    const anthropic = await rowOf("Anthropic");
     expect(within(anthropic).getAllByText("Never")).toHaveLength(2);
     expect(
       within(anthropic).getByText(/provider rejected this key/),
     ).toBeInTheDocument();
-    expect(screen.getByRole("article", { name: "Gemini" })).toHaveTextContent(
-      "No organization key",
+    expect(await rowOf("Gemini")).toHaveTextContent(
+      "Uses the platform key when allowed",
     );
   });
 
@@ -243,7 +261,7 @@ describe("provider cards", () => {
       list({ items: [summary({ last_verified_at: "not a date" })] }),
     );
     renderPage();
-    const openai = await screen.findByRole("article", { name: "OpenAI" });
+    const openai = await rowOf("OpenAI");
     expect(within(openai).getAllByText("Never")).toHaveLength(2);
   });
 });
@@ -253,14 +271,14 @@ describe("set and rotate", () => {
     const user = userEvent.setup();
     api.listModelCredentials.mockResolvedValue(list({ items: [] }));
     renderPage();
-    const dialog = await openSetDialog(/Set key OpenAI/, user);
+    const dialog = await openAddDialog();
     await user.type(within(dialog).getByLabelText("API key"), "short");
     await user.type(
       within(dialog).getByLabelText("Base URL (optional)"),
       "http://x",
     );
     await user.click(
-      within(dialog).getByRole("button", { name: "Verify and save" }),
+      within(dialog).getByRole("button", { name: "Check and save" }),
     );
     expect(
       await within(dialog).findByText("Enter the full API key."),
@@ -275,7 +293,7 @@ describe("set and rotate", () => {
   it("masks the key input and never fills it again", async () => {
     const user = userEvent.setup();
     renderPage();
-    const dialog = await openSetDialog(/Rotate key OpenAI/, user);
+    const dialog = await openReplaceDialog();
     const input = within(dialog).getByLabelText("API key");
     expect(input).toHaveAttribute("type", "password");
     expect(input).toHaveAttribute("autocomplete", "new-password");
@@ -291,7 +309,7 @@ describe("set and rotate", () => {
       credential: summary(),
     });
     renderPage();
-    const dialog = await openSetDialog(/Set key OpenAI/, user);
+    const dialog = await openAddDialog();
     await user.type(within(dialog).getByLabelText("API key"), ` ${SECRET} `);
     await user.type(within(dialog).getByLabelText("Label"), "Production");
     await user.type(
@@ -299,7 +317,7 @@ describe("set and rotate", () => {
       "https://api.openai.com",
     );
     await user.click(
-      within(dialog).getByRole("button", { name: "Verify and save" }),
+      within(dialog).getByRole("button", { name: "Check and save" }),
     );
     await waitFor(() =>
       expect(api.setModelCredential).toHaveBeenCalledTimes(1),
@@ -330,10 +348,10 @@ describe("set and rotate", () => {
       expires_in: 300,
     });
     renderPage();
-    const dialog = await openSetDialog(/Rotate key OpenAI/, user);
+    const dialog = await openReplaceDialog();
     await user.type(within(dialog).getByLabelText("API key"), SECRET);
     await user.click(
-      within(dialog).getByRole("button", { name: "Verify and save" }),
+      within(dialog).getByRole("button", { name: "Check and save" }),
     );
     const reauth = await screen.findByRole("dialog", {
       name: "Confirm your password",
@@ -354,10 +372,10 @@ describe("set and rotate", () => {
     const user = userEvent.setup();
     api.setModelCredential.mockRejectedValue(apiError(403, "reauth_required"));
     renderPage();
-    const dialog = await openSetDialog(/Rotate key OpenAI/, user);
+    const dialog = await openReplaceDialog();
     await user.type(within(dialog).getByLabelText("API key"), SECRET);
     await user.click(
-      within(dialog).getByRole("button", { name: "Verify and save" }),
+      within(dialog).getByRole("button", { name: "Check and save" }),
     );
     const reauth = await screen.findByRole("dialog", {
       name: "Confirm your password",
@@ -409,10 +427,10 @@ describe("set and rotate", () => {
     const user = userEvent.setup();
     api.setModelCredential.mockRejectedValue(error);
     renderPage();
-    const dialog = await openSetDialog(/Rotate key OpenAI/, user);
+    const dialog = await openReplaceDialog();
     await user.type(within(dialog).getByLabelText("API key"), SECRET);
     await user.click(
-      within(dialog).getByRole("button", { name: "Verify and save" }),
+      within(dialog).getByRole("button", { name: "Check and save" }),
     );
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(message);
     expect(document.body.textContent).not.toContain(SECRET);
@@ -423,13 +441,29 @@ describe("set and rotate", () => {
   it("closes the dialog on cancel", async () => {
     const user = userEvent.setup();
     renderPage();
-    const dialog = await openSetDialog(/Rotate key OpenAI/, user);
+    const dialog = await openReplaceDialog();
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
 
 describe("verify", () => {
+  it("can be dismissed, and blocks other actions while it runs", async () => {
+    const user = userEvent.setup();
+    let finish!: (value: unknown) => void;
+    api.verifyModelCredential.mockReturnValue(
+      new Promise((resolve) => (finish = resolve)),
+    );
+    renderPage();
+    await chooseRowAction("Check key", "OpenAI");
+    expect(
+      (await screen.findAllByRole("button", { name: "Add key" }))[0],
+    ).toBeDisabled();
+    finish({ verified: true, credential: summary() });
+    await user.click(await screen.findByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText(/accepted the key/)).not.toBeInTheDocument();
+  });
+
   it("shows success", async () => {
     const user = userEvent.setup();
     api.verifyModelCredential.mockResolvedValue({
@@ -438,11 +472,9 @@ describe("verify", () => {
       credential: summary(),
     });
     renderPage();
-    await user.click(
-      await screen.findByRole("button", { name: /Verify OpenAI/ }),
-    );
+    await chooseRowAction("Check key", "OpenAI");
     expect(
-      await screen.findByText("The provider accepted the key."),
+      await screen.findByText("OpenAI: The provider accepted the key."),
     ).toBeInTheDocument();
     expect(api.verifyModelCredential).toHaveBeenCalledWith("openai");
   });
@@ -455,12 +487,10 @@ describe("verify", () => {
       credential: summary(),
     });
     renderPage();
-    await user.click(
-      await screen.findByRole("button", { name: /Verify OpenAI/ }),
-    );
+    await chooseRowAction("Check key", "OpenAI");
     expect(
       await screen.findByText(
-        "The key works but its account has no quota left.",
+        "OpenAI: The key works but its account has no quota left.",
       ),
     ).toBeInTheDocument();
   });
@@ -472,10 +502,10 @@ describe("verify", () => {
       credential: summary(),
     });
     renderPage();
-    await user.click(
-      await screen.findByRole("button", { name: /Verify OpenAI/ }),
-    );
-    expect(await screen.findByText("Verification failed.")).toBeInTheDocument();
+    await chooseRowAction("Check key", "OpenAI");
+    expect(
+      await screen.findByText("OpenAI: The check failed."),
+    ).toBeInTheDocument();
   });
 
   it("shows a reason carried by a failed request, or a generic error", async () => {
@@ -486,14 +516,13 @@ describe("verify", () => {
       )
       .mockRejectedValueOnce(apiError(429, "rate_limited"));
     renderPage();
-    const button = await screen.findByRole("button", { name: /Verify OpenAI/ });
-    await user.click(button);
+    await chooseRowAction("Check key", "OpenAI");
     expect(
       await screen.findByText(/The provider could not be reached/),
     ).toBeInTheDocument();
-    await user.click(button);
+    await chooseRowAction("Check key", "OpenAI");
     expect(
-      await screen.findByText("Verification could not run. Try again."),
+      await screen.findByText("OpenAI: The check could not run. Try again."),
     ).toBeInTheDocument();
   });
 });
@@ -503,9 +532,7 @@ describe("remove", () => {
     const user = userEvent.setup();
     api.revokeModelCredential.mockResolvedValue(undefined);
     renderPage();
-    await user.click(
-      await screen.findByRole("button", { name: /Remove OpenAI/ }),
-    );
+    await chooseRowAction("Remove key", "OpenAI");
     const dialog = await screen.findByRole("dialog");
     await user.click(
       within(dialog).getByRole("button", { name: "Remove key" }),
@@ -522,9 +549,7 @@ describe("remove", () => {
   it("cancels without revoking", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(
-      await screen.findByRole("button", { name: /Remove OpenAI/ }),
-    );
+    await chooseRowAction("Remove key", "OpenAI");
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -535,9 +560,7 @@ describe("remove", () => {
     const user = userEvent.setup();
     api.revokeModelCredential.mockRejectedValue(apiError(429, "rate_limited"));
     renderPage();
-    await user.click(
-      await screen.findByRole("button", { name: /Remove OpenAI/ }),
-    );
+    await chooseRowAction("Remove key", "OpenAI");
     const dialog = await screen.findByRole("dialog");
     await user.click(
       within(dialog).getByRole("button", { name: "Remove key" }),
@@ -553,9 +576,7 @@ describe("remove", () => {
       apiError(403, "reauth_required"),
     );
     renderPage();
-    await user.click(
-      await screen.findByRole("button", { name: /Remove OpenAI/ }),
-    );
+    await chooseRowAction("Remove key", "OpenAI");
     const dialog = await screen.findByRole("dialog");
     await user.click(
       within(dialog).getByRole("button", { name: "Remove key" }),
@@ -590,9 +611,36 @@ describe("own keys only", () => {
       /stop working until you add a key/,
     );
     await user.click(toggle);
+    expect(api.updateModelCredentialPolicy).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole("dialog", {
+      name: "Use only your own keys?",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Use only our keys" }),
+    );
     await waitFor(() =>
       expect(api.updateModelCredentialPolicy).toHaveBeenCalledWith(true),
     );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("shows a refused switch in the dialog and can be left", async () => {
+    const user = userEvent.setup();
+    api.updateModelCredentialPolicy.mockRejectedValue(
+      apiError(403, "forbidden"),
+    );
+    renderPage();
+    const toggle = await screen.findByRole("switch");
+    await user.click(toggle);
+    await user.click(screen.getByRole("button", { name: "Use only our keys" }));
+    expect(
+      await within(screen.getByRole("dialog")).findByRole("alert"),
+    ).toHaveTextContent("You are not allowed to do this.");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(toggle).toHaveAttribute("aria-checked", "false");
   });
 
   it("shows a safe error when the policy change fails, and the no-platform note", async () => {
@@ -619,7 +667,7 @@ describe("own keys only", () => {
     expect(await screen.findByText("Production")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", {
-        name: /Rotate key|Set key|Verify|Remove/,
+        name: /Add key|Actions for/,
       }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("switch")).toBeDisabled();

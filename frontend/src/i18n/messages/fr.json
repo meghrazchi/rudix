@@ -329,7 +329,8 @@
       "disabled": "La validation en deux étapes est désactivée.",
       "requiredByPolicy": "Votre organisation exige la validation en deux étapes ; elle ne peut pas être désactivée.",
       "invalidPassword": "Le mot de passe est incorrect.",
-      "failed": "Cela n’a pas fonctionné. Veuillez réessayer."
+      "failed": "Cela n’a pas fonctionné. Veuillez réessayer.",
+      "disableWarning": "Votre mot de passe suffira alors pour vous connecter."
     },
     "stepUp": {
       "title": "Confirmez votre identité",
@@ -5490,33 +5491,6 @@
         "analyticsEnabled": "Statistiques d’utilisation",
         "analyticsEnabledDesc": "Compter les fonctions utilisées, sans les questions ni les documents."
       },
-      "ingestion": {
-        "title": "Paramètres par défaut des documents et de l'ingestion",
-        "allowedFileTypes": "Types de fichiers autorisés",
-        "maxUploadSizeMb": "Taille max. d'upload (Mo)",
-        "maxPageCount": "Nombre max. de pages",
-        "duplicateHandling": "Gestion des doublons",
-        "reindexPolicy": "Politique de réindexation",
-        "retryPolicy": "Politique de réessai d'indexation échouée",
-        "defaultMetadataTags": "Étiquettes de métadonnées par défaut",
-        "autoIndex": "Indexation automatique à l'upload",
-        "autoIndexDesc": "Démarrer automatiquement l'indexation lorsqu'un document est uploadé",
-        "save": "Enregistrer les paramètres d'ingestion",
-        "saveAriaLabel": "Enregistrer les paramètres par défaut d'ingestion",
-        "saved": "Paramètres par défaut d'ingestion enregistrés.",
-        "unavailable": "Les paramètres par défaut d'ingestion ne sont pas disponibles - contrôlés par le déploiement.",
-        "restrictedTitle": "Paramètres par défaut d'ingestion restreints",
-        "restrictedDesc": "Les paramètres par défaut d'ingestion ne peuvent être modifiés que par les rôles propriétaire/administrateur.",
-        "loading": "Chargement des paramètres par défaut d'ingestion...",
-        "dupSkip": "ignorer (ignorer le doublon)",
-        "dupReplace": "remplacer (écraser l'existant)",
-        "dupAllow": "autoriser (créer une nouvelle version)",
-        "reindexOnUpdate": "lors de la mise à jour",
-        "reindexManual": "manuel uniquement",
-        "retryNever": "jamais",
-        "retryOnce": "réessayer une fois",
-        "retryThree": "réessayer 3 fois"
-      },
       "admin": {
         "title": "Contrôles réservés aux administrateurs",
         "desc": "Les contrôles de sécurité et d'organisation administratifs sont disponibles pour les rôles propriétaire/administrateur.",
@@ -5555,178 +5529,6 @@
       },
       "saved": "Modifications enregistrées.",
       "notKept": "Non conservé, car cette installation ne le prend pas encore en charge : {fields}"
-    },
-    "security": {
-      "title": "Sécurité",
-      "deploymentControlled": "Contrôlé par le déploiement",
-      "unavailable": "Non disponible",
-      "notAvailableMsg": "Non disponible - contrôlé par le déploiement.",
-      "backToDashboard": "Retour au tableau de bord",
-      "saving": "Enregistrement…",
-      "active": "Actif",
-      "inactive": "Inactif",
-      "unknown": "Inconnu",
-      "auth": {
-        "title": "Authentification et session",
-        "authProvider": "Fournisseur d'authentification",
-        "email": "E-mail",
-        "role": "Rôle",
-        "accessTokenAttached": "Jeton d'accès attaché",
-        "refreshCookie": "Cookie de rafraîchissement",
-        "refreshCookieValue": "Géré par le backend",
-        "sessionExpiry": "Expiration de la session",
-        "organizationId": "ID de l'organisation",
-        "tokenNote": "Les valeurs des jetons ne sont jamais affichées. Seules les métadonnées sécurisées sont affichées.",
-        "yes": "Oui",
-        "no": "Non",
-        "unknown": "Inconnu",
-        "notAssigned": "Non attribué"
-      },
-      "sessions": {
-        "title": "Sessions actives",
-        "device": "Appareil",
-        "location": "Emplacement",
-        "lastActive": "Dernière activité",
-        "action": "Action",
-        "noSessions": "Aucune session active trouvée.",
-        "current": "Actuelle",
-        "thisDevice": "Cet appareil",
-        "revoking": "Révocation en cours…",
-        "revoke": "Révoquer",
-        "revokeAll": "Révoquer toutes les autres sessions",
-        "revokingAll": "Révocation de tout en cours…",
-        "revoked": "Session révoquée.",
-        "allRevoked": "Toutes les autres sessions révoquées.",
-        "unavailable": "La gestion des sessions n'est pas disponible - contrôlée par le déploiement.",
-        "restrictedTitle": "Sessions restreintes",
-        "restrictedDesc": "Vous n'avez pas la permission de voir les sessions actives.",
-        "loading": "Chargement des sessions...",
-        "unknown": "Inconnu"
-      },
-      "loginPolicy": {
-        "title": "Politique de connexion et d'authentification",
-        "changePassword": "Changer le mot de passe",
-        "changePasswordUnavailableLabel": "Changer le mot de passe",
-        "changePasswordUnavailableDesc": "Le changement de mot de passe est géré par votre fournisseur d'identité.",
-        "domainAllowlist": "Liste de domaines autorisés",
-        "domainAllowlistHint": "Domaines d'e-mail autorisés séparés par des virgules.",
-        "sessionTimeout": "Délai d'expiration de session",
-        "sessionTimeoutHint": "Les utilisateurs sont déconnectés après cette période d'inactivité.",
-        "enforceSSO": "Appliquer SSO",
-        "enforceSSODesc": "Désactiver les connexions par mot de passe pour l'organisation.",
-        "inviteOnly": "Accès sur invitation uniquement",
-        "inviteOnlyDesc": "Restreindre les nouveaux membres aux utilisateurs invités uniquement.",
-        "requireMFA": "Exiger MFA",
-        "requireMFADesc": "Imposer TOTP ou clé matérielle pour tous les membres.",
-        "savePolicy": "Enregistrer la politique",
-        "saved": "Politique de connexion enregistrée.",
-        "unavailable": "Les paramètres de politique de connexion ne sont pas disponibles - contrôlés par le déploiement.",
-        "restrictedTitle": "Politique de connexion restreinte",
-        "restrictedDesc": "La politique de connexion ne peut être consultée et modifiée que par les rôles propriétaire/administrateur.",
-        "loading": "Chargement de la politique de connexion...",
-        "hours8": "8 heures",
-        "hours24": "24 heures",
-        "days7": "7 jours",
-        "days30": "30 jours"
-      },
-      "rolePolicy": {
-        "title": "Politique de rôles et d'accès",
-        "currentRole": "Rôle actuel :",
-        "unavailable": "Informations sur le rôle non disponibles.",
-        "capDocumentAccess": "Accès aux documents",
-        "capCollectionAccess": "Accès aux collections",
-        "capEvaluationAccess": "Accès aux évaluations",
-        "capAgenticAccess": "Accès agentique",
-        "capMcpAccess": "Accès MCP",
-        "capAdminControls": "Contrôles administrateur",
-        "ownerDocument": "Lecture/écriture complète",
-        "ownerCollection": "Lecture/écriture complète",
-        "ownerEvaluation": "Activé",
-        "ownerAgentic": "Activé",
-        "ownerMcp": "Activé",
-        "ownerAdmin": "Accès complet",
-        "adminDocument": "Lecture/écriture complète",
-        "adminCollection": "Lecture/écriture complète",
-        "adminEvaluation": "Activé",
-        "adminAgentic": "Activé",
-        "adminMcp": "Activé",
-        "adminAdminControls": "Paramètres org uniquement",
-        "memberDocument": "Lecture/écriture par collection",
-        "memberCollection": "Collections assignées",
-        "memberEvaluation": "Si activé par l'org",
-        "memberAgentic": "Si activé par l'org",
-        "memberMcp": "Si activé par l'org",
-        "memberAdmin": "Aucun",
-        "viewerDocument": "Lecture seule",
-        "viewerCollection": "Collections assignées",
-        "viewerEvaluation": "Lecture seule",
-        "viewerAgentic": "Aucun",
-        "viewerMcp": "Aucun",
-        "viewerAdmin": "Aucun",
-        "reviewerDocument": "Accès en lecture seule pour révision",
-        "reviewerCollection": "Collections assignées",
-        "reviewerEvaluation": "Peut examiner les résultats",
-        "reviewerAgentic": "Peut inspecter les exécutions",
-        "reviewerMcp": "Aucun",
-        "reviewerAdmin": "Aucun",
-        "developerDocument": "Lecture seule",
-        "developerCollection": "Collections assignées",
-        "developerEvaluation": "Peut examiner les exécutions techniques",
-        "developerAgentic": "Peut exécuter des flux agentiques",
-        "developerMcp": "Peut utiliser les outils MCP autorisés",
-        "developerAdmin": "Aucun",
-        "securityAdminDocument": "Lecture seule",
-        "securityAdminCollection": "Collections assignées",
-        "securityAdminEvaluation": "Peut examiner les évaluations",
-        "securityAdminAgentic": "Peut examiner l’activité des agents",
-        "securityAdminMcp": "Peut auditer la politique MCP",
-        "securityAdminAdminControls": "Paramètres de sécurité uniquement",
-        "billingAdminDocument": "Lecture seule",
-        "billingAdminCollection": "Collections assignées",
-        "billingAdminEvaluation": "Lecture seule",
-        "billingAdminAgentic": "Aucun",
-        "billingAdminMcp": "Aucun",
-        "billingAdminAdminControls": "Paramètres de facturation uniquement"
-      },
-      "rateLimits": {
-        "title": "Limites de débit et protection contre les abus",
-        "desc": "Les limites de débit sont contrôlées par le déploiement et appliquées côté serveur. Les valeurs ci-dessous reflètent les paramètres par défaut du déploiement.",
-        "uploadRateLimit": "Limite de débit d'upload",
-        "chatRateLimit": "Limite de débit de chat",
-        "deleteRateLimit": "Limite de débit de suppression",
-        "evalRateLimit": "Limite de débit d'évaluation",
-        "apiKeyRateLimit": "Limite de débit de clé API",
-        "agentRateLimit": "Limite de débit d'agent",
-        "deploymentControlledValue": "Contrôlé par le déploiement",
-        "notYetAvailable": "Pas encore disponible"
-      },
-      "posture": {
-        "title": "Posture de sécurité IA",
-        "promptInjection": "Protection contre l'injection de prompts",
-        "promptInjectionDetail": "Surveille et filtre les entrées de prompts adversariales.",
-        "citationValidation": "Validation des citations",
-        "citationValidationDetail": "Vérifie la véracité des sources pour tous les pipelines de récupération.",
-        "tenantIsolation": "Isolation des locataires",
-        "tenantIsolationDetail": "Chiffrement au repos avec des clés gérées par locataire.",
-        "outputValidation": "Validation des sorties",
-        "outputValidationDetail": "Valide les sorties LLM avant de les renvoyer aux clients.",
-        "toolPolicy": "Politique d'outils/MCP",
-        "toolPolicyDetail": "Applique la liste d'autorisation pour les appels d'outils agentiques et MCP.",
-        "loading": "Chargement de la posture de sécurité...",
-        "defaultNote": "Les données de posture en direct ne sont pas disponibles - contrôlées par le déploiement. Affichage de la configuration par défaut.",
-        "lastAudit": "Dernier audit : {time}"
-      },
-      "audit": {
-        "title": "Journal d'audit",
-        "noEvents": "Aucun événement de sécurité récent.",
-        "unavailable": "Le journal d'audit n'est pas disponible - contrôlé par le déploiement.",
-        "restricted": "L'accès au journal d'audit est restreint aux rôles propriétaire/administrateur.",
-        "loading": "Chargement des événements d'audit...",
-        "openAuditLogs": "Ouvrir les journaux d'audit",
-        "exportLog": "Exporter le journal",
-        "noLinks": "Aucun lien de journal d'audit configuré.",
-        "retention": "La rétention d'audit suit les paramètres de rétention de votre espace de travail. Les exportations ne doivent inclure que des métadonnées assainies, jamais des secrets ni du texte de document privé brut."
-      }
     },
     "billing": {
       "restricted": "La facturation est réservée aux propriétaires et administrateurs de facturation",
@@ -6133,7 +5935,8 @@
       "emailPlaceholder": "collegue@entreprise.fr",
       "roleLabel": "Rôle",
       "nameLabel": "Nom complet",
-      "namePlaceholder": "Jane Smith"
+      "namePlaceholder": "Jane Smith",
+      "description": "La personne reçoit un e-mail avec un lien pour rejoindre l'organisation."
     },
     "confirmRemove": {
       "title": "Retirer {name}?",
@@ -6150,7 +5953,9 @@
     "empty": {
       "members": "Aucun membre trouvé",
       "membersFiltered": "Aucun membre ne correspond à \"{search}\"",
-      "invitations": "Aucune invitation en attente"
+      "invitations": "Aucune invitation en attente",
+      "invitationsHint": "Les personnes invitées apparaissent ici jusqu'à leur arrivée.",
+      "membersUnavailable": "La liste des membres n'est pas configurée sur cette installation"
     },
     "toasts": {
       "inviteSent": "Invitation envoyée.",
@@ -6213,6 +6018,15 @@
       "emailInvalid": "Saisissez une adresse e-mail valide",
       "passwordLength": "Le mot de passe doit contenir au moins 8 caractères",
       "passwordMismatch": "Les mots de passe ne correspondent pas"
+    },
+    "tabsLabel": "Personnes et invitations",
+    "invitations": "Invitations",
+    "timesSent": "{count, plural, one {Une fois} other {# fois}}",
+    "changeRole": {
+      "action": "Changer le rôle",
+      "title": "Changer le rôle de {name}",
+      "description": "Le rôle décide de ce que cette personne peut voir et faire. Il s'applique immédiatement.",
+      "adminWarning": "Les administrateurs gèrent les personnes, les sources et la sécurité."
     }
   },
   "help": {
@@ -6421,20 +6235,10 @@
     "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent accéder aux journaux d’audit.",
     "unavailable": "Journaux d’audit indisponibles",
     "unavailableDescription": "Votre rôle n’a plus accès aux journaux d’audit.",
-    "eyebrow": "Conformité et gouvernance",
     "title": "Journaux d’audit",
-    "description": "Suivez et examinez les événements système immuables de votre organisation pour les audits de sécurité et de conformité.",
-    "preparingExport": "Préparation de l’export...",
     "exportCsv": "Exporter en CSV",
     "exportJson": "Exporter en JSON",
-    "totalEvents": "Total des événements",
-    "securityAlerts": "Alertes de sécurité",
-    "uniqueActors": "Acteurs uniques (page)",
-    "exportStatus": "État de l’export",
-    "ready": "Prêt",
-    "disabled": "Désactivé",
-    "searchActor": "Rechercher un acteur / ID",
-    "searchPlaceholder": "req_9a21b... / acteur / document",
+    "searchPlaceholder": "Rechercher des événements",
     "dateRange": "Période",
     "actionType": "Type d’action",
     "allActions": "Toutes les actions",
@@ -6447,232 +6251,128 @@
     "info": "Info",
     "warning": "Avertissement",
     "critical": "Critique",
-    "hideAdvanced": "Masquer les filtres avancés",
-    "advancedFilters": "Filtres avancés",
     "applyFilters": "Appliquer les filtres",
-    "clearFilters": "Effacer les filtres",
+    "clearFilters": "Retirer les filtres ajoutés",
     "organization": "Organisation",
-    "organizationPlaceholder": "UUID de l’organisation actuelle",
-    "actor": "Acteur",
-    "actorPlaceholder": "UUID, e-mail ou système",
+    "actor": "Personne",
     "result": "Résultat",
-    "allResults": "Tous les résultats",
     "success": "Réussite",
     "failure": "Échec",
     "unknown": "Inconnu",
     "entity": "Entité",
-    "entityPlaceholder": "document, collection...",
     "resourceId": "ID de ressource",
-    "resourcePlaceholder": "UUID de l’entité",
     "documentId": "ID du document",
-    "documentPlaceholder": "UUID du document",
     "collectionId": "ID de collection",
-    "collectionPlaceholder": "UUID de la collection",
     "ipAddress": "Adresse IP",
-    "ipPlaceholder": "Fragment IP ou sous-réseau",
     "sessionId": "ID de session",
-    "sessionPlaceholder": "Session / JTI",
     "requestId": "ID de requête",
-    "requestPlaceholder": "ID de requête de traçage",
-    "auditEvents": "Événements d’audit",
-    "showingCompact": "Affichage de {start}-{end} sur {total}",
-    "endpointUnavailable": "Le point de terminaison des journaux d’audit n’est pas configuré pour ce déploiement.",
-    "endpointUnavailableDescription": "Activez GET /admin/audit-logs dans le backend pour alimenter cette page.",
-    "loading": "Chargement des événements d’audit...",
-    "empty": "Aucun événement d’audit ne correspond aux filtres actuels.",
-    "timestampUtc": "Horodatage (UTC)",
+    "endpointUnavailable": "Cette installation ne propose pas de journal d'audit",
+    "empty": "Aucun événement sur cette période",
     "action": "Action",
-    "details": "Détails",
     "system": "Système",
-    "viewDetails": "Voir les détails",
-    "showingEvents": "Affichage de {start} à {end} sur {total} événements",
-    "previous": "Précédent",
-    "next": "Suivant",
-    "closeEventDetails": "Fermer les détails de l’événement",
-    "eventDetails": "Détails de l’événement",
-    "close": "Fermer",
-    "verifiedRecord": "Enregistrement immuable vérifié",
-    "resultSeverity": "Résultat / Sévérité",
-    "ipSession": "IP / Session",
-    "timestamp": "Horodatage",
-    "relatedLinks": "Liens associés",
     "openDocument": "Ouvrir le document",
     "openCollections": "Ouvrir les collections",
     "openChatSession": "Ouvrir la session de chat",
-    "beforeAfterSummary": "Résumé avant/après",
     "changedFields": "Champs modifiés",
     "before": "Avant",
     "after": "Après",
-    "sanitizedMetadata": "Métadonnées nettoyées",
-    "exportNotice": "Les exports contiennent uniquement des métadonnées nettoyées. Les secrets et le contenu privé des documents sont exclus.",
+    "exportNotice": "Les secrets et le contenu des documents ne font jamais partie de ces données.",
     "ranges": {
       "7d": "7 derniers jours",
       "30d": "30 derniers jours",
       "90d": "90 derniers jours"
-    }
+    },
+    "event": "Événement",
+    "time": "Quand",
+    "moreFilters": "Plus de filtres",
+    "moreFiltersCount": "Plus de filtres ({count})",
+    "technicalDetails": "Détails techniques"
   },
   "adminSecurityCenter": {
     "restricted": "Centre de sécurité restreint",
     "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent accéder au centre de sécurité.",
     "unavailable": "Centre de sécurité indisponible",
     "unavailableDescription": "Votre rôle n’a plus accès à cette section.",
-    "missingOrganization": "Contexte d’organisation manquant",
-    "missingOrganizationDescription": "Ouvrez cette page depuis un espace de travail actif.",
     "title": "Centre de sécurité de l’organisation",
-    "organizationAdmin": "Administrateur de l’organisation",
     "description": "Examinez les paramètres, avertissements et contrôles d’accès de sécurité.",
-    "exportLogs": "Exporter les journaux",
-    "postureSummary": "Résumé de la posture de sécurité",
-    "authentication": "Authentification",
-    "configured": "Configuré",
-    "active": "Actif",
-    "rolesAccess": "Rôles et accès",
-    "elevated": "{count} privilégiés",
-    "unavailableShort": "Indisponible",
-    "adminOwner": "{admins} admins · {owners} propriétaires",
-    "teamListingDisabled": "Liste d’équipe désactivée",
-    "domainRestrictions": "Restrictions de domaine",
-    "domainCount": "{count} domaines",
-    "open": "Ouvert",
-    "allowlistActive": "Liste autorisée active",
-    "noRestriction": "Aucune restriction",
-    "apiWebhooks": "API et webhooks",
-    "keysConfigured": "Clés configurées",
-    "notConfigured": "Non configuré",
-    "dataRetention": "Conservation des données",
-    "defaultPolicy": "Politique par défaut",
-    "auditHealth": "État de l’audit",
-    "healthy": "Sain",
     "warning": "Avertissement",
-    "securityRecommendations": "Recommandations de sécurité",
-    "viewAll": "Tout afficher",
-    "loadingSecuritySignals": "Chargement des signaux de sécurité...",
-    "securityRateLimited": "Signaux de sécurité limités",
-    "auditRateLimited": "Audit limité",
-    "noWarnings": "Aucun avertissement actif détecté.",
-    "securityControls": "Contrôles de sécurité",
-    "notApplicable": "N/D",
-    "operational": "Opérationnel : moteur de sécurité Rudix",
-    "compliance": "Conformité : SOC2 Type II, ISO 27001",
-    "plan": "Forfait",
-    "lastPostureAudit": "Dernier audit de posture",
-    "notAvailable": "Indisponible",
-    "actions": {
-      "fixNow": "Corriger",
-      "review": "Examiner",
-      "learnMore": "En savoir plus"
-    },
-    "severity": {
-      "high": "Sévérité élevée",
-      "medium": "Sévérité moyenne",
-      "info": "Info"
-    },
-    "categories": {
-      "infrastructure": "Infrastructure",
-      "identity": "Identité",
-      "policy": "Politique",
-      "aiSafety": "Sécurité IA",
-      "integrations": "Intégrations",
-      "security": "Sécurité"
-    },
     "controls": {
       "sessionPolicy": {
-        "label": "Politique de session",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "domainRestrictions": {
-        "label": "Restrictions de domaine",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "roleSettings": {
-        "label": "Paramètres des rôles",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "dataRetention": {
-        "label": "Conservation des données",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "auditLogs": {
-        "label": "Journaux d’audit",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "apiKeys": {
-        "label": "Clés API",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "webhooks": {
-        "label": "Webhooks",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "sso": {
-        "label": "SSO",
         "description": "Examinez et configurez ce contrôle de sécurité."
       },
       "billing": {
-        "label": "Contrôles de facturation",
         "description": "Examinez et configurez ce contrôle de sécurité."
       }
     },
     "warnings": {
-      "sessions-visibility-gap": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
-      },
       "mfa-disabled": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "La validation en deux étapes n'est pas exigée",
+        "description": "Un mot de passe volé suffit pour entrer. Exigez une seconde étape pour tous."
       },
       "sso-optional": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "La connexion par mot de passe est possible",
+        "description": "Si vous avez un fournisseur d'identité, n'autorisez que l'authentification unique. Les personnes qui partent perdent alors tous leurs accès."
       },
       "domain-allowlist-empty": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Tous les domaines e-mail sont acceptés",
+        "description": "Indiquez vos domaines si seules les personnes de votre organisation doivent avoir un compte."
       },
       "session-timeout-weak": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Les sessions durent longtemps",
+        "description": "Fixez une limite d'un jour ou d'une semaine, pour qu'un appareil perdu ne reste pas ouvert."
       },
       "retention-unbounded": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Les données sont gardées indéfiniment",
+        "description": "Indiquez après combien de jours les données sont supprimées."
       },
       "source-download-open": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Tout le monde peut télécharger les fichiers sources",
+        "description": "Ne l'autorisez qu'aux rôles qui en ont besoin."
       },
       "prompt-injection-disabled": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Les instructions cachées dans les documents ne sont pas bloquées",
+        "description": "Un document pourrait modifier le comportement de l'assistant. Demandez à l'exploitant d'activer la protection."
       },
       "citation-validation-disabled": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Les sources des réponses ne sont pas vérifiées",
+        "description": "Des réponses peuvent citer des sources qui ne les étayent pas. Contactez l'exploitant."
       },
       "tenant-isolation-inactive": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "La séparation des organisations n'est pas confirmée",
+        "description": "Contactez l'exploitant maintenant. D'autres organisations pourraient voir votre contenu."
       },
       "output-validation-disabled": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Les réponses ne sont pas vérifiées avant l'affichage",
+        "description": "Demandez à l'exploitant d'activer la vérification."
       },
       "audit-events-empty": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Le journal d'audit est vide",
+        "description": "Rien n'a été enregistré ces 30 derniers jours. Vérifiez l'enregistrement."
       },
       "audit-control-gaps": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée: {controls}."
-      },
-      "api-keys-control-missing": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
-      },
-      "webhooks-control-missing": {
-        "title": "Configuration de sécurité à examiner",
-        "description": "Cette configuration de sécurité doit être examinée et ajustée."
+        "title": "Certains types d'événements manquent dans le journal",
+        "description": "Absent des 100 derniers événements : {controls}. C'est normal si personne ne l'a fait."
       }
     },
     "auditRules": {
@@ -6690,197 +6390,115 @@
         "description": "Examinez régulièrement les accès et actions privilégiées."
       }
     },
-    "summaries": {
-      "noRetention": "Aucune limite de conservation",
-      "retentionDays": "Conservation de {count} jours",
-      "loadingRetention": "Chargement de la politique de conservation",
-      "deploymentUnavailable": "Indisponible dans ce déploiement",
-      "loadingSessions": "Chargement des sessions",
-      "sessionTelemetryUnavailable": "Télémétrie de session indisponible",
-      "activeSessions": "{count} sessions actives",
-      "sessionEndpointUnavailable": "Point de terminaison des sessions indisponible",
-      "loadingAudit": "Chargement de l’état de l’audit",
-      "auditUnavailable": "État de l’audit indisponible",
-      "auditEvents": "{events} événements, {failures} échecs"
-    }
-  },
-  "adminGovernance": {
-    "restricted": "Gouvernance administrateur restreinte",
-    "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent gérer les politiques agent et MCP.",
-    "unavailable": "Paramètres de gouvernance indisponibles",
-    "unavailableDescription": "Votre rôle n’a plus accès aux paramètres de gouvernance.",
-    "loading": "Chargement des paramètres de gouvernance",
-    "loadingDescription": "Préparation de la politique de l’organisation.",
-    "loadError": "Impossible de charger les paramètres de gouvernance",
-    "eyebrow": "Administration Rudix",
-    "title": "Gouvernance des agents et de MCP",
-    "description": "Contrôlez le mode agent, l’exposition MCP, les outils autorisés et les budgets.",
-    "warnings": "Avertissements de gouvernance",
-    "saveError": "Impossible d’enregistrer la politique de gouvernance",
-    "policyToggles": "Options de politique",
-    "enableAgenticMode": "Activer le mode agent",
-    "allowMcpExposure": "Autoriser l’exposition MCP pour cette organisation",
-    "allowSideEffects": "Autoriser les outils à effets",
-    "sideEffectAcknowledgement": "Je reconnais que ces outils peuvent modifier les données et nécessitent des approbations.",
-    "mcpEndpoint": "Point de terminaison MCP",
-    "mcpFeatureFlag": "Indicateur MCP",
-    "enabled": "Activé",
-    "disabled": "Désactivé",
-    "transport": "Transport",
-    "endpoint": "Point de terminaison",
-    "authRequired": "Authentification requise",
-    "yes": "Oui",
-    "no": "Non",
-    "rateLimit": "Limite de débit",
-    "externalConnectors": "Connecteurs externes",
-    "enabledGlobal": "Activé ({count} globaux)",
-    "mcpUnavailable": "État MCP indisponible",
-    "mcpUnavailableDescription": "Le backend n’a renvoyé aucun état MCP.",
-    "toolAllowlist": "Liste des outils autorisés",
-    "toolAllowlistDescription": "Seuls les outils sélectionnés sont disponibles pour l’agent.",
-    "effect": {
-      "read_only": "Read only",
-      "side_effect": "Side effect"
+    "retry": "Réessayer",
+    "incomplete": "Une partie de cette page n'a pas pu être chargée.",
+    "todo": {
+      "title": "À améliorer",
+      "none": "Rien à faire. Tous les réglages vérifiables sont corrects.",
+      "unknown": "Tout n'a pas pu être vérifié, la liste peut être incomplète.",
+      "open": "Ouvrir",
+      "openNamed": "Ouvrir : {name}"
     },
-    "budgets": "Budgets",
-    "budget": {
-      "maxSteps": "Max steps",
-      "maxToolCalls": "Max tool calls / run",
-      "maxTimeout": "Max tool timeout (ms)",
-      "maxInputBytes": "Max input bytes",
-      "maxOutputBytes": "Max output bytes",
-      "maxRetries": "Max retry attempts",
-      "maxTokens": "Max total tokens (optional)",
-      "maxCost": "Max total cost USD (optional)"
-    },
-    "externalServers": "Serveurs MCP externes",
-    "configuredCount": "{count} configurés",
-    "remove": "Supprimer",
-    "noExternalServers": "Aucun serveur MCP externe",
-    "noExternalServersDescription": "Ajoutez une configuration de serveur approuvée.",
-    "addExternalServer": "Ajouter un serveur externe",
-    "serverIdPlaceholder": "server_id",
-    "serverUrlPlaceholder": "https://server.example.com/mcp",
-    "auth": {
-      "none": "auth: none",
-      "bearer": "auth: bearer",
-      "header": "auth: header"
-    },
-    "secretRefPlaceholder": "secret ref",
-    "authHeaderPlaceholder": "auth header name (optional)",
-    "allowToolsPlaceholder": "allow tools (comma list)",
-    "exposeMcpSurface": "Exposer sur la surface MCP",
-    "requireApprovals": "Exiger des approbations pour les effets",
-    "addServer": "Ajouter le serveur",
-    "reset": "Réinitialiser",
-    "saving": "Enregistrement...",
-    "savePolicy": "Enregistrer la politique de gouvernance",
-    "providerSecurity": {
-      "title": "Confidentialité et sécurité des fournisseurs",
-      "description": "Contrôlez les fournisseurs d’IA autorisés, les limites locales des données et l’approbation de la sélection des modèles.",
-      "localOnly": "Mode local uniquement",
-      "localOnlyDescription": "Toutes les requêtes de modèle doivent utiliser un fournisseur local. Les fournisseurs cloud sont bloqués au niveau du routage.",
-      "cloudFallback": "Autoriser le secours cloud",
-      "cloudFallbackDescription": "En cas d’échec d’un fournisseur local, autorisez le recours à un fournisseur cloud configuré.",
-      "adminOnly": "Sélection des modèles réservée aux administrateurs",
-      "adminOnlyDescription": "Seuls les administrateurs et propriétaires peuvent modifier les paramètres du fournisseur et du modèle.",
-      "allowedProfiles": "Profils de fournisseur autorisés",
-      "allowedProfilesDescription": "Liste séparée par des virgules des clés de fournisseurs autorisés, par exemple",
-      "profilesPlaceholder": "p. ex. local, openai",
-      "retentionAcknowledgement": "Je confirme que les journaux, traces et systèmes de surveillance restent dans les limites du déploiement local.",
-      "cloudAcknowledgement": "Je reconnais que l’accès au cloud peut transmettre le contenu des documents et les requêtes à un service d’IA externe."
+    "facts": {
+      "title": "En bref",
+      "loading": "Chargement…",
+      "failed": "Chargement impossible",
+      "notOffered": "Non disponible ici",
+      "admins": "Personnes avec un contrôle total",
+      "adminsValue": "{owners} propriétaires et {admins} admins sur {total} personnes",
+      "sessions": "Vos appareils connectés",
+      "domains": "Domaines e-mail autorisés",
+      "anyDomain": "Tous",
+      "retention": "Conservation des données",
+      "noRetention": "Sans limite",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "events": "Journal d'audit, 30 derniers jours",
+      "eventsValue": "{count, plural, one {# événement} other {# événements}} ; dans les 100 derniers : {failures} échoués, {severe} graves",
+      "checked": "Protection des réponses vérifiée"
     }
   },
   "adminModelProvider": {
-    "restricted": "Paramètres du fournisseur restreints",
-    "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent gérer cette configuration.",
-    "unavailable": "Paramètres du fournisseur indisponibles",
-    "unavailableDescription": "Votre rôle n’a plus accès à ces paramètres.",
-    "loading": "Chargement des paramètres du fournisseur",
-    "loadingDescription": "Préparation de la configuration de l’organisation.",
-    "loadError": "Impossible de charger les paramètres",
-    "eyebrow": "Administration Rudix",
-    "title": "Paramètres du fournisseur de modèles",
-    "description": "Configurez le fournisseur LLM, les modèles, les délais, les nouvelles tentatives et le secours. Les clés API sont gérées uniquement par variables d’environnement.",
-    "effectivePolicy": "Politique effective",
-    "orgOverride": "Remplacement de l’organisation",
-    "systemDefault": "Valeur système",
-    "yes": "Oui",
-    "no": "Non",
-    "missingKeyWarning": "Aucune clé API LLM n’est définie dans l’environnement. Les appels échoueront jusqu’à sa configuration.",
-    "editOverrides": "Modifier les remplacements",
-    "createOverrides": "Créer des remplacements",
-    "resetDefaults": "Rétablir les valeurs système",
-    "editorDescription": "Laissez un champ vide pour hériter de la valeur système.",
-    "changeNotePlaceholder": "Motif de cette modification",
-    "saving": "Enregistrement...",
-    "saveSettings": "Enregistrer les paramètres",
-    "cancel": "Annuler",
-    "resetTitle": "Rétablir les valeurs système ?",
-    "resetDescription": "Tous les remplacements de l’organisation seront supprimés.",
-    "resetReasonPlaceholder": "Motif facultatif",
-    "resetting": "Réinitialisation...",
-    "confirmReset": "Confirmer",
-    "changeHistory": "Historique des modifications",
-    "entries": "{count} entrées",
-    "changedBy": "par {id}",
+    "missingKeyWarning": "Aucune clé pour les réponses n’est configurée sur ce serveur. Les questions échouent tant qu’il n’y en a pas.",
+    "resetTitle": "Revenir aux valeurs par défaut ?",
+    "resetDescription": "Tous les choix de modèles de votre organisation sont supprimés. Les nouvelles questions utilisent aussitôt les modèles de ce serveur.",
     "fields": {
       "provider": "Fournisseur",
-      "llmModel": "Modèle LLM",
-      "embeddingModel": "Modèle d’intégration",
-      "maxTokens": "Jetons maximum",
-      "timeout": "Délai (s)",
-      "maxRetries": "Tentatives maximum",
+      "llmModel": "Modèle pour les réponses",
+      "embeddingModel": "Modèle pour la recherche",
+      "maxTokens": "Réponse la plus longue, en jetons",
+      "timeout": "Attente maximale, en secondes",
+      "maxRetries": "Nouvelles tentatives",
       "fallbackModel": "Modèle de secours",
-      "disabledModels": "Modèles désactivés",
-      "keyConfigured": "Clé LLM configurée",
-      "maxTokensOptional": "Jetons maximum (facultatif)",
-      "timeoutOptional": "Délai en secondes (facultatif)",
-      "maxRetriesOptional": "Tentatives maximum (0–10, facultatif)",
-      "fallbackOptional": "Modèle de secours (facultatif)",
-      "disabledModelsComma": "Modèles désactivés (séparés par des virgules)",
-      "changeNote": "Note de modification (facultative)"
+      "disabledModels": "Modèles bloqués",
+      "changeNote": "Motif du changement",
+      "wait": "Attend au plus"
+    },
+    "explain": "Les modèles que Rudix utilise pour cette organisation. Les clés d’API ne sont jamais affichées ici.",
+    "change": "Modifier les modèles",
+    "useDefaults": "Revenir aux valeurs par défaut",
+    "inUse": "Utilisés actuellement",
+    "fromOrg": "Choisis par votre organisation.",
+    "fromSystem": "Les valeurs par défaut de ce serveur.",
+    "none": "Aucun",
+    "noLimit": "Aucune limite propre",
+    "seconds": "{count, plural, one {# seconde} other {# secondes}}",
+    "form": {
+      "intro": "Laissez un champ vide pour garder la valeur par défaut.",
+      "fallbackHint": "Utilisé quand le modèle principal ne répond pas.",
+      "disabledHint": "Séparez les noms par des virgules.",
+      "noteHint": "Facultatif. Affiché dans les changements précédents.",
+      "cannotClear": "Une valeur enregistrée ne peut pas être vidée ici. Saisissez-en une autre ou revenez aux valeurs par défaut.",
+      "save": "Enregistrer les modèles",
+      "limits": "Limites et modèles bloqués"
+    },
+    "saved": "Enregistré. Les nouvelles questions utilisent ces modèles.",
+    "history": {
+      "title": "Changements précédents",
+      "change": "Changement",
+      "noNote": "Réglages modifiés",
+      "when": "Quand",
+      "person": "ID de la personne",
+      "version": "Version",
+      "empty": "Aucun changement pour l’instant"
     }
   },
   "adminModelDiagnostics": {
-    "restricted": "Diagnostic des modèles restreint",
-    "restrictedDescription": "Vous devez être connecté pour consulter le diagnostic des fournisseurs.",
-    "unavailable": "Diagnostic des modèles indisponible",
-    "unavailableDescription": "Votre rôle n’a pas accès au diagnostic des fournisseurs.",
-    "loading": "Chargement du diagnostic des fournisseurs",
-    "loadingDescription": "Récupération de la configuration des fournisseurs.",
-    "loadError": "Impossible de charger le diagnostic",
-    "eyebrow": "Administration Rudix",
-    "title": "Diagnostic des fournisseurs de modèles",
-    "description": "Vérifiez que les fournisseurs de génération et d’intégration sont configurés et accessibles. Les clés API et URL de base ne sont jamais affichées.",
-    "adminDescription": "Utilisez Tester la connexion pour lancer une vérification en direct.",
-    "empty": "Aucune configuration de fournisseur trouvée.",
-    "generation": "Génération",
-    "embeddings": "Intégrations",
-    "providerHeading": "Fournisseur de {name}",
-    "configured": "Configuré",
-    "notConfigured": "Non configuré",
-    "taskAssignments": "Affectations de tâches",
-    "capabilitiesTitle": "Capacités",
+    "empty": "Aucun modèle configuré",
+    "generation": "Réponses",
+    "embeddings": "Recherche",
+    "configured": "Configurée",
+    "notConfigured": "Absente sur ce serveur",
     "capabilities": {
       "jsonMode": "Mode JSON",
-      "toolCalling": "Appel d’outils",
+      "toolCalling": "Outils",
       "streaming": "Diffusion",
       "embedding": "Intégration"
     },
     "contextWindow": "{count}k de contexte",
-    "reindexWarning": "La dimension du modèle d’intégration ne correspond pas au stockage vectoriel. Une réindexation complète est requise.",
-    "credentialsWarning": "Les identifiants du fournisseur ne sont pas définis dans l’environnement. Les appels échoueront jusqu’à leur configuration.",
+    "reindexWarning": "Le modèle de recherche ne correspond pas à l’index actuel. Tous les documents doivent être préparés à nouveau avant de l’utiliser.",
+    "credentialsWarning": "Un modèle n’a pas de clé sur ce serveur. Ses appels échouent tant que l’exploitant n’en ajoute pas.",
     "testing": "Test en cours…",
     "testConnection": "Tester la connexion",
     "statuses": {
-      "ok": "Connecté",
+      "ok": "Fonctionne",
       "configuration_error": "Non configuré",
       "unknown_provider": "Fournisseur inconnu",
-      "unreachable": "Inaccessible",
+      "unreachable": "Injoignable",
       "timeout": "Délai dépassé",
-      "error": "Erreur"
-    }
+      "error": "Échec"
+    },
+    "explain": "Vérifiez que les modèles sont joignables. Les clés et adresses ne sont jamais affichées.",
+    "label": "Connexions des modèles",
+    "columns": {
+      "use": "Utilisé pour",
+      "model": "Modèle",
+      "state": "Clé",
+      "can": "Capacités",
+      "tasks": "Tâches",
+      "test": "Connexion"
+    },
+    "dimension": "{count} dimensions",
+    "notTested": "Non testé"
   },
   "adminSafetyEvals": {
     "status": "État",
@@ -6931,48 +6549,38 @@
   },
   "adminApiKeys": {
     "title": "Clés API",
-    "description": "Gérez les clés API limitées par portée pour l’accès programmatique à Rudix.",
     "admin": "Administration",
-    "loading": "Chargement des clés API…",
     "errors": {
       "permissionRequired": "Vous avez besoin de l’autorisation api_keys:list pour accéder à cette page.",
       "forbidden": "Vous n’avez pas accès à la gestion des clés API."
     },
-    "copyKey": "Copier la clé",
-    "copied": "Copiée !",
     "created": {
-      "title": "Clé API créée - copiez-la maintenant",
-      "description": "C’est la seule fois où la clé complète est affichée. Conservez-la en lieu sûr."
+      "title": "Votre clé d'API",
+      "label": "Clé d'API"
     },
     "prefix": "Préfixe",
-    "scopes": "Portées",
-    "done": "Terminé",
+    "scopes": "Autorisée à",
     "form": {
-      "createTitle": "Créer une clé API",
-      "editTitle": "Modifier la clé API",
+      "createTitle": "Nouvelle clé d'API",
+      "editTitle": "Modifier la clé d'API",
       "name": "Nom",
       "namePlaceholder": "p. ex. clé d’intégration CI",
       "description": "Description",
-      "descriptionPlaceholder": "Description facultative",
-      "scopesHint": "Les portées ne peuvent pas être modifiées après la création. Faites pivoter la clé pour les changer."
+      "scopesHint": "Choisissez seulement le nécessaire. Non modifiable ensuite."
     },
-    "close": "Fermer",
-    "saving": "Enregistrement…",
     "createKey": "Créer une clé",
-    "createKeyWithPlus": "+ Créer une clé",
     "saveChanges": "Enregistrer les modifications",
-    "cancel": "Annuler",
     "scopeLabels": {
-      "documentsRead": "Documents - lecture",
-      "documentsWrite": "Documents - écriture",
-      "collectionsRead": "Collections - lecture",
-      "collectionsWrite": "Collections - écriture",
-      "chatWrite": "Chat - écriture",
-      "evaluationsRun": "Évaluations - exécuter",
-      "evaluationsManage": "Évaluations - gérer les jeux et les portes (CI)",
-      "qualityGatesRun": "Portes qualité - exécuter (CI)",
-      "webhooksManage": "Webhooks - gérer",
-      "connectorsManage": "Connecteurs - gérer"
+      "documentsRead": "Lire les documents",
+      "documentsWrite": "Modifier les documents",
+      "collectionsRead": "Lire les collections",
+      "collectionsWrite": "Modifier les collections",
+      "chatWrite": "Poser des questions",
+      "evaluationsRun": "Lancer des évaluations",
+      "evaluationsManage": "Gérer les évaluations",
+      "qualityGatesRun": "Lancer des contrôles qualité",
+      "webhooksManage": "Gérer les webhooks",
+      "connectorsManage": "Gérer les sources connectées"
     },
     "statuses": {
       "active": "Active",
@@ -6982,21 +6590,25 @@
     "neverUsed": "Jamais utilisée",
     "expires": "Expire",
     "edit": "Modifier",
-    "rotate": "Faire pivoter",
+    "rotate": "Remplacer la clé",
     "revoke": "Révoquer",
-    "activeKeys": "Clés actives",
-    "revokedKeys": "Clés révoquées",
     "empty": {
-      "noActive": "Aucune clé API active.",
-      "createOne": "En créer une",
-      "enableAccess": "pour activer l’accès programmatique."
+      "title": "Aucune clé d'API",
+      "description": "Une clé permet à un autre programme d'utiliser Rudix."
     },
     "revokeDialog": {
       "title": "Révoquer « {name} » ?",
       "description": "La clé cessera immédiatement de fonctionner. Cette action est irréversible."
     },
-    "revoking": "Révocation…",
-    "revokeKey": "Révoquer la clé"
+    "revokeKey": "Révoquer la clé",
+    "startsWith": "Commence par",
+    "noScopes": "Rien",
+    "status": "État",
+    "rotateKey": "Remplacer la clé",
+    "rotateDialog": {
+      "title": "Remplacer « {name} » ?",
+      "description": "Vous obtenez une nouvelle clé. L'ancienne cesse aussitôt de fonctionner ; les programmes qui l'utilisent ont besoin de la nouvelle."
+    }
   },
   "agentWorkspace": {
     "statuses": {
@@ -7231,20 +6843,6 @@
       "cacheHit": "Résultat en cache",
       "truncated": "Seules les premières étapes sont affichées."
     },
-    "policy": {
-      "specTokens": "Jetons de spécification",
-      "withinBudget": "Dans le budget",
-      "overBudget": "Au-dessus du budget (non proposé)",
-      "noSpec": "Non proposé à la boucle",
-      "defaultsTitle": "Budgets d'exécution par défaut",
-      "defaultsBody": "Valeurs d'environnement avec lesquelles chaque exécution démarre. Les valeurs de jetons et de coût s'appliquent aux exécutions en boucle d'outils. Une requête peut les réduire, jamais les augmenter.",
-      "runtimeMode": "Mode d'exécution",
-      "maxSteps": "Étapes max.",
-      "maxToolCalls": "Appels d'outils max.",
-      "maxTokens": "Jetons max.",
-      "maxCost": "Coût max. (USD)",
-      "specMax": "Jetons de spécification max. par outil"
-    },
     "detailTabs": "Détails de la tâche",
     "backToTasks": "Toutes les tâches",
     "trace": {
@@ -7424,25 +7022,14 @@
     }
   },
   "adminRoles": {
-    "adminEyebrow": "Administration",
     "title": "Rôles et autorisations",
     "description": "Gérez les rôles intégrés et créez des rôles personnalisés pour votre organisation.",
     "createRole": "Créer un rôle",
-    "createRoleWithPlus": "+ Créer un rôle",
-    "builtInRoles": "Rôles intégrés",
-    "customRoles": "Rôles personnalisés",
     "builtInBadge": "Intégré",
-    "basedOn": "Basé sur {role}",
-    "morePermissions": "+{count} autres",
-    "viewPermissions": "Voir les autorisations",
     "edit": "Modifier",
     "delete": "Supprimer",
     "permissions": "Autorisations",
-    "close": "Fermer",
     "cancel": "Annuler",
-    "empty": "Aucun rôle personnalisé.",
-    "createOne": "Créez-en un",
-    "emptySuffix": "pour compléter les rôles intégrés.",
     "form": {
       "createTitle": "Créer un rôle personnalisé",
       "editTitle": "Modifier le rôle personnalisé",
@@ -7459,40 +7046,31 @@
     "deleteDialog": {
       "title": "Supprimer « {name} » ?",
       "description": "Les membres affectés à ce rôle reprendront leur rôle intégré de base. Cette action est irréversible.",
-      "deleting": "Suppression…",
       "confirm": "Supprimer le rôle"
     },
     "errors": {
       "permissionRequired": "L’autorisation roles:view est nécessaire pour accéder à cette page.",
       "accessDenied": "Vous n’avez pas accès à la gestion des rôles."
-    }
+    },
+    "type": "Type",
+    "custom": "Personnalisé",
+    "customBasedOn": "Personnalisé, basé sur {role}",
+    "emptyList": "Aucun rôle"
   },
   "adminPermissions": {
-    "adminEyebrow": "Administration",
     "title": "Gestion des accès",
     "description": "Gérez la matrice des autorisations des rôles ainsi que les autorisations et refus explicites par ressource.",
-    "securityNoteLabel": "Note de sécurité :",
-    "securityNote": "L’autorisation du backend fait foi. Les contrôles du frontend servent uniquement à l’expérience utilisateur et ne remplacent jamais l’application côté backend. Les modifications dangereuses sont bloquées automatiquement.",
     "cancel": "Annuler",
-    "saving": "Enregistrement…",
     "saveChanges": "Enregistrer",
     "confirmChange": "Confirmer",
     "permission": "Autorisation",
     "select": "Sélectionner…",
-    "all": "tous",
-    "never": "jamais",
-    "revoke": "Révoquer",
-    "revoking": "Révocation…",
     "view": "Voir",
-    "optional": "(facultatif)",
     "showing": "{count} sur {total} affichés",
     "tabs": {
       "roleMatrix": "Matrice des rôles",
-      "resourceGrants": "Autorisations de ressources",
-      "resourceDenies": "Refus de ressources",
       "conflicts": "Conflits",
-      "accessDebugger": "Débogueur d’accès",
-      "ariaLabel": "Onglets des autorisations"
+      "conflict": "Conflit"
     },
     "statuses": {
       "active": "Actif",
@@ -7511,122 +7089,131 @@
       "blocking": "Bloquant",
       "security_risk": "Risque de sécurité"
     },
-    "outcomes": {
-      "allow": "Autoriser",
-      "deny": "Refuser",
-      "neutral": "Neutre",
-      "pass": "Réussi",
-      "skip": "Ignoré"
-    },
     "columns": {
-      "principal": "Principal",
-      "principalType": "Type de principal",
-      "principalValue": "Valeur du principal",
       "resource": "Ressource",
-      "resourceType": "Type de ressource",
       "resourceId": "ID de ressource",
       "action": "Action",
       "reason": "Motif",
       "status": "Statut",
       "expires": "Expiration",
-      "subject": "Sujet",
       "detected": "Détecté",
       "grantId": "ID d’autorisation",
       "denyId": "ID de refus",
-      "type": "Type",
       "severity": "Gravité"
-    },
-    "filters": {
-      "allResourceTypes": "Tous les types de ressources",
-      "allStatuses": "Tous les statuts",
-      "allSeverities": "Toutes les gravités"
     },
     "matrix": {
       "notGranted": "Non accordé",
       "granted": "Accordé",
       "grantedOverridden": "Accordé (valeur par défaut remplacée)",
-      "descriptionBefore": "La matrice indique les autorisations de chaque rôle intégré. Les cellules marquées par",
-      "descriptionAfter": "diffèrent des valeurs par défaut de Rudix.",
-      "editing": "Modification : {role}",
-      "editRolePermissions": "Modifier les autorisations des rôles",
       "editRole": "Modifier {role}",
       "confirmOwnerTitle": "Confirmer la modification du rôle propriétaire",
-      "confirmOwnerDescription": "Vous modifiez le rôle Propriétaire. Cela affecte tous les propriétaires de l’organisation. Continuer ?"
+      "confirmOwnerDescription": "Vous modifiez le rôle Propriétaire. Cela affecte tous les propriétaires de l’organisation. Continuer ?",
+      "empty": "Aucun rôle à comparer",
+      "legend": "Une coche signifie que le rôle a la permission. Une coche avec * diffère de la valeur par défaut de Rudix."
     },
     "access": {
-      "grant": "Autorisation",
-      "deny": "Refus",
-      "grantAction": "Autorisation",
-      "denyAction": "Refus",
-      "add": "+ Ajouter : {kind}",
-      "new": "Nouvelle entrée : {kind}",
-      "create": "Créer : {kind}",
-      "empty": "Aucune entrée « {kind} » ne correspond aux filtres.",
-      "emptyGrants": "Aucune autorisation ne correspond aux filtres.",
-      "emptyDenies": "Aucun refus ne correspond aux filtres.",
       "principalPlaceholder": "p. ex. UUID utilisateur ou nom d’équipe",
-      "blankAll": "(vide = tous)",
-      "resourceIdPlaceholder": "Laisser vide pour appliquer à tous",
-      "reasonPlaceholder": "Note d’audit facultative",
-      "revokeTitle": "Révoquer : {kind} ?",
-      "allParenthetical": "(tous)"
+      "reasonPlaceholder": "Note d’audit facultative"
     },
     "conflicts": {
       "detailTitle": "Détail du conflit",
       "noSummary": "Aucun résumé disponible",
       "suggestedRemediation": "Correction suggérée",
-      "updateStatus": "Mettre à jour le statut",
-      "resolutionPlaceholder": "Note de résolution (facultatif)",
       "markInvestigating": "Marquer en cours d’analyse",
       "markResolved": "Marquer comme résolu",
       "dismiss": "Rejeter",
-      "scanning": "Analyse…",
       "runScan": "Lancer l’analyse",
       "scanComplete": "Analyse terminée - {detected} conflits détectés, {created} nouveaux.",
-      "empty": "Aucun conflit ne correspond aux filtres actuels.",
-      "runAScan": "Lancer une analyse",
-      "emptySuffix": "pour détecter de nouveaux conflits."
+      "description": "Règles qui se contredisent. Une analyse en cherche de nouvelles.",
+      "none": "Aucun conflit trouvé",
+      "noneHint": "Lancez une analyse après avoir modifié des règles ou des rôles.",
+      "note": "Note (facultatif)"
     },
     "debugger": {
-      "description": "Simulez le moteur de règles pour comprendre pourquoi l’accès est autorisé ou refusé. Seules les métadonnées structurelles sont renvoyées ; aucun contenu n’est exposé.",
-      "checkAccess": "Vérifier l’accès",
-      "subjectUserId": "ID de l’utilisateur sujet",
-      "subjectPlaceholder": "UUID de l’utilisateur à vérifier",
-      "resourcePlaceholder": "Laisser vide pour vérifier l’accès générique",
-      "checking": "Vérification…",
-      "subjectRequired": "L’ID de l’utilisateur sujet est obligatoire.",
-      "rule": "Règle",
-      "policyTrace": "Trace de la règle",
-      "howToGrant": "Comment accorder l’accès",
-      "requestId": "ID de requête"
+      "description": "Simulez le moteur de règles pour comprendre pourquoi l’accès est autorisé ou refusé. Seules les métadonnées structurelles sont renvoyées ; aucun contenu n’est exposé."
     },
     "errors": {
       "rolesViewRequired": "L’autorisation roles:view est nécessaire.",
       "securityViewRequired": "L’autorisation security_center:view est nécessaire.",
       "pagePermissionRequired": "L’autorisation roles:view est nécessaire pour accéder à cette page."
+    },
+    "edit": "Modifier",
+    "rules": {
+      "who": "Qui",
+      "whoValue": "ID utilisateur ou nom",
+      "what": "Quoi",
+      "idHint": "Laissez vide pour couvrir tous ceux de ce type.",
+      "allOfThem": "Tous",
+      "remove": "Retirer la règle",
+      "grant": {
+        "title": "Règles d'autorisation",
+        "description": "Donnez à une personne, une équipe ou un rôle l'accès à un élément que son rôle ne comprend pas.",
+        "add": "Ajouter une règle",
+        "formTitle": "Nouvelle règle d'autorisation",
+        "empty": "Aucune règle d'autorisation",
+        "removeTitle": "Retirer cette règle d'autorisation ?",
+        "removeDescription": "{who} perd cet accès immédiatement : {action}, {resource}."
+      },
+      "deny": {
+        "title": "Règles de blocage",
+        "description": "Bloquez une personne, une équipe ou un rôle, même si son rôle l'autorise. Un blocage l'emporte toujours.",
+        "add": "Ajouter un blocage",
+        "formTitle": "Nouvelle règle de blocage",
+        "empty": "Aucune règle de blocage",
+        "removeTitle": "Retirer ce blocage ?",
+        "removeDescription": "Cela rétablit l'accès : {who} pourra de nouveau faire ce que son rôle autorise ({action}, {resource})."
+      }
+    },
+    "principals": {
+      "user": "Personne",
+      "team": "Équipe",
+      "group": "Groupe",
+      "role": "Rôle"
+    },
+    "resources": {
+      "document": "Document",
+      "collection": "Collection",
+      "connector": "Source connectée",
+      "connector_source_item": "Élément d'une source",
+      "citation": "Citation",
+      "graph_entity": "Entrée du graphe de connaissances",
+      "graph_evidence": "Preuve du graphe de connaissances",
+      "evaluation": "Évaluation",
+      "saved_answer": "Réponse enregistrée",
+      "knowledge_card": "Fiche de connaissance",
+      "api_key": "Clé d'API"
+    },
+    "actionNames": {
+      "read_only": "Lecture seule",
+      "list": "Voir dans les listes",
+      "view": "Ouvrir et lire",
+      "search": "Rechercher",
+      "chat": "Utiliser dans le chat",
+      "cite": "Citer",
+      "create": "Créer",
+      "manage": "Gérer",
+      "sync": "Synchroniser",
+      "export": "Exporter",
+      "evaluate": "Évaluer",
+      "delete": "Supprimer"
     }
   },
   "adminAccessDebugger": {
-    "eyebrow": "Administration · Sécurité",
-    "title": "Débogueur d’accès",
-    "description": "Simulez le moteur de règles d’autorisation pour comprendre précisément pourquoi un utilisateur peut ou non accéder à une ressource. Seules les métadonnées structurelles sont renvoyées et chaque simulation est auditée.",
-    "securityNoteLabel": "Note de sécurité :",
-    "securityNote": "Cet outil simule l’autorisation de production avec de vraies métadonnées de base de données : autorisations, refus, ACL et appartenances aux collections. Les résultats correspondent à l’application du backend. Toutes les simulations sont isolées par organisation et auditées.",
-    "showLess": "Afficher moins",
-    "more": "+{count} autres",
+    "title": "Vérificateur d'accès",
+    "description": "Choisissez une personne et un élément pour voir si l'accès existe et pourquoi. Aucun contenu n'est affiché et chaque vérification est inscrite au journal d'audit.",
     "statuses": {
-      "allowed": "Autorisé",
-      "inherited": "Autorisé (via la collection)",
-      "denied": "Refusé",
-      "restricted": "Restreint (ACL du connecteur)",
-      "unavailable": "Indisponible",
-      "staleAcl": "ACL obsolète",
-      "unknown": "Inconnu"
+      "allowed": "A accès",
+      "inherited": "A accès par une collection",
+      "denied": "Pas d'accès",
+      "restricted": "Pas d'accès : limité par la source connectée",
+      "unavailable": "Pas d'accès : l'élément n'est pas disponible",
+      "staleAcl": "Incertain : les autorisations de la source sont obsolètes",
+      "unknown": "Impossible à déterminer"
     },
     "outcomes": {
-      "allow": "Autoriser",
-      "deny": "Refuser",
-      "pass": "Validé",
+      "allow": "Autorise",
+      "deny": "Bloque",
+      "pass": "Sans effet",
       "skip": "Ignoré",
       "neutral": "Neutre"
     },
@@ -7643,12 +7230,11 @@
       "systemPolicy": "Règle système"
     },
     "links": {
-      "auditLogs": "Voir les journaux d’audit",
-      "accessManagement": "Voir la gestion des accès"
+      "auditLogs": "Ouvrir le journal d'audit",
+      "accessManagement": "Ouvrir les règles d'accès"
     },
     "userSearch": {
       "placeholder": "Rechercher par nom ou e-mail…",
-      "ariaLabel": "Rechercher un utilisateur",
       "clear": "Effacer la sélection",
       "searching": "Recherche…",
       "empty": "Aucun utilisateur trouvé"
@@ -7656,40 +7242,31 @@
     "result": {
       "rule": "Règle",
       "reason": "Motif",
-      "subject": "Sujet",
-      "resource": "Ressource",
-      "reasonChain": "Chaîne de décision",
-      "howToGrant": "Comment accorder l’accès",
-      "troubleshoot": "Dépannage",
-      "effectivePermissions": "Autorisations effectives ({count})",
+      "reasonChain": "Pourquoi",
+      "howToGrant": "Comment donner l'accès",
+      "effectivePermissions": "Toutes les autorisations de cette personne ({count})",
       "policyTrace": "Trace de la règle ({count} règles)",
-      "requestId": "ID de requête"
+      "requestId": "ID de requête",
+      "technical": "Détails techniques"
     },
     "empty": {
-      "title": "Aucune simulation",
-      "description": "Sélectionnez un utilisateur, un type de ressource et une action, puis cliquez sur Simuler pour afficher la décision complète."
+      "description": "La réponse s'affiche ici."
     },
     "form": {
-      "title": "Paramètres de simulation",
-      "subjectUser": "Utilisateur sujet",
-      "resourceType": "Type de ressource",
+      "subjectUser": "Personne",
+      "resourceType": "Élément",
       "action": "Action",
-      "resourceId": "ID de ressource",
-      "resourceIdOptional": "(facultatif - charge l’ACL réelle)",
-      "resourceIdPlaceholder": "UUID de la ressource",
-      "resourceIdHelp": "Lorsqu’il est fourni, le simulateur charge les autorisations, refus et appartenances réels de cette ressource.",
-      "simulate": "Simuler",
-      "simulating": "Simulation…",
-      "simulatingAccess": "Simulation de l’accès"
+      "resourceId": "ID de l'élément (facultatif)",
+      "resourceIdHelp": "Avec un ID, les règles de cet élément sont aussi vérifiées.",
+      "simulate": "Vérifier l'accès"
     },
     "errors": {
-      "permissionRequired": "L’autorisation security_center:view est nécessaire pour utiliser le débogueur d’accès.",
-      "selectUser": "Sélectionnez d’abord un utilisateur sujet."
+      "permissionRequired": "Il vous faut l'autorisation security_center:view pour vérifier les accès."
     }
   },
   "adminSso": {
-    "title": "SSO d’entreprise / SAML",
-    "description": "Configurez l’authentification unique afin que les utilisateurs de votre domaine s’authentifient auprès de votre fournisseur d’identité.",
+    "title": "Authentification unique",
+    "description": "Les personnes de votre domaine se connectent avec votre fournisseur d'identité.",
     "statuses": {
       "enabled": "Activé",
       "disabled": "Désactivé"
@@ -7697,64 +7274,55 @@
     "actions": {
       "edit": "Modifier",
       "remove": "Supprimer",
-      "copy": "Copier",
-      "copied": "Copié",
       "cancel": "Annuler",
-      "testing": "Test...",
       "testConnection": "Tester la connexion",
-      "saving": "Enregistrement...",
-      "saveConfiguration": "Enregistrer la configuration"
+      "saveConfiguration": "Enregistrer"
     },
     "fields": {
-      "spEntityId": "ID d’entité SP",
-      "acsUrl": "URL ACS",
-      "idpMetadataUrl": "URL des métadonnées IdP",
-      "idpSsoUrl": "URL SSO IdP",
-      "idpEntityId": "ID d’entité IdP",
-      "emailDomain": "Domaine de messagerie",
-      "ssoType": "Type de SSO",
-      "idpMetadataXml": "XML des métadonnées IdP",
-      "idpSsoUrlOptional": "URL SSO IdP (facultatif)",
-      "idpEntityIdOptional": "ID d’entité IdP (facultatif)",
-      "changeNoteOptional": "Note de modification (facultatif)",
-      "idpCertificateOptional": "Certificat de signature de l’IdP (facultatif)"
+      "spEntityId": "ID d'entité",
+      "acsUrl": "Adresse de réponse (URL ACS)",
+      "idpMetadataUrl": "Adresse des métadonnées",
+      "idpSsoUrl": "Adresse de connexion",
+      "idpEntityId": "ID d'entité du fournisseur",
+      "emailDomain": "Domaine e-mail",
+      "ssoType": "Protocole",
+      "idpMetadataXml": "XML des métadonnées",
+      "state": "Authentification unique",
+      "idpCertificate": "Certificat de signature",
+      "changeNote": "Note sur ce changement"
     },
     "hints": {
-      "emailDomain": "p. ex. company.com",
-      "metadataUrl": "URL du point d’accès XML des métadonnées SAML de votre IdP",
-      "metadataXml": "Collez le contenu XML complet de votre IdP",
-      "overrideMetadata": "Remplace la valeur extraite des métadonnées",
+      "emailDomain": "Par exemple entreprise.fr",
+      "metadataUrl": "Votre fournisseur d'identité affiche cette adresse.",
+      "metadataXml": "Collez tout le texte de votre fournisseur d'identité.",
+      "overrideMetadata": "Nécessaire seulement si les métadonnées ne le contiennent pas.",
       "idpCertificate": "Certificats PEM ou base64 de votre IdP. Collez-en plusieurs pendant une rotation. Laissez vide pour conserver le certificat actuel."
     },
     "form": {
-      "enableSso": "Activer le SSO pour ce domaine (les utilisateurs seront redirigés vers votre IdP)",
-      "metadataInput": "Saisie des métadonnées IdP",
-      "metadataUrl": "URL des métadonnées",
-      "pasteXml": "Coller le XML",
-      "changeNotePlaceholder": "Décrivez les modifications apportées"
+      "enableSso": "Activer l'authentification unique pour ce domaine",
+      "metadataInput": "Mode de connexion",
+      "metadataUrl": "Avec une adresse de métadonnées",
+      "pasteXml": "Coller les métadonnées (XML)",
+      "changeNotePlaceholder": "Décrivez les modifications apportées",
+      "enableHint": "Enregistrez d'abord sans l'activer, saisissez les valeurs chez votre fournisseur et testez la connexion.",
+      "more": "Autres réglages"
     },
     "lastTest": {
-      "label": "Dernier test :",
-      "success": "réussi",
-      "failure": "échoué",
-      "at": "le {date}"
+      "label": "Dernier test",
+      "success": "Réussi",
+      "failure": "Échoué"
     },
     "connection": {
-      "succeeded": "Connexion réussie",
-      "failed": "Échec de la connexion"
+      "succeeded": "La connexion fonctionne",
+      "failed": "La connexion ne fonctionne pas"
     },
     "delete": {
-      "title": "Supprimer le SSO ?",
-      "description": "La configuration SSO de votre organisation sera supprimée. Les utilisateurs actuellement connectés via SSO ne seront pas affectés avant l’expiration de leur session.",
-      "removing": "Suppression...",
-      "confirm": "Supprimer le SSO"
+      "title": "Retirer l'authentification unique ?",
+      "description": "Plus personne ne pourra se connecter avec votre fournisseur d'identité et tous les réglages seront perdus. Les personnes connectées le restent jusqu'à la fin de leur session. Celles sans mot de passe doivent d'abord en avoir un. Cette action est irréversible.",
+      "confirm": "Retirer l'authentification unique"
     },
     "errors": {
-      "permissionRequired": "Seuls les propriétaires et administrateurs peuvent accéder à la configuration SSO.",
-      "loadFailed": "Impossible de charger la configuration SSO.",
-      "saveFailed": "Impossible d’enregistrer la configuration SSO.",
-      "removeFailed": "Impossible de supprimer la configuration SSO.",
-      "testFailed": "Le test de connexion a échoué."
+      "permissionRequired": "Seuls les propriétaires et administrateurs peuvent accéder à la configuration SSO."
     },
     "certificate": {
       "label": "Certificat de signature",
@@ -7763,85 +7331,85 @@
       "invalid": "illisible",
       "missingGuidance": "La connexion SSO est refusée tant qu’aucun certificat de signature n’est configuré. Importez les métadonnées de l’IdP (XML) ou collez le certificat, puis enregistrez.",
       "errorGuidance": "Si les utilisateurs voient « La réponse de connexion n’a pas pu être acceptée », la raison est consignée dans le journal d’audit (auth.sso.callback.failed)."
+    },
+    "notSetUp": "Non configuré. Seul un propriétaire peut le configurer.",
+    "giveToIdp": "À saisir chez votre fournisseur d'identité",
+    "idpDetails": "Détails de votre fournisseur d'identité",
+    "accessWarning": {
+      "enable": "Après l'enregistrement, les personnes de ce domaine sont dirigées vers votre fournisseur d'identité. Si la connexion échoue, elles ne pourront pas se connecter. Gardez un propriétaire avec un autre moyen de connexion.",
+      "disable": "Après l'enregistrement, plus personne ne pourra se connecter avec votre fournisseur d'identité. Les personnes sans mot de passe doivent d'abord en avoir un.",
+      "domain": "Après l'enregistrement, les personnes de l'ancien domaine ne pourront plus se connecter avec votre fournisseur d'identité."
     }
   },
   "adminScim": {
-    "title": "Provisionnement SCIM et vérification des domaines",
+    "title": "Provisionnement et domaines",
     "description": "Automatisez le cycle de vie des utilisateurs via SCIM 2.0 et vérifiez les domaines de l’organisation.",
     "provisioning": {
-      "title": "Provisionnement SCIM 2.0",
-      "description": "Connectez votre fournisseur d’identité pour provisionner et déprovisionner automatiquement les utilisateurs."
-    },
-    "statuses": {
-      "active": "Actif",
-      "notConfigured": "Non configuré"
+      "title": "Comptes automatiques (SCIM)",
+      "description": "Votre fournisseur d'identité crée, modifie et désactive les comptes pour vous."
     },
     "domainStatuses": {
-      "pending": "En attente",
+      "pending": "En attente de l'enregistrement DNS",
       "verified": "Vérifié",
-      "failed": "Échoué"
+      "failed": "Non vérifié"
     },
     "fields": {
-      "baseUrl": "URL de base SCIM",
-      "tokenHint": "Jeton (4 derniers caractères)"
+      "baseUrl": "Adresse SCIM",
+      "tokenHint": "Le jeton se termine par"
     },
     "stats": {
-      "provisioned": "Provisionnés",
-      "deprovisioned": "Déprovisionnés"
+      "provisioned": "Comptes ajoutés",
+      "deprovisioned": "Comptes désactivés"
     },
     "sync": {
-      "lastSync": "Dernière synchronisation :",
-      "error": "Erreur"
+      "lastSync": "Dernière synchronisation",
+      "error": "La dernière synchronisation a échoué",
+      "never": "Pas encore"
     },
     "actions": {
-      "rotateToken": "Renouveler le jeton",
-      "disableScim": "Désactiver SCIM",
-      "enableScim": "Activer SCIM",
-      "enabling": "Activation…",
-      "disabling": "Désactivation…",
-      "rotating": "Renouvellement…",
+      "rotateToken": "Remplacer le jeton",
+      "disableScim": "Désactiver",
+      "enableScim": "Activer",
       "addDomain": "Ajouter un domaine",
-      "adding": "Ajout…",
-      "copy": "Copier",
-      "copied": "Copié !",
-      "hide": "Masquer",
-      "instructions": "Instructions",
-      "checking": "Vérification…",
-      "checkDns": "Vérifier le DNS",
+      "instructions": "Afficher l'enregistrement DNS",
+      "checkDns": "Vérifier maintenant",
       "remove": "Supprimer",
-      "cancel": "Annuler"
+      "done": "Terminé"
     },
     "token": {
-      "saveWarning": "Enregistrez votre jeton Bearer SCIM - il ne sera plus affiché.",
-      "instructions": "Collez ce jeton comme jeton Bearer dans la configuration SCIM de votre fournisseur d’identité.",
-      "dismiss": "Je l’ai enregistré, fermer"
+      "instructions": "Saisissez-le chez votre fournisseur d'identité comme jeton porteur.",
+      "title": "Votre jeton SCIM",
+      "label": "Jeton"
     },
     "domains": {
-      "title": "Vérification des domaines",
-      "description": "Vérifiez que votre organisation possède un domaine avant d’appliquer les contrôles associés.",
-      "empty": "Aucun domaine ajouté. Ajoutez-en un ci-dessus pour commencer.",
-      "lastChecked": "Dernière vérification : {date}",
-      "dnsInstructions": "Ajoutez l’enregistrement DNS TXT suivant :",
+      "title": "Vos domaines",
+      "description": "Prouvez qu'un domaine appartient à votre organisation.",
+      "empty": "Aucun domaine",
+      "lastChecked": "Vérifié",
+      "dnsInstructions": "Ajoutez cet enregistrement TXT là où vous gérez le domaine.",
       "name": "Nom",
       "value": "Valeur",
-      "propagationHelp": "Après l’ajout, cliquez sur « Vérifier le DNS ». La propagation peut prendre jusqu’à 48 heures."
+      "propagationHelp": "Choisissez ensuite « Vérifier maintenant ». L'enregistrement peut mettre jusqu'à 48 heures à être visible.",
+      "domain": "Domaine",
+      "recordTitle": "Enregistrement DNS pour {domain}",
+      "removeTitle": "Retirer {domain} ?",
+      "removeDescription": "La preuve pour ce domaine est perdue. Pour l'utiliser à nouveau, il faudra le revérifier."
     },
     "disable": {
-      "title": "Désactiver SCIM ?",
-      "description": "La configuration SCIM et le jeton Bearer seront supprimés. Les utilisateurs provisionnés resteront, mais les prochaines synchronisations échoueront."
+      "title": "Désactiver les comptes automatiques ?",
+      "description": "Le jeton cesse de fonctionner et votre fournisseur d'identité ne peut plus créer ni désactiver de comptes. Les personnes qui partent gardent leur accès jusqu'à ce que vous les retiriez ici. Les comptes existants restent."
     },
     "rotate": {
-      "title": "Renouveler le jeton SCIM ?",
-      "description": "Le jeton actuel sera immédiatement invalidé. Mettez à jour votre fournisseur avant la prochaine synchronisation."
+      "title": "Remplacer le jeton ?",
+      "description": "L'ancien jeton cesse aussitôt de fonctionner. Saisissez le nouveau chez votre fournisseur avant la prochaine synchronisation."
     },
     "errors": {
       "permissionRequired": "Seuls les propriétaires et administrateurs peuvent accéder au provisionnement SCIM.",
-      "loadFailed": "Impossible de charger la configuration SCIM.",
       "ownerOnly": "Seuls les propriétaires peuvent configurer SCIM."
     },
     "support": {
       "title": "Provisionnement pris en charge",
-      "body": "Utilisateurs : création, mise à jour, désactivation et suppression. Filtres : userName, externalId et emails. La désactivation déconnecte l’utilisateur partout. Les groupes ne sont pas pris en charge."
+      "body": "Fonctionne pour les personnes, pas pour les groupes. Désactiver un compte déconnecte la personne partout."
     }
   },
   "adminFeedbackReview": {
@@ -7946,48 +7514,39 @@
   "adminDocumentDeletion": {
     "access": {
       "adminRequired": "Accès administrateur requis",
-      "adminRequiredDescription": "Vous n’êtes pas autorisé à consulter le tableau de bord de l’état des suppressions.",
-      "denied": "Accès refusé",
-      "deniedDescription": "Vous n’êtes pas autorisé à consulter l’état de suppression des documents."
+      "adminRequiredDescription": "Vous n’êtes pas autorisé à consulter le tableau de bord de l’état des suppressions."
     },
     "header": {
       "title": "État de suppression des documents",
-      "description": "Documents aux différentes étapes du cycle de suppression. Relancez les nettoyages bloqués ou échoués."
+      "description": "Documents en cours de suppression. Le fichier, son texte et ses entrées de recherche sont supprimés."
     },
     "actions": {
-      "allDocuments": "Tous les documents",
-      "retry": "Réessayer",
-      "previous": "Précédent",
-      "next": "Suivant"
+      "retry": "Réessayer"
     },
     "statuses": {
-      "delete_requested": "Suppression demandée",
+      "delete_requested": "En attente",
       "deleting": "Suppression en cours",
-      "retained_by_policy": "Conservé",
-      "failed": "Nettoyage échoué"
+      "retained_by_policy": "Conservé par une règle",
+      "failed": "Suppression incomplète"
     },
     "filters": {
-      "includeFailed": "Inclure les documents dont le nettoyage a échoué"
+      "includeFailed": "Afficher aussi les documents dont la suppression est incomplète"
     },
     "feedback": {
-      "retryQueued": "Nouvelle tentative mise en file pour le document {documentId}. État : {status}."
+      "retryQueued": "La suppression de {name} recommence."
     },
     "fields": {
-      "trace": "Trace",
+      "trace": "ID de requête",
       "filename": "Nom du fichier",
       "type": "Type",
       "status": "État",
-      "requestedAt": "Demandé le",
-      "holdError": "Blocage / erreur",
-      "actions": "Actions"
+      "requestedAt": "Demandée",
+      "holdError": "Raison",
+      "id": "ID du document"
     },
     "states": {
-      "loading": "Chargement de l’état des suppressions...",
-      "emptyTitle": "Aucun document en cours de suppression",
-      "emptyDescription": "Toutes les suppressions de documents se sont terminées correctement. Aucune opération n’est en attente ou bloquée."
-    },
-    "pagination": {
-      "range": "{start}–{end} sur {total}"
+      "emptyTitle": "Aucune suppression en cours",
+      "emptyDescription": "Toutes les suppressions demandées sont terminées."
     }
   },
   "adminFeatureFlags": {
@@ -8091,138 +7650,113 @@
   },
   "adminFailedJobs": {
     "statuses": {
-      "failed": "Échoué",
+      "failed": "En échec",
       "retrying": "Nouvelle tentative",
-      "resolved": "Résolu",
-      "cancelled": "Annulé"
+      "resolved": "Terminé",
+      "cancelled": "Arrêté"
     },
     "jobTypes": {
-      "extraction": "Extraction",
-      "deletion_cleanup": "Nettoyage de suppression",
-      "reindex": "Réindexation",
-      "evaluation": "Évaluation",
-      "dead_letter": "Lettre morte"
+      "extraction": "Lecture d'un document",
+      "deletion_cleanup": "Suppression d'un document",
+      "reindex": "Nouveau traitement d'un document",
+      "evaluation": "Test de qualité",
+      "dead_letter": "Message non distribué",
+      "connector_sync": "Synchronisation d'une source",
+      "connector_sync_schedule": "Planification des synchronisations"
     },
     "drawer": {
       "title": "Détail de la tâche",
-      "closeDrawer": "Fermer le panneau",
-      "auditLog": "Journal d’audit"
-    },
-    "actions": {
-      "close": "Fermer",
-      "retry": "Réessayer",
-      "retrying": "Nouvelle tentative…",
-      "cancel": "Annuler",
-      "cancelling": "Annulation…",
-      "resolving": "Résolution…",
-      "markResolved": "Marquer comme résolu",
-      "view": "Afficher",
-      "refresh": "Actualiser",
-      "refreshing": "Actualisation…",
-      "bulkRetry": "Réessayer la sélection ({count})",
-      "previous": "Précédent",
-      "next": "Suivant"
+      "auditLog": "Ce qui a été tenté"
     },
     "fields": {
       "status": "État",
-      "jobType": "Type de tâche",
       "taskName": "Nom de la tâche",
       "queue": "File",
       "attempts": "Tentatives",
-      "retryable": "Réessayable",
+      "retryable": "Nouvel essai",
       "relatedEntity": "{type} associé",
-      "errorCode": "Code d’erreur",
-      "lastAttempted": "Dernière tentative",
+      "errorCode": "Erreur",
+      "lastAttempted": "Dernier essai",
       "created": "Créé",
-      "resolved": "Résolu",
+      "resolved": "Terminé",
       "errorMessage": "Message d’erreur",
-      "type": "Type",
-      "task": "Tâche"
-    },
-    "values": {
-      "yes": "Oui",
-      "notIdempotent": "Non - non idempotent"
+      "type": "Tâche"
     },
     "states": {
-      "loadingDetail": "Chargement du détail…",
-      "loadingList": "Chargement des tâches échouées…",
-      "empty": "Aucune tâche échouée ne correspond aux filtres actuels."
+      "empty": "Aucune tâche en échec",
+      "emptyHint": "Toutes les tâches de fond sont terminées."
     },
     "access": {
       "restrictedTitle": "Accès administrateur restreint",
       "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent accéder au tableau des tâches échouées."
     },
     "header": {
-      "eyebrow": "Administration Rudix",
       "title": "Tâches échouées",
-      "description": "Inspectez et relancez en toute sécurité les tâches d’extraction, de découpage, d’indexation, d’évaluation et de suppression."
+      "description": "Tâches de fond qui n'ont pas abouti. Relancez-les, ou clôturez-les s'il n'y a plus rien à faire."
     },
     "filters": {
-      "allTypes": "Tous les types",
-      "allStatuses": "Tous les états",
-      "retryableOnly": "Réessayables uniquement"
+      "retryableOnly": "Possible"
     },
-    "table": {
-      "selectJob": "Sélectionner la tâche {id}",
-      "selectAll": "Tout sélectionner sur la page"
+    "auditActions": {
+      "retry": "Relancé",
+      "cancel": "Arrêté",
+      "mark_resolved": "Marqué comme terminé"
     },
-    "pagination": {
-      "summary": "{total} au total - page {page} sur {totalPages}"
-    }
+    "steps": {
+      "retry": "Réessayer",
+      "cancel": "Arrêter",
+      "resolve": "Marquer comme terminé"
+    },
+    "notRepeatable": "Cette tâche ne peut pas être répétée sans risque, il n'y a donc pas de nouvel essai.",
+    "bulkResult": "{queued, plural, one {# tâche relancée} other {# tâches relancées}}{skipped, plural, =0 {.} other {, # ignorées car non répétables.}}"
   },
   "adminSourceHealth": {
     "header": {
-      "eyebrow": "Rudix Admin",
-      "title": "État des sources",
-      "description": "Vérifiez si les fichiers, collections, connecteurs et sources basées sur le graphe sont assez fiables pour des réponses de confiance, et agissez si nécessaire."
+      "description": "Fichiers, collections et sources connectées à vérifier pour que les réponses restent fiables."
     },
     "access": {
       "restrictedTitle": "Accès administrateur restreint",
       "restrictedDescription": "Seuls les rôles owner et admin peuvent accéder au tableau de bord de l'état des sources."
     },
     "states": {
-      "loadingSummary": "Chargement du résumé…",
-      "loadingCharts": "Chargement des graphiques…",
-      "loadingList": "Chargement des sources…",
-      "loadingDetail": "Chargement du détail de l'erreur…",
-      "empty": "Aucune source ne correspond aux filtres actuels."
+      "empty": "Aucune source pour l'instant",
+      "emptyHint": "Les sources apparaissent ici après le premier import ou la première connexion."
     },
     "metrics": {
       "totalSources": "Sources totales",
-      "indexed": "Indexées",
-      "failedIndexing": "Échecs d'indexation",
-      "pending": "En attente",
-      "ocrRequired": "OCR requis",
-      "ocrLowConfidence": "OCR à faible confiance",
-      "tableExtractionWarnings": "Avertissements d'extraction de tableaux",
+      "indexed": "Prêts pour la recherche",
+      "failedIndexing": "Non traités",
+      "pending": "En cours",
+      "ocrRequired": "Lues par reconnaissance de texte",
+      "ocrLowConfidence": "Scans difficiles à lire",
+      "tableExtractionWarnings": "Tableaux à vérifier",
       "missingMetadata": "Métadonnées manquantes",
       "stale": "Obsolètes",
-      "deprecated": "Marquées obsolètes",
+      "deprecated": "Marquées comme remplacées",
       "expired": "Expirées",
       "unreviewed": "Non révisées",
       "needsReview": "À réviser"
     },
     "charts": {
-      "statusDistribution": "Répartition du statut des sources",
-      "indexingFailures": "Échecs d'indexation (30 derniers jours)",
+      "statusDistribution": "Par statut",
+      "indexingFailures": "Échecs des 30 derniers jours",
       "staleByCollection": "Documents obsolètes par collection",
-      "ocrQuality": "Qualité OCR",
-      "reviewNeedsByOwner": "Besoins de révision par responsable",
-      "connectorFreshness": "Fraîcheur des sources connecteurs",
-      "empty": "Pas encore de données."
+      "ocrQuality": "Reconnaissance de texte",
+      "reviewNeedsByOwner": "Révisions à faire par responsable",
+      "connectorFreshness": "Dernière synchronisation des sources connectées",
+      "empty": "Pas encore de données.",
+      "neverSynced": "Jamais",
+      "daysAgo": "{count, plural, =0 {Aujourd''hui} one {il y a # jour} other {il y a # jours}}"
     },
     "filters": {
-      "all": "Tous",
       "sourceType": "Type de source",
       "status": "Statut",
-      "statusPlaceholder": "ex. indexed, failed",
       "freshness": "Fraîcheur",
-      "ocrQuality": "Qualité OCR",
-      "reviewStatus": "Statut de révision",
-      "graphIndexed": "Basé sur le graphe",
-      "missingMetadataOnly": "Métadonnées manquantes uniquement",
-      "search": "Rechercher",
-      "searchPlaceholder": "Rechercher par nom"
+      "ocrQuality": "Reconnaissance de texte",
+      "reviewStatus": "Révision",
+      "graphIndexed": "Dans le graphe de connaissances",
+      "searchPlaceholder": "Rechercher par nom",
+      "metadata": "Métadonnées"
     },
     "sourceTypes": {
       "file": "Fichier",
@@ -8230,70 +7764,104 @@
       "collection": "Collection"
     },
     "table": {
-      "sourceName": "Nom de la source",
+      "sourceName": "Nom",
       "sourceType": "Type",
       "collection": "Collection",
       "owner": "Responsable",
       "status": "Statut",
-      "lastIndexed": "Dernière indexation",
-      "lastUpdated": "Dernière mise à jour",
+      "lastIndexed": "Traitée",
+      "lastUpdated": "Modifiée",
       "freshness": "Fraîcheur",
-      "ocrQuality": "Qualité OCR",
-      "reviewStatus": "Statut de révision",
-      "actions": "Actions"
+      "ocrQuality": "Reconnaissance de texte",
+      "reviewStatus": "Révision"
     },
     "badges": {
       "missingMetadata": "Métadonnées manquantes"
     },
     "actions": {
-      "reindex": "Réindexer",
-      "ocrRetry": "Relancer l'OCR",
+      "reindex": "Traiter à nouveau",
+      "ocrRetry": "Relancer la reconnaissance de texte",
       "assignReviewer": "Assigner un réviseur",
-      "markVerified": "Marquer comme vérifié",
-      "markDeprecated": "Marquer comme obsolète",
-      "open": "Ouvrir",
-      "viewError": "Voir l'erreur",
+      "markVerified": "Marquer comme vérifiée",
+      "markDeprecated": "Marquer comme remplacée",
+      "viewError": "Voir le problème",
       "export": "Exporter",
-      "refresh": "Actualiser",
-      "refreshing": "Actualisation…",
-      "previous": "Précédent",
-      "next": "Suivant",
-      "close": "Fermer",
-      "save": "Enregistrer",
-      "saving": "Enregistrement…"
+      "save": "Enregistrer"
     },
     "dialog": {
       "assignReviewerTitle": "Assigner un réviseur",
-      "reviewerId": "ID utilisateur du réviseur",
-      "reviewerIdPlaceholder": "Collez un ID utilisateur",
-      "dueDate": "Date d'échéance de la révision"
+      "dueDate": "Date d'échéance de la révision",
+      "dueDateHint": "Laissez vide pour ne pas fixer de date."
     },
     "drawer": {
-      "errorTitle": "Détail de l'erreur de la source",
+      "errorTitle": "Problème avec cette source",
       "errorMessage": "Message d'erreur",
-      "extractionWarnings": "Avertissements d'extraction",
-      "tableWarnings": "Avertissements d'extraction de tableaux",
-      "tableWarningLine": "Page {page} - confiance {confidence}%",
+      "extractionWarnings": "Avertissements à la lecture",
+      "tableWarnings": "Tableaux à vérifier",
+      "tableWarningLine": "Page {page}, certitude de {confidence} %",
       "noIssues": "Aucun détail d'erreur enregistré pour cette source."
     },
-    "pagination": {
-      "summary": "{total} au total - page {page} sur {totalPages}"
+    "sources": "Sources",
+    "toCheck": "À vérifier",
+    "allGood": "Rien à vérifier pour le moment.",
+    "allNumbers": "Tous les chiffres",
+    "statuses": {
+      "indexed": "Prête",
+      "uploaded": "Importée",
+      "processing": "En traitement",
+      "pending_scan": "En attente d'analyse antivirus",
+      "failed": "En échec",
+      "extraction_failed": "Illisible",
+      "infected": "Virus détecté",
+      "quarantined": "En quarantaine",
+      "blocked": "Bloquée",
+      "ocr_applied": "Texte reconnu",
+      "skipped": "Ignorée",
+      "unsupported": "Non prise en charge",
+      "delete_requested": "Suppression demandée",
+      "deleting": "En cours de suppression",
+      "retained_by_policy": "Conservée par une règle",
+      "healthy": "En bon état",
+      "degraded": "Certains documents en échec",
+      "pending": "En cours",
+      "archived": "Archivée"
+    },
+    "freshness": {
+      "fresh": "À jour",
+      "stale": "Obsolète",
+      "expired": "Expirée"
+    },
+    "ocr": {
+      "high": "Bonne",
+      "medium": "Moyenne",
+      "low": "Difficile à lire",
+      "failed": "En échec",
+      "not_required": "Pas nécessaire"
+    },
+    "review": {
+      "current": "À jour",
+      "trusted": "Vérifiée",
+      "needs_review": "À réviser",
+      "stale": "Obsolète",
+      "expired": "Expirée",
+      "archived": "Archivée"
+    },
+    "graph": {
+      "yes": "Oui",
+      "no": "Non",
+      "failed": "En échec"
     }
   },
   "adminPermissionsAccess": {
     "header": {
-      "eyebrow": "Rudix Admin",
-      "title": "Autorisations et accès",
-      "description": "Découvrez qui peut accéder à quelles ressources, repérez les utilisateurs trop privilégiés et résolvez les conflits d'accès sur les fichiers, collections, connecteurs, citations et preuves de graphe."
+      "title": "Qui a accès",
+      "description": "Chaque personne et ce à quoi elle accède. Ouvrez le menu d'une ligne pour vérifier ou modifier."
     },
     "access": {
       "restrictedTitle": "Accès administrateur restreint",
       "restrictedDescription": "Seuls les utilisateurs ayant accès au centre de sécurité peuvent consulter le rapport des autorisations et accès."
     },
     "states": {
-      "loadingSummary": "Chargement du résumé…",
-      "loadingCharts": "Chargement des graphiques…",
-      "loadingRows": "Chargement des lignes d'accès…",
       "empty": "Aucune ligne d'accès ne correspond aux filtres actuels."
     },
     "metrics": {
@@ -8303,9 +7871,9 @@
       "externalUsersHeuristic": "Utilisateurs externes (estimation)",
       "broadAccessUsers": "Utilisateurs à accès étendu",
       "permissionConflicts": "Conflits d'autorisation",
-      "orphanedGrants": "Autorisations orphelines",
-      "expiredGrants": "Autorisations expirées",
-      "connectorAclMismatches": "Incohérences d'ACL de connecteur",
+      "orphanedGrants": "Règles sans destinataire",
+      "expiredGrants": "Règles expirées",
+      "connectorAclMismatches": "Écarts avec les droits de la source",
       "resourcesWithoutOwner": "Ressources sans propriétaire",
       "unauthorizedAttempts": "Tentatives d'accès non autorisées"
     },
@@ -8318,52 +7886,49 @@
       "empty": "Pas encore de données."
     },
     "accessSource": {
-      "explicit_grant": "Autorisation explicite",
-      "explicit_deny": "Refus explicite",
-      "connector_acl": "ACL du connecteur",
+      "explicit_grant": "Règle d'autorisation",
+      "explicit_deny": "Règle de blocage",
+      "connector_acl": "Source connectée",
       "conflict": "Conflit",
-      "inherited_org_wide": "Hérité (organisation entière)",
-      "inherited_restricted": "Hérité (restreint)"
+      "inherited_org_wide": "Ouvert à tous",
+      "inherited_restricted": "Limité"
     },
     "filters": {
-      "all": "Tous",
       "role": "Rôle",
       "accessSource": "Source d'accès",
       "resourceType": "Type de ressource",
-      "resourceTypePlaceholder": "ex. document",
       "conflictStatus": "Statut du conflit",
-      "search": "Rechercher",
       "searchPlaceholder": "Rechercher par utilisateur, e-mail ou ressource"
     },
     "table": {
       "user": "Utilisateur",
-      "role": "Rôle",
       "team": "Équipe",
       "resource": "Ressource",
       "accessLevel": "Niveau d'accès",
       "accessSource": "Source d'accès",
-      "conflictStatus": "Statut du conflit",
       "lastAccess": "Dernier accès",
-      "actions": "Actions",
       "unknownUser": "Utilisateur inconnu"
     },
     "actions": {
-      "manageConflicts": "Gérer les conflits",
-      "export": "Exporter",
+      "export": "Exporter en CSV",
       "refresh": "Actualiser",
-      "refreshing": "Actualisation…",
-      "openDebugger": "Ouvrir le diagnostic des accès",
-      "reviewUser": "Vérifier les autorisations de l'utilisateur",
-      "reviewResource": "Vérifier les autorisations de la ressource",
-      "removeBroadAccess": "Supprimer l'accès étendu",
-      "removing": "Suppression…",
-      "fixConflict": "Résoudre le conflit",
-      "fixing": "Résolution…",
-      "previous": "Préc.",
-      "next": "Suiv."
+      "openDebugger": "Vérifier cet accès",
+      "removeBroadAccess": "Retirer l'accès",
+      "fixConflict": "Examiner le conflit",
+      "reviewRules": "Ouvrir les règles d'accès"
     },
-    "pagination": {
-      "summary": "{total} au total - page {page} sur {totalPages}"
+    "toCheck": "À vérifier",
+    "nothingToCheck": "Rien à signaler.",
+    "allNumbers": "Tous les chiffres",
+    "conflictStatus": {
+      "open": "Conflit : ouvert",
+      "investigating": "Conflit : en cours d'examen",
+      "resolved": "Conflit : résolu",
+      "dismissed": "Conflit : ignoré"
+    },
+    "removeDialog": {
+      "title": "Retirer cet accès ?",
+      "description": "{person} perd immédiatement l'accès supplémentaire à {resource}."
     }
   },
   "adminUsageAdoption": {
@@ -8662,29 +8227,26 @@
       "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent demander des tâches d’importation ou d’exportation."
     },
     "header": {
-      "eyebrow": "Portabilité de l’espace",
-      "title": "Importer et exporter des données",
-      "description": "Demandez des exports assainis, validez les artefacts d’importation et téléchargez les résultats. Les exports excluent les fichiers, incorporations, empreintes de clés API, secrets de webhooks et identifiants des connecteurs.",
-      "jobsTracked": "tâches suivies"
+      "title": "Réglages et historique",
+      "description": "Copiez réglages, collections et historique dans un fichier. Il ne contient jamais de documents, clés ni mots de passe."
     },
     "export": {
-      "title": "Demander un export",
-      "description": "Choisissez les sections à regrouper dans un artefact JSON.",
-      "sanitized": "Assaini",
-      "maxRows": "Nombre maximal de lignes par section"
+      "title": "Exporter les réglages",
+      "description": "Choisissez le contenu du fichier.",
+      "maxRows": "Nombre maximal d'entrées par partie"
     },
     "import": {
-      "title": "Valider l’importation",
-      "description": "Collez un export JSON d’espace Rudix. La validation est toujours exécutée avant la création des enregistrements.",
-      "applyRecords": "Appliquer les enregistrements validés pour les collections, métadonnées et jeux d’évaluation"
+      "title": "Importer les réglages",
+      "description": "Collez tout le texte. Il est toujours vérifié d'abord.",
+      "applyRecords": "Créer aussi les entrées",
+      "content": "Contenu du fichier exporté",
+      "applyHint": "Si la vérification réussit, les collections, champs de métadonnées et jeux d'évaluation sont créés."
     },
     "actions": {
-      "creatingExport": "Création de l’export...",
-      "createExport": "Créer la tâche d’export",
-      "validatingImport": "Validation de l’importation...",
-      "validateImport": "Valider l’importation",
-      "refresh": "Actualiser",
-      "download": "Télécharger"
+      "createExport": "Exporter",
+      "validateImport": "Vérifier le fichier",
+      "download": "Télécharger",
+      "applyImport": "Vérifier et importer"
     },
     "sections": {
       "collections": "Collections",
@@ -8698,30 +8260,27 @@
       "webhook_metadata": "Métadonnées des webhooks"
     },
     "validation": {
-      "selectSection": "Sélectionnez au moins une section à exporter.",
-      "objectRequired": "L’artefact d’importation doit être un objet JSON.",
-      "invalidJson": "JSON non valide."
+      "selectSection": "Choisissez au moins une partie.",
+      "invalidJson": "Ce n'est pas le contenu d'un fichier exporté.",
+      "rowLimit": "Saisissez un nombre entier de 1 à {max}."
     },
     "jobs": {
-      "title": "État des tâches",
-      "description": "Tâches récentes d’importation et d’exportation de cette organisation.",
+      "title": "Exports et imports",
       "failedRecords": " / {count} en échec"
     },
     "states": {
       "loadingTitle": "Chargement des tâches de portabilité",
       "loadingDescription": "Récupération des dernières activités d’importation et d’exportation.",
       "errorTitle": "Impossible de charger les tâches",
-      "emptyTitle": "Aucune tâche de portabilité",
-      "emptyDescription": "Créez un export ou validez une importation pour commencer le suivi."
+      "emptyTitle": "Aucun export ni import pour l'instant"
     },
     "fields": {
       "type": "Type",
       "status": "État",
-      "sections": "Sections",
-      "records": "Enregistrements",
-      "artifact": "Artefact",
+      "sections": "Contenu",
+      "records": "Entrées",
       "created": "Créé",
-      "actions": "Actions"
+      "size": "Taille"
     },
     "jobTypes": {
       "export": "Exportation",
@@ -8736,11 +8295,8 @@
       "validation_failed": "Validation échouée",
       "expired": "Expiré"
     },
-    "values": {
-      "unavailable": "Indisponible"
-    },
     "full": {
-      "title": "Export complet de l'organisation",
+      "title": "Toute l'organisation",
       "description": "Créez une archive chiffrée de toute cette organisation pour la transférer vers une autre instance Rudix ou la conserver comme sauvegarde. Seul le propriétaire peut exporter, et l'archive ne peut être ouverte qu'avec la phrase secrète que vous choisissez.",
       "ownerOnly": "Propriétaire uniquement",
       "reauthDescription": "L'export de l'organisation nécessite une nouvelle confirmation de votre mot de passe.",
@@ -9152,13 +8708,7 @@
     }
   },
   "adminBots": {
-    "header": {
-      "eyebrow": "Collaboration",
-      "title": "Bots Slack et Teams",
-      "description": "Connectez des espaces de travail, choisissez les sources que chaque canal peut interroger, associez les personnes à des comptes Rudix et suivez l'utilisation."
-    },
     "states": {
-      "loading": "Chargement des installations de bots…",
       "forbiddenTitle": "Réservé aux administrateurs",
       "forbiddenDescription": "Seuls les propriétaires et administrateurs de cette organisation peuvent gérer ces paramètres.",
       "rateLimited": "Trop de requêtes. Patientez un instant, puis réessayez.",
@@ -9166,135 +8716,126 @@
       "errorTitle": "Une erreur s'est produite",
       "retry": "Réessayer"
     },
-    "selectedTitle": "Paramètres de {name}",
     "slack": {
-      "title": "Slack",
       "connect": "Connecter Slack",
-      "connecting": "Ouverture de Slack…",
-      "help": "Vous approuverez l'application Rudix dans Slack, puis reviendrez ici.",
       "unsafeUrl": "Le lien de connexion Slack n'était pas valide ; il n'a pas été ouvert."
     },
     "teams": {
-      "title": "Microsoft Teams",
-      "formLabel": "Installer le bot Teams",
-      "workspaceId": "ID du bot ou de l'application",
-      "tenantId": "ID du locataire (facultatif)",
-      "displayName": "Nom d'affichage (facultatif)",
-      "credential": "Identifiant du bot",
-      "credentialHelp": "Stocké chiffré et jamais réaffiché.",
-      "required": "Obligatoire",
-      "submit": "Installer le bot Teams",
-      "saving": "Installation…",
-      "saved": "Bot Teams installé."
-    },
-    "installations": {
-      "title": "Installations",
-      "emptyTitle": "Aucun bot connecté pour l'instant",
-      "emptyDescription": "Connectez Slack ou installez le bot Teams pour commencer.",
-      "provider": {
-        "slack": "Slack",
-        "teams": "Teams"
-      },
-      "status": {
-        "enabled": "Activé",
-        "disabled": "Désactivé"
-      },
-      "credentialConfigured": "Identifiant défini",
-      "credentialMissing": "Aucun identifiant",
-      "selected": "Sélectionnée",
-      "manage": "Gérer {name}"
-    },
-    "channelScopes": {
-      "title": "Sources par canal",
-      "description": "Limitez ce qu'un canal peut interroger. Une association ne fait que restreindre l'accès : chacun ne voit que ce que son propre compte Rudix peut voir.",
-      "loading": "Chargement des sources par canal…",
-      "empty": "Aucun canal associé. Tous les canaux utilisent les sources par défaut.",
-      "summary": "{channel} · {collections} collections · {documents} documents",
-      "removeChannel": "Retirer le canal {channel}",
-      "remove": "Retirer",
-      "addTitle": "Associer un canal",
-      "channelId": "ID du canal",
-      "label": "Libellé (facultatif)",
-      "collections": "Collections",
-      "documentIds": "ID de documents (facultatif)",
-      "documentIdsHelp": "Séparez les ID par des virgules ou des espaces.",
-      "add": "Ajouter le canal",
-      "save": "Enregistrer les paramètres des canaux",
-      "saving": "Enregistrement…",
-      "saved": "Paramètres des canaux enregistrés.",
-      "searchCollections": "Rechercher des collections",
-      "loadingCollections": "Chargement des collections…",
-      "noCollections": "Aucune collection trouvée.",
-      "errors": {
-        "channelRequired": "Saisissez un ID de canal.",
-        "duplicateChannel": "Ce canal est déjà associé.",
-        "invalidDocumentIds": "Un ou plusieurs ID de document ne sont pas valides.",
-        "targetRequired": "Choisissez au moins une collection ou un document.",
-        "unknown_collection": "Une collection sélectionnée n'appartient pas à cette organisation.",
-        "unknown_document": "Un document indiqué n'appartient pas à cette organisation."
-      }
-    },
-    "allowedScopes": {
-      "title": "Portées autorisées",
-      "help": "Choisissez les types de questions que le bot accepte.",
-      "modes": {
-        "all": "Toutes les sources autorisées",
-        "collection": "Collections",
-        "documents": "Documents précis",
-        "none": "Sans portée documentaire"
-      },
-      "requireMapping": "Répondre uniquement dans les canaux associés"
-    },
-    "mappings": {
-      "title": "Personnes",
-      "description": "Liez chaque utilisateur Slack ou Teams au compte Rudix dont les autorisations s'appliquent.",
-      "loading": "Chargement des personnes…",
-      "emptyTitle": "Aucune personne associée pour l'instant",
-      "externalUser": "ID utilisateur Slack ou Teams",
-      "rudixUser": "Utilisateur Rudix",
-      "status": "Statut",
-      "statuses": {
-        "active": "Active",
-        "disabled": "Désactivée"
-      },
-      "formLabel": "Associer une personne",
-      "chooseMember": "Choisissez un membre",
-      "rudixUserIdPlaceholder": "ID utilisateur Rudix",
-      "externalEmail": "E-mail (facultatif)",
-      "save": "Enregistrer la personne",
-      "saving": "Enregistrement…",
-      "invalid": "Vérifiez l'ID utilisateur, l'utilisateur Rudix et l'e-mail."
+      "title": "Connecter Teams",
+      "submit": "Connecter",
+      "id": "ID du bot",
+      "idHint": "L'ID d'application du bot dans Azure.",
+      "secret": "Mot de passe du bot",
+      "secretHint": "Enregistré chiffré et jamais réaffiché.",
+      "tenant": "ID du locataire",
+      "tenantHint": "Uniquement si votre bot appartient à une organisation.",
+      "name": "Nom",
+      "nameHint": "Nom du bot dans cette liste."
     },
     "usage": {
       "title": "Utilisation",
       "range": "Période",
       "days": "{days} derniers jours",
-      "loading": "Chargement de l'utilisation…",
-      "emptyTitle": "Aucune question pour l'instant",
-      "emptyDescription": "Les questions posées via ce bot apparaîtront ici.",
-      "requests": "Questions",
-      "distinctUsers": "Personnes",
-      "lastActivity": "Dernière activité",
-      "never": "Jamais",
       "outcomes": {
         "requested": "Posées",
         "completed": "Répondues",
         "failed": "Échouées",
         "rejected_disabled": "Bot désactivé",
         "rejected_unmapped_user": "Personne non associée",
-        "rejected_inactive_user": "Compte inactif",
-        "rejected_rate_limited": "Limite de débit",
-        "rejected_scope": "Portée non autorisée"
-      }
+        "rejected_inactive_user": "Compte désactivé",
+        "rejected_rate_limited": "Trop de questions",
+        "rejected_scope": "Sources non autorisées"
+      },
+      "empty": "Aucune question sur cette période",
+      "emptyHint": "Les questions posées via ce bot apparaissent ici.",
+      "questions": "Questions",
+      "people": "Personnes",
+      "last": "Dernière question"
     },
     "disconnect": {
-      "open": "Déconnecter",
-      "disconnected": "Déconnecté",
       "title": "Déconnecter {name} ?",
-      "description": "Le bot cesse de répondre et son identifiant enregistré est supprimé. Vous pourrez le reconnecter plus tard.",
-      "cancel": "Annuler",
-      "confirm": "Déconnecter",
-      "working": "Déconnexion…"
+      "action": "Déconnecter",
+      "text": "Le bot cesse aussitôt de répondre et son mot de passe enregistré est supprimé. Vous pourrez le reconnecter."
+    },
+    "list": {
+      "label": "Bots connectés",
+      "name": "Nom",
+      "app": "Application",
+      "slack": "Slack",
+      "teams": "Microsoft Teams",
+      "status": "État",
+      "on": "Activé",
+      "off": "Désactivé",
+      "noSecret": "Aucun mot de passe enregistré",
+      "disconnected": "Déconnecté",
+      "workspace": "ID de l'espace",
+      "open": "Ouvrir les réglages",
+      "back": "Tous les bots",
+      "empty": "Aucun bot connecté",
+      "emptyHint": "Connectez Slack ou Teams pour que chacun pose ses questions là où il échange déjà."
+    },
+    "channels": {
+      "title": "Canaux",
+      "explain": "Choisissez ce qu'un canal peut rechercher. Chacun ne voit toujours que ce que son compte autorise.",
+      "channel": "Canal",
+      "add": "Ajouter un canal",
+      "save": "Enregistrer le canal",
+      "edit": "Modifier",
+      "remove": "Retirer",
+      "removeTitle": "Retirer {name} ?",
+      "removeOpen": "La limite disparaît : dans ce canal, le bot cherche dans tout ce que la personne peut voir.",
+      "removeStrict": "Le bot ne répond plus dans ce canal.",
+      "empty": "Aucun canal n'a ses propres sources",
+      "emptyOpen": "Dans tous les canaux, le bot cherche dans ce que la personne peut voir.",
+      "emptyStrict": "Le bot ne répond que dans les canaux listés, donc nulle part pour l'instant.",
+      "id": "ID du canal",
+      "idHint": "Dans Slack : ouvrez les détails du canal et copiez l'ID en bas.",
+      "name": "Nom",
+      "nameHint": "Affiché uniquement dans cette liste.",
+      "taken": "Ce canal est déjà dans la liste.",
+      "collections": "Collections",
+      "chosen": "{count, plural, =0 {Aucune choisie} one {# choisie} other {# choisies}}",
+      "single": "Documents isolés",
+      "documents": "ID de documents",
+      "documentsShort": "Documents",
+      "documentsHint": "Séparez les ID par des virgules ou des retours à la ligne.",
+      "badDocuments": "L'un de ces ID n'est pas valide.",
+      "chooseOne": "Choisissez au moins une collection ou un document.",
+      "errors": {
+        "unknown_collection": "Une collection choisie n'existe plus dans cette organisation.",
+        "unknown_document": "Un ID de document n'appartient pas à cette organisation."
+      }
+    },
+    "collections": {
+      "search": "Rechercher des collections",
+      "empty": "Aucune collection trouvée"
+    },
+    "rules": {
+      "title": "Ce que le bot accepte",
+      "onlyListed": "Répondre uniquement dans les canaux ci-dessus",
+      "onlyListedHint": "Sinon, le bot répond dans tous les canaux où il est invité.",
+      "modes": "On peut poser des questions sur",
+      "all": "Tout ce qu'ils peuvent voir",
+      "collection": "Des collections choisies",
+      "documents": "Des documents choisis",
+      "none": "Des questions générales sans documents",
+      "oneMode": "Choisissez au moins une option."
+    },
+    "people": {
+      "title": "Personnes",
+      "explain": "Associez une personne de Slack ou Teams à un compte. Les droits de ce compte s'appliquent.",
+      "add": "Ajouter une personne",
+      "external": "ID Slack ou Teams",
+      "externalHint": "Dans Slack : ouvrez le profil, puis « Copier l'identifiant du membre ».",
+      "account": "Compte",
+      "email": "E-mail dans Slack ou Teams",
+      "badEmail": "Saisissez une adresse e-mail valide.",
+      "status": "État",
+      "on": "Peut poser des questions",
+      "off": "Désactivée",
+      "turnOff": "Désactiver",
+      "turnOn": "Activer",
+      "empty": "Personne n'est encore associé"
     }
   },
   "adminEmail": {
@@ -9373,7 +8914,6 @@
   },
   "adminModelKeys": {
     "header": {
-      "eyebrow": "IA et modèles",
       "title": "Clés de modèles de l'organisation",
       "description": "Utilisez vos propres clés OpenAI, Anthropic ou Gemini pour que les appels aux modèles soient facturés sur vos comptes. Les clés sont en écriture seule : Rudix n'affiche que les quatre derniers caractères."
     },
@@ -9382,12 +8922,8 @@
       "description": "Seuls les propriétaires de l'organisation peuvent consulter ou modifier les clés de modèles."
     },
     "states": {
-      "loading": "Chargement des clés de modèles...",
-      "errorTitle": "Impossible de charger les clés de modèles",
-      "retry": "Réessayer",
       "notEnabledTitle": "Les clés de modèles de l'organisation ne sont pas activées",
-      "notEnabledDescription": "Demandez à l'opérateur de la plateforme d'activer les clés de modèles de l'organisation pour ce déploiement.",
-      "empty": "Aucune clé définie pour l'instant. Ajoutez une clé pour utiliser votre propre compte fournisseur."
+      "notEnabledDescription": "Demandez à l'opérateur de la plateforme d'activer les clés de modèles de l'organisation pour ce déploiement."
     },
     "providers": {
       "openai": "OpenAI",
@@ -9397,26 +8933,26 @@
     },
     "status": {
       "active": "Active",
-      "invalid": "Invalide",
       "none": "Non définie"
     },
     "card": {
-      "label": "Libellé",
       "key": "Clé",
       "lastVerified": "Dernière vérification",
       "lastUsed": "Dernière utilisation",
       "never": "Jamais",
-      "noKey": "Aucune clé d'organisation. La clé de la plateforme est utilisée si cela est autorisé.",
-      "invalidNote": "Le fournisseur a refusé cette clé. Remplacez-la pour rétablir les appels avec votre propre clé.",
+      "noKey": "Utilise la clé de la plateforme si autorisé",
+      "invalidNote": "Le fournisseur a refusé cette clé. Remplacez-la.",
       "verifyOk": "Le fournisseur a accepté la clé.",
       "verifyFailed": "La vérification a échoué.",
-      "verifyError": "La vérification n'a pas pu s'exécuter. Réessayez."
+      "verifyError": "La vérification n’a pas pu être lancée. Réessayez.",
+      "provider": "Fournisseur",
+      "status": "État"
     },
     "actions": {
-      "set": "Définir la clé",
+      "set": "Ajouter une clé",
       "rotate": "Remplacer la clé",
-      "verify": "Vérifier",
-      "remove": "Supprimer"
+      "verify": "Vérifier la clé",
+      "remove": "Retirer la clé"
     },
     "reasons": {
       "invalid_key": "Le fournisseur n'a pas accepté cette clé.",
@@ -9427,7 +8963,7 @@
       "base_url_not_allowed": "L'URL de base n'est pas un hôte de fournisseur autorisé."
     },
     "dialog": {
-      "setTitle": "Définir la clé {provider}",
+      "setTitle": "Ajouter une clé {provider}",
       "rotateTitle": "Remplacer la clé {provider}",
       "description": "La clé est vérifiée auprès du fournisseur avant d'être enregistrée. Elle ne sera plus jamais affichée.",
       "apiKey": "Clé API",
@@ -9437,7 +8973,7 @@
       "baseUrlHint": "Uniquement pour les hôtes approuvés. Laissez vide pour la valeur par défaut du fournisseur.",
       "cancel": "Annuler",
       "save": "Vérifier et enregistrer",
-      "saving": "Enregistrement..."
+      "labelHint": "Aide votre équipe à reconnaître la clé."
     },
     "validation": {
       "tooShort": "Saisissez la clé API complète.",
@@ -9450,9 +8986,7 @@
     "remove": {
       "title": "Supprimer la clé {provider}",
       "description": "Les appels vers ce fournisseur cessent aussitôt d'utiliser votre clé. Ils utilisent la clé de la plateforme uniquement si votre politique l'autorise.",
-      "cancel": "Annuler",
-      "confirm": "Supprimer la clé",
-      "removing": "Suppression..."
+      "confirm": "Supprimer la clé"
     },
     "reauth": {
       "title": "Confirmez votre mot de passe",
@@ -9461,7 +8995,6 @@
       "required": "Saisissez votre mot de passe.",
       "cancel": "Annuler",
       "confirm": "Confirmer",
-      "confirming": "Confirmation...",
       "errors": {
         "invalid": "Ce mot de passe n'est pas correct.",
         "locked": "Le compte est temporairement verrouillé. Réessayez plus tard.",
@@ -9473,7 +9006,11 @@
     "policy": {
       "title": "Utiliser uniquement nos propres clés",
       "description": "Lorsque cette option est activée, Rudix n'utilise jamais les clés de la plateforme. Les réponses du chat, les embeddings et les autres fonctions de modèle d'un fournisseur cessent de fonctionner tant que vous n'y ajoutez pas de clé.",
-      "noPlatformKeys": "Ce déploiement n'a pas de clés de plateforme : vos propres clés sont donc toujours requises."
+      "noPlatformKeys": "Ce déploiement n'a pas de clés de plateforme : vos propres clés sont donc toujours requises.",
+      "section": "Quelles clés sont utilisées",
+      "confirmTitle": "Utiliser uniquement vos clés ?",
+      "confirmDescription": "Toutes les fonctions d’un fournisseur sans clé à vous s’arrêtent aussitôt pour tout le monde. Vous pouvez revenir en arrière.",
+      "confirm": "Utiliser nos clés seulement"
     },
     "errors": {
       "rateLimited": "Trop de modifications ou de vérifications. Patientez un instant puis réessayez.",
@@ -9504,8 +9041,8 @@
       "switch": "Changer",
       "confirm": "Tous les documents seront re-vectorisés en arrière-plan. Les réponses utilisent l'index actuel jusqu'à ce que le nouveau soit prêt.",
       "confirmAction": "Confirmer le changement",
-      "cancel": "Annuler",
-      "loadError": "Impossible de charger les paramètres d'embedding."
+      "loadError": "Impossible de charger les paramètres d'embedding.",
+      "confirmTitle": "Passer à {model} ?"
     }
   },
   "adminCredentialBreakdown": {
@@ -9848,7 +9385,10 @@
     "tabs": {
       "roles": {
         "roles": "Rôles",
-        "access": "Règles d’accès"
+        "access": "Autoriser",
+        "matrix": "Comparer les rôles",
+        "denies": "Bloquer",
+        "conflicts": "Conflits"
       },
       "accessChecker": {
         "check": "Vérifier un accès",
@@ -10505,5 +10045,1177 @@
     "done": "Le fichier {name} a été téléchargé.",
     "audited": "Chaque téléchargement figure dans le journal d'audit.",
     "notFound": "Rien de ce type avec cet identifiant dans votre organisation."
+  },
+  "adminKit": {
+    "actions": "Actions",
+    "actionsFor": "Actions pour {name}",
+    "filters": "Filtres",
+    "filtersActive": "{count, plural, one {# autre filtre} other {# autres filtres}}",
+    "any": "Tous",
+    "noMatches": "Aucun résultat",
+    "dismiss": "Masquer",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyNamed": "Copier : {name}",
+    "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le.",
+    "secretOnce": "Copiez-le maintenant et gardez-le en lieu sûr. Il ne s'affiche qu'une fois.",
+    "secretSaved": "Je l'ai enregistré",
+    "never": "Jamais",
+    "saving": "Enregistrement…",
+    "details": "Détails",
+    "advanced": "Avancé",
+    "save": "Enregistrer les modifications",
+    "saved": "Enregistré. La modification s'applique dès maintenant.",
+    "lastChange": "Dernière modification",
+    "discard": "Annuler les modifications",
+    "numberRange": "Saisissez un nombre de {min} à {max}."
+  },
+  "adminServiceAccounts": {
+    "title": "Comptes de service",
+    "create": "Ajouter un compte de service",
+    "name": "Nom",
+    "environment": "Utilisé en",
+    "environments": {
+      "production": "Production",
+      "staging": "Préproduction",
+      "ci": "CI",
+      "development": "Développement"
+    },
+    "scopes": "Autorisé à",
+    "noScopes": "Rien",
+    "lastUsed": "Dernière utilisation",
+    "neverUsed": "Jamais utilisé",
+    "status": "État",
+    "active": "Actif",
+    "inactive": "Désactivé",
+    "edit": "Modifier",
+    "deactivate": "Désactiver",
+    "reactivate": "Activer",
+    "empty": {
+      "title": "Aucun compte de service",
+      "description": "Un compte de service permet à un programme de se connecter sans personne."
+    },
+    "form": {
+      "createTitle": "Nouveau compte de service",
+      "editTitle": "Modifier le compte de service",
+      "save": "Enregistrer",
+      "namePlaceholder": "Par exemple import de nuit",
+      "description": "Description",
+      "environmentHint": "Une note pour les personnes. Elle ne limite pas l'accès.",
+      "scopesHint": "Choisissez seulement le nécessaire. Non modifiable ensuite."
+    },
+    "deactivateDialog": {
+      "title": "Désactiver « {name} » ?",
+      "description": "Tous ses jetons cessent aussitôt de fonctionner. Vous pourrez le réactiver."
+    },
+    "errors": {
+      "permissionRequired": "Il vous faut l'autorisation service_accounts:list pour accéder à cette page.",
+      "forbidden": "Vous n'avez pas accès aux comptes de service."
+    },
+    "tokens": {
+      "title": "Jetons",
+      "token": "Jeton",
+      "empty": "Aucun jeton",
+      "revoked": "Révoqué",
+      "issue": "Ajouter un jeton",
+      "issueTitle": "Nouveau jeton pour {name}",
+      "namePlaceholder": "Par exemple serveur de build",
+      "createdTitle": "Votre nouveau jeton",
+      "rotate": "Remplacer le jeton",
+      "rotateTitle": "Remplacer « {name} » ?",
+      "rotateDescription": "Vous obtenez un nouveau jeton. L'ancien cesse aussitôt de fonctionner.",
+      "revoke": "Révoquer le jeton",
+      "revokeTitle": "Révoquer « {name} » ?",
+      "revokeDescription": "Il cesse aussitôt de fonctionner. Cette action est irréversible."
+    }
+  },
+  "adminWebhooks": {
+    "title": "Webhooks",
+    "add": "Ajouter un webhook",
+    "name": "Nom",
+    "eventsColumn": "Événements",
+    "noEvents": "Aucun",
+    "status": "État",
+    "statuses": {
+      "active": "Actif",
+      "disabled": "Désactivé"
+    },
+    "secretStartsWith": "Le secret commence par",
+    "updated": "Modifié",
+    "edit": "Modifier",
+    "empty": {
+      "title": "Aucun webhook",
+      "description": "Un webhook prévient un autre système quand quelque chose se passe dans Rudix."
+    },
+    "events": {
+      "documentIndexed": "Document prêt",
+      "documentFailed": "Échec du document",
+      "documentDeleted": "Document supprimé",
+      "evaluationCompleted": "Évaluation terminée",
+      "evaluationFailed": "Échec de l'évaluation",
+      "feedbackCreated": "Nouvel avis",
+      "connectorSyncFailed": "Échec de synchronisation d'une source",
+      "quotaReached": "Limite atteinte"
+    },
+    "form": {
+      "createTitle": "Nouveau webhook",
+      "editTitle": "Modifier le webhook",
+      "save": "Enregistrer",
+      "active": "Envoyer les événements",
+      "url": "Adresse",
+      "events": "Envoyer quand",
+      "description": "Description",
+      "retries": "En cas d'échec de livraison",
+      "maxAttempts": "Tentatives (1 à 10)",
+      "backoff": "Attente en secondes (1 à 3600)"
+    },
+    "secret": {
+      "title": "Votre secret de signature",
+      "label": "Secret de signature",
+      "use": "Le destinataire l'utilise pour vérifier que le message vient bien de Rudix."
+    },
+    "rotate": {
+      "action": "Remplacer le secret",
+      "title": "Remplacer le secret de « {name} » ?",
+      "description": "Les nouveaux messages sont aussitôt signés avec le nouveau secret. Le destinataire les refuse tant qu'il ne le connaît pas."
+    },
+    "delete": {
+      "action": "Supprimer",
+      "confirm": "Supprimer le webhook",
+      "title": "Supprimer « {name} » ?",
+      "description": "Le webhook et son journal de livraison sont supprimés. Cette action est irréversible."
+    },
+    "test": {
+      "send": "Envoyer un test",
+      "delivered": "Le test vers {name} est arrivé.",
+      "failed": "Le test vers {name} n'est pas arrivé."
+    },
+    "log": {
+      "open": "Journal de livraison",
+      "title": "Livraisons de {name}",
+      "description": "Les 50 dernières, les plus récentes d'abord",
+      "empty": "Rien n'a encore été envoyé",
+      "delivered": "Livré",
+      "pending": "En attente",
+      "failed": "Échec",
+      "attempts": "{count, plural, one {# tentative} other {# tentatives}}",
+      "nextRetry": "Prochaine tentative",
+      "response": "Réponse du destinataire"
+    },
+    "errors": {
+      "permissionRequired": "Il vous faut l'autorisation webhooks:list pour accéder à cette page.",
+      "forbidden": "Vous n'avez pas accès aux webhooks."
+    }
+  },
+  "adminSecurityPolicy": {
+    "managedElsewhere": "Ces règles sont gérées par la personne qui exploite cette installation.",
+    "rules": {
+      "title": "Règles de connexion pour tous",
+      "description": "Elles s'appliquent à la prochaine connexion.",
+      "sso": "Autoriser seulement l'authentification unique",
+      "ssoHint": "La connexion par mot de passe est désactivée.",
+      "mfa": "Exiger la validation en deux étapes",
+      "mfaHint": "Chacun confirme la connexion avec un code d'une application.",
+      "graceInvalid": "Saisissez un nombre de 0 à {max}.",
+      "invite": "Seules les personnes invitées peuvent rejoindre",
+      "inviteHint": "Personne ne peut créer un compte sans invitation.",
+      "domains": "Domaines e-mail autorisés",
+      "domainsHint": "Séparez-les par des virgules. Laissez vide pour tout autoriser.",
+      "timeout": "Déconnecter après une inactivité de",
+      "timeoutHint": "Il faut ensuite se reconnecter.",
+      "noTimeout": "Aucune limite",
+      "hours": "{count, plural, one {# heure} other {# heures}}",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "save": "Enregistrer les règles",
+      "saved": "Les règles sont enregistrées."
+    },
+    "risks": {
+      "title": "Des personnes peuvent perdre leur accès",
+      "confirm": "Enregistrer quand même",
+      "sso": "Plus personne ne pourra se connecter par mot de passe, vous non plus. Testez d'abord l'authentification unique.",
+      "ownDomain": "Votre propre domaine {domain} n'est pas dans la liste. Vous risquez de perdre votre accès.",
+      "mfa": "{days, plural, =0 {Les personnes sans validation en deux étapes ne pourront plus se connecter.} one {Les personnes sans validation en deux étapes peuvent se connecter encore # jour.} other {Les personnes sans validation en deux étapes peuvent se connecter encore # jours.}}"
+    },
+    "sessions": {
+      "title": "Appareils connectés à votre compte",
+      "noData": "La liste des appareils n'est pas disponible dans cette installation.",
+      "empty": "Aucun appareil",
+      "thisDevice": "Cet appareil",
+      "signOut": "Déconnecter",
+      "signOutOthers": "Déconnecter tous les autres appareils",
+      "oneTitle": "Déconnecter {device} ?",
+      "othersTitle": "Déconnecter tous les autres appareils ?",
+      "confirmText": "Cela se produit aussitôt. Le travail non enregistré peut être perdu.",
+      "done": "Déconnecté."
+    },
+    "password": {
+      "title": "Votre mot de passe",
+      "description": "Vous le modifiez dans votre profil.",
+      "change": "Changer le mot de passe"
+    },
+    "posture": {
+      "title": "Protection des réponses",
+      "description": "Toujours vérifié par le serveur. Non modifiable ici.",
+      "noData": "Cette installation ne communique pas l'état actuel.",
+      "on": "Activé",
+      "off": "Désactivé",
+      "unknown": "Inconnu",
+      "checked": "Dernière vérification",
+      "prompt_injection_protection": "Instructions cachées dans les documents",
+      "prompt_injection_protection_hint": "Le texte d'un document ne peut pas donner d'ordres à l'assistant.",
+      "citation_validation": "Sources des réponses",
+      "citation_validation_hint": "Chaque source citée est vérifiée.",
+      "tenant_isolation": "Séparation des organisations",
+      "tenant_isolation_hint": "Personne ne voit le contenu d'une autre organisation.",
+      "output_validation": "Forme des réponses",
+      "output_validation_hint": "Les réponses sont vérifiées avant d'être affichées.",
+      "tool_policy_enforced": "Outils des agents",
+      "tool_policy_enforced_hint": "Les agents n'utilisent que les outils autorisés."
+    },
+    "details": {
+      "title": "Détails de votre connexion",
+      "email": "E-mail",
+      "role": "Rôle",
+      "provider": "Connecté avec",
+      "expires": "Renouvelée",
+      "organization": "ID de l'organisation"
+    }
+  },
+  "adminDangerZone": {
+    "title": "Propriété et fermeture",
+    "description": "Seul un propriétaire voit ces actions. Elles concernent tout le monde.",
+    "notOffered": "Cette installation ne propose pas ces actions.",
+    "fallbackName": "organisation",
+    "export": {
+      "title": "Demander toutes les données",
+      "description": "Vous recevez un téléchargement avec tous les documents, métadonnées et réglages.",
+      "action": "Demander les données",
+      "confirmTitle": "Demander toutes les données de cette organisation ?",
+      "confirmText": "Le fichier contient des contenus privés. Conservez-le en lieu sûr.",
+      "done": "La demande est envoyée. Vous recevrez un message quand le fichier sera prêt.",
+      "ready": "Le fichier est prêt.",
+      "download": "Télécharger"
+    },
+    "transfer": {
+      "title": "Transférer la propriété",
+      "description": "Une autre personne devient propriétaire. Vous restez admin.",
+      "action": "Transférer",
+      "confirmTitle": "Transférer {name} à {person} ?",
+      "confirmText": "Vous perdez aussitôt les droits de propriétaire. Seul le nouveau propriétaire peut vous les rendre.",
+      "done": "La propriété a été transférée."
+    },
+    "archive": {
+      "title": "Mettre l'organisation en lecture seule",
+      "description": "On peut encore lire, mais personne ne peut rien modifier.",
+      "action": "Archiver",
+      "confirmTitle": "Archiver {name} ?",
+      "confirmText": "Les envois, chats et modifications s'arrêtent pour tous.",
+      "done": "L'organisation est archivée."
+    },
+    "delete": {
+      "title": "Supprimer l'organisation",
+      "description": "Tous les documents, chats, évaluations et journaux sont supprimés définitivement.",
+      "action": "Supprimer l'organisation",
+      "confirmTitle": "Supprimer {name} ?",
+      "confirmText": "Tout le monde perd son accès et rien ne peut être restauré. Exportez d'abord les données utiles.",
+      "done": "La suppression a commencé."
+    }
+  },
+  "adminFreshness": {
+    "description": "Quand une réponse signale une source ancienne, et quelles sources elle ignore. S'applique aux nouvelles réponses.",
+    "stale": "Obsolète après (jours)",
+    "staleHint": "Jours sans révision. Vide : réglage du document, ou 90 jours.",
+    "unreviewed": "Avertir sans révision après (jours)",
+    "unreviewedHint": "Jours depuis la dernière révision. Vide : 180 jours.",
+    "systemDefault": "Par défaut",
+    "daysInvalid": "Saisissez un nombre entier de 1 à {max}, ou laissez vide.",
+    "excludeDeprecated": "Ignorer les sources remplacées",
+    "excludeDeprecatedHint": "Les documents remplacés et archivés ne sont pas utilisés. S'il ne reste rien d'autre, la réponse les utilise avec un avertissement.",
+    "excludeExpired": "Ignorer les sources expirées",
+    "excludeExpiredHint": "Les documents dont la date d'expiration est passée ne sont pas utilisés."
+  },
+  "adminProcessing": {
+    "rules": {
+      "description": "Ce qui se passe après l'import d'un fichier.",
+      "restricted": "Règles de traitement restreintes",
+      "adminsOnly": "Seuls les propriétaires et administrateurs peuvent modifier ces règles.",
+      "unavailable": "Ces règles sont définies pour toute l'installation et ne peuvent pas être modifiées ici.",
+      "fileTypes": "Types de fichiers autorisés",
+      "fileTypesHint": "Séparez par des virgules.",
+      "maxSize": "Taille maximale (Mo)",
+      "maxPages": "Nombre maximal de pages par fichier",
+      "noOwnLimit": "Vide : aucune limite propre.",
+      "countInvalid": "Saisissez un nombre entier à partir de 1, ou laissez vide.",
+      "duplicates": "Si le même fichier est importé à nouveau",
+      "duplicateChoices": {
+        "skip": "Garder le premier, ignorer le nouveau",
+        "replace": "Remplacer le premier",
+        "allow": "L'enregistrer comme nouvelle version"
+      },
+      "autoIndex": "Rendre les nouveaux fichiers consultables immédiatement",
+      "autoIndexHint": "Sinon, quelqu'un le lance à la main.",
+      "reindex": "Traiter à nouveau",
+      "reindexOnUpdate": "Quand un fichier change",
+      "reindexManual": "Uniquement à la main",
+      "retry": "Après un échec",
+      "retryNever": "Ne pas réessayer",
+      "retryOnce": "Réessayer une fois",
+      "retryThree": "Réessayer trois fois",
+      "tags": "Étiquettes pour chaque nouveau fichier",
+      "tagsHint": "Séparez par des virgules."
+    },
+    "splitting": {
+      "description": "Les documents sont découpés en parties, et la recherche trouve des parties. Les petites sont plus précises, les grandes gardent plus de contexte.",
+      "label": "Façons de découper les documents",
+      "restricted": "Découpage restreint",
+      "adminsOnly": "Seuls les propriétaires et administrateurs peuvent modifier le découpage.",
+      "off": "Les découpages personnalisés sont désactivés dans cette installation. La valeur du système s'applique.",
+      "empty": "La valeur du système s'applique",
+      "emptyHint": "Ajoutez la vôtre si les réponses manquent de détails ou de contexte.",
+      "add": "Ajouter un découpage",
+      "editTitle": "Modifier le découpage",
+      "edit": "Modifier",
+      "save": "Enregistrer",
+      "makeDefault": "Utiliser par défaut",
+      "use": "Utilisation",
+      "default": "Par défaut",
+      "firstName": "Valeur de l'organisation",
+      "fields": {
+        "name": "Nom",
+        "strategy": "Méthode",
+        "size": "Taille (jetons)",
+        "overlap": "Chevauchement (jetons)",
+        "minimum": "Plus petite partie (jetons)",
+        "language": "Langue"
+      },
+      "sizeHint": "De 100 à 4000. Un jeton représente environ quatre lettres.",
+      "overlapHint": "Ce que partagent deux parties voisines. Doit être inférieur à la taille.",
+      "minimumHint": "De 1 à 500, ou vide.",
+      "languageHint": "Un code comme en ou de. Vide : automatique.",
+      "errors": {
+        "name": "Saisissez un nom de 100 caractères au plus.",
+        "size": "Saisissez un nombre entier de 100 à 4000.",
+        "overlap": "Saisissez un nombre entier jusqu'à 2000, inférieur à la taille.",
+        "minimum": "Saisissez un nombre entier de 1 à 500, ou laissez vide."
+      },
+      "useAsDefault": "Utiliser pour les nouveaux documents",
+      "useAsDefaultHint": "Les documents existants changent lors d'un nouveau traitement.",
+      "bestFor": "Adapté à : {list}.",
+      "moreOptions": "Plus d'options",
+      "compare": "Comparer les méthodes",
+      "systemDefault": "Valeur du système : {strategy}, {size} jetons avec {overlap} jetons de chevauchement.",
+      "preview": {
+        "title": "Essayer avec un texte",
+        "text": "Texte",
+        "hint": "Montre la taille des parties, pas leur contenu. Rien n'est enregistré.",
+        "tooLong": "Utilisez au plus {max} caractères.",
+        "fileType": "Traiter comme",
+        "run": "Découper le texte",
+        "parts": "Parties",
+        "average": "Jetons en moyenne",
+        "largest": "Plus grande partie (jetons)",
+        "method": "Méthode utilisée",
+        "reasons": "Raison",
+        "asConfigured": "Comme choisi ci-dessus",
+        "noHeading": "Sans titre",
+        "part": "Partie {number}, {tokens} jetons, niveau {level}",
+        "parentPart": "Partie {number}, {tokens} jetons, niveau {level}, contient des parties plus petites",
+        "sample": "Congés annuels : ils s'acquièrent chaque mois. Un responsable valide les demandes. Maladie : pour maladie et rendez-vous médicaux. Questions : à l'équipe RH."
+      }
+    }
+  },
+  "adminMetadata": {
+    "label": "Champs des documents",
+    "add": "Ajouter un champ",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "turnOff": "Désactiver",
+    "turnOn": "Activer",
+    "active": "Utilisé",
+    "inactive": "Désactivé",
+    "yes": "Oui",
+    "no": "Non",
+    "empty": "Aucun champ pour l'instant",
+    "emptyHint": "Ajoutez-en un, par exemple Service, pour filtrer les documents.",
+    "fields": {
+      "label": "Nom",
+      "type": "Type",
+      "required": "Obligatoire",
+      "filterable": "Filtrable",
+      "status": "Statut",
+      "description": "Description",
+      "name": "Nom interne",
+      "order": "Position"
+    },
+    "types": {
+      "text": "Texte",
+      "select": "Un choix dans une liste",
+      "multi_select": "Plusieurs choix dans une liste",
+      "date": "Date",
+      "boolean": "Oui ou non",
+      "number": "Nombre"
+    },
+    "form": {
+      "editTitle": "Modifier le champ",
+      "save": "Enregistrer",
+      "labelHint": "Tel que chacun le voit, par exemple Service.",
+      "fixed": "Ne peut pas être modifié ensuite.",
+      "choices": "Choix",
+      "choicesHint": "Séparez par des virgules, par exemple Ventes, Support.",
+      "requiredHint": "À remplir quand on décrit un document.",
+      "filterableHint": "Peut servir de filtre dans la recherche.",
+      "more": "Plus d'options",
+      "nameHint": "Utilisé par les programmes. Ne peut pas être modifié ensuite.",
+      "nameInvalid": "Utilisez des minuscules de a à z, des chiffres et des tirets bas.",
+      "orderHint": "Un nombre entier. Les plus petits passent en premier."
+    },
+    "deleteDialog": {
+      "title": "Supprimer le champ {name} ?",
+      "description": "Ses valeurs sont retirées de tous les documents. Cette action est irréversible. Pour les garder, désactivez plutôt le champ."
+    }
+  },
+  "adminOrgMemory": {
+    "explain": "Étapes enregistrées pour être réutilisées, par exemple pour relire un contrat. Aucun texte de document n'est stocké.",
+    "label": "Étapes enregistrées",
+    "search": "Rechercher",
+    "open": "Voir les étapes",
+    "archive": "Archiver",
+    "delete": "Supprimer",
+    "everyone": "Tout le monde",
+    "empty": "Rien d'enregistré pour l'instant",
+    "emptyHint": "Les étapes apparaissent ici une fois enregistrées via l'API.",
+    "fields": {
+      "name": "Nom",
+      "type": "Type",
+      "status": "Statut",
+      "steps": "Étapes",
+      "uses": "Utilisé",
+      "roles": "Pour"
+    },
+    "statuses": {
+      "active": "Utilisé",
+      "archived": "Archivé"
+    },
+    "types": {
+      "audit_evidence_pack": "Preuves pour un audit",
+      "policy_comparison": "Comparaison de politiques",
+      "contract_review": "Relecture de contrat",
+      "onboarding_faq": "Questions des nouveaux arrivants",
+      "custom": "Personnalisé"
+    },
+    "deleteDialog": {
+      "title": "Supprimer {name} ?",
+      "description": "Plus personne ne pourra utiliser ces étapes. Cette action est irréversible. Pour les garder, archivez-les."
+    }
+  },
+  "adminModelProfiles": {
+    "explain": "Choisissez un autre modèle pour un type de travail, par exemple un moins cher pour les petites étapes.",
+    "label": "Modèles par tâche",
+    "columns": {
+      "task": "Utilisé pour",
+      "model": "Modèle",
+      "source": "Choisi par"
+    },
+    "sources": {
+      "org_profile": "Votre organisation",
+      "env_default": "Par défaut"
+    },
+    "tasks": {
+      "chat": "Réponses dans le chat",
+      "summarization": "Résumés",
+      "comparison": "Comparaison de documents",
+      "embeddings": "Préparation des documents pour la recherche",
+      "evaluations": "Tests de qualité",
+      "agentic": "Agents",
+      "utility": "Petites étapes d’appui",
+      "rerank": "Classement des sources"
+    },
+    "taskHints": {
+      "utility": "Reformuler la question, repérer les contradictions et vérifier la réponse. Un modèle plus petit et moins cher suffit en général. Sans choix, le modèle du chat est utilisé.",
+      "rerank": "Place d’abord les sources les plus utiles. llm_listwise utilise le modèle des petites étapes, api un service hébergé, local votre propre modèle."
+    },
+    "edit": "Modifier",
+    "reset": "Revenir au modèle par défaut",
+    "resetTitle": "Revenir au modèle par défaut pour « {task} » ?",
+    "resetDescription": "Votre choix est supprimé. Le modèle par défaut est utilisé aussitôt.",
+    "resetEmbeddings": "Il faudra peut-être préparer à nouveau les documents pour la recherche.",
+    "save": "Enregistrer le modèle",
+    "fields": {
+      "provider": "Fournisseur",
+      "method": "Méthode",
+      "model": "Modèle",
+      "name": "Nom",
+      "fallback": "Fournisseur de secours",
+      "fallbackHint": "Utilisé quand le premier ne répond pas.",
+      "maxTokens": "Réponse la plus longue, en jetons",
+      "temperature": "Température",
+      "temperatureHint": "0 est stable, 2 est très libre.",
+      "json": "Réponses en JSON",
+      "streaming": "Afficher la réponse pendant la rédaction",
+      "experimental": "Ce modèle est un essai",
+      "note": "Motif du changement"
+    },
+    "server": {
+      "title": "Ce que ce serveur autorise",
+      "hint": "Défini par l’exploitant de ce serveur.",
+      "localModels": "Modèles sur vos serveurs",
+      "localEmbeddings": "Modèles de recherche sur vos serveurs",
+      "fallback": "Fournisseur de secours",
+      "requestOverride": "Choix d’un modèle par question",
+      "on": "Autorisé",
+      "off": "Non autorisé"
+    },
+    "more": "Plus d’options"
+  },
+  "adminSearchSetups": {
+    "explain": "Une configuration de recherche définit ce que Rudix lit avant de répondre et son niveau d’exigence.",
+    "label": "Configurations de recherche",
+    "add": "Ajouter une configuration",
+    "yes": "Oui",
+    "no": "Non",
+    "columns": {
+      "use": "Utilisation",
+      "passages": "Passages",
+      "citations": "Sources",
+      "updated": "Dernière modification",
+      "safety": "Sécurité",
+      "rerank": "Reclasse les sources",
+      "version": "Version"
+    },
+    "use": {
+      "default": "Par défaut pour tous",
+      "available": "Peut être choisie",
+      "archived": "Archivée",
+      "withArchived": "Aussi les archivées"
+    },
+    "empty": {
+      "title": "Aucune configuration pour l’instant",
+      "description": "Rudix utilise ses propres réglages tant que vous n’en ajoutez pas."
+    },
+    "actions": {
+      "edit": "Modifier",
+      "makeDefault": "Utiliser pour tous",
+      "archive": "Archiver",
+      "unarchive": "Sortir des archives"
+    },
+    "makeDefault": {
+      "title": "Utiliser {name} pour tous ?",
+      "description": "Les nouvelles questions utilisent aussitôt cette configuration. Les collections qui ont la leur la gardent."
+    },
+    "fields": {
+      "name": "Nom",
+      "description": "Description",
+      "top_k": "Passages à lire",
+      "confidence_threshold": "Confiance minimale",
+      "citation_strictness": "Rigueur de la vérification des sources",
+      "safety_mode": "Sécurité",
+      "rerank_enabled": "Reclasser les sources avant de répondre",
+      "isDefault": "Utiliser pour tous",
+      "model_provider": "Fournisseur du modèle de réponse",
+      "model_name": "Modèle de réponse",
+      "max_context_tokens": "Texte lu au maximum, en jetons",
+      "prompt_template": "Instruction propre au modèle",
+      "note": "Motif du changement",
+      "rerank_provider": "Fournisseur",
+      "rerank_model": "Modèle",
+      "rerank_timeout_seconds": "Attente maximale, en secondes",
+      "rerank_batch_size": "Passages par requête",
+      "rerank_input_max_candidates": "Passages à comparer",
+      "rerank_max_candidate_chars": "Caractères par passage",
+      "rerank_fallback_behavior": "Si le classement échoue"
+    },
+    "hints": {
+      "top_k": "Plus de passages donnent des réponses plus complètes, mais plus lentes et plus chères.",
+      "confidence": "De 0 à 1. 0 ne fixe aucun minimum.",
+      "rerank": "Les meilleures sources d’abord, un peu plus lent.",
+      "isDefault": "Les nouvelles questions utilisent aussitôt cette configuration.",
+      "empty": "Laissez vide pour la valeur par défaut.",
+      "prompt_template": "Pour les experts. Laissez vide pour utiliser l’instruction de l’organisation."
+    },
+    "citation": {
+      "strict": "Strict",
+      "moderate": "Équilibré",
+      "lenient": "Souple"
+    },
+    "safety": {
+      "strict": "Stricte",
+      "standard": "Standard",
+      "permissive": "Souple"
+    },
+    "fallback": {
+      "original": "Garder le premier ordre",
+      "disabled": "Ne rien faire"
+    },
+    "form": {
+      "save": "Enregistrer les modifications",
+      "create": "Ajouter une configuration",
+      "rerank": "Comment les sources sont classées",
+      "more": "Modèle et options avancées"
+    },
+    "versions": {
+      "title": "Versions précédentes",
+      "empty": "Aucune version précédente",
+      "version": "Version {version}",
+      "current": "utilisée",
+      "restore": "Rétablir",
+      "archived": "Sortez la configuration des archives pour rétablir une version.",
+      "restoredNote": "Retour à la version {version}",
+      "confirmTitle": "Rétablir la version {version} ?",
+      "confirmDescription": "Elle devient la version la plus récente. Les versions intermédiaires sont conservées."
+    }
+  },
+  "adminPrompts": {
+    "explain": "Les instructions que Rudix donne aux modèles. Les changements commencent en brouillon et ne comptent qu’une fois publiés.",
+    "label": "Instructions pour les modèles",
+    "empty": "Aucune instruction trouvée",
+    "back": "Toutes les instructions",
+    "columns": {
+      "name": "Utilisée pour",
+      "active": "Version utilisée",
+      "none": "Aucune",
+      "published": "Publiée",
+      "never": "Jamais",
+      "tests": "Tests de qualité"
+    },
+    "keys": {
+      "answer_generation": "Réponses",
+      "summarization": "Résumés",
+      "comparison": "Comparaison de documents",
+      "citation_validation": "Vérification des sources",
+      "agent_planning": "Plans des agents"
+    },
+    "version": "Version",
+    "versionOption": "Version {version}, {state}",
+    "states": {
+      "active": "utilisée",
+      "draft": "brouillon",
+      "review": "en attente de relecture",
+      "published": "utilisée auparavant"
+    },
+    "noVersions": "Aucune version pour l’instant",
+    "publishedWhen": "Publiée",
+    "createdWhen": "Créée",
+    "locked": "Une version publiée ne peut pas être modifiée. Commencez un brouillon.",
+    "values": "Variables et valeurs de test",
+    "fields": {
+      "content": "Instruction",
+      "variables": "Variables",
+      "schema": "Règles des variables",
+      "context": "Valeurs de test",
+      "note": "Motif du changement"
+    },
+    "hints": {
+      "variables": "Une liste JSON.",
+      "schema": "Un objet JSON.",
+      "context": "Valeurs inventées pour le test, en objet JSON. Pas de données réelles."
+    },
+    "errors": {
+      "variables": "Ce n’est pas une liste de variables en JSON.",
+      "schema": "Ce n’est pas un objet JSON.",
+      "context": "Ce n’est pas un objet JSON."
+    },
+    "actions": {
+      "change": "Commencer un brouillon",
+      "copy": "Copier en nouveau brouillon",
+      "save": "Enregistrer le brouillon",
+      "send": "Envoyer en relecture",
+      "publish": "Publier",
+      "restore": "Réutiliser cette version",
+      "preview": "Tester avec des valeurs"
+    },
+    "saveFirst": "Enregistrez avant d’envoyer ou de publier.",
+    "previewTitle": "Ce que reçoit le modèle",
+    "previewHint": "Avec les valeurs de test. Aucun modèle n’a été interrogé.",
+    "publishDialog": {
+      "title": "Publier la version {version} ?",
+      "description": "Tout le monde reçoit aussitôt des réponses avec cette instruction. Ensuite, elle ne peut plus être modifiée, seulement remplacée."
+    },
+    "restoreDialog": {
+      "title": "Réutiliser la version {version} ?",
+      "description": "Tout le monde reçoit aussitôt des réponses avec cette instruction. Les autres versions sont conservées."
+    },
+    "restoredNote": "Retour à la version {version}",
+    "changes": {
+      "drafted": "Un nouveau brouillon est prêt.",
+      "saved": "Le brouillon est enregistré.",
+      "sent": "Le brouillon attend une relecture.",
+      "published": "Publiée. Les nouvelles réponses l’utilisent.",
+      "restored": "Cette version est de nouveau utilisée."
+    },
+    "tests": {
+      "title": "Tests de qualité avec cette version",
+      "empty": "Aucun test avec cette version pour l’instant",
+      "unnamed": "Test sans nom",
+      "score": "score {score}",
+      "noScore": "sans score",
+      "states": {
+        "queued": "En attente",
+        "running": "En cours",
+        "completed": "Terminé",
+        "failed": "Échoué",
+        "cancelled": "Arrêté"
+      }
+    }
+  },
+  "adminAnswerRules": {
+    "explain": "Règles que chaque réponse doit respecter. Un seul ensemble s’applique à la fois.",
+    "label": "Règles de réponse",
+    "add": "Ajouter des règles",
+    "empty": "Aucune règle pour l’instant",
+    "emptyHint": "Sans règles, seule la configuration de recherche limite les réponses.",
+    "status": "État",
+    "inUse": "Utilisées",
+    "notInUse": "Non utilisées",
+    "none": "Aucun",
+    "fields": {
+      "name": "Nom",
+      "description": "Description",
+      "citations": "Sources dans les réponses",
+      "confidence": "Confiance minimale",
+      "unsure": "Si Rudix n’est pas assez sûr",
+      "sources": "Nombre minimal de sources",
+      "stale": "Si une source est périmée",
+      "blocked": "Sujets bloqués",
+      "allowed": "Seulement ces sujets",
+      "disclaimer": "Note sur chaque réponse",
+      "position": "Place de la note",
+      "refusal": "Texte en cas de refus"
+    },
+    "hints": {
+      "confidence": "De 0 à 1. Laissez vide pour aucune limite.",
+      "commas": "Séparez par des virgules.",
+      "allowed": "Les questions sur tout autre sujet sont refusées. Laissez vide pour tout autoriser.",
+      "sources": "Les réponses avec moins de sources sont refusées.",
+      "disclaimer": "Par exemple que les questions de droit demandent un juriste.",
+      "refusal": "Laissez vide pour le texte standard."
+    },
+    "citations": {
+      "required": "Obligatoires",
+      "recommended": "Affichées s’il y en a",
+      "disabled": "Non vérifiées"
+    },
+    "unsure": {
+      "refuse": "Refuser de répondre",
+      "warn": "Répondre avec un avertissement",
+      "allow": "Répondre normalement"
+    },
+    "stale": {
+      "warn": "Répondre avec un avertissement",
+      "refuse": "Refuser de répondre",
+      "ignore": "Répondre normalement"
+    },
+    "position": {
+      "prepend": "Avant la réponse",
+      "append": "Après la réponse"
+    },
+    "form": {
+      "save": "Enregistrer les modifications",
+      "more": "Autres règles et textes",
+      "active": "Ces règles sont utilisées. Les changements s’appliquent aussitôt à tous.",
+      "cannotClear": "La liste ne peut pas être vidée ici. Ajoutez de nouvelles règles sans sujets et utilisez-les."
+    },
+    "actions": {
+      "edit": "Modifier",
+      "test": "Tester",
+      "activate": "Utiliser ces règles",
+      "deactivate": "Ne plus utiliser",
+      "delete": "Supprimer"
+    },
+    "activateDialog": {
+      "title": "Utiliser {name} ?",
+      "description": "Chaque nouvelle réponse suit aussitôt ces règles.",
+      "replaces": "Elles remplacent {name}."
+    },
+    "deactivateDialog": {
+      "title": "Ne plus utiliser {name} ?",
+      "description": "Les nouvelles réponses ne suivent plus de règles tant que vous n’en choisissez pas d’autres. Les sujets bloqués reçoivent à nouveau des réponses."
+    },
+    "deleteDialog": {
+      "title": "Supprimer {name} ?",
+      "description": "Ces règles sont supprimées pour de bon. Les réponses ne changent pas, car elles ne sont pas utilisées."
+    },
+    "test": {
+      "title": "Tester {name}",
+      "explain": "Voyez ce que feraient les règles avec une question inventée. Rien n’est modifié.",
+      "question": "Question",
+      "confidence": "Confiance de la réponse",
+      "citations": "Sources trouvées",
+      "stale": "Dont périmées",
+      "run": "Tester les règles",
+      "result": "Résultat"
+    },
+    "outcomes": {
+      "allowed": "Répondu",
+      "warned": "Répondu avec avertissement",
+      "blocked": "Refusé"
+    },
+    "decisions": {
+      "title": "Décisions récentes",
+      "question": "Question",
+      "noQuestion": "Non enregistrée",
+      "why": "Pourquoi",
+      "when": "Quand",
+      "empty": "Aucune décision pour l’instant",
+      "emptyHint": "Elles apparaissent quand des règles s’appliquent et que quelqu’un pose une question."
+    },
+    "reasons": {
+      "blocked_topic": "Sujet bloqué : {value}.",
+      "topic_not_in_allowed_list": "Pas un des sujets autorisés.",
+      "citation_required_but_missing": "Aucune source.",
+      "min_sources_required": "Moins de {value} sources.",
+      "confidence_below_threshold": "Confiance inférieure à {value}.",
+      "not_found_refused": "Rien trouvé dans les documents.",
+      "not_found_warning": "Rien trouvé dans les documents.",
+      "stale_sources": "Sources périmées : {value}.",
+      "stale_sources_warning": "Sources périmées : {value}."
+    }
+  },
+  "adminAgents": {
+    "tool": "Outil",
+    "status": "État",
+    "on": "Activé",
+    "off": "Désactivé",
+    "yes": "Oui",
+    "no": "Non",
+    "none": "Aucun",
+    "tooLong": "Non proposé : description trop longue",
+    "asksFirst": "Demande d'abord",
+    "roles": "Rôles",
+    "calls": "Utilisations par exécution",
+    "rules": "Règle",
+    "own": "Règle propre",
+    "default": "Par défaut",
+    "size": "Taille de la description (jetons)",
+    "notOffered": "Non proposé",
+    "edit": "Modifier",
+    "useDefault": "Utiliser la règle par défaut",
+    "searchTools": "Rechercher des outils",
+    "noTools": "Aucun outil",
+    "toolsTitle": "Outils des agents",
+    "toolsText": "Choisissez qui peut utiliser un outil, s'il demande d'abord et combien de fois il peut s'exécuter.",
+    "resetTitle": "Utiliser la règle par défaut pour {name} ?",
+    "resetText": "Votre règle pour cet outil est supprimée. Les rôles, l'approbation et les limites par défaut s'appliquent à nouveau.",
+    "budgets": {
+      "title": "Limites de chaque exécution",
+      "explain": "Une exécution s'arrête dès qu'elle atteint une de ces limites.",
+      "optional": "Laissez vide pour ne pas limiter.",
+      "max_steps": "Étapes",
+      "max_tool_calls_per_run": "Utilisations d'outils",
+      "max_total_cost_usd": "Coût (USD)",
+      "max_total_tokens": "Jetons",
+      "max_tool_timeout_ms": "Durée par utilisation (ms)",
+      "max_tool_retry_attempts": "Nouvelles tentatives après une erreur",
+      "max_tool_input_bytes": "Données envoyées à un outil (octets)",
+      "max_tool_output_bytes": "Données renvoyées par un outil (octets)"
+    },
+    "defaults": {
+      "title": "Valeurs par défaut de ce serveur",
+      "explain": "Chaque exécution commence avec ces valeurs. Une demande peut les réduire, jamais les augmenter. L'exploitant les modifie sur le serveur.",
+      "mode": "Mode de travail",
+      "plan": "Planifient d'abord",
+      "tool_loop": "Étape par étape",
+      "toolSize": "Description d'outil la plus longue (jetons)"
+    },
+    "rule": {
+      "explain": "Les champs vides suivent la valeur par défaut de l'outil.",
+      "save": "Enregistrer la règle",
+      "now": "Actuellement {value, number}",
+      "enabled": "Les agents peuvent utiliser cet outil",
+      "approval": "Demander d'abord à une personne",
+      "approvals": {
+        "default": "Selon l'outil",
+        "yes": "Toujours demander",
+        "no": "Ne pas demander"
+      },
+      "noApproval": "L'outil peut alors s'exécuter sans contrôle. Un outil qui peut modifier des données garde sa propre protection.",
+      "ownRoles": "Choisir les rôles",
+      "roles": "Qui peut l'utiliser",
+      "oneRole": "Choisissez au moins un rôle.",
+      "more": "Autres limites",
+      "max_calls_per_run": "Utilisations par exécution",
+      "timeout_ms": "Durée par utilisation (ms)",
+      "max_retry_attempts": "Nouvelles tentatives après une erreur",
+      "max_input_bytes": "Données envoyées (octets)",
+      "max_output_bytes": "Données renvoyées (octets)"
+    },
+    "chatText": "Outils que le chat peut utiliser pendant qu'il rédige une réponse.",
+    "chatLabel": "Outils du chat",
+    "chatOff": "Le chat ne choisit pas d'outils lui-même pour le moment. L'exploitant peut l'activer avec",
+    "available": "Disponible",
+    "notAvailable": "Non disponible",
+    "offOnServer": "Désactivé sur ce serveur",
+    "offByRule": "Désactivé par votre règle",
+    "needsApproval": "Exige une approbation que le chat ne peut pas attendre",
+    "permission": "Autorisation requise",
+    "flag": "Réglage du serveur",
+    "chat": {
+      "document_search": {
+        "name": "Rechercher dans les documents",
+        "text": "Trouve les documents que la personne peut ouvrir"
+      },
+      "collection_search": {
+        "name": "Rechercher dans les collections",
+        "text": "Recherche dans les collections choisies"
+      },
+      "connector_search": {
+        "name": "Rechercher dans les sources connectées",
+        "text": "Par exemple Google Drive ou Confluence"
+      },
+      "graph_search": {
+        "name": "Rechercher dans le graphe de connaissances",
+        "text": "Personnes, éléments et leurs liens"
+      },
+      "citation_preview": {
+        "name": "Afficher une source",
+        "text": "Affiche le passage à l'origine d'une réponse"
+      },
+      "evaluation_lookup": {
+        "name": "Consulter les résultats de test",
+        "text": "Résultats de qualité pour les administrateurs"
+      },
+      "feedback_creation": {
+        "name": "Enregistrer un avis",
+        "text": "Enregistre l'avis d'une personne sur une réponse"
+      },
+      "document_lifecycle_lookup": {
+        "name": "Vérifier un document",
+        "text": "Indique si un document est prêt"
+      }
+    },
+    "warnings": {
+      "changes": "Les agents peuvent utiliser des outils qui modifient des données. Assurez-vous que quelqu'un approuve les étapes à risque.",
+      "exposure": "Les applications externes sont autorisées ici, mais MCP est désactivé sur ce serveur.",
+      "servers": "Des serveurs d'outils externes sont enregistrés, mais ce serveur ne s'y connecte pas.",
+      "noTools": "Aucun outil n'est autorisé. Les agents ne peuvent en utiliser aucun.",
+      "fallback": "Seuls les modèles locaux sont autorisés, mais des modèles cloud peuvent encore prendre le relais. Désactivez cela pour que rien ne quitte vos serveurs.",
+      "logs": "Seuls des modèles locaux sont utilisés. Vérifiez que les journaux restent aussi sur vos serveurs, puis confirmez-le ci-dessous."
+    },
+    "approvals": {
+      "agentsTitle": "Agents",
+      "agents": {
+        "label": "Les agents peuvent exécuter des tâches",
+        "hint": "Un agent travaille en plusieurs étapes et utilise les outils ci-dessous."
+      },
+      "changes": {
+        "label": "Les agents peuvent utiliser des outils qui modifient des données",
+        "hint": "Sans cela, les agents peuvent seulement lire."
+      },
+      "toolsTitle": "Outils autorisés",
+      "toolsText": "Les agents n'utilisent que les outils cochés.",
+      "noTools": "Ce serveur ne propose aucun outil.",
+      "read_only": {
+        "title": "Outils en lecture seule",
+        "hint": "Ils ne modifient jamais de données."
+      },
+      "side_effect": {
+        "title": "Outils qui modifient des données",
+        "hint": "Ils peuvent créer, modifier ou supprimer des données.",
+        "blocked": "Autorisez ci-dessus les outils qui modifient des données pour les choisir."
+      },
+      "modelsTitle": "Où s'exécutent les modèles",
+      "modelsText": "Décidez si des textes peuvent être envoyés à un fournisseur cloud.",
+      "localOnly": {
+        "label": "Utiliser uniquement des modèles locaux",
+        "hint": "Les demandes vers des fournisseurs cloud sont bloquées."
+      },
+      "logsStayLocal": {
+        "label": "Les journaux restent aussi sur nos serveurs",
+        "hint": "Cochez cette case après vérification."
+      },
+      "fallback": {
+        "label": "Un modèle cloud peut prendre le relais",
+        "hint": "Utilisé lorsqu'un modèle local échoue."
+      },
+      "bothOn": "Des modèles cloud peuvent encore prendre le relais. Désactivez cela pour que rien ne quitte vos serveurs.",
+      "adminOnly": {
+        "label": "Seuls les administrateurs choisissent les modèles",
+        "hint": "Seuls les propriétaires et administrateurs peuvent changer de fournisseur et de modèle."
+      },
+      "providers": {
+        "label": "Fournisseurs autorisés",
+        "hint": "Séparez les noms par des virgules. Vide signifie tous les fournisseurs."
+      },
+      "confirm": {
+        "title": "Enregistrer ces règles ?",
+        "save": "J'ai compris, enregistrer",
+        "changes": "Les agents obtiennent des outils qui peuvent créer, modifier ou supprimer des données. Protégez-les par des approbations.",
+        "cloud": "Des questions et des passages de documents peuvent alors être envoyés à un fournisseur d'IA externe."
+      }
+    }
+  },
+  "adminMcp": {
+    "explain": "Des applications d'IA externes, par exemple Claude Desktop ou Cursor, peuvent utiliser cet espace via MCP.",
+    "off": "MCP est désactivé sur ce serveur : aucune application ne peut se connecter. L'exploitant l'active avec",
+    "noSignIn": "Les applications peuvent se connecter sans clé. À réserver au développement.",
+    "access": {
+      "title": "Accès",
+      "enabled": "Les applications externes peuvent se connecter",
+      "enabledHint": "Chaque application se connecte avec une clé d'API.",
+      "readOnly": "Lecture seule pour les applications",
+      "readOnlyHint": "Les applications ne peuvent rien modifier, quelles que soient les autres autorisations.",
+      "writes": "Les applications peuvent modifier des données. N'accordez à chaque rôle que le nécessaire.",
+      "allRoles": "Tous les rôles peuvent connecter une application",
+      "roles": "Rôles pouvant connecter une application",
+      "nobody": "Sans rôle, personne ne peut connecter d'application."
+    },
+    "text": {
+      "title": "Texte des documents",
+      "hide": "Protéger le texte des documents",
+      "hidden": "Les applications voient un texte de remplacement.",
+      "shortened": "Les applications voient chaque passage jusqu'à la longueur ci-dessous.",
+      "open": "Les applications reçoivent le texte complet des documents. Réservez cela aux applications de confiance."
+    },
+    "numbers": {
+      "rate_limit_requests": "Demandes",
+      "rate_limit_window_seconds": "Pendant ce nombre de secondes",
+      "max_chunk_chars": "Passage le plus long (caractères)",
+      "max_request_bytes": "Demande la plus grande (octets)",
+      "max_response_bytes": "Réponse la plus grande (octets)"
+    },
+    "hints": {
+      "max_chunk_chars": "Avec la protection, vide signifie aucun texte. Sans protection, vide signifie aucune limite.",
+      "max_request_bytes": "Laissez vide pour ne pas limiter.",
+      "max_response_bytes": "Laissez vide pour ne pas limiter."
+    },
+    "limits": "Limites de débit et de taille",
+    "rateLimit": "Limiter le nombre de demandes d'une application",
+    "reach": {
+      "title": "Ce que les applications atteignent",
+      "nothing": "Rien n'est choisi, donc rien n'est autorisé.",
+      "collections": {
+        "all": "Toutes les collections",
+        "chosen": "{count, plural, =0 {Aucune collection choisie} one {# collection choisie} other {# collections choisies}}"
+      },
+      "resources": {
+        "all": "Toutes les ressources",
+        "label": "Ressources autorisées",
+        "hint": "Une adresse par ligne. Un astérisque final autorise tout ce qui commence de la même façon."
+      },
+      "prompts": {
+        "all": "Toutes les instructions",
+        "label": "Instructions autorisées",
+        "hint": "Un nom par ligne."
+      }
+    },
+    "capabilities": {
+      "title": "Ce que chaque rôle peut faire",
+      "explain": "Cela s'applique uniquement au travail via une application externe.",
+      "default": "Valeur par défaut du serveur",
+      "others": "Autres autorisations",
+      "othersHint": "Noms techniques séparés par des virgules.",
+      "nothing": "Ce rôle ne peut utiliser aucun outil via une application.",
+      "names": {
+        "documents_read": "Voir les documents",
+        "documents_chunks_read": "Lire des passages",
+        "documents_summary_read": "Lire les résumés",
+        "documents_compare_read": "Comparer des documents",
+        "pipeline_read": "Voir l'état du traitement",
+        "chat_answer": "Poser des questions"
+      }
+    },
+    "confirm": {
+      "title": "Enregistrer cet accès ?",
+      "save": "J'ai compris, enregistrer",
+      "off": "Toutes les applications connectées cessent immédiatement de fonctionner.",
+      "writes": "Les applications ne sont plus limitées à la lecture.",
+      "text": "Les applications reçoivent le texte des documents et peuvent le conserver hors de Rudix."
+    },
+    "connect": {
+      "title": "Connecter une application",
+      "text": "Créez une clé d'API, puis saisissez l'adresse et la clé dans les réglages de l'application.",
+      "keys": "Ouvrir les clés d'API",
+      "address": "Adresse (indiquez le nom de votre serveur)",
+      "example": "Exemple de réglages",
+      "server": "À propos du serveur",
+      "state": "État",
+      "works": "Tout ce dont il a besoin fonctionne",
+      "broken": "Ne fonctionne pas : {names}",
+      "name": "Nom",
+      "transport": "Type de connexion",
+      "signIn": "Connexion",
+      "keyNeeded": "Clé requise",
+      "open": "Aucune clé requise",
+      "rate": "Limite du serveur",
+      "ratePer": "{requests, number} demandes en {seconds, number} secondes",
+      "noRate": "Aucune",
+      "process": "L'exploitant lance MCP comme un processus séparé :"
+    },
+    "tools": {
+      "title": "Outils pour les applications",
+      "name": "Outil",
+      "needs": "Autorisation requise",
+      "oldName": "Ancien nom, fonctionne encore",
+      "empty": "Aucun outil",
+      "emptyHint": "Les outils apparaissent lorsque MCP est activé."
+    },
+    "activity": {
+      "title": "Activité récente des applications",
+      "action": "Ce qui s'est passé",
+      "what": "Concerne",
+      "when": "Quand",
+      "person": "Personne (ID)",
+      "empty": "Rien pour l'instant"
+    },
+    "servers": {
+      "exposeTitle": "Outils d'agents pour applications externes",
+      "expose": "Proposer les outils des agents aux applications externes",
+      "exposeHint": "Uniquement les outils autorisés pour les agents.",
+      "exposeConfirm": "Proposer les outils des agents aux applications externes ?",
+      "exposeConfirmText": "Les applications connectées avec une clé de cet espace pourront utiliser ces outils.",
+      "exposeYes": "Proposer les outils",
+      "title": "Serveurs d'outils externes",
+      "text": "Serveurs tiers dont les agents peuvent utiliser les outils.",
+      "notConnected": "Ce serveur ne se connecte pas aux serveurs d'outils externes pour le moment. L'exploitant l'active avec",
+      "global": "{count, plural, one {L'exploitant a défini # autre serveur pour tous.} other {L'exploitant a défini # autres serveurs pour tous.}}",
+      "add": "Ajouter un serveur",
+      "save": "Enregistrer le serveur",
+      "edit": "Modifier",
+      "remove": "Retirer",
+      "removeTitle": "Retirer {name} ?",
+      "removeText": "Les agents perdent les outils de ce serveur. Vous pourrez l'ajouter à nouveau.",
+      "empty": "Aucun serveur pour l'instant",
+      "status": "État",
+      "on": "Activé",
+      "off": "Désactivé",
+      "none": "Aucun",
+      "more": "Plus d'options",
+      "fields": {
+        "id": "Nom",
+        "url": "Adresse",
+        "auth": "Connexion",
+        "header": "Nom de l'en-tête",
+        "secret": "Nom du secret",
+        "allow": "Outils autorisés",
+        "readOnly": "Outils en lecture seule",
+        "changing": "Outils qui modifient des données",
+        "roles": "Qui peut utiliser ses outils",
+        "approval": "Demander à une personne avant toute modification",
+        "enabled": "Utiliser ce serveur",
+        "expose": "Proposer aussi ses outils aux applications externes"
+      },
+      "hints": {
+        "id": "Minuscules, chiffres, points et tirets. Non modifiable ensuite.",
+        "url": "L'adresse MCP du serveur.",
+        "header": "L'en-tête qui transporte le secret.",
+        "secret": "Le nom sous lequel l'exploitant l'a enregistré sur le serveur. Ne saisissez pas le secret lui-même.",
+        "allow": "Séparez les noms par des virgules. Vide signifie aucun outil.",
+        "readOnly": "Un outil absent de cette liste est considéré comme modifiant des données.",
+        "changing": "Séparez les noms par des virgules.",
+        "approval": "Laissez cette option activée sauf confiance totale dans le serveur.",
+        "expose": "Les applications connectées via MCP pourront les utiliser."
+      },
+      "auth": {
+        "none": "Aucune",
+        "bearer": "Jeton",
+        "header": "En-tête propre"
+      },
+      "problems": {
+        "id": "Utilisez des minuscules, chiffres, points et tirets, au moins deux.",
+        "taken": "Un autre serveur porte ce nom.",
+        "url": "Saisissez une adresse commençant par https:// ou http://.",
+        "both": "Un outil ne peut pas figurer dans les deux listes.",
+        "roles": "Choisissez au moins un rôle."
+      }
+    }
   }
 }

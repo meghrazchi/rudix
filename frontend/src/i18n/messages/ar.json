@@ -329,7 +329,8 @@
       "disabled": "تم إيقاف التحقق بخطوتين.",
       "requiredByPolicy": "تشترط مؤسستك التحقق بخطوتين، لذا لا يمكن إيقافه.",
       "invalidPassword": "كلمة المرور غير صحيحة.",
-      "failed": "لم ينجح ذلك. يرجى المحاولة مرة أخرى."
+      "failed": "لم ينجح ذلك. يرجى المحاولة مرة أخرى.",
+      "disableWarning": "بعد ذلك تكفي كلمة المرور وحدها للدخول إلى حسابك."
     },
     "stepUp": {
       "title": "أكّد هويتك",
@@ -5484,33 +5485,6 @@
         "analyticsEnabled": "إحصاءات الاستخدام",
         "analyticsEnabledDesc": "عدّ الميزات المستخدمة دون الأسئلة أو المستندات."
       },
-      "ingestion": {
-        "title": "الإعدادات الافتراضية للمستندات والإدخال",
-        "allowedFileTypes": "أنواع الملفات المسموح بها",
-        "maxUploadSizeMb": "الحد الأقصى لحجم الرفع (ميغابايت)",
-        "maxPageCount": "الحد الأقصى لعدد الصفحات",
-        "duplicateHandling": "التعامل مع الملفات المكررة",
-        "reindexPolicy": "سياسة إعادة الفهرسة",
-        "retryPolicy": "سياسة إعادة محاولة الفهرسة الفاشلة",
-        "defaultMetadataTags": "وسوم البيانات الوصفية الافتراضية",
-        "autoIndex": "الفهرسة التلقائية عند الرفع",
-        "autoIndexDesc": "بدء الفهرسة تلقائيًا عند رفع مستند",
-        "save": "حفظ إعدادات الإدخال الافتراضية",
-        "saveAriaLabel": "حفظ إعدادات الإدخال الافتراضية",
-        "saved": "تم حفظ إعدادات الإدخال الافتراضية.",
-        "unavailable": "إعدادات الإدخال الافتراضية غير متاحة - يتحكم بها النشر.",
-        "restrictedTitle": "إعدادات الإدخال الافتراضية مقيّدة",
-        "restrictedDesc": "لا يمكن تعديل إعدادات الإدخال الافتراضية إلا لأدوار المالك والمسؤول.",
-        "loading": "جارٍ تحميل إعدادات الإدخال الافتراضية...",
-        "dupSkip": "تخطي (تجاهل الملف المكرر)",
-        "dupReplace": "استبدال (الكتابة فوق الموجود)",
-        "dupAllow": "سماح (إنشاء إصدار جديد)",
-        "reindexOnUpdate": "عند التحديث",
-        "reindexManual": "يدوي فقط",
-        "retryNever": "أبدًا",
-        "retryOnce": "إعادة المحاولة مرة واحدة",
-        "retryThree": "إعادة المحاولة 3 مرات"
-      },
       "admin": {
         "title": "ضوابط للمسؤولين فقط",
         "desc": "تتوفر ضوابط الأمان والمؤسسة الإدارية لأدوار المالك والمسؤول.",
@@ -5549,178 +5523,6 @@
       },
       "saved": "حُفظت التغييرات.",
       "notKept": "لم يُحفظ لأن هذا التثبيت لا يدعمه بعد: {fields}"
-    },
-    "security": {
-      "title": "الأمان",
-      "deploymentControlled": "يتحكم به النشر",
-      "unavailable": "غير متاح",
-      "notAvailableMsg": "غير متاح - يتحكم به النشر.",
-      "backToDashboard": "العودة إلى لوحة المعلومات",
-      "saving": "جارٍ الحفظ…",
-      "active": "نشط",
-      "inactive": "غير نشط",
-      "unknown": "غير معروف",
-      "auth": {
-        "title": "المصادقة والجلسة",
-        "authProvider": "موفر المصادقة",
-        "email": "البريد الإلكتروني",
-        "role": "الدور",
-        "accessTokenAttached": "رمز الوصول مرفق",
-        "refreshCookie": "ملف تعريف ارتباط التحديث",
-        "refreshCookieValue": "تديره الواجهة الخلفية",
-        "sessionExpiry": "انتهاء صلاحية الجلسة",
-        "organizationId": "معرّف المؤسسة",
-        "tokenNote": "لا تُعرض قيم الرموز مطلقًا. تظهر البيانات الوصفية الآمنة فقط.",
-        "yes": "نعم",
-        "no": "لا",
-        "unknown": "غير معروف",
-        "notAssigned": "غير معيّن"
-      },
-      "sessions": {
-        "title": "الجلسات النشطة",
-        "device": "الجهاز",
-        "location": "الموقع",
-        "lastActive": "آخر نشاط",
-        "action": "الإجراء",
-        "noSessions": "لم يتم العثور على جلسات نشطة.",
-        "current": "الحالية",
-        "thisDevice": "هذا الجهاز",
-        "revoking": "جارٍ الإلغاء…",
-        "revoke": "إلغاء الجلسة",
-        "revokeAll": "إلغاء جميع الجلسات الأخرى",
-        "revokingAll": "جارٍ إلغاء الكل…",
-        "revoked": "تم إلغاء الجلسة.",
-        "allRevoked": "تم إلغاء جميع الجلسات الأخرى.",
-        "unavailable": "إدارة الجلسات غير متاحة - يتحكم بها النشر.",
-        "restrictedTitle": "الجلسات مقيّدة",
-        "restrictedDesc": "لا تملك صلاحية عرض الجلسات النشطة.",
-        "loading": "جارٍ تحميل الجلسات...",
-        "unknown": "غير معروف"
-      },
-      "loginPolicy": {
-        "title": "سياسة تسجيل الدخول والمصادقة",
-        "changePassword": "تغيير كلمة المرور",
-        "changePasswordUnavailableLabel": "تغيير كلمة المرور",
-        "changePasswordUnavailableDesc": "يدير موفر الهوية تغيير كلمة المرور.",
-        "domainAllowlist": "قائمة النطاقات المسموح بها",
-        "domainAllowlistHint": "نطاقات البريد الإلكتروني المسموح بها مفصولة بفواصل.",
-        "sessionTimeout": "مهلة الجلسة",
-        "sessionTimeoutHint": "يتم تسجيل خروج المستخدمين بعد هذه المدة من عدم النشاط.",
-        "enforceSSO": "فرض SSO",
-        "enforceSSODesc": "تعطيل تسجيل الدخول بكلمة المرور للمؤسسة.",
-        "inviteOnly": "الوصول بالدعوة فقط",
-        "inviteOnlyDesc": "قصر الأعضاء الجدد على المستخدمين المدعوين فقط.",
-        "requireMFA": "اشتراط MFA",
-        "requireMFADesc": "فرض TOTP أو مفتاح أمان مادي على جميع الأعضاء.",
-        "savePolicy": "حفظ السياسة",
-        "saved": "تم حفظ سياسة تسجيل الدخول.",
-        "unavailable": "إعدادات سياسة تسجيل الدخول غير متاحة - يتحكم بها النشر.",
-        "restrictedTitle": "سياسة تسجيل الدخول مقيّدة",
-        "restrictedDesc": "لا يمكن عرض سياسة تسجيل الدخول وتعديلها إلا لأدوار المالك والمسؤول.",
-        "loading": "جارٍ تحميل سياسة تسجيل الدخول...",
-        "hours8": "8 ساعات",
-        "hours24": "24 ساعة",
-        "days7": "7 أيام",
-        "days30": "30 يومًا"
-      },
-      "rolePolicy": {
-        "title": "سياسة الأدوار والوصول",
-        "currentRole": "الدور الحالي:",
-        "unavailable": "معلومات الدور غير متاحة.",
-        "capDocumentAccess": "الوصول إلى المستندات",
-        "capCollectionAccess": "الوصول إلى المجموعات",
-        "capEvaluationAccess": "الوصول إلى التقييمات",
-        "capAgenticAccess": "الوصول الوكيلي",
-        "capMcpAccess": "الوصول إلى MCP",
-        "capAdminControls": "ضوابط المسؤول",
-        "ownerDocument": "قراءة وكتابة كاملتان",
-        "ownerCollection": "قراءة وكتابة كاملتان",
-        "ownerEvaluation": "مفعّل",
-        "ownerAgentic": "مفعّل",
-        "ownerMcp": "مفعّل",
-        "ownerAdmin": "وصول كامل",
-        "adminDocument": "قراءة وكتابة كاملتان",
-        "adminCollection": "قراءة وكتابة كاملتان",
-        "adminEvaluation": "مفعّل",
-        "adminAgentic": "مفعّل",
-        "adminMcp": "مفعّل",
-        "adminAdminControls": "إعدادات المؤسسة فقط",
-        "memberDocument": "قراءة وكتابة حسب المجموعة",
-        "memberCollection": "المجموعات المعيّنة",
-        "memberEvaluation": "إذا كانت مفعّلة للمؤسسة",
-        "memberAgentic": "إذا كانت مفعّلة للمؤسسة",
-        "memberMcp": "إذا كانت مفعّلة للمؤسسة",
-        "memberAdmin": "لا شيء",
-        "viewerDocument": "للقراءة فقط",
-        "viewerCollection": "المجموعات المعيّنة",
-        "viewerEvaluation": "للقراءة فقط",
-        "viewerAgentic": "لا شيء",
-        "viewerMcp": "لا شيء",
-        "viewerAdmin": "لا شيء",
-        "reviewerDocument": "صلاحية مراجعة للقراءة فقط",
-        "reviewerCollection": "المجموعات المعيّنة",
-        "reviewerEvaluation": "يمكنه مراجعة النتائج",
-        "reviewerAgentic": "يمكنه فحص عمليات التشغيل",
-        "reviewerMcp": "لا شيء",
-        "reviewerAdmin": "لا شيء",
-        "developerDocument": "للقراءة فقط",
-        "developerCollection": "المجموعات المعيّنة",
-        "developerEvaluation": "يمكنه فحص عمليات التشغيل التقنية",
-        "developerAgentic": "يمكنه تشغيل تدفقات العمل الوكيلة",
-        "developerMcp": "يمكنه استخدام أدوات MCP المسموح بها",
-        "developerAdmin": "لا شيء",
-        "securityAdminDocument": "للقراءة فقط",
-        "securityAdminCollection": "المجموعات المعيّنة",
-        "securityAdminEvaluation": "يمكنه فحص التقييمات",
-        "securityAdminAgentic": "يمكنه فحص نشاط الوكلاء",
-        "securityAdminMcp": "يمكنه تدقيق سياسة MCP",
-        "securityAdminAdminControls": "إعدادات الأمان فقط",
-        "billingAdminDocument": "للقراءة فقط",
-        "billingAdminCollection": "المجموعات المعيّنة",
-        "billingAdminEvaluation": "للقراءة فقط",
-        "billingAdminAgentic": "لا شيء",
-        "billingAdminMcp": "لا شيء",
-        "billingAdminAdminControls": "إعدادات الفوترة فقط"
-      },
-      "rateLimits": {
-        "title": "حدود المعدّل والحماية من إساءة الاستخدام",
-        "desc": "تتحكم بيئة النشر في حدود المعدّل، وتُفرض من جانب الخادم. تعكس القيم أدناه الإعدادات الافتراضية للنشر.",
-        "uploadRateLimit": "حد معدل الرفع",
-        "chatRateLimit": "حد معدل المحادثة",
-        "deleteRateLimit": "حد معدل الحذف",
-        "evalRateLimit": "حد معدل التقييم",
-        "apiKeyRateLimit": "حد معدل مفتاح API",
-        "agentRateLimit": "حد معدل الوكيل",
-        "deploymentControlledValue": "تتحكم به بيئة النشر",
-        "notYetAvailable": "غير متاح بعد"
-      },
-      "posture": {
-        "title": "وضع سلامة الذكاء الاصطناعي",
-        "promptInjection": "الحماية من حقن الأوامر",
-        "promptInjectionDetail": "يراقب مدخلات الأوامر العدائية ويرشّحها.",
-        "citationValidation": "التحقق من الاستشهادات",
-        "citationValidationDetail": "يتحقق من موثوقية المصادر في جميع مسارات الاسترجاع.",
-        "tenantIsolation": "عزل المستأجرين",
-        "tenantIsolationDetail": "تشفير البيانات المخزنة باستخدام مفاتيح مُدارة خاصة بكل مستأجر.",
-        "outputValidation": "التحقق من المخرجات",
-        "outputValidationDetail": "يتحقق من مخرجات نموذج اللغة الكبير قبل إعادتها إلى العملاء.",
-        "toolPolicy": "سياسة الأدوات/MCP",
-        "toolPolicyDetail": "يفرض قائمة سماح لاستدعاءات الأدوات الوكيلة وMCP.",
-        "loading": "جارٍ تحميل الوضع...",
-        "defaultNote": "بيانات الوضع المباشرة غير متاحة، إذ تتحكم بها بيئة النشر. يتم عرض الإعداد الافتراضي.",
-        "lastAudit": "آخر تدقيق: {time}"
-      },
-      "audit": {
-        "title": "سجل التدقيق",
-        "noEvents": "لا توجد أحداث أمنية حديثة.",
-        "unavailable": "سجل التدقيق غير متاح، إذ تتحكم به بيئة النشر.",
-        "restricted": "الوصول إلى سجل التدقيق مقصور على أدوار المالك والمسؤول.",
-        "loading": "جارٍ تحميل أحداث التدقيق...",
-        "openAuditLogs": "فتح سجلات التدقيق",
-        "exportLog": "تصدير السجل",
-        "noLinks": "لم يتم إعداد روابط لسجلات التدقيق.",
-        "retention": "تتبع مدة الاحتفاظ بسجل التدقيق إعدادات الاحتفاظ في مساحة العمل. يجب أن تتضمن عمليات التصدير بيانات وصفية منقّحة فقط، وألا تتضمن أبداً أسراراً أو نصوصاً خاماً من مستندات خاصة."
-      }
     },
     "billing": {
       "restricted": "الفوترة للمالكين ومديري الفوترة",
@@ -6127,7 +5929,8 @@
       "emailPlaceholder": "colleague@company.com",
       "roleLabel": "الدور",
       "nameLabel": "الاسم الكامل",
-      "namePlaceholder": "جين سميث"
+      "namePlaceholder": "جين سميث",
+      "description": "سيصل بريد إلكتروني يحتوي على رابط للانضمام."
     },
     "confirmRemove": {
       "title": "هل تريد إزالة {name}؟",
@@ -6144,7 +5947,9 @@
     "empty": {
       "members": "لم يتم العثور على أعضاء",
       "membersFiltered": "لا يوجد أعضاء يطابقون «{search}»",
-      "invitations": "لا توجد دعوات معلّقة"
+      "invitations": "لا توجد دعوات معلّقة",
+      "invitationsHint": "يظهر المدعوون هنا حتى ينضموا.",
+      "membersUnavailable": "قائمة الأعضاء غير مهيأة في هذا التثبيت"
     },
     "toasts": {
       "inviteSent": "تم إرسال الدعوة.",
@@ -6207,6 +6012,15 @@
       "emailInvalid": "أدخل عنوان بريد إلكتروني صالحًا",
       "passwordLength": "يجب ألا تقل كلمة المرور عن 8 أحرف",
       "passwordMismatch": "كلمتا المرور غير متطابقتين"
+    },
+    "tabsLabel": "الأشخاص والدعوات",
+    "invitations": "الدعوات",
+    "timesSent": "{count, plural, one {مرة واحدة} other {# مرات}}",
+    "changeRole": {
+      "action": "تغيير الدور",
+      "title": "تغيير دور {name}",
+      "description": "يحدد الدور ما يمكن لهذا الشخص رؤيته وفعله. يسري فورًا.",
+      "adminWarning": "يمكن للمسؤولين إدارة الأشخاص والمصادر وإعدادات الأمان."
     }
   },
   "help": {
@@ -6415,20 +6229,10 @@
     "restrictedDescription": "يمكن للمالكين والمسؤولين فقط الوصول إلى سجلات التدقيق.",
     "unavailable": "سجلات التدقيق غير متاحة",
     "unavailableDescription": "لم يعد دورك يملك صلاحية الوصول إلى سجلات التدقيق.",
-    "eyebrow": "الامتثال والحوكمة",
     "title": "سجلات التدقيق",
-    "description": "تتبّع وافحص أحداث النظام غير القابلة للتغيير في مؤسستك لأغراض تدقيق الأمان والامتثال.",
-    "preparingExport": "جارٍ إعداد التصدير...",
     "exportCsv": "تصدير CSV",
     "exportJson": "تصدير JSON",
-    "totalEvents": "إجمالي الأحداث",
-    "securityAlerts": "تنبيهات الأمان",
-    "uniqueActors": "الجهات الفاعلة الفريدة (الصفحة)",
-    "exportStatus": "حالة التصدير",
-    "ready": "جاهز",
-    "disabled": "معطّل",
-    "searchActor": "البحث عن جهة / معرّف",
-    "searchPlaceholder": "req_9a21b... / جهة / مستند",
+    "searchPlaceholder": "البحث في الأحداث",
     "dateRange": "النطاق الزمني",
     "actionType": "نوع الإجراء",
     "allActions": "كل الإجراءات",
@@ -6441,232 +6245,128 @@
     "info": "معلومات",
     "warning": "تحذير",
     "critical": "حرج",
-    "hideAdvanced": "إخفاء المتقدمة",
-    "advancedFilters": "عوامل تصفية متقدمة",
     "applyFilters": "تطبيق عوامل التصفية",
-    "clearFilters": "مسح عوامل التصفية",
+    "clearFilters": "إزالة المرشحات الإضافية",
     "organization": "المؤسسة",
-    "organizationPlaceholder": "UUID المؤسسة الحالية",
-    "actor": "الجهة الفاعلة",
-    "actorPlaceholder": "UUID أو بريد إلكتروني أو النظام",
+    "actor": "الشخص",
     "result": "النتيجة",
-    "allResults": "كل النتائج",
     "success": "نجاح",
     "failure": "فشل",
     "unknown": "غير معروف",
     "entity": "الكيان",
-    "entityPlaceholder": "مستند، مجموعة...",
     "resourceId": "معرّف المورد",
-    "resourcePlaceholder": "UUID الكيان",
     "documentId": "معرّف المستند",
-    "documentPlaceholder": "UUID المستند",
     "collectionId": "معرّف المجموعة",
-    "collectionPlaceholder": "UUID المجموعة",
     "ipAddress": "عنوان IP",
-    "ipPlaceholder": "جزء IP أو شبكة فرعية",
     "sessionId": "معرّف الجلسة",
-    "sessionPlaceholder": "الجلسة / JTI",
     "requestId": "معرّف الطلب",
-    "requestPlaceholder": "معرّف طلب التتبّع",
-    "auditEvents": "أحداث التدقيق",
-    "showingCompact": "عرض {start}-{end} من {total}",
-    "endpointUnavailable": "نقطة نهاية سجل التدقيق غير مهيأة لهذا النشر.",
-    "endpointUnavailableDescription": "فعّل GET /admin/audit-logs في الخلفية لعرض بيانات هذه الصفحة.",
-    "loading": "جارٍ تحميل أحداث التدقيق...",
-    "empty": "لا توجد أحداث تدقيق تطابق عوامل التصفية الحالية.",
-    "timestampUtc": "الطابع الزمني (UTC)",
+    "endpointUnavailable": "لا يوفر هذا النظام سجل التدقيق",
+    "empty": "لا توجد أحداث في هذه الفترة",
     "action": "الإجراء",
-    "details": "التفاصيل",
     "system": "النظام",
-    "viewDetails": "عرض التفاصيل",
-    "showingEvents": "عرض {start} إلى {end} من {total} أحداث",
-    "previous": "السابق",
-    "next": "التالي",
-    "closeEventDetails": "إغلاق تفاصيل الحدث",
-    "eventDetails": "تفاصيل الحدث",
-    "close": "إغلاق",
-    "verifiedRecord": "سجل ثابت تم التحقق منه",
-    "resultSeverity": "النتيجة / الخطورة",
-    "ipSession": "IP / الجلسة",
-    "timestamp": "الطابع الزمني",
-    "relatedLinks": "روابط ذات صلة",
     "openDocument": "فتح المستند",
     "openCollections": "فتح المجموعات",
     "openChatSession": "فتح جلسة المحادثة",
-    "beforeAfterSummary": "ملخص قبل/بعد",
     "changedFields": "الحقول المتغيرة",
     "before": "قبل",
     "after": "بعد",
-    "sanitizedMetadata": "بيانات وصفية منقّحة",
-    "exportNotice": "تتضمن الصادرات البيانات الوصفية المنقّحة فقط. تُستبعد الأسرار ومحتويات المستندات الخاصة.",
+    "exportNotice": "لا تتضمن هذه البيانات أبدًا الأسرار أو محتوى المستندات.",
     "ranges": {
       "7d": "آخر 7 أيام",
       "30d": "آخر 30 يومًا",
       "90d": "آخر 90 يومًا"
-    }
+    },
+    "event": "الحدث",
+    "time": "الوقت",
+    "moreFilters": "مرشحات إضافية",
+    "moreFiltersCount": "مرشحات إضافية ({count})",
+    "technicalDetails": "التفاصيل التقنية"
   },
   "adminSecurityCenter": {
     "restricted": "مركز الأمان مقيّد",
     "restrictedDescription": "يمكن للمالكين والمسؤولين فقط الوصول إلى مركز الأمان.",
     "unavailable": "مركز الأمان غير متاح",
     "unavailableDescription": "لم يعد دورك يملك صلاحية الوصول إلى هذا القسم.",
-    "missingOrganization": "سياق المؤسسة مفقود",
-    "missingOrganizationDescription": "افتح هذه الصفحة من مساحة عمل نشطة.",
     "title": "مركز أمان المؤسسة",
-    "organizationAdmin": "مسؤول المؤسسة",
     "description": "راجع إعدادات الأمان والتحذيرات وعناصر التحكم في الوصول.",
-    "exportLogs": "تصدير السجلات",
-    "postureSummary": "ملخص الوضع الأمني",
-    "authentication": "المصادقة",
-    "configured": "مهيأ",
-    "active": "نشط",
-    "rolesAccess": "الأدوار والوصول",
-    "elevated": "{count} بصلاحيات مرتفعة",
-    "unavailableShort": "غير متاح",
-    "adminOwner": "{admins} مسؤول · {owners} مالك",
-    "teamListingDisabled": "قائمة الفريق معطلة",
-    "domainRestrictions": "قيود النطاق",
-    "domainCount": "{count} نطاقات",
-    "open": "مفتوح",
-    "allowlistActive": "قائمة السماح نشطة",
-    "noRestriction": "لا توجد قيود",
-    "apiWebhooks": "API وخطافات الويب",
-    "keysConfigured": "المفاتيح مهيأة",
-    "notConfigured": "غير مهيأ",
-    "dataRetention": "الاحتفاظ بالبيانات",
-    "defaultPolicy": "السياسة الافتراضية",
-    "auditHealth": "سلامة التدقيق",
-    "healthy": "سليم",
     "warning": "تحذير",
-    "securityRecommendations": "توصيات الأمان",
-    "viewAll": "عرض الكل",
-    "loadingSecuritySignals": "جارٍ تحميل إشارات الأمان...",
-    "securityRateLimited": "إشارات الأمان محدودة المعدل",
-    "auditRateLimited": "التدقيق محدود المعدل",
-    "noWarnings": "لم يتم اكتشاف تحذيرات نشطة.",
-    "securityControls": "عناصر التحكم الأمنية",
-    "notApplicable": "غير متاح",
-    "operational": "تشغيلي: محرك أمان Rudix",
-    "compliance": "الامتثال: SOC2 Type II، ISO 27001",
-    "plan": "الخطة",
-    "lastPostureAudit": "آخر تدقيق للوضع",
-    "notAvailable": "غير متاح",
-    "actions": {
-      "fixNow": "الإصلاح الآن",
-      "review": "مراجعة",
-      "learnMore": "معرفة المزيد"
-    },
-    "severity": {
-      "high": "خطورة عالية",
-      "medium": "خطورة متوسطة",
-      "info": "معلومات"
-    },
-    "categories": {
-      "infrastructure": "البنية التحتية",
-      "identity": "الهوية",
-      "policy": "السياسة",
-      "aiSafety": "أمان الذكاء الاصطناعي",
-      "integrations": "التكاملات",
-      "security": "الأمان"
-    },
     "controls": {
       "sessionPolicy": {
-        "label": "سياسة الجلسة",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "domainRestrictions": {
-        "label": "قيود النطاق",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "roleSettings": {
-        "label": "إعدادات الأدوار",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "dataRetention": {
-        "label": "الاحتفاظ بالبيانات",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "auditLogs": {
-        "label": "سجلات التدقيق",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "apiKeys": {
-        "label": "مفاتيح API",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "webhooks": {
-        "label": "خطافات الويب",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "sso": {
-        "label": "SSO",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       },
       "billing": {
-        "label": "عناصر تحكم الفوترة",
         "description": "راجع عنصر التحكم الأمني هذا وقم بتهيئته."
       }
     },
     "warnings": {
-      "sessions-visibility-gap": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
-      },
       "mfa-disabled": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "التحقق بخطوتين غير مطلوب",
+        "description": "تكفي كلمة مرور مسروقة للدخول. اطلب خطوة ثانية من الجميع."
       },
       "sso-optional": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "يمكن الدخول بكلمة مرور",
+        "description": "إذا كان لديكم مزوّد هوية فاسمح بتسجيل الدخول الموحد فقط، ليفقد المغادرون الوصول فورًا في كل مكان."
       },
       "domain-allowlist-empty": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "يُقبل أي نطاق بريد",
+        "description": "أدخل نطاقاتكم إذا كان الحساب لأعضاء مؤسستكم فقط."
       },
       "session-timeout-weak": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "تبقى الجلسات مفتوحة طويلًا",
+        "description": "حدد يومًا أو أسبوعًا كحد أقصى حتى لا يبقى جهاز مفقود مفتوحًا."
       },
       "retention-unbounded": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "تُحفظ البيانات إلى الأبد",
+        "description": "حدد بعد كم يوم تُحذف البيانات."
       },
       "source-download-open": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "يمكن للجميع تنزيل الملفات المصدر",
+        "description": "اسمح به للأدوار التي تحتاجه فقط."
       },
       "prompt-injection-disabled": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "لا تُحجب التعليمات المخفية في المستندات",
+        "description": "قد يغيّر مستند سلوك المساعد. اطلب من مشغّل النظام تفعيل الحماية."
       },
       "citation-validation-disabled": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "لا تُفحص مصادر الإجابات",
+        "description": "قد تذكر الإجابات مصادر لا تدعمها. راجع مشغّل النظام."
       },
       "tenant-isolation-inactive": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "الفصل بين المؤسسات غير مؤكد",
+        "description": "تواصل فورًا مع مشغّل النظام. قد ترى مؤسسات أخرى محتواكم."
       },
       "output-validation-disabled": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "لا تُفحص الإجابات قبل عرضها",
+        "description": "اطلب من مشغّل النظام تفعيل الفحص."
       },
       "audit-events-empty": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "سجل التدقيق فارغ",
+        "description": "لم يُسجل شيء في آخر 30 يومًا. تحقق من عمل التسجيل."
       },
       "audit-control-gaps": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله: {controls}."
-      },
-      "api-keys-control-missing": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
-      },
-      "webhooks-control-missing": {
-        "title": "إعداد أمني يحتاج إلى مراجعة",
-        "description": "يجب مراجعة هذا الإعداد الأمني وتعديله."
+        "title": "تنقص بعض أنواع الأحداث في السجل",
+        "description": "غير موجود في آخر 100 حدث: {controls}. لا بأس إن لم يقم بها أحد."
       }
     },
     "auditRules": {
@@ -6684,197 +6384,115 @@
         "description": "راجع الوصول والإجراءات ذات الصلاحيات بانتظام."
       }
     },
-    "summaries": {
-      "noRetention": "لا يوجد حد للاحتفاظ",
-      "retentionDays": "احتفاظ لمدة {count} يومًا",
-      "loadingRetention": "جارٍ تحميل سياسة الاحتفاظ",
-      "deploymentUnavailable": "غير متاح في هذا النشر",
-      "loadingSessions": "جارٍ تحميل الجلسات",
-      "sessionTelemetryUnavailable": "بيانات الجلسة غير متاحة",
-      "activeSessions": "{count} جلسات نشطة",
-      "sessionEndpointUnavailable": "نقطة نهاية الجلسات غير متاحة",
-      "loadingAudit": "جارٍ تحميل سلامة التدقيق",
-      "auditUnavailable": "سلامة التدقيق غير متاحة",
-      "auditEvents": "{events} أحداث، {failures} حالات فشل"
-    }
-  },
-  "adminGovernance": {
-    "restricted": "حوكمة الإدارة مقيّدة",
-    "restrictedDescription": "يمكن للمالكين والمسؤولين فقط إدارة سياسات الوكلاء وMCP.",
-    "unavailable": "إعدادات الحوكمة غير متاحة",
-    "unavailableDescription": "لم يعد دورك يملك صلاحية الوصول إلى إعدادات الحوكمة.",
-    "loading": "جارٍ تحميل إعدادات الحوكمة",
-    "loadingDescription": "جارٍ إعداد سياسة المؤسسة.",
-    "loadError": "تعذر تحميل إعدادات الحوكمة",
-    "eyebrow": "إدارة Rudix",
-    "title": "حوكمة الوكلاء وMCP",
-    "description": "تحكم في وضع الوكيل وعرض MCP وقوائم الأدوات وميزانيات التنفيذ.",
-    "warnings": "تحذيرات الحوكمة",
-    "saveError": "تعذر حفظ سياسة الحوكمة",
-    "policyToggles": "مفاتيح السياسة",
-    "enableAgenticMode": "تفعيل وضع الوكيل",
-    "allowMcpExposure": "السماح بعرض MCP لهذه المؤسسة",
-    "allowSideEffects": "السماح بأدوات ذات تأثير جانبي",
-    "sideEffectAcknowledgement": "أقر بأن هذه الأدوات قد تعدّل البيانات وتتطلب الموافقات.",
-    "mcpEndpoint": "نقطة نهاية MCP",
-    "mcpFeatureFlag": "علامة ميزة MCP",
-    "enabled": "مفعّل",
-    "disabled": "معطّل",
-    "transport": "النقل",
-    "endpoint": "نقطة النهاية",
-    "authRequired": "المصادقة مطلوبة",
-    "yes": "نعم",
-    "no": "لا",
-    "rateLimit": "حد المعدل",
-    "externalConnectors": "موصلات خارجية",
-    "enabledGlobal": "مفعّل ({count} عالمي)",
-    "mcpUnavailable": "حالة MCP غير متاحة",
-    "mcpUnavailableDescription": "لم تُرجع الخلفية بيانات حالة MCP.",
-    "toolAllowlist": "قائمة الأدوات المسموح بها",
-    "toolAllowlistDescription": "لا تتوفر للوكيل إلا الأدوات المحددة.",
-    "effect": {
-      "read_only": "Read only",
-      "side_effect": "Side effect"
+    "retry": "إعادة المحاولة",
+    "incomplete": "تعذر تحميل جزء من هذه الصفحة.",
+    "todo": {
+      "title": "ما يمكن تحسينه",
+      "none": "لا شيء مطلوب. كل الإعدادات التي يمكننا فحصها سليمة.",
+      "unknown": "لم نتمكن من فحص كل شيء، وقد تكون القائمة ناقصة.",
+      "open": "فتح",
+      "openNamed": "فتح: {name}"
     },
-    "budgets": "الميزانيات",
-    "budget": {
-      "maxSteps": "Max steps",
-      "maxToolCalls": "Max tool calls / run",
-      "maxTimeout": "Max tool timeout (ms)",
-      "maxInputBytes": "Max input bytes",
-      "maxOutputBytes": "Max output bytes",
-      "maxRetries": "Max retry attempts",
-      "maxTokens": "Max total tokens (optional)",
-      "maxCost": "Max total cost USD (optional)"
-    },
-    "externalServers": "خوادم MCP الخارجية",
-    "configuredCount": "{count} مهيأة",
-    "remove": "إزالة",
-    "noExternalServers": "لا توجد خوادم MCP خارجية",
-    "noExternalServersDescription": "أضف إعداد خادم معتمدًا.",
-    "addExternalServer": "إضافة خادم خارجي",
-    "serverIdPlaceholder": "server_id",
-    "serverUrlPlaceholder": "https://server.example.com/mcp",
-    "auth": {
-      "none": "auth: none",
-      "bearer": "auth: bearer",
-      "header": "auth: header"
-    },
-    "secretRefPlaceholder": "secret ref",
-    "authHeaderPlaceholder": "auth header name (optional)",
-    "allowToolsPlaceholder": "allow tools (comma list)",
-    "exposeMcpSurface": "العرض على سطح MCP",
-    "requireApprovals": "طلب الموافقات للتأثيرات الجانبية",
-    "addServer": "إضافة الخادم",
-    "reset": "إعادة تعيين",
-    "saving": "جارٍ الحفظ...",
-    "savePolicy": "حفظ سياسة الحوكمة",
-    "providerSecurity": {
-      "title": "خصوصية المزوّد وأمانه",
-      "description": "تحكم في مزوّدي الذكاء الاصطناعي المسموحين وحدود البيانات المحلية والموافقة على اختيار النماذج.",
-      "localOnly": "الوضع المحلي فقط",
-      "localOnlyDescription": "يجب أن تستخدم جميع طلبات النماذج مزوّدًا محليًا. تُحظر المزوّدات السحابية في طبقة التوجيه.",
-      "cloudFallback": "السماح بالرجوع إلى السحابة",
-      "cloudFallbackDescription": "عند تعطل المزوّد المحلي، اسمح بالرجوع إلى مزوّد سحابي مهيأ.",
-      "adminOnly": "اختيار النموذج للمسؤولين فقط",
-      "adminOnlyDescription": "يمكن للمسؤولين والمالكين فقط تغيير إعدادات المزوّد والنموذج.",
-      "allowedProfiles": "ملفات المزوّد المسموح بها",
-      "allowedProfilesDescription": "قائمة مفصولة بفواصل لمفاتيح المزوّدين المسموحين، مثل",
-      "profilesPlaceholder": "مثل local, openai",
-      "retentionAcknowledgement": "أؤكد أن السجلات وعمليات التتبع والمراقبة تبقى ضمن حدود النشر المحلي.",
-      "cloudAcknowledgement": "أقر بأن الوصول إلى السحابة قد يرسل محتوى المستندات والاستعلامات إلى خدمة ذكاء اصطناعي خارجية."
+    "facts": {
+      "title": "نظرة سريعة",
+      "loading": "جارٍ التحميل…",
+      "failed": "تعذر التحميل",
+      "notOffered": "غير متاح هنا",
+      "admins": "من لديهم تحكم كامل",
+      "adminsValue": "{owners} من المالكين و{admins} من المشرفين من أصل {total}",
+      "sessions": "أجهزتك المسجلة",
+      "domains": "نطاقات البريد المسموحة",
+      "anyDomain": "الكل",
+      "retention": "مدة حفظ البيانات",
+      "noRetention": "بلا حد",
+      "days": "{count, plural, one {يوم واحد} two {يومان} few {# أيام} other {# يومًا}}",
+      "events": "سجل التدقيق، آخر 30 يومًا",
+      "eventsValue": "{count} من الأحداث؛ في آخر 100: {failures} فاشلة، {severe} خطيرة",
+      "checked": "فحص حماية الإجابات"
     }
   },
   "adminModelProvider": {
-    "restricted": "إعدادات المزوّد مقيّدة",
-    "restrictedDescription": "يمكن للمالكين والمسؤولين فقط إدارة هذه الإعدادات.",
-    "unavailable": "إعدادات المزوّد غير متاحة",
-    "unavailableDescription": "لم يعد دورك يملك صلاحية الوصول إلى هذه الإعدادات.",
-    "loading": "جارٍ تحميل إعدادات المزوّد",
-    "loadingDescription": "جارٍ إعداد تكوين المؤسسة.",
-    "loadError": "تعذر تحميل الإعدادات",
-    "eyebrow": "إدارة Rudix",
-    "title": "إعدادات مزوّد النماذج",
-    "description": "هيئ مزوّد LLM والنماذج والمهلة وإعادة المحاولة والسلوك الاحتياطي. تُدار مفاتيح API عبر متغيرات البيئة فقط.",
-    "effectivePolicy": "السياسة الفعالة",
-    "orgOverride": "تجاوز المؤسسة",
-    "systemDefault": "إعداد النظام الافتراضي",
-    "yes": "نعم",
-    "no": "لا",
-    "missingKeyWarning": "لا يوجد مفتاح API لـ LLM في البيئة. ستفشل الاستدعاءات حتى تتم تهيئته.",
-    "editOverrides": "تعديل تجاوزات المؤسسة",
-    "createOverrides": "إنشاء تجاوزات المؤسسة",
-    "resetDefaults": "إعادة تعيين إعدادات النظام",
-    "editorDescription": "اترك الحقل فارغًا لاستخدام إعداد النظام الافتراضي.",
-    "changeNotePlaceholder": "سبب هذا التحديث",
-    "saving": "جارٍ الحفظ...",
-    "saveSettings": "حفظ الإعدادات",
-    "cancel": "إلغاء",
-    "resetTitle": "إعادة تعيين إعدادات النظام؟",
-    "resetDescription": "ستتم إزالة جميع تجاوزات المؤسسة.",
-    "resetReasonPlaceholder": "سبب اختياري",
-    "resetting": "جارٍ إعادة التعيين...",
-    "confirmReset": "تأكيد إعادة التعيين",
-    "changeHistory": "سجل التغييرات",
-    "entries": "{count} إدخالات",
-    "changedBy": "بواسطة {id}",
+    "missingKeyWarning": "لا يوجد مفتاح للإجابات على هذا الخادم. ستفشل الأسئلة حتى يُضاف واحد.",
+    "resetTitle": "العودة إلى الإعدادات الافتراضية؟",
+    "resetDescription": "تُزال كل اختيارات النماذج لمؤسستك. تستخدم الأسئلة الجديدة نماذج هذا الخادم فوراً.",
     "fields": {
       "provider": "المزوّد",
-      "llmModel": "نموذج LLM",
-      "embeddingModel": "نموذج التضمين",
-      "maxTokens": "الحد الأقصى للرموز",
-      "timeout": "المهلة (ث)",
-      "maxRetries": "الحد الأقصى للمحاولات",
+      "llmModel": "نموذج الإجابات",
+      "embeddingModel": "نموذج البحث",
+      "maxTokens": "أطول إجابة بالرموز",
+      "timeout": "أقصى انتظار بالثواني",
+      "maxRetries": "عدد المحاولات",
       "fallbackModel": "النموذج الاحتياطي",
-      "disabledModels": "النماذج المعطلة",
-      "keyConfigured": "مفتاح LLM مهيأ",
-      "maxTokensOptional": "الحد الأقصى للرموز (اختياري)",
-      "timeoutOptional": "المهلة بالثواني (اختياري)",
-      "maxRetriesOptional": "الحد الأقصى للمحاولات (0–10، اختياري)",
-      "fallbackOptional": "النموذج الاحتياطي (اختياري)",
-      "disabledModelsComma": "النماذج المعطلة (مفصولة بفواصل)",
-      "changeNote": "ملاحظة التغيير (اختياري)"
+      "disabledModels": "النماذج المحظورة",
+      "changeNote": "سبب التغيير",
+      "wait": "أقصى انتظار"
+    },
+    "explain": "النماذج التي يستخدمها Rudix لهذه المؤسسة. لا تُعرض مفاتيح API هنا أبداً.",
+    "change": "تغيير النماذج",
+    "useDefaults": "استخدام الإعدادات الافتراضية",
+    "inUse": "المستخدم حالياً",
+    "fromOrg": "اختارتها مؤسستك.",
+    "fromSystem": "الإعدادات الافتراضية لهذا الخادم.",
+    "none": "لا يوجد",
+    "noLimit": "لا حد خاص",
+    "seconds": "{count, plural, one {ثانية واحدة} two {ثانيتان} few {# ثوانٍ} other {# ثانية}}",
+    "form": {
+      "intro": "اترك الحقل فارغاً للإبقاء على الافتراضي.",
+      "fallbackHint": "يُستخدم عندما لا يستجيب النموذج الأساسي.",
+      "disabledHint": "افصل الأسماء بفواصل.",
+      "noteHint": "اختياري. يظهر في التغييرات السابقة.",
+      "cannotClear": "لا يمكن إفراغ قيمة محفوظة هنا. أدخل قيمة أخرى أو عد إلى الإعدادات الافتراضية.",
+      "save": "حفظ النماذج",
+      "limits": "الحدود والنماذج المحظورة"
+    },
+    "saved": "تم الحفظ. الأسئلة الجديدة تستخدم هذه النماذج.",
+    "history": {
+      "title": "التغييرات السابقة",
+      "change": "التغيير",
+      "noNote": "تم تغيير الإعدادات",
+      "when": "متى",
+      "person": "معرّف الشخص",
+      "version": "الإصدار",
+      "empty": "لا تغييرات بعد"
     }
   },
   "adminModelDiagnostics": {
-    "restricted": "تشخيص النماذج مقيّد",
-    "restrictedDescription": "يجب تسجيل الدخول لعرض تشخيص مزوّد النماذج.",
-    "unavailable": "تشخيص النماذج غير متاح",
-    "unavailableDescription": "لا يملك دورك صلاحية الوصول إلى تشخيص المزوّد.",
-    "loading": "جارٍ تحميل تشخيص المزوّد",
-    "loadingDescription": "جارٍ جلب تكوين مزوّد النماذج.",
-    "loadError": "تعذر تحميل تشخيص المزوّد",
-    "eyebrow": "إدارة Rudix",
-    "title": "تشخيص مزوّد النماذج",
-    "description": "تحقق من تهيئة مزوّدي التوليد والتضمين وإمكانية الوصول إليهما. لا تُعرض مفاتيح API أو عناوين URL الأساسية.",
-    "adminDescription": "استخدم اختبار الاتصال لإجراء فحص مباشر.",
-    "empty": "لم يتم العثور على تكوين مزوّد.",
-    "generation": "التوليد",
-    "embeddings": "التضمين",
-    "providerHeading": "مزوّد {name}",
-    "configured": "مهيأ",
-    "notConfigured": "غير مهيأ",
-    "taskAssignments": "تعيينات المهام",
-    "capabilitiesTitle": "الإمكانات",
+    "empty": "لا توجد نماذج مُعدّة",
+    "generation": "الإجابات",
+    "embeddings": "البحث",
+    "configured": "مُعدّ",
+    "notConfigured": "غير موجود على هذا الخادم",
     "capabilities": {
       "jsonMode": "وضع JSON",
-      "toolCalling": "استدعاء الأدوات",
+      "toolCalling": "الأدوات",
       "streaming": "البث",
       "embedding": "التضمين"
     },
     "contextWindow": "سياق {count}k",
-    "reindexWarning": "لا يتطابق بُعد نموذج التضمين مع حجم مخزن المتجهات. يلزم إعادة فهرسة كاملة.",
-    "credentialsWarning": "بيانات اعتماد المزوّد غير مضبوطة في بيئة النشر. ستفشل الاستدعاءات حتى تتم تهيئتها.",
+    "reindexWarning": "نموذج البحث لا يناسب فهرس البحث الحالي. يجب تجهيز كل المستندات من جديد قبل استخدامه.",
+    "credentialsWarning": "أحد النماذج بلا مفتاح على هذا الخادم. تفشل طلباته حتى يضيف المشغّل مفتاحاً.",
     "testing": "جارٍ الاختبار…",
     "testConnection": "اختبار الاتصال",
     "statuses": {
-      "ok": "متصل",
+      "ok": "يعمل",
       "configuration_error": "غير مهيأ",
       "unknown_provider": "مزوّد غير معروف",
-      "unreachable": "يتعذر الوصول",
+      "unreachable": "لا يمكن الوصول إليه",
       "timeout": "انتهت المهلة",
-      "error": "خطأ"
-    }
+      "error": "فشل"
+    },
+    "explain": "اختبر إمكانية الوصول إلى النماذج. لا تُعرض المفاتيح والعناوين أبداً.",
+    "label": "اتصالات النماذج",
+    "columns": {
+      "use": "يُستخدم لـ",
+      "model": "النموذج",
+      "state": "المفتاح",
+      "can": "القدرات",
+      "tasks": "المهام",
+      "test": "الاتصال"
+    },
+    "dimension": "{count} بُعد",
+    "notTested": "لم يُختبر"
   },
   "adminSafetyEvals": {
     "status": "الحالة",
@@ -6925,48 +6543,38 @@
   },
   "adminApiKeys": {
     "title": "مفاتيح API",
-    "description": "إدارة مفاتيح API محددة النطاق للوصول البرمجي إلى Rudix.",
     "admin": "الإدارة",
-    "loading": "جارٍ تحميل مفاتيح API…",
     "errors": {
       "permissionRequired": "تحتاج إلى صلاحية api_keys:list للوصول إلى هذه الصفحة.",
       "forbidden": "ليس لديك حق الوصول إلى إدارة مفاتيح API."
     },
-    "copyKey": "نسخ المفتاح",
-    "copied": "تم النسخ!",
     "created": {
-      "title": "تم إنشاء مفتاح API - انسخه الآن",
-      "description": "هذه هي المرة الوحيدة التي يظهر فيها المفتاح كاملاً. احفظه في مكان آمن."
+      "title": "مفتاح API الخاص بك",
+      "label": "مفتاح API"
     },
     "prefix": "البادئة",
-    "scopes": "النطاقات",
-    "done": "تم",
+    "scopes": "مسموح له",
     "form": {
-      "createTitle": "إنشاء مفتاح API",
+      "createTitle": "مفتاح API جديد",
       "editTitle": "تعديل مفتاح API",
       "name": "الاسم",
       "namePlaceholder": "مثال: مفتاح تكامل CI",
       "description": "الوصف",
-      "descriptionPlaceholder": "وصف اختياري",
-      "scopesHint": "لا يمكن تغيير النطاقات بعد الإنشاء. دوّر المفتاح لتغييرها."
+      "scopesHint": "اختر ما يلزم فقط. لا يمكن تغييره لاحقًا."
     },
-    "close": "إغلاق",
-    "saving": "جارٍ الحفظ…",
     "createKey": "إنشاء مفتاح",
-    "createKeyWithPlus": "+ إنشاء مفتاح",
     "saveChanges": "حفظ التغييرات",
-    "cancel": "إلغاء",
     "scopeLabels": {
-      "documentsRead": "المستندات - قراءة",
-      "documentsWrite": "المستندات - كتابة",
-      "collectionsRead": "المجموعات - قراءة",
-      "collectionsWrite": "المجموعات - كتابة",
-      "chatWrite": "الدردشة - كتابة",
-      "evaluationsRun": "التقييمات - تشغيل",
-      "evaluationsManage": "التقييمات - إدارة المجموعات والبوابات (CI)",
-      "qualityGatesRun": "بوابات الجودة - تشغيل (CI)",
-      "webhooksManage": "خطافات الويب - إدارة",
-      "connectorsManage": "الموصلات - إدارة"
+      "documentsRead": "قراءة المستندات",
+      "documentsWrite": "تغيير المستندات",
+      "collectionsRead": "قراءة المجموعات",
+      "collectionsWrite": "تغيير المجموعات",
+      "chatWrite": "طرح الأسئلة",
+      "evaluationsRun": "تشغيل التقييمات",
+      "evaluationsManage": "إدارة التقييمات",
+      "qualityGatesRun": "تشغيل فحوص الجودة",
+      "webhooksManage": "إدارة خطافات الويب",
+      "connectorsManage": "إدارة المصادر المتصلة"
     },
     "statuses": {
       "active": "نشط",
@@ -6976,21 +6584,25 @@
     "neverUsed": "لم يُستخدم قط",
     "expires": "ينتهي",
     "edit": "تعديل",
-    "rotate": "تدوير",
+    "rotate": "استبدال المفتاح",
     "revoke": "إلغاء",
-    "activeKeys": "المفاتيح النشطة",
-    "revokedKeys": "المفاتيح الملغاة",
     "empty": {
-      "noActive": "لا توجد مفاتيح API نشطة.",
-      "createOne": "أنشئ مفتاحًا",
-      "enableAccess": "لتمكين الوصول البرمجي."
+      "title": "لا توجد مفاتيح API",
+      "description": "يتيح المفتاح لبرنامج آخر استخدام Rudix."
     },
     "revokeDialog": {
       "title": "هل تريد إلغاء “{name}”؟",
       "description": "سيتوقف المفتاح عن العمل فورًا. لا يمكن التراجع عن ذلك."
     },
-    "revoking": "جارٍ الإلغاء…",
-    "revokeKey": "إلغاء المفتاح"
+    "revokeKey": "إلغاء المفتاح",
+    "startsWith": "يبدأ بـ",
+    "noScopes": "لا شيء",
+    "status": "الحالة",
+    "rotateKey": "استبدال المفتاح",
+    "rotateDialog": {
+      "title": "استبدال «{name}»؟",
+      "description": "ستحصل على مفتاح جديد. يتوقف القديم فورًا، وتحتاج البرامج التي تستخدمه إلى المفتاح الجديد."
+    }
   },
   "agentWorkspace": {
     "statuses": {
@@ -7225,20 +6837,6 @@
       "cacheHit": "نتيجة مخزنة مؤقتاً",
       "truncated": "تُعرض الخطوات الأولى فقط."
     },
-    "policy": {
-      "specTokens": "رموز المواصفات",
-      "withinBudget": "ضمن الميزانية",
-      "overBudget": "فوق الميزانية (غير معروضة)",
-      "noSpec": "غير معروضة للحلقة",
-      "defaultsTitle": "ميزانيات التشغيل الافتراضية",
-      "defaultsBody": "إعدادات البيئة التي يبدأ بها كل تشغيل. تنطبق إعدادات الرموز والتكلفة على تشغيلات حلقة الأدوات. يمكن للطلب خفضها لكن لا يمكنه رفعها.",
-      "runtimeMode": "وضع التشغيل",
-      "maxSteps": "الحد الأقصى للخطوات",
-      "maxToolCalls": "الحد الأقصى لاستدعاءات الأدوات",
-      "maxTokens": "الحد الأقصى للرموز",
-      "maxCost": "الحد الأقصى للتكلفة (دولار)",
-      "specMax": "الحد الأقصى لرموز المواصفات لكل أداة"
-    },
     "detailTabs": "تفاصيل المهمة",
     "backToTasks": "كل المهام",
     "trace": {
@@ -7418,25 +7016,14 @@
     }
   },
   "adminRoles": {
-    "adminEyebrow": "الإدارة",
     "title": "الأدوار والأذونات",
     "description": "أدر الأدوار المضمنة وأنشئ أدوارًا مخصصة لمؤسستك.",
     "createRole": "إنشاء دور",
-    "createRoleWithPlus": "+ إنشاء دور",
-    "builtInRoles": "الأدوار المضمنة",
-    "customRoles": "الأدوار المخصصة",
     "builtInBadge": "مضمن",
-    "basedOn": "استنادًا إلى {role}",
-    "morePermissions": "+{count} أخرى",
-    "viewPermissions": "عرض الأذونات",
     "edit": "تعديل",
     "delete": "حذف",
     "permissions": "الأذونات",
-    "close": "إغلاق",
     "cancel": "إلغاء",
-    "empty": "لا توجد أدوار مخصصة بعد.",
-    "createOne": "أنشئ دورًا",
-    "emptySuffix": "لتوسيع مجموعة الأدوار المضمنة.",
     "form": {
       "createTitle": "إنشاء دور مخصص",
       "editTitle": "تعديل الدور المخصص",
@@ -7453,40 +7040,31 @@
     "deleteDialog": {
       "title": "حذف «{name}»؟",
       "description": "سيعود الأعضاء المسند إليهم هذا الدور إلى دورهم المضمن الأساسي. لا يمكن التراجع عن هذا الإجراء.",
-      "deleting": "جارٍ الحذف…",
       "confirm": "حذف الدور"
     },
     "errors": {
       "permissionRequired": "تحتاج إلى إذن roles:view للوصول إلى هذه الصفحة.",
       "accessDenied": "لا يمكنك الوصول إلى إدارة الأدوار."
-    }
+    },
+    "type": "النوع",
+    "custom": "مخصص",
+    "customBasedOn": "مخصص، مبني على {role}",
+    "emptyList": "لا توجد أدوار"
   },
   "adminPermissions": {
-    "adminEyebrow": "الإدارة",
     "title": "إدارة الوصول",
     "description": "أدر مصفوفة أذونات الأدوار ومنح الموارد ورفضها بشكل صريح.",
-    "securityNoteLabel": "ملاحظة أمنية:",
-    "securityNote": "تفويض الخادم هو مصدر الحقيقة. فحوصات الواجهة لتحسين التجربة فقط ولا تستبدل فرض الصلاحيات في الخادم. تُحظر التغييرات غير الآمنة تلقائيًا.",
     "cancel": "إلغاء",
-    "saving": "جارٍ الحفظ…",
     "saveChanges": "حفظ التغييرات",
     "confirmChange": "تأكيد التغيير",
     "permission": "الإذن",
     "select": "تحديد…",
-    "all": "الكل",
-    "never": "أبدًا",
-    "revoke": "إلغاء",
-    "revoking": "جارٍ الإلغاء…",
     "view": "عرض",
-    "optional": "(اختياري)",
     "showing": "عرض {count} من {total}",
     "tabs": {
       "roleMatrix": "مصفوفة الأدوار",
-      "resourceGrants": "منح الموارد",
-      "resourceDenies": "رفض الموارد",
       "conflicts": "التعارضات",
-      "accessDebugger": "مصصح الوصول",
-      "ariaLabel": "علامات تبويب الأذونات"
+      "conflict": "التعارض"
     },
     "statuses": {
       "active": "نشط",
@@ -7505,122 +7083,131 @@
       "blocking": "حاجب",
       "security_risk": "خطر أمني"
     },
-    "outcomes": {
-      "allow": "سماح",
-      "deny": "رفض",
-      "neutral": "محايد",
-      "pass": "ناجح",
-      "skip": "متجاوز"
-    },
     "columns": {
-      "principal": "الهوية",
-      "principalType": "نوع الهوية",
-      "principalValue": "قيمة الهوية",
       "resource": "المورد",
-      "resourceType": "نوع المورد",
       "resourceId": "معرّف المورد",
       "action": "الإجراء",
       "reason": "السبب",
       "status": "الحالة",
       "expires": "الانتهاء",
-      "subject": "الموضوع",
       "detected": "تاريخ الاكتشاف",
       "grantId": "معرّف المنح",
       "denyId": "معرّف الرفض",
-      "type": "النوع",
       "severity": "الخطورة"
-    },
-    "filters": {
-      "allResourceTypes": "كل أنواع الموارد",
-      "allStatuses": "كل الحالات",
-      "allSeverities": "كل درجات الخطورة"
     },
     "matrix": {
       "notGranted": "غير ممنوح",
       "granted": "ممنوح",
       "grantedOverridden": "ممنوح (تم تجاوز الافتراضي)",
-      "descriptionBefore": "تعرض مصفوفة الأدوار أذونات كل دور مضمن. الخلايا المميزة بـ",
-      "descriptionAfter": "تختلف عن إعدادات Rudix الافتراضية.",
-      "editing": "تعديل: {role}",
-      "editRolePermissions": "تعديل أذونات الأدوار",
       "editRole": "تعديل {role}",
       "confirmOwnerTitle": "تأكيد تغيير دور المالك",
-      "confirmOwnerDescription": "أنت تعدّل دور المالك، مما يؤثر في كل مالكي المؤسسة. هل أنت متأكد؟"
+      "confirmOwnerDescription": "أنت تعدّل دور المالك، مما يؤثر في كل مالكي المؤسسة. هل أنت متأكد؟",
+      "empty": "لا توجد أدوار للمقارنة",
+      "legend": "تعني العلامة أن الدور يملك الإذن. العلامة مع * تختلف عن الإعداد الافتراضي في Rudix."
     },
     "access": {
-      "grant": "منح",
-      "deny": "رفض",
-      "grantAction": "منح",
-      "denyAction": "رفض",
-      "add": "+ إضافة {kind}",
-      "new": "{kind} مورد جديد",
-      "create": "إنشاء {kind}",
-      "empty": "لا توجد إدخالات {kind} تطابق عوامل التصفية.",
-      "emptyGrants": "لا توجد عمليات منح تطابق عوامل التصفية.",
-      "emptyDenies": "لا توجد عمليات رفض تطابق عوامل التصفية.",
       "principalPlaceholder": "مثال: UUID المستخدم أو اسم الفريق",
-      "blankAll": "(فارغ = الكل)",
-      "resourceIdPlaceholder": "اتركه فارغًا للتطبيق على الكل",
-      "reasonPlaceholder": "ملاحظة تدقيق اختيارية",
-      "revokeTitle": "إلغاء {kind}؟",
-      "allParenthetical": "(الكل)"
+      "reasonPlaceholder": "ملاحظة تدقيق اختيارية"
     },
     "conflicts": {
       "detailTitle": "تفاصيل التعارض",
       "noSummary": "لا يتوفر ملخص",
       "suggestedRemediation": "المعالجة المقترحة",
-      "updateStatus": "تحديث الحالة",
-      "resolutionPlaceholder": "ملاحظة الحل (اختياري)",
       "markInvestigating": "وضع علامة قيد التحقيق",
       "markResolved": "وضع علامة محلول",
       "dismiss": "رفض",
-      "scanning": "جارٍ الفحص…",
       "runScan": "تشغيل الفحص",
       "scanComplete": "اكتمل الفحص - تم اكتشاف {detected} تعارضًا، منها {created} جديد.",
-      "empty": "لا توجد تعارضات تطابق عوامل التصفية الحالية.",
-      "runAScan": "شغّل فحصًا",
-      "emptySuffix": "لاكتشاف تعارضات جديدة."
+      "description": "قواعد سماح ومنع متناقضة. يبحث الفحص عن الجديد منها.",
+      "none": "لم يتم العثور على تعارضات",
+      "noneHint": "شغّل فحصًا بعد تغيير القواعد أو الأدوار.",
+      "note": "ملاحظة (اختياري)"
     },
     "debugger": {
-      "description": "حاكِ محرك السياسات لأي مستخدم لمعرفة سبب السماح بالوصول أو رفضه. تُعاد بيانات الوصول البنيوية فقط ولا يُكشف محتوى الموارد.",
-      "checkAccess": "التحقق من الوصول",
-      "subjectUserId": "معرّف المستخدم موضوع الفحص",
-      "subjectPlaceholder": "UUID المستخدم المطلوب فحصه",
-      "resourcePlaceholder": "اتركه فارغًا لفحص الوصول العام",
-      "checking": "جارٍ التحقق…",
-      "subjectRequired": "معرّف المستخدم مطلوب.",
-      "rule": "القاعدة",
-      "policyTrace": "تتبع السياسة",
-      "howToGrant": "كيفية منح الوصول",
-      "requestId": "معرّف الطلب"
+      "description": "حاكِ محرك السياسات لأي مستخدم لمعرفة سبب السماح بالوصول أو رفضه. تُعاد بيانات الوصول البنيوية فقط ولا يُكشف محتوى الموارد."
     },
     "errors": {
       "rolesViewRequired": "تحتاج إلى إذن roles:view.",
       "securityViewRequired": "تحتاج إلى إذن security_center:view.",
       "pagePermissionRequired": "تحتاج إلى إذن roles:view للوصول إلى هذه الصفحة."
+    },
+    "edit": "تعديل",
+    "rules": {
+      "who": "من",
+      "whoValue": "معرّف المستخدم أو الاسم",
+      "what": "ماذا",
+      "idHint": "اتركه فارغًا ليشمل كل ما هو من هذا النوع.",
+      "allOfThem": "الكل",
+      "remove": "إزالة القاعدة",
+      "grant": {
+        "title": "قواعد السماح",
+        "description": "امنح شخصًا أو فريقًا أو دورًا وصولًا لا يشمله دوره.",
+        "add": "إضافة قاعدة سماح",
+        "formTitle": "قاعدة سماح جديدة",
+        "empty": "لا توجد قواعد سماح",
+        "removeTitle": "هل تريد إزالة قاعدة السماح هذه؟",
+        "removeDescription": "يفقد {who} هذا الوصول فورًا: {action}، {resource}."
+      },
+      "deny": {
+        "title": "قواعد المنع",
+        "description": "امنع شخصًا أو فريقًا أو دورًا حتى لو كان دوره يسمح بذلك. المنع له الأولوية دائمًا.",
+        "add": "إضافة قاعدة منع",
+        "formTitle": "قاعدة منع جديدة",
+        "empty": "لا توجد قواعد منع",
+        "removeTitle": "هل تريد إزالة قاعدة المنع هذه؟",
+        "removeDescription": "يعيد هذا الوصول: يمكن لـ {who} مجددًا فعل ما يسمح به دوره ({action}، {resource})."
+      }
+    },
+    "principals": {
+      "user": "شخص",
+      "team": "فريق",
+      "group": "مجموعة",
+      "role": "دور"
+    },
+    "resources": {
+      "document": "مستند",
+      "collection": "مجموعة مستندات",
+      "connector": "مصدر متصل",
+      "connector_source_item": "عنصر من مصدر",
+      "citation": "استشهاد",
+      "graph_entity": "مدخل في الرسم المعرفي",
+      "graph_evidence": "دليل في الرسم المعرفي",
+      "evaluation": "تقييم",
+      "saved_answer": "إجابة محفوظة",
+      "knowledge_card": "بطاقة معرفة",
+      "api_key": "مفتاح API"
+    },
+    "actionNames": {
+      "read_only": "قراءة فقط",
+      "list": "الظهور في القوائم",
+      "view": "فتح وقراءة",
+      "search": "بحث",
+      "chat": "استخدام في المحادثة",
+      "cite": "الاستشهاد",
+      "create": "إنشاء",
+      "manage": "إدارة",
+      "sync": "مزامنة",
+      "export": "تصدير",
+      "evaluate": "تقييم",
+      "delete": "حذف"
     }
   },
   "adminAccessDebugger": {
-    "eyebrow": "الإدارة · الأمان",
-    "title": "مصصح الوصول",
-    "description": "حاكِ محرك سياسة التفويض لمعرفة سبب قدرة المستخدم على الوصول إلى مورد أو عدم قدرته. تُعاد بيانات الوصول البنيوية فقط وتُسجل كل محاكاة في سجل التدقيق.",
-    "securityNoteLabel": "ملاحظة أمنية:",
-    "securityNote": "تحاكي هذه الأداة منطق تفويض الإنتاج باستخدام بيانات قاعدة البيانات الحقيقية، بما فيها المنح والرفض وقوائم ACL وعضوية المجموعات. تطابق النتائج ما يفرضه الخادم. كل المحاكاة معزولة حسب المؤسسة ومسجلة.",
-    "showLess": "عرض أقل",
-    "more": "+{count} أخرى",
+    "title": "فاحص الوصول",
+    "description": "اختر شخصًا وعنصرًا لمعرفة هل لديه وصول ولماذا. لا يُعرض أي محتوى، وتُسجَّل كل عملية فحص في سجل التدقيق.",
     "statuses": {
-      "allowed": "مسموح",
-      "inherited": "مسموح (عبر المجموعة)",
-      "denied": "مرفوض",
-      "restricted": "مقيّد (ACL للموصل)",
-      "unavailable": "غير متاح",
-      "staleAcl": "ACL قديمة",
-      "unknown": "غير معروف"
+      "allowed": "لديه وصول",
+      "inherited": "لديه وصول عبر مجموعة",
+      "denied": "لا يوجد وصول",
+      "restricted": "لا يوجد وصول: مقيّد من المصدر المتصل",
+      "unavailable": "لا يوجد وصول: العنصر غير متاح",
+      "staleAcl": "غير مؤكد: أذونات المصدر قديمة",
+      "unknown": "تعذّر تحديد ذلك"
     },
     "outcomes": {
-      "allow": "سماح",
-      "deny": "رفض",
-      "pass": "اجتياز",
+      "allow": "يسمح",
+      "deny": "يمنع",
+      "pass": "بلا أثر",
       "skip": "متجاوز",
       "neutral": "محايد"
     },
@@ -7637,12 +7224,11 @@
       "systemPolicy": "سياسة النظام"
     },
     "links": {
-      "auditLogs": "عرض سجلات التدقيق",
-      "accessManagement": "عرض إدارة الوصول"
+      "auditLogs": "فتح سجل التدقيق",
+      "accessManagement": "فتح قواعد الوصول"
     },
     "userSearch": {
       "placeholder": "البحث بالاسم أو البريد الإلكتروني…",
-      "ariaLabel": "البحث عن مستخدم",
       "clear": "مسح تحديد المستخدم",
       "searching": "جارٍ البحث…",
       "empty": "لم يتم العثور على مستخدمين"
@@ -7650,105 +7236,87 @@
     "result": {
       "rule": "القاعدة",
       "reason": "السبب",
-      "subject": "الموضوع",
-      "resource": "المورد",
-      "reasonChain": "سلسلة الأسباب",
+      "reasonChain": "لماذا",
       "howToGrant": "كيفية منح الوصول",
-      "troubleshoot": "استكشاف الأخطاء",
-      "effectivePermissions": "الأذونات الفعلية ({count})",
+      "effectivePermissions": "جميع أذونات هذا الشخص ({count})",
       "policyTrace": "تتبع السياسة ({count} قواعد)",
-      "requestId": "معرّف الطلب"
+      "requestId": "معرّف الطلب",
+      "technical": "التفاصيل التقنية"
     },
     "empty": {
-      "title": "لا توجد محاكاة بعد",
-      "description": "حدد مستخدمًا ونوع مورد وإجراءً، ثم انقر على محاكاة لعرض قرار الوصول الكامل."
+      "description": "تظهر الإجابة هنا."
     },
     "form": {
-      "title": "معلمات المحاكاة",
-      "subjectUser": "المستخدم موضوع الفحص",
-      "resourceType": "نوع المورد",
+      "subjectUser": "الشخص",
+      "resourceType": "العنصر",
       "action": "الإجراء",
-      "resourceId": "معرّف المورد",
-      "resourceIdOptional": "(اختياري - يحمّل ACL الحقيقية)",
-      "resourceIdPlaceholder": "UUID للمورد المحدد",
-      "resourceIdHelp": "عند توفيره، تحمّل المحاكاة عمليات المنح والرفض وعضويات المجموعات الحقيقية لهذا المورد.",
-      "simulate": "محاكاة",
-      "simulating": "جارٍ المحاكاة…",
-      "simulatingAccess": "جارٍ محاكاة الوصول"
+      "resourceId": "معرّف العنصر (اختياري)",
+      "resourceIdHelp": "عند إدخال معرّف تُفحص أيضًا قواعد هذا العنصر.",
+      "simulate": "فحص الوصول"
     },
     "errors": {
-      "permissionRequired": "تحتاج إلى إذن security_center:view لاستخدام مصصح الوصول.",
-      "selectUser": "حدد المستخدم موضوع الفحص أولًا."
+      "permissionRequired": "تحتاج إلى إذن security_center:view لفحص الوصول."
     }
   },
   "adminSso": {
-    "title": "تسجيل الدخول الموحد للمؤسسات / SAML",
-    "description": "هيّئ تسجيل الدخول الموحد كي يصادق مستخدمو نطاقك عبر موفر الهوية.",
+    "title": "تسجيل الدخول الموحد",
+    "description": "يسجل أصحاب نطاق بريدك الدخول عبر مزوّد الهوية لديكم.",
     "statuses": {
       "enabled": "مفعّل",
-      "disabled": "معطّل"
+      "disabled": "متوقف"
     },
     "actions": {
       "edit": "تعديل",
       "remove": "إزالة",
-      "copy": "نسخ",
-      "copied": "تم النسخ",
       "cancel": "إلغاء",
-      "testing": "جارٍ الاختبار...",
       "testConnection": "اختبار الاتصال",
-      "saving": "جارٍ الحفظ...",
-      "saveConfiguration": "حفظ الإعدادات"
+      "saveConfiguration": "حفظ"
     },
     "fields": {
-      "spEntityId": "معرّف كيان SP",
-      "acsUrl": "عنوان ACS",
-      "idpMetadataUrl": "عنوان بيانات IdP الوصفية",
-      "idpSsoUrl": "عنوان SSO لموفر الهوية",
-      "idpEntityId": "معرّف كيان IdP",
-      "emailDomain": "نطاق البريد الإلكتروني",
-      "ssoType": "نوع SSO",
-      "idpMetadataXml": "XML لبيانات IdP الوصفية",
-      "idpSsoUrlOptional": "عنوان SSO لموفر الهوية (اختياري)",
-      "idpEntityIdOptional": "معرّف كيان IdP (اختياري)",
-      "changeNoteOptional": "ملاحظة التغيير (اختياري)",
-      "idpCertificateOptional": "شهادة توقيع موفر الهوية (اختياري)"
+      "spEntityId": "معرّف الكيان",
+      "acsUrl": "عنوان الرد (ACS URL)",
+      "idpMetadataUrl": "عنوان البيانات الوصفية",
+      "idpSsoUrl": "عنوان تسجيل الدخول",
+      "idpEntityId": "معرّف كيان المزوّد",
+      "emailDomain": "نطاق البريد",
+      "ssoType": "البروتوكول",
+      "idpMetadataXml": "بيانات XML الوصفية",
+      "state": "تسجيل الدخول الموحد",
+      "idpCertificate": "شهادة التوقيع",
+      "changeNote": "ملاحظة عن هذا التغيير"
     },
     "hints": {
       "emailDomain": "مثال: company.com",
-      "metadataUrl": "عنوان نقطة نهاية XML لبيانات SAML الوصفية لدى موفر الهوية",
-      "metadataXml": "الصق محتوى XML الكامل من موفر الهوية",
-      "overrideMetadata": "يتجاوز القيمة المستخرجة من البيانات الوصفية",
+      "metadataUrl": "يعرض مزوّد الهوية هذا العنوان.",
+      "metadataXml": "الصق النص الكامل من مزوّد الهوية.",
+      "overrideMetadata": "يلزم فقط إذا لم تتضمنه البيانات الوصفية.",
       "idpCertificate": "شهادات PEM أو base64 من موفر الهوية. الصق أكثر من شهادة أثناء التدوير. اتركه فارغًا للاحتفاظ بالشهادة الحالية."
     },
     "form": {
-      "enableSso": "تفعيل SSO لهذا النطاق (سيُعاد توجيه المستخدمين إلى موفر الهوية)",
-      "metadataInput": "إدخال بيانات IdP الوصفية",
-      "metadataUrl": "عنوان البيانات الوصفية",
-      "pasteXml": "لصق XML",
-      "changeNotePlaceholder": "صف التغييرات التي أجريتها"
+      "enableSso": "تفعيل تسجيل الدخول الموحد لهذا النطاق",
+      "metadataInput": "طريقة الربط",
+      "metadataUrl": "بعنوان بيانات وصفية",
+      "pasteXml": "لصق البيانات الوصفية (XML)",
+      "changeNotePlaceholder": "صف التغييرات التي أجريتها",
+      "enableHint": "احفظه أولًا غير مفعّل، وأدخل القيم لدى مزوّد الهوية ثم اختبر الاتصال.",
+      "more": "إعدادات إضافية"
     },
     "lastTest": {
-      "label": "آخر اختبار:",
-      "success": "ناجح",
-      "failure": "فاشل",
-      "at": "في {date}"
+      "label": "آخر اختبار",
+      "success": "نجح",
+      "failure": "فشل"
     },
     "connection": {
-      "succeeded": "نجح الاتصال",
-      "failed": "فشل الاتصال"
+      "succeeded": "الاتصال يعمل",
+      "failed": "الاتصال لا يعمل"
     },
     "delete": {
-      "title": "إزالة SSO؟",
-      "description": "سيؤدي ذلك إلى إزالة إعدادات SSO لمؤسستك. لن يتأثر المستخدمون المسجلون حاليًا عبر SSO حتى تنتهي جلستهم.",
-      "removing": "جارٍ الإزالة...",
-      "confirm": "إزالة SSO"
+      "title": "إزالة تسجيل الدخول الموحد؟",
+      "description": "لن يتمكن أحد من الدخول عبر مزوّد الهوية وستُفقد كل الإعدادات. يبقى المسجلون حتى انتهاء جلساتهم. يحتاج من ليس لديهم كلمة مرور إلى واحدة أولًا. لا يمكن التراجع عن ذلك.",
+      "confirm": "إزالة تسجيل الدخول الموحد"
     },
     "errors": {
-      "permissionRequired": "يمكن لمالكي المؤسسة والمشرفين فقط الوصول إلى إعدادات SSO.",
-      "loadFailed": "تعذر تحميل إعدادات SSO.",
-      "saveFailed": "تعذر حفظ إعدادات SSO.",
-      "removeFailed": "تعذر إزالة إعدادات SSO.",
-      "testFailed": "فشل اختبار الاتصال."
+      "permissionRequired": "يمكن لمالكي المؤسسة والمشرفين فقط الوصول إلى إعدادات SSO."
     },
     "certificate": {
       "label": "شهادة التوقيع",
@@ -7757,85 +7325,85 @@
       "invalid": "تعذرت قراءتها",
       "missingGuidance": "يُرفض تسجيل الدخول عبر SSO حتى تتم تهيئة شهادة توقيع. استورد بيانات موفر الهوية (XML) أو الصق الشهادة ثم احفظ.",
       "errorGuidance": "إذا رأى المستخدمون «تعذر قبول رد تسجيل الدخول»، فالسبب مسجل في سجل التدقيق (auth.sso.callback.failed)."
+    },
+    "notSetUp": "غير مُعد. لا يمكن إلا للمالك إعداده.",
+    "giveToIdp": "أدخل هذه القيم لدى مزوّد الهوية",
+    "idpDetails": "تفاصيل مزوّد الهوية",
+    "accessWarning": {
+      "enable": "بعد الحفظ يُوجَّه أصحاب هذا النطاق إلى مزوّد الهوية. إذا لم يعمل الاتصال فلن يتمكنوا من الدخول. أبقِ مالكًا واحدًا يستطيع الدخول بطريقة أخرى.",
+      "disable": "بعد الحفظ لن يتمكن أحد من الدخول عبر مزوّد الهوية. يحتاج من ليس لديهم كلمة مرور إلى واحدة أولًا.",
+      "domain": "بعد الحفظ لن يتمكن أصحاب النطاق القديم من الدخول عبر مزوّد الهوية."
     }
   },
   "adminScim": {
-    "title": "توفير SCIM والتحقق من النطاق",
+    "title": "التزويد والنطاقات",
     "description": "أتمت دورة حياة المستخدم عبر SCIM 2.0 وتحقق من النطاقات المملوكة للمؤسسة.",
     "provisioning": {
-      "title": "توفير SCIM 2.0",
-      "description": "اربط موفر الهوية لتوفير المستخدمين وإلغاء توفيرهم تلقائيًا."
-    },
-    "statuses": {
-      "active": "نشط",
-      "notConfigured": "غير مهيأ"
+      "title": "الحسابات التلقائية (SCIM)",
+      "description": "يضيف مزوّد الهوية الحسابات ويغيّرها ويوقفها نيابة عنك."
     },
     "domainStatuses": {
-      "pending": "قيد الانتظار",
-      "verified": "تم التحقق",
-      "failed": "فشل"
+      "pending": "بانتظار سجل DNS",
+      "verified": "مؤكَّد",
+      "failed": "غير مؤكَّد"
     },
     "fields": {
-      "baseUrl": "عنوان SCIM الأساسي",
-      "tokenHint": "الرمز (آخر 4 أحرف)"
+      "baseUrl": "عنوان SCIM",
+      "tokenHint": "ينتهي الرمز بـ"
     },
     "stats": {
-      "provisioned": "تم توفيرهم",
-      "deprovisioned": "أُلغي توفيرهم"
+      "provisioned": "الحسابات المضافة",
+      "deprovisioned": "الحسابات الموقوفة"
     },
     "sync": {
-      "lastSync": "آخر مزامنة:",
-      "error": "خطأ"
+      "lastSync": "آخر مزامنة",
+      "error": "فشلت آخر مزامنة",
+      "never": "ليس بعد"
     },
     "actions": {
-      "rotateToken": "تدوير الرمز",
-      "disableScim": "تعطيل SCIM",
-      "enableScim": "تفعيل SCIM",
-      "enabling": "جارٍ التفعيل…",
-      "disabling": "جارٍ التعطيل…",
-      "rotating": "جارٍ التدوير…",
+      "rotateToken": "استبدال الرمز",
+      "disableScim": "إيقاف",
+      "enableScim": "تفعيل",
       "addDomain": "إضافة نطاق",
-      "adding": "جارٍ الإضافة…",
-      "copy": "نسخ",
-      "copied": "تم النسخ!",
-      "hide": "إخفاء",
-      "instructions": "التعليمات",
-      "checking": "جارٍ التحقق…",
-      "checkDns": "فحص DNS",
+      "instructions": "عرض سجل DNS",
+      "checkDns": "الفحص الآن",
       "remove": "إزالة",
-      "cancel": "إلغاء"
+      "done": "تم"
     },
     "token": {
-      "saveWarning": "احفظ رمز Bearer الخاص بـ SCIM - لن يظهر مرة أخرى.",
-      "instructions": "الصق الرمز بصفته Bearer Token في إعدادات SCIM لدى موفر الهوية.",
-      "dismiss": "حفظته، إغلاق"
+      "instructions": "أدخله لدى مزوّد الهوية كرمز Bearer.",
+      "title": "رمز SCIM الخاص بك",
+      "label": "الرمز"
     },
     "domains": {
-      "title": "التحقق من النطاق",
-      "description": "تحقق من ملكية مؤسستك للنطاق قبل فرض ضوابط الوصول المستندة إليه.",
-      "empty": "لم تُضف نطاقات بعد. أضف نطاقًا أعلاه لبدء التحقق.",
-      "lastChecked": "آخر فحص: {date}",
-      "dnsInstructions": "أضف سجل DNS TXT التالي:",
+      "title": "نطاقاتكم",
+      "description": "أثبت أن النطاق يخص مؤسستك.",
+      "empty": "لا توجد نطاقات",
+      "lastChecked": "آخر فحص",
+      "dnsInstructions": "أضف سجل TXT هذا حيث تدير النطاق.",
       "name": "الاسم",
       "value": "القيمة",
-      "propagationHelp": "بعد إضافة السجل، انقر على «فحص DNS». قد يستغرق الانتشار حتى 48 ساعة."
+      "propagationHelp": "ثم اختر «الفحص الآن». قد يستغرق ظهور السجل حتى 48 ساعة.",
+      "domain": "النطاق",
+      "recordTitle": "سجل DNS للنطاق {domain}",
+      "removeTitle": "إزالة {domain}؟",
+      "removeDescription": "يُفقد إثبات هذا النطاق. لاستخدامه مجددًا يجب تأكيده من جديد."
     },
     "disable": {
-      "title": "تعطيل SCIM؟",
-      "description": "ستُزال إعدادات SCIM ورمز Bearer. لن يُحذف المستخدمون الموفرون، لكن عمليات المزامنة المستقبلية ستفشل."
+      "title": "إيقاف الحسابات التلقائية؟",
+      "description": "يتوقف الرمز ولن يستطيع مزوّد الهوية إضافة الحسابات أو إيقافها. يحتفظ من يغادر بوصوله حتى تزيله هنا. تبقى الحسابات الحالية."
     },
     "rotate": {
-      "title": "تدوير رمز SCIM؟",
-      "description": "سيُبطل الرمز الحالي فورًا. حدّث موفر الهوية قبل المزامنة التالية."
+      "title": "استبدال الرمز؟",
+      "description": "يتوقف الرمز القديم فورًا. أدخل الجديد لدى مزوّد الهوية قبل المزامنة التالية."
     },
     "errors": {
       "permissionRequired": "يمكن لمالكي المؤسسة والمشرفين فقط الوصول إلى توفير SCIM.",
-      "loadFailed": "تعذر تحميل إعدادات SCIM.",
       "ownerOnly": "يمكن للمالكين فقط إعداد SCIM."
     },
     "support": {
       "title": "التزويد المدعوم",
-      "body": "المستخدمون: الإنشاء والتحديث والتعطيل والحذف. عوامل التصفية: userName وexternalId وemails. تعطيل المستخدم ينهي جميع جلساته. المجموعات غير مدعومة."
+      "body": "يعمل للأشخاص وليس للمجموعات. إيقاف الحساب يُخرج الشخص من كل مكان."
     }
   },
   "adminFeedbackReview": {
@@ -7940,48 +7508,39 @@
   "adminDocumentDeletion": {
     "access": {
       "adminRequired": "يلزم وصول المسؤول",
-      "adminRequiredDescription": "ليس لديك إذن لعرض لوحة حالة الحذف.",
-      "denied": "تم رفض الوصول",
-      "deniedDescription": "ليس لديك إذن لعرض حالة حذف المستندات."
+      "adminRequiredDescription": "ليس لديك إذن لعرض لوحة حالة الحذف."
     },
     "header": {
       "title": "حالة حذف المستندات",
-      "description": "المستندات في مراحل دورة الحذف. أعد محاولة عمليات التنظيف المتوقفة أو الفاشلة."
+      "description": "مستندات قيد الإزالة. يزيل الحذف الملف ونصه ومدخلات بحثه."
     },
     "actions": {
-      "allDocuments": "كل المستندات",
-      "retry": "إعادة المحاولة",
-      "previous": "السابق",
-      "next": "التالي"
+      "retry": "إعادة المحاولة"
     },
     "statuses": {
-      "delete_requested": "طُلب الحذف",
+      "delete_requested": "في الانتظار",
       "deleting": "جارٍ الحذف",
-      "retained_by_policy": "محتفظ به",
-      "failed": "فشل التنظيف"
+      "retained_by_policy": "محفوظ بموجب قاعدة",
+      "failed": "لم يُحذف بالكامل"
     },
     "filters": {
-      "includeFailed": "تضمين المستندات التي فشل تنظيفها"
+      "includeFailed": "إظهار المستندات التي لم تُحذف بالكامل أيضًا"
     },
     "feedback": {
-      "retryQueued": "تمت إضافة إعادة محاولة المستند {documentId} إلى قائمة الانتظار. الحالة: {status}."
+      "retryQueued": "يبدأ حذف {name} من جديد."
     },
     "fields": {
-      "trace": "التتبع",
+      "trace": "معرّف الطلب",
       "filename": "اسم الملف",
       "type": "النوع",
       "status": "الحالة",
-      "requestedAt": "وقت الطلب",
-      "holdError": "تعليق / خطأ",
-      "actions": "الإجراءات"
+      "requestedAt": "طُلب",
+      "holdError": "السبب",
+      "id": "معرّف المستند"
     },
     "states": {
-      "loading": "جارٍ تحميل حالة الحذف...",
-      "emptyTitle": "لا توجد مستندات في حالات الحذف",
-      "emptyDescription": "اكتملت جميع عمليات حذف المستندات بنجاح. لا توجد عمليات معلقة أو متوقفة."
-    },
-    "pagination": {
-      "range": "{start}–{end} من {total}"
+      "emptyTitle": "لا توجد عمليات حذف جارية",
+      "emptyDescription": "اكتملت كل عمليات الحذف المطلوبة."
     }
   },
   "adminFeatureFlags": {
@@ -8085,138 +7644,113 @@
   },
   "adminFailedJobs": {
     "statuses": {
-      "failed": "فاشل",
-      "retrying": "جارٍ إعادة المحاولة",
-      "resolved": "تم الحل",
-      "cancelled": "ملغى"
+      "failed": "فشل",
+      "retrying": "تجري إعادة المحاولة",
+      "resolved": "منجز",
+      "cancelled": "متوقف"
     },
     "jobTypes": {
-      "extraction": "الاستخراج",
-      "deletion_cleanup": "تنظيف الحذف",
-      "reindex": "إعادة الفهرسة",
-      "evaluation": "التقييم",
-      "dead_letter": "رسالة غير مُسلَّمة"
+      "extraction": "قراءة مستند",
+      "deletion_cleanup": "حذف مستند",
+      "reindex": "معالجة مستند مجددًا",
+      "evaluation": "اختبار الجودة",
+      "dead_letter": "رسالة لم تُسلّم",
+      "connector_sync": "مزامنة مصدر متصل",
+      "connector_sync_schedule": "جدولة المزامنة"
     },
     "drawer": {
       "title": "تفاصيل المهمة",
-      "closeDrawer": "إغلاق التفاصيل",
-      "auditLog": "سجل التدقيق"
-    },
-    "actions": {
-      "close": "إغلاق",
-      "retry": "إعادة المحاولة",
-      "retrying": "جارٍ إعادة المحاولة…",
-      "cancel": "إلغاء",
-      "cancelling": "جارٍ الإلغاء…",
-      "resolving": "جارٍ الحل…",
-      "markResolved": "وضع علامة تم الحل",
-      "view": "عرض",
-      "refresh": "تحديث",
-      "refreshing": "جارٍ التحديث…",
-      "bulkRetry": "إعادة محاولة المحدد ({count})",
-      "previous": "السابق",
-      "next": "التالي"
+      "auditLog": "ما جُرّب"
     },
     "fields": {
       "status": "الحالة",
-      "jobType": "نوع المهمة",
       "taskName": "اسم المهمة",
       "queue": "قائمة الانتظار",
       "attempts": "المحاولات",
-      "retryable": "قابل لإعادة المحاولة",
+      "retryable": "محاولة جديدة",
       "relatedEntity": "{type} المرتبط",
-      "errorCode": "رمز الخطأ",
+      "errorCode": "الخطأ",
       "lastAttempted": "آخر محاولة",
       "created": "تاريخ الإنشاء",
-      "resolved": "تم الحل",
+      "resolved": "أُنجز",
       "errorMessage": "رسالة الخطأ",
-      "type": "النوع",
-      "task": "المهمة"
-    },
-    "values": {
-      "yes": "نعم",
-      "notIdempotent": "لا - غير متكرر بأمان"
+      "type": "العمل"
     },
     "states": {
-      "loadingDetail": "جارٍ تحميل تفاصيل المهمة…",
-      "loadingList": "جارٍ تحميل المهام الفاشلة…",
-      "empty": "لا توجد مهام فاشلة تطابق عوامل التصفية الحالية."
+      "empty": "لا توجد أعمال فاشلة",
+      "emptyHint": "اكتمل كل ما في الخلفية."
     },
     "access": {
       "restrictedTitle": "وصول المسؤول مقيّد",
       "restrictedDescription": "يمكن للمالك والمسؤول فقط الوصول إلى لوحة المهام الفاشلة."
     },
     "header": {
-      "eyebrow": "إدارة Rudix",
       "title": "المهام الفاشلة",
-      "description": "افحص مهام الخلفية الفاشلة وأعد محاولة مهام الاستخراج والتجزئة والفهرسة والتقييم والحذف بأمان."
+      "description": "أعمال في الخلفية لم تكتمل. أعد المحاولة أو أغلقها إذا لم يبق شيء."
     },
     "filters": {
-      "allTypes": "كل الأنواع",
-      "allStatuses": "كل الحالات",
-      "retryableOnly": "القابلة لإعادة المحاولة فقط"
+      "retryableOnly": "ممكنة"
     },
-    "table": {
-      "selectJob": "تحديد المهمة {id}",
-      "selectAll": "تحديد الكل في الصفحة"
+    "auditActions": {
+      "retry": "أُعيدت المحاولة",
+      "cancel": "أُوقف",
+      "mark_resolved": "عُلّم كمنجز"
     },
-    "pagination": {
-      "summary": "الإجمالي {total} - الصفحة {page} من {totalPages}"
-    }
+    "steps": {
+      "retry": "إعادة المحاولة",
+      "cancel": "إيقاف",
+      "resolve": "تعليم كمنجز"
+    },
+    "notRepeatable": "لا يمكن تكرار هذا العمل بأمان، لذلك لا توجد محاولة جديدة.",
+    "bulkResult": "تُعاد محاولة {queued, plural, one {عمل واحد} two {عملين} few {# أعمال} other {# عملًا}}{skipped, plural, =0 {.} other {، وتُرك # لأنه لا يمكن تكراره.}}"
   },
   "adminSourceHealth": {
     "header": {
-      "eyebrow": "إدارة Rudix",
-      "title": "سلامة المصادر",
-      "description": "تحقق مما إذا كانت الملفات والمجموعات والموصلات والمصادر المعتمدة على الرسم البياني موثوقة بما يكفي لإجابات موثوقة، واتخذ إجراءً عند الحاجة."
+      "description": "الملفات والمجموعات والمصادر المتصلة التي تحتاج إلى مراجعة حتى تبقى الإجابات موثوقة."
     },
     "access": {
       "restrictedTitle": "الوصول الإداري مقيد",
       "restrictedDescription": "يمكن فقط لأدوار المالك والمسؤول الوصول إلى لوحة سلامة المصادر."
     },
     "states": {
-      "loadingSummary": "جارٍ تحميل الملخص…",
-      "loadingCharts": "جارٍ تحميل الرسوم البيانية…",
-      "loadingList": "جارٍ تحميل المصادر…",
-      "loadingDetail": "جارٍ تحميل تفاصيل الخطأ…",
-      "empty": "لا توجد مصادر مطابقة للفلاتر الحالية."
+      "empty": "لا توجد مصادر بعد",
+      "emptyHint": "تظهر المصادر هنا بعد أول رفع أو اتصال."
     },
     "metrics": {
       "totalSources": "إجمالي المصادر",
-      "indexed": "مفهرسة",
-      "failedIndexing": "فشل الفهرسة",
-      "pending": "قيد الانتظار",
-      "ocrRequired": "يتطلب OCR",
-      "ocrLowConfidence": "ثقة OCR منخفضة",
-      "tableExtractionWarnings": "تحذيرات استخراج الجداول",
+      "indexed": "جاهزة للبحث",
+      "failedIndexing": "تعذرت معالجتها",
+      "pending": "قيد المعالجة",
+      "ocrRequired": "قُرئت بالتعرف على النص",
+      "ocrLowConfidence": "مسح ضوئي صعب القراءة",
+      "tableExtractionWarnings": "جداول تحتاج إلى مراجعة",
       "missingMetadata": "بيانات وصفية ناقصة",
       "stale": "قديمة",
-      "deprecated": "مهملة",
+      "deprecated": "معلّمة كمستبدلة",
       "expired": "منتهية الصلاحية",
       "unreviewed": "غير مراجعة",
       "needsReview": "تحتاج مراجعة"
     },
     "charts": {
-      "statusDistribution": "توزيع حالة المصادر",
-      "indexingFailures": "أخطاء الفهرسة (آخر 30 يومًا)",
-      "staleByCollection": "المستندات القديمة حسب المجموعة",
-      "ocrQuality": "جودة OCR",
-      "reviewNeedsByOwner": "احتياجات المراجعة حسب المالك",
-      "connectorFreshness": "حداثة مصادر الموصلات",
-      "empty": "لا توجد بيانات بعد."
+      "statusDistribution": "حسب الحالة",
+      "indexingFailures": "الإخفاقات خلال آخر 30 يومًا",
+      "staleByCollection": "مستندات قديمة حسب المجموعة",
+      "ocrQuality": "التعرف على النص",
+      "reviewNeedsByOwner": "المراجعات المستحقة حسب المسؤول",
+      "connectorFreshness": "آخر مزامنة للمصادر المتصلة",
+      "empty": "لا توجد بيانات بعد.",
+      "neverSynced": "أبدًا",
+      "daysAgo": "{count, plural, =0 {اليوم} one {قبل يوم} two {قبل يومين} few {قبل # أيام} other {قبل # يومًا}}"
     },
     "filters": {
-      "all": "الكل",
       "sourceType": "نوع المصدر",
       "status": "الحالة",
-      "statusPlaceholder": "مثال: indexed، failed",
       "freshness": "الحداثة",
-      "ocrQuality": "جودة OCR",
-      "reviewStatus": "حالة المراجعة",
-      "graphIndexed": "معتمد على الرسم البياني",
-      "missingMetadataOnly": "البيانات الوصفية الناقصة فقط",
-      "search": "بحث",
-      "searchPlaceholder": "البحث بالاسم"
+      "ocrQuality": "التعرف على النص",
+      "reviewStatus": "المراجعة",
+      "graphIndexed": "في الرسم المعرفي",
+      "searchPlaceholder": "البحث بالاسم",
+      "metadata": "البيانات الوصفية"
     },
     "sourceTypes": {
       "file": "ملف",
@@ -8224,70 +7758,104 @@
       "collection": "مجموعة"
     },
     "table": {
-      "sourceName": "اسم المصدر",
+      "sourceName": "الاسم",
       "sourceType": "النوع",
       "collection": "المجموعة",
       "owner": "المالك",
       "status": "الحالة",
-      "lastIndexed": "آخر فهرسة",
-      "lastUpdated": "آخر تحديث",
+      "lastIndexed": "آخر معالجة",
+      "lastUpdated": "آخر تغيير",
       "freshness": "الحداثة",
-      "ocrQuality": "جودة OCR",
-      "reviewStatus": "حالة المراجعة",
-      "actions": "الإجراءات"
+      "ocrQuality": "التعرف على النص",
+      "reviewStatus": "المراجعة"
     },
     "badges": {
       "missingMetadata": "بيانات وصفية ناقصة"
     },
     "actions": {
-      "reindex": "إعادة الفهرسة",
-      "ocrRetry": "إعادة محاولة OCR",
+      "reindex": "معالجة مجددًا",
+      "ocrRetry": "إعادة التعرف على النص",
       "assignReviewer": "تعيين مراجع",
-      "markVerified": "وضع علامة موثّق",
-      "markDeprecated": "وضع علامة مهمل",
-      "open": "فتح",
-      "viewError": "عرض الخطأ",
+      "markVerified": "تعليم كمتحقق منه",
+      "markDeprecated": "تعليم كمستبدل",
+      "viewError": "عرض المشكلة",
       "export": "تصدير",
-      "refresh": "تحديث",
-      "refreshing": "جارٍ التحديث…",
-      "previous": "السابق",
-      "next": "التالي",
-      "close": "إغلاق",
-      "save": "حفظ",
-      "saving": "جارٍ الحفظ…"
+      "save": "حفظ"
     },
     "dialog": {
       "assignReviewerTitle": "تعيين مراجع",
-      "reviewerId": "معرّف مستخدم المراجع",
-      "reviewerIdPlaceholder": "الصق معرّف المستخدم",
-      "dueDate": "تاريخ استحقاق المراجعة"
+      "dueDate": "تاريخ استحقاق المراجعة",
+      "dueDateHint": "اتركه فارغًا لعدم تحديد تاريخ."
     },
     "drawer": {
-      "errorTitle": "تفاصيل خطأ المصدر",
+      "errorTitle": "مشكلة في هذا المصدر",
       "errorMessage": "رسالة الخطأ",
-      "extractionWarnings": "تحذيرات الاستخراج",
-      "tableWarnings": "تحذيرات استخراج الجداول",
-      "tableWarningLine": "صفحة {page} - الثقة {confidence}%",
+      "extractionWarnings": "تحذيرات أثناء القراءة",
+      "tableWarnings": "جداول تحتاج إلى مراجعة",
+      "tableWarningLine": "الصفحة {page}، بيقين {confidence}%",
       "noIssues": "لا توجد تفاصيل أخطاء مسجلة لهذا المصدر."
     },
-    "pagination": {
-      "summary": "الإجمالي {total} - صفحة {page} من {totalPages}"
+    "sources": "المصادر",
+    "toCheck": "يستحق المراجعة",
+    "allGood": "لا شيء يحتاج إلى مراجعة الآن.",
+    "allNumbers": "كل الأرقام",
+    "statuses": {
+      "indexed": "جاهز",
+      "uploaded": "تم الرفع",
+      "processing": "قيد المعالجة",
+      "pending_scan": "بانتظار فحص الفيروسات",
+      "failed": "فشل",
+      "extraction_failed": "تعذرت القراءة",
+      "infected": "عُثر على فيروس",
+      "quarantined": "في الحجر",
+      "blocked": "محظور",
+      "ocr_applied": "تم التعرف على النص",
+      "skipped": "تم التخطي",
+      "unsupported": "غير مدعوم",
+      "delete_requested": "طُلب الحذف",
+      "deleting": "قيد الحذف",
+      "retained_by_policy": "محفوظ بموجب قاعدة",
+      "healthy": "سليم",
+      "degraded": "فشلت بعض المستندات",
+      "pending": "قيد التنفيذ",
+      "archived": "مؤرشف"
+    },
+    "freshness": {
+      "fresh": "محدّث",
+      "stale": "قديم",
+      "expired": "منتهي الصلاحية"
+    },
+    "ocr": {
+      "high": "جيد",
+      "medium": "متوسط",
+      "low": "صعب القراءة",
+      "failed": "فشل",
+      "not_required": "غير مطلوب"
+    },
+    "review": {
+      "current": "حالي",
+      "trusted": "تم التحقق",
+      "needs_review": "يحتاج إلى مراجعة",
+      "stale": "قديم",
+      "expired": "منتهي الصلاحية",
+      "archived": "مؤرشف"
+    },
+    "graph": {
+      "yes": "نعم",
+      "no": "لا",
+      "failed": "فشل"
     }
   },
   "adminPermissionsAccess": {
     "header": {
-      "eyebrow": "إدارة Rudix",
-      "title": "الأذونات والوصول",
-      "description": "تعرّف على من يمكنه الوصول إلى أي موارد، واكتشف المستخدمين ذوي الصلاحيات الزائدة، وحلّ تعارضات الوصول عبر الملفات والمجموعات والموصلات والاستشهادات وأدلة الرسم البياني."
+      "title": "من لديه وصول",
+      "description": "كل شخص وما يمكنه الوصول إليه. افتح قائمة الصف للفحص أو التغيير."
     },
     "access": {
       "restrictedTitle": "الوصول الإداري مقيّد",
       "restrictedDescription": "يمكن فقط للمستخدمين الذين لديهم وصول إلى مركز الأمان عرض تقرير الأذونات والوصول."
     },
     "states": {
-      "loadingSummary": "جارٍ تحميل الملخص…",
-      "loadingCharts": "جارٍ تحميل الرسوم البيانية…",
-      "loadingRows": "جارٍ تحميل صفوف الوصول…",
       "empty": "لا توجد صفوف وصول مطابقة للمرشحات الحالية."
     },
     "metrics": {
@@ -8297,9 +7865,9 @@
       "externalUsersHeuristic": "المستخدمون الخارجيون (تقديري)",
       "broadAccessUsers": "مستخدمون بصلاحيات واسعة",
       "permissionConflicts": "تعارضات الأذونات",
-      "orphanedGrants": "منح صلاحيات يتيمة",
-      "expiredGrants": "منح صلاحيات منتهية",
-      "connectorAclMismatches": "تعارضات قوائم التحكم بالوصول للموصل",
+      "orphanedGrants": "قواعد سماح بلا صاحب",
+      "expiredGrants": "قواعد سماح منتهية",
+      "connectorAclMismatches": "اختلافات عن أذونات المصدر",
       "resourcesWithoutOwner": "موارد بلا مالك",
       "unauthorizedAttempts": "محاولات وصول غير مصرح بها"
     },
@@ -8312,52 +7880,49 @@
       "empty": "لا توجد بيانات بعد."
     },
     "accessSource": {
-      "explicit_grant": "منح صريح",
-      "explicit_deny": "رفض صريح",
-      "connector_acl": "قائمة تحكم وصول الموصل",
+      "explicit_grant": "قاعدة سماح",
+      "explicit_deny": "قاعدة منع",
+      "connector_acl": "مصدر متصل",
       "conflict": "تعارض",
-      "inherited_org_wide": "موروث (على مستوى المؤسسة)",
-      "inherited_restricted": "موروث (مقيّد)"
+      "inherited_org_wide": "متاح للجميع",
+      "inherited_restricted": "محدود"
     },
     "filters": {
-      "all": "الكل",
       "role": "الدور",
       "accessSource": "مصدر الوصول",
       "resourceType": "نوع المورد",
-      "resourceTypePlaceholder": "مثال: document",
       "conflictStatus": "حالة التعارض",
-      "search": "بحث",
       "searchPlaceholder": "ابحث حسب المستخدم أو البريد الإلكتروني أو المورد"
     },
     "table": {
       "user": "المستخدم",
-      "role": "الدور",
       "team": "الفريق",
       "resource": "المورد",
       "accessLevel": "مستوى الوصول",
       "accessSource": "مصدر الوصول",
-      "conflictStatus": "حالة التعارض",
       "lastAccess": "آخر وصول",
-      "actions": "الإجراءات",
       "unknownUser": "مستخدم غير معروف"
     },
     "actions": {
-      "manageConflicts": "إدارة التعارضات",
-      "export": "تصدير",
+      "export": "تصدير CSV",
       "refresh": "تحديث",
-      "refreshing": "جارٍ التحديث…",
-      "openDebugger": "فتح مصحح الوصول",
-      "reviewUser": "مراجعة أذونات المستخدم",
-      "reviewResource": "مراجعة أذونات المورد",
-      "removeBroadAccess": "إزالة الصلاحية الواسعة",
-      "removing": "جارٍ الإزالة…",
-      "fixConflict": "إصلاح التعارض",
-      "fixing": "جارٍ الإصلاح…",
-      "previous": "السابق",
-      "next": "التالي"
+      "openDebugger": "فحص هذا الوصول",
+      "removeBroadAccess": "إزالة الوصول",
+      "fixConflict": "مراجعة التعارض",
+      "reviewRules": "فتح قواعد الوصول"
     },
-    "pagination": {
-      "summary": "الإجمالي {total} - صفحة {page} من {totalPages}"
+    "toCheck": "يستحق المراجعة",
+    "nothingToCheck": "لا شيء ملفت.",
+    "allNumbers": "كل الأرقام",
+    "conflictStatus": {
+      "open": "تعارض: مفتوح",
+      "investigating": "تعارض: قيد المراجعة",
+      "resolved": "تعارض: محلول",
+      "dismissed": "تعارض: متجاهَل"
+    },
+    "removeDialog": {
+      "title": "هل تريد إزالة هذا الوصول؟",
+      "description": "يفقد {person} فورًا الوصول الإضافي إلى {resource}."
     }
   },
   "adminUsageAdoption": {
@@ -8656,29 +8221,26 @@
       "restrictedDescription": "يمكن للمالك والمسؤول فقط طلب مهام استيراد أو تصدير مساحة العمل."
     },
     "header": {
-      "eyebrow": "قابلية نقل مساحة العمل",
-      "title": "استيراد البيانات وتصديرها",
-      "description": "اطلب صادرات منقحة وتحقق من ملفات الاستيراد ونزّل نتائج المهام. تستبعد الصادرات ملفات المستندات والتضمينات وبصمات مفاتيح API وأسرار الويب هوك وبيانات اعتماد الموصلات.",
-      "jobsTracked": "مهمة متتبعة"
+      "title": "الإعدادات والسجل",
+      "description": "انسخ الإعدادات والمجموعات والسجل في ملف واحد. لا يتضمن أبدًا المستندات أو المفاتيح أو كلمات المرور."
     },
     "export": {
-      "title": "طلب تصدير",
-      "description": "اختر أقسام مساحة العمل لتجميعها في ملف JSON.",
-      "sanitized": "منقح",
-      "maxRows": "الحد الأقصى للصفوف في كل قسم"
+      "title": "تصدير الإعدادات",
+      "description": "اختر محتوى الملف.",
+      "maxRows": "أقصى عدد للعناصر في كل جزء"
     },
     "import": {
-      "title": "التحقق من الاستيراد",
-      "description": "الصق ملف تصدير مساحة Rudix بصيغة JSON. يتم التحقق دائمًا قبل إنشاء أي سجلات.",
-      "applyRecords": "تطبيق السجلات المتحقق منها للمجموعات وحقول البيانات الوصفية ومجموعات التقييم"
+      "title": "استيراد الإعدادات",
+      "description": "الصق النص الكامل. يُفحص دائمًا أولًا.",
+      "applyRecords": "إنشاء العناصر أيضًا",
+      "content": "محتوى ملف التصدير",
+      "applyHint": "تُنشأ المجموعات وحقول البيانات الوصفية ومجموعات التقييم إذا نجح الفحص."
     },
     "actions": {
-      "creatingExport": "جارٍ إنشاء التصدير...",
-      "createExport": "إنشاء مهمة تصدير",
-      "validatingImport": "جارٍ التحقق من الاستيراد...",
-      "validateImport": "التحقق من الاستيراد",
-      "refresh": "تحديث",
-      "download": "تنزيل"
+      "createExport": "تصدير",
+      "validateImport": "فحص الملف",
+      "download": "تنزيل",
+      "applyImport": "الفحص والاستيراد"
     },
     "sections": {
       "collections": "المجموعات",
@@ -8692,30 +8254,27 @@
       "webhook_metadata": "بيانات الويب هوك الوصفية"
     },
     "validation": {
-      "selectSection": "حدد قسم تصدير واحدًا على الأقل.",
-      "objectRequired": "يجب أن يكون ملف الاستيراد كائن JSON.",
-      "invalidJson": "JSON غير صالح."
+      "selectSection": "اختر جزءًا واحدًا على الأقل.",
+      "invalidJson": "هذا ليس محتوى ملف تصدير.",
+      "rowLimit": "أدخل عددًا صحيحًا من 1 إلى {max}."
     },
     "jobs": {
-      "title": "حالة المهام",
-      "description": "مهام الاستيراد والتصدير الأخيرة لهذه المؤسسة.",
+      "title": "عمليات التصدير والاستيراد",
       "failedRecords": " / {count} فاشل"
     },
     "states": {
       "loadingTitle": "جارٍ تحميل مهام النقل",
       "loadingDescription": "جارٍ جلب أحدث نشاط للاستيراد والتصدير.",
       "errorTitle": "تعذر تحميل مهام النقل",
-      "emptyTitle": "لا توجد مهام نقل بعد",
-      "emptyDescription": "أنشئ تصديرًا أو تحقق من استيراد لبدء تتبع المهام."
+      "emptyTitle": "لا توجد عمليات تصدير أو استيراد بعد"
     },
     "fields": {
       "type": "النوع",
       "status": "الحالة",
-      "sections": "الأقسام",
-      "records": "السجلات",
-      "artifact": "الملف",
+      "sections": "المحتوى",
+      "records": "العناصر",
       "created": "تاريخ الإنشاء",
-      "actions": "الإجراءات"
+      "size": "الحجم"
     },
     "jobTypes": {
       "export": "تصدير",
@@ -8730,11 +8289,8 @@
       "validation_failed": "فشل التحقق",
       "expired": "منتهي الصلاحية"
     },
-    "values": {
-      "unavailable": "غير متاح"
-    },
     "full": {
-      "title": "التصدير الكامل للمؤسسة",
+      "title": "المؤسسة بالكامل",
       "description": "أنشئ أرشيفاً مشفراً لهذه المؤسسة بأكملها لنقلها إلى نسخة أخرى من Rudix أو للاحتفاظ به كنسخة احتياطية. المالك وحده يستطيع التصدير، ولا يمكن فتح الأرشيف إلا بعبارة المرور التي تختارها.",
       "ownerOnly": "للمالك فقط",
       "reauthDescription": "يتطلب تصدير المؤسسة تأكيداً جديداً لكلمة المرور الخاصة بك.",
@@ -9146,13 +8702,7 @@
     }
   },
   "adminBots": {
-    "header": {
-      "eyebrow": "التعاون",
-      "title": "روبوتات Slack وTeams",
-      "description": "اربط مساحات العمل، واختر المصادر التي يمكن لكل قناة البحث فيها، واربط الأشخاص بحسابات Rudix، وتابع الاستخدام."
-    },
     "states": {
-      "loading": "جارٍ تحميل تثبيتات الروبوت…",
       "forbiddenTitle": "للمسؤولين فقط",
       "forbiddenDescription": "لا يمكن إدارة هذه الإعدادات إلا لمالكي هذه المؤسسة ومسؤوليها.",
       "rateLimited": "طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
@@ -9160,135 +8710,126 @@
       "errorTitle": "حدث خطأ ما",
       "retry": "إعادة المحاولة"
     },
-    "selectedTitle": "إعدادات {name}",
     "slack": {
-      "title": "Slack",
       "connect": "ربط Slack",
-      "connecting": "جارٍ فتح Slack…",
-      "help": "ستوافق على تطبيق Rudix في Slack ثم تعود إلى هنا.",
       "unsafeUrl": "رابط تسجيل الدخول إلى Slack غير صالح، لذا لم يُفتح."
     },
     "teams": {
-      "title": "Microsoft Teams",
-      "formLabel": "تثبيت روبوت Teams",
-      "workspaceId": "معرّف الروبوت أو التطبيق",
-      "tenantId": "معرّف المستأجر (اختياري)",
-      "displayName": "الاسم المعروض (اختياري)",
-      "credential": "بيانات اعتماد الروبوت",
-      "credentialHelp": "يُخزَّن مشفّرًا ولا يُعرض مرة أخرى.",
-      "required": "مطلوب",
-      "submit": "تثبيت روبوت Teams",
-      "saving": "جارٍ التثبيت…",
-      "saved": "تم تثبيت روبوت Teams."
-    },
-    "installations": {
-      "title": "التثبيتات",
-      "emptyTitle": "لا توجد روبوتات متصلة بعد",
-      "emptyDescription": "اربط Slack أو ثبّت روبوت Teams للبدء.",
-      "provider": {
-        "slack": "Slack",
-        "teams": "Teams"
-      },
-      "status": {
-        "enabled": "مُفعّل",
-        "disabled": "مُعطّل"
-      },
-      "credentialConfigured": "تم تعيين بيانات الاعتماد",
-      "credentialMissing": "لا توجد بيانات اعتماد",
-      "selected": "محدد",
-      "manage": "إدارة {name}"
-    },
-    "channelScopes": {
-      "title": "مصادر القنوات",
-      "description": "حدّد ما يمكن للقناة البحث فيه. الربط يضيّق الوصول فقط: يرى كل شخص ما يسمح به حسابه في Rudix فقط.",
-      "loading": "جارٍ تحميل مصادر القنوات…",
-      "empty": "لا توجد قنوات مربوطة. تستخدم كل القنوات المصادر الافتراضية.",
-      "summary": "{channel} · {collections} مجموعات · {documents} مستندات",
-      "removeChannel": "إزالة القناة {channel}",
-      "remove": "إزالة",
-      "addTitle": "ربط قناة",
-      "channelId": "معرّف القناة",
-      "label": "التسمية (اختياري)",
-      "collections": "المجموعات",
-      "documentIds": "معرّفات المستندات (اختياري)",
-      "documentIdsHelp": "افصل المعرّفات بفواصل أو مسافات.",
-      "add": "إضافة قناة",
-      "save": "حفظ إعدادات القنوات",
-      "saving": "جارٍ الحفظ…",
-      "saved": "تم حفظ إعدادات القنوات.",
-      "searchCollections": "البحث في المجموعات",
-      "loadingCollections": "جارٍ تحميل المجموعات…",
-      "noCollections": "لم يتم العثور على مجموعات.",
-      "errors": {
-        "channelRequired": "أدخل معرّف القناة.",
-        "duplicateChannel": "هذه القناة مربوطة بالفعل.",
-        "invalidDocumentIds": "معرّف مستند واحد أو أكثر غير صالح.",
-        "targetRequired": "اختر مجموعة أو مستندًا واحدًا على الأقل.",
-        "unknown_collection": "إحدى المجموعات المحددة لا تنتمي إلى هذه المؤسسة.",
-        "unknown_document": "أحد المستندات المدرجة لا ينتمي إلى هذه المؤسسة."
-      }
-    },
-    "allowedScopes": {
-      "title": "النطاقات المسموح بها",
-      "help": "اختر أنواع الأسئلة التي يقبلها الروبوت.",
-      "modes": {
-        "all": "كل المصادر المسموح بها",
-        "collection": "المجموعات",
-        "documents": "مستندات محددة",
-        "none": "بدون نطاق مستندات"
-      },
-      "requireMapping": "الرد في القنوات المربوطة فقط"
-    },
-    "mappings": {
-      "title": "الأشخاص",
-      "description": "اربط كل مستخدم في Slack أو Teams بحساب Rudix الذي تُطبَّق صلاحياته.",
-      "loading": "جارٍ تحميل الأشخاص…",
-      "emptyTitle": "لم يُربط أي شخص بعد",
-      "externalUser": "معرّف مستخدم Slack أو Teams",
-      "rudixUser": "مستخدم Rudix",
-      "status": "الحالة",
-      "statuses": {
-        "active": "نشط",
-        "disabled": "مُعطّل"
-      },
-      "formLabel": "ربط شخص",
-      "chooseMember": "اختر عضوًا",
-      "rudixUserIdPlaceholder": "معرّف مستخدم Rudix",
-      "externalEmail": "البريد الإلكتروني (اختياري)",
-      "save": "حفظ الشخص",
-      "saving": "جارٍ الحفظ…",
-      "invalid": "تحقق من معرّف المستخدم ومستخدم Rudix والبريد الإلكتروني."
+      "title": "ربط Teams",
+      "submit": "ربط",
+      "id": "معرّف الروبوت",
+      "idHint": "معرّف تطبيق الروبوت في Azure.",
+      "secret": "كلمة مرور الروبوت",
+      "secretHint": "تُحفظ مشفّرة ولا تُعرض مجددًا.",
+      "tenant": "معرّف المستأجر",
+      "tenantHint": "فقط إذا كان الروبوت يخص مؤسسة واحدة.",
+      "name": "الاسم",
+      "nameHint": "اسم الروبوت في هذه القائمة."
     },
     "usage": {
       "title": "الاستخدام",
       "range": "الفترة",
       "days": "آخر {days} يومًا",
-      "loading": "جارٍ تحميل الاستخدام…",
-      "emptyTitle": "لا توجد أسئلة بعد",
-      "emptyDescription": "ستظهر هنا الأسئلة المطروحة عبر هذا الروبوت.",
-      "requests": "الأسئلة",
-      "distinctUsers": "الأشخاص",
-      "lastActivity": "آخر نشاط",
-      "never": "أبدًا",
       "outcomes": {
         "requested": "مطروحة",
         "completed": "تمت الإجابة",
         "failed": "فشلت",
-        "rejected_disabled": "الروبوت معطّل",
-        "rejected_unmapped_user": "الشخص غير مربوط",
-        "rejected_inactive_user": "الحساب غير نشط",
-        "rejected_rate_limited": "تجاوز الحد",
-        "rejected_scope": "النطاق غير مسموح"
-      }
+        "rejected_disabled": "كان الروبوت متوقفًا",
+        "rejected_unmapped_user": "شخص غير مربوط",
+        "rejected_inactive_user": "حساب متوقف",
+        "rejected_rate_limited": "أسئلة كثيرة جدًا",
+        "rejected_scope": "مصادر غير مسموح بها"
+      },
+      "empty": "لا أسئلة في هذه الفترة",
+      "emptyHint": "تظهر هنا الأسئلة المطروحة عبر هذا الروبوت.",
+      "questions": "الأسئلة",
+      "people": "الأشخاص",
+      "last": "آخر سؤال"
     },
     "disconnect": {
-      "open": "قطع الاتصال",
-      "disconnected": "غير متصل",
       "title": "قطع اتصال {name}؟",
-      "description": "يتوقف الروبوت عن الرد وتُحذف بيانات اعتماده المخزنة. يمكنك ربطه مرة أخرى لاحقًا.",
-      "cancel": "إلغاء",
-      "confirm": "قطع الاتصال",
-      "working": "جارٍ قطع الاتصال…"
+      "action": "قطع الاتصال",
+      "text": "يتوقف الروبوت عن الرد فورًا وتُحذف كلمة مروره المحفوظة. يمكنك ربطه مجددًا لاحقًا."
+    },
+    "list": {
+      "label": "الروبوتات المتصلة",
+      "name": "الاسم",
+      "app": "التطبيق",
+      "slack": "Slack",
+      "teams": "Microsoft Teams",
+      "status": "الحالة",
+      "on": "مفعّل",
+      "off": "متوقف",
+      "noSecret": "لا توجد كلمة مرور محفوظة",
+      "disconnected": "غير متصل",
+      "workspace": "معرّف مساحة العمل",
+      "open": "فتح الإعدادات",
+      "back": "كل الروبوتات",
+      "empty": "لا توجد روبوتات متصلة بعد",
+      "emptyHint": "اربط Slack أو Teams ليطرح الأشخاص أسئلتهم حيث يتحدثون أصلًا."
+    },
+    "channels": {
+      "title": "القنوات",
+      "explain": "اختر ما يمكن للقناة البحث فيه. يظل كل شخص يرى ما يسمح به حسابه فقط.",
+      "channel": "القناة",
+      "add": "إضافة قناة",
+      "save": "حفظ القناة",
+      "edit": "تعديل",
+      "remove": "إزالة",
+      "removeTitle": "هل تريد إزالة {name}؟",
+      "removeOpen": "يزول القيد: يبحث الروبوت في هذه القناة في كل ما يمكن للشخص رؤيته.",
+      "removeStrict": "يتوقف الروبوت عن الرد في هذه القناة.",
+      "empty": "لا توجد قناة لها مصادر خاصة",
+      "emptyOpen": "يبحث الروبوت في كل القنوات فيما يمكن للشخص رؤيته.",
+      "emptyStrict": "يرد الروبوت في القنوات المدرجة فقط، لذا لا يرد في أي مكان الآن.",
+      "id": "معرّف القناة",
+      "idHint": "في Slack: افتح تفاصيل القناة وانسخ المعرّف في الأسفل.",
+      "name": "الاسم",
+      "nameHint": "يظهر في هذه القائمة فقط.",
+      "taken": "هذه القناة مدرجة بالفعل.",
+      "collections": "المجموعات",
+      "chosen": "{count, plural, =0 {لم يُختر شيء} other {اختير: #}}",
+      "single": "مستندات منفردة",
+      "documents": "معرّفات المستندات",
+      "documentsShort": "المستندات",
+      "documentsHint": "افصل المعرّفات بفواصل أو أسطر جديدة.",
+      "badDocuments": "أحدها ليس معرّف مستند.",
+      "chooseOne": "اختر مجموعة أو مستندًا واحدًا على الأقل.",
+      "errors": {
+        "unknown_collection": "لم تعد إحدى المجموعات المختارة موجودة في هذه المؤسسة.",
+        "unknown_document": "أحد معرّفات المستندات لا يخص هذه المؤسسة."
+      }
+    },
+    "collections": {
+      "search": "البحث في المجموعات",
+      "empty": "لم يُعثر على مجموعات"
+    },
+    "rules": {
+      "title": "ما يقبله الروبوت",
+      "onlyListed": "الرد في القنوات أعلاه فقط",
+      "onlyListedHint": "وإلا يرد الروبوت في كل قناة يُدعى إليها.",
+      "modes": "يمكن السؤال عن",
+      "all": "كل ما يمكنهم رؤيته",
+      "collection": "مجموعات مختارة",
+      "documents": "مستندات مختارة",
+      "none": "أسئلة عامة دون مستندات",
+      "oneMode": "اختر واحدًا على الأقل."
+    },
+    "people": {
+      "title": "الأشخاص",
+      "explain": "اربط شخصًا من Slack أو Teams بحساب. تُطبق صلاحيات ذلك الحساب.",
+      "add": "إضافة شخص",
+      "external": "معرّف Slack أو Teams",
+      "externalHint": "في Slack: افتح الملف الشخصي ثم اختر نسخ معرّف العضو.",
+      "account": "الحساب",
+      "email": "البريد الإلكتروني في Slack أو Teams",
+      "badEmail": "أدخل بريدًا إلكترونيًا صالحًا.",
+      "status": "الحالة",
+      "on": "يمكنه السؤال",
+      "off": "متوقف",
+      "turnOff": "إيقاف",
+      "turnOn": "تفعيل",
+      "empty": "لم يُربط أحد بعد"
     }
   },
   "adminEmail": {
@@ -9367,7 +8908,6 @@
   },
   "adminModelKeys": {
     "header": {
-      "eyebrow": "الذكاء الاصطناعي والنماذج",
       "title": "مفاتيح نماذج المؤسسة",
       "description": "استخدم مفاتيح OpenAI أو Anthropic أو Gemini الخاصة بك لتُحتسب تكلفة استدعاءات النماذج على حساباتك. المفاتيح للكتابة فقط: يعرض Rudix آخر أربعة أحرف فقط."
     },
@@ -9376,12 +8916,8 @@
       "description": "يمكن لمالكي المؤسسة فقط عرض مفاتيح النماذج أو تغييرها."
     },
     "states": {
-      "loading": "جارٍ تحميل مفاتيح النماذج...",
-      "errorTitle": "تعذّر تحميل مفاتيح النماذج",
-      "retry": "إعادة المحاولة",
       "notEnabledTitle": "مفاتيح نماذج المؤسسة غير مفعّلة",
-      "notEnabledDescription": "اطلب من مشغّل المنصة تفعيل مفاتيح نماذج المؤسسة لهذا النشر.",
-      "empty": "لم يتم تعيين أي مفتاح بعد. أضف مفتاحًا لاستخدام حسابك لدى المزوّد."
+      "notEnabledDescription": "اطلب من مشغّل المنصة تفعيل مفاتيح نماذج المؤسسة لهذا النشر."
     },
     "providers": {
       "openai": "OpenAI",
@@ -9391,26 +8927,26 @@
     },
     "status": {
       "active": "نشط",
-      "invalid": "غير صالح",
       "none": "غير معيّن"
     },
     "card": {
-      "label": "التسمية",
       "key": "المفتاح",
-      "lastVerified": "آخر تحقق",
+      "lastVerified": "آخر فحص",
       "lastUsed": "آخر استخدام",
       "never": "أبدًا",
-      "noKey": "لا يوجد مفتاح للمؤسسة. يُستخدم مفتاح المنصة عند السماح بذلك.",
-      "invalidNote": "رفض المزوّد هذا المفتاح. بدّله لاستعادة الاستدعاءات بمفتاحك الخاص.",
+      "noKey": "يستخدم مفتاح المنصة إن سُمح بذلك",
+      "invalidNote": "رفض المزوّد هذا المفتاح. استبدله.",
       "verifyOk": "قبل المزوّد المفتاح.",
-      "verifyFailed": "فشل التحقق.",
-      "verifyError": "تعذّر تشغيل التحقق. حاول مرة أخرى."
+      "verifyFailed": "فشل الفحص.",
+      "verifyError": "تعذر إجراء الفحص. حاول مرة أخرى.",
+      "provider": "المزوّد",
+      "status": "الحالة"
     },
     "actions": {
-      "set": "تعيين المفتاح",
-      "rotate": "تبديل المفتاح",
-      "verify": "تحقق",
-      "remove": "إزالة"
+      "set": "إضافة مفتاح",
+      "rotate": "استبدال المفتاح",
+      "verify": "فحص المفتاح",
+      "remove": "إزالة المفتاح"
     },
     "reasons": {
       "invalid_key": "لم يقبل المزوّد هذا المفتاح.",
@@ -9421,8 +8957,8 @@
       "base_url_not_allowed": "عنوان URL الأساسي ليس مضيف مزوّد مسموحًا به."
     },
     "dialog": {
-      "setTitle": "تعيين مفتاح {provider}",
-      "rotateTitle": "تبديل مفتاح {provider}",
+      "setTitle": "إضافة مفتاح {provider}",
+      "rotateTitle": "استبدال مفتاح {provider}",
       "description": "يُفحص المفتاح لدى المزوّد قبل حفظه، ولن يُعرض مرة أخرى أبدًا.",
       "apiKey": "مفتاح API",
       "apiKeyHint": "الصق المفتاح. يبقى مخفيًا ويُمسح بعد كل محاولة.",
@@ -9430,8 +8966,8 @@
       "baseUrl": "عنوان URL الأساسي (اختياري)",
       "baseUrlHint": "للمضيفين المعتمدين فقط. اتركه فارغًا لاستخدام الافتراضي لدى المزوّد.",
       "cancel": "إلغاء",
-      "save": "تحقق واحفظ",
-      "saving": "جارٍ الحفظ..."
+      "save": "فحص وحفظ",
+      "labelHint": "يساعد فريقك على التعرّف على المفتاح."
     },
     "validation": {
       "tooShort": "أدخل مفتاح API كاملًا.",
@@ -9444,9 +8980,7 @@
     "remove": {
       "title": "إزالة مفتاح {provider}",
       "description": "تتوقف استدعاءات هذا المزوّد عن استخدام مفتاحك فورًا. ولا تعود إلى مفتاح المنصة إلا إذا سمحت سياستك بذلك.",
-      "cancel": "إلغاء",
-      "confirm": "إزالة المفتاح",
-      "removing": "جارٍ الإزالة..."
+      "confirm": "إزالة المفتاح"
     },
     "reauth": {
       "title": "أكّد كلمة المرور",
@@ -9455,7 +8989,6 @@
       "required": "أدخل كلمة المرور.",
       "cancel": "إلغاء",
       "confirm": "تأكيد",
-      "confirming": "جارٍ التأكيد...",
       "errors": {
         "invalid": "كلمة المرور غير صحيحة.",
         "locked": "الحساب مقفل مؤقتًا. حاول لاحقًا.",
@@ -9467,7 +9000,11 @@
     "policy": {
       "title": "استخدام مفاتيحنا الخاصة فقط",
       "description": "عند التفعيل، لا يعود Rudix أبدًا إلى مفاتيح المنصة. تتوقف إجابات المحادثة والتضمينات وميزات النماذج الأخرى لأي مزوّد إلى أن تضيف مفتاحًا له.",
-      "noPlatformKeys": "لا يملك هذا النشر مفاتيح منصة، لذا فمفاتيحك الخاصة مطلوبة دائمًا."
+      "noPlatformKeys": "لا يملك هذا النشر مفاتيح منصة، لذا فمفاتيحك الخاصة مطلوبة دائمًا.",
+      "section": "أي المفاتيح تُستخدم",
+      "confirmTitle": "استخدام مفاتيحك فقط؟",
+      "confirmDescription": "ستتوقف فوراً كل ميزات أي مزوّد ليس له مفتاح خاص بك، للجميع. يمكنك إيقاف هذا لاحقاً.",
+      "confirm": "استخدام مفاتيحنا فقط"
     },
     "errors": {
       "rateLimited": "تغييرات أو فحوصات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.",
@@ -9498,8 +9035,8 @@
       "switch": "تبديل",
       "confirm": "ستُعاد تضمين جميع المستندات في الخلفية. تستخدم الإجابات الفهرس الحالي حتى يجهز الجديد.",
       "confirmAction": "تأكيد التبديل",
-      "cancel": "إلغاء",
-      "loadError": "تعذّر تحميل إعدادات التضمين."
+      "loadError": "تعذّر تحميل إعدادات التضمين.",
+      "confirmTitle": "التبديل إلى {model}؟"
     }
   },
   "adminCredentialBreakdown": {
@@ -9842,7 +9379,10 @@
     "tabs": {
       "roles": {
         "roles": "الأدوار",
-        "access": "قواعد الوصول"
+        "access": "قواعد السماح",
+        "matrix": "مقارنة الأدوار",
+        "denies": "قواعد المنع",
+        "conflicts": "التعارضات"
       },
       "accessChecker": {
         "check": "فحص الوصول",
@@ -10499,5 +10039,1177 @@
     "done": "تم تنزيل الملف {name}.",
     "audited": "يُسجَّل كل تنزيل في سجل التدقيق.",
     "notFound": "لم يُعثر على شيء بهذا النوع والمعرّف في مؤسستك."
+  },
+  "adminKit": {
+    "actions": "إجراءات",
+    "actionsFor": "إجراءات {name}",
+    "filters": "عوامل التصفية",
+    "filtersActive": "{count, plural, one {عامل تصفية إضافي واحد} other {# عوامل تصفية إضافية}}",
+    "any": "الكل",
+    "noMatches": "لا توجد نتائج مطابقة",
+    "dismiss": "إخفاء",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "copyNamed": "نسخ: {name}",
+    "copyFailed": "تعذر النسخ. حدد النص وانسخه بنفسك.",
+    "secretOnce": "انسخه الآن واحفظه في مكان آمن. يظهر مرة واحدة فقط.",
+    "secretSaved": "لقد حفظته",
+    "never": "أبدًا",
+    "saving": "جارٍ الحفظ…",
+    "details": "التفاصيل",
+    "advanced": "خيارات متقدمة",
+    "save": "حفظ التغييرات",
+    "saved": "تم الحفظ. يسري التغيير من الآن.",
+    "lastChange": "آخر تغيير",
+    "discard": "تجاهل التغييرات",
+    "numberRange": "أدخل رقماً من {min} إلى {max}."
+  },
+  "adminServiceAccounts": {
+    "title": "حسابات الخدمة",
+    "create": "إضافة حساب خدمة",
+    "name": "الاسم",
+    "environment": "يُستخدم في",
+    "environments": {
+      "production": "الإنتاج",
+      "staging": "ما قبل الإنتاج",
+      "ci": "CI",
+      "development": "التطوير"
+    },
+    "scopes": "مسموح له",
+    "noScopes": "لا شيء",
+    "lastUsed": "آخر استخدام",
+    "neverUsed": "لم يُستخدم قط",
+    "status": "الحالة",
+    "active": "نشط",
+    "inactive": "متوقف",
+    "edit": "تعديل",
+    "deactivate": "إيقاف",
+    "reactivate": "تشغيل",
+    "empty": {
+      "title": "لا توجد حسابات خدمة",
+      "description": "يتيح حساب الخدمة لبرنامج تسجيل الدخول دون شخص."
+    },
+    "form": {
+      "createTitle": "حساب خدمة جديد",
+      "editTitle": "تعديل حساب الخدمة",
+      "save": "حفظ التغييرات",
+      "namePlaceholder": "مثال: الاستيراد الليلي",
+      "description": "الوصف",
+      "environmentHint": "ملاحظة للأشخاص. لا تقيّد الوصول.",
+      "scopesHint": "اختر ما يلزم فقط. لا يمكن تغييره لاحقًا."
+    },
+    "deactivateDialog": {
+      "title": "إيقاف «{name}»؟",
+      "description": "تتوقف جميع رموزه فورًا. يمكنك تشغيله لاحقًا."
+    },
+    "errors": {
+      "permissionRequired": "تحتاج إلى إذن service_accounts:list للوصول إلى هذه الصفحة.",
+      "forbidden": "ليس لديك وصول إلى حسابات الخدمة."
+    },
+    "tokens": {
+      "title": "الرموز",
+      "token": "الرمز",
+      "empty": "لا توجد رموز",
+      "revoked": "ملغى",
+      "issue": "إضافة رمز",
+      "issueTitle": "رمز جديد لـ {name}",
+      "namePlaceholder": "مثال: خادم البناء",
+      "createdTitle": "رمزك الجديد",
+      "rotate": "استبدال الرمز",
+      "rotateTitle": "استبدال «{name}»؟",
+      "rotateDescription": "ستحصل على رمز جديد. يتوقف القديم فورًا.",
+      "revoke": "إلغاء الرمز",
+      "revokeTitle": "إلغاء «{name}»؟",
+      "revokeDescription": "يتوقف عن العمل فورًا. لا يمكن التراجع عن ذلك."
+    }
+  },
+  "adminWebhooks": {
+    "title": "خطافات الويب",
+    "add": "إضافة خطاف ويب",
+    "name": "الاسم",
+    "eventsColumn": "الأحداث",
+    "noEvents": "لا شيء",
+    "status": "الحالة",
+    "statuses": {
+      "active": "نشط",
+      "disabled": "متوقف"
+    },
+    "secretStartsWith": "يبدأ السر بـ",
+    "updated": "آخر تغيير",
+    "edit": "تعديل",
+    "empty": {
+      "title": "لا توجد خطافات ويب",
+      "description": "يُعلم خطاف الويب نظامًا آخر عند حدوث شيء في Rudix."
+    },
+    "events": {
+      "documentIndexed": "المستند جاهز",
+      "documentFailed": "فشل المستند",
+      "documentDeleted": "حُذف المستند",
+      "evaluationCompleted": "اكتمل التقييم",
+      "evaluationFailed": "فشل التقييم",
+      "feedbackCreated": "ملاحظات جديدة",
+      "connectorSyncFailed": "فشلت مزامنة المصدر",
+      "quotaReached": "بلوغ الحد"
+    },
+    "form": {
+      "createTitle": "خطاف ويب جديد",
+      "editTitle": "تعديل خطاف الويب",
+      "save": "حفظ التغييرات",
+      "active": "إرسال الأحداث",
+      "url": "العنوان",
+      "events": "الإرسال عند",
+      "description": "الوصف",
+      "retries": "إذا فشل التسليم",
+      "maxAttempts": "المحاولات (1 إلى 10)",
+      "backoff": "الانتظار بالثواني (1 إلى 3600)"
+    },
+    "secret": {
+      "title": "سر التوقيع الخاص بك",
+      "label": "سر التوقيع",
+      "use": "يستخدمه المستلم للتحقق من أن الرسالة من Rudix فعلًا."
+    },
+    "rotate": {
+      "action": "استبدال السر",
+      "title": "استبدال سر «{name}»؟",
+      "description": "تُوقَّع الرسائل الجديدة بالسر الجديد فورًا. يرفضها المستلم حتى يعرف السر الجديد."
+    },
+    "delete": {
+      "action": "حذف",
+      "confirm": "حذف خطاف الويب",
+      "title": "حذف «{name}»؟",
+      "description": "يُحذف خطاف الويب وسجل تسليمه. لا يمكن التراجع عن ذلك."
+    },
+    "test": {
+      "send": "إرسال اختبار",
+      "delivered": "وصل الاختبار إلى {name}.",
+      "failed": "لم يصل الاختبار إلى {name}."
+    },
+    "log": {
+      "open": "سجل التسليم",
+      "title": "عمليات تسليم {name}",
+      "description": "آخر 50، الأحدث أولًا",
+      "empty": "لم يُرسل شيء بعد",
+      "delivered": "وصل",
+      "pending": "قيد الانتظار",
+      "failed": "فشل",
+      "attempts": "{count, plural, one {محاولة واحدة} two {محاولتان} few {# محاولات} other {# محاولة}}",
+      "nextRetry": "المحاولة التالية",
+      "response": "رد المستلم"
+    },
+    "errors": {
+      "permissionRequired": "تحتاج إلى إذن webhooks:list للوصول إلى هذه الصفحة.",
+      "forbidden": "ليس لديك وصول إلى خطافات الويب."
+    }
+  },
+  "adminSecurityPolicy": {
+    "managedElsewhere": "يدير هذه القواعد المسؤول عن تشغيل هذا النظام.",
+    "rules": {
+      "title": "قواعد الدخول للجميع",
+      "description": "تسري عند تسجيل الدخول التالي.",
+      "sso": "السماح بتسجيل الدخول الموحد فقط",
+      "ssoHint": "يتوقف تسجيل الدخول بكلمة المرور.",
+      "mfa": "طلب التحقق بخطوتين",
+      "mfaHint": "يؤكد الجميع الدخول برمز من تطبيق.",
+      "graceInvalid": "أدخل رقمًا من 0 إلى {max}.",
+      "invite": "ينضم المدعوون فقط",
+      "inviteHint": "لا يمكن لأحد إنشاء حساب دون دعوة.",
+      "domains": "نطاقات البريد المسموحة",
+      "domainsHint": "افصل بينها بفواصل. اتركه فارغًا للسماح بالكل.",
+      "timeout": "الخروج بعد عدم النشاط لمدة",
+      "timeoutHint": "بعدها يلزم تسجيل الدخول من جديد.",
+      "noTimeout": "بلا حد",
+      "hours": "{count, plural, one {ساعة واحدة} two {ساعتان} few {# ساعات} other {# ساعة}}",
+      "days": "{count, plural, one {يوم واحد} two {يومان} few {# أيام} other {# يومًا}}",
+      "save": "حفظ القواعد",
+      "saved": "حُفظت القواعد."
+    },
+    "risks": {
+      "title": "قد يفقد بعض الأشخاص الوصول",
+      "confirm": "الحفظ على أي حال",
+      "sso": "لن يتمكن أحد من الدخول بكلمة المرور، بمن فيهم أنت. اختبر تسجيل الدخول الموحد أولًا.",
+      "ownDomain": "نطاقك {domain} ليس في القائمة. قد تفقد وصولك.",
+      "mfa": "{days, plural, =0 {لن يتمكن من لا يستخدم التحقق بخطوتين من الدخول من الآن.} other {يمكن لمن لا يستخدم التحقق بخطوتين الدخول لمدة # من الأيام الأخرى.}}"
+    },
+    "sessions": {
+      "title": "الأجهزة المسجلة في حسابك",
+      "noData": "قائمة الأجهزة غير متاحة في هذا النظام.",
+      "empty": "لا توجد أجهزة",
+      "thisDevice": "هذا الجهاز",
+      "signOut": "تسجيل الخروج",
+      "signOutOthers": "تسجيل خروج كل الأجهزة الأخرى",
+      "oneTitle": "تسجيل خروج {device}؟",
+      "othersTitle": "تسجيل خروج كل الأجهزة الأخرى؟",
+      "confirmText": "يحدث ذلك فورًا. قد يضيع العمل غير المحفوظ هناك.",
+      "done": "تم تسجيل الخروج."
+    },
+    "password": {
+      "title": "كلمة مرورك",
+      "description": "يمكنك تغييرها في ملفك الشخصي.",
+      "change": "تغيير كلمة المرور"
+    },
+    "posture": {
+      "title": "حماية الإجابات",
+      "description": "يتحقق منه الخادم دائمًا. لا يمكن تغييره هنا.",
+      "noData": "لا يعرض هذا النظام الحالة الحالية.",
+      "on": "مفعّل",
+      "off": "متوقف",
+      "unknown": "غير معروف",
+      "checked": "آخر فحص",
+      "prompt_injection_protection": "التعليمات المخفية في المستندات",
+      "prompt_injection_protection_hint": "لا يمكن لنص في مستند إعطاء أوامر للمساعد.",
+      "citation_validation": "مصادر الإجابات",
+      "citation_validation_hint": "يُفحص كل مصدر مذكور.",
+      "tenant_isolation": "الفصل بين المؤسسات",
+      "tenant_isolation_hint": "لا يرى أحد محتوى مؤسسة أخرى.",
+      "output_validation": "بنية الإجابات",
+      "output_validation_hint": "تُفحص الإجابات قبل عرضها.",
+      "tool_policy_enforced": "أدوات الوكلاء",
+      "tool_policy_enforced_hint": "يستخدم الوكلاء الأدوات المسموحة فقط."
+    },
+    "details": {
+      "title": "تفاصيل تسجيل دخولك",
+      "email": "البريد",
+      "role": "الدور",
+      "provider": "طريقة الدخول",
+      "expires": "تُجدَّد",
+      "organization": "معرّف المؤسسة"
+    }
+  },
+  "adminDangerZone": {
+    "title": "الملكية والإغلاق",
+    "description": "يرى المالك فقط هذه الإجراءات، وهي تؤثر على الجميع.",
+    "notOffered": "لا يوفر هذا النظام هذه الإجراءات.",
+    "fallbackName": "المؤسسة",
+    "export": {
+      "title": "طلب كل البيانات",
+      "description": "تحصل على ملف تنزيل يضم كل المستندات والبيانات الوصفية والإعدادات.",
+      "action": "طلب البيانات",
+      "confirmTitle": "طلب كل بيانات هذه المؤسسة؟",
+      "confirmText": "يحتوي الملف على محتوى خاص. احفظه في مكان آمن.",
+      "done": "أُرسل الطلب. ستصلك رسالة عندما يصبح الملف جاهزًا.",
+      "ready": "الملف جاهز.",
+      "download": "تنزيل"
+    },
+    "transfer": {
+      "title": "نقل الملكية",
+      "description": "يصبح شخص آخر مالكًا وتبقى أنت مشرفًا.",
+      "action": "نقل",
+      "confirmTitle": "نقل {name} إلى {person}؟",
+      "confirmText": "تفقد حقوق المالك فورًا. لا يستطيع إعادتها إلا المالك الجديد.",
+      "done": "نُقلت الملكية."
+    },
+    "archive": {
+      "title": "جعل المؤسسة للقراءة فقط",
+      "description": "تبقى القراءة متاحة ولا يمكن لأحد تغيير شيء.",
+      "action": "أرشفة",
+      "confirmTitle": "أرشفة {name}؟",
+      "confirmText": "تتوقف عمليات الرفع والمحادثات والتغييرات للجميع.",
+      "done": "أُرشفت المؤسسة."
+    },
+    "delete": {
+      "title": "حذف المؤسسة",
+      "description": "تُحذف كل المستندات والمحادثات والتقييمات والسجلات نهائيًا.",
+      "action": "حذف المؤسسة",
+      "confirmTitle": "حذف {name}؟",
+      "confirmText": "يفقد الجميع الوصول ولا يمكن استعادة شيء. صدّر بياناتك أولًا إن كنت تحتاجها.",
+      "done": "بدأ الحذف."
+    }
+  },
+  "adminFreshness": {
+    "description": "متى تحذّر الإجابة من مصدر قديم، وأي المصادر تستبعدها. يسري على الإجابات الجديدة.",
+    "stale": "قديم بعد (أيام)",
+    "staleHint": "أيام دون مراجعة. الفراغ يعني إعداد المستند أو 90 يومًا.",
+    "unreviewed": "التحذير دون مراجعة بعد (أيام)",
+    "unreviewedHint": "أيام منذ آخر مراجعة. الفراغ يعني 180 يومًا.",
+    "systemDefault": "الافتراضي",
+    "daysInvalid": "أدخل عددًا صحيحًا من 1 إلى {max} أو اتركه فارغًا.",
+    "excludeDeprecated": "استبعاد المصادر المستبدلة",
+    "excludeDeprecatedHint": "لا تُستخدم المستندات المستبدلة والمؤرشفة. وإذا لم يبق غيرها، تستخدمها الإجابة مع تحذير.",
+    "excludeExpired": "استبعاد المصادر المنتهية",
+    "excludeExpiredHint": "لا تُستخدم المستندات بعد تاريخ انتهائها."
+  },
+  "adminProcessing": {
+    "rules": {
+      "description": "ما يحدث للملف بعد رفعه.",
+      "restricted": "قواعد المعالجة مقيّدة",
+      "adminsOnly": "يمكن للمالكين والمسؤولين فقط تغيير هذه القواعد.",
+      "unavailable": "هذه القواعد محددة للتثبيت كله ولا يمكن تغييرها هنا.",
+      "fileTypes": "أنواع الملفات المسموح بها",
+      "fileTypesHint": "افصل بينها بفواصل.",
+      "maxSize": "أكبر ملف (ميغابايت)",
+      "maxPages": "أقصى عدد صفحات للملف",
+      "noOwnLimit": "الفراغ يعني عدم وجود حد خاص بكم.",
+      "countInvalid": "أدخل عددًا صحيحًا من 1 أو اتركه فارغًا.",
+      "duplicates": "عند وصول الملف نفسه مرة أخرى",
+      "duplicateChoices": {
+        "skip": "الاحتفاظ بالأول وتجاهل الجديد",
+        "replace": "استبدال الأول",
+        "allow": "حفظه كإصدار جديد"
+      },
+      "autoIndex": "إتاحة الملفات الجديدة للبحث فورًا",
+      "autoIndexHint": "وإلا يبدؤها شخص يدويًا.",
+      "reindex": "المعالجة مجددًا",
+      "reindexOnUpdate": "عند تغيّر الملف",
+      "reindexManual": "يدويًا فقط",
+      "retry": "بعد الإخفاق",
+      "retryNever": "عدم المحاولة مجددًا",
+      "retryOnce": "المحاولة مرة أخرى",
+      "retryThree": "المحاولة ثلاث مرات أخرى",
+      "tags": "وسوم لكل ملف جديد",
+      "tagsHint": "افصل بينها بفواصل."
+    },
+    "splitting": {
+      "description": "تُقسم المستندات إلى أجزاء، والبحث يعثر على الأجزاء. الأجزاء الأصغر أدق، والأكبر تحفظ سياقًا أوسع.",
+      "label": "طرق تقسيم المستندات",
+      "restricted": "التقسيم مقيّد",
+      "adminsOnly": "يمكن للمالكين والمسؤولين فقط تغيير طريقة التقسيم.",
+      "off": "طرق التقسيم الخاصة معطلة في هذا التثبيت. يسري إعداد النظام.",
+      "empty": "يسري إعداد النظام",
+      "emptyHint": "أضف طريقتك عندما تنقص الإجابات تفاصيل أو سياق.",
+      "add": "إضافة طريقة تقسيم",
+      "editTitle": "تغيير طريقة التقسيم",
+      "edit": "تعديل",
+      "save": "حفظ",
+      "makeDefault": "استخدام كافتراضي",
+      "use": "الاستخدام",
+      "default": "افتراضي",
+      "firstName": "افتراضي المؤسسة",
+      "fields": {
+        "name": "الاسم",
+        "strategy": "الطريقة",
+        "size": "الحجم (رموز)",
+        "overlap": "التداخل (رموز)",
+        "minimum": "أصغر جزء (رموز)",
+        "language": "اللغة"
+      },
+      "sizeHint": "من 100 إلى 4000. الرمز الواحد نحو أربعة أحرف.",
+      "overlapHint": "مقدار ما تتشاركه الأجزاء المتجاورة. يجب أن يكون أصغر من الحجم.",
+      "minimumHint": "من 1 إلى 500 أو فارغ.",
+      "languageHint": "رمز قصير مثل en أو de. الفراغ يعني تلقائيًا.",
+      "errors": {
+        "name": "أدخل اسمًا لا يتجاوز 100 حرف.",
+        "size": "أدخل عددًا صحيحًا من 100 إلى 4000.",
+        "overlap": "أدخل عددًا صحيحًا حتى 2000 وأصغر من الحجم.",
+        "minimum": "أدخل عددًا صحيحًا من 1 إلى 500 أو اتركه فارغًا."
+      },
+      "useAsDefault": "استخدام للمستندات الجديدة",
+      "useAsDefaultHint": "تتغير المستندات الحالية عند معالجتها مجددًا.",
+      "bestFor": "مناسب لـ: {list}.",
+      "moreOptions": "خيارات أخرى",
+      "compare": "مقارنة الطرق",
+      "systemDefault": "إعداد النظام: {strategy}، {size} رمزًا مع تداخل {overlap} رمزًا.",
+      "preview": {
+        "title": "التجربة على نص",
+        "text": "النص",
+        "hint": "يعرض حجم الأجزاء لا محتواها. لا يُحفظ شيء.",
+        "tooLong": "استخدم {max} حرف كحد أقصى.",
+        "fileType": "معاملته كـ",
+        "run": "تقسيم النص",
+        "parts": "الأجزاء",
+        "average": "متوسط الرموز",
+        "largest": "أكبر جزء (رموز)",
+        "method": "الطريقة المستخدمة",
+        "reasons": "السبب",
+        "asConfigured": "كما اختير أعلاه",
+        "noHeading": "بلا عنوان",
+        "part": "الجزء {number}، {tokens} رمزًا، المستوى {level}",
+        "parentPart": "الجزء {number}، {tokens} رمزًا، المستوى {level}، يضم أجزاء أصغر",
+        "sample": "الإجازة السنوية: تُكتسب كل شهر. يوافق المدير على الطلبات. الإجازة المرضية: للمرض والمواعيد الطبية. الأسئلة: لفريق الموارد البشرية."
+      }
+    }
+  },
+  "adminMetadata": {
+    "label": "حقول المستندات",
+    "add": "إضافة حقل",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "turnOff": "إيقاف",
+    "turnOn": "تشغيل",
+    "active": "قيد الاستخدام",
+    "inactive": "متوقف",
+    "yes": "نعم",
+    "no": "لا",
+    "empty": "لا توجد حقول بعد",
+    "emptyHint": "أضف حقلًا، مثل القسم، لتصفية المستندات به.",
+    "fields": {
+      "label": "الاسم",
+      "type": "النوع",
+      "required": "إلزامي",
+      "filterable": "قابل للتصفية",
+      "status": "الحالة",
+      "description": "الوصف",
+      "name": "الاسم الداخلي",
+      "order": "الموضع"
+    },
+    "types": {
+      "text": "نص",
+      "select": "خيار واحد من قائمة",
+      "multi_select": "عدة خيارات من قائمة",
+      "date": "تاريخ",
+      "boolean": "نعم أو لا",
+      "number": "رقم"
+    },
+    "form": {
+      "editTitle": "تعديل الحقل",
+      "save": "حفظ",
+      "labelHint": "كما يراه الناس، مثل القسم.",
+      "fixed": "لا يمكن تغييره لاحقًا.",
+      "choices": "الخيارات",
+      "choicesHint": "افصل بينها بفواصل، مثل المبيعات، الدعم.",
+      "requiredHint": "يجب ملؤه عند وصف مستند.",
+      "filterableHint": "يمكن استخدامه عامل تصفية في البحث.",
+      "more": "خيارات أخرى",
+      "nameHint": "تستخدمه البرامج. لا يمكن تغييره لاحقًا.",
+      "nameInvalid": "استخدم الأحرف الصغيرة a إلى z والأرقام والشرطة السفلية.",
+      "orderHint": "عدد صحيح. الأصغر يأتي أولًا."
+    },
+    "deleteDialog": {
+      "title": "هل تريد حذف الحقل {name}؟",
+      "description": "تُزال قيمه من كل المستندات. لا يمكن التراجع. للاحتفاظ بها أوقف الحقل بدلًا من ذلك."
+    }
+  },
+  "adminOrgMemory": {
+    "explain": "خطوات محفوظة لاستخدامها مجددًا، مثل مراجعة عقد. لا يُخزن أي نص من المستندات.",
+    "label": "مسارات العمل المحفوظة",
+    "search": "البحث في المسارات",
+    "open": "عرض الخطوات",
+    "archive": "أرشفة",
+    "delete": "حذف",
+    "everyone": "الجميع",
+    "empty": "لا شيء محفوظ بعد",
+    "emptyHint": "تظهر المسارات هنا بعد حفظها عبر واجهة API.",
+    "fields": {
+      "name": "الاسم",
+      "type": "النوع",
+      "status": "الحالة",
+      "steps": "الخطوات",
+      "uses": "الاستخدام",
+      "roles": "لـ"
+    },
+    "statuses": {
+      "active": "قيد الاستخدام",
+      "archived": "مؤرشف"
+    },
+    "types": {
+      "audit_evidence_pack": "أدلة لتدقيق",
+      "policy_comparison": "مقارنة السياسات",
+      "contract_review": "مراجعة عقد",
+      "onboarding_faq": "أسئلة الموظفين الجدد",
+      "custom": "مخصص"
+    },
+    "deleteDialog": {
+      "title": "هل تريد حذف {name}؟",
+      "description": "لن يتمكن أحد من استخدام هذه الخطوات. لا يمكن التراجع. للاحتفاظ بها أرشفها."
+    }
+  },
+  "adminModelProfiles": {
+    "explain": "اختر نموذجاً آخر لنوع عمل معين، مثلاً نموذجاً أرخص للخطوات الصغيرة.",
+    "label": "النماذج حسب المهمة",
+    "columns": {
+      "task": "يُستخدم لـ",
+      "model": "النموذج",
+      "source": "اختاره"
+    },
+    "sources": {
+      "org_profile": "مؤسستك",
+      "env_default": "افتراضي"
+    },
+    "tasks": {
+      "chat": "الإجابات في المحادثة",
+      "summarization": "الملخصات",
+      "comparison": "مقارنة المستندات",
+      "embeddings": "تجهيز المستندات للبحث",
+      "evaluations": "اختبارات الجودة",
+      "agentic": "الوكلاء",
+      "utility": "خطوات مساعدة صغيرة",
+      "rerank": "ترتيب المصادر"
+    },
+    "taskHints": {
+      "utility": "إعادة صياغة السؤال والتحقق من التعارضات ومن الإجابة. يكفي عادةً نموذج أصغر وأرخص. بدون اختيار يُستخدم نموذج المحادثة.",
+      "rerank": "يضع المصادر الأكثر فائدة أولاً. يستخدم llm_listwise نموذج الخطوات المساعدة، وapi خدمة ترتيب مستضافة، وlocal نموذج ترتيب خاصاً بك."
+    },
+    "edit": "تغيير",
+    "reset": "استخدام الافتراضي",
+    "resetTitle": "العودة إلى الافتراضي لـ «{task}»؟",
+    "resetDescription": "يُزال اختيارك. يُستخدم النموذج الافتراضي فوراً.",
+    "resetEmbeddings": "قد يلزم تجهيز المستندات للبحث من جديد.",
+    "save": "حفظ النموذج",
+    "fields": {
+      "provider": "المزوّد",
+      "method": "الطريقة",
+      "model": "النموذج",
+      "name": "الاسم",
+      "fallback": "المزوّد الاحتياطي",
+      "fallbackHint": "يُستخدم عندما لا يستجيب الأول.",
+      "maxTokens": "أطول إجابة بالرموز",
+      "temperature": "الحرارة",
+      "temperatureHint": "0 ثابت، و2 حر جداً.",
+      "json": "الإجابة بصيغة JSON",
+      "streaming": "عرض الإجابة أثناء كتابتها",
+      "experimental": "هذا النموذج تجريبي",
+      "note": "سبب التغيير"
+    },
+    "server": {
+      "title": "ما يسمح به هذا الخادم",
+      "hint": "يحدده مشغّل هذا الخادم.",
+      "localModels": "نماذج على خوادمك",
+      "localEmbeddings": "نماذج بحث على خوادمك",
+      "fallback": "المزوّد الاحتياطي",
+      "requestOverride": "اختيار نموذج لكل سؤال",
+      "on": "مسموح",
+      "off": "غير مسموح"
+    },
+    "more": "خيارات أخرى"
+  },
+  "adminSearchSetups": {
+    "explain": "يحدد إعداد البحث مقدار ما يقرؤه Rudix قبل الإجابة ومدى صرامته.",
+    "label": "إعدادات البحث",
+    "add": "إضافة إعداد بحث",
+    "yes": "نعم",
+    "no": "لا",
+    "columns": {
+      "use": "الاستخدام",
+      "passages": "المقاطع",
+      "citations": "المصادر",
+      "updated": "آخر تغيير",
+      "safety": "الأمان",
+      "rerank": "يعيد ترتيب المصادر",
+      "version": "الإصدار"
+    },
+    "use": {
+      "default": "الافتراضي للجميع",
+      "available": "يمكن اختياره",
+      "archived": "مؤرشف",
+      "withArchived": "مع المؤرشفة"
+    },
+    "empty": {
+      "title": "لا توجد إعدادات بحث بعد",
+      "description": "يستخدم Rudix إعداده الافتراضي حتى تضيف واحداً."
+    },
+    "actions": {
+      "edit": "تعديل",
+      "makeDefault": "استخدام للجميع",
+      "archive": "أرشفة",
+      "unarchive": "إخراج من الأرشيف"
+    },
+    "makeDefault": {
+      "title": "استخدام {name} للجميع؟",
+      "description": "تستخدم الأسئلة الجديدة هذا الإعداد فوراً. تحتفظ المجموعات ذات الإعداد الخاص بإعدادها."
+    },
+    "fields": {
+      "name": "الاسم",
+      "description": "الوصف",
+      "top_k": "عدد المقاطع المقروءة",
+      "confidence_threshold": "أدنى مستوى ثقة",
+      "citation_strictness": "مدى صرامة التحقق من المصادر",
+      "safety_mode": "الأمان",
+      "rerank_enabled": "إعادة ترتيب المصادر قبل الإجابة",
+      "isDefault": "استخدام للجميع",
+      "model_provider": "مزوّد نموذج الإجابة",
+      "model_name": "نموذج الإجابة",
+      "max_context_tokens": "أقصى نص مقروء بالرموز",
+      "prompt_template": "تعليمات خاصة للنموذج",
+      "note": "سبب التغيير",
+      "rerank_provider": "المزوّد",
+      "rerank_model": "النموذج",
+      "rerank_timeout_seconds": "أقصى انتظار بالثواني",
+      "rerank_batch_size": "المقاطع لكل طلب",
+      "rerank_input_max_candidates": "المقاطع المقارَنة",
+      "rerank_max_candidate_chars": "الأحرف لكل مقطع",
+      "rerank_fallback_behavior": "إذا فشل الترتيب"
+    },
+    "hints": {
+      "top_k": "مقاطع أكثر تعطي إجابات أشمل لكنها أبطأ وأغلى.",
+      "confidence": "من 0 إلى 1. القيمة 0 بلا حد أدنى.",
+      "rerank": "أفضل المصادر أولاً، وأبطأ قليلاً.",
+      "isDefault": "تستخدم الأسئلة الجديدة هذا الإعداد فوراً.",
+      "empty": "اتركه فارغاً للافتراضي.",
+      "prompt_template": "للخبراء. اتركه فارغاً لاستخدام تعليمات المؤسسة."
+    },
+    "citation": {
+      "strict": "صارم",
+      "moderate": "متوازن",
+      "lenient": "مرن"
+    },
+    "safety": {
+      "strict": "صارم",
+      "standard": "عادي",
+      "permissive": "مرن"
+    },
+    "fallback": {
+      "original": "الإبقاء على الترتيب الأول",
+      "disabled": "عدم فعل شيء"
+    },
+    "form": {
+      "save": "حفظ التغييرات",
+      "create": "إضافة إعداد بحث",
+      "rerank": "كيفية ترتيب المصادر",
+      "more": "النموذج وخيارات الخبراء"
+    },
+    "versions": {
+      "title": "الإصدارات السابقة",
+      "empty": "لا توجد إصدارات سابقة",
+      "version": "الإصدار {version}",
+      "current": "مستخدم",
+      "restore": "استرجاع",
+      "archived": "أخرج الإعداد من الأرشيف لاسترجاع إصدار.",
+      "restoredNote": "العودة إلى الإصدار {version}",
+      "confirmTitle": "استرجاع الإصدار {version}؟",
+      "confirmDescription": "يصبح أحدث إصدار. تبقى الإصدارات بينهما."
+    }
+  },
+  "adminPrompts": {
+    "explain": "التعليمات التي يعطيها Rudix للنماذج. تبدأ التغييرات كمسودة ولا تسري إلا بعد النشر.",
+    "label": "تعليمات النماذج",
+    "empty": "لم يتم العثور على تعليمات",
+    "back": "كل التعليمات",
+    "columns": {
+      "name": "تُستخدم لـ",
+      "active": "الإصدار المستخدم",
+      "none": "لا يوجد",
+      "published": "تاريخ النشر",
+      "never": "أبداً",
+      "tests": "اختبارات الجودة"
+    },
+    "keys": {
+      "answer_generation": "الإجابات",
+      "summarization": "الملخصات",
+      "comparison": "مقارنة المستندات",
+      "citation_validation": "التحقق من المصادر",
+      "agent_planning": "خطط الوكلاء"
+    },
+    "version": "الإصدار",
+    "versionOption": "الإصدار {version}، {state}",
+    "states": {
+      "active": "مستخدم",
+      "draft": "مسودة",
+      "review": "بانتظار المراجعة",
+      "published": "استُخدم سابقاً"
+    },
+    "noVersions": "لا إصدارات بعد",
+    "publishedWhen": "نُشر",
+    "createdWhen": "أُنشئ",
+    "locked": "لا يمكن تغيير إصدار منشور. ابدأ مسودة لتغييره.",
+    "values": "المتغيرات وقيم الاختبار",
+    "fields": {
+      "content": "التعليمات",
+      "variables": "المتغيرات",
+      "schema": "قواعد المتغيرات",
+      "context": "قيم الاختبار",
+      "note": "سبب التغيير"
+    },
+    "hints": {
+      "variables": "قائمة JSON.",
+      "schema": "كائن JSON.",
+      "context": "قيم مختلقة للاختبار ككائن JSON. بلا بيانات حقيقية."
+    },
+    "errors": {
+      "variables": "هذه ليست قائمة متغيرات بصيغة JSON.",
+      "schema": "هذا ليس كائن JSON.",
+      "context": "هذا ليس كائن JSON."
+    },
+    "actions": {
+      "change": "بدء مسودة",
+      "copy": "نسخ كمسودة جديدة",
+      "save": "حفظ المسودة",
+      "send": "إرسال للمراجعة",
+      "publish": "نشر",
+      "restore": "استخدام هذا الإصدار مجدداً",
+      "preview": "اختبار بالقيم"
+    },
+    "saveFirst": "احفظ قبل الإرسال أو النشر.",
+    "previewTitle": "ما يتلقاه النموذج",
+    "previewHint": "بقيم الاختبار. لم يُسأل أي نموذج.",
+    "publishDialog": {
+      "title": "نشر الإصدار {version}؟",
+      "description": "يتلقى الجميع فوراً إجابات بهذه التعليمات. لا يمكن تغييرها بعد ذلك، بل استبدالها فقط."
+    },
+    "restoreDialog": {
+      "title": "استخدام الإصدار {version} مجدداً؟",
+      "description": "يتلقى الجميع فوراً إجابات بهذه التعليمات. تبقى الإصدارات الأخرى."
+    },
+    "restoredNote": "العودة إلى الإصدار {version}",
+    "changes": {
+      "drafted": "المسودة الجديدة جاهزة.",
+      "saved": "تم حفظ المسودة.",
+      "sent": "المسودة بانتظار المراجعة.",
+      "published": "تم النشر. الإجابات الجديدة تستخدمها.",
+      "restored": "هذا الإصدار مستخدم مجدداً."
+    },
+    "tests": {
+      "title": "اختبارات الجودة بهذا الإصدار",
+      "empty": "لا اختبارات بهذا الإصدار بعد",
+      "unnamed": "اختبار بلا اسم",
+      "score": "الدرجة {score}",
+      "noScore": "بلا درجة",
+      "states": {
+        "queued": "قيد الانتظار",
+        "running": "قيد التشغيل",
+        "completed": "مكتمل",
+        "failed": "فشل",
+        "cancelled": "متوقف"
+      }
+    }
+  },
+  "adminAnswerRules": {
+    "explain": "قواعد يجب أن تلتزم بها كل إجابة. تُستخدم مجموعة واحدة في كل مرة.",
+    "label": "قواعد الإجابة",
+    "add": "إضافة قواعد",
+    "empty": "لا توجد قواعد بعد",
+    "emptyHint": "بدون قواعد، يقيّد إعداد البحث وحده الإجابات.",
+    "status": "الحالة",
+    "inUse": "مستخدمة",
+    "notInUse": "غير مستخدمة",
+    "none": "لا يوجد",
+    "fields": {
+      "name": "الاسم",
+      "description": "الوصف",
+      "citations": "المصادر في الإجابات",
+      "confidence": "أدنى مستوى ثقة",
+      "unsure": "عندما لا يكون Rudix واثقاً بما يكفي",
+      "sources": "أقل عدد من المصادر",
+      "stale": "عندما يكون المصدر قديماً",
+      "blocked": "المواضيع المحظورة",
+      "allowed": "هذه المواضيع فقط",
+      "disclaimer": "ملاحظة على كل إجابة",
+      "position": "موضع الملاحظة",
+      "refusal": "النص عند رفض الإجابة"
+    },
+    "hints": {
+      "confidence": "من 0 إلى 1. اتركه فارغاً بلا حد.",
+      "commas": "افصل بفواصل.",
+      "allowed": "تُرفض الأسئلة عن أي شيء آخر. اتركه فارغاً للسماح بالكل.",
+      "sources": "تُرفض الإجابات ذات المصادر الأقل.",
+      "disclaimer": "مثلاً أن الأسئلة القانونية تحتاج إلى محامٍ.",
+      "refusal": "اتركه فارغاً للنص المعتاد."
+    },
+    "citations": {
+      "required": "إلزامية",
+      "recommended": "تُعرض إن وُجدت",
+      "disabled": "لا يتم التحقق"
+    },
+    "unsure": {
+      "refuse": "رفض الإجابة",
+      "warn": "الإجابة مع تحذير",
+      "allow": "الإجابة كالمعتاد"
+    },
+    "stale": {
+      "warn": "الإجابة مع تحذير",
+      "refuse": "رفض الإجابة",
+      "ignore": "الإجابة كالمعتاد"
+    },
+    "position": {
+      "prepend": "قبل الإجابة",
+      "append": "بعد الإجابة"
+    },
+    "form": {
+      "save": "حفظ التغييرات",
+      "more": "قواعد ونصوص أخرى",
+      "active": "هذه القواعد مستخدمة. تسري التغييرات على الجميع فوراً.",
+      "cannotClear": "لا يمكن إفراغ القائمة هنا. أضف قواعد جديدة بلا مواضيع واستخدمها."
+    },
+    "actions": {
+      "edit": "تعديل",
+      "test": "اختبار",
+      "activate": "استخدام هذه القواعد",
+      "deactivate": "إيقاف الاستخدام",
+      "delete": "حذف"
+    },
+    "activateDialog": {
+      "title": "استخدام {name}؟",
+      "description": "تتبع كل إجابة جديدة هذه القواعد فوراً.",
+      "replaces": "وتحل محل {name}."
+    },
+    "deactivateDialog": {
+      "title": "إيقاف استخدام {name}؟",
+      "description": "لا تتبع الإجابات الجديدة أي قواعد حتى تختار غيرها. تُجاب المواضيع المحظورة مجدداً."
+    },
+    "deleteDialog": {
+      "title": "هل تريد حذف {name}؟",
+      "description": "تُحذف هذه القواعد نهائياً. لا تتغير الإجابات لأنها غير مستخدمة."
+    },
+    "test": {
+      "title": "اختبار {name}",
+      "explain": "شاهد ما ستفعله القواعد بسؤال مختلق. لا يتغير شيء.",
+      "question": "السؤال",
+      "confidence": "ثقة الإجابة",
+      "citations": "المصادر التي عُثر عليها",
+      "stale": "منها القديمة",
+      "run": "اختبار القواعد",
+      "result": "النتيجة"
+    },
+    "outcomes": {
+      "allowed": "أُجيب",
+      "warned": "أُجيب مع تحذير",
+      "blocked": "رُفض"
+    },
+    "decisions": {
+      "title": "القرارات الأخيرة",
+      "question": "السؤال",
+      "noQuestion": "غير مسجل",
+      "why": "السبب",
+      "when": "متى",
+      "empty": "لا قرارات بعد",
+      "emptyHint": "تظهر عند استخدام القواعد وطرح سؤال."
+    },
+    "reasons": {
+      "blocked_topic": "موضوع محظور: {value}.",
+      "topic_not_in_allowed_list": "ليس من المواضيع المسموحة.",
+      "citation_required_but_missing": "بلا مصدر.",
+      "min_sources_required": "أقل من {value} من المصادر.",
+      "confidence_below_threshold": "الثقة أقل من {value}.",
+      "not_found_refused": "لم يُعثر على شيء في المستندات.",
+      "not_found_warning": "لم يُعثر على شيء في المستندات.",
+      "stale_sources": "مصادر قديمة: {value}.",
+      "stale_sources_warning": "مصادر قديمة: {value}."
+    }
+  },
+  "adminAgents": {
+    "tool": "الأداة",
+    "status": "الحالة",
+    "on": "مفعّلة",
+    "off": "متوقفة",
+    "yes": "نعم",
+    "no": "لا",
+    "none": "لا شيء",
+    "tooLong": "غير متاحة: الوصف طويل جدًا",
+    "asksFirst": "تطلب الإذن أولًا",
+    "roles": "الأدوار",
+    "calls": "مرات الاستخدام لكل تشغيل",
+    "rules": "القاعدة",
+    "own": "قاعدة خاصة",
+    "default": "افتراضي",
+    "size": "حجم الوصف (رموز)",
+    "notOffered": "غير متاحة",
+    "edit": "تعديل",
+    "useDefault": "استخدام الافتراضي",
+    "searchTools": "البحث في الأدوات",
+    "noTools": "لا توجد أدوات",
+    "toolsTitle": "أدوات الوكلاء",
+    "toolsText": "اختر من يمكنه استخدام الأداة، وهل تطلب الإذن أولًا، وعدد مرات تشغيلها.",
+    "resetTitle": "هل تريد استخدام الافتراضي لـ {name}؟",
+    "resetText": "ستُحذف قاعدتك لهذه الأداة، وتعود الأدوار والموافقة والحدود الافتراضية.",
+    "budgets": {
+      "title": "حدود كل تشغيل",
+      "explain": "يتوقف التشغيل عند بلوغ أحد هذه الحدود.",
+      "optional": "اتركه فارغًا لعدم وضع حد.",
+      "max_steps": "الخطوات",
+      "max_tool_calls_per_run": "مرات استخدام الأدوات",
+      "max_total_cost_usd": "التكلفة (دولار أمريكي)",
+      "max_total_tokens": "الرموز",
+      "max_tool_timeout_ms": "مدة كل استخدام (مللي ثانية)",
+      "max_tool_retry_attempts": "إعادة المحاولة بعد الخطأ",
+      "max_tool_input_bytes": "البيانات المرسلة إلى الأداة (بايت)",
+      "max_tool_output_bytes": "البيانات العائدة من الأداة (بايت)"
+    },
+    "defaults": {
+      "title": "القيم الافتراضية لهذا الخادم",
+      "explain": "يبدأ كل تشغيل بهذه القيم. يمكن للطلب خفضها فقط لا رفعها. يغيّرها المشغّل على الخادم.",
+      "mode": "طريقة عمل الوكلاء",
+      "plan": "التخطيط أولًا",
+      "tool_loop": "خطوة بخطوة",
+      "toolSize": "أطول وصف للأداة (رموز)"
+    },
+    "rule": {
+      "explain": "تتبع الحقول الفارغة القيمة الافتراضية للأداة.",
+      "save": "حفظ القاعدة",
+      "now": "الآن {value, number}",
+      "enabled": "يمكن للوكلاء استخدام هذه الأداة",
+      "approval": "سؤال شخص أولًا",
+      "approvals": {
+        "default": "حسب الأداة",
+        "yes": "السؤال دائمًا",
+        "no": "عدم السؤال"
+      },
+      "noApproval": "يمكن للأداة عندها العمل دون مراجعة أحد. تحتفظ الأداة التي تغيّر البيانات بحمايتها الخاصة.",
+      "ownRoles": "اختيار الأدوار بنفسي",
+      "roles": "من يمكنه استخدامها",
+      "oneRole": "اختر دورًا واحدًا على الأقل.",
+      "more": "حدود أخرى",
+      "max_calls_per_run": "مرات الاستخدام لكل تشغيل",
+      "timeout_ms": "مدة كل استخدام (مللي ثانية)",
+      "max_retry_attempts": "إعادة المحاولة بعد الخطأ",
+      "max_input_bytes": "البيانات المرسلة (بايت)",
+      "max_output_bytes": "البيانات العائدة (بايت)"
+    },
+    "chatText": "أدوات يمكن للمحادثة استخدامها أثناء كتابة الإجابة.",
+    "chatLabel": "أدوات المحادثة",
+    "chatOff": "لا تختار المحادثة الأدوات بنفسها حاليًا. يمكن للمشغّل تفعيل ذلك عبر",
+    "available": "متاحة",
+    "notAvailable": "غير متاحة",
+    "offOnServer": "متوقفة على هذا الخادم",
+    "offByRule": "متوقفة بقاعدتك",
+    "needsApproval": "تحتاج إلى موافقة لا يمكن للمحادثة انتظارها",
+    "permission": "الإذن المطلوب",
+    "flag": "إعداد الخادم",
+    "chat": {
+      "document_search": {
+        "name": "البحث في المستندات",
+        "text": "يجد المستندات التي يمكن للشخص فتحها"
+      },
+      "collection_search": {
+        "name": "البحث في المجموعات",
+        "text": "يبحث داخل المجموعات المختارة"
+      },
+      "connector_search": {
+        "name": "البحث في المصادر المتصلة",
+        "text": "مثل Google Drive أو Confluence"
+      },
+      "graph_search": {
+        "name": "البحث في مخطط المعرفة",
+        "text": "الأشخاص والأشياء والروابط بينها"
+      },
+      "citation_preview": {
+        "name": "عرض مصدر",
+        "text": "يعرض المقطع الذي تستند إليه الإجابة"
+      },
+      "evaluation_lookup": {
+        "name": "الاطلاع على نتائج الاختبار",
+        "text": "نتائج الجودة للمسؤولين"
+      },
+      "feedback_creation": {
+        "name": "حفظ الملاحظات",
+        "text": "يحفظ رأي الشخص في الإجابة"
+      },
+      "document_lifecycle_lookup": {
+        "name": "فحص مستند",
+        "text": "يوضح ما إذا كان المستند جاهزًا"
+      }
+    },
+    "warnings": {
+      "changes": "يمكن للوكلاء استخدام أدوات تغيّر البيانات. تأكد من موافقة شخص على الخطوات الحساسة.",
+      "exposure": "التطبيقات الخارجية مسموح بها هنا، لكن MCP متوقف على هذا الخادم.",
+      "servers": "توجد خوادم أدوات خارجية في القائمة، لكن هذا الخادم لا يتصل بها.",
+      "noTools": "لا توجد أداة مسموح بها. لا يمكن للوكلاء استخدام أي أداة.",
+      "fallback": "يُسمح بالنماذج المحلية فقط، لكن قد تتدخل النماذج السحابية. أوقف ذلك لضمان ألا يغادر شيء خوادمك.",
+      "logs": "تُستخدم النماذج المحلية فقط. تأكد من بقاء السجلات على خوادمك أيضًا وأكّد ذلك أدناه."
+    },
+    "approvals": {
+      "agentsTitle": "الوكلاء",
+      "agents": {
+        "label": "يمكن للوكلاء تنفيذ المهام",
+        "hint": "يعمل الوكيل على عدة خطوات ويستخدم الأدوات أدناه."
+      },
+      "changes": {
+        "label": "يمكن للوكلاء استخدام أدوات تغيّر البيانات",
+        "hint": "من دون ذلك يمكن للوكلاء القراءة فقط."
+      },
+      "toolsTitle": "الأدوات المسموح بها",
+      "toolsText": "يمكن للوكلاء استخدام الأدوات المحددة فقط.",
+      "noTools": "لا يوفر هذا الخادم أي أدوات.",
+      "read_only": {
+        "title": "أدوات للقراءة فقط",
+        "hint": "لا تغيّر البيانات أبدًا."
+      },
+      "side_effect": {
+        "title": "أدوات تغيّر البيانات",
+        "hint": "يمكنها إنشاء البيانات أو تغييرها أو حذفها.",
+        "blocked": "اسمح أعلاه بالأدوات التي تغيّر البيانات لاختيارها."
+      },
+      "modelsTitle": "مكان تشغيل النماذج",
+      "modelsText": "حدد ما إذا كان يمكن إرسال النصوص إلى مزود سحابي.",
+      "localOnly": {
+        "label": "استخدام النماذج المحلية فقط",
+        "hint": "تُحظر الطلبات إلى المزودين السحابيين."
+      },
+      "logsStayLocal": {
+        "label": "تبقى السجلات أيضًا على خوادمنا",
+        "hint": "حدد هذا بعد التحقق منه."
+      },
+      "fallback": {
+        "label": "يمكن لنموذج سحابي التدخل",
+        "hint": "يُستخدم عند فشل نموذج محلي."
+      },
+      "bothOn": "قد تتدخل النماذج السحابية. أوقف ذلك لضمان ألا يغادر شيء خوادمك.",
+      "adminOnly": {
+        "label": "المسؤولون فقط يختارون النماذج",
+        "hint": "يمكن للمالكين والمسؤولين فقط تغيير المزودين والنماذج."
+      },
+      "providers": {
+        "label": "المزودون المسموح بهم",
+        "hint": "افصل الأسماء بفواصل. يعني الفراغ كل المزودين."
+      },
+      "confirm": {
+        "title": "هل تريد حفظ هذه القواعد؟",
+        "save": "فهمت، احفظ",
+        "changes": "يحصل الوكلاء على أدوات يمكنها إنشاء البيانات أو تغييرها أو حذفها. احمِها بالموافقات.",
+        "cloud": "يمكن عندها إرسال الأسئلة ومقاطع المستندات إلى مزود ذكاء اصطناعي خارجي."
+      }
+    }
+  },
+  "adminMcp": {
+    "explain": "يمكن لتطبيقات الذكاء الاصطناعي الخارجية، مثل Claude Desktop أو Cursor، استخدام مساحة العمل هذه عبر MCP.",
+    "off": "MCP متوقف على هذا الخادم، لذا لا يمكن لأي تطبيق الاتصال. يفعّله المشغّل عبر",
+    "noSignIn": "يمكن للتطبيقات الاتصال دون مفتاح. استخدم ذلك للتطوير فقط.",
+    "access": {
+      "title": "الوصول",
+      "enabled": "يمكن للتطبيقات الخارجية الاتصال",
+      "enabledHint": "يسجل كل تطبيق الدخول بمفتاح API.",
+      "readOnly": "يمكن للتطبيقات القراءة فقط",
+      "readOnlyHint": "لا يمكن للتطبيقات تغيير أي شيء مهما كانت الأذونات الأخرى.",
+      "writes": "يمكن للتطبيقات تغيير البيانات. امنح كل دور ما يحتاجه فقط.",
+      "allRoles": "يمكن لكل الأدوار ربط تطبيق",
+      "roles": "الأدوار التي يمكنها ربط تطبيق",
+      "nobody": "من دون أي دور لا يمكن لأحد ربط تطبيق."
+    },
+    "text": {
+      "title": "نص المستندات",
+      "hide": "حماية نص المستندات",
+      "hidden": "ترى التطبيقات نصًا بديلًا بدل النص الأصلي.",
+      "shortened": "ترى التطبيقات كل مقطع حتى الطول المحدد أدناه فقط.",
+      "open": "تتلقى التطبيقات النص الكامل للمستندات. اسمح بذلك للتطبيقات الموثوقة تمامًا فقط."
+    },
+    "numbers": {
+      "rate_limit_requests": "الطلبات",
+      "rate_limit_window_seconds": "خلال هذا العدد من الثواني",
+      "max_chunk_chars": "أطول مقطع (أحرف)",
+      "max_request_bytes": "أكبر طلب (بايت)",
+      "max_response_bytes": "أكبر استجابة (بايت)"
+    },
+    "hints": {
+      "max_chunk_chars": "مع الحماية يعني الفراغ عدم إظهار أي نص، ومن دونها يعني عدم وجود حد.",
+      "max_request_bytes": "اتركه فارغًا لعدم وضع حد.",
+      "max_response_bytes": "اتركه فارغًا لعدم وضع حد."
+    },
+    "limits": "حدود السرعة والحجم",
+    "rateLimit": "تحديد عدد الطلبات التي يرسلها التطبيق",
+    "reach": {
+      "title": "ما يمكن للتطبيقات الوصول إليه",
+      "nothing": "لم يُختر شيء، لذا لا شيء مسموح به.",
+      "collections": {
+        "all": "كل المجموعات",
+        "chosen": "{count, plural, =0 {لم تُختر أي مجموعة} one {اختيرت مجموعة واحدة} two {اختيرت مجموعتان} few {اختيرت # مجموعات} many {اختيرت # مجموعة} other {اختيرت # مجموعة}}"
+      },
+      "resources": {
+        "all": "كل الموارد",
+        "label": "الموارد المسموح بها",
+        "hint": "عنوان واحد في كل سطر. تسمح النجمة في النهاية بكل ما يبدأ بالبداية نفسها."
+      },
+      "prompts": {
+        "all": "كل التعليمات",
+        "label": "التعليمات المسموح بها",
+        "hint": "اسم واحد في كل سطر."
+      }
+    },
+    "capabilities": {
+      "title": "ما يمكن لكل دور فعله",
+      "explain": "ينطبق هذا على العمل عبر تطبيق خارجي فقط.",
+      "default": "افتراضي هذا الخادم",
+      "others": "أذونات أخرى",
+      "othersHint": "أسماء تقنية مفصولة بفواصل.",
+      "nothing": "لا يمكن لهذا الدور استخدام أي أداة عبر تطبيق.",
+      "names": {
+        "documents_read": "رؤية المستندات",
+        "documents_chunks_read": "قراءة المقاطع",
+        "documents_summary_read": "قراءة الملخصات",
+        "documents_compare_read": "مقارنة المستندات",
+        "pipeline_read": "رؤية حالة المعالجة",
+        "chat_answer": "طرح الأسئلة"
+      }
+    },
+    "confirm": {
+      "title": "هل تريد حفظ هذا الوصول؟",
+      "save": "فهمت، احفظ",
+      "off": "تتوقف كل التطبيقات المتصلة عن العمل فورًا.",
+      "writes": "لن تقتصر التطبيقات على القراءة.",
+      "text": "تتلقى التطبيقات نص المستندات ويمكنها الاحتفاظ به خارج Rudix."
+    },
+    "connect": {
+      "title": "ربط تطبيق",
+      "text": "أنشئ مفتاح API ثم ضع العنوان والمفتاح في إعدادات التطبيق.",
+      "keys": "فتح مفاتيح API",
+      "address": "العنوان (ضع اسم خادمك)",
+      "example": "إعدادات نموذجية",
+      "server": "حول الخادم",
+      "state": "الحالة",
+      "works": "كل ما يحتاجه يعمل",
+      "broken": "لا يعمل: {names}",
+      "name": "الاسم",
+      "transport": "نوع الاتصال",
+      "signIn": "تسجيل الدخول",
+      "keyNeeded": "يلزم مفتاح",
+      "open": "لا يلزم مفتاح",
+      "rate": "حد الخادم",
+      "ratePer": "{requests, number} طلب خلال {seconds, number} ثانية",
+      "noRate": "لا يوجد",
+      "process": "يشغّل المشغّل MCP كعملية مستقلة:"
+    },
+    "tools": {
+      "title": "الأدوات المتاحة للتطبيقات",
+      "name": "الأداة",
+      "needs": "الإذن المطلوب",
+      "oldName": "اسم قديم ما زال يعمل",
+      "empty": "لا توجد أدوات",
+      "emptyHint": "تظهر الأدوات عند تفعيل MCP."
+    },
+    "activity": {
+      "title": "النشاط الأخير للتطبيقات",
+      "action": "ما حدث",
+      "what": "يتعلق بـ",
+      "when": "متى",
+      "person": "الشخص (المعرّف)",
+      "empty": "لا شيء بعد"
+    },
+    "servers": {
+      "exposeTitle": "أدوات الوكلاء للتطبيقات الخارجية",
+      "expose": "إتاحة أدوات الوكلاء للتطبيقات الخارجية",
+      "exposeHint": "الأدوات المسموح بها للوكلاء فقط.",
+      "exposeConfirm": "هل تريد إتاحة أدوات الوكلاء للتطبيقات الخارجية؟",
+      "exposeConfirmText": "يمكن عندها للتطبيقات التي تسجل الدخول بمفتاح مساحة العمل استخدام هذه الأدوات.",
+      "exposeYes": "إتاحة الأدوات",
+      "title": "خوادم الأدوات الخارجية",
+      "text": "خوادم لجهات أخرى يمكن للوكلاء استخدام أدواتها.",
+      "notConnected": "لا يتصل هذا الخادم بخوادم أدوات خارجية حاليًا. يفعّله المشغّل عبر",
+      "global": "{count, plural, one {حدد المشغّل خادمًا آخر للجميع.} two {حدد المشغّل خادمين آخرين للجميع.} few {حدد المشغّل # خوادم أخرى للجميع.} many {حدد المشغّل # خادمًا آخر للجميع.} other {حدد المشغّل # خادم آخر للجميع.}}",
+      "add": "إضافة خادم",
+      "save": "حفظ الخادم",
+      "edit": "تعديل",
+      "remove": "إزالة",
+      "removeTitle": "هل تريد إزالة {name}؟",
+      "removeText": "يفقد الوكلاء أدوات هذا الخادم. يمكنك إضافته مجددًا لاحقًا.",
+      "empty": "لا توجد خوادم بعد",
+      "status": "الحالة",
+      "on": "مفعّل",
+      "off": "متوقف",
+      "none": "لا شيء",
+      "more": "خيارات أخرى",
+      "fields": {
+        "id": "الاسم",
+        "url": "العنوان",
+        "auth": "تسجيل الدخول",
+        "header": "اسم الترويسة",
+        "secret": "اسم السر",
+        "allow": "الأدوات المسموح بها",
+        "readOnly": "أدوات للقراءة فقط",
+        "changing": "أدوات تغيّر البيانات",
+        "roles": "من يمكنه استخدام أدواته",
+        "approval": "سؤال شخص قبل أن تغيّر الأداة شيئًا",
+        "enabled": "استخدام هذا الخادم",
+        "expose": "إتاحة أدواته للتطبيقات الخارجية أيضًا"
+      },
+      "hints": {
+        "id": "أحرف صغيرة وأرقام ونقاط وشرطات. لا يمكن تغييره لاحقًا.",
+        "url": "عنوان MCP للخادم.",
+        "header": "الترويسة التي تحمل السر.",
+        "secret": "الاسم الذي حفظه به المشغّل على الخادم. لا تُدخل السر نفسه.",
+        "allow": "افصل الأسماء بفواصل. يعني الفراغ عدم السماح بأي أداة.",
+        "readOnly": "تُعد الأداة غير المذكورة هنا أداة تغيّر البيانات.",
+        "changing": "افصل الأسماء بفواصل.",
+        "approval": "أبقِ هذا مفعّلًا ما لم تثق بالخادم تمامًا.",
+        "expose": "يمكن عندها للتطبيقات المتصلة عبر MCP استخدامها."
+      },
+      "auth": {
+        "none": "بدون",
+        "bearer": "رمز",
+        "header": "ترويسة خاصة"
+      },
+      "problems": {
+        "id": "استخدم أحرفًا صغيرة وأرقامًا ونقاطًا وشرطات، اثنين على الأقل.",
+        "taken": "يحمل خادم آخر هذا الاسم.",
+        "url": "أدخل عنوانًا يبدأ بـ https:// أو http://.",
+        "both": "لا يمكن أن تكون الأداة في القائمتين.",
+        "roles": "اختر دورًا واحدًا على الأقل."
+      }
+    }
   }
 }

@@ -18,7 +18,7 @@ export function EffectivePolicyPanel({ runId }: { runId: string }) {
 
   if (isLoading) {
     return (
-      <div className="rounded-xl border border-[#d7d4e8] bg-white p-4 text-sm text-[#6a6780]">
+      <div className="border-app-border bg-app-surface text-app-ink-muted rounded-lg border p-4 text-sm">
         Loading policy…
       </div>
     );
@@ -26,7 +26,7 @@ export function EffectivePolicyPanel({ runId }: { runId: string }) {
 
   if (error || !data) {
     return (
-      <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+      <div className="border-app-danger bg-app-danger-soft text-app-danger rounded-lg border p-4 text-sm">
         {error ? getApiErrorMessage(error) : "Policy not available"}
       </div>
     );
@@ -39,22 +39,22 @@ function EffectivePolicyView({ data }: { data: EffectivePolicyResponse }) {
   const budget = data.org_budget;
 
   return (
-    <section className="rounded-xl border border-[#d7d4e8] bg-white p-4 shadow-sm">
-      <h3 className="text-sm font-bold text-[#2a2640]">
+    <section className="border-app-border bg-app-surface rounded-lg border p-4">
+      <h3 className="text-app-ink text-sm font-semibold">
         Effective policy at run time
       </h3>
       {data.snapshot_recorded_at && (
-        <p className="mt-0.5 text-xs text-[#6a6780]">
+        <p className="text-app-ink-muted mt-0.5 text-[13px]">
           Captured at {new Date(data.snapshot_recorded_at).toLocaleString()}
         </p>
       )}
 
       {budget && (
         <div className="mt-3">
-          <p className="text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+          <p className="text-app-ink-muted text-[13px] font-semibold">
             Org budget limits
           </p>
-          <div className="mt-1.5 grid gap-1.5 text-xs sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-1.5 grid gap-1.5 text-[13px] sm:grid-cols-2 xl:grid-cols-4">
             <BudgetRow label="Max steps" value={budget.max_steps} />
             <BudgetRow
               label="Max tool calls"
@@ -74,43 +74,43 @@ function EffectivePolicyView({ data }: { data: EffectivePolicyResponse }) {
 
       {data.resolved_tools.length > 0 && (
         <div className="mt-4">
-          <p className="text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+          <p className="text-app-ink-muted text-[13px] font-semibold">
             Tool policies
           </p>
           <div className="mt-1.5 overflow-x-auto">
-            <table className="w-full text-xs">
+            <table className="w-full text-[13px]">
               <thead>
-                <tr className="border-b border-[#e9e6f5] text-[10px] tracking-wide text-[#6a6780] uppercase">
-                  <th className="py-1.5 text-left">Tool</th>
-                  <th className="py-1.5 text-left">Enabled</th>
-                  <th className="py-1.5 text-left">Approval</th>
-                  <th className="py-1.5 text-left">Roles</th>
-                  <th className="py-1.5 text-left">Max calls</th>
+                <tr className="border-app-border text-app-ink-muted border-b text-[13px]">
+                  <th className="py-1.5 text-start">Tool</th>
+                  <th className="py-1.5 text-start">Enabled</th>
+                  <th className="py-1.5 text-start">Approval</th>
+                  <th className="py-1.5 text-start">Roles</th>
+                  <th className="py-1.5 text-start">Max calls</th>
                 </tr>
               </thead>
               <tbody>
                 {data.resolved_tools.map((tool) => (
                   <tr
                     key={tool.tool_name}
-                    className="border-b border-[#f0edf8] last:border-0"
+                    className="border-app-border border-b last:border-0"
                   >
-                    <td className="py-1.5 pr-3 font-mono text-[#2a2640]">
+                    <td className="text-app-ink py-1.5 pe-3 font-mono">
                       {tool.tool_name}
                     </td>
-                    <td className="py-1.5 pr-3">
+                    <td className="py-1.5 pe-3">
                       <span
                         className={`inline-block h-2 w-2 rounded-full ${
-                          tool.enabled ? "bg-emerald-500" : "bg-rose-400"
+                          tool.enabled ? "bg-app-success" : "bg-app-danger"
                         }`}
                       />
                     </td>
-                    <td className="py-1.5 pr-3 text-[#6a6780]">
+                    <td className="text-app-ink-muted py-1.5 pe-3">
                       {tool.approval_required ? "Yes" : "No"}
                     </td>
-                    <td className="py-1.5 pr-3 text-[#6a6780]">
+                    <td className="text-app-ink-muted py-1.5 pe-3">
                       {tool.required_roles.join(", ")}
                     </td>
-                    <td className="py-1.5 text-[#6a6780]">
+                    <td className="text-app-ink-muted py-1.5">
                       {tool.max_calls_per_run}
                     </td>
                   </tr>
@@ -132,13 +132,13 @@ function BudgetRow({
   value: number | null | undefined;
 }) {
   return (
-    <div className="flex items-center justify-between rounded-lg border border-[#ece9f5] px-2.5 py-1.5">
-      <span className="text-[#6a6780]">{label}</span>
-      <span className="font-semibold text-[#2a2640]">
+    <div className="border-app-border flex items-center justify-between rounded-lg border px-2.5 py-1.5">
+      <span className="text-app-ink-muted">{label}</span>
+      <span className="text-app-ink font-semibold">
         {value != null ? (
           value
         ) : (
-          <span className="text-[#b0a8c8]">unlimited</span>
+          <span className="text-app-ink-subtle">unlimited</span>
         )}
       </span>
     </div>

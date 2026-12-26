@@ -1,9 +1,12 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { Notice } from "@/components/admin/kit/Notice";
+import { Section } from "@/components/admin/kit/Section";
 import { ImportApplyForm } from "@/components/admin/portability/ImportApplyForm";
 import { ImportChecklist } from "@/components/admin/portability/ImportChecklist";
 import { ImportPassphraseForm } from "@/components/admin/portability/ImportPassphraseForm";
@@ -166,20 +169,19 @@ function WizardBody() {
     if (step === "validating" || step === "applying") {
       return (
         <div className="space-y-3" aria-live="polite">
-          <p className="text-sm text-slate-700">
+          <p className="text-app-ink text-sm">
             {step === "validating" ? t("validatingNow") : t("applyingNow")}
             {job.stage
               ? ` (${ft(`stages.${stageKey(job.stage) ?? "unknown"}`)})`
               : ""}
           </p>
-          <button
-            type="button"
+          <Button
             disabled={cancel.isPending || job.cancel_requested_at !== null}
             onClick={() => cancel.mutate()}
-            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:text-slate-400"
+            size="sm"
           >
             {job.cancel_requested_at !== null ? t("cancelling") : t("cancel")}
-          </button>
+          </Button>
         </div>
       );
     }
@@ -208,73 +210,43 @@ function WizardBody() {
               }}
             />
           )}
-          <button
-            type="button"
-            onClick={startOver}
-            className="text-sm font-semibold text-slate-600 underline"
-          >
-            {t("startOver")}
-          </button>
+          <Button onClick={startOver}>{t("startOver")}</Button>
         </div>
       );
     }
     if (step === "done") {
       return (
         <div className="space-y-4">
-          <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">
-            {t("done")}
-          </p>
+          <Notice tone="success">{t("done")}</Notice>
           {job.target_organization_id ? (
-            <p className="text-sm text-slate-700">
+            <p className="text-app-ink text-sm">
               {t("targetOrganization", { id: job.target_organization_id })}
             </p>
           ) : null}
           <ImportChecklist followUps={report?.plan?.follow_ups ?? []} />
-          <button
-            type="button"
-            onClick={startOver}
-            className="text-sm font-semibold text-slate-600 underline"
-          >
-            {t("importAnother")}
-          </button>
+          <Button onClick={startOver}>{t("importAnother")}</Button>
         </div>
       );
     }
     return (
       <div className="space-y-3">
-        <p
-          role="alert"
-          className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800"
-        >
+        <Notice tone="danger">
           {job.error_message
             ? ft(`errors.${jobFailureKey(job.error_message)}`)
             : t("failedGeneric")}
-        </p>
-        <button
-          type="button"
-          onClick={startOver}
-          className="text-sm font-semibold text-slate-600 underline"
-        >
-          {t("startOver")}
-        </button>
+        </Notice>
+        <Button onClick={startOver}>{t("startOver")}</Button>
       </div>
     );
   }
 
   return (
-    <section
-      aria-labelledby="org-import-title"
-      className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-    >
-      <h2 id="org-import-title" className="text-lg font-bold text-slate-950">
-        {t("title")}
-      </h2>
-      <p className="mt-1 text-sm text-slate-500">{t("description")}</p>
-      <div className="mt-5 space-y-4">
+    <Section title={t("title")} description={t("description")}>
+      <div className="space-y-4">
         {actionError ? <PortabilityErrorAlert error={actionError} /> : null}
         {body()}
       </div>
-    </section>
+    </Section>
   );
 }
 

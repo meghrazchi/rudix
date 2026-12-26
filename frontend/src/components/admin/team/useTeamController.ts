@@ -3,7 +3,7 @@ import { resetTeamMemberMfa } from "@/lib/api/mfa";
 import { isStepUpCancelledError } from "@/lib/auth/step-up";
 import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { useAuthSession } from "@/lib/use-auth-session";
 import {
@@ -29,7 +29,6 @@ import { queryKeys } from "@/lib/api/query";
 export function useTeamController() {
   const t = useTranslations("adminTeam");
   const tMfa = useTranslations("authMfa");
-  const locale = useLocale();
   const { state } = useAuthSession();
   const queryClient = useQueryClient();
   // 0.9.0 (R09-02): role changes and MFA resets may need a step-up.
@@ -49,6 +48,8 @@ export function useTeamController() {
   const [setPasswordMember, setSetPasswordMember] = useState<TeamMember | null>(
     null,
   );
+  const [roleMember, setRoleMemberState] = useState<TeamMember | null>(null);
+  const [roleError, setRoleError] = useState<string | null>(null);
   const [toast, setToast] = useState<{
     tone: "success" | "error";
     message: string;
@@ -70,7 +71,8 @@ export function useTeamController() {
   }, [searchInput]);
 
   useEffect(() => {
-    if (!toast) return;
+    // An error stays until it is dismissed.
+    if (toast?.tone !== "success") return;
     const t = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(t);
   }, [toast]);
@@ -113,6 +115,7 @@ export function useTeamController() {
       role: TeamInviteRole;
     }) => runWithStepUp(() => updateTeamMemberRole(memberId, { role })),
     onSuccess: async () => {
+      setRoleMemberState(null);
       setToast({ tone: "success", message: t("toasts.roleUpdated") });
       await queryClient.invalidateQueries({
         queryKey: queryKeys.adminTeam.membersAll,
@@ -120,7 +123,7 @@ export function useTeamController() {
     },
     onError: (err) => {
       if (isStepUpCancelledError(err)) return;
-      setToast({ tone: "error", message: getApiErrorMessage(err) });
+      setRoleError(getApiErrorMessage(err));
     },
   });
 
@@ -195,6 +198,26 @@ export function useTeamController() {
     },
   });
 
+  function setRoleMember(member: TeamMember | null) {
+    setRoleError(null);
+    setRoleMemberState(member);
+  }
+
+  function openResetMfa(member: TeamMember) {
+    setResetMfaError(null);
+    setResetMfaMember(member);
+  }
+
+  function changeRoleFilter(value: string | null) {
+    setRoleFilter(value ?? "");
+    setPageIndex(0);
+  }
+
+  function changeStatusFilter(value: string | null) {
+    setStatusFilter(value ?? "");
+    setPageIndex(0);
+  }
+
   function handleConfirm() {
     if (!confirmAction) return;
     if (confirmAction.kind === "remove")
@@ -211,23 +234,25 @@ export function useTeamController() {
 
   const members = membersQuery.data?.items ?? [];
   const membersTotal = membersQuery.data?.total ?? 0;
-  const hasPrev = offset > 0;
-  const hasNext = offset + members.length < membersTotal;
 
   const invitations = invitationsQuery.data?.items ?? [];
   return {
     t,
-    locale,
     state,
     queryClient,
     searchInput,
     setSearchInput,
     searchQuery,
-    setSearchQuery,
     roleFilter,
-    setRoleFilter,
+    changeRoleFilter,
     statusFilter,
-    setStatusFilter,
+    changeStatusFilter,
+    isFiltered: Boolean(searchQuery || roleFilter || statusFilter),
+    userId: state.session?.userId,
+    roleMember,
+    setRoleMember,
+    roleError,
+    openResetMfa,
     pageIndex,
     setPageIndex,
     showInviteDialog,
@@ -239,15 +264,12 @@ export function useTeamController() {
     toast,
     setToast,
     capabilities,
-    role,
     isAdmin,
     isOwner,
     resetMfaMember,
     setResetMfaMember,
     resetMfaError,
-    setResetMfaError,
     resetMfaMutation,
-    offset,
     membersQuery,
     invitationsQuery,
     updateRoleMutation,
@@ -259,8 +281,8 @@ export function useTeamController() {
     isMutating,
     members,
     membersTotal,
-    hasPrev,
-    hasNext,
     invitations,
   };
 }
+
+export type TeamController = ReturnType<typeof useTeamController>;

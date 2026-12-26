@@ -1,13 +1,16 @@
 "use client";
 
+import { AdminPage } from "@/components/admin/kit/AdminPage";
+import { Notice } from "@/components/admin/kit/Notice";
+import { InvitationsSection } from "@/components/admin/team/InvitationsSection";
+import { MembersSection } from "@/components/admin/team/MembersSection";
+import { TeamModals } from "@/components/admin/team/TeamModals";
+import { useTeamController } from "@/components/admin/team/useTeamController";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { LoadingState } from "@/components/states/LoadingState";
+import { Button } from "@/components/ui/Button";
+import { Tabs } from "@/components/ui/Tabs";
 import { isForbiddenError } from "@/lib/forbidden";
-import { useTeamController } from "@/components/admin/team/useTeamController";
-import { TeamHeader } from "@/components/admin/team/TeamHeader";
-import { MembersSection } from "@/components/admin/team/MembersSection";
-import { InvitationsSection } from "@/components/admin/team/InvitationsSection";
-import { TeamModals } from "@/components/admin/team/TeamModals";
 
 export function AdminTeamPage() {
   const ctl = useTeamController();
@@ -22,8 +25,6 @@ export function AdminTeamPage() {
       <ForbiddenState
         title={t("errors.forbiddenTitle")}
         description={t("errors.forbidden")}
-        backHref="/dashboard"
-        backLabel={t("backToDashboard")}
       />
     );
   }
@@ -33,18 +34,63 @@ export function AdminTeamPage() {
       <ForbiddenState
         title={t("errors.accessDenied")}
         description={t("errors.noPermission")}
-        backHref="/dashboard"
-        backLabel={t("backToDashboard")}
       />
     );
   }
 
+  const { capabilities, toast, setToast, setShowInviteDialog } = ctl;
+  const invite = () => setShowInviteDialog(true);
+  const isAlone =
+    membersQuery.isSuccess && ctl.membersTotal <= 1 && !ctl.isFiltered;
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-      <TeamHeader ctl={ctl} />
-      <MembersSection ctl={ctl} />
-      <InvitationsSection ctl={ctl} />
+    <AdminPage
+      page="members"
+      actions={
+        capabilities.inviteEnabled ? (
+          <Button variant="primary" onClick={invite}>
+            {t("inviteMember")}
+          </Button>
+        ) : undefined
+      }
+    >
+      {toast ? (
+        <Notice
+          tone={toast.tone === "success" ? "success" : "danger"}
+          onDismiss={() => setToast(null)}
+        >
+          {toast.message}
+        </Notice>
+      ) : null}
+      {capabilities.inviteEnabled && isAlone ? (
+        <Notice
+          tone="info"
+          action={
+            <Button size="sm" onClick={invite}>
+              {t("onboarding.action")}
+            </Button>
+          }
+        >
+          {t("onboarding.description")}
+        </Notice>
+      ) : null}
+      <Tabs
+        label={t("tabsLabel")}
+        tabs={[
+          {
+            id: "members",
+            label: t("members"),
+            count: ctl.membersTotal || undefined,
+            content: <MembersSection ctl={ctl} />,
+          },
+          {
+            id: "invitations",
+            label: t("invitations"),
+            count: ctl.invitations.length || undefined,
+            content: <InvitationsSection ctl={ctl} />,
+          },
+        ]}
+      />
       <TeamModals ctl={ctl} />
-    </div>
+    </AdminPage>
   );
 }

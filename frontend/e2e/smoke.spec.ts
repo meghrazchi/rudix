@@ -806,10 +806,11 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await page.goto("/admin/sources/processing?tab=chunking");
     await waitForSessionBootstrap(page);
 
-    await expect(
-      page.getByRole("heading", { name: "Chunking Profiles", exact: true }),
-    ).toBeVisible();
-    await expect(page.getByLabel("Profile Name")).toHaveValue(
+    await page
+      .getByRole("table", { name: "Ways to split documents" })
+      .getByRole("button", { name: "Operations Default" })
+      .click();
+    await expect(page.getByRole("dialog").getByLabel(/^Name/)).toHaveValue(
       "Operations Default",
     );
   });

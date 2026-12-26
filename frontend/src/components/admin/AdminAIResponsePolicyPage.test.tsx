@@ -1,89 +1,164 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { AdminAIResponsePolicyPage } from "@/components/admin/AdminAIResponsePolicyPage";
-import type {
-  AiResponsePolicyListResponse,
-  AiResponsePolicyResponse,
-  PolicyEvaluationLogListResponse,
-  PolicyEvaluationLogResponse,
-  PolicyPreviewResponse,
-} from "@/lib/api/ai-response-policy";
+import { apiError } from "@/test/api-error";
+import { renderWithProviders } from "@/test/render";
+import { chooseRowAction, openRowMenu } from "@/test/row-menu";
 
-// ── Mocks ─────────────────────────────────────────────────────────────────────
-
-const mockApi = vi.hoisted(() => ({
-  listAiResponsePolicies: vi.fn(),
-  getActiveAiResponsePolicy: vi.fn(),
-  createAiResponsePolicy: vi.fn(),
-  updateAiResponsePolicy: vi.fn(),
-  deleteAiResponsePolicy: vi.fn(),
-  activateAiResponsePolicy: vi.fn(),
-  deactivateAiResponsePolicy: vi.fn(),
-  previewAiResponsePolicy: vi.fn(),
-  listPolicyEvaluationLogs: vi.fn(),
+const m = vi.hoisted(() => ({
+  state: {} as unknown,
+  list: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+  activate: vi.fn(),
+  deactivate: vi.fn(),
+  remove: vi.fn(),
+  preview: vi.fn(),
+  logs: vi.fn(),
 }));
-
-vi.mock("@/lib/api/ai-response-policy", () => ({
-  listAiResponsePolicies: (params?: unknown) =>
-    mockApi.listAiResponsePolicies(params),
-  getActiveAiResponsePolicy: () => mockApi.getActiveAiResponsePolicy(),
-  createAiResponsePolicy: (payload: unknown) =>
-    mockApi.createAiResponsePolicy(payload),
-  updateAiResponsePolicy: (id: string, payload: unknown) =>
-    mockApi.updateAiResponsePolicy(id, payload),
-  deleteAiResponsePolicy: (id: string) => mockApi.deleteAiResponsePolicy(id),
-  activateAiResponsePolicy: (id: string) =>
-    mockApi.activateAiResponsePolicy(id),
-  deactivateAiResponsePolicy: (id: string) =>
-    mockApi.deactivateAiResponsePolicy(id),
-  previewAiResponsePolicy: (payload: unknown) =>
-    mockApi.previewAiResponsePolicy(payload),
-  listPolicyEvaluationLogs: (params?: unknown) =>
-    mockApi.listPolicyEvaluationLogs(params),
-}));
-
 vi.mock("@/lib/use-auth-session", () => ({
-  useAuthSession: () => ({
-    state: {
-      status: "authenticated",
-      session: { role: "admin", userId: "user-1", organizationId: "org-1" },
-    },
-  }),
+  useAuthSession: () => ({ state: m.state }),
+}));
+vi.mock("@/lib/api/ai-response-policy", () => ({
+  listAiResponsePolicies: (params: unknown) => m.list(params),
+  createAiResponsePolicy: (payload: unknown) => m.create(payload),
+  updateAiResponsePolicy: (id: string, payload: unknown) =>
+    m.update(id, payload),
+  activateAiResponsePolicy: (id: string) => m.activate(id),
+  deactivateAiResponsePolicy: (id: string) => m.deactivate(id),
+  deleteAiResponsePolicy: (id: string) => m.remove(id),
+  previewAiResponsePolicy: (payload: unknown) => m.preview(payload),
+  listPolicyEvaluationLogs: (params: unknown) => m.logs(params),
 }));
 
-vi.mock("@/lib/forbidden", () => ({
-  isForbiddenError: () => false,
-  extractRequestIdFromError: () => null,
-  getSupportAction: () => null,
-  sanitizeRequestId: () => null,
-}));
+const policy = (over: Record<string, unknown> = {}) => ({
+  policy_id: "p1",
+  policy_name: "Careful",
+  description: "For everyone",
+  is_active: false,
+  citation_mode: "required",
+  min_confidence_threshold: 0.4,
+  no_answer_behavior: "refuse",
+  stale_source_behavior: "refuse",
+  blocked_topics: ["politics", "gambling"],
+  allowed_topics: ["support"],
+  min_sources_required: 2,
+  disclaimer_text: "Check it",
+  disclaimer_position: "append",
+  refusal_message: "Sorry",
+  ...over,
+});
+const inUse = policy({
+  policy_id: "p2",
+  policy_name: "Current",
+  description: null,
+  is_active: true,
+  citation_mode: "recommended",
+  min_confidence_threshold: 0,
+  blocked_topics: [],
+  allowed_topics: null,
+  min_sources_required: null,
+  disclaimer_text: null,
+  refusal_message: null,
+});
+const log = (id: string, over: Record<string, unknown> = {}) => ({
+  log_id: id,
+  outcome: "allowed",
+  question_preview: `Question ${id}`,
+  violated_rules: [],
+  warning_flags: [],
+  confidence_score: 0.876,
+  citation_count: 3,
+  created_at: "2026-12-01T10:00:00Z",
+  ...over,
+});
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const closed = () =>
+  waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+const confirm = (name: string) =>
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name }),
+  );
+const rowOf = async (name: string) =>
+  (await screen.findByText(name)).closest("tr")!;
 
-vi.mock("@/lib/api/errors", () => ({
-  getApiErrorMessage: (err: unknown) =>
-    err instanceof Error ? err.message : "Error",
-}));
-
-vi.mock("@/lib/api/query", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/lib/api/query")>();
-  return {
-    ...real,
-    invalidateAfterMutation: vi.fn().mockResolvedValue(undefined),
-  };
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.state = { status: "authenticated", session: { role: "admin" } };
+  m.list.mockResolvedValue({ items: [policy(), inUse], total: 2 });
+  m.logs.mockResolvedValue({ items: [], total: 0 });
+  for (const call of [m.create, m.update, m.activate, m.deactivate, m.remove]) {
+    call.mockResolvedValue({});
+  }
 });
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+it("is for signed-in owners and admins", () => {
+  for (const state of [
+    { status: "unauthenticated", session: { role: "admin" } },
+    { status: "authenticated", session: null },
+    { status: "authenticated", session: { role: "member" } },
+  ]) {
+    m.state = state;
+    const { unmount } = renderWithProviders(<AdminAIResponsePolicyPage />);
+    expect(screen.getByText("Forbidden")).toBeInTheDocument();
+    unmount();
+  }
+  expect(m.list).not.toHaveBeenCalled();
+});
 
-function makePolicy(
-  overrides: Partial<AiResponsePolicyResponse> = {},
-): AiResponsePolicyResponse {
-  return {
-    policy_id: "policy-1",
-    organization_id: "org-1",
-    policy_name: "Safety Policy",
-    description: "Test description",
-    is_active: false,
+it("lists the rules, their state and what they ask for", async () => {
+  m.state = { status: "authenticated", session: { role: "owner" } };
+  renderWithProviders(<AdminAIResponsePolicyPage />);
+  const careful = await rowOf("Careful");
+  expect(careful).toHaveTextContent("Not in use");
+  expect(careful).toHaveTextContent("Required");
+  expect(careful).toHaveTextContent("0.4");
+  expect(careful).toHaveTextContent("politics, gambling");
+  const current = await rowOf("Current");
+  expect(current).toHaveTextContent("In use");
+  expect(within(current).getAllByText("None")).toHaveLength(2);
+  // Rules in use cannot be deleted.
+  await openRowMenu("Current");
+  expect(screen.getByRole("button", { name: "Stop using" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+});
+
+it("covers the refused, failed and empty list", async () => {
+  m.list.mockRejectedValueOnce(apiError(403));
+  const first = renderWithProviders(<AdminAIResponsePolicyPage />);
+  expect(await screen.findByText("Forbidden")).toBeInTheDocument();
+  first.unmount();
+  m.list
+    .mockRejectedValueOnce(apiError(500))
+    .mockResolvedValue({ items: [], total: 0 });
+  renderWithProviders(<AdminAIResponsePolicyPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  expect(await screen.findByText("No answer rules yet")).toBeInTheDocument();
+});
+
+it("adds rules; empty limits stay off", async () => {
+  m.create.mockRejectedValueOnce(apiError(422, "Name is taken"));
+  renderWithProviders(<AdminAIResponsePolicyPage />);
+  await screen.findByText("Careful");
+  press("Add answer rules");
+  confirm("Cancel");
+  await closed();
+  press("Add answer rules");
+  type(/^Name/, " Short ");
+  type("Lowest confidence", "2");
+  expect(screen.getByText("Enter a number from 0 to 1.")).toBeInTheDocument();
+  type("Lowest confidence", "");
+  confirm("Add answer rules");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Name is taken");
+  confirm("Add answer rules");
+  await closed();
+  expect(m.create).toHaveBeenLastCalledWith({
+    policy_name: "Short",
+    description: null,
     citation_mode: "recommended",
     min_confidence_threshold: null,
     no_answer_behavior: "warn",
@@ -94,312 +169,211 @@ function makePolicy(
     disclaimer_text: null,
     disclaimer_position: "prepend",
     refusal_message: null,
-    grounded_verification_mode: "off",
-    grounded_verification_threshold: null,
-    created_by_id: "user-1",
-    updated_by_id: null,
-    created_at: "2026-06-26T10:00:00Z",
-    updated_at: "2026-06-26T10:00:00Z",
-    ...overrides,
-  };
-}
-
-function makeList(
-  items: AiResponsePolicyResponse[] = [],
-): AiResponsePolicyListResponse {
-  return { items, total: items.length };
-}
-
-function makeLog(
-  overrides: Partial<PolicyEvaluationLogResponse> = {},
-): PolicyEvaluationLogResponse {
-  return {
-    log_id: "log-1",
-    organization_id: "org-1",
-    user_id: "user-1",
-    org_policy_id: "policy-1",
-    collection_id: null,
-    chat_session_id: "session-1",
-    chat_message_id: "msg-1",
-    outcome: "blocked",
-    policy_source: "org",
-    violated_rules: ["blocked_topic:gambling"],
-    warning_flags: [],
-    question_preview: "gambling strategy?",
-    confidence_score: 0.9,
-    citation_count: 0,
-    stale_source_count: 0,
-    is_preview_run: false,
-    created_at: "2026-06-26T10:00:00Z",
-    ...overrides,
-  };
-}
-
-function makeLogList(
-  items: PolicyEvaluationLogResponse[] = [],
-): PolicyEvaluationLogListResponse {
-  return { items, total: items.length, limit: 50, offset: 0 };
-}
-
-function renderPage() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <AdminAIResponsePolicyPage />
-    </QueryClientProvider>,
+});
+
+it("adds rules with every option", async () => {
+  renderWithProviders(<AdminAIResponsePolicyPage />);
+  await screen.findByText("Careful");
+  press("Add answer rules");
+  type(/^Name/, "Full");
+  type("Description", "All");
+  type("Sources in answers", "required");
+  type("Lowest confidence", "0.55");
+  type("When Rudix is not sure enough", "allow");
+  type("Blocked topics", " a, ,b ");
+  type("Only these topics", "c");
+  type("Fewest sources", "3");
+  type("When a source is outdated", "ignore");
+  type("Note on every answer", "Note");
+  type("Place of the note", "append");
+  type("Text when an answer is refused", "No");
+  confirm("Add answer rules");
+  await closed();
+  expect(m.create).toHaveBeenCalledWith({
+    policy_name: "Full",
+    description: "All",
+    citation_mode: "required",
+    min_confidence_threshold: 0.55,
+    no_answer_behavior: "allow",
+    stale_source_behavior: "ignore",
+    blocked_topics: ["a", "b"],
+    allowed_topics: ["c"],
+    min_sources_required: 3,
+    disclaimer_text: "Note",
+    disclaimer_position: "append",
+    refusal_message: "No",
+  });
+});
+
+it("really empties fields on change, except the allowed topics", async () => {
+  renderWithProviders(<AdminAIResponsePolicyPage />);
+  await chooseRowAction("Edit", "Careful");
+  expect(screen.queryByText(/These rules are in use/)).toBeNull();
+  type("Description", "");
+  type("Lowest confidence", "");
+  type("Fewest sources", "");
+  type("Note on every answer", "");
+  type("Text when an answer is refused", "");
+  type("Blocked topics", "");
+  type("Only these topics", " , ");
+  expect(
+    screen.getByText(/The list cannot be emptied here/),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  type("Only these topics", "support");
+  press("Save changes");
+  await closed();
+  expect(m.update).toHaveBeenCalledWith(
+    "p1",
+    expect.objectContaining({
+      description: "",
+      min_confidence_threshold: 0,
+      min_sources_required: 0,
+      disclaimer_text: "",
+      refusal_message: "",
+      blocked_topics: [],
+      allowed_topics: ["support"],
+    }),
   );
-}
+});
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
+it("warns when the rules being changed are in use", async () => {
+  renderWithProviders(<AdminAIResponsePolicyPage />);
+  await chooseRowAction("Edit", "Current");
+  expect(screen.getByText(/These rules are in use/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Lowest confidence")).toHaveValue(null);
+});
 
-describe("AdminAIResponsePolicyPage", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockApi.listAiResponsePolicies.mockResolvedValue(makeList());
-    mockApi.listPolicyEvaluationLogs.mockResolvedValue(makeLogList());
-  });
+it("puts rules in use, naming the ones they replace", async () => {
+  m.activate.mockRejectedValueOnce(apiError(500, "Not now"));
+  renderWithProviders(<AdminAIResponsePolicyPage />);
+  await chooseRowAction("Use these rules", "Careful");
+  expect(screen.getByRole("dialog")).toHaveTextContent("They replace Current.");
+  confirm("Use these rules");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Not now");
+  confirm("Cancel");
+  await closed();
+  await chooseRowAction("Use these rules", "Careful");
+  confirm("Use these rules");
+  await closed();
+  expect(m.activate).toHaveBeenCalledWith("p1");
+});
 
-  it("shows empty state when no policies exist", async () => {
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText(/no policies yet/i)).toBeInTheDocument();
-    });
-  });
+it("stops using rules and deletes rules after a question", async () => {
+  renderWithProviders(<AdminAIResponsePolicyPage />);
+  await chooseRowAction("Stop using", "Current");
+  expect(screen.getByRole("dialog")).toHaveTextContent(
+    /Blocked topics are answered again/,
+  );
+  confirm("Stop using");
+  await closed();
+  expect(m.deactivate).toHaveBeenCalledWith("p2");
+  m.list.mockResolvedValue({ items: [policy()], total: 1 });
+  await chooseRowAction("Delete", "Careful");
+  confirm("Delete");
+  await closed();
+  expect(m.remove).toHaveBeenCalledWith("p1");
+  await waitFor(() => expect(screen.queryByText("Current")).toBeNull());
+  await chooseRowAction("Use these rules", "Careful");
+  expect(screen.getByRole("dialog")).not.toHaveTextContent(/They replace/);
+});
 
-  it("renders policy table with policy row", async () => {
-    mockApi.listAiResponsePolicies.mockResolvedValue(
-      makeList([makePolicy({ policy_name: "My Policy" })]),
-    );
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("My Policy")).toBeInTheDocument();
-    });
-  });
-
-  it("shows active badge for active policy", async () => {
-    mockApi.listAiResponsePolicies.mockResolvedValue(
-      makeList([makePolicy({ is_active: true })]),
-    );
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("Active")).toBeInTheDocument();
-    });
-  });
-
-  it("shows inactive badge for inactive policy", async () => {
-    mockApi.listAiResponsePolicies.mockResolvedValue(
-      makeList([makePolicy({ is_active: false })]),
-    );
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("Inactive")).toBeInTheDocument();
-    });
-  });
-
-  it("shows citation mode in table", async () => {
-    mockApi.listAiResponsePolicies.mockResolvedValue(
-      makeList([makePolicy({ citation_mode: "required" })]),
-    );
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("Required")).toBeInTheDocument();
-    });
-  });
-
-  it("shows blocked topics in table", async () => {
-    mockApi.listAiResponsePolicies.mockResolvedValue(
-      makeList([makePolicy({ blocked_topics: ["gambling", "politics"] })]),
-    );
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText(/gambling/i)).toBeInTheDocument();
-    });
-  });
-
-  it("opens create form on New Policy click", async () => {
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText(/no policies yet/i)).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /new policy/i }));
-    await waitFor(() => {
-      expect(screen.getByText("Create Policy")).toBeInTheDocument();
-    });
-  });
-
-  it("submits create form with policy_name", async () => {
-    const created = makePolicy({ policy_name: "New Safety Policy" });
-    mockApi.createAiResponsePolicy.mockResolvedValue(created);
-    mockApi.listAiResponsePolicies
-      .mockResolvedValueOnce(makeList())
-      .mockResolvedValue(makeList([created]));
-
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText(/no policies yet/i)).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /new policy/i }));
-    await waitFor(() =>
-      expect(screen.getByText("Create Policy")).toBeInTheDocument(),
-    );
-
-    fireEvent.change(
-      screen.getByPlaceholderText(/e.g. enterprise safety policy/i),
-      { target: { value: "New Safety Policy" } },
-    );
-    fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
-
-    await waitFor(() => {
-      expect(mockApi.createAiResponsePolicy).toHaveBeenCalledWith(
-        expect.objectContaining({ policy_name: "New Safety Policy" }),
-      );
-    });
-  });
-
-  it("calls activateAiResponsePolicy on Activate click", async () => {
-    const policy = makePolicy({ is_active: false });
-    mockApi.listAiResponsePolicies.mockResolvedValue(makeList([policy]));
-    mockApi.activateAiResponsePolicy.mockResolvedValue({
-      ...policy,
-      is_active: true,
-    });
-
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Inactive")).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /activate/i }));
-    await waitFor(() => {
-      expect(mockApi.activateAiResponsePolicy).toHaveBeenCalledWith("policy-1");
-    });
-  });
-
-  it("calls deactivateAiResponsePolicy on Deactivate click", async () => {
-    const policy = makePolicy({ is_active: true });
-    mockApi.listAiResponsePolicies.mockResolvedValue(makeList([policy]));
-    mockApi.deactivateAiResponsePolicy.mockResolvedValue({
-      ...policy,
-      is_active: false,
-    });
-
-    renderPage();
-    await waitFor(() => expect(screen.getByText("Active")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: /deactivate/i }));
-    await waitFor(() => {
-      expect(mockApi.deactivateAiResponsePolicy).toHaveBeenCalledWith(
-        "policy-1",
-      );
-    });
-  });
-
-  it("shows delete button only for inactive policies", async () => {
-    const activePolicy = makePolicy({ policy_id: "a", is_active: true });
-    const inactivePolicy = makePolicy({ policy_id: "b", is_active: false });
-    mockApi.listAiResponsePolicies.mockResolvedValue(
-      makeList([activePolicy, inactivePolicy]),
-    );
-    renderPage();
-    await waitFor(() => expect(screen.getByText("Active")).toBeInTheDocument());
-    const deleteButtons = screen.getAllByRole("button", { name: /delete/i });
-    expect(deleteButtons).toHaveLength(1);
-  });
-
-  it("calls deleteAiResponsePolicy on Delete click", async () => {
-    const policy = makePolicy({ is_active: false });
-    mockApi.listAiResponsePolicies
-      .mockResolvedValueOnce(makeList([policy]))
-      .mockResolvedValue(makeList());
-    mockApi.deleteAiResponsePolicy.mockResolvedValue(undefined);
-
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Inactive")).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /delete/i }));
-    await waitFor(() => {
-      expect(mockApi.deleteAiResponsePolicy).toHaveBeenCalledWith("policy-1");
-    });
-  });
-
-  it("opens preview panel on Test click", async () => {
-    const policy = makePolicy();
-    mockApi.listAiResponsePolicies.mockResolvedValue(makeList([policy]));
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Safety Policy")).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /^test$/i }));
-    await waitFor(() => {
-      expect(screen.getByText(/test: safety policy/i)).toBeInTheDocument();
-    });
-  });
-
-  it("submits preview and shows outcome", async () => {
-    const policy = makePolicy();
-    mockApi.listAiResponsePolicies.mockResolvedValue(makeList([policy]));
-    const preview: PolicyPreviewResponse = {
+it("tests rules with a made-up question", async () => {
+  m.preview
+    .mockRejectedValueOnce(apiError(500, "Not now"))
+    .mockResolvedValueOnce({
       outcome: "blocked",
-      policy_source: "org",
-      policy_id: "policy-1",
-      violated_rules: ["blocked_topic:gambling"],
+      violated_rules: ["blocked_topic:politics", "min_sources_required:2"],
+      warning_flags: ["new_rule"],
+      refusal_message: "Sorry",
+      disclaimer_text: "Check it",
+    })
+    .mockResolvedValue({
+      outcome: "allowed",
+      violated_rules: [],
       warning_flags: [],
-      refusal_message: "Refused.",
+      refusal_message: null,
       disclaimer_text: null,
-      disclaimer_position: "prepend",
-    };
-    mockApi.previewAiResponsePolicy.mockResolvedValue(preview);
-
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Safety Policy")).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /^test$/i }));
-
-    await waitFor(() =>
-      expect(screen.getByText(/run preview/i)).toBeInTheDocument(),
-    );
-    fireEvent.change(
-      screen.getByPlaceholderText(/e.g. what are the payment options/i),
-      { target: { value: "gambling strategy?" } },
-    );
-    fireEvent.click(screen.getByRole("button", { name: /run preview/i }));
-
-    await waitFor(() => {
-      expect(screen.getAllByText(/blocked/i).length).toBeGreaterThan(0);
-      expect(screen.getByText(/blocked_topic:gambling/i)).toBeInTheDocument();
     });
+  renderWithProviders(<AdminAIResponsePolicyPage />);
+  await chooseRowAction("Test", "Careful");
+  expect(screen.getByRole("button", { name: "Test the rules" })).toBeDisabled();
+  type(/^Question/, " Who won? ");
+  type("Sources found", "");
+  expect(screen.getByText("Enter a number from 0 to 100.")).toBeInTheDocument();
+  type("Sources found", "1");
+  type("Confidence of the answer", "0.3");
+  type("Of these outdated", "1");
+  press("Test the rules");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Not now");
+  press("Test the rules");
+  const result = await screen.findByRole("status");
+  expect(result).toHaveTextContent("Refused");
+  expect(result).toHaveTextContent(
+    "Blocked topic: politics. Fewer than 2 sources. new rule",
+  );
+  expect(result).toHaveTextContent("Sorry");
+  expect(result).toHaveTextContent("Check it");
+  expect(m.preview).toHaveBeenLastCalledWith({
+    question: "Who won?",
+    confidence_score: 0.3,
+    citation_count: 1,
+    stale_source_count: 1,
+    policy_id: "p1",
   });
+  press("Test the rules");
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("Answered"),
+  );
+  expect(screen.getByRole("status")).not.toHaveTextContent("Why");
+  press("Cancel");
+  await closed();
+});
 
-  it("switches to logs tab and shows evaluation log", async () => {
-    const log = makeLog({ outcome: "warned", question_preview: "Help me!" });
-    mockApi.listAiResponsePolicies.mockResolvedValue(makeList());
-    mockApi.listPolicyEvaluationLogs.mockResolvedValue(makeLogList([log]));
-
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText(/no policies yet/i)).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /decision logs/i }));
-
-    await waitFor(() => {
-      expect(screen.getByText("Help me!")).toBeInTheDocument();
-      expect(screen.getByText(/warned/i)).toBeInTheDocument();
-    });
+it("shows recent decisions with a filter and pages", async () => {
+  m.logs.mockResolvedValue({
+    items: [
+      log("1"),
+      log("2", {
+        outcome: "warned",
+        question_preview: null,
+        warning_flags: ["stale_sources_warning:4"],
+        confidence_score: null,
+        citation_count: null,
+      }),
+    ],
+    total: 60,
   });
-
-  it("shows empty state on logs tab when no logs exist", async () => {
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText(/no policies yet/i)).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /decision logs/i }));
-
-    await waitFor(() => {
-      expect(
-        screen.getByText(/no policy decisions logged/i),
-      ).toBeInTheDocument();
-    });
+  renderWithProviders(<AdminAIResponsePolicyPage />);
+  const second = await rowOf("Not recorded");
+  expect(second).toHaveTextContent("Answered with a warning");
+  expect(second).toHaveTextContent("Outdated sources: 4.");
+  const table = screen.getByRole("region", { name: "Recent decisions" });
+  fireEvent.click(within(table).getByRole("button", { name: "Columns" }));
+  fireEvent.click(screen.getByLabelText("Confidence of the answer"));
+  fireEvent.click(screen.getByLabelText("Sources found"));
+  expect(await rowOf("Question 1")).toHaveTextContent("0.88");
+  fireEvent.click(within(table).getByRole("button", { name: "Next page" }));
+  await waitFor(() =>
+    expect(m.logs).toHaveBeenLastCalledWith({ limit: 25, offset: 25 }),
+  );
+  fireEvent.change(screen.getByRole("combobox", { name: "Result" }), {
+    target: { value: "blocked" },
   });
+  await waitFor(() =>
+    expect(m.logs).toHaveBeenLastCalledWith({
+      outcome: "blocked",
+      limit: 25,
+      offset: 0,
+    }),
+  );
+});
+
+it("retries failed decisions on their own", async () => {
+  m.logs.mockRejectedValueOnce(apiError(500));
+  renderWithProviders(<AdminAIResponsePolicyPage />);
+  expect(await screen.findByText("Careful")).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  expect(await screen.findByText("No decisions yet")).toBeInTheDocument();
 });

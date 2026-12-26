@@ -12,22 +12,25 @@ const AdminRolesPage = dynamic(
     ),
   { loading: ConsoleLoading },
 );
-const AdminPermissionsPage = dynamic(
+const AccessSection = dynamic(
   () =>
-    import("@/components/admin/AdminPermissionsPage").then(
-      (module) => module.AdminPermissionsPage,
+    import("@/components/admin/permissions/AccessSection").then(
+      (module) => module.AccessSection,
     ),
   { loading: ConsoleLoading },
 );
 
-/** What each role may do, and access rules for single resources. */
+/** What each role may do, exceptions for single resources, and conflicts. */
 export function RolesConsolePage() {
   return (
     <ConsoleTabs
       page="roles"
       tabs={[
         { id: "roles", content: <AdminRolesPage /> },
-        { id: "access", content: <AdminPermissionsPage /> },
+        { id: "matrix", content: <AccessSection kind="matrix" /> },
+        { id: "access", content: <AccessSection kind="grant" /> },
+        { id: "denies", content: <AccessSection kind="deny" /> },
+        { id: "conflicts", content: <AccessSection kind="conflicts" /> },
       ]}
     />
   );

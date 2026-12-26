@@ -15,9 +15,9 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent}
-      className="h-2 w-full overflow-hidden rounded-full bg-slate-200"
+      className="bg-app-muted h-2 w-full overflow-hidden rounded-full"
     >
-      <div className="h-full bg-indigo-600" style={{ width: `${percent}%` }} />
+      <div className="bg-app-accent h-full" style={{ width: `${percent}%` }} />
     </div>
   );
 }

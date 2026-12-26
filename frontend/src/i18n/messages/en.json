@@ -329,7 +329,8 @@
       "disabled": "Two-step verification is off.",
       "requiredByPolicy": "Your organization requires two-step verification, so it cannot be turned off.",
       "invalidPassword": "Password is incorrect.",
-      "failed": "That did not work. Please try again."
+      "failed": "That did not work. Please try again.",
+      "disableWarning": "Then your password alone is enough to sign in to your account."
     },
     "stepUp": {
       "title": "Confirm it is you",
@@ -5363,33 +5364,6 @@
         "analyticsEnabled": "Usage statistics",
         "analyticsEnabledDesc": "Count which features people use, without their questions or documents."
       },
-      "ingestion": {
-        "title": "Document & Ingestion Defaults",
-        "allowedFileTypes": "Allowed File Types",
-        "maxUploadSizeMb": "Max Upload Size (MB)",
-        "maxPageCount": "Max Page Count",
-        "duplicateHandling": "Duplicate Handling",
-        "reindexPolicy": "Re-index Policy",
-        "retryPolicy": "Failed-indexing Retry Policy",
-        "defaultMetadataTags": "Default Metadata Tags",
-        "autoIndex": "Auto-index on upload",
-        "autoIndexDesc": "Automatically start indexing when a document is uploaded",
-        "save": "Save ingestion defaults",
-        "saveAriaLabel": "Save ingestion defaults",
-        "saved": "Ingestion defaults saved.",
-        "unavailable": "Ingestion defaults are not available - deployment-controlled.",
-        "restrictedTitle": "Ingestion defaults restricted",
-        "restrictedDesc": "Ingestion defaults can only be edited by owner/admin roles.",
-        "loading": "Loading ingestion defaults...",
-        "dupSkip": "skip (ignore duplicate)",
-        "dupReplace": "replace (overwrite existing)",
-        "dupAllow": "allow (create new version)",
-        "reindexOnUpdate": "on update",
-        "reindexManual": "manual only",
-        "retryNever": "never",
-        "retryOnce": "retry once",
-        "retryThree": "retry 3 times"
-      },
       "admin": {
         "title": "Admin-only controls",
         "desc": "Administrative security and organization controls are available to owner/admin roles.",
@@ -5428,178 +5402,6 @@
       },
       "saved": "Changes saved.",
       "notKept": "Not kept, because this installation does not support it yet: {fields}"
-    },
-    "security": {
-      "title": "Security",
-      "deploymentControlled": "Deployment-controlled",
-      "unavailable": "Unavailable",
-      "notAvailableMsg": "Not available - deployment-controlled.",
-      "backToDashboard": "Back to dashboard",
-      "saving": "Saving…",
-      "active": "Active",
-      "inactive": "Inactive",
-      "unknown": "Unknown",
-      "auth": {
-        "title": "Authentication & Session",
-        "authProvider": "Auth provider",
-        "email": "Email",
-        "role": "Role",
-        "accessTokenAttached": "Access token attached",
-        "refreshCookie": "Refresh cookie",
-        "refreshCookieValue": "Managed by backend",
-        "sessionExpiry": "Session expiry",
-        "organizationId": "Organization ID",
-        "tokenNote": "Token values are never displayed. Only safe metadata is shown.",
-        "yes": "Yes",
-        "no": "No",
-        "unknown": "Unknown",
-        "notAssigned": "Not assigned"
-      },
-      "sessions": {
-        "title": "Active Sessions",
-        "device": "Device",
-        "location": "Location",
-        "lastActive": "Last active",
-        "action": "Action",
-        "noSessions": "No active sessions found.",
-        "current": "Current",
-        "thisDevice": "This device",
-        "revoking": "Revoking…",
-        "revoke": "Revoke",
-        "revokeAll": "Revoke all other sessions",
-        "revokingAll": "Revoking all…",
-        "revoked": "Session revoked.",
-        "allRevoked": "All other sessions revoked.",
-        "unavailable": "Session management is not available - deployment-controlled.",
-        "restrictedTitle": "Sessions restricted",
-        "restrictedDesc": "You do not have permission to view active sessions.",
-        "loading": "Loading sessions...",
-        "unknown": "Unknown"
-      },
-      "loginPolicy": {
-        "title": "Login & Authentication Policy",
-        "changePassword": "Change password",
-        "changePasswordUnavailableLabel": "Change password",
-        "changePasswordUnavailableDesc": "Password change is managed by your identity provider.",
-        "domainAllowlist": "Domain Allowlist",
-        "domainAllowlistHint": "Comma-separated allowed email domains.",
-        "sessionTimeout": "Session Timeout",
-        "sessionTimeoutHint": "Users are signed out after this period of inactivity.",
-        "enforceSSO": "Enforce SSO",
-        "enforceSSODesc": "Disable password logins for the organization.",
-        "inviteOnly": "Invite-only access",
-        "inviteOnlyDesc": "Restrict new members to invited users only.",
-        "requireMFA": "Require MFA",
-        "requireMFADesc": "Enforce TOTP or hardware key for all members.",
-        "savePolicy": "Save policy",
-        "saved": "Login policy saved.",
-        "unavailable": "Login policy settings are not available - deployment-controlled.",
-        "restrictedTitle": "Login policy restricted",
-        "restrictedDesc": "Login policy can only be viewed and edited by owner/admin roles.",
-        "loading": "Loading login policy...",
-        "hours8": "8 hours",
-        "hours24": "24 hours",
-        "days7": "7 days",
-        "days30": "30 days"
-      },
-      "rolePolicy": {
-        "title": "Role & Access Policy",
-        "currentRole": "Current role:",
-        "unavailable": "Role information unavailable.",
-        "capDocumentAccess": "Document access",
-        "capCollectionAccess": "Collection access",
-        "capEvaluationAccess": "Evaluation access",
-        "capAgenticAccess": "Agentic access",
-        "capMcpAccess": "MCP access",
-        "capAdminControls": "Admin controls",
-        "ownerDocument": "Full read/write",
-        "ownerCollection": "Full read/write",
-        "ownerEvaluation": "Enabled",
-        "ownerAgentic": "Enabled",
-        "ownerMcp": "Enabled",
-        "ownerAdmin": "Full access",
-        "adminDocument": "Full read/write",
-        "adminCollection": "Full read/write",
-        "adminEvaluation": "Enabled",
-        "adminAgentic": "Enabled",
-        "adminMcp": "Enabled",
-        "adminAdminControls": "Org settings only",
-        "memberDocument": "Read/write per collection",
-        "memberCollection": "Assigned collections",
-        "memberEvaluation": "If org-enabled",
-        "memberAgentic": "If org-enabled",
-        "memberMcp": "If org-enabled",
-        "memberAdmin": "None",
-        "viewerDocument": "Read-only",
-        "viewerCollection": "Assigned collections",
-        "viewerEvaluation": "Read-only",
-        "viewerAgentic": "None",
-        "viewerMcp": "None",
-        "viewerAdmin": "None",
-        "reviewerDocument": "Read-only review access",
-        "reviewerCollection": "Assigned collections",
-        "reviewerEvaluation": "Can review results",
-        "reviewerAgentic": "Can inspect runs",
-        "reviewerMcp": "None",
-        "reviewerAdmin": "None",
-        "developerDocument": "Read-only",
-        "developerCollection": "Assigned collections",
-        "developerEvaluation": "Can inspect technical runs",
-        "developerAgentic": "Can run agentic workflows",
-        "developerMcp": "Can use allowed MCP tools",
-        "developerAdmin": "None",
-        "securityAdminDocument": "Read-only",
-        "securityAdminCollection": "Assigned collections",
-        "securityAdminEvaluation": "Can inspect evaluations",
-        "securityAdminAgentic": "Can inspect agent activity",
-        "securityAdminMcp": "Can audit MCP policy",
-        "securityAdminAdminControls": "Security settings only",
-        "billingAdminDocument": "Read-only",
-        "billingAdminCollection": "Assigned collections",
-        "billingAdminEvaluation": "Read-only",
-        "billingAdminAgentic": "None",
-        "billingAdminMcp": "None",
-        "billingAdminAdminControls": "Billing settings only"
-      },
-      "rateLimits": {
-        "title": "Rate Limits & Abuse Protection",
-        "desc": "Rate limits are deployment-controlled and enforced server-side. The values below reflect the deployment defaults.",
-        "uploadRateLimit": "Upload rate limit",
-        "chatRateLimit": "Chat rate limit",
-        "deleteRateLimit": "Delete rate limit",
-        "evalRateLimit": "Evaluation rate limit",
-        "apiKeyRateLimit": "API key rate limit",
-        "agentRateLimit": "Agent rate limit",
-        "deploymentControlledValue": "Deployment-controlled",
-        "notYetAvailable": "Not yet available"
-      },
-      "posture": {
-        "title": "AI Safety Posture",
-        "promptInjection": "Prompt Injection Protection",
-        "promptInjectionDetail": "Monitors and filters adversarial prompt inputs.",
-        "citationValidation": "Citation Validation",
-        "citationValidationDetail": "Verifies source veracity for all retrieval pipelines.",
-        "tenantIsolation": "Tenant Isolation",
-        "tenantIsolationDetail": "Encryption at rest with per-tenant managed keys.",
-        "outputValidation": "Output Validation",
-        "outputValidationDetail": "Validates LLM outputs before returning to clients.",
-        "toolPolicy": "Tool/MCP Policy",
-        "toolPolicyDetail": "Enforces allow-list for agentic tool and MCP calls.",
-        "loading": "Loading posture...",
-        "defaultNote": "Live posture data is not available - deployment-controlled. Showing default configuration.",
-        "lastAudit": "Last audit: {time}"
-      },
-      "audit": {
-        "title": "Audit Log",
-        "noEvents": "No recent security events.",
-        "unavailable": "Audit log is not available - deployment-controlled.",
-        "restricted": "Audit log access is restricted to owner/admin roles.",
-        "loading": "Loading audit events...",
-        "openAuditLogs": "Open audit logs",
-        "exportLog": "Export log",
-        "noLinks": "No audit log links configured.",
-        "retention": "Audit retention follows your workspace retention settings. Exports should include sanitized metadata only, never secrets or raw private document text."
-      }
     },
     "billing": {
       "restricted": "Billing is for owners and billing admins",
@@ -6006,7 +5808,8 @@
       "emailPlaceholder": "colleague@company.com",
       "roleLabel": "Role",
       "nameLabel": "Full name",
-      "namePlaceholder": "Jane Smith"
+      "namePlaceholder": "Jane Smith",
+      "description": "They get an email with a link to join."
     },
     "confirmRemove": {
       "title": "Remove {name}?",
@@ -6023,7 +5826,9 @@
     "empty": {
       "members": "No members found",
       "membersFiltered": "No members match “{search}”",
-      "invitations": "No pending invitations"
+      "invitations": "No pending invitations",
+      "invitationsHint": "People you invite appear here until they join.",
+      "membersUnavailable": "The member list is not set up on this installation"
     },
     "toasts": {
       "inviteSent": "Invitation sent.",
@@ -6086,6 +5891,15 @@
       "emailInvalid": "Enter a valid email address",
       "passwordLength": "Password must be at least 8 characters",
       "passwordMismatch": "Passwords do not match"
+    },
+    "tabsLabel": "People and invitations",
+    "invitations": "Invitations",
+    "timesSent": "{count, plural, one {Once} other {# times}}",
+    "changeRole": {
+      "action": "Change role",
+      "title": "Change the role of {name}",
+      "description": "The role decides what this person can see and do. It applies at once.",
+      "adminWarning": "Admins can manage people, sources and security settings."
     }
   },
   "help": {
@@ -6294,20 +6108,10 @@
     "restrictedDescription": "Only owner and admin roles can access audit logs.",
     "unavailable": "Audit logs unavailable",
     "unavailableDescription": "Your role no longer has access to audit logs.",
-    "eyebrow": "Compliance & Governance",
     "title": "Audit logs",
-    "description": "Track and inspect immutable system events across your organization for security and compliance audits.",
-    "preparingExport": "Preparing export...",
     "exportCsv": "Export CSV",
     "exportJson": "Export JSON",
-    "totalEvents": "Total events",
-    "securityAlerts": "Security alerts",
-    "uniqueActors": "Unique actors (page)",
-    "exportStatus": "Export status",
-    "ready": "Ready",
-    "disabled": "Disabled",
-    "searchActor": "Search actor / ID",
-    "searchPlaceholder": "req_9a21b... / actor / document",
+    "searchPlaceholder": "Search events",
     "dateRange": "Date range",
     "actionType": "Action type",
     "allActions": "All actions",
@@ -6320,232 +6124,128 @@
     "info": "Info",
     "warning": "Warning",
     "critical": "Critical",
-    "hideAdvanced": "Hide advanced",
-    "advancedFilters": "Advanced filters",
     "applyFilters": "Apply filters",
-    "clearFilters": "Clear filters",
+    "clearFilters": "Remove extra filters",
     "organization": "Organization",
-    "organizationPlaceholder": "Current org UUID",
-    "actor": "Actor",
-    "actorPlaceholder": "UUID, email, or system",
+    "actor": "Person",
     "result": "Result",
-    "allResults": "All results",
     "success": "Success",
     "failure": "Failure",
     "unknown": "Unknown",
     "entity": "Entity",
-    "entityPlaceholder": "document, collection...",
     "resourceId": "Resource ID",
-    "resourcePlaceholder": "Entity UUID",
     "documentId": "Document ID",
-    "documentPlaceholder": "Document UUID",
     "collectionId": "Collection ID",
-    "collectionPlaceholder": "Collection UUID",
     "ipAddress": "IP address",
-    "ipPlaceholder": "IP or subnet fragment",
     "sessionId": "Session ID",
-    "sessionPlaceholder": "Session / JTI",
     "requestId": "Request ID",
-    "requestPlaceholder": "Trace request ID",
-    "auditEvents": "Audit events",
-    "showingCompact": "Showing {start}-{end} of {total}",
-    "endpointUnavailable": "Audit log endpoint is not configured for this deployment.",
-    "endpointUnavailableDescription": "Enable GET /admin/audit-logs in the backend to populate this page.",
-    "loading": "Loading audit events...",
-    "empty": "No audit events match the current filters.",
-    "timestampUtc": "Timestamp (UTC)",
+    "endpointUnavailable": "This installation does not offer the audit log",
+    "empty": "No events in this period",
     "action": "Action",
-    "details": "Details",
     "system": "System",
-    "viewDetails": "View details",
-    "showingEvents": "Showing {start} to {end} of {total} events",
-    "previous": "Previous",
-    "next": "Next",
-    "closeEventDetails": "Close event details",
-    "eventDetails": "Event details",
-    "close": "Close",
-    "verifiedRecord": "Verified immutable record",
-    "resultSeverity": "Result / Severity",
-    "ipSession": "IP / Session",
-    "timestamp": "Timestamp",
-    "relatedLinks": "Related links",
     "openDocument": "Open document",
     "openCollections": "Open collections",
     "openChatSession": "Open chat session",
-    "beforeAfterSummary": "Before/after summary",
     "changedFields": "Changed fields",
     "before": "Before",
     "after": "After",
-    "sanitizedMetadata": "Sanitized metadata",
-    "exportNotice": "Exports include sanitized metadata only. Secrets and raw private document content are excluded.",
+    "exportNotice": "Secrets and document content are never part of this data.",
     "ranges": {
       "7d": "Last 7 days",
       "30d": "Last 30 days",
       "90d": "Last 90 days"
-    }
+    },
+    "event": "Event",
+    "time": "When",
+    "moreFilters": "More filters",
+    "moreFiltersCount": "More filters ({count})",
+    "technicalDetails": "Technical details"
   },
   "adminSecurityCenter": {
     "restricted": "Security center restricted",
     "restrictedDescription": "Only owner and admin roles can access the organization security center.",
     "unavailable": "Security center unavailable",
     "unavailableDescription": "Your current role no longer has access to this security surface.",
-    "missingOrganization": "Organization context missing",
-    "missingOrganizationDescription": "Open this page from an active organization workspace.",
     "title": "Organization Security Center",
-    "organizationAdmin": "Organization Admin",
     "description": "Review key security settings, warnings, and access controls for this organization. Ensure compliance with global enterprise standards.",
-    "exportLogs": "Export Logs",
-    "postureSummary": "Security Posture Summary",
-    "authentication": "Authentication",
-    "configured": "Configured",
-    "active": "Active",
-    "rolesAccess": "Roles & Access",
-    "elevated": "{count} Elevated",
-    "unavailableShort": "Unavailable",
-    "adminOwner": "{admins} Admin · {owners} Owner",
-    "teamListingDisabled": "Team listing disabled",
-    "domainRestrictions": "Domain Restrictions",
-    "domainCount": "{count, plural, one {# Domain} other {# Domains}}",
-    "open": "Open",
-    "allowlistActive": "Allowlist active",
-    "noRestriction": "No restriction set",
-    "apiWebhooks": "API & Webhooks",
-    "keysConfigured": "Keys Configured",
-    "notConfigured": "Not Configured",
-    "dataRetention": "Data Retention",
-    "defaultPolicy": "Default Policy",
-    "auditHealth": "Audit Health",
-    "healthy": "Healthy",
     "warning": "Warning",
-    "securityRecommendations": "Security Recommendations",
-    "viewAll": "View All",
-    "loadingSecuritySignals": "Loading security signals...",
-    "securityRateLimited": "Security signals are rate-limited",
-    "auditRateLimited": "Audit health is rate-limited",
-    "noWarnings": "No active warnings were detected from available controls.",
-    "securityControls": "Security Controls",
-    "notApplicable": "N/A",
-    "operational": "Operational: Rudix Security Engine",
-    "compliance": "Compliance: SOC2 Type II, ISO 27001",
-    "plan": "Plan",
-    "lastPostureAudit": "Last posture audit",
-    "notAvailable": "Not available",
-    "actions": {
-      "fixNow": "Fix Now",
-      "review": "Review",
-      "learnMore": "Learn More"
-    },
-    "severity": {
-      "high": "High severity",
-      "medium": "Medium severity",
-      "info": "Info"
-    },
-    "categories": {
-      "infrastructure": "Infrastructure",
-      "identity": "Identity",
-      "policy": "Policy",
-      "aiSafety": "AI Safety",
-      "integrations": "Integrations",
-      "security": "Security"
-    },
     "controls": {
       "sessionPolicy": {
-        "label": "Session policy",
         "description": "Timeout, MFA, SSO requirement, and invite-only controls."
       },
       "domainRestrictions": {
-        "label": "Domain restrictions",
         "description": "Allowed domains for login and membership."
       },
       "roleSettings": {
-        "label": "Role settings",
         "description": "Role assignment and team access controls."
       },
       "dataRetention": {
-        "label": "Data retention",
         "description": "Retention window and source download policy."
       },
       "auditLogs": {
-        "label": "Audit logs",
         "description": "Search and export organization audit evidence."
       },
       "apiKeys": {
-        "label": "API keys",
         "description": "Manage API keys and rotation policy when available."
       },
       "webhooks": {
-        "label": "Webhooks",
         "description": "Manage webhook endpoints and delivery posture when available."
       },
       "sso": {
-        "label": "SSO",
         "description": "Open SSO setup and identity provider controls."
       },
       "billing": {
-        "label": "Billing and plan controls",
         "description": "Open plan and billing controls when configured."
       }
     },
     "warnings": {
-      "sessions-visibility-gap": {
-        "title": "Session visibility is unavailable",
-        "description": "Active session telemetry is deployment-controlled. Enable the sessions endpoint for incident response coverage."
-      },
       "mfa-disabled": {
-        "title": "MFA is not required",
-        "description": "Require MFA for all privileged users to reduce account takeover risk."
+        "title": "Two-step verification is not required",
+        "description": "A stolen password is enough to get in. Require a second step for everyone."
       },
       "sso-optional": {
-        "title": "SSO is optional",
-        "description": "If your organization has an identity provider, enforce SSO for centralized access revocation."
+        "title": "People can sign in with a password",
+        "description": "If you use an identity provider, allow only single sign-on. People who leave then lose access everywhere at once."
       },
       "domain-allowlist-empty": {
-        "title": "No email domain restrictions",
-        "description": "No login domain allowlist is configured. Restrict domains if your policy requires controlled tenant access."
+        "title": "Any email domain can be used",
+        "description": "List your domains if only people from your organization should have an account."
       },
       "session-timeout-weak": {
-        "title": "Session timeout is not strict",
-        "description": "Set a bounded session timeout (for example 8h or 24h) for lower token persistence risk."
+        "title": "People stay signed in for a long time",
+        "description": "Set a limit of a day or a week, so a lost device does not stay open."
       },
       "retention-unbounded": {
-        "title": "No data retention limit configured",
-        "description": "Retention is unlimited. Define retention days to align audit and data lifecycle controls."
+        "title": "Data is kept forever",
+        "description": "Set after how many days data is deleted."
       },
       "source-download-open": {
-        "title": "Source downloads allowed for all roles",
-        "description": "Allowing source downloads for all roles can increase document exfiltration risk."
+        "title": "Everyone can download source files",
+        "description": "Allow it only for the roles that need it."
       },
       "prompt-injection-disabled": {
-        "title": "Prompt-injection protection is inactive",
-        "description": "Enable guardrails for retrieval-side prompt injection defenses."
+        "title": "Hidden instructions in documents are not blocked",
+        "description": "A document could change what the assistant does. Ask the person who runs this installation to turn the protection on."
       },
       "citation-validation-disabled": {
-        "title": "Citation validation is inactive",
-        "description": "Enable citation validation to reduce unsupported responses in regulated workflows."
+        "title": "Sources of answers are not checked",
+        "description": "Answers can quote sources that do not support them. Ask the person who runs this installation."
       },
       "tenant-isolation-inactive": {
-        "title": "Tenant isolation signal is inactive",
-        "description": "Tenant isolation must remain active to prevent cross-organization access exposure."
+        "title": "Separation of organizations is not confirmed",
+        "description": "Contact the person who runs this installation now. Other organizations could see your content."
       },
       "output-validation-disabled": {
-        "title": "Output validation is inactive",
-        "description": "Enable output validation for safer generated answers and tool responses."
+        "title": "Answers are not checked before people see them",
+        "description": "Ask the person who runs this installation to turn the check on."
       },
       "audit-events-empty": {
-        "title": "No recent audit activity",
-        "description": "No events were found in the selected period. Verify auditing instrumentation and traffic assumptions."
+        "title": "The audit log is empty",
+        "description": "Nothing was recorded in the last 30 days. Check if recording works."
       },
       "audit-control-gaps": {
-        "title": "Audit control coverage has gaps",
-        "description": "No recent events detected for: {controls}."
-      },
-      "api-keys-control-missing": {
-        "title": "API key control is not configured",
-        "description": "No API key management link is configured in this deployment. Add it when API key management is available."
-      },
-      "webhooks-control-missing": {
-        "title": "Webhook control is not configured",
-        "description": "No webhook management link is configured in this deployment. Add it when webhook management is available."
+        "title": "Some kinds of events are missing in the audit log",
+        "description": "Not among the latest 100 events: {controls}. This is fine if nobody did it."
       }
     },
     "auditRules": {
@@ -6563,197 +6263,115 @@
         "description": "Use audit search and export to review access, policy changes, and privileged actions on a recurring schedule."
       }
     },
-    "summaries": {
-      "noRetention": "No retention limit configured",
-      "retentionDays": "{count} day retention",
-      "loadingRetention": "Loading retention policy",
-      "deploymentUnavailable": "Unavailable in this deployment",
-      "loadingSessions": "Loading sessions",
-      "sessionTelemetryUnavailable": "Session telemetry unavailable",
-      "activeSessions": "{count} active sessions",
-      "sessionEndpointUnavailable": "Session endpoint unavailable",
-      "loadingAudit": "Loading audit health",
-      "auditUnavailable": "Audit health unavailable",
-      "auditEvents": "{events} events, {failures} failures"
-    }
-  },
-  "adminGovernance": {
-    "restricted": "Admin governance restricted",
-    "restrictedDescription": "Only owner and admin roles can manage agent and MCP policy.",
-    "unavailable": "Governance settings unavailable",
-    "unavailableDescription": "Your role no longer has access to governance settings.",
-    "loading": "Loading governance settings",
-    "loadingDescription": "Preparing organization policy configuration.",
-    "loadError": "Unable to load governance settings",
-    "eyebrow": "Rudix Admin",
-    "title": "Agent and MCP governance",
-    "description": "Control organization-level agent mode, MCP exposure, tool allowlists, and execution budgets.",
-    "warnings": "Governance warnings",
-    "saveError": "Unable to save governance policy",
-    "policyToggles": "Policy toggles",
-    "enableAgenticMode": "Enable agentic mode",
-    "allowMcpExposure": "Allow MCP exposure for this organization",
-    "allowSideEffects": "Allow side-effect tools",
-    "sideEffectAcknowledgement": "I acknowledge side-effect tools can modify data and should be protected by approvals.",
-    "mcpEndpoint": "MCP endpoint",
-    "mcpFeatureFlag": "MCP feature flag",
-    "enabled": "Enabled",
-    "disabled": "Disabled",
-    "transport": "Transport",
-    "endpoint": "Endpoint",
-    "authRequired": "Auth required",
-    "yes": "Yes",
-    "no": "No",
-    "rateLimit": "Rate limit",
-    "externalConnectors": "External connectors",
-    "enabledGlobal": "Enabled ({count} global)",
-    "mcpUnavailable": "MCP status unavailable",
-    "mcpUnavailableDescription": "No MCP status payload was returned by the backend.",
-    "toolAllowlist": "Tool allowlist",
-    "toolAllowlistDescription": "Only selected tools are available to the organization agent runtime.",
-    "effect": {
-      "read_only": "Read only",
-      "side_effect": "Side effect"
+    "retry": "Try again",
+    "incomplete": "Part of this page could not be loaded.",
+    "todo": {
+      "title": "What to improve",
+      "none": "Nothing to do. All settings we can check are fine.",
+      "unknown": "We could not check everything, so this list can be incomplete.",
+      "open": "Open",
+      "openNamed": "Open: {name}"
     },
-    "budgets": "Budgets",
-    "budget": {
-      "maxSteps": "Max steps",
-      "maxToolCalls": "Max tool calls / run",
-      "maxTimeout": "Max tool timeout (ms)",
-      "maxInputBytes": "Max input bytes",
-      "maxOutputBytes": "Max output bytes",
-      "maxRetries": "Max retry attempts",
-      "maxTokens": "Max total tokens (optional)",
-      "maxCost": "Max total cost USD (optional)"
-    },
-    "externalServers": "External MCP servers",
-    "configuredCount": "{count} configured",
-    "remove": "Remove",
-    "noExternalServers": "No external MCP servers",
-    "noExternalServersDescription": "Add an approved server configuration for this organization.",
-    "addExternalServer": "Add external server",
-    "serverIdPlaceholder": "server_id",
-    "serverUrlPlaceholder": "https://server.example.com/mcp",
-    "auth": {
-      "none": "auth: none",
-      "bearer": "auth: bearer",
-      "header": "auth: header"
-    },
-    "secretRefPlaceholder": "secret ref",
-    "authHeaderPlaceholder": "auth header name (optional)",
-    "allowToolsPlaceholder": "allow tools (comma list)",
-    "exposeMcpSurface": "Expose on MCP surface",
-    "requireApprovals": "Require approvals for side effects",
-    "addServer": "Add server",
-    "reset": "Reset",
-    "saving": "Saving...",
-    "savePolicy": "Save governance policy",
-    "providerSecurity": {
-      "title": "Provider privacy and security",
-      "description": "Control permitted AI providers, local data boundaries, and model-selection approval.",
-      "localOnly": "Local-only mode",
-      "localOnlyDescription": "All model requests must use a local provider. Cloud providers are blocked at the routing layer.",
-      "cloudFallback": "Allow cloud fallback",
-      "cloudFallbackDescription": "Permit fallback to a configured cloud provider when a local provider fails.",
-      "adminOnly": "Admin-only model selection",
-      "adminOnlyDescription": "Only admins and owners may change provider and model settings.",
-      "allowedProfiles": "Allowed provider profiles",
-      "allowedProfilesDescription": "Comma-separated permitted provider keys, for example",
-      "profilesPlaceholder": "e.g. local, openai",
-      "retentionAcknowledgement": "I confirm that logs, traces, and monitoring remain within the local deployment boundary.",
-      "cloudAcknowledgement": "I acknowledge cloud access may route document content and queries to an external AI service."
+    "facts": {
+      "title": "At a glance",
+      "loading": "Loading…",
+      "failed": "Could not be loaded",
+      "notOffered": "Not available here",
+      "admins": "People with full control",
+      "adminsValue": "{owners} owners and {admins} admins of {total} people",
+      "sessions": "Your signed-in devices",
+      "domains": "Allowed email domains",
+      "anyDomain": "All",
+      "retention": "Data is kept for",
+      "noRetention": "No limit",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "events": "Audit log, last 30 days",
+      "eventsValue": "{count, plural, one {# event} other {# events}}; in the latest 100: {failures} failed, {severe} severe",
+      "checked": "Protection of answers checked"
     }
   },
   "adminModelProvider": {
-    "restricted": "Model provider settings restricted",
-    "restrictedDescription": "Only owner and admin roles can manage model provider configuration.",
-    "unavailable": "Model provider settings unavailable",
-    "unavailableDescription": "Your role no longer has access to model provider settings.",
-    "loading": "Loading model provider settings",
-    "loadingDescription": "Preparing organization model provider configuration.",
-    "loadError": "Unable to load model provider settings",
-    "eyebrow": "Rudix Admin",
-    "title": "Model provider settings",
-    "description": "Configure the LLM provider, models, timeout, retry policy, and fallback behavior for this organization. API keys are managed in environment variables and are never stored or displayed here.",
-    "effectivePolicy": "Effective policy",
-    "orgOverride": "Org override",
-    "systemDefault": "System default",
-    "yes": "Yes",
-    "no": "No",
-    "missingKeyWarning": "No LLM API key is set in the environment. LLM calls will fail until a key is configured in the deployment environment.",
-    "editOverrides": "Edit org overrides",
-    "createOverrides": "Create org overrides",
-    "resetDefaults": "Reset to system defaults",
-    "editorDescription": "Leave a field blank to inherit the system default. API keys are configured in environment variables only.",
-    "changeNotePlaceholder": "Reason for this update",
-    "saving": "Saving...",
-    "saveSettings": "Save settings",
-    "cancel": "Cancel",
-    "resetTitle": "Reset to system defaults?",
-    "resetDescription": "This will remove all organization overrides. The effective policy will fall back to system environment defaults.",
-    "resetReasonPlaceholder": "Optional reason for reset",
-    "resetting": "Resetting...",
-    "confirmReset": "Confirm reset",
-    "changeHistory": "Change history",
-    "entries": "{count} entries",
-    "changedBy": "by {id}",
+    "missingKeyWarning": "No key for answers is set up on this server. Questions fail until there is one.",
+    "resetTitle": "Go back to the defaults?",
+    "resetDescription": "All model choices of your organization are removed. New questions use the models of this server at once.",
     "fields": {
       "provider": "Provider",
-      "llmModel": "LLM model",
-      "embeddingModel": "Embedding model",
-      "maxTokens": "Max tokens",
-      "timeout": "Timeout (s)",
-      "maxRetries": "Max retries",
-      "fallbackModel": "Fallback model",
-      "disabledModels": "Disabled models",
-      "keyConfigured": "LLM key configured",
-      "maxTokensOptional": "Max tokens (optional)",
-      "timeoutOptional": "Timeout seconds (optional)",
-      "maxRetriesOptional": "Max retries (0–10, optional)",
-      "fallbackOptional": "Fallback model (optional)",
-      "disabledModelsComma": "Disabled models (comma-separated)",
-      "changeNote": "Change note (optional)"
+      "llmModel": "Model for answers",
+      "embeddingModel": "Model for search",
+      "maxTokens": "Longest answer, in tokens",
+      "timeout": "Wait at most, in seconds",
+      "maxRetries": "Tries again",
+      "fallbackModel": "Reserve model",
+      "disabledModels": "Blocked models",
+      "changeNote": "Why this change",
+      "wait": "Waits at most"
+    },
+    "explain": "The models Rudix uses for this organization. API keys are never shown here.",
+    "change": "Change models",
+    "useDefaults": "Use the defaults",
+    "inUse": "In use now",
+    "fromOrg": "Chosen by your organization.",
+    "fromSystem": "The defaults of this server.",
+    "none": "None",
+    "noLimit": "No own limit",
+    "seconds": "{count, plural, one {# second} other {# seconds}}",
+    "form": {
+      "intro": "Leave a field empty to keep the default.",
+      "fallbackHint": "Used when the main model does not answer.",
+      "disabledHint": "Separate names with commas.",
+      "noteHint": "Optional. Shown in the earlier changes.",
+      "cannotClear": "A saved value cannot be emptied here. Enter another one, or go back to all defaults.",
+      "save": "Save models",
+      "limits": "Limits and blocked models"
+    },
+    "saved": "Saved. New questions use these models.",
+    "history": {
+      "title": "Earlier changes",
+      "change": "Change",
+      "noNote": "Settings changed",
+      "when": "When",
+      "person": "Person ID",
+      "version": "Version",
+      "empty": "No changes yet"
     }
   },
   "adminModelDiagnostics": {
-    "restricted": "Model diagnostics restricted",
-    "restrictedDescription": "You must be signed in to view model provider diagnostics.",
-    "unavailable": "Model diagnostics unavailable",
-    "unavailableDescription": "Your role does not have access to model provider diagnostics.",
-    "loading": "Loading provider diagnostics",
-    "loadingDescription": "Fetching model provider configuration.",
-    "loadError": "Unable to load provider diagnostics",
-    "eyebrow": "Rudix Admin",
-    "title": "Model provider diagnostics",
-    "description": "Verify that generation and embedding providers are configured and reachable. API keys and base URLs are never displayed here.",
-    "adminDescription": "Use Test connection to run a live connectivity probe.",
-    "empty": "No provider configuration found.",
-    "generation": "Generation",
-    "embeddings": "Embeddings",
-    "providerHeading": "{name} provider",
-    "configured": "Configured",
-    "notConfigured": "Not configured",
-    "taskAssignments": "Task assignments",
-    "capabilitiesTitle": "Capabilities",
+    "empty": "No models are set up",
+    "generation": "Answers",
+    "embeddings": "Search",
+    "configured": "Set up",
+    "notConfigured": "Missing on this server",
     "capabilities": {
       "jsonMode": "JSON mode",
-      "toolCalling": "Tool calling",
+      "toolCalling": "Tools",
       "streaming": "Streaming",
       "embedding": "Embedding"
     },
     "contextWindow": "{count}k context",
-    "reindexWarning": "Embedding model dimension does not match the configured vector store size. A full re-index is required before this model can be used.",
-    "credentialsWarning": "Provider credentials are not set in the deployment environment. Calls will fail until the required environment variables are configured.",
+    "reindexWarning": "The search model does not fit the current search index. All documents must be prepared again before it can be used.",
+    "credentialsWarning": "A model has no key on this server. Its calls fail until the operator adds one.",
     "testing": "Testing…",
     "testConnection": "Test connection",
     "statuses": {
-      "ok": "Connected",
+      "ok": "Works",
       "configuration_error": "Not configured",
       "unknown_provider": "Unknown provider",
-      "unreachable": "Unreachable",
+      "unreachable": "Cannot be reached",
       "timeout": "Timed out",
-      "error": "Error"
-    }
+      "error": "Failed"
+    },
+    "explain": "Test whether the models can be reached. Keys and addresses are never shown.",
+    "label": "Model connections",
+    "columns": {
+      "use": "Used for",
+      "model": "Model",
+      "state": "Key",
+      "can": "Can",
+      "tasks": "Tasks",
+      "test": "Connection"
+    },
+    "dimension": "{count} dimensions",
+    "notTested": "Not tested"
   },
   "adminSafetyEvals": {
     "status": "Status",
@@ -6804,48 +6422,38 @@
   },
   "adminApiKeys": {
     "title": "API Keys",
-    "description": "Manage scoped API keys for programmatic access to Rudix.",
     "admin": "Admin",
-    "loading": "Loading API keys…",
     "errors": {
       "permissionRequired": "You need the api_keys:list permission to access this page.",
       "forbidden": "You do not have access to API key management."
     },
-    "copyKey": "Copy key",
-    "copied": "Copied!",
     "created": {
-      "title": "API key created - copy it now",
-      "description": "This is the only time the full key is shown. Store it somewhere safe."
+      "title": "Your API key",
+      "label": "API key"
     },
     "prefix": "Prefix",
-    "scopes": "Scopes",
-    "done": "Done",
+    "scopes": "Allowed to",
     "form": {
-      "createTitle": "Create API Key",
-      "editTitle": "Edit API Key",
+      "createTitle": "New API key",
+      "editTitle": "Edit API key",
       "name": "Name",
       "namePlaceholder": "e.g. CI integration key",
       "description": "Description",
-      "descriptionPlaceholder": "Optional description",
-      "scopesHint": "Scopes cannot be changed after creation. Rotate the key to change scopes."
+      "scopesHint": "Choose only what is needed. This cannot be changed later."
     },
-    "close": "Close",
-    "saving": "Saving…",
     "createKey": "Create key",
-    "createKeyWithPlus": "+ Create key",
     "saveChanges": "Save changes",
-    "cancel": "Cancel",
     "scopeLabels": {
-      "documentsRead": "Documents - read",
-      "documentsWrite": "Documents - write",
-      "collectionsRead": "Collections - read",
-      "collectionsWrite": "Collections - write",
-      "chatWrite": "Chat - write",
-      "evaluationsRun": "Evaluations - run",
-      "evaluationsManage": "Evaluations - manage sets and gates (CI)",
-      "qualityGatesRun": "Quality gates - run (CI)",
-      "webhooksManage": "Webhooks - manage",
-      "connectorsManage": "Connectors - manage"
+      "documentsRead": "Read documents",
+      "documentsWrite": "Change documents",
+      "collectionsRead": "Read collections",
+      "collectionsWrite": "Change collections",
+      "chatWrite": "Ask questions",
+      "evaluationsRun": "Run evaluations",
+      "evaluationsManage": "Manage evaluations",
+      "qualityGatesRun": "Run quality checks",
+      "webhooksManage": "Manage webhooks",
+      "connectorsManage": "Manage connected sources"
     },
     "statuses": {
       "active": "Active",
@@ -6855,21 +6463,25 @@
     "neverUsed": "Never used",
     "expires": "Expires",
     "edit": "Edit",
-    "rotate": "Rotate",
+    "rotate": "Replace key",
     "revoke": "Revoke",
-    "activeKeys": "Active keys",
-    "revokedKeys": "Revoked keys",
     "empty": {
-      "noActive": "No active API keys.",
-      "createOne": "Create one",
-      "enableAccess": "to enable programmatic access."
+      "title": "No API keys",
+      "description": "A key lets another program use Rudix."
     },
     "revokeDialog": {
       "title": "Revoke “{name}”?",
       "description": "The key will stop working immediately. This cannot be undone."
     },
-    "revoking": "Revoking…",
-    "revokeKey": "Revoke key"
+    "revokeKey": "Revoke key",
+    "startsWith": "Starts with",
+    "noScopes": "Nothing",
+    "status": "Status",
+    "rotateKey": "Replace key",
+    "rotateDialog": {
+      "title": "Replace “{name}”?",
+      "description": "You get a new key. The old one stops working at once, so programs that use it need the new key."
+    }
   },
   "agentWorkspace": {
     "statuses": {
@@ -7104,20 +6716,6 @@
       "cacheHit": "Cached result",
       "truncated": "Showing the first steps only."
     },
-    "policy": {
-      "specTokens": "Spec tokens",
-      "withinBudget": "Within budget",
-      "overBudget": "Over budget (not offered)",
-      "noSpec": "Not offered to the loop",
-      "defaultsTitle": "Default run budgets",
-      "defaultsBody": "Environment defaults every run starts with. Token and cost defaults apply to tool-loop runs. A request may lower them but never raise them.",
-      "runtimeMode": "Runtime mode",
-      "maxSteps": "Max steps",
-      "maxToolCalls": "Max tool calls",
-      "maxTokens": "Max tokens",
-      "maxCost": "Max cost (USD)",
-      "specMax": "Max spec tokens per tool"
-    },
     "detailTabs": "Details of the task",
     "backToTasks": "All tasks",
     "trace": {
@@ -7297,25 +6895,14 @@
     }
   },
   "adminRoles": {
-    "adminEyebrow": "Admin",
     "title": "Roles & Permissions",
     "description": "Manage built-in roles and create custom roles for your organization.",
     "createRole": "Create role",
-    "createRoleWithPlus": "+ Create role",
-    "builtInRoles": "Built-in roles",
-    "customRoles": "Custom roles",
     "builtInBadge": "Built-in",
-    "basedOn": "Based on {role}",
-    "morePermissions": "+{count} more",
-    "viewPermissions": "View permissions",
     "edit": "Edit",
     "delete": "Delete",
     "permissions": "Permissions",
-    "close": "Close",
     "cancel": "Cancel",
-    "empty": "No custom roles yet.",
-    "createOne": "Create one",
-    "emptySuffix": "to extend the built-in role set.",
     "form": {
       "createTitle": "Create Custom Role",
       "editTitle": "Edit Custom Role",
@@ -7332,40 +6919,31 @@
     "deleteDialog": {
       "title": "Delete “{name}”?",
       "description": "Members assigned this role will fall back to their base built-in role. This cannot be undone.",
-      "deleting": "Deleting…",
       "confirm": "Delete role"
     },
     "errors": {
       "permissionRequired": "You need the roles:view permission to access this page.",
       "accessDenied": "You do not have access to role management."
-    }
+    },
+    "type": "Type",
+    "custom": "Custom",
+    "customBasedOn": "Custom, based on {role}",
+    "emptyList": "No roles"
   },
   "adminPermissions": {
-    "adminEyebrow": "Admin",
     "title": "Access Management",
     "description": "Manage the role permission matrix and explicit resource-level grants and denies for your organization.",
-    "securityNoteLabel": "Security note:",
-    "securityNote": "Backend authorization is the source of truth. Frontend permission checks are for UX only and never replace backend enforcement. Unsafe changes are blocked automatically.",
     "cancel": "Cancel",
-    "saving": "Saving…",
     "saveChanges": "Save changes",
     "confirmChange": "Confirm change",
     "permission": "Permission",
     "select": "Select…",
-    "all": "all",
-    "never": "never",
-    "revoke": "Revoke",
-    "revoking": "Revoking…",
     "view": "View",
-    "optional": "(optional)",
     "showing": "Showing {count} of {total}",
     "tabs": {
       "roleMatrix": "Role Matrix",
-      "resourceGrants": "Resource Grants",
-      "resourceDenies": "Resource Denies",
       "conflicts": "Conflicts",
-      "accessDebugger": "Access Debugger",
-      "ariaLabel": "Permissions tabs"
+      "conflict": "Conflict"
     },
     "statuses": {
       "active": "Active",
@@ -7384,122 +6962,131 @@
       "blocking": "Blocking",
       "security_risk": "Security risk"
     },
-    "outcomes": {
-      "allow": "Allow",
-      "deny": "Deny",
-      "neutral": "Neutral",
-      "pass": "Passed",
-      "skip": "Skipped"
-    },
     "columns": {
-      "principal": "Principal",
-      "principalType": "Principal type",
-      "principalValue": "Principal value",
       "resource": "Resource",
-      "resourceType": "Resource type",
       "resourceId": "Resource ID",
       "action": "Action",
       "reason": "Reason",
       "status": "Status",
       "expires": "Expires",
-      "subject": "Subject",
       "detected": "Detected",
       "grantId": "Grant ID",
       "denyId": "Deny ID",
-      "type": "Type",
       "severity": "Severity"
-    },
-    "filters": {
-      "allResourceTypes": "All resource types",
-      "allStatuses": "All statuses",
-      "allSeverities": "All severities"
     },
     "matrix": {
       "notGranted": "Not granted",
       "granted": "Granted",
       "grantedOverridden": "Granted (overridden from default)",
-      "descriptionBefore": "The role matrix shows which permissions each built-in role holds. Cells marked with",
-      "descriptionAfter": "differ from the canonical defaults shipped with Rudix.",
-      "editing": "Editing: {role}",
-      "editRolePermissions": "Edit role permissions",
       "editRole": "Edit {role}",
       "confirmOwnerTitle": "Confirm owner role change",
-      "confirmOwnerDescription": "You are modifying the Owner role. This affects all organization owners. Are you sure?"
+      "confirmOwnerDescription": "You are modifying the Owner role. This affects all organization owners. Are you sure?",
+      "empty": "No roles to compare",
+      "legend": "A tick means the role has the permission. A tick with * differs from the default that ships with Rudix."
     },
     "access": {
-      "grant": "grant",
-      "deny": "deny",
-      "grantAction": "Grant",
-      "denyAction": "Deny",
-      "add": "+ Add {kind}",
-      "new": "New resource {kind}",
-      "create": "Create {kind}",
-      "empty": "No {kind} entries match the selected filters.",
-      "emptyGrants": "No grants match the selected filters.",
-      "emptyDenies": "No deny entries match the selected filters.",
       "principalPlaceholder": "e.g. user-uuid or team-name",
-      "blankAll": "(blank = all)",
-      "resourceIdPlaceholder": "Leave blank to apply to all",
-      "reasonPlaceholder": "Optional audit note",
-      "revokeTitle": "Revoke {kind}?",
-      "allParenthetical": "(all)"
+      "reasonPlaceholder": "Optional audit note"
     },
     "conflicts": {
       "detailTitle": "Conflict Detail",
       "noSummary": "No summary available",
       "suggestedRemediation": "Suggested remediation",
-      "updateStatus": "Update status",
-      "resolutionPlaceholder": "Resolution note (optional)",
       "markInvestigating": "Mark investigating",
       "markResolved": "Mark resolved",
       "dismiss": "Dismiss",
-      "scanning": "Scanning…",
       "runScan": "Run scan",
       "scanComplete": "Scan complete - {detected} conflicts detected, {created} new.",
-      "empty": "No conflicts match the current filters.",
-      "runAScan": "Run a scan",
-      "emptySuffix": "to detect new conflicts."
+      "description": "Allow and block rules that contradict each other. A scan looks for new ones.",
+      "none": "No conflicts found",
+      "noneHint": "Run a scan after you change rules or roles.",
+      "note": "Note (optional)"
     },
     "debugger": {
-      "description": "Simulate the policy engine for any user in your organization to see exactly why access is allowed or denied. Only structural access metadata is returned - no resource content is exposed.",
-      "checkAccess": "Check access",
-      "subjectUserId": "Subject user ID",
-      "subjectPlaceholder": "UUID of the user to check",
-      "resourcePlaceholder": "Leave blank to check generic resource access",
-      "checking": "Checking…",
-      "subjectRequired": "Subject user ID is required.",
-      "rule": "Rule",
-      "policyTrace": "Policy trace",
-      "howToGrant": "How to grant access",
-      "requestId": "Request ID"
+      "description": "Simulate the policy engine for any user in your organization to see exactly why access is allowed or denied. Only structural access metadata is returned - no resource content is exposed."
     },
     "errors": {
       "rolesViewRequired": "You need roles:view permission.",
       "securityViewRequired": "You need security_center:view permission.",
       "pagePermissionRequired": "You need the roles:view permission to access this page."
+    },
+    "edit": "Edit",
+    "rules": {
+      "who": "Who",
+      "whoValue": "User ID or name",
+      "what": "What",
+      "idHint": "Leave empty to cover all of this kind.",
+      "allOfThem": "All",
+      "remove": "Remove rule",
+      "grant": {
+        "title": "Allow rules",
+        "description": "Give a person, team or role access to something their role does not include.",
+        "add": "Add allow rule",
+        "formTitle": "New allow rule",
+        "empty": "No allow rules",
+        "removeTitle": "Remove this allow rule?",
+        "removeDescription": "{who} loses this access at once: {action}, {resource}."
+      },
+      "deny": {
+        "title": "Block rules",
+        "description": "Block a person, team or role, even if their role would allow it. A block always wins.",
+        "add": "Add block rule",
+        "formTitle": "New block rule",
+        "empty": "No block rules",
+        "removeTitle": "Remove this block rule?",
+        "removeDescription": "This gives access back: {who} may do what their role allows again ({action}, {resource})."
+      }
+    },
+    "principals": {
+      "user": "Person",
+      "team": "Team",
+      "group": "Group",
+      "role": "Role"
+    },
+    "resources": {
+      "document": "Document",
+      "collection": "Collection",
+      "connector": "Connected source",
+      "connector_source_item": "Item from a source",
+      "citation": "Citation",
+      "graph_entity": "Knowledge graph entry",
+      "graph_evidence": "Knowledge graph evidence",
+      "evaluation": "Evaluation",
+      "saved_answer": "Saved answer",
+      "knowledge_card": "Knowledge card",
+      "api_key": "API key"
+    },
+    "actionNames": {
+      "read_only": "Read only",
+      "list": "See in lists",
+      "view": "Open and read",
+      "search": "Search",
+      "chat": "Use in chat",
+      "cite": "Cite",
+      "create": "Create",
+      "manage": "Manage",
+      "sync": "Sync",
+      "export": "Export",
+      "evaluate": "Evaluate",
+      "delete": "Delete"
     }
   },
   "adminAccessDebugger": {
-    "eyebrow": "Admin · Security",
-    "title": "Access Debugger",
-    "description": "Simulate the authorization policy engine to see exactly why a user can or cannot access a resource. Only structural access metadata is returned - no resource content is exposed. Every simulation is audit-logged.",
-    "securityNoteLabel": "Security note:",
-    "securityNote": "This tool simulates production authorization logic using real database metadata, including grants, denies, ACLs, and collection memberships. Results match backend enforcement. All simulations are tenant-scoped and audit-logged.",
-    "showLess": "Show less",
-    "more": "+{count} more",
+    "title": "Access checker",
+    "description": "Pick a person and an item to see if they have access, and why. No content is shown, and every check is written to the audit log.",
     "statuses": {
-      "allowed": "Allowed",
-      "inherited": "Allowed (via collection)",
-      "denied": "Denied",
-      "restricted": "Restricted (connector ACL)",
-      "unavailable": "Unavailable",
-      "staleAcl": "Stale ACL",
-      "unknown": "Unknown"
+      "allowed": "Has access",
+      "inherited": "Has access through a collection",
+      "denied": "No access",
+      "restricted": "No access: limited by the connected source",
+      "unavailable": "No access: the item is not available",
+      "staleAcl": "Uncertain: source permissions are out of date",
+      "unknown": "Could not be decided"
     },
     "outcomes": {
-      "allow": "Allow",
-      "deny": "Deny",
-      "pass": "Pass",
+      "allow": "Allows",
+      "deny": "Blocks",
+      "pass": "No effect",
       "skip": "Skipped",
       "neutral": "Neutral"
     },
@@ -7516,12 +7103,11 @@
       "systemPolicy": "System Policy"
     },
     "links": {
-      "auditLogs": "View audit logs",
-      "accessManagement": "View access management"
+      "auditLogs": "Open the audit log",
+      "accessManagement": "Open access rules"
     },
     "userSearch": {
       "placeholder": "Search by name or email…",
-      "ariaLabel": "Search user",
       "clear": "Clear user selection",
       "searching": "Searching…",
       "empty": "No users found"
@@ -7529,105 +7115,87 @@
     "result": {
       "rule": "Rule",
       "reason": "Reason",
-      "subject": "Subject",
-      "resource": "Resource",
-      "reasonChain": "Reason Chain",
-      "howToGrant": "How to grant access",
-      "troubleshoot": "Troubleshoot",
-      "effectivePermissions": "Effective permissions ({count})",
+      "reasonChain": "Why",
+      "howToGrant": "How to give access",
+      "effectivePermissions": "All permissions of this person ({count})",
       "policyTrace": "Policy trace ({count} rules)",
-      "requestId": "Request ID"
+      "requestId": "Request ID",
+      "technical": "Technical details"
     },
     "empty": {
-      "title": "No simulation yet",
-      "description": "Select a user, resource type, and action, then click Simulate to see the full access decision."
+      "description": "The answer appears here."
     },
     "form": {
-      "title": "Simulation parameters",
-      "subjectUser": "Subject user",
-      "resourceType": "Resource type",
+      "subjectUser": "Person",
+      "resourceType": "Item",
       "action": "Action",
-      "resourceId": "Resource ID",
-      "resourceIdOptional": "(optional - loads real ACL)",
-      "resourceIdPlaceholder": "UUID of the specific resource",
-      "resourceIdHelp": "When provided, the simulator loads the real grants, denies, and collection memberships for this resource.",
-      "simulate": "Simulate",
-      "simulating": "Simulating…",
-      "simulatingAccess": "Simulating access"
+      "resourceId": "Item ID (optional)",
+      "resourceIdHelp": "With an ID, the rules of that one item are checked too.",
+      "simulate": "Check access"
     },
     "errors": {
-      "permissionRequired": "You need the security_center:view permission to use the Access Debugger.",
-      "selectUser": "Select a subject user first."
+      "permissionRequired": "You need the security_center:view permission to check access."
     }
   },
   "adminSso": {
-    "title": "Enterprise SSO / SAML",
-    "description": "Configure single sign-on so users from your domain authenticate through your identity provider.",
+    "title": "Single sign-on",
+    "description": "People with your email domain sign in through your own identity provider.",
     "statuses": {
-      "enabled": "Enabled",
-      "disabled": "Disabled"
+      "enabled": "On",
+      "disabled": "Off"
     },
     "actions": {
       "edit": "Edit",
       "remove": "Remove",
-      "copy": "Copy",
-      "copied": "Copied",
       "cancel": "Cancel",
-      "testing": "Testing...",
-      "testConnection": "Test Connection",
-      "saving": "Saving...",
-      "saveConfiguration": "Save Configuration"
+      "testConnection": "Test connection",
+      "saveConfiguration": "Save"
     },
     "fields": {
-      "spEntityId": "SP Entity ID",
-      "acsUrl": "ACS URL",
-      "idpMetadataUrl": "IdP Metadata URL",
-      "idpSsoUrl": "IdP SSO URL",
-      "idpEntityId": "IdP Entity ID",
-      "emailDomain": "Email Domain",
-      "ssoType": "SSO Type",
-      "idpMetadataXml": "IdP Metadata XML",
-      "idpSsoUrlOptional": "IdP SSO URL (optional)",
-      "idpEntityIdOptional": "IdP Entity ID (optional)",
-      "changeNoteOptional": "Change Note (optional)",
-      "idpCertificateOptional": "IdP signing certificate (optional)"
+      "spEntityId": "Entity ID",
+      "acsUrl": "Reply address (ACS URL)",
+      "idpMetadataUrl": "Metadata address",
+      "idpSsoUrl": "Sign-in address",
+      "idpEntityId": "Entity ID of the provider",
+      "emailDomain": "Email domain",
+      "ssoType": "Protocol",
+      "idpMetadataXml": "Metadata XML",
+      "state": "Single sign-on",
+      "idpCertificate": "Signing certificate",
+      "changeNote": "Note about this change"
     },
     "hints": {
-      "emailDomain": "e.g. company.com",
-      "metadataUrl": "URL to your IdP's SAML metadata XML endpoint",
-      "metadataXml": "Paste the full XML content from your IdP",
-      "overrideMetadata": "Override parsed from metadata",
+      "emailDomain": "For example company.com",
+      "metadataUrl": "Your identity provider shows this address.",
+      "metadataXml": "Paste the whole text from your identity provider.",
+      "overrideMetadata": "Only needed when the metadata does not contain it.",
       "idpCertificate": "PEM or base64 certificates from your IdP. Paste several during a rotation. Leave empty to keep the current certificate."
     },
     "form": {
-      "enableSso": "Enable SSO for this domain (users will be redirected to your IdP)",
-      "metadataInput": "IdP Metadata Input",
-      "metadataUrl": "Metadata URL",
-      "pasteXml": "Paste XML",
-      "changeNotePlaceholder": "Describe what you changed"
+      "enableSso": "Turn on single sign-on for this domain",
+      "metadataInput": "How to connect",
+      "metadataUrl": "With a metadata address",
+      "pasteXml": "Paste the metadata (XML)",
+      "changeNotePlaceholder": "Describe what you changed",
+      "enableHint": "Save it switched off first, enter the values in your identity provider and test the connection.",
+      "more": "More settings"
     },
     "lastTest": {
-      "label": "Last test:",
-      "success": "success",
-      "failure": "failure",
-      "at": "at {date}"
+      "label": "Last test",
+      "success": "Worked",
+      "failure": "Failed"
     },
     "connection": {
-      "succeeded": "Connection succeeded",
-      "failed": "Connection failed"
+      "succeeded": "The connection works",
+      "failed": "The connection does not work"
     },
     "delete": {
-      "title": "Remove SSO?",
-      "description": "This will remove the SSO configuration for your organization. Users currently logged in via SSO will not be affected until their session expires.",
-      "removing": "Removing...",
-      "confirm": "Remove SSO"
+      "title": "Remove single sign-on?",
+      "description": "Nobody can sign in through your identity provider any more, and all settings are lost. People who are signed in stay until their session ends. Those without a password need one first. This cannot be undone.",
+      "confirm": "Remove single sign-on"
     },
     "errors": {
-      "permissionRequired": "Only organization owners and administrators can access SSO configuration.",
-      "loadFailed": "Failed to load SSO configuration.",
-      "saveFailed": "Failed to save SSO configuration.",
-      "removeFailed": "Failed to remove SSO configuration.",
-      "testFailed": "Connection test failed."
+      "permissionRequired": "Only organization owners and administrators can access SSO configuration."
     },
     "certificate": {
       "label": "Signing certificate",
@@ -7636,85 +7204,85 @@
       "invalid": "could not be read",
       "missingGuidance": "SSO sign-in is refused until a signing certificate is configured. Import your IdP metadata (XML) or paste the certificate, then save.",
       "errorGuidance": "If users see “The sign-in response could not be accepted”, the reason is recorded in the audit log (auth.sso.callback.failed)."
+    },
+    "notSetUp": "Not set up. Only an owner can set this up.",
+    "giveToIdp": "Enter these in your identity provider",
+    "idpDetails": "Details of your identity provider",
+    "accessWarning": {
+      "enable": "After saving, people with this domain are sent to your identity provider. If the connection does not work, they cannot sign in. Keep one owner who can sign in another way.",
+      "disable": "After saving, nobody can sign in through your identity provider. People without a password need one first.",
+      "domain": "After saving, people with the old domain can no longer sign in through your identity provider."
     }
   },
   "adminScim": {
-    "title": "SCIM Provisioning & Domain Verification",
+    "title": "Provisioning and domains",
     "description": "Automate user lifecycle via SCIM 2.0 and verify organization-owned domains.",
     "provisioning": {
-      "title": "SCIM 2.0 Provisioning",
-      "description": "Connect your identity provider (Okta, Azure AD, etc.) to automatically provision and deprovision users."
-    },
-    "statuses": {
-      "active": "Active",
-      "notConfigured": "Not configured"
+      "title": "Automatic accounts (SCIM)",
+      "description": "Your identity provider adds, changes and turns off accounts for you."
     },
     "domainStatuses": {
-      "pending": "pending",
-      "verified": "verified",
-      "failed": "failed"
+      "pending": "Waiting for the DNS record",
+      "verified": "Verified",
+      "failed": "Not verified"
     },
     "fields": {
-      "baseUrl": "SCIM Base URL",
-      "tokenHint": "Token (last 4 chars)"
+      "baseUrl": "SCIM address",
+      "tokenHint": "Token ends with"
     },
     "stats": {
-      "provisioned": "Provisioned",
-      "deprovisioned": "Deprovisioned"
+      "provisioned": "Accounts added",
+      "deprovisioned": "Accounts turned off"
     },
     "sync": {
-      "lastSync": "Last sync:",
-      "error": "Error"
+      "lastSync": "Last sync",
+      "error": "The last sync failed",
+      "never": "Not yet"
     },
     "actions": {
-      "rotateToken": "Rotate Token",
-      "disableScim": "Disable SCIM",
-      "enableScim": "Enable SCIM",
-      "enabling": "Enabling…",
-      "disabling": "Disabling…",
-      "rotating": "Rotating…",
-      "addDomain": "Add Domain",
-      "adding": "Adding…",
-      "copy": "Copy",
-      "copied": "Copied!",
-      "hide": "Hide",
-      "instructions": "Instructions",
-      "checking": "Checking…",
-      "checkDns": "Check DNS",
+      "rotateToken": "Replace token",
+      "disableScim": "Turn off",
+      "enableScim": "Turn on",
+      "addDomain": "Add domain",
+      "instructions": "Show DNS record",
+      "checkDns": "Check now",
       "remove": "Remove",
-      "cancel": "Cancel"
+      "done": "Done"
     },
     "token": {
-      "saveWarning": "Save your SCIM bearer token - it will not be shown again.",
-      "instructions": "Paste this token into your identity provider's SCIM configuration as the Bearer Token.",
-      "dismiss": "I've saved it, dismiss"
+      "instructions": "Enter it in your identity provider as the bearer token.",
+      "title": "Your SCIM token",
+      "label": "Token"
     },
     "domains": {
-      "title": "Domain Verification",
-      "description": "Verify your organization owns a domain before enforcing domain-based access controls.",
-      "empty": "No domains added yet. Add a domain above to start verification.",
-      "lastChecked": "Last checked: {date}",
-      "dnsInstructions": "Add the following DNS TXT record to verify ownership:",
+      "title": "Your domains",
+      "description": "Prove that a domain belongs to your organization.",
+      "empty": "No domains",
+      "lastChecked": "Checked",
+      "dnsInstructions": "Add this TXT record where you manage the domain.",
       "name": "Name",
       "value": "Value",
-      "propagationHelp": "After adding the record, click “Check DNS” to verify. DNS propagation can take up to 48 hours."
+      "propagationHelp": "Then choose “Check now”. It can take up to 48 hours until the record is visible.",
+      "domain": "Domain",
+      "recordTitle": "DNS record for {domain}",
+      "removeTitle": "Remove {domain}?",
+      "removeDescription": "The proof for this domain is lost. To use it again you have to verify it again."
     },
     "disable": {
-      "title": "Disable SCIM?",
-      "description": "This will remove your SCIM configuration and bearer token. Provisioned users will not be removed but future sync events will fail."
+      "title": "Turn off automatic accounts?",
+      "description": "The token stops working and your identity provider can no longer add or turn off accounts. People who leave keep their access until you remove them here. Existing accounts stay."
     },
     "rotate": {
-      "title": "Rotate SCIM token?",
-      "description": "The current bearer token will be invalidated immediately. You must update your identity provider configuration with the new token before the next sync."
+      "title": "Replace the token?",
+      "description": "The old token stops working at once. Enter the new one in your identity provider before the next sync."
     },
     "errors": {
       "permissionRequired": "Only organization owners and administrators can access SCIM provisioning.",
-      "loadFailed": "Failed to load SCIM configuration.",
       "ownerOnly": "Only owners can configure SCIM provisioning."
     },
     "support": {
       "title": "Supported provisioning",
-      "body": "Users: create, update, deactivate, and delete. Filters: userName, externalId, and emails. Deactivating a user signs them out everywhere. Groups are not supported."
+      "body": "Works for people, not for groups. Turning off an account signs the person out everywhere."
     }
   },
   "adminFeedbackReview": {
@@ -7819,48 +7387,39 @@
   "adminDocumentDeletion": {
     "access": {
       "adminRequired": "Admin access required",
-      "adminRequiredDescription": "You do not have permission to view the deletion status dashboard.",
-      "denied": "Access denied",
-      "deniedDescription": "You do not have permission to view document deletion status."
+      "adminRequiredDescription": "You do not have permission to view the deletion status dashboard."
     },
     "header": {
       "title": "Document deletion status",
-      "description": "Documents in deletion lifecycle states. Retry stuck or failed cleanups."
+      "description": "Documents on their way out. A deletion removes the file, its text and its search entries."
     },
     "actions": {
-      "allDocuments": "All documents",
-      "retry": "Retry",
-      "previous": "Previous",
-      "next": "Next"
+      "retry": "Try again"
     },
     "statuses": {
-      "delete_requested": "Delete requested",
+      "delete_requested": "Waiting",
       "deleting": "Deleting",
-      "retained_by_policy": "Retained",
-      "failed": "Failed cleanup"
+      "retained_by_policy": "Kept by a rule",
+      "failed": "Not fully deleted"
     },
     "filters": {
-      "includeFailed": "Include documents with failed cleanup"
+      "includeFailed": "Also show documents that were not fully deleted"
     },
     "feedback": {
-      "retryQueued": "Retry queued for document {documentId}. Status: {status}."
+      "retryQueued": "The deletion of {name} starts again."
     },
     "fields": {
-      "trace": "Trace",
+      "trace": "Request ID",
       "filename": "Filename",
       "type": "Type",
       "status": "Status",
-      "requestedAt": "Requested at",
-      "holdError": "Hold / error",
-      "actions": "Actions"
+      "requestedAt": "Requested",
+      "holdError": "Reason",
+      "id": "Document ID"
     },
     "states": {
-      "loading": "Loading deletion status...",
-      "emptyTitle": "No documents in deletion states",
-      "emptyDescription": "All document deletions have completed cleanly. No pending or stuck operations."
-    },
-    "pagination": {
-      "range": "{start}–{end} of {total}"
+      "emptyTitle": "No deletions in progress",
+      "emptyDescription": "Every requested deletion has finished."
     }
   },
   "adminFeatureFlags": {
@@ -7964,138 +7523,113 @@
   },
   "adminFailedJobs": {
     "statuses": {
-      "failed": "failed",
-      "retrying": "retrying",
-      "resolved": "resolved",
-      "cancelled": "cancelled"
+      "failed": "Failed",
+      "retrying": "Trying again",
+      "resolved": "Done",
+      "cancelled": "Stopped"
     },
     "jobTypes": {
-      "extraction": "Extraction",
-      "deletion_cleanup": "Deletion cleanup",
-      "reindex": "Reindex",
-      "evaluation": "Evaluation",
-      "dead_letter": "Dead letter"
+      "extraction": "Reading a document",
+      "deletion_cleanup": "Deleting a document",
+      "reindex": "Processing a document again",
+      "evaluation": "Quality test",
+      "dead_letter": "Undelivered message",
+      "connector_sync": "Sync of a connected source",
+      "connector_sync_schedule": "Planning of syncs"
     },
     "drawer": {
       "title": "Job detail",
-      "closeDrawer": "Close drawer",
-      "auditLog": "Audit log"
-    },
-    "actions": {
-      "close": "Close",
-      "retry": "Retry",
-      "retrying": "Retrying…",
-      "cancel": "Cancel",
-      "cancelling": "Cancelling…",
-      "resolving": "Resolving…",
-      "markResolved": "Mark resolved",
-      "view": "View",
-      "refresh": "Refresh",
-      "refreshing": "Refreshing…",
-      "bulkRetry": "Bulk retry ({count})",
-      "previous": "Prev",
-      "next": "Next"
+      "auditLog": "What was tried"
     },
     "fields": {
       "status": "Status",
-      "jobType": "Job type",
       "taskName": "Task name",
       "queue": "Queue",
       "attempts": "Attempts",
-      "retryable": "Retryable",
+      "retryable": "New attempt",
       "relatedEntity": "Related {type}",
-      "errorCode": "Error code",
-      "lastAttempted": "Last attempted",
+      "errorCode": "Error",
+      "lastAttempted": "Last attempt",
       "created": "Created",
-      "resolved": "Resolved",
+      "resolved": "Done",
       "errorMessage": "Error message",
-      "type": "Type",
-      "task": "Task"
-    },
-    "values": {
-      "yes": "Yes",
-      "notIdempotent": "No - non-idempotent"
+      "type": "Job"
     },
     "states": {
-      "loadingDetail": "Loading job detail…",
-      "loadingList": "Loading failed jobs…",
-      "empty": "No failed jobs match the current filters."
+      "empty": "No failed jobs",
+      "emptyHint": "Everything in the background has finished."
     },
     "access": {
       "restrictedTitle": "Admin access restricted",
       "restrictedDescription": "Only owner and admin roles can access the failed jobs dashboard."
     },
     "header": {
-      "eyebrow": "Rudix Admin",
       "title": "Failed jobs",
-      "description": "Inspect and safely retry failed background jobs - extraction, chunking, indexing, evaluation, and deletion tasks."
+      "description": "Work in the background that did not finish. Try it again, or close it when nothing is left to do."
     },
     "filters": {
-      "allTypes": "All types",
-      "allStatuses": "All statuses",
-      "retryableOnly": "Retryable only"
+      "retryableOnly": "Possible"
     },
-    "table": {
-      "selectJob": "Select job {id}",
-      "selectAll": "Select all on page"
+    "auditActions": {
+      "retry": "Tried again",
+      "cancel": "Stopped",
+      "mark_resolved": "Marked as done"
     },
-    "pagination": {
-      "summary": "{total} total - page {page} of {totalPages}"
-    }
+    "steps": {
+      "retry": "Try again",
+      "cancel": "Stop",
+      "resolve": "Mark as done"
+    },
+    "notRepeatable": "This job cannot be repeated safely, so there is no new attempt.",
+    "bulkResult": "{queued, plural, one {# job is tried again} other {# jobs are tried again}}{skipped, plural, =0 {.} one {, # was left out because it cannot be repeated.} other {, # were left out because they cannot be repeated.}}"
   },
   "adminSourceHealth": {
     "header": {
-      "eyebrow": "Rudix Admin",
-      "title": "Source health",
-      "description": "See whether files, collections, connectors, and graph-backed sources are healthy enough for reliable answers, and act on what needs attention."
+      "description": "Files, collections and connected sources that need a look, so that answers stay reliable."
     },
     "access": {
       "restrictedTitle": "Admin access restricted",
       "restrictedDescription": "Only owner and admin roles can access the source health dashboard."
     },
     "states": {
-      "loadingSummary": "Loading source health summary…",
-      "loadingCharts": "Loading charts…",
-      "loadingList": "Loading sources…",
-      "loadingDetail": "Loading error detail…",
-      "empty": "No sources match the current filters."
+      "empty": "No sources yet",
+      "emptyHint": "Sources appear here after the first upload or connection."
     },
     "metrics": {
       "totalSources": "Total sources",
-      "indexed": "Indexed",
-      "failedIndexing": "Failed indexing",
-      "pending": "Pending",
-      "ocrRequired": "OCR required",
-      "ocrLowConfidence": "Low OCR confidence",
-      "tableExtractionWarnings": "Table extraction warnings",
+      "indexed": "Ready to search",
+      "failedIndexing": "Could not be processed",
+      "pending": "In progress",
+      "ocrRequired": "Read by text recognition",
+      "ocrLowConfidence": "Hard to read scans",
+      "tableExtractionWarnings": "Tables to check",
       "missingMetadata": "Missing metadata",
-      "stale": "Stale",
-      "deprecated": "Deprecated",
+      "stale": "Outdated",
+      "deprecated": "Marked as replaced",
       "expired": "Expired",
       "unreviewed": "Unreviewed",
       "needsReview": "Needs review"
     },
     "charts": {
-      "statusDistribution": "Source status distribution",
-      "indexingFailures": "Indexing failures (last 30 days)",
-      "staleByCollection": "Stale documents by collection",
-      "ocrQuality": "OCR quality",
-      "reviewNeedsByOwner": "Review needs by owner",
-      "connectorFreshness": "Connector-backed freshness",
-      "empty": "No data yet."
+      "statusDistribution": "By status",
+      "indexingFailures": "Failures in the last 30 days",
+      "staleByCollection": "Outdated documents by collection",
+      "ocrQuality": "Text recognition",
+      "reviewNeedsByOwner": "Reviews due by owner",
+      "connectorFreshness": "Last sync of connected sources",
+      "empty": "No data yet.",
+      "neverSynced": "Never",
+      "daysAgo": "{count, plural, =0 {Today} one {# day ago} other {# days ago}}"
     },
     "filters": {
-      "all": "All",
       "sourceType": "Source type",
       "status": "Status",
-      "statusPlaceholder": "e.g. indexed, failed",
       "freshness": "Freshness",
-      "ocrQuality": "OCR quality",
-      "reviewStatus": "Review status",
-      "graphIndexed": "Graph-backed",
-      "missingMetadataOnly": "Missing metadata only",
-      "search": "Search",
-      "searchPlaceholder": "Search by name"
+      "ocrQuality": "Text recognition",
+      "reviewStatus": "Review",
+      "graphIndexed": "In the knowledge graph",
+      "searchPlaceholder": "Search by name",
+      "metadata": "Metadata"
     },
     "sourceTypes": {
       "file": "File",
@@ -8103,70 +7637,104 @@
       "collection": "Collection"
     },
     "table": {
-      "sourceName": "Source name",
+      "sourceName": "Name",
       "sourceType": "Type",
       "collection": "Collection",
       "owner": "Owner",
       "status": "Status",
-      "lastIndexed": "Last indexed",
-      "lastUpdated": "Last updated",
+      "lastIndexed": "Processed",
+      "lastUpdated": "Changed",
       "freshness": "Freshness",
-      "ocrQuality": "OCR quality",
-      "reviewStatus": "Review status",
-      "actions": "Actions"
+      "ocrQuality": "Text recognition",
+      "reviewStatus": "Review"
     },
     "badges": {
       "missingMetadata": "Missing metadata"
     },
     "actions": {
-      "reindex": "Re-index",
-      "ocrRetry": "Retry OCR",
+      "reindex": "Process again",
+      "ocrRetry": "Repeat text recognition",
       "assignReviewer": "Assign reviewer",
-      "markVerified": "Mark verified",
-      "markDeprecated": "Mark deprecated",
-      "open": "Open",
-      "viewError": "View error",
+      "markVerified": "Mark as checked",
+      "markDeprecated": "Mark as replaced",
+      "viewError": "Show problem",
       "export": "Export",
-      "refresh": "Refresh",
-      "refreshing": "Refreshing…",
-      "previous": "Prev",
-      "next": "Next",
-      "close": "Close",
-      "save": "Save",
-      "saving": "Saving…"
+      "save": "Save"
     },
     "dialog": {
       "assignReviewerTitle": "Assign reviewer",
-      "reviewerId": "Reviewer user ID",
-      "reviewerIdPlaceholder": "Paste a user ID",
-      "dueDate": "Review due date"
+      "dueDate": "Review due date",
+      "dueDateHint": "Leave empty for no date."
     },
     "drawer": {
-      "errorTitle": "Source error detail",
+      "errorTitle": "Problem with this source",
       "errorMessage": "Error message",
-      "extractionWarnings": "Extraction warnings",
-      "tableWarnings": "Table extraction warnings",
-      "tableWarningLine": "Page {page} - confidence {confidence}%",
+      "extractionWarnings": "Warnings while reading",
+      "tableWarnings": "Tables to check",
+      "tableWarningLine": "Page {page}, {confidence}% certain",
       "noIssues": "No error details recorded for this source."
     },
-    "pagination": {
-      "summary": "{total} total - page {page} of {totalPages}"
+    "sources": "Sources",
+    "toCheck": "Worth a look",
+    "allGood": "Nothing needs a look right now.",
+    "allNumbers": "All numbers",
+    "statuses": {
+      "indexed": "Ready",
+      "uploaded": "Uploaded",
+      "processing": "Processing",
+      "pending_scan": "Waiting for virus check",
+      "failed": "Failed",
+      "extraction_failed": "Could not be read",
+      "infected": "Virus found",
+      "quarantined": "In quarantine",
+      "blocked": "Blocked",
+      "ocr_applied": "Text recognized",
+      "skipped": "Skipped",
+      "unsupported": "Not supported",
+      "delete_requested": "Deletion requested",
+      "deleting": "Being deleted",
+      "retained_by_policy": "Kept by a rule",
+      "healthy": "Healthy",
+      "degraded": "Some documents failed",
+      "pending": "In progress",
+      "archived": "Archived"
+    },
+    "freshness": {
+      "fresh": "Up to date",
+      "stale": "Outdated",
+      "expired": "Expired"
+    },
+    "ocr": {
+      "high": "Good",
+      "medium": "Fair",
+      "low": "Hard to read",
+      "failed": "Failed",
+      "not_required": "Not needed"
+    },
+    "review": {
+      "current": "Current",
+      "trusted": "Checked",
+      "needs_review": "Needs review",
+      "stale": "Outdated",
+      "expired": "Expired",
+      "archived": "Archived"
+    },
+    "graph": {
+      "yes": "Yes",
+      "no": "No",
+      "failed": "Failed"
     }
   },
   "adminPermissionsAccess": {
     "header": {
-      "eyebrow": "Rudix Admin",
-      "title": "Permissions & access",
-      "description": "See who can access which resources, spot over-permissioned users, and resolve access conflicts across files, collections, connectors, citations, and graph evidence."
+      "title": "Who has access",
+      "description": "Every person and what they can reach. Open a row's menu to check or change it."
     },
     "access": {
       "restrictedTitle": "Admin access restricted",
       "restrictedDescription": "Only users with security center access can view the permissions & access report."
     },
     "states": {
-      "loadingSummary": "Loading summary…",
-      "loadingCharts": "Loading charts…",
-      "loadingRows": "Loading access rows…",
       "empty": "No access rows match the current filters."
     },
     "metrics": {
@@ -8176,9 +7744,9 @@
       "externalUsersHeuristic": "External users (estimated)",
       "broadAccessUsers": "Broad access users",
       "permissionConflicts": "Permission conflicts",
-      "orphanedGrants": "Orphaned grants",
-      "expiredGrants": "Expired grants",
-      "connectorAclMismatches": "Connector ACL mismatches",
+      "orphanedGrants": "Allow rules without an owner",
+      "expiredGrants": "Expired allow rules",
+      "connectorAclMismatches": "Differences to source permissions",
       "resourcesWithoutOwner": "Resources with no owner",
       "unauthorizedAttempts": "Unauthorized access attempts"
     },
@@ -8191,52 +7759,49 @@
       "empty": "No data yet."
     },
     "accessSource": {
-      "explicit_grant": "Explicit grant",
-      "explicit_deny": "Explicit deny",
-      "connector_acl": "Connector ACL",
+      "explicit_grant": "Allow rule",
+      "explicit_deny": "Block rule",
+      "connector_acl": "Connected source",
       "conflict": "Conflict",
-      "inherited_org_wide": "Inherited (org-wide)",
-      "inherited_restricted": "Inherited (restricted)"
+      "inherited_org_wide": "Open to everyone",
+      "inherited_restricted": "Limited"
     },
     "filters": {
-      "all": "All",
       "role": "Role",
       "accessSource": "Access source",
       "resourceType": "Resource type",
-      "resourceTypePlaceholder": "e.g. document",
       "conflictStatus": "Conflict status",
-      "search": "Search",
       "searchPlaceholder": "Search by user, email, or resource"
     },
     "table": {
       "user": "User",
-      "role": "Role",
       "team": "Team",
       "resource": "Resource",
       "accessLevel": "Access level",
       "accessSource": "Access source",
-      "conflictStatus": "Conflict status",
       "lastAccess": "Last access",
-      "actions": "Actions",
       "unknownUser": "Unknown user"
     },
     "actions": {
-      "manageConflicts": "Manage conflicts",
-      "export": "Export",
+      "export": "Export CSV",
       "refresh": "Refresh",
-      "refreshing": "Refreshing…",
-      "openDebugger": "Open access debugger",
-      "reviewUser": "Review user permissions",
-      "reviewResource": "Review resource permissions",
-      "removeBroadAccess": "Remove broad access",
-      "removing": "Removing…",
-      "fixConflict": "Fix conflict",
-      "fixing": "Fixing…",
-      "previous": "Prev",
-      "next": "Next"
+      "openDebugger": "Check this access",
+      "removeBroadAccess": "Remove access",
+      "fixConflict": "Look into the conflict",
+      "reviewRules": "Open access rules"
     },
-    "pagination": {
-      "summary": "{total} total - page {page} of {totalPages}"
+    "toCheck": "Worth a look",
+    "nothingToCheck": "Nothing stands out.",
+    "allNumbers": "All numbers",
+    "conflictStatus": {
+      "open": "Conflict: open",
+      "investigating": "Conflict: being looked at",
+      "resolved": "Conflict: resolved",
+      "dismissed": "Conflict: dismissed"
+    },
+    "removeDialog": {
+      "title": "Remove this access?",
+      "description": "{person} loses the extra access to {resource} at once."
     }
   },
   "adminUsageAdoption": {
@@ -8535,29 +8100,26 @@
       "restrictedDescription": "Only owner and admin roles can request workspace import or export jobs."
     },
     "header": {
-      "eyebrow": "Workspace Portability",
-      "title": "Import and export data",
-      "description": "Request sanitized workspace exports, validate import artifacts, and download job outputs. Exports exclude document files, embeddings, API key hashes, webhook secrets, and connector credentials.",
-      "jobsTracked": "jobs tracked"
+      "title": "Settings and history",
+      "description": "Copy settings, collections and history as one file. Documents, keys and passwords are never in it."
     },
     "export": {
-      "title": "Request export",
-      "description": "Choose the workspace sections to package into a JSON artifact.",
-      "sanitized": "Sanitized",
-      "maxRows": "Max rows per section"
+      "title": "Export settings",
+      "description": "Choose what goes into the file.",
+      "maxRows": "Most entries per part"
     },
     "import": {
-      "title": "Validate import",
-      "description": "Paste a Rudix workspace export JSON. Validation always runs before any records are created.",
-      "applyRecords": "Apply validated records for collections, metadata fields, and evaluation datasets"
+      "title": "Import settings",
+      "description": "Paste the whole text. It is always checked first.",
+      "applyRecords": "Also create the entries",
+      "content": "Content of the export file",
+      "applyHint": "Collections, metadata fields and evaluation datasets are created if the check succeeds."
     },
     "actions": {
-      "creatingExport": "Creating export...",
-      "createExport": "Create export job",
-      "validatingImport": "Validating import...",
-      "validateImport": "Validate import",
-      "refresh": "Refresh",
-      "download": "Download"
+      "createExport": "Export",
+      "validateImport": "Check file",
+      "download": "Download",
+      "applyImport": "Check and import"
     },
     "sections": {
       "collections": "Collections",
@@ -8571,30 +8133,27 @@
       "webhook_metadata": "Webhook metadata"
     },
     "validation": {
-      "selectSection": "Select at least one export section.",
-      "objectRequired": "Import artifact must be a JSON object.",
-      "invalidJson": "Invalid JSON."
+      "selectSection": "Choose at least one part.",
+      "invalidJson": "This is not the content of an export file.",
+      "rowLimit": "Enter a whole number from 1 to {max}."
     },
     "jobs": {
-      "title": "Job status",
-      "description": "Recent export and import jobs for this organization.",
+      "title": "Exports and imports",
       "failedRecords": " / {count} failed"
     },
     "states": {
       "loadingTitle": "Loading portability jobs",
       "loadingDescription": "Fetching the latest import and export activity.",
       "errorTitle": "Unable to load portability jobs",
-      "emptyTitle": "No portability jobs yet",
-      "emptyDescription": "Create an export or validate an import to start tracking jobs here."
+      "emptyTitle": "No exports or imports yet"
     },
     "fields": {
       "type": "Type",
       "status": "Status",
-      "sections": "Sections",
-      "records": "Records",
-      "artifact": "Artifact",
+      "sections": "Content",
+      "records": "Entries",
       "created": "Created",
-      "actions": "Actions"
+      "size": "Size"
     },
     "jobTypes": {
       "export": "Export",
@@ -8609,11 +8168,8 @@
       "validation_failed": "Validation failed",
       "expired": "Expired"
     },
-    "values": {
-      "unavailable": "N/A"
-    },
     "full": {
-      "title": "Full organization export",
+      "title": "Whole organization",
       "description": "Create an encrypted archive of this whole organization to move it to another Rudix instance or keep as a backup. Only the owner can export, and the archive can only be opened with the passphrase you choose.",
       "ownerOnly": "Owner only",
       "reauthDescription": "Exporting the organization needs a fresh confirmation of your password.",
@@ -9025,13 +8581,7 @@
     }
   },
   "adminBots": {
-    "header": {
-      "eyebrow": "Collaboration",
-      "title": "Slack and Teams bots",
-      "description": "Connect workspaces, choose which sources each channel can search, map people to Rudix accounts, and follow usage."
-    },
     "states": {
-      "loading": "Loading bot installations…",
       "forbiddenTitle": "Admins only",
       "forbiddenDescription": "Only owners and admins of this organization can manage these settings.",
       "rateLimited": "Too many requests. Wait a moment, then try again.",
@@ -9039,135 +8589,126 @@
       "errorTitle": "Something went wrong",
       "retry": "Retry"
     },
-    "selectedTitle": "Settings for {name}",
     "slack": {
-      "title": "Slack",
       "connect": "Connect Slack",
-      "connecting": "Opening Slack…",
-      "help": "You will approve the Rudix app in Slack and come back here.",
       "unsafeUrl": "The Slack sign-in link was not valid, so it was not opened."
     },
     "teams": {
-      "title": "Microsoft Teams",
-      "formLabel": "Install the Teams bot",
-      "workspaceId": "Bot or app ID",
-      "tenantId": "Tenant ID (optional)",
-      "displayName": "Display name (optional)",
-      "credential": "Bot credential",
-      "credentialHelp": "Stored encrypted and never shown again.",
-      "required": "Required",
-      "submit": "Install Teams bot",
-      "saving": "Installing…",
-      "saved": "Teams bot installed."
-    },
-    "installations": {
-      "title": "Installations",
-      "emptyTitle": "No bots connected yet",
-      "emptyDescription": "Connect Slack or install the Teams bot to get started.",
-      "provider": {
-        "slack": "Slack",
-        "teams": "Teams"
-      },
-      "status": {
-        "enabled": "Enabled",
-        "disabled": "Disabled"
-      },
-      "credentialConfigured": "Credential set",
-      "credentialMissing": "No credential",
-      "selected": "Selected",
-      "manage": "Manage {name}"
-    },
-    "channelScopes": {
-      "title": "Channel sources",
-      "description": "Limit what a channel can search. A mapping only narrows access: each person still sees only what their own Rudix account can see.",
-      "loading": "Loading channel sources…",
-      "empty": "No channels mapped. Every channel uses the default sources.",
-      "summary": "{channel} · {collections} collections · {documents} documents",
-      "removeChannel": "Remove channel {channel}",
-      "remove": "Remove",
-      "addTitle": "Map a channel",
-      "channelId": "Channel ID",
-      "label": "Label (optional)",
-      "collections": "Collections",
-      "documentIds": "Document IDs (optional)",
-      "documentIdsHelp": "Separate IDs with commas or spaces.",
-      "add": "Add channel",
-      "save": "Save channel settings",
-      "saving": "Saving…",
-      "saved": "Channel settings saved.",
-      "searchCollections": "Search collections",
-      "loadingCollections": "Loading collections…",
-      "noCollections": "No collections found.",
-      "errors": {
-        "channelRequired": "Enter a channel ID.",
-        "duplicateChannel": "That channel is already mapped.",
-        "invalidDocumentIds": "One or more document IDs are not valid.",
-        "targetRequired": "Choose at least one collection or document.",
-        "unknown_collection": "A selected collection does not belong to this organization.",
-        "unknown_document": "A listed document does not belong to this organization."
-      }
-    },
-    "allowedScopes": {
-      "title": "Allowed scopes",
-      "help": "Choose which kinds of questions the bot accepts.",
-      "modes": {
-        "all": "All permitted sources",
-        "collection": "Collections",
-        "documents": "Specific documents",
-        "none": "No document scope"
-      },
-      "requireMapping": "Only answer in mapped channels"
-    },
-    "mappings": {
-      "title": "People",
-      "description": "Link each Slack or Teams user to the Rudix account whose permissions apply.",
-      "loading": "Loading people…",
-      "emptyTitle": "No people mapped yet",
-      "externalUser": "Slack or Teams user ID",
-      "rudixUser": "Rudix user",
-      "status": "Status",
-      "statuses": {
-        "active": "Active",
-        "disabled": "Disabled"
-      },
-      "formLabel": "Map a person",
-      "chooseMember": "Choose a member",
-      "rudixUserIdPlaceholder": "Rudix user ID",
-      "externalEmail": "Email (optional)",
-      "save": "Save person",
-      "saving": "Saving…",
-      "invalid": "Check the user ID, Rudix user, and email."
+      "title": "Connect Teams",
+      "submit": "Connect",
+      "id": "Bot ID",
+      "idHint": "The app ID of the bot in Azure.",
+      "secret": "Bot password",
+      "secretHint": "Stored encrypted and never shown again.",
+      "tenant": "Tenant ID",
+      "tenantHint": "Only if your bot belongs to one organization.",
+      "name": "Name",
+      "nameHint": "How the bot is called in this list."
     },
     "usage": {
       "title": "Usage",
-      "range": "Period",
+      "range": "Time",
       "days": "Last {days} days",
-      "loading": "Loading usage…",
-      "emptyTitle": "No questions yet",
-      "emptyDescription": "Questions asked through this bot will show here.",
-      "requests": "Questions",
-      "distinctUsers": "People",
-      "lastActivity": "Last activity",
-      "never": "Never",
       "outcomes": {
         "requested": "Asked",
         "completed": "Answered",
         "failed": "Failed",
-        "rejected_disabled": "Bot disabled",
-        "rejected_unmapped_user": "Person not mapped",
-        "rejected_inactive_user": "Account inactive",
-        "rejected_rate_limited": "Rate limited",
-        "rejected_scope": "Scope not allowed"
-      }
+        "rejected_disabled": "Bot was off",
+        "rejected_unmapped_user": "Person not connected",
+        "rejected_inactive_user": "Account turned off",
+        "rejected_rate_limited": "Too many questions",
+        "rejected_scope": "Sources not allowed"
+      },
+      "empty": "No questions in this time",
+      "emptyHint": "Questions asked through this bot appear here.",
+      "questions": "Questions",
+      "people": "People",
+      "last": "Last question"
     },
     "disconnect": {
-      "open": "Disconnect",
-      "disconnected": "Disconnected",
       "title": "Disconnect {name}?",
-      "description": "The bot stops answering and its stored credential is deleted. You can connect it again later.",
-      "cancel": "Cancel",
-      "confirm": "Disconnect",
-      "working": "Disconnecting…"
+      "action": "Disconnect",
+      "text": "The bot stops answering at once and its stored password is deleted. You can connect it again later."
+    },
+    "list": {
+      "label": "Connected bots",
+      "name": "Name",
+      "app": "App",
+      "slack": "Slack",
+      "teams": "Microsoft Teams",
+      "status": "Status",
+      "on": "On",
+      "off": "Off",
+      "noSecret": "No password stored",
+      "disconnected": "Disconnected",
+      "workspace": "Workspace ID",
+      "open": "Open settings",
+      "back": "All bots",
+      "empty": "No bots connected yet",
+      "emptyHint": "Connect Slack or Teams, then people can ask questions where they already talk."
+    },
+    "channels": {
+      "title": "Channels",
+      "explain": "Choose what a channel can search. A person still sees only what their own account may see.",
+      "channel": "Channel",
+      "add": "Add channel",
+      "save": "Save channel",
+      "edit": "Edit",
+      "remove": "Remove",
+      "removeTitle": "Remove {name}?",
+      "removeOpen": "The limit is gone: in this channel the bot searches everything a person may see.",
+      "removeStrict": "The bot stops answering in this channel.",
+      "empty": "No channel has its own sources",
+      "emptyOpen": "In every channel the bot searches what the person may see.",
+      "emptyStrict": "The bot answers only in listed channels, so it answers nowhere now.",
+      "id": "Channel ID",
+      "idHint": "In Slack: open the channel details and copy the ID at the bottom.",
+      "name": "Name",
+      "nameHint": "Shown in this list only.",
+      "taken": "This channel is already in the list.",
+      "collections": "Collections",
+      "chosen": "{count, plural, =0 {None chosen} other {# chosen}}",
+      "single": "Single documents",
+      "documents": "Document IDs",
+      "documentsShort": "Documents",
+      "documentsHint": "Separate IDs with commas or new lines.",
+      "badDocuments": "One of these is not a document ID.",
+      "chooseOne": "Choose at least one collection or document.",
+      "errors": {
+        "unknown_collection": "A chosen collection no longer exists in this organization.",
+        "unknown_document": "A document ID does not belong to this organization."
+      }
+    },
+    "collections": {
+      "search": "Search collections",
+      "empty": "No collections found"
+    },
+    "rules": {
+      "title": "What the bot accepts",
+      "onlyListed": "Answer only in the channels above",
+      "onlyListedHint": "Otherwise the bot answers in every channel it is invited to.",
+      "modes": "People may ask about",
+      "all": "Everything they may see",
+      "collection": "Chosen collections",
+      "documents": "Chosen documents",
+      "none": "General questions without documents",
+      "oneMode": "Choose at least one."
+    },
+    "people": {
+      "title": "People",
+      "explain": "Connect a Slack or Teams person to an account. The rights of that account apply.",
+      "add": "Add person",
+      "external": "Slack or Teams ID",
+      "externalHint": "In Slack: open the profile, then \"Copy member ID\".",
+      "account": "Account",
+      "email": "Email in Slack or Teams",
+      "badEmail": "Enter a valid email address.",
+      "status": "Status",
+      "on": "May ask",
+      "off": "Turned off",
+      "turnOff": "Turn off",
+      "turnOn": "Turn on",
+      "empty": "Nobody is connected yet"
     }
   },
   "adminEmail": {
@@ -9246,7 +8787,6 @@
   },
   "adminModelKeys": {
     "header": {
-      "eyebrow": "AI and models",
       "title": "Organization model keys",
       "description": "Use your own OpenAI, Anthropic, or Gemini keys so model calls are billed to your accounts. Keys are write-only: Rudix shows only the last four characters."
     },
@@ -9255,12 +8795,8 @@
       "description": "Only organization owners can view or change model keys."
     },
     "states": {
-      "loading": "Loading model keys...",
-      "errorTitle": "Could not load model keys",
-      "retry": "Try again",
       "notEnabledTitle": "Organization model keys are not enabled",
-      "notEnabledDescription": "Ask your platform operator to turn on organization model keys for this deployment.",
-      "empty": "No keys set yet. Add a key to use your own provider account."
+      "notEnabledDescription": "Ask your platform operator to turn on organization model keys for this deployment."
     },
     "providers": {
       "openai": "OpenAI",
@@ -9270,26 +8806,26 @@
     },
     "status": {
       "active": "Active",
-      "invalid": "Invalid",
       "none": "Not set"
     },
     "card": {
-      "label": "Label",
       "key": "Key",
-      "lastVerified": "Last verified",
+      "lastVerified": "Last checked",
       "lastUsed": "Last used",
       "never": "Never",
-      "noKey": "No organization key. The platform key is used when allowed.",
-      "invalidNote": "The provider rejected this key. Rotate it to restore your own-key calls.",
+      "noKey": "Uses the platform key when allowed",
+      "invalidNote": "The provider rejected this key. Replace it.",
       "verifyOk": "The provider accepted the key.",
-      "verifyFailed": "Verification failed.",
-      "verifyError": "Verification could not run. Try again."
+      "verifyFailed": "The check failed.",
+      "verifyError": "The check could not run. Try again.",
+      "provider": "Provider",
+      "status": "Status"
     },
     "actions": {
-      "set": "Set key",
-      "rotate": "Rotate key",
-      "verify": "Verify",
-      "remove": "Remove"
+      "set": "Add key",
+      "rotate": "Replace key",
+      "verify": "Check key",
+      "remove": "Remove key"
     },
     "reasons": {
       "invalid_key": "The provider did not accept this key.",
@@ -9300,8 +8836,8 @@
       "base_url_not_allowed": "The base URL is not an allowed provider host."
     },
     "dialog": {
-      "setTitle": "Set {provider} key",
-      "rotateTitle": "Rotate {provider} key",
+      "setTitle": "Add {provider} key",
+      "rotateTitle": "Replace {provider} key",
       "description": "The key is checked with the provider before it is saved. It is never shown again.",
       "apiKey": "API key",
       "apiKeyHint": "Paste the key. It stays hidden and is cleared after each attempt.",
@@ -9309,8 +8845,8 @@
       "baseUrl": "Base URL (optional)",
       "baseUrlHint": "Only for approved hosts. Leave empty for the provider default.",
       "cancel": "Cancel",
-      "save": "Verify and save",
-      "saving": "Saving..."
+      "save": "Check and save",
+      "labelHint": "Helps your team recognise the key."
     },
     "validation": {
       "tooShort": "Enter the full API key.",
@@ -9323,9 +8859,7 @@
     "remove": {
       "title": "Remove {provider} key",
       "description": "Calls for this provider stop using your key right away. They fall back to the platform key only if your policy allows it.",
-      "cancel": "Cancel",
-      "confirm": "Remove key",
-      "removing": "Removing..."
+      "confirm": "Remove key"
     },
     "reauth": {
       "title": "Confirm your password",
@@ -9334,7 +8868,6 @@
       "required": "Enter your password.",
       "cancel": "Cancel",
       "confirm": "Confirm",
-      "confirming": "Confirming...",
       "errors": {
         "invalid": "That password is not correct.",
         "locked": "The account is temporarily locked. Try again later.",
@@ -9346,7 +8879,11 @@
     "policy": {
       "title": "Use only our own keys",
       "description": "When on, Rudix never falls back to the platform keys. Chat answers, embeddings, and other model features for a provider stop working until you add a key for it.",
-      "noPlatformKeys": "This deployment has no platform keys, so your own keys are always required."
+      "noPlatformKeys": "This deployment has no platform keys, so your own keys are always required.",
+      "section": "Whose keys are used",
+      "confirmTitle": "Use only your own keys?",
+      "confirmDescription": "Every feature of a provider without your own key stops working at once, for everyone. You can turn this off again.",
+      "confirm": "Use only our keys"
     },
     "errors": {
       "rateLimited": "Too many changes or checks. Wait a moment and try again.",
@@ -9377,8 +8914,8 @@
       "switch": "Switch",
       "confirm": "This re-embeds all documents in the background. Answers keep using the current index until the new one is ready.",
       "confirmAction": "Confirm switch",
-      "cancel": "Cancel",
-      "loadError": "Could not load embedding settings."
+      "loadError": "Could not load embedding settings.",
+      "confirmTitle": "Switch to {model}?"
     }
   },
   "adminCredentialBreakdown": {
@@ -9721,7 +9258,10 @@
     "tabs": {
       "roles": {
         "roles": "Roles",
-        "access": "Access rules"
+        "access": "Allow rules",
+        "matrix": "Compare roles",
+        "denies": "Block rules",
+        "conflicts": "Conflicts"
       },
       "accessChecker": {
         "check": "Check access",
@@ -10378,5 +9918,1177 @@
     "done": "The file {name} was downloaded.",
     "audited": "Each download is written to the audit log.",
     "notFound": "Nothing with this kind and ID was found in your organization."
+  },
+  "adminKit": {
+    "actions": "Actions",
+    "actionsFor": "Actions for {name}",
+    "filters": "Filters",
+    "filtersActive": "{count, plural, one {# more filter} other {# more filters}}",
+    "any": "Any",
+    "noMatches": "Nothing matches",
+    "dismiss": "Dismiss",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyNamed": "Copy: {name}",
+    "copyFailed": "Could not copy. Select the text and copy it yourself.",
+    "secretOnce": "Copy it now and keep it somewhere safe. It is shown only once.",
+    "secretSaved": "I have saved it",
+    "never": "Never",
+    "saving": "Saving…",
+    "details": "Details",
+    "advanced": "Advanced",
+    "save": "Save changes",
+    "saved": "Saved. The change applies from now on.",
+    "lastChange": "Last change",
+    "discard": "Discard changes",
+    "numberRange": "Enter a number from {min} to {max}."
+  },
+  "adminServiceAccounts": {
+    "title": "Service accounts",
+    "create": "Add service account",
+    "name": "Name",
+    "environment": "Used in",
+    "environments": {
+      "production": "Production",
+      "staging": "Staging",
+      "ci": "CI",
+      "development": "Development"
+    },
+    "scopes": "Allowed to",
+    "noScopes": "Nothing",
+    "lastUsed": "Last used",
+    "neverUsed": "Never used",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Off",
+    "edit": "Edit",
+    "deactivate": "Turn off",
+    "reactivate": "Turn on",
+    "empty": {
+      "title": "No service accounts",
+      "description": "A service account lets a program sign in without a person."
+    },
+    "form": {
+      "createTitle": "New service account",
+      "editTitle": "Edit service account",
+      "save": "Save changes",
+      "namePlaceholder": "For example nightly import",
+      "description": "Description",
+      "environmentHint": "A note for people. It does not limit access.",
+      "scopesHint": "Choose only what is needed. This cannot be changed later."
+    },
+    "deactivateDialog": {
+      "title": "Turn off “{name}”?",
+      "description": "All its tokens stop working at once. You can turn it on again later."
+    },
+    "errors": {
+      "permissionRequired": "You need the service_accounts:list permission to access this page.",
+      "forbidden": "You do not have access to service accounts."
+    },
+    "tokens": {
+      "title": "Tokens",
+      "token": "Token",
+      "empty": "No tokens",
+      "revoked": "Revoked",
+      "issue": "Add token",
+      "issueTitle": "New token for {name}",
+      "namePlaceholder": "For example build server",
+      "createdTitle": "Your new token",
+      "rotate": "Replace token",
+      "rotateTitle": "Replace “{name}”?",
+      "rotateDescription": "You get a new token. The old one stops working at once.",
+      "revoke": "Revoke token",
+      "revokeTitle": "Revoke “{name}”?",
+      "revokeDescription": "It stops working at once. This cannot be undone."
+    }
+  },
+  "adminWebhooks": {
+    "title": "Webhooks",
+    "add": "Add webhook",
+    "name": "Name",
+    "eventsColumn": "Events",
+    "noEvents": "None",
+    "status": "Status",
+    "statuses": {
+      "active": "Active",
+      "disabled": "Off"
+    },
+    "secretStartsWith": "Secret starts with",
+    "updated": "Changed",
+    "edit": "Edit",
+    "empty": {
+      "title": "No webhooks",
+      "description": "A webhook tells another system when something happens in Rudix."
+    },
+    "events": {
+      "documentIndexed": "Document ready",
+      "documentFailed": "Document failed",
+      "documentDeleted": "Document deleted",
+      "evaluationCompleted": "Evaluation finished",
+      "evaluationFailed": "Evaluation failed",
+      "feedbackCreated": "New feedback",
+      "connectorSyncFailed": "Source sync failed",
+      "quotaReached": "Limit reached"
+    },
+    "form": {
+      "createTitle": "New webhook",
+      "editTitle": "Edit webhook",
+      "save": "Save changes",
+      "active": "Send events",
+      "url": "Address",
+      "events": "Send when",
+      "description": "Description",
+      "retries": "If delivery fails",
+      "maxAttempts": "Attempts (1 to 10)",
+      "backoff": "Wait in seconds (1 to 3600)"
+    },
+    "secret": {
+      "title": "Your signing secret",
+      "label": "Signing secret",
+      "use": "The receiver uses it to check that a message really comes from Rudix."
+    },
+    "rotate": {
+      "action": "Replace secret",
+      "title": "Replace the secret of “{name}”?",
+      "description": "New messages are signed with the new secret at once. The receiver rejects them until it knows the new secret."
+    },
+    "delete": {
+      "action": "Delete",
+      "confirm": "Delete webhook",
+      "title": "Delete “{name}”?",
+      "description": "The webhook and its delivery log are removed. This cannot be undone."
+    },
+    "test": {
+      "send": "Send test",
+      "delivered": "Test to {name} arrived.",
+      "failed": "Test to {name} did not arrive."
+    },
+    "log": {
+      "open": "Delivery log",
+      "title": "Deliveries of {name}",
+      "description": "The last 50, newest first",
+      "empty": "Nothing sent yet",
+      "delivered": "Arrived",
+      "pending": "Waiting",
+      "failed": "Failed",
+      "attempts": "{count, plural, one {# attempt} other {# attempts}}",
+      "nextRetry": "Next attempt",
+      "response": "Answer of the receiver"
+    },
+    "errors": {
+      "permissionRequired": "You need the webhooks:list permission to access this page.",
+      "forbidden": "You do not have access to webhooks."
+    }
+  },
+  "adminSecurityPolicy": {
+    "managedElsewhere": "These rules are managed by the person who runs this installation.",
+    "rules": {
+      "title": "Sign-in rules for everyone",
+      "description": "They apply at the next sign-in.",
+      "sso": "Only allow single sign-on",
+      "ssoHint": "Signing in with a password is switched off.",
+      "mfa": "Require two-step verification",
+      "mfaHint": "Everyone confirms the sign-in with a code from an app.",
+      "graceInvalid": "Enter a number from 0 to {max}.",
+      "invite": "Only invited people can join",
+      "inviteHint": "Nobody can create an account without an invitation.",
+      "domains": "Allowed email domains",
+      "domainsHint": "Separate them with commas. Leave it empty to allow all.",
+      "timeout": "Sign out after no activity for",
+      "timeoutHint": "People then have to sign in again.",
+      "noTimeout": "No limit",
+      "hours": "{count, plural, one {# hour} other {# hours}}",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "save": "Save rules",
+      "saved": "The rules are saved."
+    },
+    "risks": {
+      "title": "Some people can lose access",
+      "confirm": "Save anyway",
+      "sso": "Nobody can sign in with a password any more, including you. Test single sign-on first.",
+      "ownDomain": "Your own domain {domain} is not in the list. You can lock yourself out.",
+      "mfa": "{days, plural, =0 {People without two-step verification cannot sign in from now on.} one {People without two-step verification can sign in for # more day.} other {People without two-step verification can sign in for # more days.}}"
+    },
+    "sessions": {
+      "title": "Devices signed in to your account",
+      "noData": "The list of devices is not available in this installation.",
+      "empty": "No devices",
+      "thisDevice": "This device",
+      "signOut": "Sign out",
+      "signOutOthers": "Sign out all other devices",
+      "oneTitle": "Sign out {device}?",
+      "othersTitle": "Sign out all other devices?",
+      "confirmText": "This happens at once. Work that is not saved there can be lost.",
+      "done": "Signed out."
+    },
+    "password": {
+      "title": "Your password",
+      "description": "You change it in your profile.",
+      "change": "Change password"
+    },
+    "posture": {
+      "title": "Protection of answers",
+      "description": "Always checked by the server. It cannot be changed here.",
+      "noData": "This installation does not report the current state.",
+      "on": "On",
+      "off": "Off",
+      "unknown": "Not known",
+      "checked": "Last checked",
+      "prompt_injection_protection": "Hidden instructions in documents",
+      "prompt_injection_protection_hint": "Text in a document cannot give the assistant orders.",
+      "citation_validation": "Sources of answers",
+      "citation_validation_hint": "Every quoted source is checked.",
+      "tenant_isolation": "Separation of organizations",
+      "tenant_isolation_hint": "Nobody sees content of another organization.",
+      "output_validation": "Form of answers",
+      "output_validation_hint": "Answers are checked before people see them.",
+      "tool_policy_enforced": "Tools of agents",
+      "tool_policy_enforced_hint": "Agents can only use allowed tools."
+    },
+    "details": {
+      "title": "Details of your sign-in",
+      "email": "Email",
+      "role": "Role",
+      "provider": "Signed in with",
+      "expires": "Renewed",
+      "organization": "Organization ID"
+    }
+  },
+  "adminDangerZone": {
+    "title": "Ownership and closing",
+    "description": "Only an owner sees these actions. They affect everyone.",
+    "notOffered": "This installation does not offer these actions.",
+    "fallbackName": "organization",
+    "export": {
+      "title": "Request all data",
+      "description": "You get a download with all documents, metadata and settings.",
+      "action": "Request data",
+      "confirmTitle": "Request all data of this organization?",
+      "confirmText": "The file contains private content. Keep it in a safe place.",
+      "done": "The request was sent. You get a message when the file is ready.",
+      "ready": "The file is ready.",
+      "download": "Download"
+    },
+    "transfer": {
+      "title": "Hand over ownership",
+      "description": "Another person becomes the owner. You stay as an admin.",
+      "action": "Hand over",
+      "confirmTitle": "Hand over {name} to {person}?",
+      "confirmText": "You lose the owner rights at once. Only the new owner can give them back.",
+      "done": "Ownership was handed over."
+    },
+    "archive": {
+      "title": "Make the organization read-only",
+      "description": "People can still read, but nobody can change anything.",
+      "action": "Archive",
+      "confirmTitle": "Archive {name}?",
+      "confirmText": "Uploads, chats and changes stop for everyone.",
+      "done": "The organization is archived."
+    },
+    "delete": {
+      "title": "Delete the organization",
+      "description": "All documents, chats, evaluations and logs are deleted for good.",
+      "action": "Delete organization",
+      "confirmTitle": "Delete {name}?",
+      "confirmText": "Everyone loses access and nothing can be restored. Export your data first if you still need it.",
+      "done": "Deletion has started."
+    }
+  },
+  "adminFreshness": {
+    "description": "When an answer warns that a source is old, and which sources it leaves out. Applies to new answers.",
+    "stale": "Outdated after (days)",
+    "staleHint": "Days without a review. Empty means the setting of the document, or 90 days.",
+    "unreviewed": "Warn without review after (days)",
+    "unreviewedHint": "Days since the last review. Empty means 180 days.",
+    "systemDefault": "Default",
+    "daysInvalid": "Enter a whole number from 1 to {max}, or leave it empty.",
+    "excludeDeprecated": "Leave out replaced sources",
+    "excludeDeprecatedHint": "Replaced and archived documents are not used. If nothing else is left, the answer uses them with a warning.",
+    "excludeExpired": "Leave out expired sources",
+    "excludeExpiredHint": "Documents after their expiry date are not used."
+  },
+  "adminProcessing": {
+    "rules": {
+      "description": "What happens with a file after the upload.",
+      "restricted": "Processing rules restricted",
+      "adminsOnly": "Only owners and admins can change these rules.",
+      "unavailable": "These rules are set for the whole installation and cannot be changed here.",
+      "fileTypes": "Allowed file types",
+      "fileTypesHint": "Separate with commas.",
+      "maxSize": "Largest file (MB)",
+      "maxPages": "Most pages in one file",
+      "noOwnLimit": "Empty means no limit of your own.",
+      "countInvalid": "Enter a whole number from 1, or leave it empty.",
+      "duplicates": "When the same file comes again",
+      "duplicateChoices": {
+        "skip": "Keep the first, ignore the new one",
+        "replace": "Replace the first",
+        "allow": "Save it as a new version"
+      },
+      "autoIndex": "Make new files searchable at once",
+      "autoIndexHint": "Otherwise someone starts it by hand.",
+      "reindex": "Process again",
+      "reindexOnUpdate": "When a file changes",
+      "reindexManual": "Only by hand",
+      "retry": "After a failure",
+      "retryNever": "Do not try again",
+      "retryOnce": "Try once more",
+      "retryThree": "Try three more times",
+      "tags": "Tags for every new file",
+      "tagsHint": "Separate with commas."
+    },
+    "splitting": {
+      "description": "Documents are split into parts, and the search finds parts. Smaller parts are more exact, larger ones keep more context.",
+      "label": "Ways to split documents",
+      "restricted": "Splitting restricted",
+      "adminsOnly": "Only owners and admins can change how documents are split.",
+      "off": "Own ways to split are turned off in this installation. The system default applies.",
+      "empty": "The system default applies",
+      "emptyHint": "Add your own way when answers miss details or context.",
+      "add": "Add a way to split",
+      "editTitle": "Change how documents are split",
+      "edit": "Edit",
+      "save": "Save",
+      "makeDefault": "Use as default",
+      "use": "Used",
+      "default": "Default",
+      "firstName": "Organization default",
+      "fields": {
+        "name": "Name",
+        "strategy": "Method",
+        "size": "Size (tokens)",
+        "overlap": "Overlap (tokens)",
+        "minimum": "Smallest part (tokens)",
+        "language": "Language"
+      },
+      "sizeHint": "From 100 to 4000. One token is about four letters.",
+      "overlapHint": "How much neighbouring parts share. Must be smaller than the size.",
+      "minimumHint": "From 1 to 500, or empty.",
+      "languageHint": "A short code such as en or de. Empty means automatic.",
+      "errors": {
+        "name": "Enter a name of at most 100 characters.",
+        "size": "Enter a whole number from 100 to 4000.",
+        "overlap": "Enter a whole number up to 2000 that is smaller than the size.",
+        "minimum": "Enter a whole number from 1 to 500, or leave it empty."
+      },
+      "useAsDefault": "Use for new documents",
+      "useAsDefaultHint": "Existing documents change when they are processed again.",
+      "bestFor": "Good for: {list}.",
+      "moreOptions": "More options",
+      "compare": "Compare the methods",
+      "systemDefault": "System default: {strategy}, {size} tokens with {overlap} tokens of overlap.",
+      "preview": {
+        "title": "Try it with a text",
+        "text": "Text",
+        "hint": "Shows the size of the parts, not their content. Nothing is saved.",
+        "tooLong": "Use at most {max} characters.",
+        "fileType": "Treat it as",
+        "run": "Split the text",
+        "parts": "Parts",
+        "average": "Average tokens",
+        "largest": "Largest part (tokens)",
+        "method": "Method used",
+        "reasons": "Reason",
+        "asConfigured": "As chosen above",
+        "noHeading": "Without a heading",
+        "part": "Part {number}, {tokens} tokens, level {level}",
+        "parentPart": "Part {number}, {tokens} tokens, level {level}, holds smaller parts",
+        "sample": "Annual leave: people earn leave every month. A manager approves requests. Sick leave: may be used for illness and medical appointments. Questions: ask the people team."
+      }
+    }
+  },
+  "adminMetadata": {
+    "label": "Fields of documents",
+    "add": "Add field",
+    "edit": "Edit",
+    "delete": "Delete",
+    "turnOff": "Turn off",
+    "turnOn": "Turn on",
+    "active": "In use",
+    "inactive": "Off",
+    "yes": "Yes",
+    "no": "No",
+    "empty": "No fields yet",
+    "emptyHint": "Add one, for example Department, to filter documents by it.",
+    "fields": {
+      "label": "Name",
+      "type": "Kind",
+      "required": "Required",
+      "filterable": "Can be filtered",
+      "status": "Status",
+      "description": "Description",
+      "name": "Internal name",
+      "order": "Position"
+    },
+    "types": {
+      "text": "Text",
+      "select": "One choice from a list",
+      "multi_select": "Several choices from a list",
+      "date": "Date",
+      "boolean": "Yes or no",
+      "number": "Number"
+    },
+    "form": {
+      "editTitle": "Edit field",
+      "save": "Save",
+      "labelHint": "As people see it, for example Department.",
+      "fixed": "Cannot be changed later.",
+      "choices": "Choices",
+      "choicesHint": "Separate with commas, for example Sales, Support.",
+      "requiredHint": "People must fill it in when they describe a document.",
+      "filterableHint": "Can be used as a filter in the search.",
+      "more": "More options",
+      "nameHint": "Used by programs. Cannot be changed later.",
+      "nameInvalid": "Use small letters a to z, digits and underscores.",
+      "orderHint": "A whole number. Smaller numbers come first."
+    },
+    "deleteDialog": {
+      "title": "Delete the field {name}?",
+      "description": "Its values are removed from every document. This cannot be undone. To keep them, turn the field off instead."
+    }
+  },
+  "adminOrgMemory": {
+    "explain": "Steps saved to be used again, for example for a contract review. No text from documents is stored.",
+    "label": "Saved workflows",
+    "search": "Search workflows",
+    "open": "Show steps",
+    "archive": "Archive",
+    "delete": "Delete",
+    "everyone": "Everyone",
+    "empty": "Nothing saved yet",
+    "emptyHint": "Workflows appear here once they are saved through the API.",
+    "fields": {
+      "name": "Name",
+      "type": "Kind",
+      "status": "Status",
+      "steps": "Steps",
+      "uses": "Used",
+      "roles": "For"
+    },
+    "statuses": {
+      "active": "In use",
+      "archived": "Archived"
+    },
+    "types": {
+      "audit_evidence_pack": "Evidence for an audit",
+      "policy_comparison": "Policy comparison",
+      "contract_review": "Contract review",
+      "onboarding_faq": "Questions of new people",
+      "custom": "Own"
+    },
+    "deleteDialog": {
+      "title": "Delete {name}?",
+      "description": "Nobody can use these steps any more. This cannot be undone. To keep them, archive them instead."
+    }
+  },
+  "adminModelProfiles": {
+    "explain": "Choose another model for one kind of work, for example a cheaper one for small steps.",
+    "label": "Models by task",
+    "columns": {
+      "task": "Used for",
+      "model": "Model",
+      "source": "Chosen by"
+    },
+    "sources": {
+      "org_profile": "Your organization",
+      "env_default": "Default"
+    },
+    "tasks": {
+      "chat": "Answers in chat",
+      "summarization": "Summaries",
+      "comparison": "Comparing documents",
+      "embeddings": "Preparing documents for search",
+      "evaluations": "Quality tests",
+      "agentic": "Agents",
+      "utility": "Small helper steps",
+      "rerank": "Ordering sources"
+    },
+    "taskHints": {
+      "utility": "Rewriting the question, checking for conflicts and checking the answer. A smaller, cheaper model is usually enough. Without a choice the chat model is used.",
+      "rerank": "Puts the most useful sources first. llm_listwise uses the model for small helper steps, api a hosted ranking service, local a ranking model of your own."
+    },
+    "edit": "Change",
+    "reset": "Use the default",
+    "resetTitle": "Go back to the default for “{task}”?",
+    "resetDescription": "Your choice is removed. The default model is used at once.",
+    "resetEmbeddings": "Documents may need to be prepared for search again.",
+    "save": "Save model",
+    "fields": {
+      "provider": "Provider",
+      "method": "Method",
+      "model": "Model",
+      "name": "Name",
+      "fallback": "Reserve provider",
+      "fallbackHint": "Used when the first one does not answer.",
+      "maxTokens": "Longest answer, in tokens",
+      "temperature": "Temperature",
+      "temperatureHint": "0 is steady, 2 is very free.",
+      "json": "Answers as JSON",
+      "streaming": "Show the answer while it is written",
+      "experimental": "This model is a trial",
+      "note": "Why this change"
+    },
+    "server": {
+      "title": "What this server allows",
+      "hint": "Set by the operator of this server.",
+      "localModels": "Models on your own servers",
+      "localEmbeddings": "Search models on your own servers",
+      "fallback": "Reserve provider",
+      "requestOverride": "Choosing a model per question",
+      "on": "Allowed",
+      "off": "Not allowed"
+    },
+    "more": "More options"
+  },
+  "adminSearchSetups": {
+    "explain": "A search setup decides how much Rudix reads before it answers, and how strict it is.",
+    "label": "Search setups",
+    "add": "Add search setup",
+    "yes": "Yes",
+    "no": "No",
+    "columns": {
+      "use": "Use",
+      "passages": "Passages",
+      "citations": "Sources",
+      "updated": "Last change",
+      "safety": "Safety",
+      "rerank": "Orders sources again",
+      "version": "Version"
+    },
+    "use": {
+      "default": "Default for everyone",
+      "available": "Can be chosen",
+      "archived": "Archived",
+      "withArchived": "Also archived"
+    },
+    "empty": {
+      "title": "No search setups yet",
+      "description": "Rudix uses its own default until you add one."
+    },
+    "actions": {
+      "edit": "Edit",
+      "makeDefault": "Use for everyone",
+      "archive": "Archive",
+      "unarchive": "Take out of the archive"
+    },
+    "makeDefault": {
+      "title": "Use {name} for everyone?",
+      "description": "New questions use this setup at once. Collections with a setup of their own keep it."
+    },
+    "fields": {
+      "name": "Name",
+      "description": "Description",
+      "top_k": "Passages to read",
+      "confidence_threshold": "Lowest confidence",
+      "citation_strictness": "How strictly sources are checked",
+      "safety_mode": "Safety",
+      "rerank_enabled": "Order the sources again before answering",
+      "isDefault": "Use for everyone",
+      "model_provider": "Provider of the answer model",
+      "model_name": "Answer model",
+      "max_context_tokens": "Most text to read, in tokens",
+      "prompt_template": "Own instruction for the model",
+      "note": "Why this change",
+      "rerank_provider": "Provider",
+      "rerank_model": "Model",
+      "rerank_timeout_seconds": "Wait at most, in seconds",
+      "rerank_batch_size": "Passages per request",
+      "rerank_input_max_candidates": "Passages to compare",
+      "rerank_max_candidate_chars": "Characters per passage",
+      "rerank_fallback_behavior": "If ordering fails"
+    },
+    "hints": {
+      "top_k": "More passages give fuller but slower and dearer answers.",
+      "confidence": "From 0 to 1. 0 sets no lower limit.",
+      "rerank": "Better sources first, a little slower.",
+      "isDefault": "New questions use this setup at once.",
+      "empty": "Leave empty for the default.",
+      "prompt_template": "For experts. Leave empty to use the instruction of the organization."
+    },
+    "citation": {
+      "strict": "Strict",
+      "moderate": "Balanced",
+      "lenient": "Relaxed"
+    },
+    "safety": {
+      "strict": "Strict",
+      "standard": "Standard",
+      "permissive": "Relaxed"
+    },
+    "fallback": {
+      "original": "Keep the first order",
+      "disabled": "Do nothing"
+    },
+    "form": {
+      "save": "Save changes",
+      "create": "Add search setup",
+      "rerank": "How sources are ordered",
+      "more": "Model and expert options"
+    },
+    "versions": {
+      "title": "Earlier versions",
+      "empty": "No earlier versions",
+      "version": "Version {version}",
+      "current": "in use",
+      "restore": "Bring back",
+      "archived": "Take the setup out of the archive to bring back a version.",
+      "restoredNote": "Back to version {version}",
+      "confirmTitle": "Bring back version {version}?",
+      "confirmDescription": "It becomes the newest version. The versions in between are kept."
+    }
+  },
+  "adminPrompts": {
+    "explain": "The instructions Rudix gives to the models. Changes start as a draft and count only after publishing.",
+    "label": "Instructions for the models",
+    "empty": "No instructions found",
+    "back": "All instructions",
+    "columns": {
+      "name": "Used for",
+      "active": "Version in use",
+      "none": "None",
+      "published": "Published",
+      "never": "Never",
+      "tests": "Quality tests"
+    },
+    "keys": {
+      "answer_generation": "Answers",
+      "summarization": "Summaries",
+      "comparison": "Comparing documents",
+      "citation_validation": "Checking sources",
+      "agent_planning": "Plans of agents"
+    },
+    "version": "Version",
+    "versionOption": "Version {version}, {state}",
+    "states": {
+      "active": "in use",
+      "draft": "draft",
+      "review": "waiting for review",
+      "published": "used before"
+    },
+    "noVersions": "No versions yet",
+    "publishedWhen": "Published",
+    "createdWhen": "Created",
+    "locked": "A published version cannot be changed. Start a draft to change it.",
+    "values": "Variables and test values",
+    "fields": {
+      "content": "Instruction",
+      "variables": "Variables",
+      "schema": "Rules for the variables",
+      "context": "Test values",
+      "note": "Why this change"
+    },
+    "hints": {
+      "variables": "A JSON list.",
+      "schema": "A JSON object.",
+      "context": "Made-up values for the test, as a JSON object. No real data."
+    },
+    "errors": {
+      "variables": "This is not a list of variables in JSON.",
+      "schema": "This is not a JSON object.",
+      "context": "This is not a JSON object."
+    },
+    "actions": {
+      "change": "Start a draft",
+      "copy": "Copy as a new draft",
+      "save": "Save draft",
+      "send": "Send for review",
+      "publish": "Publish",
+      "restore": "Use this version again",
+      "preview": "Test with values"
+    },
+    "saveFirst": "Save before you send or publish.",
+    "previewTitle": "What the model receives",
+    "previewHint": "With the test values. No model was asked.",
+    "publishDialog": {
+      "title": "Publish version {version}?",
+      "description": "Everyone gets answers with this instruction at once. It cannot be changed afterwards, only replaced."
+    },
+    "restoreDialog": {
+      "title": "Use version {version} again?",
+      "description": "Everyone gets answers with this instruction at once. The other versions are kept."
+    },
+    "restoredNote": "Back to version {version}",
+    "changes": {
+      "drafted": "A new draft is ready.",
+      "saved": "The draft is saved.",
+      "sent": "The draft waits for review.",
+      "published": "Published. New answers use it.",
+      "restored": "This version is in use again."
+    },
+    "tests": {
+      "title": "Quality tests with this version",
+      "empty": "No tests with this version yet",
+      "unnamed": "Test without a name",
+      "score": "score {score}",
+      "noScore": "no score",
+      "states": {
+        "queued": "Waiting",
+        "running": "Running",
+        "completed": "Finished",
+        "failed": "Failed",
+        "cancelled": "Stopped"
+      }
+    }
+  },
+  "adminAnswerRules": {
+    "explain": "Rules every answer must follow. One set of rules is in use at a time.",
+    "label": "Answer rules",
+    "add": "Add answer rules",
+    "empty": "No answer rules yet",
+    "emptyHint": "Without rules, answers are only limited by the search setup.",
+    "status": "Status",
+    "inUse": "In use",
+    "notInUse": "Not in use",
+    "none": "None",
+    "fields": {
+      "name": "Name",
+      "description": "Description",
+      "citations": "Sources in answers",
+      "confidence": "Lowest confidence",
+      "unsure": "When Rudix is not sure enough",
+      "sources": "Fewest sources",
+      "stale": "When a source is outdated",
+      "blocked": "Blocked topics",
+      "allowed": "Only these topics",
+      "disclaimer": "Note on every answer",
+      "position": "Place of the note",
+      "refusal": "Text when an answer is refused"
+    },
+    "hints": {
+      "confidence": "From 0 to 1. Leave empty for no limit.",
+      "commas": "Separate with commas.",
+      "allowed": "Questions about anything else are refused. Leave empty to allow all.",
+      "sources": "Answers with fewer sources are refused.",
+      "disclaimer": "For example that legal questions need a lawyer.",
+      "refusal": "Leave empty for the standard text."
+    },
+    "citations": {
+      "required": "Required",
+      "recommended": "Shown when there are some",
+      "disabled": "Not checked"
+    },
+    "unsure": {
+      "refuse": "Refuse to answer",
+      "warn": "Answer with a warning",
+      "allow": "Answer as usual"
+    },
+    "stale": {
+      "warn": "Answer with a warning",
+      "refuse": "Refuse to answer",
+      "ignore": "Answer as usual"
+    },
+    "position": {
+      "prepend": "Before the answer",
+      "append": "After the answer"
+    },
+    "form": {
+      "save": "Save changes",
+      "more": "More rules and texts",
+      "active": "These rules are in use. Changes apply to everyone at once.",
+      "cannotClear": "The list cannot be emptied here. Add new rules without topics and use those."
+    },
+    "actions": {
+      "edit": "Edit",
+      "test": "Test",
+      "activate": "Use these rules",
+      "deactivate": "Stop using",
+      "delete": "Delete"
+    },
+    "activateDialog": {
+      "title": "Use {name}?",
+      "description": "Every new answer follows these rules at once.",
+      "replaces": "They replace {name}."
+    },
+    "deactivateDialog": {
+      "title": "Stop using {name}?",
+      "description": "New answers follow no rules until you choose others. Blocked topics are answered again."
+    },
+    "deleteDialog": {
+      "title": "Delete {name}?",
+      "description": "These rules are deleted for good. Answers do not change, because the rules are not in use."
+    },
+    "test": {
+      "title": "Test {name}",
+      "explain": "See what the rules would do with a made-up question. Nothing is changed.",
+      "question": "Question",
+      "confidence": "Confidence of the answer",
+      "citations": "Sources found",
+      "stale": "Of these outdated",
+      "run": "Test the rules",
+      "result": "Result"
+    },
+    "outcomes": {
+      "allowed": "Answered",
+      "warned": "Answered with a warning",
+      "blocked": "Refused"
+    },
+    "decisions": {
+      "title": "Recent decisions",
+      "question": "Question",
+      "noQuestion": "Not recorded",
+      "why": "Why",
+      "when": "When",
+      "empty": "No decisions yet",
+      "emptyHint": "They appear once rules are in use and someone asks a question."
+    },
+    "reasons": {
+      "blocked_topic": "Blocked topic: {value}.",
+      "topic_not_in_allowed_list": "Not one of the allowed topics.",
+      "citation_required_but_missing": "No source.",
+      "min_sources_required": "Fewer than {value} sources.",
+      "confidence_below_threshold": "Confidence below {value}.",
+      "not_found_refused": "Nothing found in the documents.",
+      "not_found_warning": "Nothing found in the documents.",
+      "stale_sources": "Outdated sources: {value}.",
+      "stale_sources_warning": "Outdated sources: {value}."
+    }
+  },
+  "adminAgents": {
+    "tool": "Tool",
+    "status": "Status",
+    "on": "On",
+    "off": "Off",
+    "yes": "Yes",
+    "no": "No",
+    "none": "None",
+    "tooLong": "Not offered: description too long",
+    "asksFirst": "Asks first",
+    "roles": "Roles",
+    "calls": "Uses per run",
+    "rules": "Rule",
+    "own": "Own rule",
+    "default": "Default",
+    "size": "Description size (tokens)",
+    "notOffered": "Not offered",
+    "edit": "Edit",
+    "useDefault": "Use the default",
+    "searchTools": "Search tools",
+    "noTools": "No tools",
+    "toolsTitle": "Tools of agents",
+    "toolsText": "Choose who may use a tool, whether it asks first, and how often it may run.",
+    "resetTitle": "Use the default for {name}?",
+    "resetText": "Your own rule for this tool is deleted. The default roles, approval and limits apply again.",
+    "budgets": {
+      "title": "Limits for each run",
+      "explain": "A run stops when it reaches one of these limits.",
+      "optional": "Leave empty for no limit.",
+      "max_steps": "Steps",
+      "max_tool_calls_per_run": "Tool uses",
+      "max_total_cost_usd": "Cost (USD)",
+      "max_total_tokens": "Tokens",
+      "max_tool_timeout_ms": "Time per tool use (ms)",
+      "max_tool_retry_attempts": "Tries again after an error",
+      "max_tool_input_bytes": "Data sent to a tool (bytes)",
+      "max_tool_output_bytes": "Data returned by a tool (bytes)"
+    },
+    "defaults": {
+      "title": "Defaults of this server",
+      "explain": "Every run starts with these values. A request can lower them, never raise them. The operator changes them on the server.",
+      "mode": "How agents work",
+      "plan": "Plan first",
+      "tool_loop": "Step by step",
+      "toolSize": "Longest tool description (tokens)"
+    },
+    "rule": {
+      "explain": "Fields you leave empty follow the default of the tool.",
+      "save": "Save rule",
+      "now": "Now {value, number}",
+      "enabled": "Agents may use this tool",
+      "approval": "Ask a person first",
+      "approvals": {
+        "default": "As the tool prescribes",
+        "yes": "Always ask",
+        "no": "Do not ask"
+      },
+      "noApproval": "The tool can then run without anybody checking it. A tool that can change things keeps its own protection.",
+      "ownRoles": "Choose the roles myself",
+      "roles": "Who may use it",
+      "oneRole": "Choose at least one role.",
+      "more": "More limits",
+      "max_calls_per_run": "Uses per run",
+      "timeout_ms": "Time per use (ms)",
+      "max_retry_attempts": "Tries again after an error",
+      "max_input_bytes": "Data sent (bytes)",
+      "max_output_bytes": "Data returned (bytes)"
+    },
+    "chatText": "Tools the chat may use while it writes an answer.",
+    "chatLabel": "Tools of the chat",
+    "chatOff": "The chat does not choose tools by itself now. The operator can turn this on with",
+    "available": "Available",
+    "notAvailable": "Not available",
+    "offOnServer": "Turned off on this server",
+    "offByRule": "Turned off by your rule",
+    "needsApproval": "Needs approval, which chat cannot wait for",
+    "permission": "Needed permission",
+    "flag": "Server setting",
+    "chat": {
+      "document_search": {
+        "name": "Search documents",
+        "text": "Finds documents the person may open"
+      },
+      "collection_search": {
+        "name": "Search collections",
+        "text": "Searches inside chosen collections"
+      },
+      "connector_search": {
+        "name": "Search connected sources",
+        "text": "For example Google Drive or Confluence"
+      },
+      "graph_search": {
+        "name": "Search the knowledge graph",
+        "text": "People, things and how they are connected"
+      },
+      "citation_preview": {
+        "name": "Show a source",
+        "text": "Shows the passage behind an answer"
+      },
+      "evaluation_lookup": {
+        "name": "Look up test results",
+        "text": "Quality results for admins"
+      },
+      "feedback_creation": {
+        "name": "Save feedback",
+        "text": "Stores what a person says about an answer"
+      },
+      "document_lifecycle_lookup": {
+        "name": "Check a document",
+        "text": "Says whether a document is ready to be used"
+      }
+    },
+    "warnings": {
+      "changes": "Agents may use tools that change things. Make sure somebody approves risky steps.",
+      "exposure": "Outside apps are allowed here, but MCP is turned off on this server.",
+      "servers": "External tool servers are listed, but this server does not connect to them.",
+      "noTools": "No tool is allowed. Agents cannot use any tool.",
+      "fallback": "Only local models are allowed, but cloud models may still step in. Turn that off to be sure nothing leaves your servers.",
+      "logs": "Only local models are used. Check that logs and traces also stay on your servers, and confirm it below."
+    },
+    "approvals": {
+      "agentsTitle": "Agents",
+      "agents": {
+        "label": "Agents may run tasks",
+        "hint": "An agent works in several steps and uses the tools below."
+      },
+      "changes": {
+        "label": "Agents may use tools that change things",
+        "hint": "Without this, agents can only read."
+      },
+      "toolsTitle": "Allowed tools",
+      "toolsText": "Agents can use only the tools you tick.",
+      "noTools": "This server offers no tools.",
+      "read_only": {
+        "title": "Tools that only read",
+        "hint": "They never change data."
+      },
+      "side_effect": {
+        "title": "Tools that change things",
+        "hint": "They can create, change or delete data.",
+        "blocked": "Allow tools that change things above to choose them."
+      },
+      "modelsTitle": "Where models run",
+      "modelsText": "Decide whether texts may go to a cloud provider.",
+      "localOnly": {
+        "label": "Use only local models",
+        "hint": "Requests to cloud providers are blocked."
+      },
+      "logsStayLocal": {
+        "label": "Logs and traces also stay on our servers",
+        "hint": "Tick this after you have checked it."
+      },
+      "fallback": {
+        "label": "A cloud model may step in",
+        "hint": "Used when a local model fails."
+      },
+      "bothOn": "Cloud models may still step in. Turn that off to be sure nothing leaves your servers.",
+      "adminOnly": {
+        "label": "Only admins choose models",
+        "hint": "Only owners and admins can change providers and models."
+      },
+      "providers": {
+        "label": "Allowed providers",
+        "hint": "Separate names with commas. Empty means every provider."
+      },
+      "confirm": {
+        "title": "Save these rules?",
+        "save": "I understand, save",
+        "changes": "Agents get tools that can create, change or delete data. Protect them with approvals.",
+        "cloud": "Questions and passages from documents can then go to an outside AI provider."
+      }
+    }
+  },
+  "adminMcp": {
+    "explain": "Outside AI apps, for example Claude Desktop or Cursor, can use this workspace through MCP.",
+    "off": "MCP is turned off on this server, so no app can connect. The operator turns it on with",
+    "noSignIn": "Apps can connect without a key. Use this only for development.",
+    "access": {
+      "title": "Access",
+      "enabled": "Outside apps may connect",
+      "enabledHint": "Each app signs in with an API key.",
+      "readOnly": "Apps may only read",
+      "readOnlyHint": "Apps cannot change anything, whatever else is allowed.",
+      "writes": "Apps may change things. Give each role only what it needs.",
+      "allRoles": "Every role may connect an app",
+      "roles": "Roles that may connect an app",
+      "nobody": "Without a role nobody can connect an app."
+    },
+    "text": {
+      "title": "Text of documents",
+      "hide": "Protect the text of documents",
+      "hidden": "Apps see a placeholder instead of the text.",
+      "shortened": "Apps see each passage only up to the length below.",
+      "open": "Apps receive the full text of documents. Allow this only for apps you fully trust."
+    },
+    "numbers": {
+      "rate_limit_requests": "Requests",
+      "rate_limit_window_seconds": "In this many seconds",
+      "max_chunk_chars": "Longest passage (characters)",
+      "max_request_bytes": "Largest request (bytes)",
+      "max_response_bytes": "Largest response (bytes)"
+    },
+    "hints": {
+      "max_chunk_chars": "With protection on, empty means no text at all. Without protection, empty means no limit.",
+      "max_request_bytes": "Leave empty for no limit.",
+      "max_response_bytes": "Leave empty for no limit."
+    },
+    "limits": "Speed and size limits",
+    "rateLimit": "Limit how many requests an app can send",
+    "reach": {
+      "title": "What apps can reach",
+      "nothing": "Nothing is chosen, so nothing is allowed.",
+      "collections": {
+        "all": "All collections",
+        "chosen": "{count, plural, =0 {No collection chosen} one {# collection chosen} other {# collections chosen}}"
+      },
+      "resources": {
+        "all": "All resources",
+        "label": "Allowed resources",
+        "hint": "One address per line. A star at the end allows everything that starts the same."
+      },
+      "prompts": {
+        "all": "All prompts",
+        "label": "Allowed prompts",
+        "hint": "One name per line."
+      }
+    },
+    "capabilities": {
+      "title": "What each role may do",
+      "explain": "This applies only to work through an outside app.",
+      "default": "Default of this server",
+      "others": "Other permissions",
+      "othersHint": "Technical names, separated by commas.",
+      "nothing": "This role cannot use any tool through an app.",
+      "names": {
+        "documents_read": "See documents",
+        "documents_chunks_read": "Read passages",
+        "documents_summary_read": "Read summaries",
+        "documents_compare_read": "Compare documents",
+        "pipeline_read": "See processing status",
+        "chat_answer": "Ask questions"
+      }
+    },
+    "confirm": {
+      "title": "Save this access?",
+      "save": "I understand, save",
+      "off": "Every connected app stops working at once.",
+      "writes": "Apps are no longer limited to reading.",
+      "text": "Apps receive the text of documents and can keep it outside of Rudix."
+    },
+    "connect": {
+      "title": "Connect an app",
+      "text": "Create an API key, then put the address and the key into the settings of the app.",
+      "keys": "Open API keys",
+      "address": "Address (put in the name of your server)",
+      "example": "Example settings",
+      "server": "About the server",
+      "state": "Status",
+      "works": "Everything it needs works",
+      "broken": "Not working: {names}",
+      "name": "Name",
+      "transport": "Connection type",
+      "signIn": "Sign-in",
+      "keyNeeded": "Key needed",
+      "open": "No key needed",
+      "rate": "Server limit",
+      "ratePer": "{requests, number} requests in {seconds, number} seconds",
+      "noRate": "None",
+      "process": "The operator runs MCP as its own process:"
+    },
+    "tools": {
+      "title": "Tools apps can use",
+      "name": "Tool",
+      "needs": "Needed permission",
+      "oldName": "Old name, still works",
+      "empty": "No tools",
+      "emptyHint": "Tools appear when MCP is turned on."
+    },
+    "activity": {
+      "title": "Recent activity of apps",
+      "action": "What happened",
+      "what": "About",
+      "when": "When",
+      "person": "Person (ID)",
+      "empty": "Nothing yet"
+    },
+    "servers": {
+      "exposeTitle": "Tools of agents for outside apps",
+      "expose": "Offer the tools of agents to outside apps",
+      "exposeHint": "Only tools that are allowed for agents.",
+      "exposeConfirm": "Offer the tools of agents to outside apps?",
+      "exposeConfirmText": "Apps that sign in with a key of this workspace can then use these tools.",
+      "exposeYes": "Offer the tools",
+      "title": "Outside tool servers",
+      "text": "Servers of others whose tools agents may use.",
+      "notConnected": "This server does not connect to outside tool servers now. The operator turns it on with",
+      "global": "{count, plural, one {# more server is set by the operator for everybody.} other {# more servers are set by the operator for everybody.}}",
+      "add": "Add server",
+      "save": "Save server",
+      "edit": "Edit",
+      "remove": "Remove",
+      "removeTitle": "Remove {name}?",
+      "removeText": "Agents lose the tools of this server. You can add it again later.",
+      "empty": "No servers yet",
+      "status": "Status",
+      "on": "On",
+      "off": "Off",
+      "none": "None",
+      "more": "More options",
+      "fields": {
+        "id": "Name",
+        "url": "Address",
+        "auth": "Sign-in",
+        "header": "Header name",
+        "secret": "Name of the secret",
+        "allow": "Allowed tools",
+        "readOnly": "Tools that only read",
+        "changing": "Tools that change things",
+        "roles": "Who may use its tools",
+        "approval": "Ask a person before a tool changes something",
+        "enabled": "Use this server",
+        "expose": "Also offer its tools to outside apps"
+      },
+      "hints": {
+        "id": "Small letters, numbers, dots and dashes. It cannot be changed later.",
+        "url": "The MCP address of the server.",
+        "header": "The header that carries the secret.",
+        "secret": "The name under which the operator stored it on the server. Do not enter the secret itself.",
+        "allow": "Separate names with commas. Empty means no tool is allowed.",
+        "readOnly": "A tool that is not named here counts as changing things.",
+        "changing": "Separate names with commas.",
+        "approval": "Keep this on unless you fully trust the server.",
+        "expose": "Apps that connect through MCP can then use them."
+      },
+      "auth": {
+        "none": "None",
+        "bearer": "Token",
+        "header": "Own header"
+      },
+      "problems": {
+        "id": "Use small letters, numbers, dots and dashes, at least two.",
+        "taken": "Another server has this name.",
+        "url": "Enter an address that starts with https:// or http://.",
+        "both": "A tool cannot be in both lists.",
+        "roles": "Choose at least one role."
+      }
+    }
   }
 }
