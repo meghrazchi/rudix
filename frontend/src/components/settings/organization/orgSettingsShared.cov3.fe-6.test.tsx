@@ -1,13 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import {
   formatDate,
   ingestionToForm,
   profileToForm,
-  SaveFeedback,
   settingsToForm,
-  ToggleSwitch,
   toNullableNumber,
 } from "@/components/settings/organization/orgSettingsShared";
 
@@ -76,26 +73,5 @@ describe("organization settings helpers", () => {
     });
     expect(ingestion.maxUploadSizeMb).toBe("10");
     expect(ingestion.maxPageCount).toBe("");
-  });
-
-  it("toggles the switch and respects the disabled state", () => {
-    const onChange = vi.fn();
-    const view = render(<ToggleSwitch checked onChange={onChange} />);
-    fireEvent.click(screen.getByRole("switch"));
-    expect(onChange).toHaveBeenCalledWith(false);
-    view.rerender(
-      <ToggleSwitch checked={false} onChange={onChange} disabled />,
-    );
-    expect(screen.getByRole("switch")).toBeDisabled();
-    expect(screen.getByRole("switch")).toHaveClass("cursor-not-allowed");
-  });
-
-  it("styles save feedback by tone", () => {
-    const view = render(<SaveFeedback state={null} />);
-    expect(view.container).toBeEmptyDOMElement();
-    view.rerender(<SaveFeedback state={{ tone: "error", message: "No" }} />);
-    expect(screen.getByText("No")).toHaveClass("text-app-danger");
-    view.rerender(<SaveFeedback state={{ tone: "success", message: "Ok" }} />);
-    expect(screen.getByText("Ok")).toHaveClass("text-app-success");
   });
 });

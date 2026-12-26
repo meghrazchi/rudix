@@ -7,56 +7,34 @@ import type {
   OrganizationSettings,
 } from "@/lib/api/organization";
 
-// ── Zod schemas ───────────────────────────────────────────────────────────────
+// ── Form values ───────────────────────────────────────────────────────────────
 
 export const slugPattern = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$|^[a-z0-9]$/;
 export const domainPattern =
   /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
 
-export const orgProfileSchema = z.object({
-  name: z.string().trim().min(1, "Organization name is required."),
-  slug: z
-    .string()
-    .trim()
-    .min(1, "Slug is required.")
-    .regex(slugPattern, "Slug must be lowercase letters, digits, and hyphens."),
-  primaryDomain: z
-    .string()
-    .trim()
-    .refine(
-      (v) => !v || domainPattern.test(v),
-      "Enter a valid domain (e.g. example.com).",
-    ),
-  domainAllowlist: z.string().trim(),
-  supportEmail: z
-    .string()
-    .trim()
-    .refine(
-      (v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
-      "Enter a valid support email address.",
-    ),
-  description: z.string().trim(),
-});
+export type OrgProfileFormValues = {
+  name: string;
+  slug: string;
+  primaryDomain: string;
+  domainAllowlist: string;
+  supportEmail: string;
+  description: string;
+};
 
-export type OrgProfileFormValues = z.infer<typeof orgProfileSchema>;
-
-export const workspaceDefaultsSchema = z.object({
-  defaultMemberRole: z.enum(["member", "viewer"]),
-  inviteOnly: z.boolean(),
-  allowedEmailDomains: z.string().trim(),
-  defaultDocumentVisibility: z.enum(["public", "private"]),
-  defaultCollection: z.string().trim(),
-  retentionDays: z.string(),
-  sourceDownload: z.enum(["all", "admins", "none"]),
-  evaluationAccess: z.boolean(),
-  agenticAccess: z.boolean(),
-  mcpAccess: z.boolean(),
-  analyticsEnabled: z.boolean(),
-});
-
-export type WorkspaceDefaultsFormValues = z.infer<
-  typeof workspaceDefaultsSchema
->;
+export type WorkspaceDefaultsFormValues = {
+  defaultMemberRole: "member" | "viewer";
+  inviteOnly: boolean;
+  allowedEmailDomains: string;
+  defaultDocumentVisibility: "public" | "private";
+  defaultCollection: string;
+  retentionDays: string;
+  sourceDownload: "all" | "admins" | "none";
+  evaluationAccess: boolean;
+  agenticAccess: boolean;
+  mcpAccess: boolean;
+  analyticsEnabled: boolean;
+};
 
 export const ingestionDefaultsSchema = z.object({
   allowedFileTypes: z.string().trim(),
@@ -72,10 +50,6 @@ export const ingestionDefaultsSchema = z.object({
 export type IngestionDefaultsFormValues = z.infer<
   typeof ingestionDefaultsSchema
 >;
-
-// ── Helper types ──────────────────────────────────────────────────────────────
-
-export type SaveState = { tone: "success" | "error"; message: string } | null;
 
 // ── Utility functions ─────────────────────────────────────────────────────────
 
@@ -156,129 +130,4 @@ export function ingestionToForm(
     retryPolicy: d.retry_policy,
     defaultMetadataTags: fromList(d.default_metadata_tags),
   };
-}
-
-// ── Shared sub-components ─────────────────────────────────────────────────────
-
-export function DeploymentControlledBadge({ label }: { label: string }) {
-  return (
-    <span
-      className="border-app-border bg-app-muted text-app-ink-muted inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold"
-      aria-label="Deployment-controlled"
-    >
-      {label}
-    </span>
-  );
-}
-
-export function FieldLabel({
-  htmlFor,
-  children,
-}: {
-  htmlFor?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label
-      htmlFor={htmlFor}
-      className="text-app-ink-muted block text-[10px] font-semibold tracking-widest uppercase"
-    >
-      {children}
-    </label>
-  );
-}
-
-export function ReadOnlyField({
-  label,
-  value,
-  notAvailableLabel,
-}: {
-  label: string;
-  value: string | null | undefined;
-  notAvailableLabel: string;
-}) {
-  return (
-    <div className="space-y-1">
-      <p className="text-app-ink-muted text-[10px] font-semibold tracking-widest uppercase">
-        {label}
-      </p>
-      <div className="border-app-border bg-app-subtle text-app-ink-muted rounded-lg border px-4 py-2 text-sm">
-        {value || notAvailableLabel}
-      </div>
-    </div>
-  );
-}
-
-export function SaveFeedback({ state }: { state: SaveState }) {
-  if (!state) return null;
-  const cls =
-    state.tone === "success"
-      ? "rounded-lg border border-app-success bg-app-success-soft px-3 py-2 text-sm text-app-success"
-      : "rounded-lg border border-app-danger bg-app-danger-soft px-3 py-2 text-sm text-app-danger";
-  return <p className={cls}>{state.message}</p>;
-}
-
-export function ToggleSwitch({
-  id,
-  checked,
-  onChange,
-  disabled,
-}: {
-  id?: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      id={id}
-      role="switch"
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={[
-        "relative flex h-6 w-12 shrink-0 items-center rounded-full px-1 transition-colors",
-        checked ? "bg-app-accent" : "bg-app-ink-subtle",
-        disabled ? "cursor-not-allowed opacity-60" : "",
-      ].join(" ")}
-    >
-      <div
-        className={[
-          "bg-app-surface h-4 w-4 rounded-full transition-transform",
-          checked ? "translate-x-6" : "translate-x-0",
-        ].join(" ")}
-      />
-    </button>
-  );
-}
-
-export function UnavailableRow({
-  label,
-  description,
-  notAvailableMsg,
-  unavailableLabel,
-}: {
-  label: string;
-  description?: string;
-  notAvailableMsg: string;
-  unavailableLabel: string;
-}) {
-  return (
-    <div
-      className="border-app-border flex items-start justify-between gap-4 rounded-lg border border-dashed px-4 py-3 opacity-70"
-      aria-label={`${label} unavailable`}
-    >
-      <div>
-        <p className="text-app-ink text-sm font-semibold">{label}</p>
-        {description && (
-          <p className="text-app-ink-muted text-xs">{description}</p>
-        )}
-        <p className="text-app-ink-subtle mt-1 text-xs">{notAvailableMsg}</p>
-      </div>
-      <span className="border-app-border text-app-ink-subtle shrink-0 rounded-lg border border-dashed px-3 py-1.5 text-sm">
-        {unavailableLabel}
-      </span>
-    </div>
-  );
 }

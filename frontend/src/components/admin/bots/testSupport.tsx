@@ -1,28 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
-import type { ReactElement } from "react";
-
 import type {
   BotInstallation,
   BotInstallationConfig,
   BotUsage,
 } from "@/lib/api/bots";
 import { normalizeApiError } from "@/lib/api/errors";
-import type { SessionState } from "@/lib/auth-session";
-
-export function sessionFor(role: string): SessionState {
-  return {
-    status: "authenticated",
-    session: {
-      userId: "user-1",
-      email: "admin@example.com",
-      role,
-      organizationId: "org-1",
-      organizationName: "Org One",
-      accessToken: "token",
-    },
-  } as SessionState;
-}
 
 export function apiError(status: number, detail: unknown = null) {
   return normalizeApiError({
@@ -30,15 +11,6 @@ export function apiError(status: number, detail: unknown = null) {
     payload: detail === null ? null : { detail },
     requestId: "req-123",
   });
-}
-
-export function renderWithClient(ui: ReactElement) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
-  );
 }
 
 export const INSTALLATION: BotInstallation = {
