@@ -152,7 +152,7 @@ describe("RunsPage", () => {
     const field = (label: string) =>
       within(dialog).getByLabelText(
         new RegExp(
-          `^${label.replace(/[()]/g, "\\$&")}${label === "Dataset" ? "(?! version)" : ""}`,
+          `^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${label === "Dataset" ? "(?! version)" : ""}`,
         ),
       );
     const select = (label: string, value: string) =>
