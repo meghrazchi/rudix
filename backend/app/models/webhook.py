@@ -39,7 +39,7 @@ class Webhook(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     url: Mapped[str] = mapped_column(String(2048), nullable=False)
     # First 16 chars of raw secret — safe to show in UI
     secret_prefix: Mapped[str] = mapped_column(String(32), nullable=False)
-    # SHA-256 hex digest of the signing secret — not enough to sign with
+    # SHA-256 hex digest of the signing secret, not enough to sign with
     secret_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     # The secret itself, encrypted under the model credential key ring (R19-07). Empty: created
     # before 1.9.0 or without a key ring, and not signed until the secret is rotated.
