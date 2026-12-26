@@ -65,12 +65,12 @@ describe("role to route mapping", () => {
     for (const route of APP_ROUTES) {
       if (!route.requiredPermission) continue;
       for (const role of APP_ROLES) {
-        if (route.allowedRoles.includes(role)) {
-          expect(
-            ROLE_PERMISSIONS[role].has(route.requiredPermission),
-            `${role} on ${route.key}`,
-          ).toBe(true);
-        }
+        if (!route.allowedRoles.includes(role)) continue;
+        const permissions = ROLE_PERMISSIONS[role];
+        expect(
+          evaluateRouteAccess(route, session(role), permissions).allowed,
+          `${role} on ${route.key}`,
+        ).toBe(permissions.has(route.requiredPermission));
       }
     }
   });
@@ -93,8 +93,11 @@ describe("role to route mapping", () => {
       [...WORKSPACE, "reports"].sort(),
     );
     expect(allowedRouteKeys("developer")).toEqual(WORKSPACE);
-    // No workspace permission at all: only their own profile.
-    expect(allowedRouteKeys("security_admin")).toEqual(["user-profile"]);
+    // No workspace permission at all: AI Protect and their own profile.
+    expect(allowedRouteKeys("security_admin")).toEqual([
+      "protect",
+      "user-profile",
+    ]);
     expect(allowedRouteKeys("billing_admin")).toEqual(["user-profile"]);
   });
 });
