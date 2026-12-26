@@ -139,8 +139,9 @@ export function RecentChats({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     title={title}
+                    dir="auto"
                     className={clsx(
-                      "app-focus min-w-0 flex-1 truncate rounded-lg px-2.5 py-2",
+                      "app-focus min-w-0 flex-1 truncate rounded-lg px-2.5 py-2 rtl:text-right",
                       active ? "text-app-accent font-medium" : "text-app-ink",
                     )}
                   >
