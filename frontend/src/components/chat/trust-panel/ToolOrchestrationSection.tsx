@@ -62,7 +62,7 @@ export function ToolOrchestrationSection({
               className="border-app-warning/25 bg-app-warning-soft text-app-warning flex items-start gap-1.5 rounded border px-2 py-1 text-xs"
             >
               <span className="font-medium">{call.tool_name}</span>
-              <span className="text-app-warning">—</span>
+              <span className="text-app-warning">-</span>
               <span>
                 {DENIAL_REASONS.has(call.denial_reason ?? "")
                   ? t(`tools.reason.${call.denial_reason}`)
