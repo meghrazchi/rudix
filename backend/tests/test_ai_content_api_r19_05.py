@@ -283,6 +283,7 @@ def test_migrations_on_sqlite(monkeypatch: pytest.MonkeyPatch) -> None:
     tables = load_migration("20261220_0005_content_detectors")
     columns = load_migration("20261220_0006_restricted_topics_and_ai_restriction")
     index = load_migration("20261220_0007_restricted_documents_index")
+    attempts = load_migration("20261220_0010_data_scan_attempts")
     engine = sa.create_engine("sqlite://")
     parents = ("organizations", "users", "documents", "document_versions")
     with engine.begin() as connection:
@@ -307,7 +308,7 @@ def test_migrations_on_sqlite(monkeypatch: pytest.MonkeyPatch) -> None:
                 "('c', 'Broad sharing', 1), ('c', 'Restricted topic', 0)"
             )
         )
-        for migration in (tables, columns, index):
+        for migration in (tables, columns, index, attempts):
             _sqlite(migration, monkeypatch, connection)
             migration.upgrade()
         inspector = sa.inspect(connection)
@@ -334,7 +335,7 @@ def test_migrations_on_sqlite(monkeypatch: pytest.MonkeyPatch) -> None:
         )
         assert topics.one() == (7, None)
         assert [item["name"] for item in inspector.get_indexes("documents")] == [index.INDEX]
-        for migration in (index, columns, tables):
+        for migration in (attempts, index, columns, tables):
             migration.downgrade()
         left = sa.inspect(connection)
         assert set(left.get_table_names()) == {

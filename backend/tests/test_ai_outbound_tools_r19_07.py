@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -13,7 +14,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ai_security import activity_sources, gate, outbound_guard
+from app.application.ai_security.answer_topics import load_answer_guard
 from app.application.ai_security.detached import DetachedEmitter
+from app.application.ai_security.outbound_points import check_tool_call
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
 from app.domains.agents.schemas import (
@@ -296,3 +299,20 @@ def test_a_payload_without_a_digest_covers_nothing(payload: Any) -> None:
         run_id="run", tool_name=INSIDE, organization_id="org", user_id="user", arguments={}
     )
     assert not covers_content(payload, call)
+
+
+async def test_a_principal_without_a_real_organization_has_no_policies(tools: Tools) -> None:
+    principal: Any = SimpleNamespace(organization_id="local", user_id="local")
+    nothing: Any = None
+    verdict = await check_tool_call(
+        tools.session, spec=nothing, call=nothing, principal=principal, request_id=None
+    )
+    assert verdict is None
+
+
+async def test_agent_answers_are_not_checked_while_the_guard_is_off(
+    tools: Tools, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "feature_enable_ai_security_inline_guard", False)
+    gate.forget_all()
+    assert await load_answer_guard(tools.session, tools.org_id, user_id=tools.user_id) is None
