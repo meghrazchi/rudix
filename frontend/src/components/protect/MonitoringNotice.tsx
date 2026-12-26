@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { getMonitoringNotice } from "@/lib/api/ai-security";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 
 const STORAGE_KEY = "rudix.monitoring-notice.v1";
 const CHANGED = "rudix:monitoring-notice";
@@ -34,7 +34,7 @@ export default function MonitoringNotice({
 }) {
   const t = useTranslations("protect.notice");
   const { data } = useQuery({
-    queryKey: queryKeys.protect.notice,
+    queryKey: protectKeys.notice,
     queryFn: getMonitoringNotice,
     retry: false,
     staleTime: 5 * 60 * 1000,

@@ -11,7 +11,7 @@ import {
   SECONDARY_BUTTON,
 } from "@/components/protect/ui";
 import { addAiIssueNote, updateAiIssue } from "@/lib/api/ai-security";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import { listTeamMembers } from "@/lib/api/team";
 import {
   ISSUE_STATUSES,
@@ -36,7 +36,7 @@ export function IssueTriage({
   const { state } = useAuthSession();
   const [note, setNote] = useState("");
   const [reason, setReason] = useState(issue.resolution_note ?? "");
-  const detailKey = queryKeys.protect.issue(issue.id);
+  const detailKey = protectKeys.issue(issue.id);
 
   const update = useMutation({
     mutationFn: (changes: Parameters<typeof updateAiIssue>[1]) =>
@@ -44,7 +44,7 @@ export function IssueTriage({
     onSuccess: (saved) => {
       queryClient.setQueryData(detailKey, saved);
       return queryClient.invalidateQueries({
-        queryKey: queryKeys.protect.issueLists,
+        queryKey: protectKeys.issueLists,
       });
     },
   });
@@ -56,7 +56,7 @@ export function IssueTriage({
     },
   });
   const members = useQuery({
-    queryKey: queryKeys.protect.members,
+    queryKey: protectKeys.members,
     queryFn: () => listTeamMembers({ limit: 100, status: "active" }),
     enabled: canManage,
     retry: false,

@@ -15,7 +15,7 @@ import {
 import { LoadMoreFooter } from "@/components/pagination/LoadMoreFooter";
 import { EmptyState } from "@/components/states/EmptyState";
 import { listScopeLabels } from "@/lib/api/content-protection";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import { useInfiniteList } from "@/lib/pagination/useInfiniteList";
 import type {
   ScopeLabel,
@@ -37,7 +37,7 @@ export function ScopeLabelsSection({ canManage }: { canManage: boolean }) {
   // An id, "new", or nothing open.
   const [editing, setEditing] = useState<string | null>(null);
   const list = useInfiniteList<ScopeLabelPage, ScopeLabel>({
-    queryKey: queryKeys.protect.scopeLabels,
+    queryKey: protectKeys.scopeLabels,
     pageSize: PAGE_SIZE,
     fetchPage: ({ cursor }) => listScopeLabels({ cursor, limit: PAGE_SIZE }),
   });

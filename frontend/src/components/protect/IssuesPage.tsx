@@ -19,7 +19,7 @@ import {
   listAiPolicies,
   type IssueFilters,
 } from "@/lib/api/ai-security";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import { useInfiniteList } from "@/lib/pagination/useInfiniteList";
 import {
   ISSUE_SOURCES,
@@ -56,11 +56,11 @@ export function IssuesPage({ initialIssueId }: { initialIssueId?: string }) {
     initialIssueId ? { id: initialIssueId, order: [] } : null,
   );
   const policies = useQuery({
-    queryKey: queryKeys.protect.policies,
+    queryKey: protectKeys.policies,
     queryFn: listAiPolicies,
   });
   const list = useInfiniteList<AiIssuePage, AiIssue>({
-    queryKey: queryKeys.protect.issues(filters),
+    queryKey: protectKeys.issues(filters),
     pageSize: PAGE_SIZE,
     fetchPage: ({ cursor }) =>
       listAiIssues(filters, { cursor, limit: PAGE_SIZE }),

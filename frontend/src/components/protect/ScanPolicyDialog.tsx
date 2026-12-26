@@ -19,7 +19,7 @@ import {
   listContentDetectors,
   saveScanPolicy,
 } from "@/lib/api/content-protection";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import {
   SCAN_ACTIONS,
   SCAN_SCOPES,
@@ -125,7 +125,7 @@ export function ScanPolicyDialog({
   const t = useTranslations("protect");
   const queryClient = useQueryClient();
   const detectors = useQuery({
-    queryKey: queryKeys.protect.detectors,
+    queryKey: protectKeys.detectors,
     queryFn: listContentDetectors,
   });
   const form = useForm<ScanPolicyFormValues>({
@@ -142,8 +142,8 @@ export function ScanPolicyDialog({
       saveScanPolicy(policy, scanPolicyBody(values)),
     onSuccess: async () => {
       await Promise.all(
-        [queryKeys.protect.scanPolicies, queryKeys.protect.scanInsights].map(
-          (queryKey) => queryClient.invalidateQueries({ queryKey }),
+        [protectKeys.scanPolicies, protectKeys.scanInsights].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
         ),
       );
       onClose();

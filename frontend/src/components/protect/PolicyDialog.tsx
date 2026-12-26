@@ -17,7 +17,7 @@ import {
 } from "@/components/protect/thresholds";
 import { Field, FormActions, INPUT, Overlay } from "@/components/protect/ui";
 import { saveAiPolicy } from "@/lib/api/ai-security";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import {
   POLICY_TARGETS,
   SEVERITIES,
@@ -92,7 +92,7 @@ function PolicyFormFields({
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: queryKeys.protect.policies,
+        queryKey: protectKeys.policies,
       });
       onClose();
     },

@@ -18,7 +18,7 @@ import {
   getSourceTrends,
   getTopicTrends,
 } from "@/lib/api/ai-security";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import { THREAT_TYPES } from "@/lib/schemas/ai-security";
 
 const PERIODS = [7, 30, 90];
@@ -28,7 +28,7 @@ export function AgentInsightsPage() {
   const t = useTranslations("protect");
   const format = useFormatter();
   const [days, setDays] = useState(30);
-  const keys = queryKeys.protect;
+  const keys = protectKeys;
   const settings = useQuery({
     queryKey: keys.settings,
     queryFn: getProtectSettings,

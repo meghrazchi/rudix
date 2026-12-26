@@ -17,7 +17,7 @@ import {
   sent,
   setUpProtectBackend,
 } from "@/test/protect";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import { createTestQueryClient } from "@/test/render";
 
 const location = vi.hoisted(() => ({ path: "/protect" }));
@@ -339,7 +339,7 @@ describe("MonitoringNotice", () => {
 
   it("is not part of the HTML from the server", () => {
     const client = createTestQueryClient();
-    client.setQueryData(queryKeys.protect.notice, {
+    client.setQueryData(protectKeys.notice, {
       show: false,
       event_retention_days: null,
     });

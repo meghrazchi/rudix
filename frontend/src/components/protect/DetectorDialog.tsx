@@ -7,7 +7,7 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { Field, FormActions, INPUT, Overlay } from "@/components/protect/ui";
 import { saveContentDetector } from "@/lib/api/content-protection";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import type {
   ContentDetector,
   DetectorKind,
@@ -100,7 +100,7 @@ export function DetectorDialog({
       ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: queryKeys.protect.detectors,
+        queryKey: protectKeys.detectors,
       });
       onClose();
     },

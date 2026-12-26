@@ -15,7 +15,7 @@ import {
 } from "@/components/protect/ui";
 import { EmptyState } from "@/components/states/EmptyState";
 import { getProtectSettings, listAiPolicies } from "@/lib/api/ai-security";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import type { AiPolicy } from "@/lib/schemas/ai-security";
 import { useEffectivePermissions } from "@/lib/use-permissions";
 
@@ -30,11 +30,11 @@ export function PoliciesPage() {
   const canManage = hasPermission("ai_security:manage");
   const [editing, setEditing] = useState<AiPolicy | "new" | null>(null);
   const query = useQuery({
-    queryKey: queryKeys.protect.policies,
+    queryKey: protectKeys.policies,
     queryFn: listAiPolicies,
   });
   const settings = useQuery({
-    queryKey: queryKeys.protect.settings,
+    queryKey: protectKeys.settings,
     queryFn: getProtectSettings,
   });
 

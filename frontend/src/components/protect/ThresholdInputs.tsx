@@ -8,12 +8,12 @@ import type { PolicyForm } from "@/components/protect/PolicyDialog";
 import type { ThresholdField } from "@/components/protect/thresholds";
 import { Field, INPUT } from "@/components/protect/ui";
 import { listContentDetectors } from "@/lib/api/content-protection";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 
 function Topics({ form }: { form: UseFormReturn<PolicyForm> }) {
   const t = useTranslations("protect");
   const { data, isPending } = useQuery({
-    queryKey: queryKeys.protect.detectors,
+    queryKey: protectKeys.detectors,
     queryFn: listContentDetectors,
   });
   const topics = (data ?? []).filter((item) => item.kind === "topic");

@@ -13,7 +13,7 @@ import {
   SECONDARY_BUTTON,
 } from "@/components/protect/ui";
 import { getAiIssue } from "@/lib/api/ai-security";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import type { AiIssueDetail } from "@/lib/schemas/ai-security";
 import { useEffectivePermissions } from "@/lib/use-permissions";
 
@@ -92,7 +92,7 @@ export function IssueDrawer({
   const common = useTranslations("common");
   const { hasPermission } = useEffectivePermissions();
   const query = useQuery({
-    queryKey: queryKeys.protect.issue(issueId),
+    queryKey: protectKeys.issue(issueId),
     queryFn: () => getAiIssue(issueId),
     // Every read is an audit entry: one per opening is enough.
     refetchOnMount: false,

@@ -18,7 +18,7 @@ import {
   getProtectSettings,
   updateProtectSettings,
 } from "@/lib/api/ai-security";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import type { ProtectSettings } from "@/lib/schemas/ai-security";
 import {
   protectSettingsFormSchema,
@@ -59,9 +59,9 @@ function SettingsForm({
         show_monitoring_notice: values.show_monitoring_notice,
       }),
     onSuccess: (saved) => {
-      queryClient.setQueryData(queryKeys.protect.settings, saved);
+      queryClient.setQueryData(protectKeys.settings, saved);
       return queryClient.invalidateQueries({
-        queryKey: queryKeys.protect.notice,
+        queryKey: protectKeys.notice,
       });
     },
   });
@@ -139,7 +139,7 @@ export function ProtectSettingsPage() {
   const { hasPermission } = useEffectivePermissions();
   const canManage = hasPermission("ai_security:manage");
   const query = useQuery({
-    queryKey: queryKeys.protect.settings,
+    queryKey: protectKeys.settings,
     queryFn: getProtectSettings,
   });
   return (

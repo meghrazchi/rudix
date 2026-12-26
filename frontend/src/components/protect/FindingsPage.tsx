@@ -26,7 +26,7 @@ import {
   reviewFinding,
   type FindingFilters,
 } from "@/lib/api/content-protection";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import { useInfiniteList } from "@/lib/pagination/useInfiniteList";
 import {
   FINDING_STATUSES,
@@ -53,8 +53,8 @@ function Finding({
       reviewFinding(finding.id, status),
     onSuccess: () =>
       Promise.all(
-        [queryKeys.protect.findingLists, queryKeys.protect.scanInsights].map(
-          (queryKey) => queryClient.invalidateQueries({ queryKey }),
+        [protectKeys.findingLists, protectKeys.scanInsights].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
         ),
       ),
   });
@@ -134,11 +134,11 @@ export function FindingsPage() {
   const canManage = hasPermission("ai_security:manage");
   const [filters, setFilters] = useState<FindingFilters>({ status: "open" });
   const detectors = useQuery({
-    queryKey: queryKeys.protect.detectors,
+    queryKey: protectKeys.detectors,
     queryFn: listContentDetectors,
   });
   const list = useInfiniteList<ContentFindingPage, ContentFinding>({
-    queryKey: queryKeys.protect.findings(filters),
+    queryKey: protectKeys.findings(filters),
     pageSize: PAGE_SIZE,
     fetchPage: ({ cursor }) =>
       listFindings(filters, { cursor, limit: PAGE_SIZE }),

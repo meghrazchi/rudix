@@ -15,7 +15,7 @@ import {
   listScopeLabels,
   setCollectionScopeLabels,
 } from "@/lib/api/content-protection";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import { useInfiniteList } from "@/lib/pagination/useInfiniteList";
 import type {
   ScopeLabel,
@@ -38,7 +38,7 @@ function LabelPicker({
   const queryClient = useQueryClient();
   const [chosen, setChosen] = useState(() => current.map((label) => label.id));
   const list = useInfiniteList<ScopeLabelPage, ScopeLabel>({
-    queryKey: queryKeys.protect.scopeLabels,
+    queryKey: protectKeys.scopeLabels,
     pageSize: PAGE_SIZE,
     fetchPage: ({ cursor }) => listScopeLabels({ cursor, limit: PAGE_SIZE }),
   });
@@ -47,7 +47,7 @@ function LabelPicker({
       setCollectionScopeLabels(collectionId, labelIds),
     onSuccess: (saved) => {
       queryClient.setQueryData(
-        queryKeys.protect.collectionLabels(collectionId),
+        protectKeys.collectionLabels(collectionId),
         saved,
       );
       onDone();
@@ -123,7 +123,7 @@ export default function CollectionScopeLabels({
   const common = useTranslations("common");
   const [editing, setEditing] = useState(false);
   const query = useQuery({
-    queryKey: queryKeys.protect.collectionLabels(collectionId),
+    queryKey: protectKeys.collectionLabels(collectionId),
     queryFn: () => getCollectionScopeLabels(collectionId),
   });
   return (

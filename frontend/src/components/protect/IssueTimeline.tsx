@@ -7,7 +7,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Badge, QueryView, SECONDARY_BUTTON } from "@/components/protect/ui";
 import { LoadMoreFooter } from "@/components/pagination/LoadMoreFooter";
 import { getAiIssueTimeline } from "@/lib/api/ai-security";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import { useInfiniteList } from "@/lib/pagination/useInfiniteList";
 import type { TimelinePage, TimelineStep } from "@/lib/schemas/ai-security";
 
@@ -100,7 +100,7 @@ export function IssueTimeline({
   const queryClient = useQueryClient();
   const [showContent, setShowContent] = useState(false);
   const list = useInfiniteList<TimelinePage, TimelineStep>({
-    queryKey: queryKeys.protect.timeline(issueId, showContent),
+    queryKey: protectKeys.timeline(issueId, showContent),
     pageSize: 50,
     // Each load of the text is audited, so only a person may cause one.
     refetchOnReconnect: false,
@@ -111,7 +111,7 @@ export function IssueTimeline({
   useEffect(
     () => () =>
       queryClient.removeQueries({
-        queryKey: queryKeys.protect.timeline(issueId, true),
+        queryKey: protectKeys.timeline(issueId, true),
       }),
     [queryClient, issueId],
   );

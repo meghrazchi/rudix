@@ -14,7 +14,7 @@ import {
 } from "@/components/protect/ui";
 import { EmptyState } from "@/components/states/EmptyState";
 import { listContentDetectors } from "@/lib/api/content-protection";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import type { ContentDetector } from "@/lib/schemas/content-protection";
 import { useEffectivePermissions } from "@/lib/use-permissions";
 
@@ -35,7 +35,7 @@ export function DetectorsPage() {
   const [editing, setEditing] = useState<ContentDetector | "new" | null>(null);
   const [testing, setTesting] = useState<ContentDetector | null>(null);
   const query = useQuery({
-    queryKey: queryKeys.protect.detectors,
+    queryKey: protectKeys.detectors,
     queryFn: listContentDetectors,
   });
   return (

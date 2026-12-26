@@ -13,7 +13,7 @@ import {
 } from "@/components/protect/ui";
 import { EmptyState } from "@/components/states/EmptyState";
 import { getScanInsights, startRescan } from "@/lib/api/content-protection";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import type { Rescan, ScanInsights } from "@/lib/schemas/content-protection";
 import { useEffectivePermissions } from "@/lib/use-permissions";
 
@@ -35,7 +35,7 @@ function RescanControl({
     onSuccess: () => {
       setKey(crypto.randomUUID());
       return queryClient.invalidateQueries({
-        queryKey: queryKeys.protect.scanInsights,
+        queryKey: protectKeys.scanInsights,
       });
     },
   });
@@ -131,7 +131,7 @@ export function ContentInsightsPage() {
   const format = useFormatter();
   const { hasPermission } = useEffectivePermissions();
   const query = useQuery({
-    queryKey: queryKeys.protect.scanInsights,
+    queryKey: protectKeys.scanInsights,
     queryFn: getScanInsights,
     refetchInterval: ({ state }) =>
       state.data?.active_rescan ? RESCAN_POLL_MS : false,

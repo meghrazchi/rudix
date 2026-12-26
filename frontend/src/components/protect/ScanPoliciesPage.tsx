@@ -15,7 +15,7 @@ import {
 } from "@/components/protect/ui";
 import { EmptyState } from "@/components/states/EmptyState";
 import { listScanPolicies } from "@/lib/api/content-protection";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import type { ScanPolicy } from "@/lib/schemas/content-protection";
 import { useEffectivePermissions } from "@/lib/use-permissions";
 
@@ -32,7 +32,7 @@ export function ScanPoliciesPage() {
   const canManage = hasPermission("ai_security:manage");
   const [editing, setEditing] = useState<ScanPolicy | "new" | null>(null);
   const query = useQuery({
-    queryKey: queryKeys.protect.scanPolicies,
+    queryKey: protectKeys.scanPolicies,
     queryFn: listScanPolicies,
   });
   return (

@@ -19,7 +19,7 @@ import {
   updateScopeLabel,
 } from "@/lib/api/content-protection";
 import { listMetadataFields } from "@/lib/api/metadata";
-import { queryKeys } from "@/lib/api/query";
+import { protectKeys } from "@/lib/api/protect-keys";
 import type { ScopeLabelDetail } from "@/lib/schemas/content-protection";
 import {
   scopeLabelFormSchema,
@@ -39,7 +39,7 @@ function LabelForm({
   const common = useTranslations("common");
   const queryClient = useQueryClient();
   const fields = useQuery({
-    queryKey: queryKeys.protect.metadataFields,
+    queryKey: protectKeys.metadataFields,
     queryFn: () => listMetadataFields(),
     retry: false,
   });
@@ -68,9 +68,9 @@ function LabelForm({
           })
         : createScopeLabel(values),
     onSuccess: async (saved) => {
-      queryClient.setQueryData(queryKeys.protect.scopeLabel(saved.id), saved);
+      queryClient.setQueryData(protectKeys.scopeLabel(saved.id), saved);
       await queryClient.invalidateQueries({
-        queryKey: queryKeys.protect.scopeLabels,
+        queryKey: protectKeys.scopeLabels,
       });
       onClose();
     },
@@ -228,7 +228,7 @@ export function ScopeLabelDialog({
 }) {
   const t = useTranslations("protect.scopes");
   const query = useQuery({
-    queryKey: queryKeys.protect.scopeLabel(labelId ?? "new"),
+    queryKey: protectKeys.scopeLabel(labelId ?? "new"),
     queryFn: () => getScopeLabel(labelId as string),
     enabled: labelId !== null,
   });
