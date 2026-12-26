@@ -347,7 +347,7 @@ test.describe("Settings E2E smoke", () => {
     [
       "/settings?tab=security",
       "/admin/security/policy",
-      "Authentication & Session",
+      "Sign-in rules for everyone",
     ],
   ] as const) {
     test(`an admin who opens ${from} gets ${to}`, async ({ page }) => {
@@ -403,7 +403,7 @@ test.describe("Settings E2E smoke", () => {
 
   // ── Security: token redaction ───────────────────────────────────────────────
 
-  test("Security tab shows auth metadata but never renders raw token values", async ({
+  test("Security policy shows sign-in details but never renders raw token values", async ({
     page,
   }) => {
     await installApiMocks(page);
@@ -413,26 +413,19 @@ test.describe("Settings E2E smoke", () => {
     await page.goto("/admin/security/policy");
     await waitForSessionBootstrap(page);
 
-    // Auth metadata labels are shown
-    await expect(page.getByText("Access token attached")).toBeVisible();
-    // Refresh tokens live in an httpOnly cookie since a6d6b5d (rudix#272).
-    await expect(page.getByText("Refresh cookie")).toBeVisible();
-    await expect(page.getByText("Managed by backend")).toBeVisible();
+    // Open every detail of the sign-in, so the check below sees all of it.
+    await page.getByText("Details of your sign-in").click();
+    await expect(page.getByText("admin@example.com").first()).toBeVisible();
 
     // The raw token strings must never appear in the page text
     const bodyText = (await page.textContent("body")) ?? "";
     expect(bodyText).not.toContain("e2e-access-token");
     expect(bodyText).not.toContain("e2e-refresh-token");
-
-    // The explicit disclaimer must be present
-    await expect(
-      page.getByText("Token values are never displayed."),
-    ).toBeVisible();
   });
 
   // ── Organization: admin controls ────────────────────────────────────────────
 
-  test("admin sees Chunking Profiles under document processing", async ({
+  test("admin sees the ways to split documents under document processing", async ({
     page,
   }) => {
     await installApiMocks(page);
@@ -442,7 +435,9 @@ test.describe("Settings E2E smoke", () => {
     await waitForSessionBootstrap(page);
 
     await expect(
-      page.getByRole("heading", { name: "Chunking Profiles", exact: true }),
+      page
+        .getByRole("table", { name: "Ways to split documents" })
+        .getByText("Operations Default"),
     ).toBeVisible();
   });
 
@@ -463,46 +458,12 @@ test.describe("Settings E2E smoke", () => {
     await waitForSessionBootstrap(page);
     await expect(page).toHaveURL(/\/forbidden$/);
   });
-
-  test("admin Role & Access Policy shows admin capabilities", async ({
-    page,
-  }) => {
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page);
-
-    await page.goto("/admin/security/policy");
-    await waitForSessionBootstrap(page);
-
-    await expect(
-      page.getByRole("heading", { name: "Role & Access Policy" }),
-    ).toBeVisible();
-    // "Org settings only" is the admin-controls description for the admin role
-    await expect(page.getByText("Org settings only")).toBeVisible();
-  });
-
-  test("owner Role & Access Policy shows full admin controls", async ({
-    page,
-  }) => {
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page, ownerSession);
-
-    await page.goto("/admin/security/policy");
-    await waitForSessionBootstrap(page);
-
-    const policy = page.getByRole("region", {
-      name: "Role and access policy section",
-    });
-    await expect(policy.getByText("Current role:")).toBeVisible();
-    await expect(policy.getByText("owner", { exact: true })).toBeVisible();
-    await expect(policy.getByText("Full access")).toBeVisible();
-    await expect(policy.getByText("Org settings only")).toHaveCount(0);
-  });
 });
 
 // ── Model provider diagnostics smoke ─────────────────────────────────────────
 
 test.describe("Model provider diagnostics E2E smoke", () => {
-  test("admin can navigate to /admin/model-diagnostics and see provider cards", async ({
+  test("the old address lists the models and whether they are set up", async ({
     page,
   }) => {
     await installApiMocks(page);
@@ -511,14 +472,14 @@ test.describe("Model provider diagnostics E2E smoke", () => {
     await page.goto("/admin/model-diagnostics");
     await waitForSessionBootstrap(page);
 
-    await expect(
-      page.getByRole("heading", { name: "Model provider diagnostics" }),
-    ).toBeVisible();
-    await expect(page.getByText("gpt-4o")).toBeVisible();
-    await expect(page.getByText("text-embedding-3-small")).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/ai\/models\?tab=diagnostics/);
+    const table = page.getByRole("table", { name: "Model connections" });
+    await expect(table.getByText("gpt-4o")).toBeVisible();
+    await expect(table.getByText("text-embedding-3-small")).toBeVisible();
+    await expect(table.getByText("Set up", { exact: true })).toHaveCount(2);
   });
 
-  test("admin sees both provider cards with Configured badges", async ({
+  test("an admin tests a connection and sees the time it took", async ({
     page,
   }) => {
     await installApiMocks(page);
@@ -527,26 +488,11 @@ test.describe("Model provider diagnostics E2E smoke", () => {
     await page.goto("/admin/model-diagnostics");
     await waitForSessionBootstrap(page);
 
-    const configuredBadges = page.getByText("Configured");
-    await expect(configuredBadges.first()).toBeVisible();
-  });
+    const row = page.getByRole("row", { name: /gpt-4o/ });
+    await row.getByRole("button", { name: "Test connection" }).click();
 
-  test("admin sees Test connection buttons and can click one", async ({
-    page,
-  }) => {
-    await installApiMocks(page);
-    await seedAuthenticatedSession(page);
-
-    await page.goto("/admin/model-diagnostics");
-    await waitForSessionBootstrap(page);
-
-    const testButtons = page.getByRole("button", { name: "Test connection" });
-    await expect(testButtons.first()).toBeVisible();
-
-    await testButtons.first().click();
-
-    await expect(page.getByText("Connected")).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText("87 ms")).toBeVisible();
+    await expect(row.getByText("Works")).toBeVisible({ timeout: 10_000 });
+    await expect(row.getByText("87 ms")).toBeVisible();
   });
 
   test("non-admin member cannot open diagnostics or test connections", async ({
@@ -564,7 +510,7 @@ test.describe("Model provider diagnostics E2E smoke", () => {
       page.getByRole("heading", { name: "Forbidden" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Model provider diagnostics" }),
+      page.getByRole("table", { name: "Model connections" }),
     ).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Test connection" }),

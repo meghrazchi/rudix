@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Notice } from "@/components/admin/kit/Notice";
@@ -49,7 +50,14 @@ export function PromptDetail({
 
   return (
     <div className="space-y-6">
-      <Button variant="ghost" size="sm" onClick={onBack}>
+      <Button
+        variant="ghost"
+        size="sm"
+        icon={
+          <ArrowLeft aria-hidden="true" className="h-4 w-4 rtl:rotate-180" />
+        }
+        onClick={onBack}
+      >
         {t("back")}
       </Button>
       <SectionState
