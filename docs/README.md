@@ -103,6 +103,7 @@ Number 33 is not used.
 - [roadmap/V1_9_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_9_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.9.0-ai-protect`, all flags off: AI Protect (activity events, detection policies, security issues with threat timelines, agent insights, data scan policies and findings, outbound content checks)
 - [roadmap/V1_9_0_DETECTION_BASELINE.md](./roadmap/V1_9_0_DETECTION_BASELINE.md) - Precision, recall, and known errors of the AI Protect detectors on a small synthetic replay set, with the measured time of the outbound check
 - [roadmap/V1_9_0_ROLLOUT.md](./roadmap/V1_9_0_ROLLOUT.md) - AI Protect flags and defaults, rollout and rollback, privacy and works council notes, and what is not verified yet
+- [roadmap/CONNECTOR_EXPANSION_PLAN.md](./roadmap/CONNECTOR_EXPANSION_PLAN.md) - Proposed: source permissions, then Slack, GitHub, Jira, Microsoft Teams, and Salesforce connectors
 
 ## Setup and Operations
 

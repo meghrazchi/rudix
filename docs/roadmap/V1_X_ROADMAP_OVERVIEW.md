@@ -51,13 +51,13 @@ detection packages run in record-only mode first (D24).
 
 ### Proposed after `1.9.0` (no plan yet)
 
-These came from a product comparison and are not planned or scheduled. Each needs its own plan
-before work starts.
+These came from a product comparison and are not scheduled. Each needs its own plan before
+work starts.
 
 - Model routing by task type and complexity across the configured providers, chosen from
   evaluation results, with the answering model shown to the user.
-- Connectors for Slack, Jira, Salesforce, Zendesk, and GitHub, after confirming how the
-  current connectors carry source permissions.
+- Connectors for Slack, GitHub, Jira, Microsoft Teams, and Salesforce, after source permissions
+  are enforced: `CONNECTOR_EXPANSION_PLAN.md` (proposed).
 - People and systems in the graph (from SCIM and document authors), with a People page and
   "who knows about X".
 - Opt-in personal memory and ranking from each user's feedback.
