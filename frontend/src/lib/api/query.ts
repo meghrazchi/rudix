@@ -528,6 +528,9 @@ export const queryKeys = {
       ] as const,
   },
   // v090-C1
+  // Only the key that live updates need; the others are in `protect-keys.ts`, because this
+  // file is part of every page.
+  protect: { issueLists: ["protect", "issues"] as const },
   adminBots: {
     all: ["admin", "bots"] as const,
     installations: ["admin", "bots", "installations"] as const,

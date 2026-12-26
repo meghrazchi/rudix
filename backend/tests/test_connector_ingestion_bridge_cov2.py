@@ -33,6 +33,14 @@ from app.models.enums import DocumentStatus, GraphExtractionStatus
 _BRIDGE = "app.domains.connectors.services.ingestion_bridge"
 
 
+@pytest.fixture(autouse=True)
+def _no_data_scan_policies(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The sessions here are mocks; tests/test_ai_scan_ingestion_r19_06.py has the policies."""
+    from app.application.ai_security import gate
+
+    monkeypatch.setattr(gate.data_scan, "enabled", AsyncMock(return_value=False))
+
+
 def _quota(allowed: bool) -> QuotaCheckResult:
     return QuotaCheckResult(
         quota_type="storage_bytes",

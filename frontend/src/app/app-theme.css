@@ -39,6 +39,18 @@
   --app-chart-4: #c44b9d;
   --app-chart-5: #5b7fe0;
   --app-chart-grid: #e6e6ec;
+  /*
+   * AI Protect: one colour per threat type and per confidence, whatever else is
+   * on the chart. The order was checked for colour blindness.
+   */
+  --app-threat-1: #257de0;
+  --app-threat-2: #f47230;
+  --app-threat-3: #00b894;
+  --app-threat-4: #f2a600;
+  --app-threat-5: #ee7fac;
+  --app-threat-6: #008a17;
+  --app-confidence-high: #1b64be;
+  --app-confidence-medium: #84b9f3;
 }
 
 @theme inline {

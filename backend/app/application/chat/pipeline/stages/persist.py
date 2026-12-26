@@ -9,6 +9,7 @@ from uuid import UUID
 
 from fastapi import status
 
+from app.application.ai_security.activity_sources import emit_chat_activity
 from app.application.chat.message_citations import persist_answer_citations
 from app.application.chat.pipeline.adaptive_depth import pipeline_depth_record
 from app.application.chat.pipeline.context import ChatContext
@@ -35,6 +36,8 @@ from app.core.langfuse_tracer import trace_chat_query
 from app.core.logging import log_query_event
 from app.core.metrics import record_chat_tokens
 from app.core.metrics_billing import record_chat_stage_costs
+from app.core.metrics_tokens import record_question_tokens
+from app.core.token_profile import active_profile
 from app.domains.chat.schemas.trust_metadata import StageSkipRecord
 from app.domains.chat.services.tool_orchestrator import ChatExecutionFacts, record_executions
 from app.domains.chat.services.trust_metadata_builder import _build_trust_metadata
@@ -83,6 +86,10 @@ class PersistStage:
                 # R12-09: the rolling session summary, when one is due (outbox row, in a
                 # SAVEPOINT so a scheduling failure never fails the answer).
                 await schedule_history_summary(ctx, db_session)
+                # R19-02: content-free activity events; off by default, never raises.
+                await emit_chat_activity(
+                    ctx, db_session, enabled=gate_for(ctx).flag("ai_security_monitoring")
+                )
                 await db_session.commit()
             except Exception as exc:
                 await db_session.rollback()
@@ -320,6 +327,13 @@ class PersistStage:
             record_chat_tokens(entry.stage, "completion", entry.completion_tokens)
             record_chat_tokens(entry.stage, "cached", entry.cached_tokens)
             record_chat_tokens(entry.stage, "cache_write", entry.cache_write_tokens)
+        record_question_tokens(
+            active_profile(),
+            [
+                (entry.stage, entry.call_count, entry.prompt_tokens + entry.completion_tokens)
+                for entry in ctx.ledger.entries
+            ],
+        )
         # R09-09: per-stage cost and one question, labelled by plan.
         record_chat_stage_costs(
             {stage: cost["cost_usd"] for stage, cost in stage_costs(ctx.ledger).items()},

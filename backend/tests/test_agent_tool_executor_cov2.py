@@ -31,6 +31,12 @@ ORG = str(uuid4())
 USER = str(uuid4())
 
 
+@pytest.fixture(autouse=True)
+def _monitoring_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These sessions are bare fakes; activity events have their own tests (R19-02)."""
+    monkeypatch.setattr("app.application.ai_security.gate.remembered", lambda _org: False)
+
+
 def _spec(
     *,
     name: str = "documents.get",

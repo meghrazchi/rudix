@@ -40,6 +40,11 @@ vi.mock("@/lib/auth/use-step-up", () => ({
 vi.mock("@/components/layout/MfaEnrolmentBanner", () => ({
   default: () => <div data-testid="mfa-banner" />,
 }));
+vi.mock("@/components/protect/MonitoringNotice", () => ({
+  default: ({ organizationId }: { organizationId: string | null }) => (
+    <div data-testid="monitoring-notice">{organizationId}</div>
+  ),
+}));
 vi.mock("@/components/layout/AppShell", () => ({
   AppShell: (props: { children: React.ReactNode; onSignOut: () => void }) => {
     mocks.appShellProps = props as unknown as Record<string, unknown>;
@@ -134,6 +139,9 @@ describe("ProtectedAppLayout", () => {
     expect(screen.getByText("page body")).toBeInTheDocument();
     expect(screen.getByTestId("step-up-host")).toBeInTheDocument();
     expect(await screen.findByTestId("mfa-banner")).toBeInTheDocument();
+    expect(screen.getByTestId("monitoring-notice")).toHaveTextContent(
+      String(session.organizationId),
+    );
     expect(mocks.replace).not.toHaveBeenCalled();
     expect(mocks.appShellProps?.session).toBe(session);
     expect(mocks.appShellProps?.permissions).toBeNull();

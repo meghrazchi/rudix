@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 from qdrant_client.http.models import FieldCondition, Filter, MatchAny, MatchValue
 
@@ -22,6 +23,7 @@ def build_organization_filter(
     index_version: str | None = None,
     chunk_level: int | None = None,
     index_versions: Iterable[str] | None = None,
+    exclude_document_ids: Sequence[str] = (),
 ) -> Filter:
     normalized_organization_id = organization_id.strip()
     if not normalized_organization_id:
@@ -96,4 +98,9 @@ def build_organization_filter(
             )
         )
 
-    return Filter(must=conditions)  # type: ignore[arg-type]
+    excluded: Any = None
+    if exclude_document_ids:
+        excluded = [
+            FieldCondition(key="document_id", match=MatchAny(any=list(exclude_document_ids)))
+        ]
+    return Filter(must=conditions, must_not=excluded)  # type: ignore[arg-type]

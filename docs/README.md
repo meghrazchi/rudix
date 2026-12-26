@@ -83,6 +83,7 @@ Number 33 is not used.
 - [roadmap/V1_2_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_2_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.2.0-token-efficiency` (pending merge to `develop`; defaults unchanged pending measured gates): token efficiency and answer accuracy for chat (measurement, reranker, prompt caching, caches, evaluation gates)
 - [roadmap/V1_2_0_TOKEN_BASELINE.md](./roadmap/V1_2_0_TOKEN_BASELINE.md) - Token and cost per chat stage, recorded by `backend/scripts/token_baseline_report.py` (not recorded yet)
 - [roadmap/V1_2_0_ROLLOUT.md](./roadmap/V1_2_0_ROLLOUT.md) - Record of every 1.2.0 default, its gate result, and the rollout procedure (no default changed yet)
+- [roadmap/TOKEN_EFFICIENCY_PLAN.md](./roadmap/TOKEN_EFFICIENCY_PLAN.md) - Token use of chat, agents and graph extraction: offline measurements per stage and switch, token profiles (`TOKEN_PROFILE`), decisions, rejected ideas, and what still needs a real-model evaluation
 - [roadmap/V1_3_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_3_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.3.0-agentic-tools` (pending merge to `develop`; defaults unchanged pending measured gates): agentic tool calling with guardrails, audit, observability, caching, and agent evaluation
 - [roadmap/V1_3_0_ROLLOUT.md](./roadmap/V1_3_0_ROLLOUT.md) - Record of every 1.3.0 agent switch, its default, and the rollout and rollback procedure (`plan` stays the default)
 - [roadmap/V1_4_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_4_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.4.0-document-relations` (pending merge to `develop`; graph stays off by default, expansion default unchanged): document relationship graph in Neo4j (data model, sync, permission-safe reads, API)
@@ -95,10 +96,13 @@ Number 33 is not used.
 - [roadmap/V1_5_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_5_0_IMPLEMENTATION_PLAN.md) - Planned: Rust document-processing service (OCR, PDF extraction, chunking), parity method, rollout
 - [roadmap/V1_6_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_6_0_IMPLEMENTATION_PLAN.md) - Planned: UI/UX redesign (inventory, information architecture, page-by-page delivery)
 - [roadmap/V1_7_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_7_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.7.0-org-portability` (pending merge to `develop`; full export flag and import API off by default): organization export and import between instances, with implementation notes
+- [roadmap/INGESTION_THROUGHPUT_PLAN.md](./roadmap/INGESTION_THROUGHPUT_PLAN.md) - Ingestion throughput: end-to-end benchmark, measurements before and after, decisions, rejected options
 - [roadmap/V1_6_0_UI_INVENTORY.md](./roadmap/V1_6_0_UI_INVENTORY.md) - Generated inventory of every route with navigation entry, roles, permissions and flags (R16-01); regenerate with `npm run inventory:routes`
 - [roadmap/V1_6_0_UI_FINDINGS.md](./roadmap/V1_6_0_UI_FINDINGS.md) - Per-role walkthrough findings (from code) and task lists per role (R16-01)
 - [roadmap/V1_6_0_INFORMATION_ARCHITECTURE.md](./roadmap/V1_6_0_INFORMATION_ARCHITECTURE.md) - PROPOSAL (not accepted, not implemented): user and admin navigation groups, per-role tree, settings model, naming rules, redirect map (R16-02)
-- [roadmap/V1_9_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_9_0_IMPLEMENTATION_PLAN.md) - Planned: AI Protect (activity events, detection policies, security issues with threat timelines, agent insights, data scan policies and findings, outbound content checks)
+- [roadmap/V1_9_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_9_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.9.0-ai-protect`, all flags off: AI Protect (activity events, detection policies, security issues with threat timelines, agent insights, data scan policies and findings, outbound content checks)
+- [roadmap/V1_9_0_DETECTION_BASELINE.md](./roadmap/V1_9_0_DETECTION_BASELINE.md) - Precision, recall, and known errors of the AI Protect detectors on a small synthetic replay set, with the measured time of the outbound check
+- [roadmap/V1_9_0_ROLLOUT.md](./roadmap/V1_9_0_ROLLOUT.md) - AI Protect flags and defaults, rollout and rollback, privacy and works council notes, and what is not verified yet
 
 ## Setup and Operations
 

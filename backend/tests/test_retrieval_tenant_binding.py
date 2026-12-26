@@ -145,6 +145,7 @@ async def test_evaluation_questions_run_bound_to_the_run_organization(
         seen.append((get_current_tenant_id(), kwargs["organization_id"]))
         return SimpleNamespace(details={}, answer_relevance_score=None)
 
+    from app.domains.evaluations.schemas.agent_task import DATASET_TYPE_RAG
     from app.workers import evaluation_tasks
 
     monkeypatch.setattr(evaluation_tasks, "_evaluate_question_pipeline_async", _pipeline)
@@ -160,6 +161,7 @@ async def test_evaluation_questions_run_bound_to_the_run_organization(
         prompt_template_metadata=None,
         resolved_profile=None,
         pipeline_principal=None,
+        dataset_type=DATASET_TYPE_RAG,
     )
     target: Any = SimpleNamespace(
         label="baseline",
@@ -186,3 +188,10 @@ async def test_evaluation_questions_run_bound_to_the_run_organization(
     assert ok and seen == [(ORG, ORG)]
     assert computed.details["chunking_target"]["label"] == "baseline"
     assert get_current_tenant_id() is None
+
+
+def test_topic_detectors_embed_with_the_provider_of_the_target() -> None:
+    provider: Any = object()
+    assert (
+        QueryRetrievalService(embedding_provider=provider).target_embedding_provider() is provider
+    )

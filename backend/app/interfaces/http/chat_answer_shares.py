@@ -10,6 +10,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.activity_sources import SharedContent, emit_share
+from app.application.ai_security.outbound_points import check_share
+from app.application.ai_security.outbound_texts import shared_answer
 from app.application.chat.pipeline.deps import default_deps
 from app.application.chat.pipeline.request_helpers import (
     _principal_user_and_org,
@@ -35,6 +38,8 @@ from app.domains.chat.schemas.answer_share import (
 )
 from app.domains.chat.services.confidence_calibration import _confidence_category_from_score
 from app.interfaces.http.chat_feedback import _get_assistant_message_for_org
+from app.interfaces.http.outbound_refusal import refuse_or_continue
+from app.models.ai_activity import AudienceKind, DestinationType
 from app.models.enums import OrganizationRole
 
 router = APIRouter()
@@ -131,6 +136,24 @@ async def create_answer_share(
             detail="allowed_user_ids must not be empty when access_mode is 'specific_users'.",
         )
 
+    allowed_ids = payload.allowed_user_ids if payload.access_mode == "specific_users" else None
+    shared = SharedContent(
+        actor_user_id=user_id,
+        auth_provider=principal.auth_provider,
+        destination=DestinationType.answer_share,
+        audience=AudienceKind.organization if allowed_ids is None else AudienceKind.users,
+        audience_size=None if allowed_ids is None else len(set(allowed_ids)),
+        chat_message_id=msg_id,
+    )
+    verdict = await check_share(
+        db_session,
+        organization_id=organization_id,
+        shared=shared,
+        texts=shared_answer(db_session, organization_id, msg_id),
+        request_id=request_id,
+    )
+    await refuse_or_continue(db_session, verdict)
+
     from datetime import UTC, timedelta
 
     expires_at = (
@@ -141,7 +164,6 @@ async def create_answer_share(
     password_hash = (
         hash_password(payload.password, _answer_share_password_hasher) if payload.password else None
     )
-    allowed_ids = payload.allowed_user_ids if payload.access_mode == "specific_users" else None
 
     token = secrets.token_urlsafe(32)
     share = await answer_share_repository.create_answer_share(
@@ -169,6 +191,13 @@ async def create_answer_share(
             "has_password": password_hash is not None,
             "expires_at": expires_at.isoformat() if expires_at else None,
         },
+    )
+    await emit_share(
+        db_session,
+        organization_id=organization_id,
+        share_id=share.id,
+        shared=shared,
+        checked=verdict.event if verdict is not None else None,
     )
     await db_session.commit()
     await db_session.refresh(share)

@@ -61,6 +61,7 @@ const DOC = "5b0f8a52-3f3a-4a8f-9a0a-2b7e1d9c4e11";
 const channel = (over: Record<string, unknown> = {}) => ({
   channel_id: "C-1",
   label: "HR",
+  scope_label_id: "label-1",
   collection_ids: ["c1"],
   document_ids: [DOC],
   ...over,
@@ -289,6 +290,7 @@ it("adds a channel and says what is missing", async () => {
         {
           channel_id: "C-2",
           label: null,
+          scope_label_id: null,
           collection_ids: ["c1"],
           document_ids: [DOC],
         },

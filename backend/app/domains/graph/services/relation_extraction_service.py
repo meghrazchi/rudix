@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.core.llm_call_context import llm_task
 from app.core.logging import get_logger
+from app.core.token_profile import token_flag
 from app.domains.ai.providers.factory import default_provider_factory
 from app.domains.chat.services.untrusted_context import (
     neutralise_markers,
@@ -34,6 +35,7 @@ from app.domains.chat.services.untrusted_context import (
     wrap_context,
 )
 from app.domains.graph.services.bounded_batches import gather_in_order
+from app.domains.graph.services.combined_extraction import CombinedRelationBatch
 from app.domains.graph.services.extraction_routing import (
     ExtractionRoute,
     ExtractionUsage,
@@ -242,6 +244,51 @@ def _parse_and_validate(
     return schema, None
 
 
+def _add_relations(
+    partial: RelationExtractionBatchResult,
+    batch_schema: RelationExtractionBatchSchema,
+    *,
+    chunk_indexes: list[int],
+    entity_name_to_id: dict[str, uuid.UUID],
+    organization_id: str,
+) -> None:
+    """Resolve the batch's validated relations to entity IDs; unknown names are counted."""
+    valid_indices = set(chunk_indexes)
+    for rel in batch_schema.relations:
+        if rel.source_chunk_index not in valid_indices:
+            chunk_index = chunk_indexes[0]
+        else:
+            chunk_index = rel.source_chunk_index
+
+        # Resolve entity names to UUIDs from the lookup table.
+        from_id = entity_name_to_id.get(rel.from_entity_name.lower().strip())
+        to_id = entity_name_to_id.get(rel.to_entity_name.lower().strip())
+        if from_id is None or to_id is None:
+            # No entity names: they are taken from document text.
+            logger.debug("relation_extraction.unknown_entity", rel_type=rel.rel_type)
+            partial.skipped_unknown_entity += 1
+            continue
+
+        partial.relations.append(
+            ExtractedRelationItem(
+                relation_id=_relation_uuid(
+                    org_id=organization_id,
+                    from_entity_id=str(from_id),
+                    rel_type=rel.rel_type,
+                    to_entity_id=str(to_id),
+                ),
+                from_entity_id=from_id,
+                to_entity_id=to_id,
+                from_entity_name=rel.from_entity_name,
+                to_entity_name=rel.to_entity_name,
+                rel_type=rel.rel_type,
+                confidence=rel.confidence,
+                evidence_span=rel.evidence_span,
+                source_chunk_index=chunk_index,
+            )
+        )
+
+
 # ---------------------------------------------------------------------------
 # Service
 # ---------------------------------------------------------------------------
@@ -305,6 +352,13 @@ class RelationExtractionService:
         provider = route.provider
         result = RelationExtractionBatchResult(total_chunks=len(chunks))
 
+        if token_flag("graph_extraction_skip_unlinkable_chunks"):
+            # A relation joins two known entities of its chunk's list.
+            chunks = [
+                (idx, text)
+                for idx, text in chunks
+                if len(set(entity_names_by_chunk.get(idx, []))) >= 2
+            ]
         batches = [
             chunks[i : i + self._batch_size] for i in range(0, len(chunks), self._batch_size)
         ]
@@ -318,7 +372,6 @@ class RelationExtractionService:
 
             boundary = new_context_boundary()
             prompt = _build_user_prompt(valid_pairs, entity_names_by_chunk, boundary)
-            valid_indices = {idx for idx, _ in valid_pairs}
             raw_response: str | None = None
 
             for attempt in range(self._max_retries + 1):
@@ -365,39 +418,13 @@ class RelationExtractionService:
                 partial.validation_errors += 1
                 return partial
 
-            for rel in batch_schema.relations:
-                if rel.source_chunk_index not in valid_indices:
-                    chunk_index = valid_pairs[0][0]
-                else:
-                    chunk_index = rel.source_chunk_index
-
-                # Resolve entity names to UUIDs from the lookup table.
-                from_id = entity_name_to_id.get(rel.from_entity_name.lower().strip())
-                to_id = entity_name_to_id.get(rel.to_entity_name.lower().strip())
-                if from_id is None or to_id is None:
-                    # No entity names: they are taken from document text.
-                    logger.debug("relation_extraction.unknown_entity", rel_type=rel.rel_type)
-                    partial.skipped_unknown_entity += 1
-                    continue
-
-                partial.relations.append(
-                    ExtractedRelationItem(
-                        relation_id=_relation_uuid(
-                            org_id=organization_id,
-                            from_entity_id=str(from_id),
-                            rel_type=rel.rel_type,
-                            to_entity_id=str(to_id),
-                        ),
-                        from_entity_id=from_id,
-                        to_entity_id=to_id,
-                        from_entity_name=rel.from_entity_name,
-                        to_entity_name=rel.to_entity_name,
-                        rel_type=rel.rel_type,
-                        confidence=rel.confidence,
-                        evidence_span=rel.evidence_span,
-                        source_chunk_index=chunk_index,
-                    )
-                )
+            _add_relations(
+                partial,
+                batch_schema,
+                chunk_indexes=[idx for idx, _ in valid_pairs],
+                entity_name_to_id=entity_name_to_id,
+                organization_id=organization_id,
+            )
             return partial
 
         # R06-10: up to RELATION_EXTRACTION_MAX_CONCURRENT_BATCHES LLM calls in flight;
@@ -409,6 +436,39 @@ class RelationExtractionService:
             result.usage.merge(partial.usage)
             result.skipped_unknown_entity += partial.skipped_unknown_entity
 
+        return result
+
+    def resolve_combined(
+        self,
+        batches: list[CombinedRelationBatch],
+        *,
+        entity_name_to_id: dict[str, uuid.UUID],
+        organization_id: str = "",
+    ) -> RelationExtractionBatchResult:
+        """The relations a combined extraction named, validated and resolved like this
+        service's own pass. No model call: the entity pass already counted its usage."""
+        result = RelationExtractionBatchResult(
+            batch_count=len(batches),
+            total_chunks=sum(len(batch.chunk_indexes) for batch in batches),
+        )
+        for batch in batches:
+            try:
+                schema = RelationExtractionBatchSchema.model_validate(
+                    {"relations": batch.relations}
+                )
+            except ValidationError:
+                logger.warning(
+                    "relation_extraction.validation_error", error="schema_validation_error"
+                )
+                result.validation_errors += 1
+                continue
+            _add_relations(
+                result,
+                schema,
+                chunk_indexes=list(batch.chunk_indexes),
+                entity_name_to_id=entity_name_to_id,
+                organization_id=organization_id,
+            )
         return result
 
     def compute_initial_status(self, confidence: float) -> RelationStatus:

@@ -115,7 +115,7 @@ it("lists every kind of work with its model and who chose it", async () => {
   );
   renderWithProviders(<AdminModelProfilesPage />);
   expect(await screen.findByText("Ordering sources")).toBeInTheDocument();
-  expect(screen.getAllByText("Default")).toHaveLength(7);
+  expect(screen.getAllByText("Default")).toHaveLength(8);
   const chat = screen.getByText("Answers in chat").closest("tr")!;
   expect(chat).toHaveTextContent("claude");
   expect(chat).toHaveTextContent("Your organization");

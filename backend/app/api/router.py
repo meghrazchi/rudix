@@ -44,6 +44,10 @@ from app.interfaces.http import (
     admin_webhooks,
     agent_runs,
     agent_workflows,
+    ai_security_insights,
+    ai_security_issues,
+    ai_security_policies,
+    ai_security_settings,
     analytics,
     auth,
     auth_account,
@@ -58,8 +62,17 @@ from app.interfaces.http import (
     connector_platform,
     connector_sync,
     connectors,
+    content_detectors,
+    data_scan,
+    data_scopes,
     document_relations,
     documents,
+    evaluation_calibration,
+    evaluation_reference,
+    evaluation_run_actions,
+    evaluation_run_items,
+    evaluation_schedules,
+    evaluation_set_export,
     evaluation_sets,
     evaluations,
     events,
@@ -115,6 +128,16 @@ protected_router.include_router(documents.router)
 protected_router.include_router(document_relations.router)
 protected_router.include_router(collections.router)
 protected_router.include_router(collections.documents_router)
+# 1.9.0 (AI Protect): scope labels (R19-01).
+protected_router.include_router(data_scopes.router)
+protected_router.include_router(data_scopes.collections_router)
+# R19-02: retention settings.
+protected_router.include_router(ai_security_settings.router)
+protected_router.include_router(ai_security_policies.router)
+protected_router.include_router(ai_security_issues.router)
+protected_router.include_router(ai_security_insights.router)
+protected_router.include_router(content_detectors.router)
+protected_router.include_router(data_scan.router)
 api_router.include_router(connectors.public_router)
 api_router.include_router(team_invitations.public_router)
 api_router.include_router(agent_runs.public_trace_router)
@@ -149,7 +172,13 @@ protected_router.include_router(agent_runs.router)
 protected_router.include_router(agent_runs.admin_trace_router)
 protected_router.include_router(ab_testing.router)
 protected_router.include_router(evaluation_sets.router)
+protected_router.include_router(evaluation_set_export.router)
 protected_router.include_router(evaluations.router)
+protected_router.include_router(evaluation_run_actions.router)
+protected_router.include_router(evaluation_run_items.router)
+protected_router.include_router(evaluation_schedules.router)
+protected_router.include_router(evaluation_calibration.router)
+protected_router.include_router(evaluation_reference.router)
 protected_router.include_router(pipeline.router)
 protected_router.include_router(prompt_templates.router)
 protected_router.include_router(notifications.router)

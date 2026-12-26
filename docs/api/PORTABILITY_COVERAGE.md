@@ -10,7 +10,7 @@ referenced by the exported organization's members. `set after import` values are
 on every imported row whose secret was redacted or reissued. Secret columns are
 dropped, redacted, or reissued; secrets are never exported.
 
-Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_child 22. By policy: export 116, reference_only 5, skip 16.
+Tables: 159. By scope: ephemeral 8, identity 4, instance 11, tenant 114, tenant_child 22. By policy: export 130, reference_only 5, skip 24.
 
 | Table | Scope | Policy | Parent path | Column rules |
 |---|---|---|---|---|
@@ -26,6 +26,13 @@ Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_c
 | `agent_tool_policy_overrides` | tenant | export | - | remap_user: `updated_by_user_id` |
 | `agent_trace_retention_policies` | tenant | export | - | remap_user: `updated_by_user_id` |
 | `agent_trace_share_tokens` | tenant | export | - | `token_hash`: reissue<br>remap_user: `created_by_user_id` |
+| `ai_activity_events` | tenant | skip | - | - |
+| `ai_security_daily_stats` | tenant | skip | - | - |
+| `ai_security_engine_state` | tenant | skip | - | - |
+| `ai_security_issue_events` | tenant | skip | - | - |
+| `ai_security_issue_notes` | tenant | export | - | remap_user: `author_user_id` |
+| `ai_security_issues` | tenant | export | - | `agent_run_id`: drop<br>`chat_session_id`: drop<br>`correlation_key`: reissue<br>`last_event_sequence`: drop<br>`out_of_scope_resource_ids`: json_refs (`$[*]` -> `documents`)<br>`resource_ids`: json_refs (`$[*]` -> `documents`)<br>remap_user: `actor_user_id`, `assignee_user_id` |
+| `ai_security_policies` | tenant | export | - | `thresholds`: json_refs (`$.topic_ids[*]` -> `content_detectors`)<br>remap_user: `created_by_id`, `updated_by_id` |
 | `answer_shares` | tenant | export | - | `allowed_user_ids`: json_refs (`$[*]` -> `users`)<br>`password_hash`: drop<br>`token`: reissue<br>remap_user: `shared_by_user_id` |
 | `api_keys` | tenant | export | - | `key_hash`: reissue<br>`key_prefix`: redact<br>`last_used_ip`: drop<br>remap_user: `created_by_id`<br>set after import: `status`='revoked' |
 | `audit_logs` | tenant | export | - | `metadata`: drop<br>remap_user: `user_id` |
@@ -57,8 +64,15 @@ Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_c
 | `connector_sync_jobs` | tenant | export | - | - |
 | `connector_sync_runs` | tenant | export | - | - |
 | `contact_submissions` | instance | skip | - | - |
+| `content_detectors` | tenant | export | - | remap_user: `created_by_id`, `updated_by_id` |
+| `content_findings` | tenant | export | - | remap_user: `reviewed_by_id` |
 | `custom_role_permissions` | tenant_child | export | `custom_role_id` -> `custom_roles` | - |
 | `custom_roles` | tenant | export | - | remap_user: `created_by_id` |
+| `data_scan_policies` | tenant | export | - | `collection_ids`: json_refs (`$[*]` -> `collections`)<br>`detector_ids`: json_refs (`$[*]` -> `content_detectors`)<br>`source_ids`: json_refs (`$[*]` -> `external_sources`)<br>remap_user: `created_by_id`, `updated_by_id` |
+| `data_scan_runs` | tenant | skip | - | remap_user: `requested_by_id` |
+| `data_scope_assignments` | tenant | export | - | remap_user: `created_by_id` |
+| `data_scope_labels` | tenant | export | - | remap_user: `created_by_id` |
+| `data_scope_metadata_rules` | tenant | export | - | - |
 | `document_chunks` | tenant_child | export | `document_id` -> `documents` | `fts_vector`: drop<br>`organization_id`: target_org<br>`qdrant_point_id`: drop<br>`text_search_vector`: drop |
 | `document_metadata` | tenant | export | - | - |
 | `document_pages` | tenant_child | export | `document_id` -> `documents` | - |
@@ -68,10 +82,17 @@ Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_c
 | `document_versions` | tenant | export | - | remap_user: `created_by_user_id` |
 | `documents` | tenant | export | - | `storage_bucket`: object_ref<br>`storage_object_key`: object_ref<br>remap_user: `review_owner_id`, `trusted_by_id`, `uploaded_by_user_id` |
 | `email_delivery_logs` | tenant | export | - | remap_user: `user_id` |
-| `evaluation_dataset_versions` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | remap_user: `published_by_id` |
-| `evaluation_questions` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | remap_user: `owner_id` |
-| `evaluation_results` | tenant_child | export | `evaluation_run_id` -> `evaluation_runs`; `evaluation_set_id` -> `evaluation_sets` | - |
-| `evaluation_runs` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | - |
+| `evaluation_calibration_examples` | tenant | export | - | remap_user: `created_by_id` |
+| `evaluation_dataset_versions` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | `snapshot`: json_refs (`$.questions[*].id` -> `evaluation_questions`, `$.questions[*].expected_document_id` -> `documents`, `$.questions[*].expected_sources[*].document_id` -> `documents`, `$.questions[*].expected_sources[*].document_version_id` -> `document_versions`, `$.questions[*].expected_sources[*].chunk_id` -> `document_chunks`)<br>remap_user: `published_by_id` |
+| `evaluation_item_reviews` | tenant | export | - | remap_user: `reviewer_id` |
+| `evaluation_judge_cache` | tenant | skip | - | - |
+| `evaluation_judge_calibrations` | tenant | skip | - | - |
+| `evaluation_questions` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | `expected_sources`: json_refs (`$[*].document_id` -> `documents`, `$[*].document_version_id` -> `document_versions`, `$[*].chunk_id` -> `document_chunks`)<br>remap_user: `owner_id` |
+| `evaluation_reference_runs` | tenant | export | - | remap_user: `pinned_by_id` |
+| `evaluation_results` | tenant_child | export | `evaluation_run_id` -> `evaluation_runs`; `evaluation_set_id` -> `evaluation_sets` | `organization_id`: target_org |
+| `evaluation_run_items` | tenant | export | - | - |
+| `evaluation_runs` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | `idempotency_key`: drop<br>`organization_id`: target_org |
+| `evaluation_schedules` | tenant | skip | - | remap_user: `owner_id` |
 | `evaluation_sets` | tenant | export | - | remap_user: `owner_id` |
 | `external_item_tombstones` | tenant | export | - | - |
 | `external_items` | tenant | export | - | - |
@@ -87,6 +108,7 @@ Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_c
 | `metadata_fields` | tenant | export | - | - |
 | `notifications` | tenant | export | - | remap_user: `user_id` |
 | `org_ai_response_policies` | tenant | export | - | remap_user: `created_by_id`, `updated_by_id` |
+| `org_ai_security_settings` | tenant | export | - | remap_user: `updated_by_id` |
 | `org_domain_verifications` | tenant | export | - | `verification_token`: reissue<br>remap_user: `created_by_id` |
 | `org_embedding_generation_documents` | tenant | export | - | - |
 | `org_embedding_generations` | tenant | export | - | remap_user: `requested_by_id` |
@@ -149,7 +171,7 @@ Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_c
 | `verified_answer_versions` | tenant_child | export | `verified_answer_id` -> `verified_answers` | remap_user: `changed_by_id` |
 | `verified_answers` | tenant | export | - | remap_user: `approved_by_id`, `created_by_id`, `owner_id` |
 | `webhook_deliveries` | tenant | export | - | `payload`: drop |
-| `webhooks` | tenant | export | - | `secret_hash`: reissue<br>`secret_prefix`: redact<br>remap_user: `created_by_id`<br>set after import: `status`='disabled' |
+| `webhooks` | tenant | export | - | `encrypted_secret`: drop<br>`encryption_algorithm`: drop<br>`encryption_key_id`: drop<br>`secret_fingerprint`: drop<br>`secret_hash`: reissue<br>`secret_prefix`: redact<br>remap_user: `created_by_id`<br>set after import: `status`='disabled' |
 | `workspace_portability_jobs` | ephemeral | skip | - | `archive_object_key`: drop<br>remap_user: `created_by_user_id` |
 
-Exported tables: 116.
+Exported tables: 130.

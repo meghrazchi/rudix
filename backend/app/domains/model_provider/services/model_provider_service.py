@@ -12,6 +12,12 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings as app_settings
+from app.core.token_profile import (
+    active_profile,
+    effective_token_settings,
+    held_back_settings,
+    token_profile_scope,
+)
 from app.domains.model_provider.repositories.model_provider import (
     ModelProviderRepository,
 )
@@ -44,6 +50,7 @@ def _settings_to_snapshot(s: OrgModelProviderSettings) -> dict:
         "max_retries": s.max_retries,
         "fallback_model": s.fallback_model,
         "disabled_models": list(s.disabled_models or []),
+        "token_profile": s.token_profile,
     }
 
 
@@ -61,6 +68,7 @@ async def upsert_settings_with_log(
     disabled_models: list[str],
     updated_by_id: UUID | None,
     change_note: str | None,
+    token_profile: str | None = None,
 ) -> OrgModelProviderSettings:
     """Upsert org model provider settings and append a change-log entry."""
     settings = await _repo.upsert_settings(
@@ -75,6 +83,7 @@ async def upsert_settings_with_log(
         fallback_model=fallback_model,
         disabled_models=disabled_models,
         updated_by_id=updated_by_id,
+        token_profile=token_profile,
         bump_version=True,
     )
     await _repo.create_change_log_entry(
@@ -131,6 +140,18 @@ async def delete_settings_with_log(
     await _repo.delete_settings(db_session, settings)
 
 
+def _token_profile_view(settings: OrgModelProviderSettings | None) -> dict:
+    """The profile in force, the token settings it results in, and those it cannot change
+    because the deployment sets them itself."""
+    with token_profile_scope(settings.token_profile if settings is not None else None):
+        profile = active_profile()
+        return {
+            "token_profile": profile,
+            "token_settings": effective_token_settings(),
+            "token_settings_held_by_deployment": held_back_settings(profile),
+        }
+
+
 def build_effective_policy(
     settings: OrgModelProviderSettings | None,
     organization_id: str,
@@ -154,6 +175,7 @@ def build_effective_policy(
             "llm_key_configured": llm_key_ok,
             "source": "system_default",
             "version": 0,
+            **_token_profile_view(None),
         }
 
     return {
@@ -171,4 +193,5 @@ def build_effective_policy(
         "llm_key_configured": llm_key_ok,
         "source": "org_override",
         "version": settings.version,
+        **_token_profile_view(settings),
     }

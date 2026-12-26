@@ -74,6 +74,7 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
     servers in its MCP tab
   - `/admin/ai/bots` (owner/admin roles only, 0.9.0 R09-04): Slack and Teams bot administration - Connect Slack (follows only an `https://slack.com` authorize URL), Teams install form with a write-only credential, a list of bots, and per bot its channels (each saved on its own), what the bot accepts, connected people (chosen with the person picker), usage for 7/30/90 days, and disconnect; loading, empty, error, forbidden and rate-limit (retry-after) states (`src/lib/api/bots.ts`, `src/components/admin/bots/`)
   - `/admin/organization/email` (owner/admin roles only, 0.9.0 R09-05): provider status and last-24h counts (no secret values), test send (own address only in production), delivery log with status/type/recipient/date filters and pagination, and template preview in a fully sandboxed `srcDoc` iframe (`src/lib/api/admin-email.ts`, `src/components/admin/email/`)
+  - `/protect/*` (needs `ai_security:view`; 1.9.0): AI Protect, see [AI Protect](#ai-protect-r19-10-190)
   - Notification center preferences (0.9.0, R09-06): per-category email preferences from `GET/PUT /admin/email/preferences/me`; mandatory categories (invitations, security alerts) are locked with an explanation
   - `/admin/sources/connectors` catalogue (0.9.0, R09-06): the providers the API returns; registered keys get their brand presentation and an unknown key a generic card; no placeholder or "coming soon" entries
   - `/admin/organization/features` (owner/admin roles only): every feature with a plain description, search, and a switch that asks for confirmation and an optional reason; features the server reserves for the operator are shown without a switch
@@ -749,6 +750,37 @@ from the shared state components). Strings live in `agentWorkspace.progress` and
 `agentWorkspace.policy` in all six locale files. The Playwright spec
 `e2e/agent-run-progress.spec.ts` covers an approval pause and resume.
 
+### AI Protect (R19-10, 1.9.0)
+
+The `/protect` area shows what the assistant, agents, and MCP clients did with the data of the
+organization, and where sensitive content is. The routes are thin; the content is in
+`src/components/protect/`.
+
+- AI security: `/protect` (issues and restricted topics per day), `/protect/issues` (list, filters,
+  drawer with facts, review, and timeline; `/protect/issues/{id}` is the target of notifications),
+  `/protect/policies`.
+- Sensitive content: `/protect/content`, `/protect/findings`, `/protect/scan-policies`,
+  `/protect/detectors` (with a test panel).
+- `/protect/settings`: retention, the monitoring notice, and scope labels. The labels of one
+  collection are set in the collection drawer.
+
+Access follows permissions, not roles: `ai_security:view` opens the area (the menu entry is not shown
+without it), `ai_security:manage` shows the actions, and `ai_security:view_content` shows the button
+for prompts and answers. The backend checks all three again.
+
+- Opening an issue and showing its text are audited, so neither is prefetched or refetched on its
+  own. A realtime event `ai_security.issue` refreshes the list only. Shown text leaves the query
+  cache when the panel closes.
+- Findings hold counts and places. The browser never receives matched text.
+- The threshold fields of a policy follow the JSON Schema that the API sends, and only values that
+  differ from the default are stored.
+- `recharts`, the dialogs, and the drawer load on demand. A day without monitoring is a grey column
+  and a "Not monitored" row, never a zero; every chart has a table.
+- `MonitoringNotice` tells every member that AI activity is monitored, until they close it. It comes
+  back in another organization or when the retention period changes.
+- Types come from the Zod schemas in `src/lib/schemas/{ai-security,content-protection}.ts`. Texts are
+  in the namespace `protect` in all six locale files.
+
 ### Rich answers (R05-12, 0.9.0)
 
 - Chat answers, the streaming answer, and the shared answer and shared session pages render
@@ -856,6 +888,17 @@ from the shared state components). Strings live in `agentWorkspace.progress` and
   select by; each entry names the follow-up.
 - **Packages that add a page add it to `PUBLIC_PAGES` or `APP_PAGES` in `e2e/a11y.spec.ts`**
   and fix or allowlist (with a reason) what axe reports.
+
+### Evaluation runs (1.8.0, R18-10)
+
+`/evaluations/runs` (list and start dialog), `/evaluations/runs/[runId]` (progress, cancel,
+retry, rerun, export, metrics, items and review), `.../compare`, `/evaluations/calibration`
+and `/evaluations/schedules`. Code is in `src/components/evaluations/run-center/`; layout and
+colours live in `ui.tsx`. Progress follows the `evaluation.run` realtime event and polls when
+the stream is not connected. Owners and admins see the actions; others read. A hidden answer
+is shown as restricted. Runs of the single task engine show the earlier detail view. Run
+history comes from the server; the old browser-storage key is removed. Browser flows:
+`e2e/evaluation-runs.spec.ts`, whose mocks refuse query parameters the API does not declare.
 
 ## Overview pages
 

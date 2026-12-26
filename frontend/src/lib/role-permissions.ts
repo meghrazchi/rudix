@@ -80,6 +80,9 @@ export const ROLE_PERMISSIONS: RolePermissionMap = {
     "audit_logs:export",
     "team:view",
     "graph:audit_logs:view",
+    "ai_security:view",
+    "ai_security:manage",
+    "ai_security:view_content",
   ]),
   admin: new Set([
     "documents:view",
@@ -125,6 +128,7 @@ export const ROLE_PERMISSIONS: RolePermissionMap = {
     "graph:relations:manage",
     "graph:governance:configure",
     "graph:audit_logs:view",
+    "ai_security:view",
   ]),
   owner: new Set([
     "documents:view",
@@ -176,5 +180,7 @@ export const ROLE_PERMISSIONS: RolePermissionMap = {
     "model_credentials:manage",
     "organization_data:export",
     "organization_data:import",
+    "ai_security:view",
+    "ai_security:manage",
   ]),
 };

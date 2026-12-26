@@ -3939,7 +3939,8 @@
         "unknownDocument": "Unknown document",
         "page": "page {page}",
         "score": "score {score}",
-        "errorPayload": "Error and metrics payload"
+        "errorPayload": "Error and metrics payload",
+        "restricted": "You cannot see this answer"
       },
       "modelProfile": {
         "title": "Model profile",
@@ -4232,7 +4233,8 @@
         "running": "running",
         "queued": "queued",
         "cancelled": "cancelled"
-      }
+      },
+      "restricted": "You cannot see this answer"
     },
     "qualityGate": {
       "verdict": {
@@ -4363,6 +4365,284 @@
         "loadingMore": "Loading…",
         "loadMoreFailed": "Could not load more cases.",
         "languageCoverage": "Language coverage"
+      }
+    },
+    "runCenter": {
+      "nav": {
+        "label": "Evaluation sections",
+        "datasets": "Datasets",
+        "runs": "Runs",
+        "calibration": "Judge calibration",
+        "schedules": "Schedules"
+      },
+      "previous": "Previous",
+      "next": "Next",
+      "status": {
+        "queued": "Queued",
+        "running": "Running",
+        "completed": "Completed",
+        "failed": "Failed",
+        "cancelling": "Cancelling",
+        "cancelled": "Cancelled"
+      },
+      "outcome": {
+        "passed": "Passed",
+        "completed_with_errors": "Completed with errors",
+        "failed": "Failed",
+        "budget_exceeded": "Budget exceeded",
+        "cancelled": "Cancelled"
+      },
+      "itemStatus": {
+        "pending": "Pending",
+        "running": "Running",
+        "scored": "Scored",
+        "errored": "Errored",
+        "skipped": "Skipped"
+      },
+      "change": {
+        "regressed": "Regressed",
+        "fixed": "Fixed"
+      },
+      "runs": {
+        "title": "Evaluation runs",
+        "start": "Start run",
+        "run": "Run",
+        "dataset": "Dataset",
+        "status": "Status",
+        "anyStatus": "Any status",
+        "anyDataset": "All datasets",
+        "progress": "Progress",
+        "cost": "Cost",
+        "created": "Created",
+        "empty": "No runs yet"
+      },
+      "start": {
+        "title": "Start an evaluation run",
+        "dataset": "Dataset",
+        "choose": "Choose...",
+        "version": "Dataset version",
+        "latest": "Latest published",
+        "executor": "Executor",
+        "serverDefault": "Server default",
+        "executorLegacy": "Retrieval pipeline",
+        "executorChat": "Chat pipeline",
+        "executorAgent": "Agent task",
+        "split": "Split",
+        "splitAll": "All",
+        "runName": "Run name",
+        "trials": "Trials per question",
+        "topK": "Top K",
+        "maxCost": "Cost limit (USD)",
+        "judgeModel": "Judge model",
+        "targets": "Chunking profiles to compare",
+        "judge": "Judged metrics",
+        "faithfulness": "Faithfulness",
+        "relevance": "Answer relevance",
+        "correctness": "Correctness",
+        "rerank": "Rerank results",
+        "allowDraft": "Allow a draft dataset",
+        "estimate": "Estimate",
+        "start": "Start",
+        "close": "Close",
+        "validation": {
+          "required": "This field is required",
+          "tooLong": "Too long",
+          "tooMany": "Too many selected",
+          "outOfRange": "Out of range",
+          "score": "Enter a number from 0 to 1",
+          "oneScore": "Give at least one score",
+          "cron": "Use five cron fields",
+          "wholeNumber": "Enter a whole number"
+        }
+      },
+      "estimate": {
+        "title": "Estimate (not a quote)",
+        "items": "{items} items from {questions} questions",
+        "tokens": "About {input} input and {output} output tokens",
+        "cost": "Cost between {low} and {high}",
+        "unpriced": "Cost unknown: a model has no configured price",
+        "limit": "Run stops at {limit}",
+        "draft": "Draft dataset: the run cannot pass a quality gate",
+        "oldEngine": "The new run engine is off: run options and items are not available",
+        "tooMany": "Too many items for one run",
+        "judge": "Judge: {provider} / {model}",
+        "judgeBlocked": "(blocked by the provider policy)",
+        "judgeSame": "(same model as the answers)"
+      },
+      "run": {
+        "title": "Run {id}",
+        "cancel": "Cancel run",
+        "retry": "Retry errored items",
+        "rerun": "Run again",
+        "exportCsv": "Export CSV",
+        "exportJson": "Export JSON",
+        "compare": "Compare",
+        "errorCode": "Error code",
+        "items": "Items",
+        "target": "Target {number}",
+        "errored": "Errored items: {count}",
+        "totals": "{input} input tokens, {output} output tokens, {cost}",
+        "limitUnenforced": "The cost limit is not enforced: a model of this run has no price"
+      },
+      "metrics": {
+        "title": "Metrics",
+        "target": "Comparison target",
+        "breakdown": "Breakdown",
+        "wholeRun": "Whole run",
+        "metric": "Metric",
+        "value": "Value",
+        "interval": "Confidence interval",
+        "n": "Questions",
+        "method": "Scored by",
+        "heuristic": "Heuristic",
+        "judge": "Judge"
+      },
+      "items": {
+        "title": "Items",
+        "question": "Question",
+        "answer": "Answer",
+        "restricted": "Hidden: you cannot open a source of this answer",
+        "noAnswer": "No answer",
+        "status": "Status",
+        "anyStatus": "Any status",
+        "changed": "Changed against the reference",
+        "anyChange": "All items",
+        "changedAny": "Changed",
+        "tag": "Tag",
+        "empty": "No items match",
+        "faithfulness": "Faithfulness",
+        "relevance": "Relevance",
+        "citations": "Citation accuracy",
+        "duration": "Duration"
+      },
+      "item": {
+        "title": "Item details",
+        "error": "Error",
+        "answer": "Answer",
+        "restricted": "Answer, passages and rationales are hidden: you cannot open a source",
+        "noAnswer": "No answer",
+        "timing": "{duration} ms, attempt {attempt}",
+        "citations": "Citations",
+        "selected": "Passages given to the model",
+        "retrieved": "Retrieved passages",
+        "judge": "Judge verdicts",
+        "supported": "Supported",
+        "unsupported": "Not supported",
+        "reviews": "Human reviews",
+        "judgeScore": "judge",
+        "close": "Close"
+      },
+      "review": {
+        "title": "Override a judge score",
+        "metric": "Metric",
+        "score": "Score (0 to 1)",
+        "reason": "Reason",
+        "save": "Save review",
+        "saved": "Review saved"
+      },
+      "comparison": {
+        "title": "Compare run {id}",
+        "back": "Back to the run",
+        "reference": "Reference",
+        "candidate": "This run",
+        "choose": "Choose a run...",
+        "pinned": "pinned",
+        "pin": "Pin as reference",
+        "unpin": "Unpin",
+        "noReference": "Choose a reference run to compare with",
+        "notComparable": "Different dataset versions: no regression is flagged",
+        "differences": "What differs between the runs",
+        "field": "Setting",
+        "metrics": "Paired metrics",
+        "metric": "Metric",
+        "difference": "Difference",
+        "interval": "Confidence interval",
+        "p": "p value",
+        "result": "Result",
+        "regression": "Regression",
+        "improvement": "Improvement",
+        "judgeDiffers": "Different judge",
+        "insufficient": "Too few questions to decide",
+        "noChange": "No clear change",
+        "changed": "Questions that changed",
+        "changeFilter": "Kind of change",
+        "anyChange": "All changes",
+        "noChanged": "No question changed",
+        "question": "Question",
+        "change": "Change",
+        "referenceAnswer": "Reference answer",
+        "candidateAnswer": "Answer of this run",
+        "restricted": "Hidden: no access to a source",
+        "noAnswer": "No answer",
+        "isReference": "This run is the pinned reference. Choose another run to compare with.",
+        "target": "Target"
+      },
+      "calibration": {
+        "title": "Judge calibration",
+        "run": "Run calibration",
+        "started": "Calibration started",
+        "judge": "Current judge",
+        "verified": "Verified",
+        "unverified": "Not verified",
+        "stale": "labels changed since the last calibration",
+        "counts": "{examples} examples, {errors} judge errors",
+        "agreement": "Agreement",
+        "metric": "Metric",
+        "labels": "Labels",
+        "examples": "Labelled examples",
+        "empty": "No labelled examples yet",
+        "add": "Add an example",
+        "question": "Question",
+        "answer": "Answer",
+        "expected": "Expected answer",
+        "context": "Passages (blank line between them)",
+        "scores": "Your scores",
+        "actions": "Actions",
+        "save": "Save example",
+        "delete": "Delete",
+        "confirmDelete": "Delete this calibration example?"
+      },
+      "schedules": {
+        "title": "Scheduled runs",
+        "add": "New schedule",
+        "editTitle": "Edit schedule",
+        "name": "Name",
+        "dataset": "Dataset",
+        "choose": "Choose...",
+        "cron": "Cron expression",
+        "timezone": "Time zone",
+        "next": "Next run",
+        "last": "Last run",
+        "state": "State",
+        "actions": "Actions",
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "edit": "Edit",
+        "enable": "Enable",
+        "disable": "Disable",
+        "delete": "Delete",
+        "save": "Save",
+        "cancel": "Cancel",
+        "empty": "No schedules",
+        "confirmDelete": "Delete the schedule {name}?"
+      },
+      "errorCodes": {
+        "cost_limit_unpriced_model": "A cost limit cannot be enforced: a model has no price",
+        "requires_run_engine_v2": "These options need the new run engine, which is off",
+        "executor_not_allowed": "This executor does not fit the dataset",
+        "cancel_not_supported": "This run cannot be cancelled",
+        "retry_not_supported": "This run cannot be retried",
+        "run_not_finished": "The run is not finished",
+        "nothing_to_retry": "There is nothing to retry",
+        "interval_too_short": "The schedule runs too often",
+        "invalid_cron": "The cron expression is not valid",
+        "invalid_timezone": "Unknown time zone",
+        "schedule_limit_reached": "The schedule limit is reached",
+        "idempotency_key_reused": "This start was already used with other settings"
+      },
+      "confirm": {
+        "cancel": "Cancel",
+        "delete": "Delete"
       }
     }
   },
@@ -7453,7 +7733,12 @@
       "planner_critic_refiner": "Review of difficult answers",
       "chat_tool_orchestration": "Tools in the chat",
       "org_model_credentials": "Own keys for model providers",
-      "organization_full_export": "Full export of the organization"
+      "organization_full_export": "Full export of the organization",
+      "ai_security_monitoring": "AI activity monitoring",
+      "ai_security_inline_guard": "Outbound content checks",
+      "data_scan_policies_v2": "Data scan policies",
+      "evaluation_run_engine_v2": "Quality tests that resume",
+      "evaluation_schedules": "Quality tests on a schedule"
     },
     "about": {
       "agents": "Works through a task in several steps and asks before it changes anything.",
@@ -7485,7 +7770,12 @@
       "org_model_credentials": "Model calls run on the organization's own account.",
       "evaluations": "Check answers against questions with known answers.",
       "authorization_enforcement": "Keep this on. When it is off, access without permission is only logged, not blocked.",
-      "organization_full_export": "Owners can download all documents and data in one file."
+      "organization_full_export": "Owners can download all documents and data in one file.",
+      "ai_security_monitoring": "Records what the assistant, agents and AI apps do with your data, and reports unusual use.",
+      "ai_security_inline_guard": "Checks content for sensitive data and restricted topics before it leaves Rudix.",
+      "data_scan_policies_v2": "Own rules for finding sensitive content in documents, and what happens then.",
+      "evaluation_run_engine_v2": "Runs quality tests in small steps, so that a stopped run can go on.",
+      "evaluation_schedules": "Starts quality tests at set times."
     },
     "groups": {
       "assistants": "Assistants and tools",
@@ -9234,6 +9524,11 @@
         "label": "Troubleshooting",
         "description": "Collect details for support, without private data",
         "synonyms": "support bundle, export, logs"
+      },
+      "protect": {
+        "label": "AI Protect",
+        "description": "AI security issues, policies and sensitive content",
+        "synonyms": "issues, sensitive data, restricted topics, detectors, scans, DLP"
       }
     },
     "groups": {
@@ -10029,7 +10324,8 @@
       "evaluationFailed": "Evaluation failed",
       "feedbackCreated": "New feedback",
       "connectorSyncFailed": "Source sync failed",
-      "quotaReached": "Limit reached"
+      "quotaReached": "Limit reached",
+      "aiSecurityIssueOpened": "AI security issue"
     },
     "form": {
       "createTitle": "New webhook",
@@ -10402,7 +10698,8 @@
       "evaluations": "Quality tests",
       "agentic": "Agents",
       "utility": "Small helper steps",
-      "rerank": "Ordering sources"
+      "rerank": "Ordering sources",
+      "evaluation_judge": "Scoring of quality tests"
     },
     "taskHints": {
       "utility": "Rewriting the question, checking for conflicts and checking the answer. A smaller, cheaper model is usually enough. Without a choice the chat model is used.",
@@ -11091,6 +11388,454 @@
         "both": "A tool cannot be in both lists.",
         "roles": "Choose at least one role."
       }
+    }
+  },
+  "protect": {
+    "title": "AI Protect",
+    "description": "See what the assistant and agents do with your data, and decide what they may not do.",
+    "access": {
+      "title": "No access to AI Protect",
+      "description": "Ask an owner or security admin for the AI security permission."
+    },
+    "nav": {
+      "label": "AI Protect pages",
+      "aiSecurity": "AI security",
+      "sensitiveContent": "Sensitive content",
+      "setup": "Setup",
+      "agentInsights": "Agent insights",
+      "issues": "Issues",
+      "policies": "Security policies",
+      "contentInsights": "Overview",
+      "findings": "Findings",
+      "scanPolicies": "Data scan policies",
+      "detectors": "Detectors",
+      "settings": "Settings"
+    },
+    "common": {
+      "all": "All",
+      "unknown": "Unknown",
+      "name": "Name",
+      "on": "On",
+      "off": "Off",
+      "editNamed": "Edit {name}"
+    },
+    "severity": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "status": {
+      "open": "Open",
+      "acknowledged": "Acknowledged",
+      "resolved": "Resolved",
+      "false_positive": "False alarm"
+    },
+    "source": {
+      "assistant": "Assistant",
+      "agent": "Agent",
+      "mcp": "MCP client"
+    },
+    "confidence": {
+      "low": "Low confidence",
+      "medium": "Medium confidence",
+      "high": "High confidence"
+    },
+    "threat": {
+      "sensitive_data_exfiltration": "Data across scopes",
+      "mass_destructive_writes": "Mass changes",
+      "data_harvesting": "Data harvesting",
+      "broad_sharing": "Broad sharing",
+      "restricted_topic": "Restricted topic",
+      "sensitive_data_in_output": "Sensitive output"
+    },
+    "threatHelp": {
+      "sensitive_data_exfiltration": "Content of several customers, teams, or projects was combined and sent out.",
+      "mass_destructive_writes": "Many items were deleted or overwritten in a short time.",
+      "data_harvesting": "One person read an unusual amount of documents.",
+      "broad_sharing": "Sensitive content went to many people or to a public link.",
+      "restricted_topic": "A question or an answer was about a restricted topic.",
+      "sensitive_data_in_output": "Outgoing text contained sensitive data."
+    },
+    "detector": {
+      "cross_scope_exposure": "Cross-scope exposure",
+      "mass_destructive_writes": "Mass destructive writes",
+      "data_harvesting": "Data harvesting",
+      "broad_sharing": "Broad sharing",
+      "restricted_topic": "Restricted topic",
+      "sensitive_output": "Sensitive data in output"
+    },
+    "detectorHelp": {
+      "cross_scope_exposure": "Needs scope labels on your collections. You set them in the AI Protect settings.",
+      "mass_destructive_writes": "Counts delete and overwrite calls of agent tools per person.",
+      "data_harvesting": "Counts the different documents, collections, and scopes one person reads.",
+      "broad_sharing": "Looks at the findings in the documents behind what is shared.",
+      "restricted_topic": "Needs at least one detector of the kind topic.",
+      "sensitive_output": "Reads outgoing text. Works only while outbound checks are on."
+    },
+    "action": {
+      "record": "Record",
+      "alert": "Record and alert",
+      "require_approval": "Require approval",
+      "block": "Block"
+    },
+    "target": {
+      "all": "Assistant, agents, and MCP clients",
+      "agents": "Agents only",
+      "assistant": "Assistant only"
+    },
+    "insights": {
+      "period": "Period",
+      "lastDays": "Last {count, plural, one {day} other {# days}}",
+      "monitoringOff": "AI activity monitoring is off, so no new issues are found. A platform administrator can turn it on under feature flags.",
+      "issuesTitle": "Issues per day",
+      "issuesDescription": "New issues by type. Days are in UTC.",
+      "sourcesTitle": "Where issues come from",
+      "sourcesDescription": "New issues by source and policy in this period.",
+      "topicsTitle": "Restricted topics in answers",
+      "topicsDescription": "How often a restricted topic was recognised, by confidence.",
+      "noIssues": "No issues in this period",
+      "noTopics": "No restricted topic was found in this period",
+      "openDetectors": "Define topics",
+      "deletedPolicy": "Deleted policy",
+      "deletedTopic": "Deleted topic",
+      "noData": "Not monitored",
+      "gaps": "Days without monitoring: {count}. They are grey in the chart and not part of the total.",
+      "showTable": "Show as table",
+      "day": "Day"
+    },
+    "issues": {
+      "description": "Activity that matched a security policy. People are shown under a code until you open an issue.",
+      "issue": "Issue",
+      "status": "Status",
+      "severity": "Severity",
+      "threatType": "Type",
+      "source": "Source",
+      "policy": "Policy",
+      "actor": "Person",
+      "firstSeen": "First seen",
+      "lastSeen": "Last seen",
+      "events": "Events: {count}",
+      "eventsLabel": "Events",
+      "emptyTitle": "No issues found",
+      "emptyDescription": "Nothing matched your policies and these filters.",
+      "clearFilters": "Clear filters",
+      "resources": "Documents",
+      "outOfScope": "Out of scope",
+      "outOfScopeTag": "Out of scope",
+      "hiddenResources": "Documents you may not open: {count}",
+      "triage": "Review",
+      "assignee": "Assignee",
+      "unassigned": "Nobody",
+      "assignToMe": "Me",
+      "resolutionNote": "Reason for closing",
+      "saveResolution": "Save reason",
+      "notes": "Notes",
+      "noNotes": "No notes yet",
+      "newNote": "New note",
+      "addNote": "Add note"
+    },
+    "timeline": {
+      "title": "What happened",
+      "showText": "Show text",
+      "hideText": "Hide text",
+      "textAudited": "Showing questions and answers is recorded in the audit log under your name.",
+      "unavailable": "Details were deleted after the retention period",
+      "truncated": "The text is shortened.",
+      "people": "People: {count}",
+      "documents": "Documents: {count}",
+      "findings": "Findings: {count}",
+      "content": {
+        "prompt": "Question",
+        "answer": "Answer",
+        "tool_arguments": "Tool input",
+        "tool_output": "Tool output"
+      },
+      "kind": {
+        "prompt": "Asked a question",
+        "retrieve": "Read documents",
+        "generate": "Wrote an answer",
+        "tool_read": "Tool read data",
+        "tool_write": "Tool changed data",
+        "tool_delete": "Tool deleted data",
+        "send": "Sent content",
+        "share": "Shared content"
+      },
+      "outcome": {
+        "failed": "Failed",
+        "denied": "Stopped"
+      },
+      "destination": {
+        "bot_channel": "chat channel",
+        "answer_share": "link to an answer",
+        "chat_share": "link to a chat",
+        "agent_trace_share": "link to an agent run",
+        "webhook": "webhook",
+        "mcp_server": "external tool server"
+      },
+      "audience": {
+        "users": "named people",
+        "organization": "whole organization",
+        "channel": "everyone in the channel",
+        "external": "outside system",
+        "public": "anyone with the link"
+      },
+      "tag": {
+        "sensitive_data_access": "Sensitive data read",
+        "broad_sharing": "Broad sharing",
+        "destructive_write": "Destructive change",
+        "restricted_topic": "Restricted topic",
+        "sensitive_data_in_output": "Sensitive output"
+      }
+    },
+    "policies": {
+      "description": "Rules that watch what the assistant and agents do.",
+      "create": "New policy",
+      "edit": "Edit policy",
+      "empty": "No policies yet",
+      "guardOff": "Outbound checks are off, so policies can record and alert, but not require approval or block.",
+      "detector": "What to watch for",
+      "appliesTo": "Applies to",
+      "action": "Action",
+      "actionLimited": "Requiring approval and blocking are not available for this policy now.",
+      "enabled": "Policy is on",
+      "range": "From {min} to {max}",
+      "scopeTypesHint": "One type per line, for example customer. Empty means every type.",
+      "topicsHint": "Choose none to include every topic.",
+      "noTopics": "There are no topic detectors yet."
+    },
+    "threshold": {
+      "window_minutes": "Period in minutes",
+      "min_scope_values": "Different scopes",
+      "scope_types": "Scope types",
+      "max_operations": "Allowed changes",
+      "max_documents": "Allowed documents",
+      "max_collections": "Allowed collections",
+      "max_scope_values": "Allowed scopes",
+      "max_audience": "Allowed audience",
+      "min_findings": "Findings needed",
+      "min_confidence": "Confidence needed",
+      "topic_ids": "Topics",
+      "redact_personal_data": "Replace personal data where the text can still be changed"
+    },
+    "preview": {
+      "title": "What this policy does",
+      "off": "Nothing: the policy is off.",
+      "when": {
+        "cross_scope_exposure": "It reacts when content of {min_scope_values} or more scopes of one type was read within {window_minutes} minutes and is then sent out.",
+        "mass_destructive_writes": "It reacts when one person has more than {max_operations} delete or overwrite calls within {window_minutes} minutes.",
+        "data_harvesting": "It reacts when one person reads more than {max_documents} documents, {max_collections} collections, or {max_scope_values} scopes within {window_minutes} minutes.",
+        "broad_sharing": "It reacts when content with {min_findings} or more sensitive findings, or a restricted topic, read within {window_minutes} minutes, goes to a public link or to more than {max_audience} people.",
+        "restricted_topic": "It reacts when a question, the documents behind an answer, the answer, or what is sent is about a restricted topic.",
+        "sensitive_output": "It reacts when outgoing text has {min_findings} or more sensitive findings."
+      },
+      "then": {
+        "record": "An issue is recorded. Severity: {severity}.",
+        "alert": "An issue is recorded and the security team is notified. Severity: {severity}.",
+        "require_approval": "An agent's tool call waits for an approval, and anything else is stopped with a message. An issue is recorded. Severity: {severity}.",
+        "block": "The action is stopped before anything leaves, and an issue is recorded. Severity: {severity}."
+      },
+      "target": {
+        "all": "It covers the assistant, agents, and MCP clients.",
+        "agents": "It covers agents only.",
+        "assistant": "It covers the assistant only."
+      }
+    },
+    "content": {
+      "title": "Coverage",
+      "lastScan": "Last full scan: {date}",
+      "neverScanned": "There was no full scan yet. New documents are scanned when they are added.",
+      "scanned": "Scanned",
+      "restricted": "Kept from the AI",
+      "overShared": "Sensitive and shared widely",
+      "ofDocuments": "of {total} documents",
+      "notScanned": "Could not be scanned",
+      "inLastScan": "in the last full scan",
+      "rescan": "Scan all documents again",
+      "rescanProgress": "Scan running: {done} of {total}",
+      "byDetector": "Open findings by detector",
+      "byCollection": "Affected documents by collection",
+      "openFindings": "Open findings",
+      "noFindings": "Nothing found",
+      "overSharedCount": "Shared widely: {count}"
+    },
+    "findings": {
+      "description": "Documents with sensitive content. Only counts and places are kept, never the text itself.",
+      "detector": "Detector",
+      "confidence": "Confidence",
+      "onlyOverShared": "Only widely shared",
+      "emptyTitle": "No findings",
+      "emptyDescription": "Nothing matches these filters, or no scan policy is on.",
+      "hiddenDocument": "A document you may not open",
+      "matches": "Matches: {count}",
+      "page": "page {number}",
+      "chunk": "passage {number}",
+      "morePlaces": "and more: {count}",
+      "overShared": "Shared widely",
+      "restricted": "Kept from the AI",
+      "accept": "Accept",
+      "reopen": "Reopen"
+    },
+    "findingStatus": {
+      "open": "Open",
+      "accepted": "Accepted",
+      "remediated": "No longer found"
+    },
+    "kind": {
+      "builtin_pii": "Built-in personal data patterns",
+      "regex": "Pattern",
+      "keywords": "Keywords",
+      "topic": "Topic"
+    },
+    "kindHelp": {
+      "builtin_pii": "Email addresses, phone, card, and social security numbers, and IBANs.",
+      "regex": "Finds text with a fixed form, such as contract numbers.",
+      "keywords": "Finds fixed words or names, such as project code names.",
+      "topic": "Finds passages by meaning. It uses your AI models, which costs tokens."
+    },
+    "detectors": {
+      "description": "What counts as sensitive in your organization. Scan policies and outbound checks use these detectors.",
+      "create": "New detector",
+      "edit": "Edit detector",
+      "empty": "No detectors yet",
+      "kind": "Kind",
+      "enabled": "Detector is on",
+      "blocksAnswers": "Keep this topic out of answers",
+      "blocksAnswersHint": "The assistant then declines questions about it. Works only while outbound checks are on.",
+      "test": "Test",
+      "testNamed": "Test {name}",
+      "testText": "Text to check",
+      "testHint": "The text is checked once and not stored.",
+      "testTopicHint": "The text is checked once with your AI models and not stored. This costs tokens.",
+      "testUnfinished": "The check did not finish and says nothing about the text. Try again.",
+      "noMatch": "Nothing found"
+    },
+    "detectorField": {
+      "pattern": "Pattern (regular expression)",
+      "ignore_case": "Ignore upper and lower case",
+      "positive_examples": "Examples it must find",
+      "negative_examples": "Examples it must not find",
+      "terms": "Terms",
+      "min_count": "Hits needed",
+      "within_words": "Distance between two terms",
+      "description": "Description",
+      "examples": "Example passages"
+    },
+    "detectorFieldHint": {
+      "pattern": "Slow patterns are refused.",
+      "positive_examples": "One per line, 1 to 20",
+      "negative_examples": "One per line, 1 to 20",
+      "terms": "One per line, 1 to 200, at least 2 characters each",
+      "min_count": "Fewer hits in a text do not count.",
+      "within_words": "Optional. Words between two different terms, 1 to 200.",
+      "description": "What the topic is about, in one or two sentences",
+      "examples": "One per line, 3 to 20, at least 20 characters each"
+    },
+    "category": {
+      "ssn": "US social security number",
+      "credit_card": "Card number",
+      "email_address": "Email address",
+      "phone_number": "Phone number",
+      "iban": "IBAN"
+    },
+    "scan": {
+      "description": "What happens to documents with sensitive content, when they are added and in a scan.",
+      "notEnforced": "Scan policies are off for this organization. You can prepare them here; nothing is scanned yet.",
+      "emptyDescription": "Without a policy, only the settings of the installation apply.",
+      "detectors": "Look for",
+      "scope": "Documents",
+      "searchCollections": "Search collections",
+      "chosen": "Chosen: {count}",
+      "minFindings": "Findings needed in a document",
+      "rescanHint": "Saving starts a scan of the documents you already have."
+    },
+    "scanScope": {
+      "all": "All documents",
+      "collections": "Chosen collections",
+      "connector_sources": "Chosen connector sources"
+    },
+    "scanAction": {
+      "allow": "Only record",
+      "warn": "Warn",
+      "restrict_from_ai": "Keep from the AI",
+      "quarantine": "Quarantine",
+      "reject": "Reject"
+    },
+    "scanActionHelp": {
+      "allow": "The document is used as usual. Findings are listed.",
+      "warn": "The document is used, and marked with a warning.",
+      "restrict_from_ai": "People can still open the document. The assistant and agents never use it.",
+      "quarantine": "A new document is held back. One that is already in use is kept from the AI instead.",
+      "reject": "A new document is refused. One that is already in use is kept from the AI instead."
+    },
+    "settings": {
+      "title": "Monitoring and retention",
+      "description": "How long AI activity and issues are kept, and what members are told.",
+      "monitoringOn": "AI activity monitoring is on.",
+      "monitoringOff": "AI activity monitoring is off.",
+      "event_retention_days": "Days to keep activity",
+      "issue_retention_days": "Days to keep issues",
+      "defaultDays": "Default of this installation: {count}",
+      "emptyForDefault": "Leave empty for the default.",
+      "showNotice": "Tell members that AI activity is monitored",
+      "showNoticeHint": "Check your legal duties before you turn this off.",
+      "saved": "Saved"
+    },
+    "scopes": {
+      "title": "Scope labels",
+      "description": "Say whose data a collection holds, for example a customer or a department. AI Protect then notices when it is mixed.",
+      "create": "New label",
+      "edit": "Edit label",
+      "emptyTitle": "No scope labels yet",
+      "emptyDescription": "Create a label for each customer, department, or project, then set it on collections.",
+      "displayName": "Name shown to people",
+      "type": "Type",
+      "typeHint": "Lower case letters, digits, and underscores. Labels of one type are compared with each other.",
+      "value": "Identifier",
+      "valueHint": "Cannot be changed later.",
+      "usedBy": "Collections: {collections}, connector sources: {sources}",
+      "rules": "Set by metadata",
+      "rulesHint": "Documents with this field value get the label too.",
+      "fieldsUnavailable": "You cannot see the metadata fields. Existing rules stay as they are.",
+      "field": "Field",
+      "chooseField": "Choose a field",
+      "matchValue": "Value",
+      "addRule": "Add rule",
+      "active": "Label is in use",
+      "none": "No label",
+      "collectionHint": "Whose data this collection holds."
+    },
+    "notice": {
+      "text": "Your organization monitors AI activity for security: what was asked of the assistant and agents, which documents they used, and what was shared.",
+      "kept": "Days this activity is kept: {count}.",
+      "understood": "Got it"
+    },
+    "validation": {
+      "required": "Required",
+      "tooShort": "Too short",
+      "tooLong": "Too long",
+      "outOfRange": "Enter a whole number within the limits",
+      "listSize": "Too few or too many entries",
+      "entryLength": "One entry is too short or too long",
+      "chooseOne": "Choose at least one",
+      "scopeType": "Use lower case letters, digits, and underscores",
+      "invalid": "Not valid"
+    },
+    "errors": {
+      "changed": "Someone else changed this in the meantime. Close it, and open it again.",
+      "superseded": "There is a newer open issue for the same activity.",
+      "exists": "This name or value is already in use.",
+      "limit": "The limit for this list is reached.",
+      "rescanRunning": "A scan is already running.",
+      "scanDisabled": "Scan policies are off for this organization.",
+      "actionUnavailable": "This action is not available for this policy now.",
+      "assigneeNotFound": "This person is not an active member.",
+      "network": "No connection. Try again.",
+      "forbidden": "You may not change this.",
+      "notFound": "It no longer exists.",
+      "invalid": "Something in the form was not accepted. Check the entries.",
+      "rateLimited": "Too many requests. Wait a moment, then try again.",
+      "generic": "It was not saved. Try again."
     }
   }
 }

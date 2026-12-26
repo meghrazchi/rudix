@@ -26,6 +26,7 @@ from app.auth.resource_context_builder import (
 )
 from app.core.logging import get_logger
 from app.domains.documents.repositories.documents import DocumentRepository
+from app.domains.documents.services.ai_restriction import drop_restricted_chunks
 from app.models.document import Document
 
 _ADMIN_ROLES = frozenset({"owner", "admin"})
@@ -58,8 +59,14 @@ async def filter_authorized_documents(
     organization_id: UUID,
     documents: Sequence[Document],
     action: Action,
+    for_people: bool = False,
 ) -> list[Document]:
-    """The documents ``principal`` may ``action``, in their order (fails closed)."""
+    """The documents ``principal`` may ``action``, in their order (fails closed).
+
+    Documents that a data scan policy keeps from the assistant are left out for every role,
+    unless the result is shown to a person only (``for_people``)."""
+    if not for_people:
+        documents = [document for document in documents if not document.restricted_from_ai]
     if not documents:
         return []
     roles = list(principal.roles or [])
@@ -134,8 +141,10 @@ async def filter_chunks_by_document_access[ChunkT: _ChunkWithDocument](
     the whole organisation, as the chat pipeline's citation filter assumes. Fails closed: a
     chunk whose document is missing or whose id is malformed is dropped.
     """
-    if not chunks or bypasses_document_policy(principal):
-        return list(chunks)
+    if bypasses_document_policy(principal):
+        return await drop_restricted_chunks(session, organization_id=organization_id, chunks=chunks)
+    if not chunks:
+        return []
     unique_ids: list[UUID] = []
     for chunk in chunks:
         doc_uuid = _as_uuid(chunk.document_id)

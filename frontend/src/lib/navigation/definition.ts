@@ -411,6 +411,15 @@ export const NAV_ITEMS = [
     access: { roles: ADMINS },
   },
   {
+    // The permission alone decides, so that custom roles can be given access.
+    key: "protect",
+    area: "admin",
+    group: "security",
+    href: "/protect",
+    icon: "security",
+    access: { permission: "ai_security:view" },
+  },
+  {
     key: "securityPolicy",
     area: "admin",
     group: "security",

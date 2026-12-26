@@ -6,7 +6,9 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.webhooks.services.signing import store_secret
 from app.models.webhook import Webhook, WebhookDelivery
+from app.shared.crypto.credential_cipher import EncryptedCredentialPayload
 from app.shared.pagination import CursorValue, apply_keyset
 
 _DELIVERIES_PAGE_SIZE = 50
@@ -57,6 +59,7 @@ class WebhooksRepository:
         event_types: list[str],
         retry_policy: dict,
         created_by_id: UUID | None,
+        protected: EncryptedCredentialPayload | None = None,
     ) -> Webhook:
         webhook = Webhook(
             organization_id=organization_id,
@@ -70,6 +73,7 @@ class WebhooksRepository:
             retry_policy=retry_policy,
             created_by_id=created_by_id,
         )
+        store_secret(webhook, protected)
         db_session.add(webhook)
         await db_session.flush()
         return webhook

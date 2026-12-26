@@ -39,7 +39,12 @@ const GROUPS = {
   ],
   control: [
     "authorization_enforcement",
+    "ai_security_monitoring",
+    "ai_security_inline_guard",
+    "data_scan_policies_v2",
     "evaluations",
+    "evaluation_run_engine_v2",
+    "evaluation_schedules",
     "organization_full_export",
   ],
 } as const;

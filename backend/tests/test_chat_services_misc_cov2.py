@@ -10,6 +10,7 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
+from pydantic import ValidationError
 
 from app.core.config import settings
 from app.domains.chat.schemas.chat import ChatCitationResponse
@@ -59,8 +60,11 @@ def test_conflict_output_validators_coerce_bad_shapes() -> None:
     pairs = [{"doc_a": "A", "doc_b": "B"}] * 25
     labels = [" A ", "", "B" * 40]
     capped = cds._ConflictDetectorOutput.model_validate(
-        {"conflict_pairs": pairs, "preferred_doc_labels": labels}
+        {"agreement_level": "partial", "conflict_pairs": pairs, "preferred_doc_labels": labels}
     )
+    # Without a level nothing was compared: invalid, never read as "the sources agree".
+    with pytest.raises(ValidationError):
+        cds._ConflictDetectorOutput.model_validate({"conflict_pairs": pairs})
     assert len(capped.conflict_pairs) <= 20
     assert capped.preferred_doc_labels == ["A", "B" * 16]
     assert cds._ConflictPairOutput.model_validate({"severity": "weird"}).severity == "medium"

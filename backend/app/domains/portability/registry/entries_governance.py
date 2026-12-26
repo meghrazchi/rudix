@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.domains.portability.registry.model import (
+    Policy,
     TableEntry,
     child,
     drop,
@@ -27,9 +28,70 @@ GOVERNANCE: tuple[TableEntry, ...] = (
     ),
     child("custom_role_permissions", (("custom_role_id", "custom_roles"),)),
     tenant("custom_roles", users=("created_by_id",)),
+    # 1.9.0 (AI Protect): activity and engine state describe this installation; the issues
+    # built from them travel (R19-04).
+    tenant(
+        "ai_activity_events",
+        policy=Policy.SKIP,
+        note="short-lived security telemetry, kept on the source installation",
+    ),
+    tenant(
+        "ai_security_policies",
+        users=("created_by_id", "updated_by_id"),
+        rules={"thresholds": json_refs(("$.topic_ids[*]", "content_detectors"))},
+    ),
+    tenant(
+        "ai_security_issues",
+        users=("actor_user_id", "assignee_user_id"),
+        rules={
+            "resource_ids": json_refs(("$[*]", "documents")),
+            "out_of_scope_resource_ids": json_refs(("$[*]", "documents")),
+            # The target organization numbers its events from 1 again: a kept position would
+            # make its engine take new activity for judged activity.
+            "last_event_sequence": drop("position in the event log of the source"),
+            "correlation_key": reissue("names a run, session, or user of the source"),
+            "agent_run_id": drop("run of the source installation"),
+            "chat_session_id": drop("session of the source installation"),
+        },
+    ),
+    tenant(
+        "ai_security_issue_events",
+        policy=Policy.SKIP,
+        note="links to ai_activity_events rows, which stay on the source installation",
+    ),
+    tenant("ai_security_issue_notes", users=("author_user_id",)),
+    tenant("ai_security_engine_state", policy=Policy.SKIP, note="engine cursor, rebuilt"),
+    tenant(
+        "ai_security_daily_stats",
+        policy=Policy.SKIP,
+        note="counts of what the engine of this installation did",
+    ),
+    # 1.9.0 (R19-05, R19-06): detectors, scan policies, and findings travel; rescans do not.
+    tenant("content_detectors", users=("created_by_id", "updated_by_id")),
+    tenant("content_findings", users=("reviewed_by_id",)),
+    tenant(
+        "data_scan_policies",
+        users=("created_by_id", "updated_by_id"),
+        rules={
+            "detector_ids": json_refs(("$[*]", "content_detectors")),
+            "collection_ids": json_refs(("$[*]", "collections")),
+            "source_ids": json_refs(("$[*]", "external_sources")),
+        },
+    ),
+    tenant(
+        "data_scan_runs",
+        policy=Policy.SKIP,
+        users=("requested_by_id",),
+        note="progress of rescans on this installation",
+    ),
+    # 1.9.0 (AI Protect): scope labels travel with the collections and sources they mark.
+    tenant("data_scope_assignments", users=("created_by_id",)),
+    tenant("data_scope_labels", users=("created_by_id",)),
+    tenant("data_scope_metadata_rules"),
     tenant("email_delivery_logs", users=("user_id",)),
     tenant("incident_notes", users=("created_by_id",)),
     tenant("incidents", users=("created_by_id",)),
+    tenant("org_ai_security_settings", users=("updated_by_id",)),
     tenant("org_ai_response_policies", users=("created_by_id", "updated_by_id")),
     tenant(
         "org_domain_verifications",

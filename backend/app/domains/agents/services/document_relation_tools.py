@@ -89,7 +89,7 @@ class DocumentRelationToolService:
         permission_service: PermissionService | None = None,
         session_factory: async_sessionmaker[AsyncSession] | None = None,
     ) -> None:
-        self._api = api or DocumentRelationApiService()
+        self._api = api or DocumentRelationApiService(for_ai=True)
         self._documents = document_repository or DocumentRepository()
         self._permissions = permission_service or PermissionService()
         self._session_factory = session_factory or SessionLocal

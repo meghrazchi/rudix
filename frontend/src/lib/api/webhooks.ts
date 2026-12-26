@@ -14,6 +14,7 @@ export const WEBHOOK_EVENT_TYPES = [
   "feedback.created",
   "connector.sync_failed",
   "quota.reached",
+  "ai_security.issue_opened",
 ] as const;
 
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
@@ -73,6 +74,7 @@ function normalizeWebhook(value: unknown): Webhook {
     url: typeof raw.url === "string" ? raw.url : "",
     secret_prefix:
       typeof raw.secret_prefix === "string" ? raw.secret_prefix : "",
+    is_signed: raw.is_signed === true,
     event_types: Array.isArray(raw.event_types)
       ? (raw.event_types as unknown[]).filter(
           (e): e is string => typeof e === "string",

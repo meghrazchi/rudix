@@ -23,6 +23,7 @@ from app.domains.chat.services.retrieved_chunk import RetrievedChunk
 from app.domains.chat.services.source_scope_service import (
     ResolvedSourceScope,
 )
+from app.domains.documents.services.ai_restriction import visible_to_ai
 from app.models.document import Document, DocumentChunk
 from app.models.enums import DocumentStatus
 
@@ -210,6 +211,7 @@ async def _build_scope_inventory_result(
     statement = select(Document).where(
         Document.organization_id == organization_id,
         Document.status == DocumentStatus.indexed.value,
+        visible_to_ai(),
     )
     if document_ids is not None:
         if not document_ids:

@@ -20,6 +20,9 @@ NON_SECRET_COLUMNS: dict[str, frozenset[str]] = {
     "ab_experiment_variants": frozenset(["model_profile_key"]),
     "activity_timeline_events": frozenset(["step_key"]),
     "agent_tool_calls": frozenset(["idempotency_key_hash"]),
+    "ai_activity_events": frozenset(["idempotency_key"]),
+    "ai_security_issue_notes": frozenset(["author_user_id"]),
+    "data_scan_runs": frozenset(["idempotency_key"]),
     "auth_refresh_sessions": frozenset(["auth_method"]),
     "billing_plans": frozenset(["plan_key"]),
     "billing_subscriptions": frozenset(["plan_key"]),
@@ -34,14 +37,24 @@ NON_SECRET_COLUMNS: dict[str, frozenset[str]] = {
     "document_references": frozenset(["mention_hash"]),
     "document_versions": frozenset(["content_hash", "extraction_hash"]),
     "documents": frozenset(["storage_object_key"]),
-    "evaluation_runs": frozenset(["model_profile_key"]),
+    "evaluation_results": frozenset(["input_tokens", "output_tokens"]),
+    "evaluation_run_items": frozenset(["question_hash"]),
+    "evaluation_runs": frozenset(
+        [
+            "config_hash",
+            "fingerprint",
+            "model_profile_key",
+            "total_input_tokens",
+            "total_output_tokens",
+        ]
+    ),
     "external_items": frozenset(["acl_hash", "content_hash"]),
     "feature_permissions": frozenset(["feature_key"]),
     "org_ai_response_policies": frozenset(
         ["grounded_verification_mode", "grounded_verification_threshold"]
     ),
     "org_model_profiles": frozenset(["fallback_provider_key", "max_tokens"]),
-    "org_model_provider_settings": frozenset(["max_tokens", "own_keys_only"]),
+    "org_model_provider_settings": frozenset(["max_tokens", "own_keys_only", "token_profile"]),
     "org_provider_credential_events": frozenset(["credential_id"]),
     "org_sso_configs": frozenset(["idp_certificate"]),
     "organization_governance_policies": frozenset(["max_total_tokens"]),

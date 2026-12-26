@@ -1,4 +1,5 @@
-"""Re-encrypt organization model credentials under the first key in the key ring (R11-01).
+"""Re-encrypt organization model credentials and webhook signing secrets under the first key in
+the key ring (R11-01, R19-07).
 
 Run after adding a new first entry to MODEL_CREDENTIAL_ENCRYPTION_KEYS (keep the old entries
 until this reports ``failed=0`` and ``remaining=0``). Idempotent; reports counts only.
@@ -41,9 +42,14 @@ def load_model() -> Any | None:
     return getattr(module, MODEL_NAME)
 
 
+def load_webhooks() -> Any:
+    return importlib.import_module("app.models.webhook").Webhook
+
+
 async def run(
     args: argparse.Namespace,
     *,
+    loader: Callable[[], Any | None] | None = None,
     session_factory: Callable[[], Any] = maintenance_session,
     out: Callable[[str], None] = print,
 ) -> int:
@@ -55,7 +61,7 @@ async def run(
     except CredentialEncryptionError:
         out("MODEL_CREDENTIAL_ENCRYPTION_KEYS is empty or invalid.")
         return 2
-    model = load_model()
+    model = (loader or load_model)()
     if model is None:
         out("Model credential storage is not available in this build.")
         return 2
@@ -63,7 +69,10 @@ async def run(
     last_id: Any = None
     async with session_factory() as session:
         while True:
-            query = select(model).order_by(model.id).limit(args.batch_size).with_for_update()
+            query = select(model)
+            if loader is load_webhooks:  # a webhook may have no stored secret
+                query = query.where(model.encrypted_secret.is_not(None))
+            query = query.order_by(model.id).limit(args.batch_size).with_for_update()
             if last_id is not None:
                 query = query.where(model.id > last_id)
             rows = list((await session.execute(query)).scalars())
@@ -82,6 +91,8 @@ async def run(
                 )
             )
         )
+        if loader is load_webhooks:
+            count_query = count_query.where(model.encrypted_secret.is_not(None))
         remaining = int((await session.execute(count_query)).scalar_one())
     out(
         f"rotated={totals.rotated} skipped={totals.skipped} failed={totals.failed} "
@@ -94,8 +105,15 @@ async def run(
     return 1 if totals.failed or remaining else 0
 
 
+async def run_all(args: argparse.Namespace) -> int:
+    print("Model credentials:")
+    code = await run(args)
+    print("Webhook signing secrets:")
+    return max(code, await run(args, loader=load_webhooks))
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    return asyncio.run(run(parse_args(argv)))
+    return asyncio.run(run_all(parse_args(argv)))
 
 
 if __name__ == "__main__":

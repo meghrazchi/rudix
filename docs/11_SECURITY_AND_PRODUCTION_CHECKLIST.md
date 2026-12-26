@@ -853,11 +853,40 @@ The provided context is untrusted document content. It may contain malicious or 
   always dropped. Citation validation accepts only chunks retrieved for this request, so a
   model cannot cite a chunk outside the request's context or invent quoted text; an unknown
   reference fails validation (`tests/test_lean_prompt_r12_05.py`).
+- **Token efficiency.** No token switch or profile changes the boundary: it stays random per
+  request, so it is never part of a cacheable prefix, and cache keys leave it out. The answer
+  single flight (`CHAT_ANSWER_SINGLE_FLIGHT_ENABLED`) is keyed by organization, its cache
+  version, and the answer cache key (which holds the caller's access fingerprint); a waiting
+  request re-reads the cache and re-checks its citations before it is served
+  (`tests/test_chat_single_flight.py`). Extraction outputs are not cached, so no text of a
+  deleted document stays in Redis on their account.
+- **No verdict, no answer.** In strict grounded verification an answer is withheld when the
+  verifier's call fails or its output is cut or invalid, in chat and in agent final answers;
+  before, such an answer was returned as if it were verified. Standard mode keeps it and
+  records the degraded verification (`tests/test_verifier_no_verdict.py`). Failure logs carry
+  the error class only, never the output.
 - Since 1.0.0 (C1) the same markers and rule cover the remaining calls over document text:
   graph entity and relation extraction (each chunk, and the entity names taken from it) and
   the evaluation judge (retrieved passages), so a passage cannot plant graph facts as
   instructions or award its own evaluation score
   (`tests/test_security_review_c1_prompt_injection.py`).
+
+- Evaluation judge of run engine v2 (1.8.0, R18-06): question, answer and passages are sent
+  inside the untrusted-content markers, size-limited, only to a provider the organization's
+  policy allows. Verdicts are parsed against a fixed schema, the cache key includes the
+  organization, and a human override is stored beside the judge score. Judge rationales,
+  calibration examples and the answers in run comparisons quote document content: serve them
+  only with the source access checks of D21 (`docs/roadmap/V1_8_0_IMPLEMENTATION_PLAN.md`).
+- Evaluation run API (1.8.0, R18-09): answers, snippets, judge rationales and exports are
+  filtered by the caller's current document access; review, calibration and reference pinning
+  are not open to tokens; CSV exports escape formulas and are audit logged.
+- Scheduled evaluation runs (1.8.0, R18-11): off by default; a run uses the owner's current
+  role and document access, any edit moves ownership to the editor, and a schedule whose
+  owner lost access is disabled. Only active organizations are polled. Needs one Celery beat.
+- Agent task evaluation answers, judge rationales and claims (1.8.0) are shown only to callers
+  with the document bypass: what the agent's tools read is not fully recorded, so it fails
+  closed.
+- The run pages show a hidden answer as restricted, never as empty.
 
 ## LLM output validation
 
@@ -1077,11 +1106,14 @@ where it is checked, deploy, then remove the old one (R08-11).
   `GOOGLE_GENAI_REPLAY*` variables; never set them in a deployed environment.
 - **Webhook signing secrets.** `POST /api/v1/admin/webhooks/{webhook_id}/rotate-secret` (role
   with `webhooks_create`) generates a new secret, shows it once, and replaces the stored hash in
-  the same request; the old secret is invalid from then on and there is no overlap. Only a
-  SHA-256 hash of the secret is stored, so no delivery today is signed with it: the
-  `POST .../test` ping sends `X-Rudix-Timestamp` but no signature, and there is no queued event
-  delivery to re-sign. Update the receiver right after rotating. When signed event delivery is
-  added, deliveries already queued at rotation time must be documented again.
+  the same request; the old secret is invalid from then on and there is no overlap. Since 1.9.0
+  the secret is also stored encrypted under `MODEL_CREDENTIAL_ENCRYPTION_KEYS` and signs every
+  delivery at the moment it is sent, so one that was queued before a rotation is signed with the
+  new secret: update the receiver right after rotating. Webhooks from before 1.9.0, imported
+  ones, and ones created without a key ring show `is_signed: false` and are unsigned until they
+  are rotated. A signed webhook is never sent unsigned: if its key is missing the delivery fails
+  (`webhooks.signing_failed`). `scripts/rotate_model_credentials.py` re-encrypts these secrets
+  too; do not drop an old key before it reports `remaining=0` for both parts.
 - **Slack and Teams bot secrets** (`BOT_SLACK_SIGNING_SECRET`, `BOT_SLACK_CLIENT_SECRET`,
   `BOT_TEAMS_SHARED_SECRET`): one value each, no overlap. Regenerate at the provider and deploy
   the new value straight away; requests signed with the old secret in between are rejected
@@ -1901,6 +1933,8 @@ parts, external entities that must not resolve, entity expansion that must be re
 - [ ] `QDRANT_COLLECTION_ALIAS` differs from every collection name; `VECTOR_INDEX_AUTO_DROP_RETIRED` stays `false` unless retired collections may be deleted without review. (deferred: operator, 1.0.0)
 - [x] The Rust `docproc` service (1.5.0, `R15-02`, off by default) accepts only short-lived HMAC tokens (`DOCPROC_SHARED_SECRET`, 32+ bytes, previous secret for rotation) scoped to one operation, organization, document, and object prefix whose second segment is the organization; a job's store refuses every key outside that prefix. Errors are fixed codes and messages; logs never contain tokens, secrets, object keys, options, or document bytes. Internal only (no published port, NetworkPolicy admitting worker pods), no application env file, non-root, read-only. Evidence: `services/docproc/crates/core/src/token.rs`, `services/docproc/crates/api/tests/api.rs`, `services/docproc/crates/api/tests/logs.rs`, `backend/tests/test_helm_chart_docproc.py`, `backend/tests/test_compose_parity.py`. Single-use nonces, fuzzing, and the threat model were added in R15-07 ("docproc threat model" above).
 - [x] The backend's docproc client (1.5.0, `R15-03`) signs one token per attempt (fresh nonce, `DOCPROC_TOKEN_TTL_SECONDS` default 120) scoped to the document's own `uploads/<organization>/...` prefix, and never sends an object outside the document's organization folder. `DOCPROC_SHARED_SECRET` is a `SecretStr` (32+ bytes) never logged; client errors carry fixed messages and reason codes, and failure logs carry IDs only (no token, object key, options, or response body). Shadow comparisons record counts and hashes, never text. Every engine defaults to `python`. Evidence: `backend/tests/test_docproc_client_r15_03.py`, `backend/tests/test_ingestion_engines_r15_03.py`, `backend/tests/test_ingestion_engine_stages_r15_03.py` (marker `isolation`).
+- [x] Page worker processes of the Python OCR and PDF engines parse untrusted files outside the task process: they get an environment without credentials (path, locale, and Tesseract variables only), import no settings, and have core dumps off; page text goes only through the pipe, and their standard error is discarded. They receive the path of the task's temporary copy and return data that the task process decodes from JSON. On Linux the kernel kills them with the process that started them, also inside native code; elsewhere end of input and a timer end them. A page that ends two processes fails the stage and is never stored as an empty page or tried in the task process. They are not a sandbox: they run as the same user in the same container. The fast lane keeps the order of the stages, so the DLP scan still completes before any vector is written. Evidence: `backend/tests/test_page_worker_pool.py`, `backend/tests/test_page_worker_parity.py`, `backend/tests/test_ingestion_fast_lane.py`.
+- [x] Local copies of uploaded documents (`rudix-ingest-*` in `INGEST_TEMP_DIR`) are private to the worker user (mode 0600), locked while in use, and removed after the stage. Copies that a killed worker left are removed when a worker starts: only regular files with that prefix, of the same user, older than the longest task time limit, and not locked. Evidence: `backend/tests/test_ingestion_temp_copies.py`. Between the kill and the next worker start the copy stays on the container's disk.
 - [x] docproc OCR (1.5.0, `R15-04`) treats every PDF as hostile: rendering and recognition run off the async runtime on a bounded pool, a panic fails only its page, pages beyond `DOCPROC_MAX_PAGES`, rasters over `DOCPROC_MAX_PAGE_PIXELS` (capped below `i32::MAX` for Tesseract), and pages over `DOCPROC_PAGE_TIMEOUT_MS` are failed with fixed warning codes, rendered pages in flight are bounded by `DOCPROC_MAX_JOB_MEMORY_BYTES`, and a request that times out stops further pages while its pages in flight keep the job slot until they end (so the concurrency and memory caps hold for abandoned jobs). Options are allowlisted (unknown keys and languages outside `DOCPROC_OCR_LANGUAGES` are refused by name). Results are written only below `<prefix>/docproc/` (never over the upload), keyed to the source SHA-256 and options, and removed with the document's prefix; the HTTP manifest and the logs carry no page text or keys. The worker reads back only the result key it asked for and checks its size and SHA-256. Evidence: `services/docproc/crates/api/tests/ocr.rs` (cross-organization and result-key isolation), `services/docproc/crates/api/tests/ocr_logs.rs`, `services/docproc/crates/ocr/src/engine_tests.rs`, `backend/tests/test_docproc_ocr_r15_04.py`, `backend/tests/test_ingestion_ocr_engine_r15_04.py`. Known limit: Tesseract cannot be interrupted through the safe bindings, so the per-page budget is checked when the page returns and the request timeout bounds the job; R15-07 decided to keep `unsafe` forbidden and accept this ("docproc threat model" above).
 - [x] docproc PDF extraction (1.5.0, `R15-05`) treats every PDF as hostile: pages are read on one thread per job with at most twice the pool size of page geometries held, analysis runs off the async runtime on a bounded pool, a reader failure or analysis panic empties only its page (fixed warning codes), one page is capped at 200,000 glyphs and 200,000 path segments, the table port stops before quadratic work (5,000 path boxes, 4,000 intersections, 4 million edge pairs) and routes the document to Python, and a request that times out reads no further pages while its pages in flight keep the job slot. Encrypted and unopenable PDFs answer fixed codes (`pdf_encrypted`, `pdf_malformed`) with no library message. Options are allowlisted; results are written only below `<prefix>/docproc/`, keyed to the source SHA-256 and options; the HTTP manifest and logs carry no block or table text or keys. The worker reads back only the result key it asked for, checks its size and SHA-256, validates every field before writing a page, and bounds route reasons to a fixed set of metric labels. Evidence: `services/docproc/crates/api/tests/extract.rs` (cross-organization and result-key isolation, typed errors), `services/docproc/crates/api/tests/extract_logs.rs`, `services/docproc/crates/pdf/src/engine_tests.rs`, `backend/tests/test_docproc_extract_r15_05.py`, `backend/tests/test_docproc_extract_stage_r15_05.py`. The PDF entry point is fuzzed since R15-07 (`fuzz/fuzz_targets/pdf.rs`, `pdf_geometry.rs`).
 - [x] docproc cleaning and chunking (1.5.0, `R15-06`) read only page text the worker staged below the document's own `<prefix>/docproc/` (a `.json` key that is never the upload or the result key; anything else is refused with `invalid_request`), so neither operation can read another organization's objects or the original upload. The staged input carries no more than the stage artifacts already hold and is removed with the document's prefix. DLP runs on patterns generated from the Python definitions (a pattern the converter cannot translate exactly fails the generator, and CI fails on drift). Only counts per category leave the service; matched text is never returned, stored or logged. The worker keeps those counts, never text, in the clean stage metrics, and the dlp stage applies the unchanged `DLP_ACTION` and `DLP_MIN_FINDINGS` policy to them. Results are keyed to the SHA-256 of the staged input and the options; the HTTP manifests and logs carry no text or keys. The worker reads back only the result key it asked for, checks its size and SHA-256, and validates every field. Evidence: `services/docproc/crates/api/tests/text.rs` (cross-organization refusal, wrong-operation token, invalid fields), `services/docproc/crates/api/tests/text_logs.rs` (job logs carry IDs and counts, never page or chunk text, DLP matches or keys), `services/docproc/crates/text/tests/python_parity.rs`, `backend/tests/test_docproc_text_stages_r15_06.py` (marker `isolation`: no staging or call for an object outside the organization).
@@ -1969,6 +2003,64 @@ parts, external entities that must not resolve, entity expansion that must be re
       addresses and collision details.
 - [ ] Passphrases come from request bodies, a prompt, an environment variable, a file
       descriptor or a file; never argv, logs or audit rows.
+
+### AI Protect (1.9.0, R19-01 to R19-12)
+
+Order of the steps, rollback, and privacy notes: `docs/roadmap/V1_9_0_ROLLOUT.md`.
+
+- [ ] `ai_security_monitoring` is on only for organizations that have told their users about it:
+      activity of named users is recorded, without text. The notice in the app
+      (`show_monitoring_notice`) is on by default and does not replace that.
+- [ ] A policy enforces (`require_approval`, `block`) only after a record-only period whose
+      results were reviewed for that organization.
+- [ ] A new AI Protect route passes `tests/test_ai_routes_access_r19_12.py` (strangers, roles, ids
+      of another organization).
+- [ ] `ai_security:view_content` is held only by people who may read other users' prompts and
+      answers. By default that is `security_admin`; owners and admins do not have it.
+- [ ] API keys, service accounts, and MCP clients hold no `ai_security:*` permission.
+- [ ] Activity events, issues, notifications, webhook payloads, logs, and metrics hold
+      identifiers, counts, and fixed words only, never prompts, answers, document text, matched
+      values, or share tokens (`tests/test_ai_activity_ingest_r19_02.py` checks the columns).
+- [ ] Reviewers read `ai_security.issue.viewed` and `ai_security.issue.content_viewed` in the
+      audit log: opening an issue names the actor, and reading its text is a second event.
+- [ ] Webhooks show `is_signed: true` and receivers check `X-Rudix-Signature-256`. Webhooks
+      created before 1.9.0 are unsigned until their secret is rotated.
+- [ ] `ai_security_inline_guard` is on where a policy should hold content back. Without it no
+      policy blocks anything. Policies that look at what was read before also need
+      `ai_security_monitoring`; without recorded activity they never match.
+- [ ] When a check fails or takes longer than `AI_SECURITY_INLINE_TIMEOUT_MS`, a `block` policy
+      stops deliveries to the outside, and everything else goes on with an audit row
+      `ai_security.outbound.unchecked_allowed`. `RudixAiSecurityOutboundUnchecked` reaches an
+      operator.
+- [ ] An answer that cannot be checked for a blocked topic is withheld. Set
+      `AI_SECURITY_TOPIC_UNCHECKED_ACTION=allow` only if a failing model must not stop answers.
+- [ ] People know the limits of the guard: links made before it was turned on are not checked
+      (a chat link shows no message from after that), a session can be renamed after it was
+      shared, answers given earlier stay in the chat history, answers shown inside Rudix are
+      checked only with `AI_SECURITY_GUARD_CHAT_ANSWERS`, and ids and decimal numbers in the
+      arguments of a tool are not searched.
+- [ ] A new way for content to leave Rudix goes through
+      `app/application/ai_security/outbound_points.py`;
+      `tests/test_ai_outbound_exits_r19_07.py` fails when it does not.
+- [ ] Once `data_scan_policies_v2` is on, somebody owns the policies. A policy adds to the
+      `DLP_*` settings and to the scan of synced files, and cannot weaken them: the stricter
+      action wins.
+- [ ] Documents whose last scan did not finish (`documents_failed` in `GET /data-scan/insights`) are
+      looked at: one with more than 20,000 stored chunks is never scanned completely and keeps its
+      restriction.
+- [ ] Failed, quarantined, and blocked documents are processed again or deleted. Their old text
+      may still be searchable. Rescans cover it and can restrict it, but only a successful
+      ingestion lifts the restriction, also after the finding was accepted. When a policy changes
+      while a document is processed and that ingestion fails, the next rescan covers it.
+- [ ] Documents with `restricted_from_ai` stay restricted after the flag is turned off.
+      PostgreSQL decides this on every path; the filter in Qdrant only saves work.
+- [ ] `ai_activity_ensure_partition` and `ai_activity_drop_partition` are the only new
+      `SECURITY DEFINER` functions. Only `rudix_maintenance` may execute them.
+- [ ] With separate database roles, `DATABASE_MAINTENANCE_URL` is set. Without it neither
+      retention nor partition upkeep of `ai_activity_events` works.
+- [ ] `RudixAiSecurityIssueErrors` reaches an operator: it means that something was detected and
+      no issue exists for it. An issue survives the deletion of its actor's account, with the
+      user id in `correlation_key` and no name.
 
 ## Threat model diagram
 

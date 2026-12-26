@@ -16,6 +16,9 @@ Generate and Verify stages, with the same services and rules (``grounded_rules``
    strict mode refuses weak or conflicting support);
 6. the AI response policy post-generation check and disclaimer.
 
+With a ``topic_guard`` the question and the chunks are checked before step 1 and the answer
+after step 6, as in the chat (R19-05).
+
 ``finalize`` runs steps 3 to 6 on an answer that was already generated (a grounded tool's
 output), so a draft is held to exactly the same rules. Nothing here logs answer or chunk
 text.
@@ -27,6 +30,8 @@ from dataclasses import dataclass, field
 from typing import Literal
 from uuid import UUID
 
+from app.application.ai_security.answer_topics import UNCHECKED_ANSWER as UNCHECKED
+from app.application.ai_security.answer_topics import AnswerTopicGuard, TopicRefusal
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.ai_response_policy.services.policy_engine import (
     AiResponsePolicyEngine,
@@ -63,6 +68,9 @@ REASON_MODEL_NOT_FOUND = "model_not_found"
 REASON_NO_VALID_CITATIONS = "no_valid_citations"
 REASON_VERIFICATION_FAILED = "verification_failed"
 REASON_POLICY_BLOCKED = "policy_blocked"
+# R19-05: about a topic the organization keeps out of answers, or not possible to check.
+REASON_RESTRICTED_TOPIC = "restricted_topic"
+REASON_TOPIC_UNCHECKED = "topic_unchecked"
 
 
 @dataclass(frozen=True)
@@ -99,6 +107,8 @@ class GroundedAnswerRequest:
     verification: VerificationControls | None = None
     effective_policy: EffectivePolicy | None = None
     require_model_citations: bool = True
+    # The restricted topics of the organization; one guard per question.
+    topic_guard: AnswerTopicGuard | None = None
 
 
 @dataclass
@@ -117,6 +127,8 @@ class GroundedAnswer:
     verifier_result: GroundedVerifierResult | None = None
     policy_result: PolicyEvaluationResult | None = None
     llm_result: LLMAnswerResult | None = None
+    # Why a restricted topic withheld the answer; detector ids only.
+    topic_refusal: TopicRefusal | None = None
     # Helper-model calls (verifier) made for this answer; the generation is ``llm_result``.
     aux_usage: list[AuxCallUsage] = field(default_factory=list)
 
@@ -144,6 +156,11 @@ class GroundedAnswerGenerator:
         (``LLMServiceError``) propagate; the caller reports them safely."""
         if not request.chunks:
             return self._not_found(request, REASON_NO_CONTEXT)
+        refused = await self._topic_refusal(
+            request, [request.question], "question"
+        ) or await self._topic_refusal(request, [chunk.text for chunk in request.chunks], "context")
+        if refused is not None:
+            return refused
         layout = self._prompts.build_prompt_layout(
             question=request.question,
             not_found_answer=request.not_found_answer,
@@ -222,6 +239,28 @@ class GroundedAnswerGenerator:
         )
         await self._verify(request, result, signals)
         self._post_check(request, result)
+        if not result.not_found:
+            refused = await self._topic_refusal(request, [result.answer], "answer")
+            if refused is not None:
+                refused.aux_usage = result.aux_usage
+                return refused
+        return result
+
+    async def _topic_refusal(
+        self, request: GroundedAnswerRequest, texts: list[str], stage: str
+    ) -> GroundedAnswer | None:
+        """The answer that replaces one about a restricted topic, or one nobody could check."""
+        guard = request.topic_guard
+        refusal = await guard.check(texts, stage=stage) if guard is not None else None
+        if refusal is None:
+            return None
+        policy = request.effective_policy
+        message = policy.refusal_message if policy is not None else None
+        result = self._not_found(
+            request, REASON_RESTRICTED_TOPIC if refusal.matched else REASON_TOPIC_UNCHECKED
+        )
+        result.answer = (message or request.not_found_answer) if refusal.matched else UNCHECKED
+        result.topic_refusal = refusal
         return result
 
     async def _verify(
@@ -253,19 +292,18 @@ class GroundedAnswerGenerator:
         if verified.usage is not None:
             result.aux_usage.append(verified.usage)
         result.verifier_result = verified
-        if not verified.applied:
-            return
         outcome = apply_verifier_result(
             verified,
             mode=mode,
             threshold=controls.threshold,
             not_found_answer=request.not_found_answer,
         )
-        result.answer = outcome.answer
+        if verified.applied:
+            result.answer = outcome.answer
         result.verification_failed = outcome.verification_failed
         if outcome.not_found:
             self._refuse(request, result, REASON_VERIFICATION_FAILED, signals)
-        elif not outcome.verification_failed:
+        elif verified.applied and not outcome.verification_failed:
             result.confidence = self._confidence.score(
                 chunks=signals,
                 citation_count=len(result.citations),

@@ -41,6 +41,7 @@ default_capability_registry.register_provider(
         prompt_caching=True,
         json_schema_output=True,
         supports_embeddings=True,
+        supports_seed=True,
     )
 )
 default_capability_registry.register_provider(

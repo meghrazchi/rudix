@@ -30,6 +30,7 @@ const TASKS: readonly TaskType[] = [
   "comparison",
   "embeddings",
   "evaluations",
+  "evaluation_judge",
   "agentic",
   "utility",
   "rerank",

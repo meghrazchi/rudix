@@ -31,7 +31,7 @@ from app.domains.documents.services.text_extraction import (
     iter_txt_sections,
 )
 from app.workers.base_task import PermanentTaskError, TransientTaskError
-from app.workers.ingestion import storage
+from app.workers.ingestion import storage, temp_files
 
 _MIB = 1024 * 1024
 _LINE = b"Travel reimbursement rules apply to every approved business trip.\n"
@@ -150,17 +150,17 @@ def test_download_reports_write_errors(monkeypatch: pytest.MonkeyPatch, temp_dir
         def __init__(self) -> None:
             Path(self.name).write_bytes(b"")
 
+        def fileno(self) -> int:
+            raise OSError("no locks here")
+
         def write(self, _: bytes) -> int:
             raise OSError("no space left on device")
 
-        def __enter__(self) -> _FullDisk:
-            return self
-
-        def __exit__(self, *_: object) -> None:
-            return None
+        def close(self) -> None:
+            raise OSError("no space left on device")
 
     _use_body(monkeypatch, _GeneratedBody(10))
-    monkeypatch.setattr(storage.tempfile, "NamedTemporaryFile", lambda **_: _FullDisk())
+    monkeypatch.setattr(temp_files.tempfile, "NamedTemporaryFile", lambda **_: _FullDisk())
     with pytest.raises(TransientTaskError), storage.download_to_tempfile("b", "k"):
         pass
     assert list(temp_dir.iterdir()) == []

@@ -182,14 +182,13 @@ class DocumentNavigationToolService:
             paging: dict[str, Any] = {}
             if bypasses_document_policy(principal):
                 paging["total"] = org_total
-            else:
-                documents = await filter_authorized_documents(
-                    session,
-                    principal=principal,
-                    organization_id=organization_id,
-                    documents=documents,
-                    action=Action.list,
-                )
+            documents = await filter_authorized_documents(
+                session,
+                principal=principal,
+                organization_id=organization_id,
+                documents=documents,
+                action=Action.list,
+            )
         return {
             "offset": offset,
             "limit": limit,

@@ -11,6 +11,7 @@ const EVENT_KEYS: Record<string, string> = {
   "feedback.created": "feedbackCreated",
   "connector.sync_failed": "connectorSyncFailed",
   "quota.reached": "quotaReached",
+  "ai_security.issue_opened": "aiSecurityIssueOpened",
 };
 
 /** An event in words; an unknown one stays as it is. */

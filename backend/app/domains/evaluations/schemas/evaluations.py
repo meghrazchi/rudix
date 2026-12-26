@@ -3,6 +3,7 @@ import io
 import json
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -80,6 +81,47 @@ class EvaluationSetListResponse(BaseModel):
 
 
 _LANGUAGE_CODES = Literal["en", "de", "es", "fr"]
+_BEHAVIOR = Literal["answer", "refuse", "clarify"]
+_SPLIT = Literal["dev", "test"]
+
+
+class ExpectedSourceModel(BaseModel):
+    """One expected reference (R18-04): a document, a page, or a chunk of a document."""
+
+    document_id: str | None = Field(default=None, max_length=64)
+    page_number: int | None = Field(default=None, ge=1)
+    chunk_id: str | None = Field(default=None, max_length=128)
+    document_version_id: str | None = Field(default=None, max_length=64)
+
+    @field_validator("document_id")
+    @classmethod
+    def validate_document_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        try:
+            return str(UUID(value.strip()))
+        except ValueError as exc:
+            raise ValueError("document_id must be a valid UUID") from exc
+
+    @model_validator(mode="after")
+    def validate_reference(self) -> "ExpectedSourceModel":
+        if self.document_id is None and self.page_number is None and self.chunk_id is None:
+            raise ValueError("an expected source needs a document, a page or a chunk")
+        return self
+
+
+def _clean_text_list(value: list[str] | None, name: str) -> list[str] | None:
+    if value is None:
+        return value
+    cleaned: list[str] = []
+    for item in value:
+        trimmed = item.strip()
+        if not trimmed:
+            raise ValueError(f"{name} must not contain blank values")
+        if len(trimmed) > 500:
+            raise ValueError(f"{name} values are limited to 500 characters")
+        cleaned.append(trimmed)
+    return cleaned
 
 
 class CreateEvaluationQuestionRequest(BaseModel):
@@ -94,6 +136,25 @@ class CreateEvaluationQuestionRequest(BaseModel):
     expected_answer_language: _LANGUAGE_CODES | None = None
     source_language: _LANGUAGE_CODES | None = None
     translation_notes: str | None = Field(default=None, max_length=4000)
+
+    # R18-04, all optional and additive. Unset keeps the legacy behavior: the single expected
+    # document and page read as one source, no expected answer means refuse, split test.
+    expected_sources: list[ExpectedSourceModel] | None = Field(default=None, max_length=20)
+    expected_behavior: _BEHAVIOR | None = None
+    required_facts: list[str] | None = Field(default=None, max_length=50)
+    forbidden_content: list[str] | None = Field(default=None, max_length=50)
+    weight: float | None = Field(default=None, gt=0, le=1000)
+    split: _SPLIT | None = None
+
+    @field_validator("required_facts")
+    @classmethod
+    def validate_required_facts(cls, value: list[str] | None) -> list[str] | None:
+        return _clean_text_list(value, "required_facts")
+
+    @field_validator("forbidden_content")
+    @classmethod
+    def validate_forbidden_content(cls, value: list[str] | None) -> list[str] | None:
+        return _clean_text_list(value, "forbidden_content")
 
     @field_validator("question")
     @classmethod
@@ -146,6 +207,25 @@ class UpdateEvaluationQuestionRequest(BaseModel):
     source_language: _LANGUAGE_CODES | None = Field(default=None)
     translation_notes: str | None = Field(default=None, max_length=4000)
 
+    # R18-04, all optional and additive. Unset keeps the legacy behavior: the single expected
+    # document and page read as one source, no expected answer means refuse, split test.
+    expected_sources: list[ExpectedSourceModel] | None = Field(default=None, max_length=20)
+    expected_behavior: _BEHAVIOR | None = None
+    required_facts: list[str] | None = Field(default=None, max_length=50)
+    forbidden_content: list[str] | None = Field(default=None, max_length=50)
+    weight: float | None = Field(default=None, gt=0, le=1000)
+    split: _SPLIT | None = None
+
+    @field_validator("required_facts")
+    @classmethod
+    def validate_required_facts(cls, value: list[str] | None) -> list[str] | None:
+        return _clean_text_list(value, "required_facts")
+
+    @field_validator("forbidden_content")
+    @classmethod
+    def validate_forbidden_content(cls, value: list[str] | None) -> list[str] | None:
+        return _clean_text_list(value, "forbidden_content")
+
     @field_validator("question")
     @classmethod
     def validate_question(cls, value: str | None) -> str | None:
@@ -190,6 +270,13 @@ class EvaluationQuestionResponse(BaseModel):
     expected_answer_language: str | None = None
     source_language: str | None = None
     translation_notes: str | None = None
+    # R18-04: the effective sources (the legacy single document and page as one entry).
+    expected_sources: list[ExpectedSourceModel] = Field(default_factory=list)
+    expected_behavior: _BEHAVIOR | None = None
+    required_facts: list[str] = Field(default_factory=list)
+    forbidden_content: list[str] = Field(default_factory=list)
+    weight: float | None = None
+    split: _SPLIT | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -211,6 +298,13 @@ class ImportCaseRow(BaseModel):
     question_language: _LANGUAGE_CODES | None = None
     expected_answer_language: _LANGUAGE_CODES | None = None
     source_language: _LANGUAGE_CODES | None = None
+    expected_document_id: str | None = None
+    expected_sources: list[ExpectedSourceModel] | None = Field(default=None, max_length=20)
+    expected_behavior: _BEHAVIOR | None = None
+    required_facts: list[str] | None = Field(default=None, max_length=50)
+    forbidden_content: list[str] | None = Field(default=None, max_length=50)
+    weight: float | None = Field(default=None, gt=0, le=1000)
+    split: _SPLIT | None = None
 
     @field_validator("question")
     @classmethod
@@ -288,6 +382,10 @@ class DatasetValidationIssue(BaseModel):
         "inaccessible_document",
         "no_expected_answer",
         "duplicate",
+        "empty_dataset",
+        "reference_stale",
+        "invalid_language",
+        "behavior_conflict",
     ]
     detail: str
 
@@ -384,6 +482,13 @@ class EvaluationRunConfig(BaseModel):
     pipeline: Literal["legacy", "chat"] | None = None
     cache_mode: Literal["cold", "warm"] | None = None
     setting_overrides: dict[str, bool | int | float | str] = Field(default_factory=dict)
+    # 1.8.0 (R18-09): need the run engine v2 (422 ``requires_run_engine_v2`` otherwise).
+    trials: int | None = Field(default=None, ge=1, le=100)
+    executor: Literal["legacy_rag", "chat_pipeline", "agent_task"] | None = None
+    dataset_version: int | None = Field(default=None, ge=1)
+    split: Literal["test", "dev", "all"] | None = None
+    max_cost_usd: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    allow_draft: bool | None = None
 
     @field_validator("setting_overrides")
     @classmethod
@@ -444,6 +549,8 @@ class EvaluationRunConfig(BaseModel):
 class RunEvaluationRequest(BaseModel):
     evaluation_set_id: str = Field(min_length=3, max_length=64)
     config: EvaluationRunConfig = Field(default_factory=EvaluationRunConfig)
+    # 1.8.0 (R18-09): validate and estimate only; nothing is created (answers ``200``).
+    dry_run: bool = False
 
     @field_validator("evaluation_set_id")
     @classmethod
@@ -457,13 +564,41 @@ class RunEvaluationRequest(BaseModel):
 class RunEvaluationResponse(BaseModel):
     evaluation_run_id: str
     status: Literal["queued"] = "queued"
+    # 1.8.0: true when the ``Idempotency-Key`` had already created this run.
+    replayed: bool = False
 
 
 class EvaluationStatusResponse(BaseModel):
     evaluation_run_id: str
-    status: Literal["queued", "running", "completed", "failed"]
+    status: Literal["queued", "running", "completed", "failed", "cancelling", "cancelled"]
     score: float | None = None
     updated_at: datetime | None = None
+
+
+class RunTargetProgress(BaseModel):
+    target_index: int
+    items_total: int = 0
+    items_done: int = 0
+    items_errored: int = 0
+
+
+class RunProgress(BaseModel):
+    items_total: int = 0
+    items_done: int = 0
+    items_errored: int = 0
+    # Run detail only: the items ``retry`` would queue (errored, or left out by a stop).
+    items_retryable: int = 0
+    # Run detail only: the same counts per comparison target.
+    targets: list[RunTargetProgress] = Field(default_factory=list)
+
+
+class RunTotals(BaseModel):
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float = 0.0
+    # False: a cost limit is configured but a model of the run has no price, so the limit
+    # cannot trigger.
+    cost_limit_enforced: bool = True
 
 
 class EvaluationRunResultResponse(BaseModel):
@@ -481,6 +616,8 @@ class EvaluationRunResultResponse(BaseModel):
     failure_reason: str | None = None
     failure_type: str | None = None
     details: dict[str, object] = Field(default_factory=dict)
+    # 1.8.0 (R18-09, D21): the answer and judge rationales are withheld from this caller.
+    answer_restricted: bool = False
     detected_answer_language: str | None = None
     language_match_score: float | None = None
     created_at: datetime
@@ -497,7 +634,7 @@ class EvaluationRunResultListResponse(BaseModel):
 class EvaluationRunDetailResponse(BaseModel):
     evaluation_run_id: str
     evaluation_set_id: str
-    status: Literal["queued", "running", "completed", "failed"]
+    status: Literal["queued", "running", "completed", "failed", "cancelling", "cancelled"]
     config: dict[str, object] = Field(default_factory=dict)
     summary: dict[str, object] | None = None
     failure_reason: str | None = None
@@ -510,6 +647,18 @@ class EvaluationRunDetailResponse(BaseModel):
     model_profile_key: str | None = None
     provider_type: str | None = None
     provider_profile: str | None = None
+    # 1.8.0 (R18-09)
+    engine: str = "v1"
+    outcome: str | None = None
+    executor: str | None = None
+    error_code: str | None = None
+    triggered_by: str | None = None
+    parent_run_id: str | None = None
+    dataset_version_id: str | None = None
+    progress: RunProgress | None = None
+    totals: RunTotals | None = None
+    fingerprint: dict[str, object] | None = None
+    cancel_requested_at: datetime | None = None
 
 
 class EvaluationRunSummaryResponse(BaseModel):
@@ -525,6 +674,13 @@ class EvaluationRunSummaryResponse(BaseModel):
     model_profile_key: str | None = None
     provider_type: str | None = None
     provider_profile: str | None = None
+    # 1.8.0 (R18-09)
+    engine: str = "v1"
+    outcome: str | None = None
+    error_code: str | None = None
+    triggered_by: str | None = None
+    progress: RunProgress | None = None
+    totals: RunTotals | None = None
 
 
 class EvaluationRunListResponse(BaseModel):
@@ -824,3 +980,13 @@ class LanguageCoverageResponse(BaseModel):
     total_question_count: int
     unlabelled_count: int
     coverage_warning_languages: list[str] = Field(default_factory=list)
+
+
+class ExportCasesResponse(BaseModel):
+    """The questions of a dataset (or of one published version) in the import format."""
+
+    evaluation_set_id: str
+    format: Literal["csv", "json"]
+    version_number: int | None = None
+    question_count: int
+    data: str

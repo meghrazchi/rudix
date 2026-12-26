@@ -53,6 +53,11 @@ _SETTINGS_ATTR: dict[str, str] = {
     "chat_tool_orchestration": "feature_enable_chat_tool_orchestration",
     "org_model_credentials": "feature_enable_org_model_credentials",
     "organization_full_export": "feature_enable_organization_full_export",
+    "evaluation_run_engine_v2": "feature_enable_evaluation_run_engine_v2",
+    "evaluation_schedules": "feature_enable_evaluation_schedules",
+    "ai_security_monitoring": "feature_enable_ai_security_monitoring",
+    "data_scan_policies_v2": "feature_enable_data_scan_policies_v2",
+    "ai_security_inline_guard": "feature_enable_ai_security_inline_guard",
 }
 
 _OVERRIDE_MAP_ADAPTER: TypeAdapter[dict[str, bool]] = TypeAdapter(dict[str, bool])

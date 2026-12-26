@@ -11,6 +11,7 @@ The access check is the one the pipeline applies (``ResourceContextBatchBuilder`
 ``Action.chat`` and ``Action.cite``); owners and admins bypass it as they do in retrieval.
 A scope with more than ``max_documents`` indexed documents has no fingerprint (``None``):
 the caches are skipped rather than reading an unbounded document list per question.
+Documents kept from the assistant (``restricted_from_ai``) are never part of it.
 The fingerprint holds ids and timestamps only, never document text.
 """
 
@@ -32,6 +33,7 @@ from app.auth.resource_context_builder import (
     build_document_resource_contexts_batch,
     get_subject_accessible_collection_ids,
 )
+from app.domains.documents.services.ai_restriction import visible_to_ai
 from app.models.document import Document
 from app.models.enums import DocumentStatus
 
@@ -80,6 +82,7 @@ async def _load_rows(
     document_ids: Sequence[UUID] | None,
     statuses: Sequence[str],
     limit: int,
+    for_ai: bool,
 ) -> list[_DocumentRow]:
     statement = select(
         Document.id,
@@ -94,6 +97,8 @@ async def _load_rows(
         Document.organization_id == organization_id,
         Document.status.in_(list(statuses)),
     )
+    if for_ai:
+        statement = statement.where(visible_to_ai())
     if document_ids is not None:
         statement = statement.where(Document.id.in_(list(document_ids)))
     result = await db_session.execute(statement.order_by(Document.id).limit(limit))
@@ -158,6 +163,7 @@ async def compute_permission_fingerprint(
         document_ids=document_ids,
         statuses=statuses,
         limit=max_documents + 1,
+        for_ai=True,
     )
     if len(rows) > max_documents:
         return None
@@ -192,10 +198,13 @@ async def readable_document_ids(
     user_roles: Sequence[str],
     max_documents: int,
     only_ids: Sequence[UUID] | None = None,
+    for_ai: bool = False,
 ) -> list[str] | None:
     """Ids of the documents of the organization the principal may view (R14-08).
 
     ``only_ids`` restricts the check to those documents (no cap pressure from the rest).
+
+    ``for_ai`` leaves out documents that a data scan policy keeps from the assistant.
 
     ``None`` means every document of the organization (owners and admins bypass the policy
     check, as in retrieval). Deleted documents are never included. At most ``max_documents``
@@ -209,6 +218,7 @@ async def readable_document_ids(
         document_ids=only_ids,
         statuses=NOT_DELETED,
         limit=max_documents,
+        for_ai=for_ai,
     )
     readable, _ = await _allowed_ids(
         db_session,

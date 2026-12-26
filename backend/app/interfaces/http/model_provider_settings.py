@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.core.logging import log_evaluation_event
+from app.core.settings.token_efficiency import TokenProfileName
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.model_provider.repositories.model_provider import (
@@ -94,11 +95,20 @@ def _settings_to_response(
         max_retries=settings.max_retries,
         fallback_model=settings.fallback_model,
         disabled_models=list(settings.disabled_models or []),
+        token_profile=cast("TokenProfileName | None", settings.token_profile),
         llm_key_configured=_llm_key_configured(),
         version=settings.version,
         updated_by_id=str(settings.updated_by_id) if settings.updated_by_id else None,
         updated_at=settings.updated_at,
     )
+
+
+def _merged_token_profile(
+    payload: UpdateModelProviderSettingsRequest, existing: OrgModelProviderSettings | None
+) -> str | None:
+    if payload.token_profile is None:
+        return existing.token_profile if existing else None
+    return None if payload.token_profile == "inherit" else payload.token_profile
 
 
 def _change_log_entry_to_response(
@@ -195,6 +205,7 @@ async def update_model_provider_settings(
         if payload.fallback_model is not None
         else (existing.fallback_model if existing else None),
         disabled_models=merged_disabled,
+        token_profile=_merged_token_profile(payload, existing),
         updated_by_id=user_id,
         change_note=payload.change_note,
     )
@@ -213,6 +224,7 @@ async def update_model_provider_settings(
             "version": settings.version,
             "provider": settings.provider,
             "llm_model": settings.llm_model,
+            "token_profile": settings.token_profile,
         },
     )
     await db_session.commit()

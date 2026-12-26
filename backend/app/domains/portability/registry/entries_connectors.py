@@ -83,6 +83,10 @@ CONNECTORS: tuple[TableEntry, ...] = (
         rules={
             "secret_prefix": redact("secret hint"),
             "secret_hash": reissue("webhook secret, needs_rotation"),
+            "encrypted_secret": drop("webhook secret, needs_rotation"),
+            "encryption_key_id": drop("webhook secret, needs_rotation"),
+            "encryption_algorithm": drop("webhook secret, needs_rotation"),
+            "secret_fingerprint": drop("webhook secret, needs_rotation"),
         },
         status_override=_DISABLED,
     ),

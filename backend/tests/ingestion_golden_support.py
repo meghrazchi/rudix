@@ -9,6 +9,7 @@ timestamps and durations dropped.
 
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import re
@@ -135,15 +136,17 @@ class FakeMinio:
 
 
 class FakeEmbeddings:
-    """Deterministic embeddings; ``before_call`` runs first and may raise."""
+    """Deterministic embeddings; ``before_call`` runs first, may raise, and may be async."""
 
     def __init__(self) -> None:
         self.batches: list[list[str]] = []
-        self.before_call: Callable[[int], None] | None = None
+        self.before_call: Callable[[int], Any] | None = None
 
     async def embed_chunks(self, *, chunks: list[Any]) -> Any:
         if self.before_call is not None:
-            self.before_call(len(self.batches))
+            waiting = self.before_call(len(self.batches))
+            if inspect.isawaitable(waiting):
+                await waiting
         self.batches.append([str(chunk.id) for chunk in chunks])
         tokens = sum(int(getattr(chunk, "token_count", 0)) for chunk in chunks)
         return type(

@@ -107,7 +107,13 @@ describe("role to route mapping", () => {
     );
     // No workspace permission at all: their own admin pages and profile.
     expect(openPages("security_admin")).toEqual(
-      ["accessChecker", "adminOverview", "members", "profile"].sort(),
+      [
+        "accessChecker",
+        "adminOverview",
+        "members",
+        "profile",
+        "protect",
+      ].sort(),
     );
     expect(openPages("billing_admin")).toEqual(
       ["adminOverview", "billing", "profile"].sort(),

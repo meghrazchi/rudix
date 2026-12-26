@@ -59,6 +59,8 @@ export function ChannelForm({
         onSubmit({
           channel_id: id.trim(),
           label: label.trim() || null,
+          // Kept: a new name must not take the scope label off the channel.
+          scope_label_id: channel?.scope_label_id ?? null,
           collection_ids: collections,
           // The button is off while this is not a list of IDs.
           document_ids: documents as string[],

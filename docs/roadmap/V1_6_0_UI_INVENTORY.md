@@ -8,7 +8,7 @@ Generated from the route files, `src/lib/navigation/definition.ts`, the redirect
 file only; gates in child components are not followed, so treat an empty gate column as
 "none at page level" and not as "open to everyone".
 
-- App routes (signed-in): 63
+- App routes (signed-in): 76
 - Public routes: 40
 - App routes without a navigation entry (no route guard): 1
 - Old addresses that redirect: 51
@@ -54,6 +54,7 @@ file only; gates in child components are not followed, so treat an empty gate co
 | safetyTests | admin | adminInsights | `/admin/insights/safety` | Safety tests | yes | owner, admin | Check answers against attacks and misuse | yes |
 | graphHealth | admin | adminInsights | `/admin/insights/graph` | Graph health | with flag graph_explorer | owner, admin | State of the knowledge graph | yes |
 | securityOverview | admin | security | `/admin/security` | Security overview | yes | owner, admin | Risks and recent security events | yes |
+| protect | admin | security | `/protect` | AI Protect | yes | by permission and `ai_security:view` | AI security issues, policies and sensitive content | yes |
 | securityPolicy | admin | security | `/admin/security/policy` | Security policy | yes | owner, admin | Sign-in rules, two-step sign-in and sessions | yes |
 | auditLog | admin | security | `/admin/security/audit-log` | Audit log | yes | owner, admin | Who changed what, and when | yes |
 | dataExport | admin | security | `/admin/security/data` | Data and export | yes | owner, admin | Export, import, transfer or close the organization | yes |
@@ -129,12 +130,25 @@ found in the page component.
 | `/documents/[documentId]` | DocumentDetailPage | documents | a link in a page | owner, admin, member, viewer, reviewer, developer and `documents:view` | - | - | Document detail |
 | `/documents` | DocumentsPage | documents | sidebar | owner, admin, member, viewer, reviewer, developer and `documents:view` | - | - | Upload, find and check documents |
 | `/evaluations/ab-tests` | AbTestPanel | abTests | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Compare two setups side by side |
+| `/evaluations/calibration` | CalibrationPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Calibration |
 | `/evaluations` | EvaluationsPage | evaluations | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | ForbiddenState, redirects | - | Measure answer quality with test questions |
-| `/evaluations/runs/[runId]` | EvaluationsPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | ForbiddenState, redirects | - | Evaluations |
+| `/evaluations/runs/[runId]/compare` | ComparePage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Compare |
+| `/evaluations/runs/[runId]` | RunPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | redirects | - | Run |
+| `/evaluations/runs` | RunsPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | redirects | - | Runs |
+| `/evaluations/schedules` | SchedulesPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Schedules |
 | `/graph/entities/[entityId]` | GraphEntityDetailPage | graph | a link in a page | owner, admin, member, viewer, reviewer, developer and `graph:view` | ForbiddenState | - | Graph entity detail |
 | `/graph` | GraphExplorerPage | graph | sidebar | owner, admin, member, viewer, reviewer, developer and `graph:view` | - | - | People, topics and how they connect |
 | `/insights` | DashboardPage | insights | sidebar | owner, admin, member, viewer, reviewer, developer | - | - | Activity and results at a glance |
 | `/knowledge` | KnowledgePage | savedAnswers | sidebar | owner, admin, member, viewer, reviewer, developer | - | - | Answers worth using again |
+| `/protect/content` | ContentInsightsPage | protect | a link in a page | by permission and `ai_security:view` | ai_security:manage | - | Content insights |
+| `/protect/detectors` | DetectorsPage | protect | a link in a page | by permission and `ai_security:view` | ai_security:manage | - | Detectors |
+| `/protect/findings` | FindingsPage | protect | a link in a page | by permission and `ai_security:view` | ai_security:manage | - | Findings |
+| `/protect/issues/[issueId]` | IssuesPage | protect | a link in a page | by permission and `ai_security:view` | - | - | Issues |
+| `/protect/issues` | IssuesPage | protect | a link in a page | by permission and `ai_security:view` | - | - | Issues |
+| `/protect` | AgentInsightsPage | protect | admin sidebar | by permission and `ai_security:view` | - | - | AI security issues, policies and sensitive content |
+| `/protect/policies` | PoliciesPage | protect | a link in a page | by permission and `ai_security:view` | ai_security:manage | - | Policies |
+| `/protect/scan-policies` | ScanPoliciesPage | protect | a link in a page | by permission and `ai_security:view` | ai_security:manage | - | Scan policies |
+| `/protect/settings` | ProtectSettingsPage | protect | a link in a page | by permission and `ai_security:view` | ai_security:manage | - | Protect settings |
 | `/rag-pipeline` | RagPipelinePage | pipeline | sidebar | owner, admin, member, viewer, reviewer, developer | ForbiddenState | - | Follow how a document or question is processed |
 | `/reports/[section]` | ReportSectionPage | reports | a link in a page | owner, admin, member, viewer, reviewer | canViewAdminUsage, canViewReportSection, ForbiddenState | - | Report section |
 | `/reports` | ReportSectionPage | reports | sidebar | owner, admin, member, viewer, reviewer | canViewAdminUsage, canViewReportSection, ForbiddenState | - | Quality, health, adoption and access trends |
@@ -149,7 +163,7 @@ found in the page component.
 - Sources: Connectors (`/admin/sources/connectors`), Document processing (`/admin/sources/processing`), Metadata (`/admin/sources/metadata`), Source health (`/admin/sources/health`), Verified answers (`/admin/sources/verified-answers`), Organization memory (`/admin/sources/memory`)
 - AI and answers: AI models (`/admin/ai/models`), Answer settings (`/admin/ai/answers`), Agents and tools (`/admin/ai/agents`), Slack and Teams (`/admin/ai/bots`)
 - Insights: Usage and cost (`/admin/insights/usage`), Adoption (`/admin/insights/adoption`), Answer quality (`/admin/insights/quality`), Feedback (`/admin/insights/feedback`), Safety tests (`/admin/insights/safety`), Graph health (`/admin/insights/graph`)
-- Security: Security overview (`/admin/security`), Security policy (`/admin/security/policy`), Audit log (`/admin/security/audit-log`), Data and export (`/admin/security/data`)
+- Security: Security overview (`/admin/security`), AI Protect (`/protect`), Security policy (`/admin/security/policy`), Audit log (`/admin/security/audit-log`), Data and export (`/admin/security/data`)
 - Developers: API keys (`/admin/developers/api-keys`), Service accounts (`/admin/developers/service-accounts`), Webhooks (`/admin/developers/webhooks`)
 - Organization: Organization (`/admin/organization`), Defaults (`/admin/organization/defaults`), Billing (`/admin/organization/billing`), Limits (`/admin/organization/limits`), Email (`/admin/organization/email`), Features (`/admin/organization/features`)
 - System: System health (`/admin/system/health`), Incidents (`/admin/system/incidents`), Search index (`/admin/system/search-index`), Troubleshooting (`/admin/system/troubleshooting`)
@@ -212,7 +226,7 @@ Old addresses, redirected for one release with their query string:
 
 ## 4. Routes sharing one page component
 
-- EvaluationsPage: `/evaluations`, `/evaluations/runs/[runId]`
+- IssuesPage: `/protect/issues/[issueId]`, `/protect/issues`
 - ReportSectionPage: `/reports/[section]`, `/reports`
 
 ## 5. Public routes

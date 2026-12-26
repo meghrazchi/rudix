@@ -19,6 +19,7 @@ from app.domains.admin.schemas.portability import (
     WorkspacePortabilityJobResponse,
 )
 from app.domains.admin.services.audit_service import sanitize_metadata
+from app.domains.evaluations.dataset_io import parse_rule_fields
 from app.models.api_key import ApiKey
 from app.models.chat import ChatSession
 from app.models.collection import Collection, CollectionAccessGrant
@@ -105,6 +106,13 @@ def _section_payload(artifact: dict[str, Any], section: str) -> dict[str, Any]:
         return {}
     payload = sections.get(section)
     return payload if isinstance(payload, dict) else {}
+
+
+def _question_rule_fields(question: dict[str, Any]) -> dict[str, Any]:
+    """The R18-04 rule fields of an archived question; invalid values read as unset."""
+    fields, _problems = parse_rule_fields(question)
+    names = ("expected_behavior", "split", "weight", "required_facts", "forbidden_content")
+    return {name: fields[name] for name in names if name in fields}
 
 
 class WorkspacePortabilityService:
@@ -496,6 +504,13 @@ class WorkspacePortabilityService:
                     "expected_answer_language": q.expected_answer_language,
                     "source_language": q.source_language,
                     "translation_notes": q.translation_notes,
+                    # R18-04: rule fields; document references are left out (ids are not
+                    # portable between organizations).
+                    "expected_behavior": q.expected_behavior,
+                    "required_facts": q.required_facts,
+                    "forbidden_content": q.forbidden_content,
+                    "weight": q.weight,
+                    "split": q.split,
                 }
                 for q in sorted(dataset.questions, key=lambda item: item.created_at)
             ]
@@ -927,6 +942,7 @@ class WorkspacePortabilityService:
                         translation_notes=_clean_string(
                             question_dict.get("translation_notes"), 4000
                         ),
+                        **_question_rule_fields(question_dict),
                     )
                 )
             created += 1

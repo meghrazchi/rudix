@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -150,6 +154,33 @@ describe("useInfiniteList", () => {
     });
     expect(result.current.total).toBe(2);
     expect(result.current.hasMore).toBe(false);
+  });
+});
+
+describe("useInfiniteList on a new connection", () => {
+  it.each([
+    [undefined, 2],
+    [true, 2],
+    [false, 1],
+  ])("with refetchOnReconnect %s loads %i times", async (value, times) => {
+    const fetchPage = vi.fn(async () => page(["a"], { total: 1 }));
+    const { result } = renderHook(
+      () =>
+        useInfiniteList<PageLike<Row>, Row>({
+          queryKey: ["test", "reconnect"],
+          fetchPage,
+          pageSize: 1,
+          refetchOnReconnect: value,
+        }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    await act(async () => {
+      onlineManager.setOnline(false);
+      onlineManager.setOnline(true);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(fetchPage).toHaveBeenCalledTimes(times);
   });
 });
 

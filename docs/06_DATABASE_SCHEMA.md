@@ -502,8 +502,21 @@ CREATE TABLE evaluation_questions (
     expected_page_number INTEGER,
     metadata JSONB NOT NULL DEFAULT '{}',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    -- 1.8.0 (R18-04), migration 20261216_0003, all nullable; see below.
 );
 ```
+
+1.8.0 (R18-04) adds to `evaluation_questions`: `expected_sources` (JSON list of
+`{document_id, page_number, chunk_id, document_version_id}`; it keeps the document id after the
+`ON DELETE SET NULL` of `expected_document_id`), `expected_behavior` (`answer`, `refuse`,
+`clarify`), `required_facts` and `forbidden_content` (JSON lists), `weight` (> 0) and `split`
+(`dev`, `test`), with CHECK constraints for the three bounded values. A NULL field reads as the
+old behavior. Migration `20261216_0003` backfills `expected_sources` from `expected_document_id`
+in batches (rerun-safe); its downgrade drops the checks and the columns (the single document and
+page stay). `evaluation_dataset_versions.snapshot` now also holds the questions
+(`snapshot_format` 2, no schema change). Portability: `expected_sources` and the snapshot follow
+the id remap (`json_refs`), `required_facts` and `forbidden_content` are reviewed JSON, and the
+revision is a registered `no_change` upcaster.
 
 ### evaluation_runs
 
@@ -516,8 +529,31 @@ CREATE TABLE evaluation_runs (
     started_at TIMESTAMPTZ,
     completed_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    -- 1.8.0 (R18-01), migration 20261216_0001, all additive; see below.
 );
 ```
+
+1.8.0 (R18-01) adds to `evaluation_runs` (existing columns and values stay):
+
+- `organization_id` (nullable during the expand phase, backfilled from the dataset in batches,
+  strict RLS), `dataset_version_id` (the pinned dataset version), `parent_run_id` (a re-run).
+- `status` also allows `cancelling` and `cancelled`. A run that finished with some errors stays
+  `completed` and says so in `outcome` (`passed`, `completed_with_errors`, `failed`,
+  `cancelled`, `budget_exceeded`).
+- `summary` (JSON; also mirrored at `config.metrics_summary` for one release), counters
+  `items_total`, `items_done`, `items_errored`, `total_input_tokens`, `total_output_tokens`,
+  `total_cost_usd`, `error_code`.
+- `executor`, `triggered_by` (`user`, `service_account`, `schedule`, `ci`), `idempotency_key`
+  (unique per organization), `config_hash` and `fingerprint` (JSON, see
+  `app/domains/evaluations/fingerprint.py`), `heartbeat_at`, `cancel_requested_at`.
+
+### evaluation_run_items
+
+One row per run, target, question and trial (1.8.0, R18-01). Unique on
+`(evaluation_run_id, target_index, evaluation_question_id, trial)`. `question_hash` is the
+SHA-256 of the question as it was when the run started. `status` is `pending`, `running`,
+`scored`, `errored` or `skipped`; `attempt`, `error_code` and the timings describe the last
+attempt. Strict RLS on `organization_id`.
 
 ### evaluation_results
 
@@ -534,8 +570,48 @@ CREATE TABLE evaluation_results (
     latency_ms INTEGER,
     details JSONB NOT NULL DEFAULT '{}',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    -- 1.8.0 (R18-01): organization_id, run_item_id (unique), target_index, trial, tokens, cost
+    -- and judge fields; see below.
 );
 ```
+
+1.8.0 (R18-01) adds to `evaluation_results`: `organization_id` (nullable until a later contract
+migration, strict RLS), `run_item_id` (unique, so writing a result is an upsert),
+`target_index`, `trial`, `input_tokens`, `output_tokens`, `cost_usd`, `judge_model`,
+`judge_prompt_version` and `judge_error_code`. Migration `20261216_0001` adds the columns and
+the foreign keys (`NOT VALID`) and, on PostgreSQL, `BEFORE INSERT` triggers that fill
+`organization_id` when it is NULL (a rolling-deploy aid, dropped in the contract step).
+`20261216_0002` backfills in committed batches, validates the keys, builds the unique
+constraint and the organization index with `CREATE INDEX CONCURRENTLY`, and enables the
+strict policies.
+
+### Judge, review and reference tables (1.8.0, R18-06 and R18-07)
+
+All strict RLS on `organization_id`; migrations `20261216_0004` and `20261216_0005` add empty
+tables only.
+
+- `evaluation_judge_cache`: one judged metric per digest of rubric, judge model, question,
+  answer and context. Unique per organization; pruned after
+  `EVALUATION_JUDGE_CACHE_RETENTION_DAYS`.
+- `evaluation_calibration_examples`: the organization's answers with human scores.
+- `evaluation_judge_calibrations`: agreement of one judge configuration with those examples.
+- `evaluation_item_reviews`: a reviewer's override per run item and metric, stored beside the
+  judge score.
+- `evaluation_reference_runs`: at most one pinned run per dataset.
+
+### evaluation_schedules (1.8.0, R18-11)
+
+Migration `20261216_0006`, an empty table with strict RLS on `organization_id`: dataset, owner,
+name, run configuration, cron expression and time zone, `enabled`, `next_run_at`,
+`last_run_at`, `last_run_id`, `notify_run_id` (an ended run still to report),
+`disabled_reason` and `last_error_code`.
+
+### Portability (R17-01)
+
+Every table and column above is classified in the portability registry
+(`app/domains/portability/registry/entries_evaluation.py`). The judge cache, judge
+calibrations and schedules do not travel: they are derived or act as a user of this
+deployment.
 
 ## Pipeline observability tables
 
@@ -817,7 +893,8 @@ Notes:
 ## Retention and partitioning
 
 `R04-09` adds two things: retention by batched delete for five append-only tables, and
-tooling for monthly range partitions. No table is partitioned in `0.4.0`.
+tooling for monthly range partitions. No table was partitioned in
+`0.4.0`; `ai_activity_events` (1.9.0) is, see below.
 
 ### Retention by batched delete
 
@@ -872,8 +949,58 @@ table that is already partitioned, it:
 - sets `rudix_partition_missing{table}`.
 
 For audit logs, a partition is dropped only past the longest window of any organisation,
-and never while the platform default is "keep". Today no table is partitioned, so the task
-does nothing.
+and never while the platform default is "keep". None of these tables is partitioned today,
+so the task does nothing.
+
+### Partitioned table: `ai_activity_events` (1.9.0)
+
+`ai_activity_events` was created partitioned by month on `occurred_at` (migration
+`20261220_0002`). It does not use the tooling above:
+
+- The primary key is `(id, occurred_at)` and the idempotency key is unique per partition only.
+  The ingest checks for known keys under a row lock per organization, which makes it unique
+  across partitions.
+- `ai_security.partitions.ensure` (daily, 02:20 UTC) creates this month's partition and the next
+  `AI_SECURITY_PARTITION_MONTHS_AHEAD` (default 2).
+- A default partition, `ai_activity_events_default`, takes a row for a month without a partition,
+  so an insert never fails.
+- Partitions are created and dropped by two `SECURITY DEFINER` functions with a fixed
+  `search_path`, which only `rudix_maintenance` may execute. A new partition gets strict RLS and
+  takes over the rows of its month from the default partition.
+- `organization_id` has no foreign key. With one, creating or dropping a partition would lock
+  `organizations` and stop every query on it.
+- Retention (`ai_security.retention.purge`, daily, 02:40 UTC) deletes expired rows in batches.
+  The organization that waited longest comes first, and each gets a few batches before one gets
+  more. Then it deletes the events of organizations that no longer exist. Last, it drops the
+  partitions that are past the longest window of any organization: one per transaction, with a
+  lock timeout of two seconds and three attempts. A failed drop is counted
+  (`rudix_ai_security_retention_errors_total`) and tried again the next day.
+- Both tasks need the right to call the two functions. An installation with separate database
+  roles must set `DATABASE_MAINTENANCE_URL` to `rudix_maintenance`. Without it the log line
+  `ai_security.partition_step_failed` says so, and under strict RLS nothing is deleted.
+- To delete an organization by hand, also run
+  `DELETE FROM ai_activity_events WHERE organization_id = ...`, or leave it to the next run.
+
+Retention of the AI Protect records:
+
+| Table | Default | Per organization |
+|---|---|---|
+| `ai_activity_events` | `AI_SECURITY_EVENT_RETENTION_DAYS` = 90 | 7 to 730 days |
+| `ai_security_issues`, with their links and notes | `AI_SECURITY_ISSUE_RETENTION_DAYS` = 365, counted from `last_seen_at` | 30 to 3650 days |
+| `ai_security_daily_stats` | as long as issues, counted from their day | 30 to 3650 days |
+
+Migrations `20261220_0001` to `20261220_0005` are additive: new tables and two functions, no
+change to an existing table. Downgrading drops them with their data; scope labels, policies,
+detectors, findings, issues, and notes cannot be recovered without a backup.
+
+`20261220_0006` adds two columns to `documents` with constant defaults (no rewrite), and
+`20261220_0007` builds one partial index concurrently; an interrupted build is repaired by
+running the upgrade again. `20261220_0008` adds nullable columns to `chat_shares` and `webhooks`.
+Downgrading `0006` makes restricted documents available to the assistant again, and downgrading
+`0008` drops the encrypted webhook secrets, so webhooks are unsigned until they are rotated.
+
+Findings are deleted with their document or detector. They have no retention of their
+own.
 
 ### Converting a table (deferred, rehearsal required)
 
@@ -1000,7 +1127,7 @@ reference, this reference matches the code.
 
 <!-- Generated by backend/scripts/export_schema_doc.py; do not edit by hand. -->
 
-Alembic head: `20261215_0002`. 138 tables (3 identity, 20 lookup, 30 none, 1 pending, 84 strict).
+Alembic head: `20261220_0010`. 160 tables (3 identity, 20 lookup, 28 none, 1 pending, 108 strict).
 
 Columns: `Default` is `app` for a Python-side default, `db` for a server default.
 RLS class: `strict`, `lookup` and `identity` are the lists in `app/db/rls.py`;
@@ -1432,6 +1559,253 @@ RLS class: `lookup`; organization column: yes.
   - `idx_trace_share_tokens_hash: unique (token_hash)`
   - `idx_trace_share_tokens_org: (organization_id)`
   - `idx_trace_share_tokens_run: (agent_run_id)`
+
+### `ai_activity_events`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `id` | UUID | no | app | yes |
+| `occurred_at` | TIMESTAMP WITH TIME ZONE | no | no | yes |
+| `organization_id` | UUID | no | no |  |
+| `sequence` | BIGINT | no | no |  |
+| `idempotency_key` | VARCHAR(128) | no | no |  |
+| `surface` | VARCHAR(16) | no | no |  |
+| `kind` | VARCHAR(16) | no | no |  |
+| `outcome` | VARCHAR(16) | no | app |  |
+| `actor_user_id` | UUID | yes | no |  |
+| `agent_id` | UUID | yes | no |  |
+| `agent_run_id` | UUID | yes | no |  |
+| `chat_session_id` | UUID | yes | no |  |
+| `chat_message_id` | UUID | yes | no |  |
+| `tool_name` | VARCHAR(120) | yes | no |  |
+| `destination_type` | VARCHAR(32) | yes | no |  |
+| `destination_id` | VARCHAR(255) | yes | no |  |
+| `destination_scope_label_id` | UUID | yes | no |  |
+| `audience_kind` | VARCHAR(16) | yes | no |  |
+| `audience_size` | INTEGER | yes | no |  |
+| `document_ids` | JSON | no | app |  |
+| `document_count` | INTEGER | no | app |  |
+| `collection_ids` | JSON | no | app |  |
+| `scope_label_ids` | JSON | no | app |  |
+| `sensitive_finding_count` | INTEGER | no | app |  |
+| `restricted_topic_ids` | JSON | no | app |  |
+| `high_confidence_topic_ids` | JSON | yes | no |  |
+| `output_finding_count` | INTEGER | yes | no |  |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id, occurred_at)
+- Unique constraints:
+  - `uq_ai_activity_events_idempotency: (organization_id, idempotency_key, occurred_at)`
+  - `uq_ai_activity_events_sequence: (organization_id, sequence, occurred_at)`
+- Check constraints:
+  - `ck_ai_activity_events_audience_allowed: audience_kind IS NULL OR audience_kind IN ('users', 'organization', 'channel', 'external', 'public')`
+  - `ck_ai_activity_events_destination_allowed: destination_type IS NULL OR destination_type IN ('bot_channel', 'answer_share', 'chat_share', 'agent_trace_share', 'webhook', 'mcp_server')`
+  - `ck_ai_activity_events_document_count_not_negative: document_count >= 0`
+  - `ck_ai_activity_events_kind_allowed: kind IN ('prompt', 'retrieve', 'generate', 'tool_read', 'tool_write', 'tool_delete', 'send', 'share')`
+  - `ck_ai_activity_events_outcome_allowed: outcome IN ('succeeded', 'failed', 'denied')`
+  - `ck_ai_activity_events_surface_allowed: surface IN ('web', 'api', 'bot', 'mcp')`
+- Indexes:
+  - `idx_ai_activity_events_actor: (organization_id, actor_user_id, occurred_at)`
+  - `idx_ai_activity_events_org_time: (organization_id, occurred_at)`
+  - `idx_ai_activity_events_run: (organization_id, agent_run_id, occurred_at)`
+  - `idx_ai_activity_events_session: (organization_id, chat_session_id, occurred_at)`
+
+### `ai_security_daily_stats`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `day` | DATE | no | no |  |
+| `metric` | VARCHAR(24) | no | no |  |
+| `slot` | VARCHAR(160) | no | no |  |
+| `source` | VARCHAR(16) | yes | no |  |
+| `agent_id` | UUID | yes | no |  |
+| `policy_id` | UUID | yes | no |  |
+| `threat_type` | VARCHAR(48) | yes | no |  |
+| `topic_id` | UUID | yes | no |  |
+| `confidence` | VARCHAR(8) | yes | no |  |
+| `count` | INTEGER | no | no |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `id` | UUID | no | app | yes |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_ai_security_daily_stats_slot: (organization_id, day, slot)`
+- Check constraints:
+  - `ck_ai_security_daily_stats_count_not_negative: count >= 0`
+  - `ck_ai_security_daily_stats_metric_allowed: metric IN ('issues_opened', 'topic_detected', 'engine_active', 'topics_active')`
+
+### `ai_security_engine_state`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no | yes |
+| `last_sequence` | BIGINT | no | app+db |  |
+| `processed_sequence` | BIGINT | no | app+db |  |
+| `dispatched_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `topics_sequence` | BIGINT | no | app+db |  |
+| `topics_dispatched_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `purged_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (organization_id)
+- Foreign keys:
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Check constraints:
+  - `ck_ai_security_engine_state_cursor_not_ahead: processed_sequence <= last_sequence`
+  - `ck_ai_security_engine_state_topics_not_ahead: topics_sequence <= processed_sequence`
+
+### `ai_security_issue_events`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `issue_id` | UUID | no | no |  |
+| `event_id` | UUID | no | no |  |
+| `event_sequence` | BIGINT | no | no |  |
+| `event_occurred_at` | TIMESTAMP WITH TIME ZONE | no | no |  |
+| `id` | UUID | no | app | yes |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(issue_id) -> ai_security_issues.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_ai_security_issue_events: (issue_id, event_id)`
+- Indexes:
+  - `idx_ai_security_issue_events_order: (issue_id, event_sequence)`
+  - `idx_ai_security_issue_events_org: (organization_id)`
+
+### `ai_security_issue_notes`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `issue_id` | UUID | no | no |  |
+| `author_user_id` | UUID | yes | no |  |
+| `body` | VARCHAR(4000) | no | no |  |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `id` | UUID | no | app | yes |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(author_user_id) -> users.id ON DELETE SET NULL`
+  - `(issue_id) -> ai_security_issues.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Indexes:
+  - `idx_ai_security_issue_notes_author: (author_user_id)`
+  - `idx_ai_security_issue_notes_issue: (issue_id, created_at)`
+  - `idx_ai_security_issue_notes_org: (organization_id)`
+
+### `ai_security_issues`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `policy_id` | UUID | yes | no |  |
+| `policy_version` | INTEGER | no | no |  |
+| `detector` | VARCHAR(32) | no | no |  |
+| `threat_type` | VARCHAR(48) | no | no |  |
+| `severity` | VARCHAR(16) | no | no |  |
+| `severity_is_manual` | BOOLEAN | no | app |  |
+| `status` | VARCHAR(16) | no | app |  |
+| `correlation_key` | VARCHAR(80) | no | no |  |
+| `source` | VARCHAR(16) | no | app+db |  |
+| `title` | VARCHAR(200) | no | no |  |
+| `assignee_user_id` | UUID | yes | no |  |
+| `actor_user_id` | UUID | yes | no |  |
+| `agent_id` | UUID | yes | no |  |
+| `agent_run_id` | UUID | yes | no |  |
+| `chat_session_id` | UUID | yes | no |  |
+| `first_seen_at` | TIMESTAMP WITH TIME ZONE | no | no |  |
+| `last_seen_at` | TIMESTAMP WITH TIME ZONE | no | no |  |
+| `last_event_sequence` | BIGINT | no | app |  |
+| `event_count` | INTEGER | no | app |  |
+| `resource_count` | INTEGER | no | app |  |
+| `out_of_scope_resource_count` | INTEGER | no | app |  |
+| `resource_ids` | JSON | no | app |  |
+| `out_of_scope_resource_ids` | JSON | no | app |  |
+| `resolution_note` | VARCHAR(2000) | yes | no |  |
+| `resolved_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(actor_user_id) -> users.id ON DELETE SET NULL`
+  - `(assignee_user_id) -> users.id ON DELETE SET NULL`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(policy_id) -> ai_security_policies.id ON DELETE SET NULL`
+- Check constraints:
+  - `ck_ai_security_issues_detector_allowed: detector IN ('cross_scope_exposure', 'mass_destructive_writes', 'data_harvesting', 'broad_sharing', 'restricted_topic', 'sensitive_output')`
+  - `ck_ai_security_issues_severity_allowed: severity IN ('low', 'medium', 'high', 'critical')`
+  - `ck_ai_security_issues_source_allowed: source IN ('assistant', 'agent', 'mcp')`
+  - `ck_ai_security_issues_status_allowed: status IN ('open', 'acknowledged', 'resolved', 'false_positive')`
+  - `ck_ai_security_issues_threat_type_allowed: threat_type IN ('sensitive_data_exfiltration', 'mass_destructive_writes', 'data_harvesting', 'broad_sharing', 'restricted_topic', 'sensitive_data_in_output')`
+- Indexes:
+  - `idx_ai_security_issues_actor: (actor_user_id)`
+  - `idx_ai_security_issues_assignee: (assignee_user_id)`
+  - `idx_ai_security_issues_key: (organization_id, policy_id, correlation_key)`
+  - `idx_ai_security_issues_org_created: (organization_id, created_at)`
+  - `idx_ai_security_issues_org_seen: (organization_id, last_seen_at, id)`
+  - `idx_ai_security_issues_policy: (policy_id)`
+  - `uq_ai_security_issues_unresolved: unique (organization_id, policy_id, correlation_key)`
+
+### `ai_security_policies`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `name` | VARCHAR(120) | no | no |  |
+| `detector` | VARCHAR(32) | no | no |  |
+| `is_builtin` | BOOLEAN | no | app |  |
+| `enabled` | BOOLEAN | no | app |  |
+| `severity` | VARCHAR(16) | no | no |  |
+| `thresholds` | JSON | no | app |  |
+| `applies_to` | VARCHAR(16) | no | app |  |
+| `agent_ids` | JSON | no | app |  |
+| `action` | VARCHAR(20) | no | app |  |
+| `version` | INTEGER | no | app |  |
+| `created_by_id` | UUID | yes | no |  |
+| `updated_by_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(created_by_id) -> users.id ON DELETE SET NULL`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(updated_by_id) -> users.id ON DELETE SET NULL`
+- Unique constraints:
+  - `uq_ai_security_policies_name: (organization_id, name)`
+- Check constraints:
+  - `ck_ai_security_policies_action_allowed: action IN ('record', 'alert', 'require_approval', 'block')`
+  - `ck_ai_security_policies_applies_to_allowed: applies_to IN ('all', 'agents', 'assistant', 'listed')`
+  - `ck_ai_security_policies_detector_allowed: detector IN ('cross_scope_exposure', 'mass_destructive_writes', 'data_harvesting', 'broad_sharing', 'restricted_topic', 'sensitive_output')`
+  - `ck_ai_security_policies_severity_allowed: severity IN ('low', 'medium', 'high', 'critical')`
+  - `ck_ai_security_policies_version_positive: version >= 1`
+- Indexes:
+  - `idx_ai_security_policies_created_by: (created_by_id)`
+  - `idx_ai_security_policies_updated_by: (updated_by_id)`
+  - `uq_ai_security_policies_builtin: unique (organization_id, detector)`
 
 ### `answer_shares`
 
@@ -1991,6 +2365,7 @@ RLS class: `lookup`; organization column: yes.
 | `shared_by_user_id` | UUID | no | no |  |
 | `token` | VARCHAR(86) | no | no |  |
 | `expires_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `content_until` | TIMESTAMP WITH TIME ZONE | yes | no |  |
 | `is_revoked` | BOOLEAN | no | app |  |
 | `id` | UUID | no | app | yes |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
@@ -2491,6 +2866,84 @@ RLS class: `none`; organization column: no.
   - `idx_contact_submissions_email_status: (email_status, created_at)`
   - `idx_contact_submissions_work_email: (work_email)`
 
+### `content_detectors`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `kind` | VARCHAR(16) | no | no |  |
+| `name` | VARCHAR(120) | no | no |  |
+| `config` | JSON | no | app |  |
+| `enabled` | BOOLEAN | no | app |  |
+| `version` | INTEGER | no | app |  |
+| `blocks_answers` | BOOLEAN | no | app |  |
+| `created_by_id` | UUID | yes | no |  |
+| `updated_by_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(created_by_id) -> users.id ON DELETE SET NULL`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(updated_by_id) -> users.id ON DELETE SET NULL`
+- Unique constraints:
+  - `uq_content_detectors_name: (organization_id, name)`
+- Check constraints:
+  - `ck_content_detectors_blocks_answers_is_topic: NOT blocks_answers OR kind = 'topic'`
+  - `ck_content_detectors_kind_allowed: kind IN ('builtin_pii', 'regex', 'keywords', 'topic')`
+  - `ck_content_detectors_version_positive: version >= 1`
+- Indexes:
+  - `idx_content_detectors_created_by: (created_by_id)`
+  - `idx_content_detectors_updated_by: (updated_by_id)`
+  - `uq_content_detectors_builtin: unique (organization_id)`
+
+### `content_findings`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `document_id` | UUID | no | no |  |
+| `document_version_id` | UUID | yes | no |  |
+| `detector_id` | UUID | no | no |  |
+| `detector_version` | INTEGER | no | no |  |
+| `match_count` | INTEGER | no | no |  |
+| `confidence` | VARCHAR(8) | no | no |  |
+| `locations` | JSON | no | app |  |
+| `status` | VARCHAR(16) | no | app |  |
+| `over_shared` | BOOLEAN | no | app |  |
+| `first_seen_at` | TIMESTAMP WITH TIME ZONE | no | no |  |
+| `last_seen_at` | TIMESTAMP WITH TIME ZONE | no | no |  |
+| `reviewed_by_id` | UUID | yes | no |  |
+| `reviewed_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(detector_id) -> content_detectors.id ON DELETE CASCADE`
+  - `(document_id) -> documents.id ON DELETE CASCADE`
+  - `(document_version_id) -> document_versions.id ON DELETE SET NULL`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(reviewed_by_id) -> users.id ON DELETE SET NULL`
+- Unique constraints:
+  - `uq_content_findings_document: (document_id, detector_id)`
+- Check constraints:
+  - `ck_content_findings_confidence_allowed: confidence IN ('low', 'medium', 'high')`
+  - `ck_content_findings_match_count_not_negative: match_count >= 0`
+  - `ck_content_findings_status_allowed: status IN ('open', 'accepted', 'remediated')`
+- Indexes:
+  - `idx_content_findings_detector: (detector_id)`
+  - `idx_content_findings_org_seen: (organization_id, last_seen_at, id)`
+  - `idx_content_findings_reviewer: (reviewed_by_id)`
+  - `idx_content_findings_version: (document_version_id)`
+
 ### `custom_role_permissions`
 
 RLS class: `none`; organization column: no.
@@ -2532,6 +2985,171 @@ RLS class: `strict`; organization column: yes.
   - `uq_custom_roles_org_name: (organization_id, name)`
 - Indexes:
   - `idx_custom_roles_org_id: (organization_id)`
+
+### `data_scan_policies`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `name` | VARCHAR(120) | no | no |  |
+| `enabled` | BOOLEAN | no | app |  |
+| `detector_ids` | JSON | no | app |  |
+| `scope` | VARCHAR(24) | no | app |  |
+| `collection_ids` | JSON | no | app |  |
+| `source_ids` | JSON | no | app |  |
+| `action` | VARCHAR(24) | no | no |  |
+| `min_findings` | INTEGER | no | app |  |
+| `min_confidence` | VARCHAR(8) | no | app |  |
+| `version` | INTEGER | no | app |  |
+| `created_by_id` | UUID | yes | no |  |
+| `updated_by_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(created_by_id) -> users.id ON DELETE SET NULL`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(updated_by_id) -> users.id ON DELETE SET NULL`
+- Unique constraints:
+  - `uq_data_scan_policies_name: (organization_id, name)`
+- Check constraints:
+  - `ck_data_scan_policies_action_allowed: action IN ('allow', 'warn', 'restrict_from_ai', 'quarantine', 'reject')`
+  - `ck_data_scan_policies_min_confidence_allowed: min_confidence IN ('medium', 'high')`
+  - `ck_data_scan_policies_min_findings_positive: min_findings >= 1`
+  - `ck_data_scan_policies_scope_allowed: scope IN ('all', 'collections', 'connector_sources')`
+  - `ck_data_scan_policies_version_positive: version >= 1`
+- Indexes:
+  - `idx_data_scan_policies_created_by: (created_by_id)`
+  - `idx_data_scan_policies_updated_by: (updated_by_id)`
+
+### `data_scan_runs`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `status` | VARCHAR(16) | no | app |  |
+| `trigger` | VARCHAR(24) | no | no |  |
+| `idempotency_key` | VARCHAR(128) | no | no |  |
+| `cursor_document_id` | UUID | yes | no |  |
+| `restart_requested` | BOOLEAN | no | app |  |
+| `documents_total` | INTEGER | no | app |  |
+| `documents_scanned` | INTEGER | no | app |  |
+| `documents_failed` | INTEGER | no | app |  |
+| `attempt_document_id` | UUID | yes | no |  |
+| `attempts` | INTEGER | no | app+db |  |
+| `next_batch_at` | TIMESTAMP WITH TIME ZONE | no | no |  |
+| `finished_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `requested_by_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(requested_by_id) -> users.id ON DELETE SET NULL`
+- Unique constraints:
+  - `uq_data_scan_runs_key: (organization_id, idempotency_key)`
+- Check constraints:
+  - `ck_data_scan_runs_status_allowed: status IN ('queued', 'running', 'completed', 'failed')`
+  - `ck_data_scan_runs_trigger_allowed: trigger IN ('manual', 'policy_changed', 'detector_changed')`
+- Indexes:
+  - `idx_data_scan_runs_requested_by: (requested_by_id)`
+  - `uq_data_scan_runs_active: unique (organization_id)`
+
+### `data_scope_assignments`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `label_id` | UUID | no | no |  |
+| `collection_id` | UUID | yes | no |  |
+| `external_source_id` | UUID | yes | no |  |
+| `created_by_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(collection_id) -> collections.id ON DELETE CASCADE`
+  - `(created_by_id) -> users.id ON DELETE SET NULL`
+  - `(external_source_id) -> external_sources.id ON DELETE CASCADE`
+  - `(label_id) -> data_scope_labels.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_data_scope_assignments_collection: (collection_id, label_id)`
+  - `uq_data_scope_assignments_source: (external_source_id, label_id)`
+- Check constraints:
+  - `ck_data_scope_assignments_data_scope_assignments_one_target: (collection_id IS NULL) <> (external_source_id IS NULL)`
+- Indexes:
+  - `idx_data_scope_assignments_created_by: (created_by_id)`
+  - `idx_data_scope_assignments_label: (label_id)`
+  - `idx_data_scope_assignments_org: (organization_id)`
+
+### `data_scope_labels`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `scope_type` | VARCHAR(64) | no | no |  |
+| `scope_value` | VARCHAR(255) | no | no |  |
+| `display_name` | VARCHAR(255) | no | no |  |
+| `is_active` | BOOLEAN | no | app |  |
+| `created_by_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(created_by_id) -> users.id ON DELETE SET NULL`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_data_scope_labels_value: (organization_id, scope_type, scope_value)`
+- Check constraints:
+  - `ck_data_scope_labels_data_scope_labels_type_not_blank: length(trim(scope_type)) >= 1`
+  - `ck_data_scope_labels_data_scope_labels_value_not_blank: length(trim(scope_value)) >= 1`
+- Indexes:
+  - `idx_data_scope_labels_created_by: (created_by_id)`
+  - `idx_data_scope_labels_org_created: (organization_id, created_at, id)`
+
+### `data_scope_metadata_rules`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `label_id` | UUID | no | no |  |
+| `field_id` | UUID | no | no |  |
+| `match_value` | VARCHAR(255) | no | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(field_id) -> metadata_fields.id ON DELETE CASCADE`
+  - `(label_id) -> data_scope_labels.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_data_scope_metadata_rules_match: (field_id, match_value, label_id)`
+- Check constraints:
+  - `ck_data_scope_metadata_rules_data_scope_metadata_rules_value_not_blank: length(trim(match_value)) >= 1`
+- Indexes:
+  - `idx_data_scope_metadata_rules_label: (label_id)`
+  - `idx_data_scope_metadata_rules_org: (organization_id)`
 
 ### `document_chunks`
 
@@ -2818,6 +3436,8 @@ RLS class: `strict`; organization column: yes.
 | `duplicate_of_document_id` | UUID | yes | no |  |
 | `security_scan_result` | JSON | yes | no |  |
 | `dlp_scan_result` | JSON | yes | no |  |
+| `restricted_from_ai` | BOOLEAN | no | app+db |  |
+| `data_scanned_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
 | `chunking_strategy` | VARCHAR(64) | yes | no |  |
 | `chunking_profile_version` | VARCHAR(32) | yes | no |  |
 | `chunking_config_snapshot` | JSON | yes | no |  |
@@ -2876,6 +3496,7 @@ RLS class: `strict`; organization column: yes.
   - `ck_documents_documents_status_allowed: status IN ('uploaded', 'processing', 'indexed', 'failed', 'quarantined', 'blocked', 'delete_requested', 'deleting', 'deleted', 'retained_by_policy', 'pending_scan', 'infected', 'extraction_failed', 'ocr_applied', 'skipped', 'unsupported')`
   - `ck_documents_documents_trust_status_allowed: trust_status IN ('draft', 'current', 'verified', 'stale', 'deprecated', 'superseded', 'expired')`
 - Indexes:
+  - `idx_documents_ai_restricted: (organization_id, id)`
   - `idx_documents_connector_external_item: (connector_external_item_id)`
   - `idx_documents_current_version_id: (current_version_id)`
   - `idx_documents_duplicate_of: (duplicate_of_document_id)`
@@ -2919,6 +3540,31 @@ RLS class: `strict`; organization column: yes.
   - `idx_email_delivery_status: (status, created_at)`
   - `idx_email_delivery_user_event: (user_id, event_type)`
 
+### `evaluation_calibration_examples`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `question` | TEXT | no | no |  |
+| `answer` | TEXT | no | no |  |
+| `expected_answer` | TEXT | yes | no |  |
+| `context` | JSON | no | app |  |
+| `human_scores` | JSON | no | app |  |
+| `created_by_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(created_by_id) -> users.id ON DELETE SET NULL`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Indexes:
+  - `idx_evaluation_calibration_examples_created_by: (created_by_id)`
+  - `idx_evaluation_calibration_examples_org: (organization_id)`
+
 ### `evaluation_dataset_versions`
 
 RLS class: `none`; organization column: no.
@@ -2929,7 +3575,7 @@ RLS class: `none`; organization column: no.
 | `version_number` | INTEGER | no | no |  |
 | `question_count` | INTEGER | no | app |  |
 | `published_by_id` | UUID | yes | no |  |
-| `published_at` | TIMESTAMP WITHOUT TIME ZONE | yes | no |  |
+| `published_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
 | `snapshot` | JSON | no | app |  |
 | `id` | UUID | no | app | yes |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
@@ -2943,6 +3589,87 @@ RLS class: `none`; organization column: no.
   - `uq_evaluation_dataset_versions_set_version: (evaluation_set_id, version_number)`
 - Indexes:
   - `idx_eval_dataset_versions_set_id: (evaluation_set_id)`
+
+### `evaluation_item_reviews`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `evaluation_run_id` | UUID | no | no |  |
+| `run_item_id` | UUID | no | no |  |
+| `metric` | VARCHAR(32) | no | no |  |
+| `judge_score` | FLOAT | yes | no |  |
+| `override_score` | FLOAT | no | no |  |
+| `reason` | VARCHAR(500) | no | no |  |
+| `reviewer_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(evaluation_run_id) -> evaluation_runs.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(reviewer_id) -> users.id ON DELETE SET NULL`
+  - `(run_item_id) -> evaluation_run_items.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_evaluation_item_reviews_item_metric: (run_item_id, metric)`
+- Check constraints:
+  - `ck_evaluation_item_reviews_evaluation_item_reviews_score_range: override_score >= 0 AND override_score <= 1`
+- Indexes:
+  - `idx_evaluation_item_reviews_org: (organization_id)`
+  - `idx_evaluation_item_reviews_reviewer: (reviewer_id)`
+  - `idx_evaluation_item_reviews_run: (evaluation_run_id)`
+
+### `evaluation_judge_cache`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `cache_digest` | VARCHAR(64) | no | no |  |
+| `metric` | VARCHAR(32) | no | no |  |
+| `rubric_version` | VARCHAR(32) | no | no |  |
+| `judge_model` | VARCHAR(128) | no | no |  |
+| `verdict` | JSON | no | app |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_evaluation_judge_cache_key: (organization_id, cache_digest)`
+- Indexes:
+  - `idx_evaluation_judge_cache_created: (created_at)`
+
+### `evaluation_judge_calibrations`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `config_digest` | VARCHAR(64) | no | no |  |
+| `judge_provider` | VARCHAR(64) | no | no |  |
+| `judge_model` | VARCHAR(128) | no | no |  |
+| `prompt_version` | VARCHAR(64) | no | no |  |
+| `example_count` | INTEGER | no | app |  |
+| `agreement` | JSON | no | app |  |
+| `computed_at` | TIMESTAMP WITH TIME ZONE | no | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_evaluation_judge_calibrations_config: (organization_id, config_digest)`
 
 ### `evaluation_questions`
 
@@ -2962,6 +3689,12 @@ RLS class: `none`; organization column: no.
 | `expected_answer_language` | VARCHAR(8) | yes | no |  |
 | `source_language` | VARCHAR(8) | yes | no |  |
 | `translation_notes` | TEXT | yes | no |  |
+| `expected_sources` | JSON | yes | no |  |
+| `expected_behavior` | VARCHAR(16) | yes | no |  |
+| `required_facts` | JSON | yes | no |  |
+| `forbidden_content` | JSON | yes | no |  |
+| `weight` | FLOAT | yes | no |  |
+| `split` | VARCHAR(8) | yes | no |  |
 | `id` | UUID | no | app | yes |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
@@ -2971,12 +3704,43 @@ RLS class: `none`; organization column: no.
   - `(evaluation_set_id) -> evaluation_sets.id ON DELETE CASCADE`
   - `(expected_document_id) -> documents.id ON DELETE SET NULL`
   - `(owner_id) -> users.id ON DELETE SET NULL`
+- Check constraints:
+  - `ck_evaluation_questions_expected_behavior_allowed: expected_behavior IS NULL OR expected_behavior IN ('answer', 'refuse', 'clarify')`
+  - `ck_evaluation_questions_split_allowed: split IS NULL OR split IN ('dev', 'test')`
+  - `ck_evaluation_questions_weight_positive: weight IS NULL OR weight > 0`
 - Indexes:
   - `idx_evaluation_questions_set_id: (evaluation_set_id)`
 
+### `evaluation_reference_runs`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `evaluation_set_id` | UUID | no | no |  |
+| `run_id` | UUID | no | no |  |
+| `pinned_by_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(evaluation_set_id) -> evaluation_sets.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(pinned_by_id) -> users.id ON DELETE SET NULL`
+  - `(run_id) -> evaluation_runs.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_evaluation_reference_runs_set: (organization_id, evaluation_set_id)`
+- Indexes:
+  - `idx_evaluation_reference_runs_pinned_by: (pinned_by_id)`
+  - `idx_evaluation_reference_runs_run: (run_id)`
+  - `idx_evaluation_reference_runs_set: (evaluation_set_id)`
+
 ### `evaluation_results`
 
-RLS class: `none`; organization column: no.
+RLS class: `strict`; organization column: yes.
 
 | Column | Type | Null | Default | PK |
 |---|---|---|---|---|
@@ -2991,6 +3755,16 @@ RLS class: `none`; organization column: no.
 | `details` | JSON | no | app |  |
 | `detected_answer_language` | VARCHAR(8) | yes | no |  |
 | `language_match_score` | FLOAT | yes | no |  |
+| `organization_id` | UUID | yes | no |  |
+| `run_item_id` | UUID | yes | no |  |
+| `target_index` | INTEGER | no | app+db |  |
+| `trial` | INTEGER | no | app+db |  |
+| `input_tokens` | BIGINT | yes | no |  |
+| `output_tokens` | BIGINT | yes | no |  |
+| `cost_usd` | NUMERIC(12, 6) | yes | no |  |
+| `judge_model` | VARCHAR(128) | yes | no |  |
+| `judge_prompt_version` | VARCHAR(64) | yes | no |  |
+| `judge_error_code` | VARCHAR(64) | yes | no |  |
 | `id` | UUID | no | app | yes |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
@@ -2999,25 +3773,132 @@ RLS class: `none`; organization column: no.
 - Foreign keys:
   - `(evaluation_question_id) -> evaluation_questions.id ON DELETE CASCADE`
   - `(evaluation_run_id) -> evaluation_runs.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(run_item_id) -> evaluation_run_items.id ON DELETE SET NULL`
+- Unique constraints:
+  - `uq_evaluation_results_run_item_id: (run_item_id)`
 - Indexes:
+  - `idx_evaluation_results_org: (organization_id)`
   - `idx_evaluation_results_question: (evaluation_question_id)`
   - `idx_evaluation_results_run_id: (evaluation_run_id)`
 
+### `evaluation_run_items`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `evaluation_run_id` | UUID | no | no |  |
+| `evaluation_question_id` | UUID | no | no |  |
+| `target_index` | INTEGER | no | app+db |  |
+| `trial` | INTEGER | no | app+db |  |
+| `question_hash` | VARCHAR(64) | no | no |  |
+| `status` | VARCHAR(16) | no | app+db |  |
+| `attempt` | INTEGER | no | app+db |  |
+| `error_code` | VARCHAR(64) | yes | no |  |
+| `started_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `completed_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `duration_ms` | INTEGER | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(evaluation_question_id) -> evaluation_questions.id ON DELETE CASCADE`
+  - `(evaluation_run_id) -> evaluation_runs.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+- Unique constraints:
+  - `uq_evaluation_run_items_slot: (evaluation_run_id, target_index, evaluation_question_id, trial)`
+- Check constraints:
+  - `ck_evaluation_run_items_evaluation_run_items_status_allowed: status IN ('pending', 'running', 'scored', 'errored', 'skipped')`
+  - `ck_evaluation_run_items_run_items_counters_non_negative: target_index >= 0 AND trial >= 0 AND attempt >= 0`
+- Indexes:
+  - `idx_evaluation_run_items_org: (organization_id)`
+  - `idx_evaluation_run_items_question: (evaluation_question_id)`
+  - `idx_evaluation_run_items_run_status: (evaluation_run_id, status)`
+
 ### `evaluation_runs`
 
-RLS class: `none`; organization column: no.
+RLS class: `strict`; organization column: yes.
 
 | Column | Type | Null | Default | PK |
 |---|---|---|---|---|
 | `evaluation_set_id` | UUID | no | no |  |
+| `organization_id` | UUID | yes | no |  |
 | `status` | VARCHAR(32) | no | app |  |
 | `config` | JSON | no | app |  |
 | `prompt_template_version_id` | UUID | yes | no |  |
-| `started_at` | TIMESTAMP WITHOUT TIME ZONE | yes | no |  |
-| `completed_at` | TIMESTAMP WITHOUT TIME ZONE | yes | no |  |
+| `started_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `completed_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
 | `model_profile_key` | VARCHAR(64) | yes | no |  |
 | `provider_type` | VARCHAR(64) | yes | no |  |
 | `provider_profile` | VARCHAR(32) | yes | no |  |
+| `dataset_version_id` | UUID | yes | no |  |
+| `executor` | VARCHAR(64) | yes | no |  |
+| `outcome` | VARCHAR(32) | yes | no |  |
+| `summary` | JSON | yes | no |  |
+| `items_total` | INTEGER | no | app+db |  |
+| `items_done` | INTEGER | no | app+db |  |
+| `items_errored` | INTEGER | no | app+db |  |
+| `total_input_tokens` | BIGINT | yes | no |  |
+| `total_output_tokens` | BIGINT | yes | no |  |
+| `total_cost_usd` | NUMERIC(12, 6) | yes | no |  |
+| `error_code` | VARCHAR(64) | yes | no |  |
+| `triggered_by` | VARCHAR(32) | no | app+db |  |
+| `idempotency_key` | VARCHAR(128) | yes | no |  |
+| `config_hash` | VARCHAR(64) | yes | no |  |
+| `fingerprint` | JSON | yes | no |  |
+| `heartbeat_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `cancel_requested_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `parent_run_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(dataset_version_id) -> evaluation_dataset_versions.id ON DELETE SET NULL`
+  - `(evaluation_set_id) -> evaluation_sets.id ON DELETE CASCADE`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(parent_run_id) -> evaluation_runs.id ON DELETE SET NULL`
+  - `(prompt_template_version_id) -> prompt_template_versions.id ON DELETE SET NULL`
+- Unique constraints:
+  - `uq_evaluation_runs_org_idempotency_key: (organization_id, idempotency_key)`
+- Check constraints:
+  - `ck_evaluation_runs_evaluation_runs_counters_non_negative: items_total >= 0 AND items_done >= 0 AND items_errored >= 0`
+  - `ck_evaluation_runs_evaluation_runs_outcome_allowed: outcome IS NULL OR outcome IN ('passed', 'completed_with_errors', 'failed', 'cancelled', 'budget_exceeded')`
+  - `ck_evaluation_runs_evaluation_runs_status_allowed: status IN ('queued', 'running', 'completed', 'failed', 'cancelling', 'cancelled')`
+  - `ck_evaluation_runs_evaluation_runs_triggered_by_allowed: triggered_by IN ('user', 'service_account', 'schedule', 'ci')`
+- Indexes:
+  - `idx_eval_runs_org: (organization_id, created_at)`
+  - `idx_eval_runs_set: (evaluation_set_id, created_at)`
+  - `idx_evaluation_runs_dataset_version: (dataset_version_id)`
+  - `idx_evaluation_runs_parent: (parent_run_id)`
+  - `idx_evaluation_runs_prompt_template_version: (prompt_template_version_id)`
+  - `idx_evaluation_runs_provider_profile: (provider_profile)`
+
+### `evaluation_schedules`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `evaluation_set_id` | UUID | no | no |  |
+| `owner_id` | UUID | yes | no |  |
+| `name` | VARCHAR(120) | no | no |  |
+| `config` | JSON | no | app |  |
+| `cron` | VARCHAR(100) | no | no |  |
+| `timezone` | VARCHAR(64) | no | app |  |
+| `enabled` | BOOLEAN | no | app |  |
+| `disabled_reason` | VARCHAR(64) | yes | no |  |
+| `next_run_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `last_run_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
+| `last_run_id` | UUID | yes | no |  |
+| `last_error_code` | VARCHAR(64) | yes | no |  |
+| `notify_run_id` | UUID | yes | no |  |
 | `id` | UUID | no | app | yes |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
@@ -3025,13 +3906,17 @@ RLS class: `none`; organization column: no.
 - Primary key: (id)
 - Foreign keys:
   - `(evaluation_set_id) -> evaluation_sets.id ON DELETE CASCADE`
-  - `(prompt_template_version_id) -> prompt_template_versions.id ON DELETE SET NULL`
-- Check constraints:
-  - `ck_evaluation_runs_evaluation_runs_status_allowed: status IN ('queued', 'running', 'completed', 'failed')`
+  - `(last_run_id) -> evaluation_runs.id ON DELETE SET NULL`
+  - `(notify_run_id) -> evaluation_runs.id ON DELETE SET NULL`
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(owner_id) -> users.id ON DELETE SET NULL`
 - Indexes:
-  - `idx_eval_runs_set: (evaluation_set_id, created_at)`
-  - `idx_evaluation_runs_prompt_template_version: (prompt_template_version_id)`
-  - `idx_evaluation_runs_provider_profile: (provider_profile)`
+  - `idx_evaluation_schedules_due: (enabled, next_run_at)`
+  - `idx_evaluation_schedules_last_run: (last_run_id)`
+  - `idx_evaluation_schedules_notify: (notify_run_id)`
+  - `idx_evaluation_schedules_org: (organization_id, id)`
+  - `idx_evaluation_schedules_owner: (owner_id)`
+  - `idx_evaluation_schedules_set: (evaluation_set_id)`
 
 ### `evaluation_sets`
 
@@ -3531,6 +4416,33 @@ RLS class: `strict`; organization column: yes.
   - `idx_org_ai_policy_org_active: (organization_id, is_active)`
   - `uq_org_ai_policy_one_active: unique (organization_id)`
 
+### `org_ai_security_settings`
+
+RLS class: `strict`; organization column: yes.
+
+| Column | Type | Null | Default | PK |
+|---|---|---|---|---|
+| `organization_id` | UUID | no | no |  |
+| `event_retention_days` | INTEGER | yes | no |  |
+| `issue_retention_days` | INTEGER | yes | no |  |
+| `show_monitoring_notice` | BOOLEAN | no | app+db |  |
+| `updated_by_id` | UUID | yes | no |  |
+| `id` | UUID | no | app | yes |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | no | db |  |
+
+- Primary key: (id)
+- Foreign keys:
+  - `(organization_id) -> organizations.id ON DELETE CASCADE`
+  - `(updated_by_id) -> users.id ON DELETE SET NULL`
+- Unique constraints:
+  - `uq_org_ai_security_settings_org: (organization_id)`
+- Check constraints:
+  - `ck_org_ai_security_settings_event_retention_range: event_retention_days IS NULL OR event_retention_days BETWEEN 7 AND 730`
+  - `ck_org_ai_security_settings_issue_retention_range: issue_retention_days IS NULL OR issue_retention_days BETWEEN 30 AND 3650`
+- Indexes:
+  - `idx_org_ai_security_settings_updated_by: (updated_by_id)`
+
 ### `org_domain_verifications`
 
 RLS class: `lookup`; organization column: yes.
@@ -3862,6 +4774,7 @@ RLS class: `strict`; organization column: yes.
 | `fallback_model` | VARCHAR(255) | yes | no |  |
 | `disabled_models` | JSONB | no | app |  |
 | `own_keys_only` | BOOLEAN | no | app+db |  |
+| `token_profile` | VARCHAR(16) | yes | no |  |
 | `version` | INTEGER | no | app |  |
 | `updated_by_id` | UUID | yes | no |  |
 | `id` | UUID | no | app | yes |
@@ -3879,6 +4792,7 @@ RLS class: `strict`; organization column: yes.
   - `ck_org_model_provider_settings_org_model_provider_settings_max_tokens_positive: max_tokens IS NULL OR max_tokens >= 1`
   - `ck_org_model_provider_settings_org_model_provider_settings_timeout_positive: timeout_seconds IS NULL OR timeout_seconds >= 1`
   - `ck_org_model_provider_settings_org_model_provider_settings_version_positive: version >= 1`
+  - `ck_org_model_provider_settings_token_profile_known: token_profile IS NULL OR token_profile IN ('standard', 'balanced', 'economy')`
 - Indexes:
   - `idx_org_model_provider_settings_org_id: (organization_id)`
 
@@ -5532,6 +6446,10 @@ RLS class: `strict`; organization column: yes.
 | `url` | VARCHAR(2048) | no | no |  |
 | `secret_prefix` | VARCHAR(32) | no | no |  |
 | `secret_hash` | VARCHAR(64) | no | no |  |
+| `encrypted_secret` | TEXT | yes | no |  |
+| `encryption_key_id` | VARCHAR(128) | yes | no |  |
+| `encryption_algorithm` | VARCHAR(64) | yes | no |  |
+| `secret_fingerprint` | VARCHAR(64) | yes | no |  |
 | `event_types` | JSONB | no | app |  |
 | `status` | VARCHAR(16) | no | app |  |
 | `retry_policy` | JSONB | no | app |  |

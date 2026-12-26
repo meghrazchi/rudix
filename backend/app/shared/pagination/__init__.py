@@ -12,6 +12,7 @@ from app.shared.pagination.cursor import (
     keyset_condition,
     resolve_page_request,
     split_page,
+    typed_keyset,
 )
 
 __all__ = [
@@ -26,4 +27,5 @@ __all__ = [
     "keyset_condition",
     "resolve_page_request",
     "split_page",
+    "typed_keyset",
 ]

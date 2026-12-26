@@ -15,7 +15,7 @@ cd backend && .venv/bin/python scripts/export_route_index.py
 
 CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 
-597 routes: 21 public, 234 internal, 342 admin.
+649 routes: 21 public, 234 internal, 394 admin.
 
 | Method | Path | Audience | Tag | Deprecated |
 |---|---|---|---|---|
@@ -284,6 +284,20 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | POST | `/api/v1/agent/runs/{run_id}/trace/share` | internal | agent |  |
 | GET | `/api/v1/agent/traces/shared/{token}` | internal | agent |  |
 | POST | `/api/v1/agent/workflows/preview` | internal | agent-workflows |  |
+| GET | `/api/v1/ai-security/insights/agents` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/insights/topics` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/insights/trends` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/issues` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/issues/{issue_id}` | admin | ai-security |  |
+| PATCH | `/api/v1/ai-security/issues/{issue_id}` | admin | ai-security |  |
+| POST | `/api/v1/ai-security/issues/{issue_id}/notes` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/issues/{issue_id}/timeline` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/notice` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/policies` | admin | ai-security |  |
+| POST | `/api/v1/ai-security/policies` | admin | ai-security |  |
+| PUT | `/api/v1/ai-security/policies/{policy_id}` | admin | ai-security |  |
+| GET | `/api/v1/ai-security/settings` | admin | ai-security |  |
+| PUT | `/api/v1/ai-security/settings` | admin | ai-security |  |
 | POST | `/api/v1/analytics/events` | internal | analytics |  |
 | GET | `/api/v1/analytics/summary` | internal | analytics |  |
 | GET | `/api/v1/auth/effective-permissions` | internal | auth |  |
@@ -366,6 +380,8 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | PUT | `/api/v1/collections/{collection_id}/rules` | internal | collections |  |
 | POST | `/api/v1/collections/{collection_id}/rules/preview` | internal | collections |  |
 | POST | `/api/v1/collections/{collection_id}/rules/refresh` | internal | collections |  |
+| GET | `/api/v1/collections/{collection_id}/scope-labels` | admin | data-scopes |  |
+| PUT | `/api/v1/collections/{collection_id}/scope-labels` | admin | data-scopes |  |
 | GET | `/api/v1/configz` | internal | health |  |
 | GET | `/api/v1/connectors/available` | internal | connectors |  |
 | GET | `/api/v1/connectors/connections` | internal | connectors |  |
@@ -396,6 +412,21 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | POST | `/api/v1/connectors/{connection_id}/sync/full` | internal | connectors |  |
 | POST | `/api/v1/connectors/{connection_id}/sync/now` | internal | connectors |  |
 | POST | `/api/v1/contact` | internal | public-contact |  |
+| GET | `/api/v1/content-detectors` | admin | ai-security |  |
+| POST | `/api/v1/content-detectors` | admin | ai-security |  |
+| PUT | `/api/v1/content-detectors/{detector_id}` | admin | ai-security |  |
+| POST | `/api/v1/content-detectors/{detector_id}/test` | admin | ai-security |  |
+| GET | `/api/v1/data-scan/findings` | admin | ai-security |  |
+| PATCH | `/api/v1/data-scan/findings/{finding_id}` | admin | ai-security |  |
+| GET | `/api/v1/data-scan/insights` | admin | ai-security |  |
+| GET | `/api/v1/data-scan/policies` | admin | ai-security |  |
+| POST | `/api/v1/data-scan/policies` | admin | ai-security |  |
+| PUT | `/api/v1/data-scan/policies/{policy_id}` | admin | ai-security |  |
+| POST | `/api/v1/data-scan/rescan` | admin | ai-security |  |
+| GET | `/api/v1/data-scopes` | admin | data-scopes |  |
+| POST | `/api/v1/data-scopes` | admin | data-scopes |  |
+| GET | `/api/v1/data-scopes/{label_id}` | admin | data-scopes |  |
+| PUT | `/api/v1/data-scopes/{label_id}` | admin | data-scopes |  |
 | GET | `/api/v1/documents` | public | documents |  |
 | POST | `/api/v1/documents/bulk-delete` | internal | documents |  |
 | GET | `/api/v1/documents/relations/path` | internal | document-relations |  |
@@ -424,6 +455,7 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | DELETE | `/api/v1/evaluation-sets/{evaluation_set_id}` | admin | evaluation-sets |  |
 | PATCH | `/api/v1/evaluation-sets/{evaluation_set_id}` | admin | evaluation-sets |  |
 | POST | `/api/v1/evaluation-sets/{evaluation_set_id}/duplicate` | admin | evaluation-sets |  |
+| GET | `/api/v1/evaluation-sets/{evaluation_set_id}/export` | admin | evaluation-sets |  |
 | POST | `/api/v1/evaluation-sets/{evaluation_set_id}/import` | admin | evaluation-sets |  |
 | GET | `/api/v1/evaluation-sets/{evaluation_set_id}/language-coverage` | admin | evaluation-sets |  |
 | POST | `/api/v1/evaluation-sets/{evaluation_set_id}/publish` | admin | evaluation-sets |  |
@@ -431,17 +463,37 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | POST | `/api/v1/evaluation-sets/{evaluation_set_id}/questions` | admin | evaluation-sets |  |
 | DELETE | `/api/v1/evaluation-sets/{evaluation_set_id}/questions/{evaluation_question_id}` | admin | evaluation-sets |  |
 | PATCH | `/api/v1/evaluation-sets/{evaluation_set_id}/questions/{evaluation_question_id}` | admin | evaluation-sets |  |
+| GET | `/api/v1/evaluation-sets/{evaluation_set_id}/reference-run` | admin | evaluation-sets |  |
+| PUT | `/api/v1/evaluation-sets/{evaluation_set_id}/reference-run` | admin | evaluation-sets |  |
 | GET | `/api/v1/evaluation-sets/{evaluation_set_id}/validate` | admin | evaluation-sets |  |
 | GET | `/api/v1/evaluation-sets/{evaluation_set_id}/versions` | admin | evaluation-sets |  |
 | GET | `/api/v1/evaluations/benchmark-suites` | admin | evaluations |  |
 | POST | `/api/v1/evaluations/benchmark-suites/{suite_id}/run` | admin | evaluations |  |
+| GET | `/api/v1/evaluations/calibration` | admin | evaluations |  |
+| GET | `/api/v1/evaluations/calibration/examples` | admin | evaluations |  |
+| POST | `/api/v1/evaluations/calibration/examples` | admin | evaluations |  |
+| DELETE | `/api/v1/evaluations/calibration/examples/{example_id}` | admin | evaluations |  |
+| POST | `/api/v1/evaluations/calibration/run` | admin | evaluations |  |
 | GET | `/api/v1/evaluations/compare` | admin | evaluations |  |
 | GET | `/api/v1/evaluations/compare/export` | admin | evaluations |  |
 | GET | `/api/v1/evaluations/model-profile-report` | admin | evaluations |  |
 | POST | `/api/v1/evaluations/run` | admin | evaluations |  |
 | GET | `/api/v1/evaluations/runs` | admin | evaluations |  |
 | GET | `/api/v1/evaluations/runs/{evaluation_run_id}` | admin | evaluations |  |
+| POST | `/api/v1/evaluations/runs/{evaluation_run_id}/cancel` | admin | evaluations |  |
+| GET | `/api/v1/evaluations/runs/{evaluation_run_id}/comparison` | admin | evaluations |  |
+| GET | `/api/v1/evaluations/runs/{evaluation_run_id}/comparison/items` | admin | evaluations |  |
+| GET | `/api/v1/evaluations/runs/{evaluation_run_id}/export` | admin | evaluations |  |
+| GET | `/api/v1/evaluations/runs/{evaluation_run_id}/items` | admin | evaluations |  |
+| POST | `/api/v1/evaluations/runs/{evaluation_run_id}/items/{item_id}/review` | admin | evaluations |  |
 | GET | `/api/v1/evaluations/runs/{evaluation_run_id}/language-breakdown` | admin | evaluations |  |
+| POST | `/api/v1/evaluations/runs/{evaluation_run_id}/rerun` | admin | evaluations |  |
+| POST | `/api/v1/evaluations/runs/{evaluation_run_id}/retry` | admin | evaluations |  |
+| GET | `/api/v1/evaluations/schedules` | admin | evaluations |  |
+| POST | `/api/v1/evaluations/schedules` | admin | evaluations |  |
+| DELETE | `/api/v1/evaluations/schedules/{schedule_id}` | admin | evaluations |  |
+| GET | `/api/v1/evaluations/schedules/{schedule_id}` | admin | evaluations |  |
+| PATCH | `/api/v1/evaluations/schedules/{schedule_id}` | admin | evaluations |  |
 | GET | `/api/v1/events/stream` | internal | events |  |
 | GET | `/api/v1/feature-flags` | internal | feature-flags |  |
 | GET | `/api/v1/feedback-review` | admin | feedback-review |  |

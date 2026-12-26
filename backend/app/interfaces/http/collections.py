@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.membership import document_moved
 from app.auth.authorization_service import AuthorizationService
 from app.auth.credential_scopes import (
     require_permission_or_scopes,
@@ -739,6 +740,7 @@ async def add_document_to_collection(
         await _collection_repo.add_document(
             db, collection_id=parsed_collection_id, document_id=parsed_document_id
         )
+        await document_moved(db, organization_id, parsed_document_id)
         await _audit_service.record(
             db,
             organization_id=organization_id,
@@ -802,6 +804,7 @@ async def remove_document_from_collection(
             detail="Document is not in this collection",
         )
 
+    await document_moved(db, organization_id, parsed_document_id)
     await _audit_service.record(
         db,
         organization_id=organization_id,
@@ -1081,6 +1084,7 @@ async def set_document_collections(
         organization_id=organization_id,
         collection_ids=parsed_collection_ids,
     )
+    await document_moved(db, organization_id, parsed_doc_id)
     await _audit_service.record(
         db,
         organization_id=organization_id,

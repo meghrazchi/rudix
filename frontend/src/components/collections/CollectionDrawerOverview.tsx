@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -14,6 +15,12 @@ import type { CollectionDrawerController } from "@/components/collections/useCol
 import { RelativeDate } from "@/components/documents/RelativeDate";
 import { Button } from "@/components/ui/Button";
 import type { CollectionDetailResponse } from "@/lib/api/collections";
+import { useEffectivePermissions } from "@/lib/use-permissions";
+
+// Only for people who see AI Protect (1.9.0, R19-10).
+const CollectionScopeLabels = dynamic(
+  () => import("@/components/protect/CollectionScopeLabels"),
+);
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -102,6 +109,7 @@ export function CollectionDrawerOverview({
   detail: CollectionDetailResponse;
   capabilities: CollectionCapabilities;
 }) {
+  const { hasPermission } = useEffectivePermissions();
   const { tc, collectionId } = ctl;
   const { document_count: total, indexed_count: indexed } = detail;
   return (
@@ -144,6 +152,12 @@ export function CollectionDrawerOverview({
           </>
         )}
       </section>
+      {hasPermission("ai_security:view") ? (
+        <CollectionScopeLabels
+          collectionId={collectionId}
+          canManage={hasPermission("ai_security:manage")}
+        />
+      ) : null}
     </>
   );
 }

@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.domains.documents.services.ai_restriction import visible_to_ai
 from app.models.connector import ConnectorConnection, ConnectorProvider, ExternalItem
 from app.models.connector_source import SourceDocument, SourceReference
 from app.models.document import Document, DocumentChunk
@@ -127,7 +128,7 @@ class SourceProvenanceService:
             if isinstance(document_id, UUID)
         ]
         if not document_ids:
-            return chunks
+            return []
 
         chunk_ids = [
             chunk_id
@@ -354,6 +355,7 @@ class SourceProvenanceService:
             )
             .where(Document.id.in_(document_ids))
             .where(Document.organization_id == organization_id)
+            .where(visible_to_ai())
             .where(
                 (SourceDocument.id.is_(None))
                 | (
@@ -392,6 +394,7 @@ class SourceProvenanceService:
             .where(DocumentChunk.id.in_(chunk_ids))
             .where(Document.id.in_(document_ids))
             .where(Document.organization_id == organization_id)
+            .where(visible_to_ai())
             .where(
                 (SourceDocument.id.is_(None))
                 | (

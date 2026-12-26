@@ -2,6 +2,8 @@ import os
 from typing import Any
 from uuid import uuid4
 
+import pytest
+
 # Ensure strict settings can be loaded when app imports in tests.
 os.environ.setdefault("ENVIRONMENT", "test")
 os.environ.setdefault("API_BASE_URL", "http://localhost:8000")
@@ -21,6 +23,7 @@ os.environ.setdefault("OPENAI_API_KEY", "sk-test")
 os.environ.setdefault("AUTH_PROVIDER", "app")
 os.environ.setdefault("APP_AUTH_SECRET", "test-secret")
 
+from app.application.ai_security import gate
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import MCPExternalServerSettings
 from app.domains.agents.schemas import ToolCall, ToolErrorCode, ToolSurface
@@ -31,6 +34,13 @@ from app.domains.agents.services.external_mcp import (
     ExternalMCPProtocolError,
     ExternalMCPToolManager,
 )
+
+
+@pytest.fixture(autouse=True)
+def _outbound_guard_is_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No database here. A flag that cannot be read stops calls to an external server
+    (R19-07), so say that this organization has the guard switched off."""
+    monkeypatch.setattr(gate.inline_guard, "remembered", lambda _: False)
 
 
 async def test_external_mcp_manager_registers_allowlisted_tool() -> None:

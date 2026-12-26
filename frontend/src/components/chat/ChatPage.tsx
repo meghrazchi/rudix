@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 
-import { AnswerShareModal } from "@/components/chat/AnswerShareModal";
+import { AnswerShareModalLazy } from "@/components/chat/AnswerShareModalLazy";
 import { ChatComposerPane } from "@/components/chat/ChatComposerPane";
 import { ChatFeedbackModals } from "@/components/chat/ChatFeedbackModals";
 import { ChatHeader } from "@/components/chat/ChatHeader";
@@ -185,7 +185,7 @@ export function ChatPage() {
       ) : null}
 
       {overlays.answerShareMessageId ? (
-        <AnswerShareModal
+        <AnswerShareModalLazy
           messageId={overlays.answerShareMessageId}
           onClose={() => overlays.setAnswerShareMessageId(null)}
         />

@@ -157,6 +157,13 @@ async def drain_on_shutdown(drain_seconds: float) -> None:
     )
 
 
+async def close_activity_emitter() -> None:
+    """Write AI Protect events of MCP calls that are still buffered (R19-02)."""
+    from app.application.ai_security.detached import detached_emitter
+
+    await detached_emitter.close()
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     from app.core.config import settings
@@ -188,6 +195,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await drain_on_shutdown(settings.api_shutdown_drain_seconds)
+        await close_activity_emitter()
         await close_cache_redis()
         await close_redis()
         close_rabbitmq()

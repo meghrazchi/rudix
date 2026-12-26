@@ -34,6 +34,10 @@ from app.domains.chat.services.untrusted_context import (
     wrap_context,
 )
 from app.domains.graph.services.bounded_batches import gather_in_order
+from app.domains.graph.services.combined_extraction import (
+    COMBINED_SYSTEM_PROMPT,
+    CombinedRelationBatch,
+)
 from app.domains.graph.services.extraction_routing import (
     ExtractionRoute,
     ExtractionUsage,
@@ -140,6 +144,8 @@ class ExtractionBatchResult:
     llm_errors: int = 0
     # R14-04: tokens and cost of the completed calls, for the per-document usage event.
     usage: ExtractionUsage = field(default_factory=ExtractionUsage)
+    # Combined extraction: the relations each batch named; ``None`` in a two-pass run.
+    combined_relations: list[CombinedRelationBatch] | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -269,6 +275,7 @@ class EntityExtractionService:
         document_language: str | None = None,
         organization_id: str = "",
         route: ExtractionRoute | None = None,
+        with_relations: bool = False,
     ) -> ExtractionBatchResult:
         """Extract entities from all provided chunks, batching LLM calls.
 
@@ -278,6 +285,8 @@ class EntityExtractionService:
             organization_id: used to derive deterministic entity UUIDs.
             route: provider and model (R14-04, ``resolve_extraction_route``); without one the
                 factory's default provider and its default model are used.
+            with_relations: ask for the relations in the same call
+                (``combined_extraction``); they come back in ``combined_relations``.
 
         Returns an ExtractionBatchResult with all schema-validated entities.
         Errors in individual batches are counted but do not raise.
@@ -287,7 +296,10 @@ class EntityExtractionService:
 
         route = route or default_extraction_route(default_provider_factory.get_chat_provider())
         provider = route.provider
-        result = ExtractionBatchResult(total_chunks=len(chunks))
+        result = ExtractionBatchResult(
+            total_chunks=len(chunks), combined_relations=[] if with_relations else None
+        )
+        instructions = COMBINED_SYSTEM_PROMPT if with_relations else _SYSTEM_PROMPT
 
         batches = [
             chunks[i : i + self._batch_size] for i in range(0, len(chunks), self._batch_size)
@@ -312,7 +324,7 @@ class EntityExtractionService:
                             provider.complete(
                                 untrusted_completion_request(
                                     prompt=prompt,
-                                    system_message=_SYSTEM_PROMPT,
+                                    system_message=instructions,
                                     boundary=boundary,
                                     model=route.model,
                                 )
@@ -349,6 +361,13 @@ class EntityExtractionService:
                 partial.validation_errors += 1
                 return partial
 
+            if with_relations:
+                partial.combined_relations = [
+                    CombinedRelationBatch(
+                        chunk_indexes=tuple(idx for idx, _ in valid_pairs),
+                        relations=json.loads(raw_response).get("relations", []),
+                    )
+                ]
             for entity in batch_schema.entities:
                 # Clamp source_chunk_index to one of the indices in this batch.
                 if entity.source_chunk_index not in valid_indices:
@@ -382,5 +401,7 @@ class EntityExtractionService:
             result.llm_errors += partial.llm_errors
             result.validation_errors += partial.validation_errors
             result.usage.merge(partial.usage)
+            if result.combined_relations is not None:
+                result.combined_relations.extend(partial.combined_relations or [])
 
         return result

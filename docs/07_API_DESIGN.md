@@ -1701,8 +1701,10 @@ Caches, budgets, and the verified-answer shortcut (0.5.0, R05-04 and R05-05; add
 - `trust_metadata.stage_degradations` (new, default `[]`): one entry per optional stage the
   latency budget cut short, `{"stage", "reason", "action"}` with `reason` one of
   `deadline`, `budget`, `error` and `action` such as `original_question`, `vector_only`,
-  `original_order`, `skipped`, `single_generation`, or `answer_withheld`. Empty unless
-  `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS` setting is non-zero. Required stages
+  `original_order`, `skipped`, `single_generation`, or `answer_withheld`. Without
+  `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS` only `verify` and `conflict` can
+  appear, with reason `error`: the helper call failed or its output was cut or invalid. In
+  strict grounded verification that withholds the answer too. Required stages
   are never listed; in strict grounded verification an exhausted verify budget returns
   `not_found=true` and `verification_failed=true`, never unverified text.
 - `trust_metadata.stage_skips` (0.9.0, R09-09; additive, default `[]`): one
@@ -2496,6 +2498,10 @@ scope instead of role. Logged-in users keep the role checks listed for each rout
 | `POST /quality-gates/{id}/runs`           | owner, admin                  | `quality_gates:run`                         |
 | `GET /quality-gates/runs/{id}/report`     | owner, admin, member, viewer  | `quality_gates:run`                         |
 
+Run summaries: `GET /evaluations/runs` omits `summary.metric_report` (1.8.0, R18-05; the report
+holds breakdowns and can be large); `GET /evaluations/runs/{id}` returns it. Metric definitions
+(P@k over k, MRR@k, nDCG, intervals) are in `docs/12_EVALUATION_AND_MONITORING.md`.
+
 A token missing the scope gets `403` (`Token does not have the required scopes`). Every other
 quality-gate route, including override, stays human-only. A gate run triggered by a service
 account stores `triggered_by_id = null`; the audit entry carries `actor_type`,
@@ -2508,6 +2514,54 @@ the token's own organisation, so another organisation's set or run answers `404`
 With `config.pipeline = "chat"` (1.2.0, R12-11) such a run asks its questions as a
 synthetic `admin` principal of the token's organisation (no user), and a user's run asks as
 that user, who must still be an `owner` or `admin` member when the worker starts.
+
+### Evaluation runs (1.8.0, R18-09)
+
+All additive. Any role may view; run actions need owner or admin (or an `evaluations:run`
+token); review, calibration and pinning need an owner or admin user. Another organization's
+id is `404`.
+
+| Route | Request | Response |
+| --- | --- | --- |
+| `POST /evaluations/run` | config gains `trials`, `executor`, `dataset_version`, `split`, `max_cost_usd`, `allow_draft`; `dry_run`; header `Idempotency-Key` | `202` run with `replayed`; `200` estimate for a dry run |
+| `GET /evaluations/runs/{id}/items` | `status`, `target`, `tag`, `changed`, `reference_run_id`, `cursor`, `limit` (max 100) | `items`, `next_cursor` |
+| `POST /evaluations/runs/{id}/cancel` | none | `200` run action |
+| `POST /evaluations/runs/{id}/retry` | none | `202` run action |
+| `POST /evaluations/runs/{id}/rerun` | none | `202` run action |
+| `GET /evaluations/runs/{id}/export` | `format=csv\|json` | streamed file |
+| `POST /evaluations/runs/{id}/items/{item_id}/review` | `metric`, `score`, `reason` | the stored review |
+| `GET /evaluations/runs/{id}/comparison` | `reference_run_id` | comparison report |
+| `GET /evaluations/runs/{id}/comparison/items` | `reference_run_id`, `change`, `after`, `limit` | changed questions |
+| `GET`, `PUT /evaluation-sets/{id}/reference-run` | `run_id` (or null) | `reference_run_id` |
+| `GET /evaluations/calibration` | none | agreement and `verified` |
+| `GET`, `POST`, `DELETE /evaluations/calibration/examples` | `after_id`, `limit` | examples |
+| `POST /evaluations/calibration/run` | none | `202` |
+| `GET /evaluations/schedules`, `/{id}` | `after_id`, `limit` | schedules |
+| `POST`, `PATCH`, `DELETE /evaluations/schedules` | `evaluation_set_id`, `name`, `cron`, `timezone`, `enabled`, `config` | schedule; needs the flag `evaluation_schedules` (disable and delete always work) |
+
+Answers, snippets and judge rationales are returned only for documents the caller can open
+now; otherwise the row has `answer_restricted: true`. Errors use `detail.code`:
+`idempotency_key_reused`, `requires_run_engine_v2`, `executor_not_allowed`,
+`cancel_not_supported`, `retry_not_supported`, `run_not_finished`, `nothing_to_retry`,
+`cost_limit_unpriced_model` (`max_cost_usd` with a model that has no price and no
+`EVALUATION_MAX_RUN_TOKENS`; `rerun` checks it again). A dry run estimate has `unpriced`; the
+costs are then `null`.
+
+`retry` queues the errored items and the items a cancel, budget or error-rate stop skipped.
+Comparisons match each target with the same target of the reference (chunking configuration,
+then label) and answer `409` when there is none. `comparison`, `comparison/items` and
+`items?changed=` use their own read limit
+(`RATE_LIMIT_EVALUATION_READ_REQUESTS`, default 60 per window). `comparison/items` also takes
+`change=regressed|fixed`. The run detail has `progress.items_retryable`, the items `retry`
+would queue. Agent task answers are restricted for callers
+without the document bypass. A quality gate's metric deltas carry `paired_p_value` and
+`paired_ci` as information when the two runs can be paired.
+
+The web pages for these routes are `/evaluations/runs`, `/evaluations/runs/{id}`,
+`/evaluations/runs/{id}/compare`, `/evaluations/calibration` and `/evaluations/schedules`.
+Comparison metric blocks have `insufficient_data` and, for judged metrics of different judges,
+`not_comparable_reason: judge_differs`.
+Progress is pushed as the realtime event `evaluation.run` (ids and counts).
 
 ### Machine access for the CI evaluation bootstrap
 
@@ -2667,6 +2721,52 @@ Response:
   "updated_at": "2026-05-07T10:00:00Z"
 }
 ```
+
+Additive fields (1.8.0, R18-04), all optional on create and update and always present in the
+response (`expected_sources` is the effective list: the single expected document and page read as
+one entry):
+
+```json
+{
+  "expected_sources": [
+    {"document_id": "uuid", "page_number": 4, "chunk_id": null, "document_version_id": "uuid"}
+  ],
+  "expected_behavior": "answer",
+  "required_facts": ["20 paid leave days"],
+  "forbidden_content": ["30 days"],
+  "weight": 2.0,
+  "split": "dev"
+}
+```
+
+`expected_behavior` is `answer`, `refuse` or `clarify` (unset: no expected answer means refuse),
+`split` is `dev` or `test` (unset reads as `test`), `weight` is greater than zero (unset: 1.0).
+Every `document_id` must be a UUID (`422` otherwise) of a document of the organization the
+caller may use (`404` otherwise); import applies the same check per row. On update, a field sent
+as `null` clears it; a field that is left out is unchanged. A write to the legacy
+`expected_document_id` or `expected_page_number` of a question that has sources rewrites only
+the first source that names a document (its chunk and recorded version stay while the document
+is the same); the other sources are kept. A question without sources gets one entry. Explicit
+`expected_sources` win and their first entry fills the legacy fields. Publishing a dataset with
+more than `EVALUATION_MAX_SNAPSHOT_QUESTIONS` questions (default 5000) is `409`. The CSV export
+prefixes a text cell that starts with `=`, `+`, `-`, `@`, tab or carriage return with `'` (so a
+spreadsheet does not run it as a formula); import removes one such `'`. The validate issue of an
+empty dataset has `evaluation_question_id` `dataset`.
+
+### GET `/evaluation-sets/{evaluation_set_id}/export`
+
+Query: `format` (`json` default, or `csv`), `version_number` (optional: the questions of that
+published version; `404` if unknown, `409` for a version published before snapshots held
+questions). Roles: owner, admin, member. Response:
+`{"evaluation_set_id", "format", "version_number", "question_count", "data"}` where `data` is the
+text in the import format with every rule field.
+
+`GET /evaluation-sets/{id}/validate` also reports `empty_dataset`, `reference_stale`,
+`invalid_language` and `behavior_conflict`, and `inaccessible_document` now includes documents the
+caller may not view. `POST /evaluation-sets/{id}/import` accepts `expected_document_id`,
+`expected_sources`, `expected_behavior`, `required_facts`, `forbidden_content`, `weight` and
+`split` per case. `POST /quality-gates/{id}/runs` answers `422` for an evaluation run on a draft
+dataset or a split other than `test`.
 
 ### GET `/evaluation-sets/{evaluation_set_id}/questions`
 
@@ -3076,6 +3176,7 @@ only with `NEXT_PUBLIC_REALTIME_ENABLED=true` and keeps polling otherwise.
 | `connector.sync` | `connection_id`, `run_id`, `status` | owners, admins, the connection's creator |
 | `agent.run` | `run_id`, `status` | the run's user, owners, admins |
 | `incident` | `incident_id`, `status` | every member |
+| `ai_security.issue` | `issue_id`, `status` | owners, admins, and security admins |
 
 `document.status` is also sent when `graph_extraction_status` changes (the payload carries
 the document status). Payloads carry ids and statuses only, never filenames, text, or
@@ -3865,6 +3966,19 @@ allowed platform key for the provider), `change_in_progress` (a concurrent switc
 re-embed job runs on the reindex queue; the current index serves queries until it completes
 (docs/03 "Organization embedding generations").
 
+### /model-provider-settings: token profile
+
+`PATCH /model-provider-settings` (owner or admin) accepts `token_profile`: `standard`,
+`balanced`, `economy`, or `inherit` (back to the deployment's `TOKEN_PROFILE`); anything else is
+`422`. Settings responses return `token_profile` (`null` when inherited). The change is written
+to the audit log and applies from the next question, agent run, or extraction.
+`GET /model-provider-settings/effective-policy` adds:
+
+- `token_profile`: the profile in force;
+- `token_settings`: every setting a profile covers, with its effective value;
+- `token_settings_held_by_deployment`: settings the profile would change but the deployment
+  sets explicitly (docs/03, "Token profiles").
+
 ### /model-credentials: organization model keys
 
 An organization's own OpenAI, Anthropic, and Gemini API keys (1.1.0, R11-09). Owner only
@@ -4162,6 +4276,149 @@ Responses: `204` accepted; `404` disabled; `422` invalid body; `429` more than
 and `RATE_LIMIT_REDIS_FAILURE_MODE` behaviour as the contact form: `closed` answers `503` when
 Redis is unavailable, `open` lets the request through). Metrics and dashboards:
 `docs/12_EVALUATION_AND_MONITORING.md` "Frontend Web Vitals (R07-11)".
+
+## AI Protect (1.9.0)
+
+Security review of assistant and agent activity: scope labels, detection policies, and issues
+with a timeline. Collection of activity is off until the feature flag `ai_security_monitoring`
+is on; the routes work either way. Errors use `detail: {"code", "message"}`. A record of another
+organization answers `404`, like a missing one. No API key, service account, or MCP client can
+hold these permissions.
+
+| Method and path | Permission | Purpose |
+|---|---|---|
+| `GET /ai-security/issues` | `ai_security:view` | Issues, newest activity first. Filters `status`, `severity` (both repeatable), `threat_type`, `policy_id`, `source` (`assistant`, `agent`, `mcp`), `seen_from`, `seen_to`; keyset `cursor`, `limit` 1 to 100 |
+| `GET /ai-security/issues/{id}` | `ai_security:view` | Detail with the actor's name, `agent_run_id`, documents, counts, notes; audited |
+| `GET /ai-security/issues/{id}/timeline` | `ai_security:view` | Steps, oldest first; keyset `cursor`, `limit` 1 to 50. `include_content=true` also needs `ai_security:view_content` and is audited |
+| `PATCH /ai-security/issues/{id}` | `ai_security:manage` | `status`, `severity`, `assignee_user_id`, `resolution_note`; only the fields sent change, and an empty body is `422`. The answer is the detail, so it is audited like one |
+| `POST /ai-security/issues/{id}/notes` | `ai_security:manage` | Add a triage note |
+| `GET /ai-security/policies` | `ai_security:view` | All policies, the detectors with their threshold schema and the `actions` each can take, and `inline_guard_enabled` |
+| `POST /ai-security/policies` | `ai_security:manage` | Create a policy |
+| `PUT /ai-security/policies/{id}` | `ai_security:manage` | Replace a policy; `version` is the version the change is based on (`409 policy_changed` when it is old) |
+| `GET, PUT /ai-security/settings` | view, manage | Retention days of events and issues; `null` returns to the default. `show_monitoring_notice` (default true); `PUT` replaces all three |
+| `GET /ai-security/notice` | any member | `show`: monitoring is on and the notice is not switched off; `event_retention_days` |
+| `GET /ai-security/insights/trends` | `ai_security:view` | Issues by the day they were opened and by `threat_type` |
+| `GET /ai-security/insights/topics` | `ai_security:view` | Restricted topics in answers and outgoing content by day and confidence (`high`, `medium`), and the 20 most frequent topics |
+| `GET /ai-security/insights/agents` | `ai_security:view` | Issues by `source` with the policies each violated |
+| `GET, POST /data-scopes`, `GET, PUT /data-scopes/{id}` | view, manage | Scope labels, their connector sources, and metadata rules |
+| `GET, PUT /collections/{id}/scope-labels` | view, manage | Labels of a collection |
+
+- Insights cover the last `days` days (7 to 365, default 30), today included, in UTC. Every
+  answer has `first_day`, `last_day`, `total`, and `days_without_data`. A day with `state:
+  "no_data"` was not watched, and its counts are `null`; a zero means that nothing was found. An
+  answer about two topics counts once for each. `agent_id` is always `null`, because agents are
+  not records of their own yet. A `name` is `null` when the policy or topic is gone.
+- The list never names a person: `actor_label` is a pseudonym that is stable inside the
+  organization. The list has no `agent_run_id`, because a run names its user to anyone who may
+  open agent runs. `assignee` is a name, because the assignee is a reviewer.
+- Documents are listed by title only when the caller may open them. The others are counted in
+  `hidden_resource_count`.
+- Timeline steps hold no text. With `include_content=true`, `content` carries the prompt, the
+  answer, or the tool arguments and output, redacted and cut to 2000 characters per field.
+- `available: false` marks a step whose event is past its retention.
+- Actions are `record`, `alert`, `require_approval`, and `block`. The last two need the flag
+  `ai_security_inline_guard` and a detector that can judge one action before it happens (every
+  one except `data_harvesting`); else `422 action_unavailable`. A policy that already has such an
+  action can still be changed or switched off while the flag is off.
+- Other codes: `422 invalid_thresholds`, `agents_not_listable`, `assignee_not_found`;
+  `409 policy_exists`, `policy_limit`, `note_limit`, `issue_superseded` (a newer unresolved issue
+  exists for the same activity).
+
+Webhook event `ai_security.issue_opened` (Admin, Webhooks): `data` holds `issue_id`, `detector`,
+`threat_type`, `severity`, and `opened_at`. It is sent at least once, with the same
+`X-Rudix-Delivery-ID` on a repeat. Failed deliveries follow the webhook's retry policy (at most
+5 attempts).
+
+**Signature.** A webhook answers `is_signed`. When it is true, every delivery and every test has
+`X-Rudix-Signature-256: sha256=<hex>`, the HMAC-SHA256 of `{X-Rudix-Timestamp}.{raw body}` with
+the signing secret. Compare it in constant time and refuse an old timestamp. A webhook created
+before 1.9.0, imported, or created while `MODEL_CREDENTIAL_ENCRYPTION_KEYS` is empty has
+`is_signed: false` and no such header until `POST /admin/webhooks/{id}/rotate-secret` is called
+with a key ring configured. Treat an unsigned event as a hint and read the issue through the API.
+
+### Content detectors
+
+A detector finds something in text: personal data, a pattern, words, or a topic. Data scans, the
+restricted topics of answers, and the checks before content leaves Rudix use the same detectors.
+Permissions are `ai_security:view` to read and `ai_security:manage` for the rest.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /content-detectors` | `items`: `id`, `kind`, `name`, `config`, `enabled`, `blocks_answers`, `version`, times. The built-in one is created on first use |
+| `POST /content-detectors` | Create (`201`). `converted_from_blocked_topic` names an entry of `blocked_topics` of the AI response policy; the entry itself stays |
+| `PUT /content-detectors/{id}` | Replace; `version` is the version the change is based on (`409 detector_changed`). The kind never changes |
+| `POST /content-detectors/{id}/test` | Run it on `text` (at most 20,000 characters). Answers `matched`, `count`, `confidence`, `categories`, `error`; never the matched text, and nothing is stored |
+
+| Kind | `config` | Matches |
+|---|---|---|
+| `builtin_pii` | empty | The patterns of the DLP scan: email address, US phone number, SSN, credit card, IBAN |
+| `regex` | `pattern`, `ignore_case`, 1 to 20 `positive_examples` and `negative_examples` | Tried on the examples in a thread before it is saved; a pattern that is too slow or fails an example is `422` |
+| `keywords` | `terms` (1 to 200), `min_count`, `within_words` | Case, Unicode form, invisible characters, and Arabic and Persian letter variants do not matter. In scripts without spaces, and in Korean, a term matches inside a word |
+| `topic` | `description`, 3 to 20 `examples` | By meaning. `blocks_answers` keeps the topic out of answers |
+
+- A topic match is `high` or `medium`. `medium` is confirmed by the organization's utility model.
+  The similarity thresholds are not tuned: the replay set of 1.9.0 may not call a real model.
+- With `blocks_answers` and `ai_security_inline_guard` on, the question, the selected context, and
+  the answer are checked in the chat and in agent answers. A match gives the refusal message of
+  the AI response policy. A text that could not be checked is withheld with "could not be
+  checked, try again" and is not cached; `AI_SECURITY_TOPIC_UNCHECKED_ACTION=allow` lets it pass.
+- Codes: `422 invalid_config`, `invalid_pattern`, `pattern_test_failed`, `pattern_too_slow`,
+  `blocks_answers_needs_topic`, `blocked_topic_not_found`,
+  `builtin_detector`; `409 detector_exists`, `detector_limit`; `404 detector_not_found`.
+
+### Data scans
+
+Policies say what happens to a document in which detectors find something. They apply while the
+flag `data_scan_policies_v2` is on, in addition to the `DLP_*` settings of the installation: the
+stricter action wins, so a policy never weakens them.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /data-scan/policies` | `items`, and `enforced`: whether the flag is on |
+| `POST, PUT /data-scan/policies` | `name`, `enabled`, `detector_ids`, `scope` (`all`, `collections` with `collection_ids`, `connector_sources` with `source_ids`), `action`, `min_findings`, `min_confidence`; `PUT .../{id}` also `version`. A change starts a rescan |
+| `GET /data-scan/findings` | Filters `status`, `detector_id`, `document_id`, `confidence`, `over_shared`; keyset `cursor`, `limit` 1 to 100. Counts and places (page, chunk), never the matched text. `document_name` is null when the caller may not open the document |
+| `PATCH /data-scan/findings/{id}` | `status` `open` or `accepted`. Policies ignore an accepted finding until it grows. `remediated` is set by a scan that finds nothing any more |
+| `GET /data-scan/insights` | Coverage, restricted and over-shared documents, open findings by detector and by the 20 most affected collections, the running rescan. `documents_failed`: documents the last complete rescan could not scan to the end, null before the first one |
+| `POST /data-scan/rescan` | Scan every document with stored text again (`202`). Needs `Idempotency-Key`; the same key returns the same run. `409 rescan_running`, `data_scan_disabled` |
+
+- Actions, from weak to strong: `allow`, `warn`, `restrict_from_ai`, `quarantine`, `reject`; the
+  strongest one wins. With `restrict_from_ai` people who may open the document still find and
+  read it, and the assistant and agents never do, also after the flag is turned off.
+- A rescan does not quarantine or reject a document that is in use: it restricts it and records
+  `warn`. It passes over a document that ended its worker three times. `documents_failed` counts
+  these and the documents that could not be scanned to the end; `documents_scanned` includes them.
+- A rescan covers indexed documents, and `failed`, `quarantined`, and `blocked` ones with stored
+  text, because the assistant may still read the text from before a failed reindex. For those it
+  may restrict the document and open or raise a finding. It never lifts a restriction, ends a
+  finding, touches an accepted one, or changes the status. The next ingestion that succeeds does.
+- A new version of a document is scanned before it is indexed. A restriction that the new text
+  does not need ends when the new text replaces the old one, not before.
+- A document that joins or leaves a collection is scanned again when a policy covers
+  collections. More than 50 documents at once start one rescan of the organization.
+- A document that could not be scanned completely does not count as scanned, and its restriction
+  is not lifted.
+
+### Checks before content leaves Rudix
+
+With `ai_security_inline_guard` on, a policy with `require_approval` or `block` is asked before
+content leaves: a bot answer, an answer, chat, or trace link, a webhook that carries content, a
+tool with side effects, and every tool of an external MCP server, also one that only reads.
+
+| Exit | Refused | Not checked in time, with a `block` policy |
+|---|---|---|
+| `POST` of an answer, chat, or trace share | `403` `content_blocked` or `content_needs_approval` | `503 content_unchecked` |
+| Bot answer | The reply says so; `error.code` as above | the same with `content_unchecked` |
+| Webhook delivery | `failed`, no retry | retried under the retry policy |
+| Agent tool, inside Rudix | `authorization_failed`; `require_approval` waits for an approval | runs, recorded as not checked |
+| Agent tool of an external MCP server | the same | `tool_unavailable`, may be retried |
+
+- `detail` is `{"code", "message"}`; it names no policy and repeats no text.
+- An approval covers exactly the arguments that were checked. Other arguments need another one.
+- `POST /agent/runs/{id}/trace/share` answers `409 run_not_finished` while the guard is on and
+  the run still works. A chat link made with the guard on shows the messages that existed then.
+  One from before shows no message from after the organization switched the guard on; when it is
+  on by the installation's default, the first visit sets the limit.
+- Object keys count as content. A number counts as a card number only with a valid check digit.
 
 ## Status codes
 

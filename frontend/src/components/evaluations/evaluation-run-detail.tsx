@@ -245,7 +245,9 @@ function CaseRow({ row }: { row: EvaluationCaseView }) {
           </p>
           <p className="text-xs text-[#66627d]">
             {t("case.actual", {
-              value: row.result.generated_answer ?? t("case.unavailable"),
+              value: row.result.answer_restricted
+                ? t("case.restricted")
+                : (row.result.generated_answer ?? t("case.unavailable")),
             })}
           </p>
         </div>
