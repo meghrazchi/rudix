@@ -14,7 +14,6 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from app.core.logging import get_logger
 from app.domains.connectors.providers.github import files, threads
 from app.domains.connectors.providers.github.access import is_public
 from app.domains.connectors.providers.github.client import (
@@ -46,7 +45,9 @@ OVERLAP = timedelta(minutes=10)
 MAX_ISSUES_PER_PAGE = 30
 MAX_SAME_TIME_PAGES = 1000
 
-_logger = get_logger("connectors.github")
+
+class FullPassNeeded(Exception):
+    """Changes alone cannot show everything that was removed; all has to be read again."""
 
 
 @dataclass
@@ -94,12 +95,10 @@ class Walker:
         self.now = now
 
     async def next_page(self, cursor: Mapping[str, Any]) -> Changes:
-        """Work off one page. A cursor of another shape starts from the beginning."""
+        """Work off one page; an empty cursor starts from the beginning."""
         fingerprint = self.settings.fingerprint()
-        if cursor.get("config", fingerprint) != fingerprint:
-            raise ConnectorContentError(
-                "The GitHub selection was changed; start a full re-sync to apply it"
-            )
+        if cursor and cursor.get("config") != fingerprint:
+            raise FullPassNeeded
         synced: dict[str, Any] = dict(cursor.get("repos") or {})
         run: dict[str, Any] = dict(cursor.get("run") or {"index": 0})
         key = self.settings.repositories[run["index"]]
@@ -133,9 +132,7 @@ class Walker:
         """Fix the commit and the times this run works with, so that its pages fit together."""
         repository = await read_repository(self.client, key)
         if known is not None and known["id"] != repository.id:
-            raise ConnectorContentError(
-                "A GitHub repository was replaced by another one; start a full re-sync"
-            )
+            raise FullPassNeeded  # another repository took over the name
         head = await files.head_commit(self.client, repository)
         # A changed access mode concerns every item, so all of them are sent again.
         everything = known is None or known["access"] != repository.access
@@ -145,8 +142,7 @@ class Walker:
         elif known is not None and known["commit"]:
             before = await files.earlier_commit(self.client, repository, known["commit"])
             if before is None:
-                # Files deleted since then can only be found by a full pass.
-                _logger.warning("connector.github.synced_commit_gone", repository_index=index)
+                raise FullPassNeeded  # what was deleted since then cannot be found
         if known is None:
             history = format_time(self.settings.history_start(self.now))
         else:

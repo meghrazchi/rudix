@@ -29,6 +29,7 @@ from tests.connector_github_support import (
     delta,
     full,
     later,
+    needs_full_pass,
     user,
 )
 
@@ -118,7 +119,7 @@ async def test_label_change_keeps_the_hash() -> None:
     assert item.content_hash == before["issue:acme/docs#1"].content_hash
 
 
-async def test_force_push_uses_the_old_tree_and_a_lost_commit_lists_all() -> None:
+async def test_force_push_uses_the_old_tree_and_a_lost_commit_a_full_pass() -> None:
     repo = repo_with_content()
     github = FakeGitHub(repo)
     _, cursor = await full(github.adapter(), credential(R))
@@ -128,13 +129,9 @@ async def test_force_push_uses_the_old_tree_and_a_lost_commit_lists_all() -> Non
     changes, _ = await delta(github.adapter(), credential(R), cursor)
     assert changes == {"file:acme/docs:README.md": None}
     github.answer(f"{BASE}/git/commits/{old}", 422)
-    assert list((await delta(github.adapter(), credential(R), cursor))[0]) == [
-        "file:acme/docs:docs/setup.md"
-    ]
+    assert await needs_full_pass(github.adapter(), credential(R), cursor)
     del github.overrides[f"{BASE}/git/commits/{old}"], repo.commits[old]
-    assert list((await delta(github.adapter(), credential(R), cursor))[0]) == [
-        "file:acme/docs:docs/setup.md"
-    ]
+    assert await needs_full_pass(github.adapter(), credential(R), cursor)
     github.answer(f"{BASE}/git/commits/{old}", 418)
     with pytest.raises(ConnectorContentError):
         await delta(github.adapter(), credential(R), cursor)
@@ -176,11 +173,29 @@ async def test_changed_selection_or_replaced_repository_needs_a_full_pass() -> N
     repo = repo_with_content()
     github = FakeGitHub(repo)
     _, cursor = await full(github.adapter(), credential(R))
-    with pytest.raises(ConnectorContentError, match="full re-sync"):
-        await delta(github.adapter(), credential(R, include_source_code=True), cursor)
+    changed = credential(R, include_source_code=True)
+    assert await needs_full_pass(github.adapter(), changed, cursor)
+    assert await needs_full_pass(github.adapter(), credential(R), {"token": "old shape"})
     repo.id = 8
-    with pytest.raises(ConnectorContentError, match="replaced"):
-        await delta(github.adapter(), credential(R), cursor)
+    assert await needs_full_pass(github.adapter(), credential(R), cursor)
+
+
+async def test_settings_changed_during_a_full_pass_stop_it() -> None:
+    adapter = FakeGitHub(repo_with_content()).adapter()
+    context = {
+        "organization_id": ORG,
+        "connection_id": CONNECTION,
+        "external_source_id": None,
+        "provider_source_id": None,
+        "page_size": 1,
+    }
+    page = await adapter.list_items(**context, decrypted_credential=credential(R), cursor={})
+    with pytest.raises(ConnectorContentError, match="settings changed"):
+        await adapter.list_items(
+            **context,
+            decrypted_credential=credential(R, include_issues=False),
+            cursor=page.next_cursor or {},
+        )
 
 
 async def test_selection_options() -> None:

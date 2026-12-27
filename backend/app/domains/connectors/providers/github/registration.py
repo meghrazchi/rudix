@@ -36,57 +36,57 @@ REGISTRATION = ProviderRegistration(
             "contents, issues, and pull requests. Only the listed repositories are synced."
         ),
     ),
+    source_field="repositories",
+    app_console_url="https://github.com/settings/apps/new",
     config_schema={
         "type": "object",
         "properties": {
             "repositories": {
                 "type": "array",
-                "items": {"type": "string"},
+                "items": {
+                    "type": "string",
+                    "pattern": r"^[A-Za-z0-9][A-Za-z0-9_-]*/[A-Za-z0-9._-]+$",
+                },
                 "minItems": 1,
+                "maxItems": 500,
                 "title": "Repositories",
-                "description": (
-                    "Repositories to sync, each as owner/name. Nothing is synced without one."
-                ),
+                "description": "Only the repositories you choose are read.",
             },
             "include_issues": {
                 "type": "boolean",
                 "default": True,
-                "title": "Include issues",
-                "description": "Sync issues with their description and comments.",
+                "title": "Issues",
+                "description": "Read issues with their comments.",
             },
             "include_pull_requests": {
                 "type": "boolean",
                 "default": True,
-                "title": "Include pull requests",
-                "description": "Sync pull requests with description, comments, and reviews.",
+                "title": "Pull requests",
+                "description": "Read pull requests with their comments and reviews.",
             },
             "include_source_code": {
                 "type": "boolean",
                 "default": False,
-                "title": "Include source code",
-                "description": "Also sync source files, not only Markdown and text files.",
+                "title": "Source code",
+                "description": "Read program files too, not only Markdown and text files.",
             },
             "history_months": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 120,
                 "default": 12,
-                "title": "History (months)",
-                "description": (
-                    "Issues and pull requests updated in this period are synced. "
-                    "Files are always synced in their current version."
-                ),
+                "title": "How many months back",
+                "description": "For issues and pull requests, by their last change.",
             },
         },
-        "required": ["repositories"],
         "additionalProperties": False,
     },
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://github.com/login/oauth/authorize",
         token_endpoint="https://github.com/login/oauth/access_token",
-        # GitHub removes a token through DELETE /applications/{client_id}/token, not through
-        # an RFC 7009 endpoint.
-        revoke_endpoint=None,
+        revoke_endpoint="https://api.github.com/applications/{client_id}/token",
+        revoke_style="client_delete",
+        use_pkce=True,
         # A GitHub App has no permission scopes; its registration decides what it may read.
         # ``offline_access`` only asks for an expiring token with a refresh token.
         default_scopes=("offline_access",),

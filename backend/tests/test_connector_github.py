@@ -29,8 +29,14 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
+from app.domains.connectors.services.setup_schema import (
+    SettingsError,
+    checked_changes,
+    missing_settings,
+)
 from app.domains.documents.extraction.reference_extractor import find_mentions, normalize_url
 from app.models.enums import ExternalItemType, ExternalItemVisibility
+from tests.connector_contract import shared_state
 from tests.connector_github_support import (
     FakeGitHub,
     FakeRepo,
@@ -259,6 +265,32 @@ async def test_connection_errors_and_bad_json() -> None:
     assert client_module.API_HOST == "api.github.com"
 
 
+async def test_connections_with_one_token_keep_their_own_text() -> None:
+    adapter_object = FakeGitHub(pull_request_repo()).adapter()
+    assert shared_state(adapter_object) == []
+    texts = []
+    for scope, body in (("org-a:1", "ours"), ("org-b:2", "theirs")):
+        repo = FakeRepo("Acme/Docs", 7)
+        repo.issue(1, body=body)
+        adapter_object._transport = httpx.MockTransport(FakeGitHub(repo).handle)
+        result = await adapter_object.download_file_content(
+            provider_item_id="issue:acme/docs#1",
+            mime_type=None,
+            decrypted_credential={**CRED, "connection_scope": scope},
+        )
+        assert result is not None
+        texts.append(result[0])
+    assert b"ours" in texts[0] and b"theirs" in texts[1] and b"ours" not in texts[1]
+
+
+def test_chosen_repositories_pass_the_settings_check() -> None:
+    assert missing_settings(REGISTRATION, {}) == ["repositories"]
+    assert checked_changes(REGISTRATION, {"repositories": ["Acme/docs.io"]})
+    for bad in ([], ["acme"], ["https://github.com/acme/docs"]):
+        with pytest.raises(SettingsError):
+            checked_changes(REGISTRATION, {"repositories": bad})
+
+
 def test_settings_survive_the_credential_store() -> None:
     config = {name: True for name in REGISTRATION.config_schema["properties"]}
     assert sanitize_metadata(config) == config
@@ -316,6 +348,9 @@ async def test_group_members_pass_on_rate_limits() -> None:
     github.answer("/repos/Acme/Docs/collaborators", 429)
     with pytest.raises(ConnectorRateLimitError):
         await members(github, "repo:7:acme/docs")
+    # What was read before the limit is kept.
+    github.repos["acme/web"] = FakeRepo("acme/web", 8)
+    assert list(await members(github, "repo:8:acme/web", "repo:7:acme/docs")) == ["repo:8:acme/web"]
     # The same while deciding the access mode: a limit is not a missing permission.
     with pytest.raises(ConnectorRateLimitError):
         await full(github.adapter(), CRED)

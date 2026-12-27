@@ -189,8 +189,17 @@ async def delta(
         assert all(change.is_deleted == (change.item is None) for change in page.items)
         cursor = page.next_cursor or {}
         if not page.has_more:
+            assert not page.full_pass_needed
             return changes, cursor
     raise AssertionError("the delta does not end")
+
+
+async def needs_full_pass(
+    adapter: GitHubAdapter, cred: dict[str, Any], cursor: dict[str, Any]
+) -> bool:
+    page = await adapter.delta_sync(**_context(cred, None), cursor=cursor, page_size=100)
+    assert not page.full_pass_needed or (page.items, page.has_more) == ([], False)
+    return page.full_pass_needed
 
 
 def _context(cred: dict[str, Any], source: str | None) -> dict[str, Any]:

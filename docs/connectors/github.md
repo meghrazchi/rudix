@@ -22,8 +22,8 @@ Wikis, discussions, releases, projects, images, other branches, GitHub Enterpris
 
 ## Setup at GitHub
 
-1. Open <https://github.com/organizations/YOUR-ORG/settings/apps/new> (personal account:
-   <https://github.com/settings/apps/new>), or Settings, Developer settings, GitHub Apps, New
+1. Open <https://github.com/settings/apps/new> (for an organization:
+   <https://github.com/organizations/YOUR-ORG/settings/apps/new>), or Settings, Developer settings, GitHub Apps, New
    GitHub App.
 2. Callback URL: the address Rudix shows for connectors. Keep "Expire user authorization tokens"
    on. Switch the webhook off.
@@ -32,7 +32,7 @@ Wikis, discussions, releases, projects, images, other branches, GitHub Enterpris
 4. Create the app, copy the client ID, and create a client secret.
 5. Install the app on the repositories to sync.
 6. Store the client in `CONNECTOR_OAUTH_CLIENTS` under the provider key `github`.
-7. Connect in Rudix with an account that can **write** to the chosen repositories. GitHub shows
+7. Connect in Rudix and pick the repositories from the list. Sign in with an account that can **write** to the chosen repositories. GitHub shows
    the list of readers only to such accounts. With less, documents stay closed (see Access).
 
 Issues is needed also when only pull requests are synced: both come from the same list.
@@ -45,14 +45,15 @@ token reads what both the app and the signed-in person may read.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `repositories` | none, required | `owner/name` entries, at most 500. An empty list is an error |
+| `repositories` | none | Picked from a list after signing in, at most 500. No sync starts without one |
 | `include_issues` | true | |
 | `include_pull_requests` | true | |
 | `include_source_code` | false | |
 | `history_months` | 12 | Issues and pull requests updated in this period (1 to 120). Files: always the current version |
 
-After a change of these settings the next sync stops and asks for a full re-sync, because
-only a full pass removes what is no longer selected.
+The other settings are under "Advanced". After a change, the next sync only notes that everything
+has to be read again, and the one after it is a full pass, which removes what is no longer
+selected.
 
 ## Changes
 
@@ -60,9 +61,9 @@ only a full pass removes what is no longer selected.
 - **Files:** the trees of the last synced commit and the current one are compared. This finds
   edits, renames (removed and added), and deletions, also after a force push. GitHub's compare
   call is not used: it lists at most 300 files.
-- If GitHub no longer has the last synced commit, all current files are listed. Files deleted in
-  between are then found only by a full re-sync; the log has `connector.github.synced_commit_gone`.
-- **Deleted or moved issues** are not in GitHub's list, so only a full re-sync removes them.
+- If GitHub no longer has the last synced commit, the next run is a full pass.
+- **Deleted or moved issues** are not in GitHub's list. The regular full pass
+  (`CONNECTOR_SYNC_FULL_PASS_DAYS`) or a manual re-sync removes them.
 - A file's time is the time of the commit that was synced, not of its own last edit.
 
 ## Access
@@ -76,8 +77,8 @@ only a full pass removes what is no longer selected.
 - People are read again after every sync, so a removed member needs no change of documents.
 - When a repository changes between these modes, the next delta sends all its items again.
 - For an internal repository, only the listed collaborators get access, not the whole enterprise.
-- If another repository takes over a name, the readers of the old one are removed, and the sync
-  stops until a full re-sync.
+- If another repository takes over a name, the readers of the old one are removed, and the
+  next run is a full pass.
 - No emails are used. GitHub's documentation does not say that a shown address is verified, so
   people have to link their GitHub account.
 
@@ -105,8 +106,10 @@ The tests use handwritten answers. Try with a real app before release:
 - that every edit or deletion of a comment or review changes the issue's update time;
 - that the issue list contains pull requests for every combination of app permissions.
 
-Disconnecting does not revoke the token at GitHub (it has no standard revoke address). Revoke it
-under Settings, Applications, or uninstall the app.
+Disconnecting revokes the token at GitHub. The app stays installed until it is uninstalled there.
+
+One repository that cannot be read stops the sync of the connection, because a full pass that
+leaves it out would remove its documents.
 
 ## Sources
 
@@ -125,4 +128,5 @@ supported until 2028-03-10),
 [collaborators](https://docs.github.com/en/rest/collaborators/collaborators),
 [installations](https://docs.github.com/en/rest/apps/installations),
 [users](https://docs.github.com/en/rest/users/users),
+[revoke a token](https://docs.github.com/en/rest/apps/oauth-applications),
 [terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service).

@@ -18,7 +18,12 @@ from app.domains.connectors.providers.github.files import download_file
 from app.domains.connectors.providers.github.normalizer import Repository
 from app.domains.connectors.providers.github.settings import GitHubSettings, repository_key
 from app.domains.connectors.providers.github.threads import get_issue, load_document
-from app.domains.connectors.providers.github.walker import Changes, Walker, is_between_runs
+from app.domains.connectors.providers.github.walker import (
+    Changes,
+    FullPassNeeded,
+    Walker,
+    is_between_runs,
+)
 from app.domains.connectors.schemas.access import GroupMembers, ItemAccessMode
 from app.domains.connectors.sdk.models import ExternalSource
 from app.domains.connectors.services.provider_adapter import (
@@ -30,6 +35,7 @@ from app.domains.connectors.services.provider_adapter import (
     ItemPage,
     SourcePage,
 )
+from app.workers.base_task import TransientTaskError
 
 MAX_MEMBER_PAGES = 500
 MAX_INSTALLATION_PAGES = 10
@@ -87,13 +93,19 @@ class GitHubAdapter(ConnectorProviderAdapter):
         last request: that one then holds the state of every repository for the first delta."""
         if is_between_runs(cursor):
             return ItemPage(items=[])
-        page = await self._next_page(
-            organization_id=organization_id,
-            provider_source_id=provider_source_id,
-            credential=decrypted_credential,
-            cursor=cursor,
-            page_size=page_size,
-        )
+        try:
+            page = await self._next_page(
+                organization_id=organization_id,
+                provider_source_id=provider_source_id,
+                credential=decrypted_credential,
+                cursor=cursor,
+                page_size=page_size,
+            )
+        except FullPassNeeded:
+            # Items already seen in this run may no longer be selected: do not go on.
+            raise ConnectorContentError(
+                "GitHub settings changed during the sync; the next sync starts again"
+            ) from None
         items = [item for _, item in page.items if item is not None]
         return ItemPage(items=items, next_cursor=page.cursor, has_more=True)
 
@@ -108,13 +120,16 @@ class GitHubAdapter(ConnectorProviderAdapter):
         cursor: dict,
         page_size: int,
     ) -> DeltaPage:
-        page = await self._next_page(
-            organization_id=organization_id,
-            provider_source_id=provider_source_id,
-            credential=decrypted_credential,
-            cursor=cursor,
-            page_size=page_size,
-        )
+        try:
+            page = await self._next_page(
+                organization_id=organization_id,
+                provider_source_id=provider_source_id,
+                credential=decrypted_credential,
+                cursor=cursor,
+                page_size=page_size,
+            )
+        except FullPassNeeded:
+            return DeltaPage(full_pass_needed=True)
         return DeltaPage(
             items=[
                 DeltaItem(provider_item_id=item_id, is_deleted=item is None, item=item)
@@ -168,6 +183,10 @@ class GitHubAdapter(ConnectorProviderAdapter):
                     )
                 except (ConnectorPermissionError, ConnectorContentError):
                     continue
+                except TransientTaskError:
+                    if groups:  # keep what was read, so a removed person loses access now
+                        return groups
+                    raise
                 if not cut:
                     groups.append(GroupMembers(group_id=group, members=readers(people)))
         return groups
