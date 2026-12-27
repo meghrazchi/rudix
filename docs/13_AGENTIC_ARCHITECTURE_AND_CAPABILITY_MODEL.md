@@ -175,6 +175,18 @@ Runtime modules: `runtime.py` (facade: `execute`, `execute_queued`, `fail_queued
 (resume). Settings: `AGENT_RUN_EXECUTION`, `CELERY_QUEUE_AGENTS`, `AGENT_RUN_LEASE_SECONDS`,
 `AGENT_RUN_MAX_RESUMES`, `AGENT_RUN_REAP_INTERVAL_SECONDS`, `AGENT_RUN_REAP_BATCH_SIZE`.
 
+### Choosing documents in a plan run
+
+A `plan` run without `document_ids` starts with `search_documents` and the task's `question`
+(`document_relevance.py`): documents are ranked by their best matching passage over everything the
+person may read, not by date, and the best 10 are used (`summarize_document` takes the best one).
+Members search only their readable documents; above `GRAPH_RELATION_READABLE_MAX_DOCUMENTS`
+documents the organization is searched as a whole. Every hit is checked for `view` and `cite`
+again. `document_query` narrows the search when it matches file names and is ignored otherwise.
+The question is embedded once, one tool call makes at most three vector searches, and its tokens
+count toward the run. Without any match the most recent documents are used. The model of a
+`tool_loop` run and MCP clients do not see the `question` argument.
+
 ### Run access
 
 `app/application/agents/run_access.py` holds the one owner rule of agent runs: own runs, all

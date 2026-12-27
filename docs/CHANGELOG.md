@@ -117,6 +117,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ### Fixed
 
+- Agent tasks without chosen documents look for the documents that match the task, across everything the person may read, instead of the 10 most recently changed ones. A task text sent as `document_query` that matches no file name no longer ends the run.
 - Agent runs check the `agents:use` permission instead of a role list, in the API and in workers: reviewers and developers can use agent tasks as their role says, and custom roles with the permission too. Viewers still cannot cancel, export or share a run.
 - Agent runs: the owner rule (own runs, all runs for owner and admin, otherwise `404`) applies on every run route.
 - Organization model keys rollout (1.1.0, R11-12 review): the F159 flag `org_model_credentials` is now operator-only. `PUT` and `DELETE /admin/feature-flags/org_model_credentials` return `403` ("This feature flag is managed by the platform operator") for owners and admins, so an organization can no longer turn the feature on for itself; `GET /admin/feature-flags` still lists it. New operator script `backend/scripts/org_model_credentials_flag.py` (`seed`/`clear`, `--organization-id` or `--all-existing`, `--value`; maintenance session via `DATABASE_MAINTENANCE_URL`; idempotent; counts only; audit row per change) replaces the admin-API steps of the docs/36 rollout, which the operator could not perform for other organizations.
