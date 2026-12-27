@@ -821,6 +821,9 @@ Neo4j is not reachable.
   evidence links, relationships, connected documents, connected entities, and
   summary counts.
 
+Aliases, evidence, connected documents and quoted relation properties are limited to documents the
+caller may open; `GET /graph/documents/{document_id}/insights` answers 404 for other documents.
+
 Both endpoints require an authenticated principal, enforce organization scope,
 and only return graph records derived from evidence-backed sources.
 
@@ -3582,6 +3585,28 @@ Notes:
   in `stage_costs`, per entry in `token_ledger`, and per stage in cancelled runs (next to
   `cached_tokens`). Older runs count 0.
 - Organisation-scoped: another organisation's events never count.
+
+### Access rules: `/admin/permissions/resource-grants` and `/admin/permissions/resource-denies`
+
+Allow rules (`grants`) and block rules (`denies`) for a person or a role. What each choice means is in
+`docs/22_AUTHORIZATION_SYSTEM.md`, section 4. `GET` needs `roles:view`, `POST` and `DELETE` need
+`roles:manage`.
+
+- `POST` body: `principal_type` (`user` or `role`), `principal_value` (user ID, email address or role
+  name), `resource_type`, `resource_id` (null for the whole type), `action`, `expires_at`, `reason`.
+  404 when the person or resource is not in the organization. 422 for teams and groups, owners and
+  admins, unknown roles, an end date in the past, and types or actions a rule cannot control.
+- `GET` returns, besides the stored fields, `principal_label` (email address of the person),
+  `applies`, and `not_applied_reason`: `principal_not_supported`, `person_not_found`,
+  `role_not_found`, `full_access`, `resource_not_supported`, `action_not_supported` or null.
+  A rule past its end date has the status `expired`, also in the `status` filter.
+- `DELETE /{id}` revokes the rule; it stops applying with the next request.
+
+Rules decide in the document and collection routes, too: `GET /documents/{id}/download` checks the
+action `export`, the metadata routes of a document check `view`,
+`GET /admin/metadata/filter-documents` and `GET /collections/{id}/documents` leave out documents the
+caller may not see (`total` of the latter still counts all documents), and
+`GET /connectors/available` leaves out blocked sources.
 
 ### GET `/admin/audit-logs`
 
