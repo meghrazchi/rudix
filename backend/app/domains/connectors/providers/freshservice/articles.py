@@ -24,6 +24,7 @@ from app.domains.connectors.providers.freshservice.client import (
     FreshserviceNotFoundError,
     FreshserviceTooLargeError,
 )
+from app.domains.connectors.providers.freshservice.paging import after_too_large, size_at
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import ConnectorProviderUnavailableError
@@ -83,8 +84,10 @@ def _facts(folder: dict[str, Any]) -> list[Any]:
 
 
 def _in_portal(category: dict[str, Any]) -> bool:
-    """A category in no portal is shown to agents only. One portal accounts omit the field."""
-    return category.get("visible_in_portals") != []
+    """Only a category that names a portal. Without the field nothing proves that people who
+    are no agents can open it."""
+    portals = category.get("visible_in_portals")
+    return isinstance(portals, list) and bool(portals)
 
 
 def _ancestors(row: dict[str, Any]) -> list[int] | None:
@@ -241,9 +244,8 @@ async def _articles_step(
     client: FreshserviceClient, walk: Walk, entry: Entry, workspace: int, page_size: int
 ) -> tuple[Found, list[Entry]]:
     _, folder, stored, offset, chosen, previous = entry
-    sizes = _article_sizes(page_size)
-    # An offset that fits no larger page any more, because the page size changed, goes on in ones.
-    size = chosen or next(value for value in sizes if offset % value == 0)
+    full = max(1, min(page_size, ARTICLE_PAGE_SIZE))
+    size = chosen or size_at(offset, full)
     try:
         rows, ids = await _page(
             client,
@@ -258,21 +260,12 @@ async def _articles_step(
         return [], []  # the folder was deleted since it was listed
     except FreshserviceTooLargeError as exc:
         walk.opened += 1
-        if size > 1:
-            smaller = next(value for value in sizes if value < size)
-            return [], [["articles", folder, stored, offset, smaller, None]]
-        # This one article cannot be read. It is left as it was, and the others go on.
-        return [], [["articles", folder, stored, offset + 1, None, None]] if exc.more else []
+        following = after_too_large(offset, size, full, more=exc.more)
+        return [], [["articles", folder, stored, *following, None]] if following else []
     walk.opened += 1
     access = ItemAccess.model_validate(stored)
     found = [(row, access) for row in rows if is_published(row, workspace)]
     return found, [] if ids is None else [["articles", folder, stored, offset + size, None, ids]]
-
-
-def _article_sizes(page_size: int) -> list[int]:
-    """Page sizes to try, the largest first; each divides the one before."""
-    full = max(1, min(page_size, ARTICLE_PAGE_SIZE))
-    return sorted({full, 1, *([10] if full % 10 == 0 else [])}, reverse=True)
 
 
 # -- one article, for its download -------------------------------------------------------

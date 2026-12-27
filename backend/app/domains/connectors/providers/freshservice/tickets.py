@@ -29,8 +29,8 @@ from app.domains.connectors.services.provider_adapter import (
 SOLVED = (4, 5)
 # Each ticket costs up to three more requests, and a call must fit into one rate limit window.
 TICKET_PAGE_SIZE = 10
-# 50,000 tickets, as many as a cursor keeps.
-MAX_PAGES = 5000
+# As many tickets as a cursor keeps.
+MAX_ROWS = 50_000
 MAX_CONVERSATION_PAGES = 10
 MONTH = timedelta(days=30)
 
@@ -54,8 +54,8 @@ async def ticket_page(
     client: FreshserviceClient,
     settings: Settings,
     since: str,
-    page: int,
-    page_size: int,
+    offset: int,
+    size: int,
     *,
     only: str | None = None,
     previous: list[int] | None = None,
@@ -70,10 +70,9 @@ async def ticket_page(
         params["workspace_id"] = settings.workspace
     if only:
         params["filter"] = only
-    # Deleted and spam tickets are only counted out: no more requests, so larger pages.
-    size = max(1, min(page_size, PAGE_SIZE if only else TICKET_PAGE_SIZE))
+    page = offset // size + 1
     rows, more = await client.page("/api/v2/tickets", "tickets", page, size, params)
-    if more and (page >= MAX_PAGES or (rows and [row["id"] for row in rows] == previous)):
+    if more and (offset + size >= MAX_ROWS or (rows and [row["id"] for row in rows] == previous)):
         raise ConnectorProviderUnavailableError("The Freshservice ticket list does not end.")
     return rows, more
 

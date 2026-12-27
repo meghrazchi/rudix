@@ -12,7 +12,7 @@ from app.domains.connectors.providers.freshservice import client as client_modul
 from app.domains.connectors.providers.freshservice.client import freshservice_client
 from app.domains.connectors.providers.freshservice.config import parse_settings
 from app.domains.connectors.providers.freshservice.tickets import ticket_page
-from app.domains.connectors.schemas.access import ItemAccessMode
+from app.domains.connectors.schemas.access import ItemAccess, ItemAccessMode
 from app.domains.connectors.services.provider_adapter import (
     ConnectorRateLimitError,
     Download,
@@ -22,6 +22,7 @@ from tests.test_connector_freshservice_support import (
     TICKETS,
     FakeFreshservice,
     article,
+    category,
     credential,
     delta,
     folder,
@@ -133,11 +134,11 @@ async def test_more_than_five_thousand_tickets(desk: FakeFreshservice) -> None:
     settings = parse_settings(credential(**TICKETS))
     since = "2026-01-01T00:00:00Z"
     async with freshservice_client(settings.account, httpx.MockTransport(desk.handle)) as client:
-        rows, more = await ticket_page(client, settings, since, 501, 100)
+        rows, more = await ticket_page(client, settings, since, 5000, 10)
         assert [row["id"] for row in rows] == list(range(5001, 5011)) and more
         for row in desk.tickets.values():
             row["spam"] = True
-        rows, more = await ticket_page(client, settings, since, 1, 100, only="spam")
+        rows, more = await ticket_page(client, settings, since, 0, 100, only="spam")
         assert len(rows) == 100 and more
 
 
@@ -184,3 +185,67 @@ async def test_long_lists_of_deleted_and_spam_tickets_are_read_to_the_end(
         desk.tickets[number] = ticket(number, **gone)
     _, removed, _, _ = await delta(desk.adapter(), creds, cursor)
     assert removed == {f"ticket:{number}" for number in range(150, 169)}
+
+
+@pytest.mark.parametrize("portals", [None, "1", "missing"])
+async def test_a_category_that_names_no_portal_is_not_open_to_everyone(
+    desk: FakeFreshservice, portals: object
+) -> None:
+    """Unproven, so agents only; a folder for departments then has no readers at all."""
+    desk.categories = [category(10, visible_in_portals=portals)]
+    if portals == "missing":
+        del desk.categories[0]["visible_in_portals"]
+    desk.folders[22] = folder(22, 4, department_ids=[40])
+    desk.articles[5] = article(5, folder=22)
+
+    items, _ = await full(desk.adapter(), credential())
+    download = await desk.adapter().download_file_content(
+        provider_item_id="article:1", mime_type=None, decrypted_credential=credential()
+    )
+
+    def names(access: ItemAccess | None) -> list[str]:
+        assert access is not None and access.mode is ItemAccessMode.restricted
+        return [reader.provider_id for reader in access.readers]
+
+    assert names(items["article:1"].access) == ["agents:2"]
+    assert names(items["article:5"].access) == []
+    assert isinstance(download, Download) and names(download.access) == ["agents:2"]
+
+
+@pytest.mark.parametrize("large", [5, 17, 25])
+async def test_one_ticket_too_large_does_not_end_the_run(
+    desk: FakeFreshservice, monkeypatch: pytest.MonkeyPatch, large: int
+) -> None:
+    creds = credential(**TICKETS, include_articles=False)
+    later = {"updated": "2999-01-01T00:00:00Z"}
+    desk.tickets = {n: ticket(n, **later) for n in range(1, 26)}
+    _, cursor = await full(desk.adapter(), creds)
+    monkeypatch.setattr(client_module, "MAX_RESPONSE_BYTES", 20_000)
+    desk.tickets[large]["description_text"] = "x" * 20_001
+    others = {f"ticket:{n}" for n in range(1, 26) if n != large}
+
+    items, _ = await full(desk.adapter(), creds)
+    assert set(items) == others
+    gone = await desk.adapter().find_gone(
+        items=[MissingItem(f"ticket:{large}", "issue")],
+        provider_source_id=None,
+        decrypted_credential=creds,
+    )
+    assert gone == set()
+    changed, removed, after, full_needed = await delta(desk.adapter(), creds, cursor)
+    assert set(changed) == others and removed == set() and not full_needed
+    assert after["tickets"] == list(range(1, 26))
+
+
+async def test_large_deleted_tickets_are_read_in_smaller_pages(
+    desk: FakeFreshservice, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    creds = credential(**TICKETS, include_articles=False)
+    later = {"updated": "2999-01-01T00:00:00Z"}
+    desk.tickets = {n: ticket(n, **later) for n in range(1, 121)}
+    _, cursor = await full(desk.adapter(), creds)
+    monkeypatch.setattr(client_module, "MAX_RESPONSE_BYTES", 20_000)
+    for number in range(1, 16):
+        desk.tickets[number].update(deleted=True, description_text="x" * 1_500)
+    _, removed, _, _ = await delta(desk.adapter(), creds, cursor)
+    assert removed == {f"ticket:{number}" for number in range(1, 16)}
