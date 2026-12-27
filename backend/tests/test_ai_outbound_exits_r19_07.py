@@ -98,6 +98,7 @@ CONNECTOR_CLIENTS = {
         "google_cloud_storage",
         "gitlab",
         "gong",
+        "guru",
         "hubspot",
         "intercom",
         "jira",

@@ -67,6 +67,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Google Cloud Storage](./connectors/google_cloud_storage.md)
 - [GitLab](./connectors/gitlab.md)
 - [Gong](./connectors/gong.md)
+- [Guru](./connectors/guru.md)
 - [HubSpot](./connectors/hubspot.md)
 - [Intercom](./connectors/intercom.md)
 - [Jira](./connectors/jira.md)

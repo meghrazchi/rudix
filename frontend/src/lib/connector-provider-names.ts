@@ -18,6 +18,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   gitlab: "GitLab",
   gong: "Gong",
   google_drive: "Google Drive",
+  guru: "Guru",
   hubspot: "HubSpot",
   intercom: "Intercom",
   jira: "Jira",
