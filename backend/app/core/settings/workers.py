@@ -322,6 +322,11 @@ class WorkersSettings(BaseModel):
     connector_sync_max_inline_retries: int = Field(default=5, ge=0, le=100)
     # Items tombstoned per transaction at the end of a full sync.
     connector_sync_tombstone_batch_size: int = Field(default=500, ge=1, le=100_000)
+    # A scheduled job repeats a full pass after this many days, because changes alone do not
+    # show every deletion. Unchanged items are not read or embedded again. 0 = never.
+    connector_sync_full_pass_days: int = Field(default=7, ge=0, le=365)
+    # Failed downloads are tried again by later runs up to this many times.
+    connector_ingest_max_attempts: int = Field(default=5, ge=1, le=100)
     # connectors.sync.reap beat interval.
     connector_sync_reap_interval_seconds: int = Field(default=120, ge=10, le=86_400)
 

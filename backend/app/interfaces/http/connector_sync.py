@@ -421,6 +421,44 @@ async def cancel_sync_run(
 # ---------------------------------------------------------------------------
 
 
+async def start_full_sync(
+    db_session: AsyncSession,
+    *,
+    organization_id: UUID,
+    connection_id: UUID,
+    user_id: UUID,
+    job_id: UUID | None = None,
+) -> ConnectorSyncRun:
+    """Check the plan, queue a full pass, commit, and hand it to a worker."""
+    await plan_enforcement_service.ensure_within_limit(
+        db_session,
+        organization_id=organization_id,
+        quota_type=QuotaType.connectors,
+        requested_amount=1,
+        resource="connector syncs",
+        guidance="Upgrade your plan or reduce connector sync usage.",
+    )
+    run = await _engine().trigger_full_resync(
+        db_session,
+        organization_id=organization_id,
+        connection_id=connection_id,
+        job_id=job_id,
+        user_id=user_id,
+    )
+    await plan_enforcement_service.record_usage(
+        db_session,
+        organization_id=organization_id,
+        quota_type=QuotaType.connectors,
+        amount=1,
+    )
+    await db_session.commit()
+    celery_app.send_task(
+        "connectors.sync.run",
+        kwargs={"sync_run_id": str(run.id), "organization_id": str(organization_id)},
+    )
+    return run
+
+
 @router.post("/{connection_id}/sync/full", response_model=ForceFullResyncResponse)
 async def trigger_full_resync(
     connection_id: UUID,
@@ -443,40 +481,16 @@ async def trigger_full_resync(
             status_code=status.HTTP_409_CONFLICT,
             detail="Permission review required before syncing.",
         )
-    await plan_enforcement_service.ensure_within_limit(
-        db_session,
-        organization_id=org_id,
-        quota_type=QuotaType.connectors,
-        requested_amount=1,
-        resource="connector syncs",
-        guidance="Upgrade your plan or reduce connector sync usage.",
-    )
-
     try:
-        run = await _engine().trigger_full_resync(
+        run = await start_full_sync(
             db_session,
             organization_id=org_id,
             connection_id=connection_id,
-            job_id=job_id,
             user_id=_user_id(principal),
+            job_id=job_id,
         )
     except SyncEngineError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-    await plan_enforcement_service.record_usage(
-        db_session,
-        organization_id=org_id,
-        quota_type=QuotaType.connectors,
-        amount=1,
-    )
-    await db_session.commit()
-
-    celery_app.send_task(
-        "connectors.sync.run",
-        kwargs={
-            "sync_run_id": str(run.id),
-            "organization_id": str(org_id),
-        },
-    )
     return ForceFullResyncResponse(
         sync_run_id=str(run.id),
         status=run.status,

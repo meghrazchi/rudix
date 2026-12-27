@@ -31,6 +31,7 @@ from app.domains.connectors.services.oauth_lifecycle import (
     OAuthLifecycleError,
     OAuthRefreshError,
     OAuthStateValidationError,
+    find_oauth_client,
 )
 from app.domains.connectors.services.permission_review_service import (
     PermissionReviewNotFoundError,
@@ -40,6 +41,7 @@ from app.domains.connectors.services.provider_registry import (
     ProviderRegistryError,
     default_provider_registry,
 )
+from app.domains.connectors.services.setup import ConnectorSetupService
 from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
 from app.models.connector import ConnectorConnection, ExternalItem
 from app.models.document import Document
@@ -52,6 +54,7 @@ public_router = APIRouter(prefix="/connectors", tags=["connectors"])
 _ADMIN_ROLES = (OrganizationRole.owner.value, OrganizationRole.admin.value)
 _ALL_MEMBER_ROLES = tuple(role.value for role in OrganizationRole)
 _authorization_service = AuthorizationService()
+_setup_service = ConnectorSetupService()
 
 
 async def _ensure_default_sync_job(
@@ -146,6 +149,12 @@ class ProviderSummaryResponse(BaseModel):
     has_oauth: bool
     capabilities: ProviderCapabilitiesResponse
     config_schema: dict[str, Any]
+    # Settings the sign-in itself needs (the customer's own address); all others come later.
+    connect_fields: list[str] = Field(default_factory=list)
+    # False while the operator has not configured the app credentials of the provider.
+    is_prepared: bool = True
+    app_console_url: str | None = None
+    app_scopes: list[str] = Field(default_factory=list)
 
 
 class ProvidersListResponse(BaseModel):
@@ -263,6 +272,11 @@ def _require_connector_platform_enabled() -> None:
         ) from exc
 
 
+def _has_oauth_client(provider_key: str) -> bool:
+    client = find_oauth_client(settings.connector_oauth_clients, provider_key)
+    return client is not None and bool(client.client_id)
+
+
 def _provider_summary(reg: ProviderRegistration) -> ProviderSummaryResponse:
     caps = reg.capabilities
     return ProviderSummaryResponse(
@@ -290,6 +304,10 @@ def _provider_summary(reg: ProviderRegistration) -> ProviderSummaryResponse:
             notes=caps.notes,
         ),
         config_schema=dict(reg.config_schema or {}),
+        connect_fields=list(reg.oauth.endpoint_params) if reg.oauth else [],
+        is_prepared=reg.oauth is None or _has_oauth_client(reg.key),
+        app_console_url=reg.app_console_url,
+        app_scopes=list(reg.oauth.default_scopes) if reg.oauth else [],
     )
 
 
@@ -736,6 +754,7 @@ async def complete_oauth_callback_get(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     await db_session.commit()
+    # The connection page asks for what is left to choose and starts the first sync.
     frontend_base = str(settings.frontend_base_url).rstrip("/")
     return RedirectResponse(
         url=f"{frontend_base}/connectors/{connection.id}",
@@ -768,13 +787,16 @@ async def complete_oauth_callback(
         await db_session.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
-    await _ensure_default_sync_job(
-        db_session,
-        organization_id=_org_id(principal),
-        connection_id=connection.id,
-        display_name=connection.display_name,
-        user_id=_user_id(principal),
-    )
+    if await _setup_service.is_complete(
+        db_session, organization_id=_org_id(principal), connection_id=connection.id
+    ):
+        await _ensure_default_sync_job(
+            db_session,
+            organization_id=_org_id(principal),
+            connection_id=connection.id,
+            display_name=connection.display_name,
+            user_id=_user_id(principal),
+        )
     await db_session.commit()
     return _connection_response(connection)
 

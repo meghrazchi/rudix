@@ -61,6 +61,7 @@ _SITE_URL = "https://mysite.atlassian.net"
 _API_BASE = f"{_ATLASSIAN_API_BASE}/{_CLOUD_ID}/wiki/rest/api"
 
 _BASE_CRED = {
+    "connection_scope": f"{_ORG_ID}:{_CONN_ID}",
     "auth_type": "oauth2",
     "access_token": "test-token-abc",
     "cloud_id": _CLOUD_ID,
@@ -1077,9 +1078,10 @@ async def test_confluence_adapter_passes_contract_suite() -> None:
 async def test_download_file_content_uses_cache_no_http_call() -> None:
     """Normal production path: body already in cache from list_items, no HTTP call."""
     adapter = ConfluenceConnectorAdapter()
-    adapter._page_body_cache["123456"] = (
-        "Welcome to the platform. Read carefully.",
-        "Getting Started Guide",
+    adapter._page_body_cache.put(
+        _BASE_CRED,
+        "123456",
+        ("Welcome to the platform. Read carefully.", "Getting Started Guide"),
     )
 
     http_called = False
@@ -1109,7 +1111,7 @@ async def test_download_file_content_uses_cache_no_http_call() -> None:
     assert "Getting Started Guide" in filename
     assert "Welcome to the platform" in content_bytes.decode("utf-8")
     # cache entry must be consumed
-    assert "123456" not in adapter._page_body_cache
+    assert adapter._page_body_cache.get(_BASE_CRED, "123456") is None
 
 
 @pytest.mark.asyncio
@@ -1170,10 +1172,14 @@ async def test_list_items_populates_page_body_cache() -> None:
             page_size=50,
         )
 
-    assert "123456" in adapter._page_body_cache
-    body_text, title = adapter._page_body_cache["123456"]
+    cached = adapter._page_body_cache.get(_BASE_CRED, "123456")
+    assert cached is not None
+    body_text, title = cached
     assert "Welcome to the platform" in body_text
     assert title == "Getting Started Guide"
+    # Page IDs repeat between sites: another connection must not get this text.
+    other = {**_BASE_CRED, "connection_scope": "another-org:another-connection"}
+    assert adapter._page_body_cache.get(other, "123456") is None
 
 
 @pytest.mark.asyncio

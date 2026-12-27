@@ -68,6 +68,9 @@ class DeltaPage:
     items: list[DeltaItem] = field(default_factory=list)
     next_cursor: dict | None = None
     has_more: bool = False
+    # Set on the last page when changes alone cannot show everything that was removed (a lost
+    # cursor, changed settings): the next run is a full pass.
+    full_pass_needed: bool = False
 
 
 @dataclass

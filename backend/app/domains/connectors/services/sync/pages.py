@@ -24,6 +24,7 @@ from app.domains.connectors.audit import ConnectorAuditAction
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
+    ConnectorRateLimitError,
 )
 from app.domains.connectors.services.sync import lease
 from app.domains.connectors.services.sync.common import source_id_str
@@ -113,13 +114,13 @@ class SyncPager:
             # OAuth connections: refresh the token once and retry the same page.
             if not ctx.has_credential:
                 raise
-            refreshed = await self._refresh_credential(scope, ctx)
+            refreshed = await self.refresh_credential(scope, ctx)
             if refreshed is None:
                 raise
             ctx.decrypted = refreshed
             return await fetcher.fetch_with_backoff(ctx, cursor, beat)
 
-    async def _refresh_credential(self, scope: SyncScope, ctx: RunContext) -> dict | None:
+    async def refresh_credential(self, scope: SyncScope, ctx: RunContext) -> dict | None:
         engine = self.engine
         async with scope.transaction() as session:
             run = await load_run(session, ctx)
@@ -133,6 +134,7 @@ class SyncPager:
                 connection=run.connection,
                 credential=credential,
                 organization_id=ctx.organization_id,
+                used_access_token=ctx.decrypted.get("access_token"),
             )
 
     async def _write_page(
@@ -140,9 +142,10 @@ class SyncPager:
     ) -> tuple[LoopState, bool]:
         run = await load_run(session, ctx)
         connection = run.connection
+        ctx.downloads_paused = False
         items = list(page.items)
         check_every = settings.connector_sync_cancel_check_items
-        seen: list[str] = []
+        seen: list[Any] = []
         known: dict[str, ExternalItem] = {}
         total = _Chunk()
         processed = 0
@@ -161,7 +164,8 @@ class SyncPager:
             total.upserted += part.upserted
             total.deleted += part.deleted
             processed += len(chunk)
-        await self.engine.differ.mark_seen(session, run, seen)
+        await self.engine.differ.mark_seen(session, run, [item.provider_item_id for item in seen])
+        await self.engine.access.record_page(session, run, seen)
 
         state = replace(
             ctx.state,
@@ -181,6 +185,8 @@ class SyncPager:
                 state.cursor_after = (
                     dict(page.next_cursor or fetch_cursor) if ctx.incremental else fetch_cursor
                 )
+                if getattr(page, "full_pass_needed", False):
+                    state.cursor_after = {}
                 checkpoint = finalize_checkpoint(state.cursor_after)
             values.update(
                 checkpoint_cursor=checkpoint,
@@ -227,15 +233,25 @@ class SyncPager:
         connection: ConnectorConnection,
         item: Any,
     ) -> None:
+        """Ingest one item. A rate limit or an expired sign-in leaves this and the other items
+        of the page to the end of the run (``pending.py``), which can wait or sign in again."""
         engine = self.engine
-        pending = await engine._maybe_ingest_file_item(
-            session,
-            run=run,
-            connection=connection,
-            adapter=ctx.adapter,
-            norm_item=item,
-            decrypted_credential=ctx.decrypted,
-        )
+        if ctx.downloads_paused:
+            await engine.writer.mark_ingest_pending(session, run, item)
+            return
+        try:
+            pending = await engine._maybe_ingest_file_item(
+                session,
+                run=run,
+                connection=connection,
+                adapter=ctx.adapter,
+                norm_item=item,
+                decrypted_credential=ctx.decrypted,
+            )
+        except (ConnectorRateLimitError, ConnectorAuthError):
+            ctx.downloads_paused = True
+            await engine.writer.mark_ingest_pending(session, run, item)
+            return
         if pending is not None:
             await engine.writer.enqueue_document(session, run, *pending)
 
@@ -246,13 +262,13 @@ class SyncPager:
         run: ConnectorSyncRun,
         connection: ConnectorConnection,
         chunk: list[Any],
-        seen: list[str],
+        seen: list[Any],
         known: dict[str, ExternalItem],
     ) -> _Chunk:
         part = _Chunk()
         items = [bound for item in chunk if (bound := self._tenant_item(ctx, item)) is not None]
         for item, changed in await self.engine.differ.apply_full_chunk(session, run, items, known):
-            seen.append(item.provider_item_id)
+            seen.append(item)
             if changed:
                 part.upserted += 1
                 await self._ingest(session, ctx, run, connection, item)
@@ -265,7 +281,7 @@ class SyncPager:
         run: ConnectorSyncRun,
         connection: ConnectorConnection,
         chunk: list[Any],
-        seen: list[str],
+        seen: list[Any],
     ) -> _Chunk:
         engine = self.engine
         part = _Chunk()
@@ -279,7 +295,7 @@ class SyncPager:
             item = self._tenant_item(ctx, delta_item.item)
             if item is None:
                 continue
-            seen.append(item.provider_item_id)
+            seen.append(item)
             try:
                 if await engine._upsert_item_if_changed(session, run, item):
                     part.upserted += 1

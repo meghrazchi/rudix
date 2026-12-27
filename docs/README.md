@@ -44,6 +44,7 @@ Number 33 is not used.
 36. [36_ORGANIZATION_MODEL_KEYS.md](./36_ORGANIZATION_MODEL_KEYS.md) - Organization-owned model keys: architecture, threat model, key-ring rotation runbook, operator settings, and rollout
 37. [37_DOCPROC_SERVICE.md](./37_DOCPROC_SERVICE.md) - Rust document-processing service (1.5.0): architecture, API, security, limits, operations, and parity method
 38. [38_ORGANIZATION_EXPORT_IMPORT.md](./38_ORGANIZATION_EXPORT_IMPORT.md) - Organization export and import (1.7.0): archive format, compatibility policy, operator runbook, what is and is not transferred, identity rules, security
+39. [39_BUILDING_A_CONNECTOR.md](./39_BUILDING_A_CONNECTOR.md) - Building a connector: package layout, items, access, sign-in, tests
 
 ## Architecture Decision Records
 
