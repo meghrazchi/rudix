@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { FigureTable } from "@/components/admin/insights/FigureTable";
 import { FigureTile } from "@/components/admin/insights/FigureTile";
+import { usePeriodLink } from "@/components/admin/insights/PeriodSelect";
 import { Section } from "@/components/admin/insights/Section";
 import { useFigures } from "@/components/admin/insights/use-figures";
 import { ReportLink } from "@/components/reports/ReportLink";
@@ -15,6 +16,7 @@ export function GapsReport() {
   const t = useTranslations("reports.gaps");
   const quality = useTranslations("answerQuality.gaps");
   const figures = useFigures();
+  const link = usePeriodLink();
   const { data: gaps, ...state } = useGaps();
   const { data: questions, ...questionState } = useQuestions();
   const items = [...(gaps?.items ?? [])].sort(
@@ -40,11 +42,13 @@ export function GapsReport() {
           {...questionState}
           label={t("unanswered")}
           value={sum("unanswered")}
+          href={link("/admin/insights/quality?tab=gaps")}
         />
         <FigureTile
           {...questionState}
           label={quality("uncertain")}
           value={sum("low_confidence")}
+          href={link("/admin/insights/quality?tab=gaps")}
         />
       </div>
       <Section
@@ -55,7 +59,7 @@ export function GapsReport() {
         actions={
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <ReportLink href="/documents">{t("add")}</ReportLink>
-            <ReportLink href="/admin/insights/quality?tab=gaps">
+            <ReportLink href={link("/admin/insights/quality?tab=gaps")}>
               {t("work")}
             </ReportLink>
           </div>

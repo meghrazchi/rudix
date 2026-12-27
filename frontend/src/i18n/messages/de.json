@@ -5769,7 +5769,9 @@
         "agentTasks": "Agentenaufgaben",
         "syncs": "Quellen-Abgleiche",
         "speed": "Mittlere Antwortzeit",
-        "confidence": "Mittlere Sicherheit"
+        "confidence": "Mittlere Sicherheit",
+        "elsewhere": "Fragen, Kosten und Tokens haben eine eigene Seite.",
+        "open": "Nutzung und Kosten"
       },
       "invoices": {
         "title": "Rechnungen",
@@ -6429,14 +6431,11 @@
     "more": "Weitere Zahlen",
     "chatEvents": "Chat-Ereignisse",
     "apiCalls": "API-Aufrufe",
-    "documents": "Dokumente",
-    "documentsReady": "Dokumente bereit für Antworten",
-    "chunks": "Textabschnitte",
     "indexingJobs": "Verarbeitungsaufträge",
     "failedJobs": "Fehlgeschlagene Verarbeitungsaufträge",
-    "confidence": "Durchschnittliche Konfidenz",
     "topHint": "Wählen Sie eine Zeile, um nur diese Person oder dieses Modell zu sehen.",
-    "personHint": "Die Benutzer-ID."
+    "personHint": "Die Benutzer-ID.",
+    "notMeasured": "Die Zeit wurde in diesem Zeitraum nicht gemessen."
   },
   "adminAuditLogs": {
     "restricted": "Admin-Audit-Protokolle eingeschränkt",
@@ -8784,7 +8783,8 @@
       "people": "Aktive Personen",
       "failed": "Fehlgeschlagene Verarbeitungen",
       "todo": "Einen Blick wert",
-      "nothing": "In diesem Zeitraum braucht nichts deine Aufmerksamkeit."
+      "nothing": "In diesem Zeitraum braucht nichts deine Aufmerksamkeit.",
+      "notRecorded": "Der Server hat nicht festgehalten, wie diese Fragen beantwortet wurden"
     },
     "loading": "Berichte werden geladen",
     "purposes": {
@@ -8828,7 +8828,8 @@
       "retry": "Erneut möglich",
       "yes": "Ja",
       "no": "Nein",
-      "when": "Wann"
+      "when": "Wann",
+      "notRecorded": "Der Server hat in diesem Zeitraum keine Angaben zu Quellen erfasst"
     },
     "access": {
       "title": "Widersprüchliche Zugriffsregeln",
@@ -9816,7 +9817,7 @@
     }
   },
   "adminOverview": {
-    "description": "Was ansteht, wie Rudix genutzt wird und wo Sie es ändern.",
+    "description": "Was auf Sie wartet und wie Rudix genutzt wird.",
     "details": "Details",
     "notLoaded": "Konnte nicht geladen werden",
     "period": {
@@ -9836,14 +9837,13 @@
       "questions": "Gestellte Fragen",
       "people": "Aktive Personen",
       "answered": "Beantwortete Fragen",
-      "documents": "Bereite Dokumente",
       "cost": "Geschätzte Kosten"
     },
     "empty": {
       "questions": "Erscheint nach der ersten Frage im Chat.",
       "people": "Erscheint, sobald Personen Rudix nutzen.",
-      "documents": "Laden Sie ein Dokument hoch oder verbinden Sie eine Quelle.",
-      "cost": "Erscheint nach der ersten Nutzung eines kostenpflichtigen Modells."
+      "cost": "Erscheint nach der ersten Nutzung eines kostenpflichtigen Modells.",
+      "notRecorded": "Der Server hat nicht festgehalten, wie diese Fragen beantwortet wurden."
     },
     "attention": {
       "title": "Handlungsbedarf",
@@ -9927,8 +9927,8 @@
   },
   "answerQuality": {
     "trust": {
-      "empty": "Keine Antworten in diesem Zeitraum",
-      "emptyHint": "Die Zahlen erscheinen nach der ersten Frage im Chat.",
+      "empty": "In diesem Zeitraum nichts erfasst",
+      "emptyHint": "Der Server hat nicht festgehalten, wie sicher seine Antworten waren. Fragen und Bewertungen stehen im anderen Tab.",
       "notMeasured": "In diesem Zeitraum nicht gemessen.",
       "answered": "Beantwortete Fragen",
       "highTrust": "Hohes Vertrauen",
@@ -10117,14 +10117,7 @@
       "aiCalls": "KI-Aufrufe",
       "aiTime": "Zeit pro KI-Aufruf",
       "jobs": "Verarbeitungen",
-      "jobsDone": "Fertige Verarbeitungen",
       "jobsRunning": "Laufende Verarbeitungen",
-      "jobsFailed": "Fehlgeschlagene Verarbeitungen",
-      "documents": "Dokumente",
-      "documentsReady": "Bereite Dokumente",
-      "documentsWaiting": "Wartend oder in Arbeit",
-      "documentsFailed": "Fehlgeschlagen oder gesperrt",
-      "chunks": "Textabschnitte",
       "models": "Meistgenutzte Modelle",
       "model": "Modell",
       "failed": "Fehlgeschlagen"
@@ -10152,7 +10145,7 @@
       "weak": "Antworten unter {share} Sicherheit",
       "failedTests": "Fehlgeschlagene Testläufe",
       "problems": "Neueste Probleme",
-      "problemsHint": "Fehlgeschlagene Dokumente und was die letzten {count} Einträge des Aktivitätsprotokolls der letzten 30 Tage zeigen.",
+      "problemsHint": "Fehlgeschlagene Dokumente und was die letzten {count} Einträge des Protokolls für diesen Zeitraum zeigen.",
       "empty": "Keine Probleme",
       "emptyHint": "Fehlgeschlagene Dokumente sowie langsame und unsichere Antworten erscheinen hier.",
       "what": "Problem",
@@ -10163,12 +10156,7 @@
         "evaluation": "Testlauf fehlgeschlagen",
         "weak": "Unsichere Antwort",
         "slow": "Langsame Antwort"
-      },
-      "averages": "Letzte 30 Tage",
-      "latency": "Zeit pro Antwort",
-      "confidence": "Durchschnittliche Sicherheit",
-      "cost": "Kosten",
-      "events": "Erfasste Ereignisse"
+      }
     },
     "tools": {
       "alerts": "Warnungen",

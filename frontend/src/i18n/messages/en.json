@@ -5642,7 +5642,9 @@
         "agentTasks": "Agent tasks",
         "syncs": "Source updates",
         "speed": "Average answer time",
-        "confidence": "Average confidence"
+        "confidence": "Average confidence",
+        "elsewhere": "Questions, cost and tokens have their own page.",
+        "open": "Usage and cost"
       },
       "invoices": {
         "title": "Invoices",
@@ -6302,14 +6304,11 @@
     "more": "More figures",
     "chatEvents": "Chat events",
     "apiCalls": "API calls",
-    "documents": "Documents",
-    "documentsReady": "Documents ready for answers",
-    "chunks": "Text sections",
     "indexingJobs": "Processing jobs",
     "failedJobs": "Failed processing jobs",
-    "confidence": "Average confidence",
     "topHint": "Choose a row to see only that person or model.",
-    "personHint": "The user ID."
+    "personHint": "The user ID.",
+    "notMeasured": "The time was not measured in this period."
   },
   "adminAuditLogs": {
     "restricted": "Admin audit logs restricted",
@@ -8657,7 +8656,8 @@
       "people": "Active people",
       "failed": "Failed jobs",
       "todo": "Worth a look",
-      "nothing": "Nothing needs your attention in this period."
+      "nothing": "Nothing needs your attention in this period.",
+      "notRecorded": "The server has not recorded how these questions were answered"
     },
     "loading": "Loading reports",
     "purposes": {
@@ -8701,7 +8701,8 @@
       "retry": "Can be tried again",
       "yes": "Yes",
       "no": "No",
-      "when": "When"
+      "when": "When",
+      "notRecorded": "The server has not recorded the sources of answers in this period"
     },
     "access": {
       "title": "Contradicting access rules",
@@ -9689,7 +9690,7 @@
     }
   },
   "adminOverview": {
-    "description": "What needs you, how Rudix is used, and where to change it.",
+    "description": "What needs you, and how Rudix is used.",
     "details": "Details",
     "notLoaded": "Could not be loaded",
     "period": {
@@ -9709,14 +9710,13 @@
       "questions": "Questions asked",
       "people": "Active people",
       "answered": "Questions answered",
-      "documents": "Documents ready",
       "cost": "Estimated cost"
     },
     "empty": {
       "questions": "Appears after the first question in chat.",
       "people": "Appears when people start to use Rudix.",
-      "documents": "Upload a document or connect a source.",
-      "cost": "Appears after the first use of a paid model."
+      "cost": "Appears after the first use of a paid model.",
+      "notRecorded": "The server has not recorded how these questions were answered."
     },
     "attention": {
       "title": "Needs attention",
@@ -9800,8 +9800,8 @@
   },
   "answerQuality": {
     "trust": {
-      "empty": "No answers in this period",
-      "emptyHint": "The figures appear after the first question in chat.",
+      "empty": "Nothing recorded in this period",
+      "emptyHint": "The server has not recorded how sure its answers were. Questions and ratings are in the other tab.",
       "notMeasured": "Not measured in this period.",
       "answered": "Questions answered",
       "highTrust": "High trust",
@@ -9990,14 +9990,7 @@
       "aiCalls": "AI calls",
       "aiTime": "Time per AI call",
       "jobs": "Processing jobs",
-      "jobsDone": "Finished jobs",
       "jobsRunning": "Running jobs",
-      "jobsFailed": "Failed jobs",
-      "documents": "Documents",
-      "documentsReady": "Ready documents",
-      "documentsWaiting": "Waiting or in work",
-      "documentsFailed": "Failed or blocked",
-      "chunks": "Text passages",
       "models": "Most used models",
       "model": "Model",
       "failed": "Failed"
@@ -10025,7 +10018,7 @@
       "weak": "Answers below {share} confidence",
       "failedTests": "Failed test runs",
       "problems": "Latest problems",
-      "problemsHint": "Failed documents, and what the last {count} entries of the activity log tell for the past 30 days.",
+      "problemsHint": "Failed documents, and what the last {count} entries of the activity log tell for this period.",
       "empty": "No problems",
       "emptyHint": "Failed documents, slow answers and weak answers appear here.",
       "what": "Problem",
@@ -10036,12 +10029,7 @@
         "evaluation": "Test run failed",
         "weak": "Weak answer",
         "slow": "Slow answer"
-      },
-      "averages": "Last 30 days",
-      "latency": "Time per answer",
-      "confidence": "Average confidence",
-      "cost": "Cost",
-      "events": "Recorded events"
+      }
     },
     "tools": {
       "alerts": "Alerts",

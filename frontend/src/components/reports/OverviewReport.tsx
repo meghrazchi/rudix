@@ -35,6 +35,8 @@ export function OverviewReport() {
     (sum, point) => sum + point.total_queries,
     0,
   );
+  // Questions can exist without a record of how well they were answered.
+  const noTrust = t(asked ? "notRecorded" : "noQuestions");
   const todo = [
     {
       id: "conflicts",
@@ -78,7 +80,7 @@ export function OverviewReport() {
               ? figures.percent(levels.high_count / answers)
               : null
           }
-          emptyHint={t("noQuestions")}
+          emptyHint={noTrust}
           href="/reports/answer-quality"
         />
         <FigureTile
@@ -136,7 +138,7 @@ export function OverviewReport() {
           isLoading={trustState.loading}
           error={trustState.error}
           onRetry={trustState.onRetry}
-          emptyHint={t("noQuestions")}
+          emptyHint={noTrust}
         />
       </div>
     </div>

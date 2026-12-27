@@ -78,9 +78,6 @@ export function useOverviewData(period: Period) {
       ...usageTotals(usage.data, usageBefore.data),
       rows: usageRows(usage.data, current, unit),
       topModel: topCostModel(usage.data),
-      documentsReady: usage.data?.totals.documents
-        ? usage.data.totals.indexed_documents
-        : null,
     },
     quality: {
       query: trust,

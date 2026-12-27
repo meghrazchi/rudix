@@ -5769,7 +5769,9 @@
         "agentTasks": "Tâches d’agent",
         "syncs": "Mises à jour des sources",
         "speed": "Temps de réponse moyen",
-        "confidence": "Confiance moyenne"
+        "confidence": "Confiance moyenne",
+        "elsewhere": "Les questions, le coût et les tokens ont leur propre page.",
+        "open": "Utilisation et coût"
       },
       "invoices": {
         "title": "Factures",
@@ -6429,14 +6431,11 @@
     "more": "Autres chiffres",
     "chatEvents": "Événements de chat",
     "apiCalls": "Appels d’API",
-    "documents": "Documents",
-    "documentsReady": "Documents prêts pour les réponses",
-    "chunks": "Sections de texte",
     "indexingJobs": "Tâches de traitement",
     "failedJobs": "Tâches de traitement échouées",
-    "confidence": "Confiance moyenne",
     "topHint": "Choisissez une ligne pour ne voir que cette personne ou ce modèle.",
-    "personHint": "L’identifiant de l’utilisateur."
+    "personHint": "L’identifiant de l’utilisateur.",
+    "notMeasured": "Le temps n’a pas été mesuré sur cette période."
   },
   "adminAuditLogs": {
     "restricted": "Journaux d’audit administrateur restreints",
@@ -8784,7 +8783,8 @@
       "people": "Personnes actives",
       "failed": "Traitements en échec",
       "todo": "À regarder",
-      "nothing": "Rien ne demande votre attention sur cette période."
+      "nothing": "Rien ne demande votre attention sur cette période.",
+      "notRecorded": "Le serveur n’a pas enregistré comment ces questions ont été traitées"
     },
     "loading": "Chargement des rapports",
     "purposes": {
@@ -8828,7 +8828,8 @@
       "retry": "Peut être relancé",
       "yes": "Oui",
       "no": "Non",
-      "when": "Quand"
+      "when": "Quand",
+      "notRecorded": "Le serveur n’a pas enregistré les sources des réponses sur cette période"
     },
     "access": {
       "title": "Règles d’accès contradictoires",
@@ -9816,7 +9817,7 @@
     }
   },
   "adminOverview": {
-    "description": "Ce qui demande votre attention, l’usage de Rudix et où le modifier.",
+    "description": "Ce qui vous attend et comment Rudix est utilisé.",
     "details": "Détails",
     "notLoaded": "Chargement impossible",
     "period": {
@@ -9836,14 +9837,13 @@
       "questions": "Questions posées",
       "people": "Personnes actives",
       "answered": "Questions avec réponse",
-      "documents": "Documents prêts",
       "cost": "Coût estimé"
     },
     "empty": {
       "questions": "Apparaît après la première question dans le chat.",
       "people": "Apparaît dès que des personnes utilisent Rudix.",
-      "documents": "Importez un document ou connectez une source.",
-      "cost": "Apparaît après la première utilisation d’un modèle payant."
+      "cost": "Apparaît après la première utilisation d’un modèle payant.",
+      "notRecorded": "Le serveur n’a pas enregistré comment ces questions ont été traitées."
     },
     "attention": {
       "title": "À traiter",
@@ -9927,8 +9927,8 @@
   },
   "answerQuality": {
     "trust": {
-      "empty": "Aucune réponse sur cette période",
-      "emptyHint": "Les chiffres apparaissent après la première question dans le chat.",
+      "empty": "Rien d’enregistré sur cette période",
+      "emptyHint": "Le serveur n’a pas enregistré la fiabilité de ses réponses. Les questions et les avis sont dans l’autre onglet.",
       "notMeasured": "Non mesuré sur cette période.",
       "answered": "Questions répondues",
       "highTrust": "Confiance élevée",
@@ -10117,14 +10117,7 @@
       "aiCalls": "Appels d’IA",
       "aiTime": "Temps par appel d’IA",
       "jobs": "Traitements",
-      "jobsDone": "Traitements terminés",
       "jobsRunning": "Traitements en cours",
-      "jobsFailed": "Traitements en échec",
-      "documents": "Documents",
-      "documentsReady": "Documents prêts",
-      "documentsWaiting": "En attente ou en cours",
-      "documentsFailed": "En échec ou bloqués",
-      "chunks": "Passages de texte",
       "models": "Modèles les plus utilisés",
       "model": "Modèle",
       "failed": "Échoués"
@@ -10152,7 +10145,7 @@
       "weak": "Réponses sous {share} de confiance",
       "failedTests": "Tests en échec",
       "problems": "Derniers problèmes",
-      "problemsHint": "Documents en échec et ce que disent les {count} dernières entrées du journal d’activité sur 30 jours.",
+      "problemsHint": "Documents en échec et ce que montrent les {count} dernières entrées du journal sur cette période.",
       "empty": "Aucun problème",
       "emptyHint": "Les documents en échec et les réponses lentes ou peu sûres apparaissent ici.",
       "what": "Problème",
@@ -10163,12 +10156,7 @@
         "evaluation": "Test en échec",
         "weak": "Réponse peu sûre",
         "slow": "Réponse lente"
-      },
-      "averages": "30 derniers jours",
-      "latency": "Temps par réponse",
-      "confidence": "Confiance moyenne",
-      "cost": "Coût",
-      "events": "Événements enregistrés"
+      }
     },
     "tools": {
       "alerts": "Alertes",

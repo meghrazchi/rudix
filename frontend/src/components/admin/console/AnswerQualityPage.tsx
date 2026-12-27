@@ -4,6 +4,10 @@ import dynamic from "next/dynamic";
 
 import { ConsoleLoading } from "@/components/admin/console/ConsoleLoading";
 import { ConsoleTabs } from "@/components/admin/console/ConsoleTabs";
+import {
+  PeriodSelect,
+  usePeriod,
+} from "@/components/admin/insights/PeriodSelect";
 
 const AdminTrustAnalyticsPage = dynamic(
   () =>
@@ -22,12 +26,14 @@ const AdminQueryAnalyticsPage = dynamic(
 
 /** Trust in answers and questions without an answer. */
 export function AnswerQualityPage() {
+  const [value, onChange] = usePeriod();
+  const period = <PeriodSelect value={value} onChange={onChange} />;
   return (
     <ConsoleTabs
       page="answerQuality"
       tabs={[
-        { id: "trust", content: <AdminTrustAnalyticsPage /> },
-        { id: "gaps", content: <AdminQueryAnalyticsPage /> },
+        { id: "trust", content: <AdminTrustAnalyticsPage />, actions: period },
+        { id: "gaps", content: <AdminQueryAnalyticsPage />, actions: period },
       ]}
     />
   );

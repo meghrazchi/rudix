@@ -149,7 +149,6 @@ describe("system health overview", () => {
     expect(facts(document.querySelector("dl") as HTMLElement)).toMatchObject({
       Requests: "1,000",
       "Slowest 5% take longer than": "0.9 sec",
-      "Text passages": "5,000",
     });
     expect(rowsOf("Most used models")).toEqual(["gpt-x3904"]);
     await screen.findByText("anthropic");
@@ -317,12 +316,6 @@ describe("speed and errors", () => {
     ]) {
       expect(screen.getByText(label).parentElement?.textContent).toContain("2");
     }
-    expect(facts(document.querySelector("dl") as HTMLElement)).toEqual({
-      "Time per answer": "2.3 sec",
-      "Average confidence": "80%",
-      Cost: "$12.50",
-      "Recorded events": "420",
-    });
     expect(screen.getAllByText(/^Not set up\./)).toHaveLength(2);
   });
 
@@ -391,7 +384,6 @@ describe("speed and errors", () => {
       fireEvent.click(button);
     }
     expect(await screen.findByText("Slow answer")).toBeInTheDocument();
-    expect(await screen.findByText("Time per answer")).toBeInTheDocument();
   });
 
   it("asks for nothing without access", () => {
