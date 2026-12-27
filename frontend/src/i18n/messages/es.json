@@ -5345,11 +5345,11 @@
           },
           "include_comments": {
             "label": "Incluir comentarios de página",
-            "description": "Importa los comentarios como elementos que se pueden buscar."
+            "description": "Los comentarios solo se listan. Todavía no se pueden buscar ni usar en las respuestas."
           },
           "include_attachments": {
             "label": "Incluir archivos adjuntos",
-            "description": "Descarga e indexa los archivos, imágenes y PDF adjuntos."
+            "description": "Los archivos de las páginas todavía no se leen. Este ajuste no tiene efecto."
           },
           "max_page_depth": {
             "label": "Profundidad máxima de bloques",

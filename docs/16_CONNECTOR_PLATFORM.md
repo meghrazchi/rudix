@@ -97,7 +97,7 @@ Adapters must emit `NormalizedExternalItem` records with:
 
 The same contract represents:
 
-- Confluence pages, comments, and attachments
+- Confluence pages and comments (comments are stored as items only, never as searchable documents)
 - Google Drive files and folders
 
 Comments and attachments must include `provider_parent_id`. Collection-visible

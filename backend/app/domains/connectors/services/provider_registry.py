@@ -127,7 +127,9 @@ def _confluence_provider() -> ProviderRegistration:
                 "include_comments": {
                     "type": "boolean",
                     "title": "Include page comments",
-                    "description": "Import page comments as searchable items.",
+                    "description": (
+                        "Comments are only listed. They cannot be searched or used in answers yet."
+                    ),
                     "default": False,
                 },
             },
@@ -373,13 +375,15 @@ def _notion_provider() -> ProviderRegistration:
                 "include_comments": {
                     "type": "boolean",
                     "title": "Include page comments",
-                    "description": "Import page-level comments as searchable items.",
+                    "description": (
+                        "Comments are only listed. They cannot be searched or used in answers yet."
+                    ),
                     "default": False,
                 },
                 "include_attachments": {
                     "type": "boolean",
                     "title": "Include file attachments",
-                    "description": "Download and ingest file/image/PDF blocks attached to pages.",
+                    "description": "Files on pages are not read yet. This setting has no effect.",
                     "default": False,
                 },
                 "max_page_depth": {

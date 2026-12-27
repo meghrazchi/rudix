@@ -121,6 +121,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ### Fixed
 
+- Confluence and Notion: the settings page and `docs/connectors/` no longer promise that comments can be searched or attachments are read; neither is built.
 - ServiceNow: a REST API Auth Scope of your own is accepted when it is named in `token_scopes` of the client in `CONNECTOR_OAUTH_CLIENTS`. Every other provider ignores that setting.
 - Sign-in to Atlassian (Confluence, Jira) and Notion sends its token requests as JSON, as they document it (`token_request_format`); every other provider keeps the form body.
 - Notion: a page that the search leaves out is no longer removed. It is read by id first, at most `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` (200) per run; other connectors can use the same check (`listing_may_omit`, `find_gone`).

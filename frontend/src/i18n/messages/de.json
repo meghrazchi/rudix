@@ -5345,11 +5345,11 @@
           },
           "include_comments": {
             "label": "Seitenkommentare einbeziehen",
-            "description": "Seitenkommentare als durchsuchbare Einträge importieren."
+            "description": "Kommentare werden nur aufgelistet. Sie sind noch nicht durchsuchbar und fließen nicht in Antworten ein."
           },
           "include_attachments": {
             "label": "Dateianhänge einbeziehen",
-            "description": "Angehängte Dateien, Bilder und PDFs herunterladen und indexieren."
+            "description": "Dateien auf Seiten werden noch nicht gelesen. Diese Einstellung hat keine Wirkung."
           },
           "max_page_depth": {
             "label": "Maximale Blocktiefe",

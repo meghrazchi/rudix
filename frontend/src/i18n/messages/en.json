@@ -5218,11 +5218,11 @@
           },
           "include_comments": {
             "label": "Include page comments",
-            "description": "Import page comments as searchable items."
+            "description": "Comments are only listed. They cannot be searched or used in answers yet."
           },
           "include_attachments": {
             "label": "Include file attachments",
-            "description": "Download and ingest attached file, image, and PDF blocks."
+            "description": "Files on pages are not read yet. This setting has no effect."
           },
           "max_page_depth": {
             "label": "Maximum block depth",

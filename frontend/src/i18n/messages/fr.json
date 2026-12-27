@@ -5345,11 +5345,11 @@
           },
           "include_comments": {
             "label": "Inclure les commentaires de page",
-            "description": "Importer les commentaires de page comme éléments consultables."
+            "description": "Les commentaires sont seulement listés. Ils ne sont pas encore consultables ni utilisés dans les réponses."
           },
           "include_attachments": {
             "label": "Inclure les pièces jointes",
-            "description": "Télécharger et indexer les fichiers, images et PDF joints."
+            "description": "Les fichiers des pages ne sont pas encore lus. Ce réglage n'a aucun effet."
           },
           "max_page_depth": {
             "label": "Profondeur maximale des blocs",
