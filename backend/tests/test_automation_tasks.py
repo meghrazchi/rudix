@@ -72,8 +72,9 @@ def test_tasks_hand_over_ids_and_run_in_their_own_queue(monkeypatch: pytest.Monk
         "purge": {},
     }
     for task in (tasks.poll_automations, tasks.execute_automation_run, tasks.wake_automations):
-        route = celery_app.amqp.router.route({}, task.name)
-        assert route["queue"].name == settings.celery_queue_automations
+        # Read, not resolved: the router would fill in the queues that other tests compare.
+        route = celery_app.conf.task_routes[task.name]
+        assert route["queue"] == settings.celery_queue_automations
 
 
 @pytest.mark.asyncio
