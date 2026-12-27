@@ -12,6 +12,7 @@ from app.domains.documents.extraction.models import (
     TableBlock,
     TableCell,
     TextBlock,
+    TextLine,
 )
 from app.domains.documents.extraction.pdf_engine import PageOutcome
 from app.domains.documents.services.ocr_service import OcrPageResult
@@ -47,8 +48,20 @@ def _decode_table(data: dict[str, Any]) -> TableBlock:
         "cells": tuple(TableCell(*cell) for cell in data["cells"]),
         "json_data": tuple(tuple(row) for row in data["json_data"]),
         "bbox": _unbox(data["bbox"]),
+        "page_box": None if data["page_box"] is None else tuple(data["page_box"]),
+        "row_boxes": tuple(tuple(box) for box in data["row_boxes"]),
     }
     return TableBlock(**values)
+
+
+def _encode_text(block: TextBlock) -> dict[str, Any]:
+    lines = [[line.text, *line.box] for line in block.lines]
+    return {**vars(block), "bbox": _box(block.bbox), "lines": lines}
+
+
+def _decode_text(data: dict[str, Any]) -> TextBlock:
+    lines = tuple(TextLine(text, (x0, y0, x1, y1)) for text, x0, y0, x1, y1 in data["lines"])
+    return TextBlock(**{**data, "bbox": _unbox(data["bbox"]), "lines": lines})
 
 
 def encode_pdf_page(outcome: PageOutcome) -> dict[str, Any]:
@@ -57,7 +70,7 @@ def encode_pdf_page(outcome: PageOutcome) -> dict[str, Any]:
         "warning": warning,
         "page": {
             **vars(page),
-            "text_blocks": [{**vars(b), "bbox": _box(b.bbox)} for b in page.text_blocks],
+            "text_blocks": [_encode_text(b) for b in page.text_blocks],
             "table_blocks": [_encode_table(b) for b in page.table_blocks],
             "image_blocks": [{**vars(b), "bbox": _box(b.bbox)} for b in page.image_blocks],
         },
@@ -69,9 +82,7 @@ def decode_pdf_page(data: dict[str, Any]) -> PageOutcome:
     result = PageExtractionResult(
         **{
             **page,
-            "text_blocks": [
-                TextBlock(**{**b, "bbox": _unbox(b["bbox"])}) for b in page["text_blocks"]
-            ],
+            "text_blocks": [_decode_text(b) for b in page["text_blocks"]],
             "table_blocks": [_decode_table(b) for b in page["table_blocks"]],
             "image_blocks": [
                 ImageBlock(**{**b, "bbox": _unbox(b["bbox"])}) for b in page["image_blocks"]

@@ -16,8 +16,15 @@ from app.domains.documents.extraction.models import (
     TableBlock,
     TableCell,
     TextBlock,
+    TextLine,
 )
 from app.domains.documents.extraction.pdf_classifier import classify_document_profile
+from app.domains.documents.extraction.pdf_tables import (
+    find_aligned_tables,
+    is_drawing,
+    page_fraction,
+    tidy,
+)
 from app.domains.documents.services.text_extraction import DocumentSource
 
 _ENGINE_NAME = "pymupdf"
@@ -43,12 +50,14 @@ class PdfExtractionStream:
         max_pages: int | None = None,
         enable_table_extraction: bool = True,
         enable_image_extraction: bool = True,
+        aligned_tables: bool = False,
     ) -> None:
         self._started_at = time.monotonic()
         self._min_chars_per_page = min_chars_per_page
         self._max_pages = max_pages
         self._enable_tables = enable_table_extraction
         self._enable_images = enable_image_extraction
+        self._aligned_tables = aligned_tables
         self._summaries: list[PageSummary] = []
         self._warnings: list[str] = []
         try:
@@ -97,6 +106,7 @@ class PdfExtractionStream:
                 min_chars_per_page=self._min_chars_per_page,
                 enable_table_extraction=self._enable_tables,
                 enable_image_extraction=self._enable_images,
+                aligned_tables=self._aligned_tables,
             )
         except Exception as exc:
             return failed_page_outcome(page_number, str(exc))
@@ -178,6 +188,7 @@ def _extract_page(
     min_chars_per_page: int,
     enable_table_extraction: bool,
     enable_image_extraction: bool,
+    aligned_tables: bool = False,
 ) -> PageExtractionResult:
     warnings: list[str] = []
     page_rect = page.rect
@@ -190,6 +201,19 @@ def _extract_page(
     if enable_table_extraction:
         table_blocks, table_bboxes, table_warnings = _extract_tables(page, page_number)
         warnings.extend(table_warnings)
+        if aligned_tables:
+            kept = [
+                (tidy(table), box)
+                for table, box in zip(table_blocks, table_bboxes, strict=True)
+                if not is_drawing(table)
+            ]
+            table_blocks = [table for table, _ in kept]
+            table_bboxes = [box for _, box in kept]
+            for table in find_aligned_tables(page, page_number, table_bboxes, len(table_blocks)):
+                table_blocks.append(table)
+                assert table.bbox is not None
+                box = table.bbox
+                table_bboxes.append(fitz.Rect(box.x0, box.y0, box.x1, box.y1))
 
     image_blocks: list[ImageBlock] = []
     image_area = 0.0
@@ -197,7 +221,7 @@ def _extract_page(
         image_blocks, image_area = _extract_images(page, page_number)
 
     text_blocks, total_chars, text_area = _extract_text_blocks(
-        page, page_number, excluded_rects=table_bboxes
+        page, page_number, excluded_rects=table_bboxes, by_line=aligned_tables
     )
 
     table_char_count = sum(len(cell.text) for tb in table_blocks for cell in tb.cells)
@@ -222,7 +246,10 @@ def _extract_page(
     )
 
 
-def text_blocks_of(page: fitz.Page) -> list[tuple[float, float, float, float, str, int, int]]:
+RawBlock = tuple[float, float, float, float, str, int, int]
+
+
+def text_blocks_of(page: fitz.Page) -> list[RawBlock]:
     """The text blocks of ``page.get_text("blocks")``, built from ``get_text("dict")``.
 
     Same flags, text (lines joined, each ending in a newline), and block bbox. PyMuPDF
@@ -230,17 +257,24 @@ def text_blocks_of(page: fitz.Page) -> list[tuple[float, float, float, float, st
     extraction of a long PDF would still grow with the document's text (R06-02); the dict
     path frees them.
     """
+    return [block for block, _ in _blocks_with_lines(page)]
+
+
+def _blocks_with_lines(page: fitz.Page) -> list[tuple[RawBlock, tuple[TextLine, ...]]]:
     data = page.get_text("dict", flags=fitz.TEXTFLAGS_BLOCKS)
-    blocks: list[tuple[float, float, float, float, str, int, int]] = []
+    blocks: list[tuple[RawBlock, tuple[TextLine, ...]]] = []
     for block_no, block in enumerate(data.get("blocks", [])):
         if block.get("type") != 0:
             continue
-        lines: list[str] = []
+        texts: list[str] = []
+        lines: list[TextLine] = []
         for line in block.get("lines", []):
             text = "".join(span.get("text", "") for span in line.get("spans", []))
-            lines.append(text if text.endswith("\n") else text + "\n")
+            texts.append(text if text.endswith("\n") else text + "\n")
+            if text.strip() and "bbox" in line:
+                lines.append(TextLine(text.strip(), page_fraction(page, line["bbox"])))
         x0, y0, x1, y1 = block["bbox"]
-        blocks.append((x0, y0, x1, y1, "".join(lines), block_no, 0))
+        blocks.append(((x0, y0, x1, y1, "".join(texts), block_no, 0), tuple(lines)))
     return blocks
 
 
@@ -249,25 +283,27 @@ def _extract_text_blocks(
     page_number: int,
     *,
     excluded_rects: list[fitz.Rect],
+    by_line: bool = False,
 ) -> tuple[list[TextBlock], int, float]:
-    raw_blocks = text_blocks_of(page)
+    """``by_line`` splits a block that stands partly in a table; otherwise it is kept or
+    left out as a whole, as the docproc engine does."""
     text_blocks: list[TextBlock] = []
     total_chars = 0
     text_area = 0.0
 
-    for block in raw_blocks:
-        if len(block) < 7:
-            continue
-        x0, y0, x1, y1, text, _block_no, block_type_code = block[:7]
-        if block_type_code != 0:
-            continue
-
+    for block, lines in _blocks_with_lines(page):
+        x0, y0, x1, y1, text, _block_no, _type = block
         normalized = text.strip()
         if not normalized:
             continue
 
         block_rect = fitz.Rect(x0, y0, x1, y1)
-        if _is_substantially_covered(block_rect, excluded_rects):
+        if by_line and any(block_rect.intersects(rect) for rect in excluded_rects):
+            lines = tuple(line for line in lines if not _in_table(page, line, excluded_rects))
+            normalized = "\n".join(line.text for line in lines)
+            if not normalized:
+                continue
+        elif _is_substantially_covered(block_rect, excluded_rects):
             continue
 
         text_blocks.append(
@@ -277,12 +313,22 @@ def _extract_text_blocks(
                 bbox=BoundingBox(x0=x0, y0=y0, x1=x1, y1=y1),
                 block_type="text",
                 confidence=1.0,
+                lines=lines,
             )
         )
         total_chars += len(normalized)
         text_area += block_rect.get_area()
 
     return text_blocks, total_chars, text_area
+
+
+def _in_table(page: fitz.Page, line: TextLine, tables: list[fitz.Rect]) -> bool:
+    x, y = (line.box[0] + line.box[2]) / 2, (line.box[1] + line.box[3]) / 2
+    for rect in tables:
+        x0, y0, x1, y1 = page_fraction(page, rect)
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            return True
+    return False
 
 
 def _extract_tables(
@@ -333,6 +379,10 @@ def _extract_tables(
                         confidence=0.9,
                         extraction_engine=_ENGINE_NAME,
                         bbox=BoundingBox(*table.bbox),
+                        page_box=page_fraction(page, table.bbox),
+                        row_boxes=tuple(
+                            page_fraction(page, row.bbox) for row in getattr(table, "rows", [])
+                        ),
                     )
                 )
             except Exception as exc:
