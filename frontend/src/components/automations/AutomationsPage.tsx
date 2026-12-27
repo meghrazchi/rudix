@@ -9,7 +9,7 @@ import { Notice } from "@/components/admin/kit/Notice";
 import type { CardStart } from "@/components/automations/card/card-schema";
 import { MineTab } from "@/components/automations/mine/MineTab";
 import { ResultsTab } from "@/components/automations/results/ResultsTab";
-import { recipeOf } from "@/components/automations/shared/recipes";
+import type { RecipeKey } from "@/components/automations/shared/recipes";
 import {
   useAutomationList,
   useAutomationResults,
@@ -76,11 +76,8 @@ function Automations() {
   });
   const startCard = (start: CardStart) => setOpen({ kind: "card", start });
   const actions = {
-    onEdit: (automation: Automation) => {
-      const recipe = recipeOf(automation.recipe_key);
-      // Without a known kind there is no "Edit" that could be chosen.
-      if (recipe) startCard({ ...automation, recipe, automation, notes: [] });
-    },
+    onEdit: (automation: Automation, recipe: RecipeKey) =>
+      startCard({ ...automation, recipe, automation, notes: [] }),
     onDelete: (automation: Automation) => {
       remove.reset();
       setOpen({ kind: "delete", automation });

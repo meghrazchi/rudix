@@ -28,7 +28,7 @@ export function usePreview() {
   const resultId = run.data?.result_id ?? null;
   const result = useQuery({
     queryKey: queryKeys.automations.result(resultId ?? ""),
-    queryFn: () => getAutomationResult(resultId ?? ""),
+    queryFn: () => getAutomationResult(String(resultId)),
     enabled: resultId !== null,
   });
   const outcome = run.data?.outcome ?? null;

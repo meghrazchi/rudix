@@ -25,7 +25,7 @@ export function useRun(runId: string | null) {
   );
   const run = useQuery({
     queryKey: queryKeys.automations.run(runId ?? ""),
-    queryFn: () => getAutomationRun(runId ?? ""),
+    queryFn: () => getAutomationRun(String(runId)),
     enabled: runId !== null,
     refetchInterval: interval,
   });

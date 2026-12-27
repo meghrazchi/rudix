@@ -6,7 +6,10 @@ import { AdminTable } from "@/components/admin/kit/AdminTable";
 import { Notice } from "@/components/admin/kit/Notice";
 import { StateText } from "@/components/admin/kit/StateText";
 import { When } from "@/components/admin/kit/When";
-import { recipeOf } from "@/components/automations/shared/recipes";
+import {
+  recipeOf,
+  type RecipeKey,
+} from "@/components/automations/shared/recipes";
 import { useAutomationList } from "@/components/automations/shared/use-automations";
 import { useErrorText } from "@/components/automations/shared/use-error-text";
 import { useScheduleText } from "@/components/automations/shared/use-schedule-text";
@@ -18,7 +21,8 @@ import {
 import type { Automation } from "@/lib/api/automations";
 
 export type MineActions = {
-  onEdit: (automation: Automation) => void;
+  /** Only for kinds the card knows. */
+  onEdit: (automation: Automation, recipe: RecipeKey) => void;
   onDelete: (automation: Automation) => void;
 };
 
@@ -48,27 +52,37 @@ export function MineTab({
         rowId={(row) => row.id}
         rowLabel={(row) => row.name}
         onRowOpen={(row) => onOpen(row.id)}
-        rowActions={(row) => [
-          ...(mayToggle(row)
-            ? [
-                {
-                  label: t(
-                    row.status === "paused" ? "detail.resume" : "detail.pause",
-                  ),
-                  disabled: toggle.isPending,
-                  onSelect: () => toggle.mutate(row),
-                },
-              ]
-            : []),
-          ...(recipeOf(row.recipe_key)
-            ? [{ label: t("detail.edit"), onSelect: () => onEdit(row) }]
-            : []),
-          {
-            label: t("detail.delete"),
-            danger: true,
-            onSelect: () => onDelete(row),
-          },
-        ]}
+        rowActions={(row) => {
+          const recipe = recipeOf(row.recipe_key);
+          return [
+            ...(mayToggle(row)
+              ? [
+                  {
+                    label: t(
+                      row.status === "paused"
+                        ? "detail.resume"
+                        : "detail.pause",
+                    ),
+                    disabled: toggle.isPending,
+                    onSelect: () => toggle.mutate(row),
+                  },
+                ]
+              : []),
+            ...(recipe
+              ? [
+                  {
+                    label: t("detail.edit"),
+                    onSelect: () => onEdit(row, recipe),
+                  },
+                ]
+              : []),
+            {
+              label: t("detail.delete"),
+              danger: true,
+              onSelect: () => onDelete(row),
+            },
+          ];
+        }}
         isLoading={list.isLoading}
         error={list.error}
         onRetry={() => void list.refetch()}

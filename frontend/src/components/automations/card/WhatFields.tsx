@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFormContext, useWatch } from "react-hook-form";
 
@@ -13,6 +14,8 @@ export function WhatFields() {
   const t = useTranslations("automations.card");
   const { control, register, getValues } = useFormContext<CardForm>();
   const recipe = useWatch({ control, name: "recipe" });
+  // A sentence may have asked for another number of days.
+  const [asked] = useState(() => Number(getValues("days")));
   const message = useCardError();
   if (recipe === "repeat_question") {
     return (
@@ -33,8 +36,7 @@ export function WhatFields() {
     );
   }
   if (recipe === "dates_ahead") {
-    // A sentence may have asked for another number of days.
-    const days = [...new Set([...DAYS, Number(getValues("days"))])].sort(
+    const days = [...new Set([...DAYS, asked])].sort(
       (one, other) => one - other,
     );
     return (

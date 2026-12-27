@@ -49,11 +49,13 @@ const APP_PAGES = [
   "/documents",
   "/chat",
   "/connectors",
+  "/automations",
   "/user/profile",
   "/admin",
   // Added in 0.9.0 (C1).
   "/admin/ai/bots",
   "/admin/organization/email",
+  "/admin/ai/automations",
 ];
 
 // Added in 1.9.0 (R19-12). They run with data, so tables, charts, and the open

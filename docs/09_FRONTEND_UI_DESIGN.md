@@ -29,17 +29,19 @@ Connectors                         Overview
   Show all, Add, Manage            Sources
 Library                            AI and answers
 Saved answers                      Insights
-Agent tasks                        Security
-Insights                           Developers
-Quality                            Organization
-Recent chats (search, rename,      System
+Automations (with its flag)        Security
+Agent tasks                        Developers
+Insights                           Organization
+Quality                            System
+Recent chats (search, rename,
   share, delete)
 Getting started, Admin console,
 Help, organization
 ```
 
 `src/lib/navigation/definition.ts` describes each page once: key, area, group, address, icon,
-access and, when needed, `shownTo`, `flag` or `hidden`. The sidebars, section tabs, command
+access and, when needed, `shownTo`, `flag`, `optIn` (listed only once the flag is known to be on)
+or `hidden`. The sidebars, section tabs, command
 palette, breadcrumbs and route guard all read it. Names, one-line purposes and synonyms are the
 messages `nav.items.<key>`; tabs of a page are `nav.tabs.<key>.<tab>`. An entry a person may not
 open is not shown at all, and a narrow role (security or billing administrator) gets the console
@@ -227,6 +229,20 @@ state in words, a dot only for a problem), `RelativeDate` (full date on hover) a
 - After signing in, `/connectors/[connectionId]` shows only the setup until it is finished: the list
   to pick from (search, "Show more"), closed advanced settings, the warnings, and "Start syncing".
   Later the same form is the tab "Settings".
+
+## Automations
+
+- `/automations` opens on "What's new": what the automations found, new ones marked. Somebody
+  without automations sees the start instead: one sentence, or five ready-made automations.
+- The card asks what, when and where and says the plan and the cost in words. "Show preview" makes
+  a real result; then "Turn on". E-mail, language, end date and price limit are under "More options".
+- A result shows summary or answer with its sources, lists of documents or dates, and says when a
+  part is hidden or nothing was new. From there: useful or not, "Ask a follow-up", the automation.
+- An automation shows what was chosen, the next time, why it is paused or needs attention, and its
+  results. Actions: run now, pause or turn on, edit, delete.
+- Below an answer in the chat, "Repeat this question" opens the same card.
+- `/admin/ai/automations`: results and cost of the month, switches, budget, all automations by name
+  and owner. An admin can pause one, and take over one whose owner is gone.
 
 ## Agent tasks
 

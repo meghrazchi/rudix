@@ -471,7 +471,12 @@ describe("timeline", () => {
           audience_kind: "channel",
           audience_size: 40,
         }),
-        step("e3", { available: false, kind: null, outcome: null }),
+        step("e3", {
+          available: false,
+          kind: null,
+          outcome: null,
+          surface: null,
+        }),
         step("e4", { kind: "teleport" }),
       ],
       next_cursor: null,

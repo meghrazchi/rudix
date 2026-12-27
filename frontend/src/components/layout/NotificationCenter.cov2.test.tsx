@@ -118,6 +118,8 @@ describe("NotificationCenter items", () => {
       "security_warning",
       "quota_warning",
       "connector_sync_issue",
+      "automation_result",
+      "automation_paused",
       "something_else",
     ];
     const items = types.map((event_type, index) =>
@@ -156,6 +158,8 @@ describe("NotificationCenter items", () => {
         "security",
         "warning",
         "sync_problem",
+        "update",
+        "hourglass_empty",
         "notifications",
       ]),
     );

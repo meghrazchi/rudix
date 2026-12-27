@@ -1,7 +1,7 @@
 # Automations Technical Design
 
 - Owner: platform
-- Status: **Backend of the first release built** (AU-00 to AU-09, AU-11, AU-12), flag `automations` off. Pages (AU-10), pilot (AU-13), and later releases are not. T1 to T9 are the design; where the code differs, T10 and T11 are right.
+- Status: **First release built** (AU-00 to AU-12), flag `automations` off. The pilot (AU-13) and later releases are not. T1 to T9 are the design; where the code differs, T10 and T11 are right.
 - Last Updated: 2026-12-27
 - Code facts read on: `develop` at `807f968f`
 - Related docs: [AGENT_AUTOMATIONS_PLAN.md](./AGENT_AUTOMATIONS_PLAN.md) (read first), [07_API_DESIGN.md](../07_API_DESIGN.md), [11_SECURITY_AND_PRODUCTION_CHECKLIST.md](../11_SECURITY_AND_PRODUCTION_CHECKLIST.md)
@@ -480,7 +480,7 @@ text, and quotes come from documents: show them as text, never as HTML.
 `settings_invalid`, `scope_empty`, and `interval_too_short` have `details.field`, such as
 `settings.topic`. Wrong types and unknown fields are the usual 422 of the API.
 
-**What the pages must add**: the event type and the notice types `automation_result` and
+**What the pages added**: the event type and the notice types `automation_result` and
 `automation_paused` in the client; links `/automations?result=`, `/automations?automation=`,
 `/automations?tab=mine`, and `/admin/ai/automations`, which notices and emails use already; the
 usage area `automation`; the e-mail preference `automation_result`.

@@ -1,7 +1,7 @@
 # Automations Plan
 
 - Owner: product and platform
-- Status: **Backend of the first release built** (AU-00 to AU-09, AU-11, AU-12), behind the flag `automations`, off by default. There are no pages yet (AU-10). Everything else is planned.
+- Status: **First release built** (AU-00 to AU-12), behind the flag `automations`, off by default. The pilot (AU-13) and everything else is planned.
 - Last Updated: 2026-12-27
 - Code facts read on: `develop` at `807f968f`
 - Related docs: [ADR 0001](../adr/0001-chat-first-white-app-ui.md), [APP_UI_REDESIGN_PLAN.md](./APP_UI_REDESIGN_PLAN.md), [TOKEN_EFFICIENCY_PLAN.md](./TOKEN_EFFICIENCY_PLAN.md), [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md), [agentic architecture](../13_AGENTIC_ARCHITECTURE_AND_CAPABILITY_MODEL.md)
@@ -799,7 +799,10 @@ cost. Pages can start with recorded API answers as soon as T7 is agreed.
 **If time is short**, ship A1, A4, and A5 with AU-00, AU-02 to AU-06, AU-08, the card part of AU-09,
 AU-10, and the pause part of AU-12. This needs neither AU-01 nor the change list and is already useful.
 
-Built: all except AU-10 and AU-13. Differences to the design are in T11 of the technical design.
+Built: all except AU-13. Differences to the design are in T11 of the technical design. Not part of
+the pages: agent tasks keep their own entry and address (no redirect from `/workspace/agent`), the
+chat composer does not look for sentences that ask for an automation, and the start of the chat has
+no line about new results.
 
 ### 10.2 Second release (R2)
 

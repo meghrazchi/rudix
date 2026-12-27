@@ -132,13 +132,18 @@ export function AutomationCard({
               form={formId}
               variant="primary"
               loading={save.isPending}
+              disabled={!gallery.data}
             >
               {t(automation ? "card.save" : "card.turnOn")}
             </Button>
           </>
         ) : (
           <>
-            <Button loading={save.isPending} onClick={() => void turnOn()}>
+            <Button
+              loading={save.isPending}
+              disabled={!gallery.data}
+              onClick={() => void turnOn()}
+            >
               {t("card.skip")}
             </Button>
             <Button
@@ -146,6 +151,7 @@ export function AutomationCard({
               form={formId}
               variant="primary"
               loading={hasPreview && preview.isBusy}
+              disabled={!gallery.data}
             >
               {t("card.preview")}
             </Button>

@@ -16,6 +16,9 @@ import type {
   AutomationResultSummary,
 } from "@/lib/api/automations";
 
+// Without a menu per row nobody reads a label of a row.
+const idOf = (row: AutomationResultSummary) => row.id;
+
 /** The next planned result, to say when an empty list will have one. */
 function nextRun(automations: readonly Automation[]): string | undefined {
   return automations
@@ -50,8 +53,8 @@ export function ResultsTab({ onOpen }: { onOpen: (resultId: string) => void }) {
       label={t("result")}
       columnChoice={false}
       rows={results.rows}
-      rowId={(row) => row.id}
-      rowLabel={(row) => row.automation.name}
+      rowId={idOf}
+      rowLabel={idOf}
       onRowOpen={(row) => onOpen(row.id)}
       filters={[
         {

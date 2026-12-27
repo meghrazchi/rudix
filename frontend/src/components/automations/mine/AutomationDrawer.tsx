@@ -51,6 +51,7 @@ function Detail({
   const toggle = useToggle();
   const mayToggle = useMayToggle();
   const run = useRunNow(automation.id);
+  const recipe = recipeOf(automation.recipe_key);
   const isPaused = automation.status === "paused";
   const needsAttention = state.tone === "warning";
   const why = isPaused ? automation.pause_reason : automation.last_outcome;
@@ -66,8 +67,10 @@ function Detail({
           <Button variant="ghost" onClick={() => onDelete(automation)}>
             {t("delete")}
           </Button>
-          {recipeOf(automation.recipe_key) ? (
-            <Button onClick={() => onEdit(automation)}>{t("edit")}</Button>
+          {recipe ? (
+            <Button onClick={() => onEdit(automation, recipe)}>
+              {t("edit")}
+            </Button>
           ) : null}
           {mayToggle(automation) ? (
             <Button
