@@ -126,7 +126,8 @@ async def _readable_parts(
     *,
     principal: AuthenticatedPrincipal,
     organization_id: UUID,
-) -> list[Part]:
+) -> tuple[list[Part], set[UUID]]:
+    """The parts to save, and the documents that were lost while the recipe worked."""
     ids = sorted({source.document_id for part in parts for source in part.sources}, key=str)
     if ids:
         # Held until the commit: a deletion waits and then finds the new source rows.
@@ -139,18 +140,25 @@ async def _readable_parts(
     readable = await readable_documents(
         session, principal=principal, organization_id=organization_id, document_ids=ids
     )
-    return [part for part in parts if all(s.document_id in readable for s in part.sources)]
+    kept = [part for part in parts if all(s.document_id in readable for s in part.sources)]
+    return kept, {document_id for document_id in ids if document_id not in readable}
 
 
-async def _save_seen(session: AsyncSession, automation: Automation, seen: SeenUpdate) -> None:
-    """Write only the difference to what was remembered."""
+async def _save_seen(
+    session: AsyncSession,
+    automation: Automation,
+    seen: SeenUpdate,
+    lost: set[UUID] | frozenset[UUID] = frozenset(),
+) -> None:
+    """Write only the difference to what was remembered. ``lost`` documents were not told, for
+    example because they are being indexed again: they stay as they were for the next run."""
     rows = await session.execute(
         select(AutomationSeenDocument.document_id, AutomationSeenDocument.marker).where(
             AutomationSeenDocument.automation_id == automation.id
         )
     )
     before = {row[0]: row[1] for row in rows.all()}
-    stale = [d for d, marker in before.items() if seen.markers.get(d) != marker]
+    stale = [d for d, m in before.items() if d not in lost and seen.markers.get(d) != m]
     for start in range(0, len(stale), _BATCH):
         await session.execute(
             delete(AutomationSeenDocument).where(
@@ -158,7 +166,7 @@ async def _save_seen(session: AsyncSession, automation: Automation, seen: SeenUp
                 AutomationSeenDocument.document_id.in_(stale[start : start + _BATCH]),
             )
         )
-    added = [d for d, marker in seen.markers.items() if before.get(d) != marker]
+    added = [d for d, m in seen.markers.items() if d not in lost and before.get(d) != m]
     for start in range(0, len(added), _BATCH):
         batch = added[start : start + _BATCH]
         # A document deleted meanwhile has no row any more and cannot be remembered.
@@ -261,7 +269,7 @@ async def save_outcome(
     if automation.revision != run.revision:
         await session.rollback()
         raise RunFailed("edited")  # tried again with the new settings
-    parts = await _readable_parts(
+    parts, lost = await _readable_parts(
         session,
         outcome.parts,
         principal=owner.principal,
@@ -286,7 +294,7 @@ async def save_outcome(
     # Also for a preview: turned on, it becomes the first result, and the next run starts here.
     _remember(automation, run, outcome, now)
     if outcome.seen is not None:
-        await _save_seen(session, automation, outcome.seen)
+        await _save_seen(session, automation, outcome.seen, lost)
     if not preview:
         if run.outcome_code == "news" or automation.notify_when_empty:
             await outbox.enqueue(

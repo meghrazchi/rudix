@@ -175,6 +175,34 @@ async def test_a_document_that_was_lost_during_the_run_is_not_saved(
 
 
 @pytest.mark.asyncio
+async def test_a_document_that_is_indexed_again_during_the_run_is_told_later(
+    db_session: AsyncSession, fake_recipe: FakeRecipe
+) -> None:
+    world = await make_world(db_session)
+    known, unknown = await add_document(world), await add_document(world, "b.pdf")
+    automation = await _automation(world)
+    fake_recipe.outcome = Outcome(news=False, seen=SeenUpdate({known.id: "old"}))
+    await _execute(world, await add_run(world, automation, retry_at=NOW))
+
+    async def index_again(_: Any) -> None:
+        for document in (known, unknown):
+            (await fresh(db_session, document)).status = "processing"
+        await db_session.commit()
+
+    fake_recipe.before = index_again
+    fake_recipe.outcome = Outcome(
+        news=True,
+        parts=(text_part(known), text_part(unknown)),
+        seen=SeenUpdate({known.id: "new", unknown.id: "new"}),
+    )
+    run = await add_run(world, automation, retry_at=NOW)
+    assert await _execute(world, run) == "nothing_new"
+    seen = (await db_session.execute(select(AutomationSeenDocument))).scalars().all()
+    # Remembered as before the run, so the next one finds both changes again.
+    assert [(row.document_id, row.marker) for row in seen] == [(known.id, "old")]
+
+
+@pytest.mark.asyncio
 async def test_a_preview_is_kept_apart(
     db_session: AsyncSession, broker: Broker, fake_recipe: FakeRecipe
 ) -> None:
