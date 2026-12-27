@@ -16807,10 +16807,10 @@ export interface components {
         };
         /**
          * DocumentRelationType
-         * @description Mirrors ``schema.DOCUMENT_RELATIONSHIP_TYPES`` (migration 0005); a test checks.
+         * @description Mirrors ``schema.DOCUMENT_RELATIONSHIP_TYPES`` (migrations 0005, 0006); a test checks.
          * @enum {string}
          */
-        DocumentRelationType: "HAS_CHUNK" | "VERSION_OF" | "SUPERSEDES" | "DUPLICATE_OF" | "NEAR_DUPLICATE_OF" | "IN_COLLECTION" | "IN_FOLDER" | "CHILD_OF" | "HAS_TOPIC" | "REFERENCES" | "SIMILAR_TO" | "SHARES_ENTITY" | "CO_CITED_WITH";
+        DocumentRelationType: "HAS_CHUNK" | "VERSION_OF" | "SUPERSEDES" | "DUPLICATE_OF" | "NEAR_DUPLICATE_OF" | "IN_COLLECTION" | "IN_FOLDER" | "CHILD_OF" | "HAS_TOPIC" | "REFERENCES" | "SIMILAR_TO" | "SHARES_ENTITY" | "CO_CITED_WITH" | "AMENDS" | "PART_OF" | "SHARES_IDENTIFIER";
         /**
          * DocumentReviewStatus
          * @enum {string}
@@ -21628,6 +21628,25 @@ export interface components {
             plan: string | null;
         };
         /**
+         * OutdatedSourceRecord
+         * @description A source found by the search that a newer version, readable for the person, replaces.
+         */
+        OutdatedSourceRecord: {
+            /** Document Id */
+            document_id: string;
+            /** Filename */
+            filename: string;
+            /** Current Document Id */
+            current_document_id: string;
+            /** Current Filename */
+            current_filename: string;
+            /**
+             * Removed
+             * @default false
+             */
+            removed: boolean;
+        };
+        /**
          * PairedInterval
          * @description The confidence interval of a paired difference.
          */
@@ -24136,7 +24155,8 @@ export interface components {
          *     ``unavailable`` is true when the graph could not be read (the answer used the reranked
          *     context as it was). ``superseded_document_ids`` are top sources moved after their
          *     successor. ``injection_dropped_count`` counts related chunks left out because their text
-         *     matched a prompt-injection pattern.
+         *     matched a prompt-injection pattern. ``outdated`` names the newer version of a source, and
+         *     ``copies_removed_count`` counts texts left out because a copy already gave them.
          */
         RelatedSourcesRecord: {
             /**
@@ -24161,6 +24181,13 @@ export interface components {
              * @default 0
              */
             injection_dropped_count: number;
+            /**
+             * Copies Removed Count
+             * @default 0
+             */
+            copies_removed_count: number;
+            /** Outdated */
+            outdated?: components["schemas"]["OutdatedSourceRecord"][];
             /** Sources */
             sources?: components["schemas"]["RelatedSourceRecord"][];
         };

@@ -2905,7 +2905,7 @@
     },
     "relations": {
       "title": "Documents liés",
-      "description": "Documents reliés à celui-ci par des références, des versions, des doublons ou un contenu similaire. Seuls les documents que vous pouvez ouvrir sont affichés.",
+      "description": "Documents reliés à celui-ci par des références, des versions, des copies, des pièces jointes ou un contenu similaire. Seuls les documents que vous pouvez ouvrir sont affichés.",
       "viewLabel": "Vue",
       "viewList": "Liste",
       "viewGraph": "Graphe",
@@ -2915,7 +2915,7 @@
       "forbiddenTitle": "Vous ne pouvez pas voir les relations",
       "forbiddenDescription": "Voir les relations entre documents nécessite l'autorisation de consulter le graphe. Demandez l'accès à un administrateur.",
       "unavailableTitle": "Les relations ne sont pas disponibles",
-      "unavailableDescription": "Le graphe des relations entre documents est désactivé ou inaccessible pour le moment.",
+      "unavailableDescription": "Les relations sont désactivées ou illisibles pour le moment.",
       "previous": "Précédent",
       "next": "Suivant",
       "depthLabel": "Profondeur",
@@ -2945,6 +2945,11 @@
         "similar_content": "Contenu similaire",
         "shares_entities": "Entités communes",
         "co_cited": "Cités ensemble",
+        "amends": "Modifie",
+        "amended_by": "Modifié par",
+        "part_of": "Joint à",
+        "has_part": "Pièces jointes et parties",
+        "same_number": "Même numéro",
         "related": "Lié"
       }
     }
@@ -3659,6 +3664,10 @@
         "addedPassages": "Passages ajoutés",
         "superseded": "Sources remplacées par une version plus récente",
         "injectionDropped": "Passages écartés par sécurité",
+        "copiesRemoved": "Copies répétées écartées",
+        "outdatedReplaced": "La réponse utilise <current>{currentName}</current>, la version plus récente de {old}.",
+        "outdatedNotice": "Il existe une version plus récente de {old} : <current>{currentName}</current>.",
+        "usedTitle": "Fichiers liés utilisés",
         "reasons": {
           "supersedes": "Remplace",
           "superseded_by": "Remplacé par",
@@ -3671,6 +3680,11 @@
           "similar_content": "Contenu similaire",
           "shares_entities": "Entités communes",
           "co_cited": "Cités ensemble",
+          "amends": "Modifie",
+          "amended_by": "Modifié par",
+          "part_of": "Joint à",
+          "has_part": "Pièces jointes et parties",
+          "same_number": "Même numéro",
           "related": "Lié"
         }
       }
