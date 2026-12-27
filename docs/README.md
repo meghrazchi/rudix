@@ -50,6 +50,7 @@ Number 33 is not used.
 
 What each connector reads, who can see it, how to set it up, and what is not yet proven:
 
+- [Aha!](./connectors/aha.md)
 - [Airtable](./connectors/airtable.md)
 - [Asana](./connectors/asana.md)
 - [Azure Blob Storage](./connectors/azure_blob_storage.md)

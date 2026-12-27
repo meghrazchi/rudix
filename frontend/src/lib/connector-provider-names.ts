@@ -1,5 +1,6 @@
 /** Product names as their makers write them; keys come from the server. */
 const PROVIDER_NAMES: Readonly<Record<string, string>> = {
+  aha: "Aha!",
   airtable: "Airtable",
   asana: "Asana",
   azure_blob_storage: "Azure Blob Storage",
