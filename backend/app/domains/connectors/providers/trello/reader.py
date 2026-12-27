@@ -4,10 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypeGuard
 
 from app.domains.connectors.providers.trello.access import board_access
-from app.domains.connectors.providers.trello.client import TrelloClient, TrelloNotFoundError
+from app.domains.connectors.providers.trello.client import (
+    TrelloClient,
+    TrelloClosedError,
+    TrelloNotFoundError,
+)
 from app.domains.connectors.providers.trello.config import Settings, is_id
 from app.domains.connectors.providers.trello.normalizer import parts, text_of, title_of
 from app.domains.connectors.schemas.access import ItemAccess
@@ -40,12 +44,15 @@ class Board:
 
 
 async def read_board_row(client: TrelloClient, board_id: str) -> dict[str, Any] | None:
-    """The board, or None when it is deleted or closed."""
+    """The board, archived or not, or None when it is deleted or closed to the account."""
     try:
-        row = await client.one(f"/boards/{board_id}", fields=BOARD_FIELDS)
-    except TrelloNotFoundError:
+        return await client.one(f"/boards/{board_id}", fields=BOARD_FIELDS)
+    except (TrelloNotFoundError, TrelloClosedError):
         return None
-    return None if row.get("closed") is True else row
+
+
+def _is_live(row: Mapping[str, Any] | None) -> TypeGuard[Mapping[str, Any]]:
+    return row is not None and row.get("closed") is not True
 
 
 def workspace_id(row: Mapping[str, Any]) -> str:
@@ -57,14 +64,16 @@ async def home_workspace(client: TrelloClient, settings: Settings) -> str | None
     """The Workspace of the first chosen board that is there; the connection reads that one."""
     for board_id in settings.board_ids:
         row = await read_board_row(client, board_id)
-        if row is not None:
+        if _is_live(row):
             return workspace_id(row)
     return None
 
 
-async def open_board(client: TrelloClient, board_id: str, home: str | None) -> Board | None:
-    row = await read_board_row(client, board_id)
-    if row is None:
+async def open_board(
+    client: TrelloClient, board_id: str, row: Mapping[str, Any] | None, home: str | None
+) -> Board | None:
+    """The board of ``row`` with its readers, or None when there is nothing to read in it."""
+    if not _is_live(row):
         return None
     try:
         memberships = await client.rows(f"/boards/{board_id}/memberships", filter="all")

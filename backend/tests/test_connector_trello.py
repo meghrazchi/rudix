@@ -232,7 +232,8 @@ async def test_closed_deleted_and_empty_boards(trello: Harness) -> None:
     del trello.trello.boards[DEALS]
     items = await trello.pass_()
     assert {i.metadata["board_id"] for i in items.values()} == {HANDBOOK}
-    del trello.trello.boards[HANDBOOK]
+    # An archived board can still be read, so the pass is complete without any card.
+    trello.trello.boards[HANDBOOK]["closed"] = True
     assert await trello.pass_() == {}
 
 
@@ -334,6 +335,8 @@ async def test_listing_that_does_not_move_on(
 )
 async def test_errors(trello: Harness, response: httpx.Response, error: type[Exception]) -> None:
     trello.hook = lambda r: response if r.url.path.endswith("/memberships") else None
+    if error is ConnectorAuthError:
+        trello.hook = lambda r: response
     if error is ConnectorPermissionError:
         # Members that cannot be read close the board; the listing of cards stops the run.
         trello.hook = lambda r: response if r.url.path.endswith("/cards") else None
@@ -343,7 +346,7 @@ async def test_errors(trello: Harness, response: httpx.Response, error: type[Exc
 
 async def test_dead_token_with_the_words_of_a_closed_board(trello: Harness) -> None:
     trello.hook = lambda r: httpx.Response(401, text="unauthorized permission requested")
-    with pytest.raises(ConnectorPermissionError):
+    with pytest.raises(ConnectorAuthError):
         await trello.pass_()
     assert trello.requests[-1].url.path == "/1/members/me"
 

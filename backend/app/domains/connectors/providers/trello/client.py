@@ -30,11 +30,22 @@ WINDOW_SECONDS = 10
 MAX_REDIRECTS = 3
 # Only these may be sent the sign-in.
 _SIGNED_HOSTS = frozenset({"api.trello.com", "trello.com"})
+_ME = "/members/me"
 _FILE_DOMAINS = ("trello.com", "trellousercontent.com")
 
 
 class TrelloNotFoundError(ConnectorContentError):
     """Trello says the board, card, or file does not exist."""
+
+
+class TrelloClosedError(ConnectorPermissionError):
+    """The token works, but its account may not open this."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Trello denied access to a chosen board. Check that the account of the token can "
+            "open it, or remove it from the boards."
+        )
 
 
 class TrelloClient:
@@ -47,9 +58,12 @@ class TrelloClient:
         status, headers, body = await self._send(f"{API_URL}{path}", params, MAX_ANSWER_BYTES)
         if body is None:
             raise ConnectorContentError("The answer of Trello is too large.")
-        if status == 401 and _is_permission(body) and path != "/members/me":
-            # A dead token can get the same words as a closed board: ask who is signed in.
-            await self.get("/members/me", fields="id")
+        if status == 401:
+            # A dead token and a closed board get the same answer: ask who is signed in.
+            if path == _ME:
+                raise ConnectorAuthError(_DEAD_TOKEN)
+            await self.get(_ME, fields="id")
+            raise TrelloClosedError
         _check(status, headers, body)
         try:
             return json.loads(body)
@@ -119,6 +133,9 @@ def _host(url: str) -> str:
     return host
 
 
+_DEAD_TOKEN = "Trello refused the token. Enter a new token."
+
+
 def _is_permission(body: bytes) -> bool:
     return b"permission" in body.lower()
 
@@ -132,12 +149,9 @@ def _check(status: int, headers: httpx.Headers, body: bytes) -> None:
             retry_after_seconds=parse_retry_after(headers, default_seconds=WINDOW_SECONDS),
         )
     if status == 401 and not _is_permission(body):
-        raise ConnectorAuthError("Trello refused the token. Enter a new token.")
+        raise ConnectorAuthError(_DEAD_TOKEN)
     if status in (401, 403):
-        raise ConnectorPermissionError(
-            "Trello denied access to a chosen board. Check that the account of the token can "
-            "open it, or remove it from the boards."
-        )
+        raise TrelloClosedError
     if status == 404:
         raise TrelloNotFoundError("Trello does not have it any more.")
     if status in (408, 425) or status >= 500 or 300 <= status < 400:

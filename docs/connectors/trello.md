@@ -73,8 +73,9 @@ are not embedded again.
 - New and edited cards, new files, and board membership changes arrive with the next sync.
 - Removed cards (deleted, archived, moved away) arrive with the next full pass, which is at the
   latest the run after next. The engine holds back mass deletions until a second pass agrees.
-- A chosen board that the token can no longer open stops the sync with a message. A deleted or
-  closed board is removed like its cards.
+- A chosen board that is deleted, archived, or no longer open to the account of the token leaves
+  with its cards, and the other boards go on. When none of the chosen boards can be opened, the
+  sync stops with a message and nothing is removed.
 
 ## Limits
 
