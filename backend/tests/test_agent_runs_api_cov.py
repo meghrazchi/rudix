@@ -177,7 +177,7 @@ async def test_decision_branches(agent_runs_client, db_session):
     assert resp.status_code == 409
     assert resp.json()["detail"]["code"] == "approval_not_actionable"
 
-    # approved on a waiting run resumes it
+    # approved, but the run has no stored request to continue with
     run2 = await _run(db_session, user, org, status="waiting_approval")
     approval2 = await _approval(db_session, user, org, run2)
     resp = await agent_runs_client.post(
@@ -185,7 +185,8 @@ async def test_decision_branches(agent_runs_client, db_session):
     )
     assert resp.status_code == 200
     await db_session.refresh(run2)
-    assert run2.status in {"running", "queued"}
+    assert run2.status == "failed"
+    assert run2.error_details_json["code"] == "run_not_resumable"
 
     # changes_requested keeps run waiting and can be decided again
     run3 = await _run(db_session, user, org, status="waiting_approval")

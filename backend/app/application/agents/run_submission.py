@@ -14,7 +14,8 @@ the quota exactly as inline mode does, then:
 
 An approval decided ``approved`` for a run that waits for it moves the run back to
 ``queued`` and writes an outbox row for ``agents.run.resume`` (dedupe key: the approval id)
-in the decision's transaction (``queue_resume``).
+in the decision's transaction (``queue_resume``). An inline run stores its request only when
+it pauses for an approval (``remember_request``), so it continues the same way.
 """
 
 from __future__ import annotations
@@ -29,11 +30,11 @@ from app.application import outbox
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
 from app.core.logging import log_agent_event
-from app.domains.agents.repositories import AgentRunRepository
+from app.domains.agents.repositories import AgentRunRepository, AgentRunWorkerRepository
 from app.domains.agents.schemas import AgentRuntimeRequest, AgentRuntimeResult
 from app.domains.agents.services.run_stream import RUN_STATUS, build_run_events
 from app.domains.agents.services.runtime_context import budget_payload, resolve_budget, select_mode
-from app.models.agent import AgentRun
+from app.models.agent import AgentApproval, AgentRun
 from app.models.enums import AgentRunStatus
 
 EXECUTE_TASK = "agents.run.execute"
@@ -41,6 +42,7 @@ RESUME_TASK = "agents.run.resume"
 SNAPSHOT_VERSION = 1
 
 _repository = AgentRunRepository()
+_worker_repository = AgentRunWorkerRepository()
 
 
 def worker_mode() -> bool:
@@ -130,12 +132,38 @@ async def publish(session: AsyncSession, *, run: AgentRun, redis: Any) -> None:
     )
 
 
-def can_resume(run: AgentRun) -> bool:
-    """A waiting run that was submitted in worker mode (it has a request snapshot)."""
+async def remember_request(
+    session: AsyncSession,
+    *,
+    run_id: UUID,
+    principal: AuthenticatedPrincipal,
+    organization_id: UUID,
+    request: AgentRuntimeRequest,
+    request_id: str | None,
+) -> None:
+    """Keep the request of an inline run that paused, so that a task can continue it."""
+    await _worker_repository.set_request_snapshot(
+        session,
+        run_id=run_id,
+        organization_id=organization_id,
+        snapshot=build_snapshot(principal=principal, request=request, request_id=request_id),
+    )
+
+
+def approved_tool_name(run: AgentRun, approval: AgentApproval) -> str | None:
+    """The tool an approval is for: named by its request, else the one the run waits with."""
+    name = (approval.request_payload_json or {}).get("tool_name") or (
+        run.observations_json or {}
+    ).get("pending_tool_name")
+    return name if isinstance(name, str) and name else None
+
+
+def can_resume(run: AgentRun, approval: AgentApproval) -> bool:
+    """A waiting run with its stored request, and an approval that names a tool."""
     return (
-        worker_mode()
-        and run.status == AgentRunStatus.waiting_approval.value
+        run.status == AgentRunStatus.waiting_approval.value
         and isinstance(run.request_snapshot, dict)
+        and approved_tool_name(run, approval) is not None
     )
 
 

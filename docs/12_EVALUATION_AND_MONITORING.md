@@ -513,7 +513,7 @@ Notes:
 
 | Metric | Labels | Meaning |
 | --- | --- | --- |
-| `rudix_retention_rows_deleted_total` | `table` | Rows deleted by `maintenance.retention.purge` (daily, 03:15 UTC). |
+| `rudix_retention_rows_deleted_total` | `table` | Rows deleted by `maintenance.retention.purge` (daily, 03:15 UTC) and, with `table="agent_runs"`, runs deleted by `agents.traces.purge` (daily, 03:30 UTC). |
 | `rudix_partition_missing` | `table` | 1 when a partitioned table has no partition for next month, else 0. Set by `maintenance.partitions.ensure` (daily, 03:45 UTC). |
 
 - With the default settings (every `RETENTION_<TABLE>_DAYS` unset), the counter stays at

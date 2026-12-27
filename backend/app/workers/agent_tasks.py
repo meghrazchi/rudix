@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
@@ -34,6 +35,23 @@ async def _expire_pending() -> dict[str, int]:
 
     _logger.info("agents.approvals.expired", count=expired, runs_failed=failed_runs)
     return {"expired": expired, "runs_failed": failed_runs}
+
+
+@celery_app.task(name="agents.traces.purge", bind=True, base=RudixTask, ignore_result=True)
+def purge_agent_traces(self: RudixTask) -> dict[str, int]:
+    """Delete finished runs past their organization's ``retain_days`` (daily, in batches)."""
+    return run_async(_purge_traces())
+
+
+async def _purge_traces() -> dict[str, int]:
+    from app.db.session import maintenance_session
+    from app.domains.agents.services.trace_retention import purge_expired_traces
+
+    # Cross-tenant beat task: maintenance session (BYPASSRLS role when configured, R04-08).
+    async with maintenance_session() as session:
+        counts = await purge_expired_traces(session, now=datetime.now(tz=UTC))
+    _logger.info("agents.traces.purged", **counts)
+    return counts
 
 
 # ── Worker execution (R06-13, AGENT_RUN_EXECUTION=worker) ─────────────────────────────

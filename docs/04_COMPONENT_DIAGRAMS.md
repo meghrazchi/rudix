@@ -228,7 +228,7 @@ dead-letter exchange), `app/workers/pools.py` (`POOL_NAMES`, `default_pool_queue
 the dead-letter consumer and the queue depth sampler. Pool queues can be overridden with
 `WORKER_POOL_<NAME>_QUEUES`. Beat tasks include `outbox.relay`, `documents.reap_stale`,
 `agents.runs.reap`, `usage.touch.flush`, `maintenance.retention.purge`,
-`maintenance.partitions.ensure`, `vector_index.drop_retired`, `ops.beat.heartbeat`,
+`agents.traces.purge`, `maintenance.partitions.ensure`, `vector_index.drop_retired`, `ops.beat.heartbeat`,
 `auth.tokens.purge_expired`, and the `billing.*` reconcile and retention tasks.
 
 ## 6. PostgreSQL
