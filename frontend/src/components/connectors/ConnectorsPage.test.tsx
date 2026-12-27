@@ -44,6 +44,7 @@ function makeProvider(
     display_name: "Confluence",
     enabled_by_default: true,
     has_oauth: true,
+    is_prepared: true,
     capabilities: {
       auth_type: "oauth2",
       capabilities: ["delta_sync", "attachments", "comments", "acls"],

@@ -109,6 +109,7 @@ def fake_service(monkeypatch: pytest.MonkeyPatch) -> _FakeService:
     svc = _FakeService()
     monkeypatch.setattr(connectors_http, "_service", lambda: svc)
     monkeypatch.setattr(connectors_http, "_ensure_default_sync_job", AsyncMock())
+    monkeypatch.setattr(connectors_http._setup_service, "is_complete", AsyncMock(return_value=True))
     return svc
 
 
@@ -176,6 +177,11 @@ async def test_authenticated_oauth_callback(
     assert r.json()["provider_key"] == "confluence"
     assert r.json()["status"] == "active"
     assert str(fake_service.calls[-1][1]["organization_id"]) == str(org.id)
+    connectors_http._ensure_default_sync_job.assert_awaited_once()
+    # While the admin still has to choose what to sync, no job is created.
+    connectors_http._setup_service.is_complete.return_value = False
+    r = await cov_client.post(f"{BASE}/oauth/callback", headers=headers, json={"state": "s"})
+    assert r.status_code == 200
     connectors_http._ensure_default_sync_job.assert_awaited_once()
 
     fake_service.raises["complete_callback"] = OAuthStateValidationError("expired")

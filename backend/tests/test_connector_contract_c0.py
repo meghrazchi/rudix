@@ -111,6 +111,16 @@ class _Client:
         self.posts.append((url, data, headers or {}))
         return httpx.Response(200, json=self.answer, request=httpx.Request("POST", url))
 
+    def build_request(self, method: str, url: str, **kwargs: Any) -> httpx.Request:
+        return httpx.Request(method, url, **kwargs)
+
+    async def send(self, request: httpx.Request) -> httpx.Response:
+        body = request.content.decode()
+        self.posts.append(
+            (str(request.url), {"method": request.method, "body": body}, dict(request.headers))
+        )
+        return httpx.Response(200, request=request)
+
 
 @pytest.fixture
 def token_client(monkeypatch: pytest.MonkeyPatch) -> HttpOAuthTokenClient:

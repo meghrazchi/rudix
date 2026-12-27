@@ -193,6 +193,8 @@ def configure_logging(
             existing_handler.setLevel(resolved_level)
 
     install_query_credential_redaction()
+    # httpx logs every request URL at INFO; connector URLs name customer records.
+    logging.getLogger("httpx").setLevel(max(resolved_level, logging.WARNING))
 
     renderer: Any
     if resolved_format == LOG_FORMAT_JSON:

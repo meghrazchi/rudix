@@ -39,6 +39,7 @@ from app.domains.connectors.providers.confluence.normalizer import (
     normalize_page,
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -168,7 +169,8 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         # download_file_content can return them without a second HTTP call.
         # Confluence Cloud's v1 GET /content/{id} returns 410 for some pages
         # even though the CQL search endpoint serves them fine.
-        self._page_body_cache: dict[str, tuple[str, str]] = {}  # page_id -> (body_text, title)
+        # page_id -> (body_text, title), per connection: page IDs repeat between sites.
+        self._page_body_cache: ScopedMemory[tuple[str, str]] = ScopedMemory()
 
     # ------------------------------------------------------------------
     # ConnectorProviderAdapter contract
@@ -201,6 +203,7 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         ext_src_uuid = UUID(external_source_id) if external_source_id else None
 
         pages, has_next = await self._search_pages(
+            credential=decrypted_credential,
             cloud_id=cloud_id,
             access_token=access_token,
             cql=cql,
@@ -268,6 +271,7 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         ext_src_uuid = UUID(external_source_id) if external_source_id else None
 
         pages, has_next = await self._search_pages(
+            credential=decrypted_credential,
             cloud_id=cloud_id,
             access_token=access_token,
             cql=cql,
@@ -395,7 +399,7 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         Falls back to an API fetch only on a cache miss (e.g. test scenarios).
         """
         del mime_type
-        cached = self._page_body_cache.pop(provider_item_id, None)
+        cached = self._page_body_cache.pop(decrypted_credential, provider_item_id)
         if cached is not None:
             body_text, title = cached
             if not body_text.strip():
@@ -424,14 +428,14 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         filename = f"{title[:200]}.txt"
         return body_text.encode("utf-8"), filename, "text/plain"
 
-    def _cache_page_body(self, page: dict[str, Any]) -> None:
+    def _cache_page_body(self, credential: dict[str, Any], page: dict[str, Any]) -> None:
         page_id = page.get("id", "")
         if not page_id:
             return
         body_html = (page.get("body") or {}).get("storage", {}).get("value", "")
         body_text = _storage_html_to_text(body_html)
         title = page.get("title") or page_id
-        self._page_body_cache[page_id] = (body_text, title)
+        self._page_body_cache.put(credential, page_id, (body_text, title))
 
     # ------------------------------------------------------------------
     # Private HTTP helpers
@@ -440,6 +444,7 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
     async def _search_pages(
         self,
         *,
+        credential: dict[str, Any],
         cloud_id: str,
         access_token: str,
         cql: str,
@@ -464,7 +469,7 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         data = cast(dict[str, Any], response.json())
         pages = cast(list[dict[str, Any]], data.get("results", []))
         for page in pages:
-            self._cache_page_body(page)
+            self._cache_page_body(credential, page)
         has_next = "_links" in data and "next" in (data.get("_links") or {})
         return pages, has_next
 

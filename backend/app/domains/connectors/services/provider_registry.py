@@ -73,7 +73,11 @@ def build_default_provider_registry() -> ProviderRegistry:
         _google_drive_provider(),
         _microsoft_sharepoint_onedrive_provider(),
         _notion_provider(),
-        *(module.REGISTRATION for module in discover_provider_modules("registration")),
+        # Self-contained packages must report access (docs/39_BUILDING_A_CONNECTOR.md).
+        *(
+            module.REGISTRATION.model_copy(update={"reports_access": True})
+            for module in discover_provider_modules("registration")
+        ),
     ):
         registry.register(provider)
     return registry
@@ -112,16 +116,19 @@ def _confluence_provider() -> ProviderRegistration:
                     "items": {"type": "string"},
                     "title": "Space keys",
                     "description": "Confluence space keys to sync. Leave blank to sync all accessible spaces.",
+                    "default": [],
                 },
                 "cql_filter": {
                     "type": "string",
                     "title": "CQL filter",
                     "description": "Additional Confluence query predicate applied to every sync.",
+                    "default": "",
                 },
                 "include_comments": {
                     "type": "boolean",
                     "title": "Include page comments",
                     "description": "Import page comments as searchable items.",
+                    "default": False,
                 },
             },
             "additionalProperties": False,
@@ -186,9 +193,19 @@ def _google_drive_provider() -> ProviderRegistration:
         config_schema={
             "type": "object",
             "properties": {
-                "folder_ids": {"type": "array", "items": {"type": "string"}},
-                "drive_ids": {"type": "array", "items": {"type": "string"}},
-                "include_shared_drives": {"type": "boolean"},
+                "folder_ids": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "title": "Folder IDs",
+                    "description": "Only sync these folders. Leave blank to sync every file.",
+                    "default": [],
+                },
+                "include_shared_drives": {
+                    "type": "boolean",
+                    "title": "Include shared drives",
+                    "description": "Also sync files of the shared drives the account can open.",
+                    "default": False,
+                },
             },
             "additionalProperties": False,
         },
@@ -246,24 +263,28 @@ def _microsoft_sharepoint_onedrive_provider() -> ProviderRegistration:
                     "items": {"type": "string"},
                     "title": "SharePoint site IDs",
                     "description": "Composite IDs in the form site:<site-id>. Leave blank to discover sources first.",
+                    "default": [],
                 },
                 "drive_ids": {
                     "type": "array",
                     "items": {"type": "string"},
                     "title": "Drive IDs",
                     "description": "Composite IDs in the form drive:<drive-id> for SharePoint libraries or OneDrive drives.",
+                    "default": [],
                 },
                 "folder_ids": {
                     "type": "array",
                     "items": {"type": "string"},
                     "title": "Folder IDs",
                     "description": "Composite IDs in the form folder:<drive-id>:<folder-id> to scope sync to subfolders.",
+                    "default": [],
                 },
                 "allowed_file_types": {
                     "type": "array",
                     "items": {"type": "string"},
                     "title": "Allowed file types",
                     "description": "Allowed MIME types or exports such as application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document, text/plain, or text/markdown.",
+                    "default": [],
                 },
                 "max_file_size_mb": {
                     "type": "integer",
@@ -271,38 +292,14 @@ def _microsoft_sharepoint_onedrive_provider() -> ProviderRegistration:
                     "maximum": 10_240,
                     "title": "Max file size (MB)",
                     "description": "Skip downloaded files larger than this limit before ingestion.",
-                },
-                "include_folder_paths": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "title": "Include folder paths",
-                    "description": "Only sync items whose relative folder path matches one of these prefixes.",
-                },
-                "exclude_folder_paths": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "title": "Exclude folder paths",
-                    "description": "Skip items under matching folder path prefixes.",
-                },
-                "sync_frequency_minutes": {
-                    "type": "integer",
-                    "minimum": 5,
-                    "maximum": 10_080,
-                    "title": "Sync frequency (minutes)",
-                    "description": "Suggested sync cadence for this source set.",
-                },
-                "max_downloads_per_sync": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 100_000,
-                    "title": "Max downloads per sync",
-                    "description": "Safety cap for downloaded files during a single sync run.",
+                    "default": 250,
                 },
                 "permission_import_behavior": {
                     "type": "string",
                     "enum": ["none", "direct"],
                     "title": "Permission import behavior",
                     "description": "Choose whether to import direct SharePoint/OneDrive permissions for ACL-aware citations.",
+                    "default": "direct",
                 },
             },
             "additionalProperties": False,
@@ -361,27 +358,26 @@ def _notion_provider() -> ProviderRegistration:
                     "items": {"type": "string"},
                     "title": "Page IDs",
                     "description": "Scope sync to specific Notion page UUIDs. Leave blank to sync all accessible pages.",
+                    "default": [],
                 },
                 "database_ids": {
                     "type": "array",
                     "items": {"type": "string"},
                     "title": "Database IDs",
                     "description": "Scope sync to specific Notion database UUIDs.",
-                },
-                "include_child_pages": {
-                    "type": "boolean",
-                    "title": "Include child pages",
-                    "description": "Recursively include child pages of selected pages.",
+                    "default": [],
                 },
                 "include_comments": {
                     "type": "boolean",
                     "title": "Include page comments",
                     "description": "Import page-level comments as searchable items.",
+                    "default": False,
                 },
                 "include_attachments": {
                     "type": "boolean",
                     "title": "Include file attachments",
                     "description": "Download and ingest file/image/PDF blocks attached to pages.",
+                    "default": False,
                 },
                 "max_page_depth": {
                     "type": "integer",
@@ -389,18 +385,7 @@ def _notion_provider() -> ProviderRegistration:
                     "maximum": 10,
                     "title": "Max block depth",
                     "description": "Maximum depth of nested blocks to traverse when rendering page content.",
-                },
-                "import_property_metadata": {
-                    "type": "boolean",
-                    "title": "Import database properties",
-                    "description": "Include database property values in item metadata for richer search context.",
-                },
-                "sync_frequency_minutes": {
-                    "type": "integer",
-                    "minimum": 5,
-                    "maximum": 10_080,
-                    "title": "Sync frequency (minutes)",
-                    "description": "Suggested sync cadence for this workspace.",
+                    "default": 5,
                 },
             },
             "additionalProperties": False,
