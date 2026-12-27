@@ -275,6 +275,77 @@ async def test_unreadable_item_is_kept_and_tried_again(stack: FakeStack) -> None
     assert set(changed) == {"question:1", "collection:7"}
 
 
+@pytest.mark.parametrize("status", [400, 403])
+async def test_one_refused_question_does_not_stop_the_others(stack: FakeStack, status: int) -> None:
+    stack.faults["/questions/1/answers"] = (status, {}, {})
+    adapter, given = stack.adapter(), credential()
+
+    items, cursor = await full(adapter, given)
+
+    assert set(items) == ALL
+    assert cursor["known"]["question:1"] == ""
+    with pytest.raises(ConnectorContentError):
+        await text_of(adapter, items["question:1"], given)
+
+
+async def test_a_call_ends_after_many_requests(
+    stack: FakeStack, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ten questions with hundreds of comments would not fit into the time of one call."""
+    monkeypatch.setattr(walker, "MAX_REQUESTS_WITH_READS", 6)
+    stack.page_size = 100
+    stack.answers = {
+        number: [answer(number * 10 + n, "Yes", commentCount=1) for n in range(5)]
+        for number in (1, 2, 3)
+    }
+    adapter, given = stack.adapter(), credential()
+    cursor: dict[str, Any] = {}
+    seen: list[int] = []
+    found: set[str] = set()
+    for _ in range(20):
+        stack.requests.clear()
+        page = await adapter.list_items(**arguments(given, cursor))
+        seen.append(len(stack.requests))
+        found |= {item.provider_item_id for item in page.items}
+        if not page.has_more:
+            break
+        cursor = page.next_cursor or {}
+    assert found == ALL
+    assert max(seen) <= 6 + 6
+
+
+async def test_another_team_in_the_middle_of_a_pass(stack: FakeStack) -> None:
+    """The numbers of the first team must not hide the items of the second one."""
+    first = await stack.adapter().list_items(**arguments(credential(), {}, 1))
+    other = credential("https://acme.stackenterprise.co")
+
+    page = await stack.adapter().list_items(**arguments(other, first.next_cursor or {}, 1))
+
+    assert [item.provider_item_id for item in page.items] == ["question:1"]
+    assert (
+        await stack.adapter().delta_sync(**arguments(other, first.next_cursor or {}))
+    ).full_pass_needed
+
+
+async def test_a_text_of_another_team_opens_for_nobody(stack: FakeStack) -> None:
+    items, _ = await full(stack.adapter(), credential())
+    item = items["question:1"]
+    downloads = [
+        await stack.adapter().download_file_content(
+            provider_item_id="question:1",
+            mime_type=None,
+            decrypted_credential=given,
+            metadata=item.metadata,
+        )
+        for given in (credential(), credential("https://acme.stackenterprise.co"))
+    ]
+
+    same, foreign = (item.access.narrowed_by(d.access) for d in downloads)
+
+    assert same.digest() == item.access.digest()
+    assert not foreign.readers
+
+
 async def test_find_gone(stack: FakeStack) -> None:
     stack.articles[0]["state"] = "draft"
     stack.faults["/questions/2"] = (403, {}, {})

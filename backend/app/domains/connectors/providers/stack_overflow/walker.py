@@ -4,7 +4,7 @@ API v3 has no list of changes, so every run walks the lists of questions, articl
 collections. The cursor keeps what each listed item looked like (``known``); a delta reads
 only what looks different, and asks for every missing item by id before it reports it gone.
 
-A cursor is ``{"phase", "page", "offset", "last", "known", "seen"}``; ``done`` starts a delta.
+A cursor is ``{"phase", "team", "page", "offset", "last", "known", "seen"}``; ``done`` starts a delta.
 A full pass is the same walk with nothing known.
 """
 
@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from app.domains.connectors.providers.stack_overflow.access import members_group_id
 from app.domains.connectors.providers.stack_overflow.client import (
     StackClient,
     StackNotFoundError,
@@ -37,6 +38,8 @@ from app.domains.connectors.services.provider_adapter import (
 MAX_REQUESTS = 10
 # Items read with their answers and comments in one call.
 MAX_READS = 10
+# One call has a time limit, and a question with many comments takes hundreds of requests.
+MAX_REQUESTS_WITH_READS = 150
 MAX_LIST_PAGES = 1000
 MAX_ITEMS = 30_000
 DONE = "done"
@@ -63,7 +66,14 @@ def kinds_of(settings: Settings) -> list[str]:
 
 
 def start(settings: Settings, known: dict[str, str]) -> Cursor:
-    return {"phase": kinds_of(settings)[0], "page": 1, "offset": 0, "known": known, "seen": {}}
+    return {
+        "phase": kinds_of(settings)[0],
+        "team": members_group_id(settings.account),
+        "page": 1,
+        "offset": 0,
+        "known": known,
+        "seen": {},
+    }
 
 
 def _following(settings: Settings, kind: str) -> str:
@@ -92,7 +102,7 @@ async def _list(client: StackClient, kind: str, number: int) -> tuple[list[dict[
 async def _read(client: StackClient, kind: str, row: Row, mark: str | None) -> Found:
     try:
         text = await read_text(client, kind, row)
-    except ConnectorContentError:
+    except (ConnectorContentError, ConnectorPermissionError):
         # Listed but unreadable: kept as an item, and its download says why.
         return Found(kind, row, None, f"unread:{mark}")
     return Found(kind, row, text, hash_text(text))
@@ -108,9 +118,13 @@ async def walk(
     budget = max(1, min(page_size, MAX_READS))
     found: list[Found] = []
     reads = 0
+
+    def may_read() -> bool:
+        return reads < budget and client.requests < MAX_REQUESTS_WITH_READS
+
     for _ in range(MAX_REQUESTS):
         kind = state["phase"]
-        if kind not in kinds_of(settings) or found or reads >= budget:
+        if kind not in kinds_of(settings) or found or not may_read():
             break
         number, offset = state["page"], state["offset"]
         rows, more = await _list(client, kind, number)
@@ -118,7 +132,7 @@ async def walk(
         if number > 1 and offset == 0 and ids and ids == state.get("last"):
             raise ConnectorProviderUnavailableError("Stack Overflow repeats a page of a list.")
         position = offset
-        while position < len(rows) and reads < budget:
+        while position < len(rows) and may_read():
             row = rows[position]
             position += 1
             key = f"{kind}:{row['id']}"

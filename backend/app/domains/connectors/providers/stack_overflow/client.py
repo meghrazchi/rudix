@@ -78,6 +78,9 @@ def _check(status: int, headers: httpx.Headers) -> None:
         raise ConnectorPermissionError("Stack Overflow denied access to this token.")
     if status == 404:
         raise StackNotFoundError("The Stack Overflow record was not found.")
+    if 400 <= status < 500 and status not in (408, 425):
+        # About this one request: asking again gives the same answer.
+        raise ConnectorContentError(f"Stack Overflow refused the request with status {status}")
     if status != 200:
         raise ConnectorProviderUnavailableError(f"Stack Overflow returned status {status}")
 
@@ -96,8 +99,10 @@ class StackClient:
         self._http = http
         self._path = path
         self._extensions = dict(extensions)
+        self.requests = 0
 
     async def _get(self, path: str, params: Mapping[str, str | int] | None = None) -> Any:
+        self.requests += 1
         body = bytearray()
         try:
             async with self._http.stream(
