@@ -12,13 +12,14 @@ from app.domains.connectors.providers.asana import client as client_module
 from app.domains.connectors.providers.asana import normalizer
 from app.domains.connectors.providers.asana.plugin import ADAPTER
 from app.domains.connectors.providers.asana.registration import REGISTRATION
-from app.domains.connectors.schemas.access import AccessPrincipal, GroupMembers
+from app.domains.connectors.schemas.access import AccessPrincipal, GroupMembers, ItemAccess
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
     ConnectorPermissionError,
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
+    Download,
 )
 from tests.test_connector_asana_fake import FakeAsana, error, ok, project, task
 
@@ -313,6 +314,77 @@ async def test_members_of_projects_and_teams() -> None:
     # A hidden team adds nobody.
     fake.routes["/teams/3/team_memberships"] = error(403)
     assert (await _members(fake, "project:2"))[0].members == (ann,)
+
+
+async def test_people_of_a_public_project() -> None:
+    """Asana's guests are those with an address of another domain."""
+    people = [
+        _ANN,
+        {"gid": "8", "email": "bob@Example.test"},
+        {"gid": "9", "email": "guest@example.test.evil.test"},
+        {"gid": "10", "email": "guest@sub.example.test"},
+        {"gid": "11", "email": None},
+    ]
+    guest = {"gid": "12", "email": "invited@partner.test"}
+    public: dict[str, Any] = {"privacy": "public_to_workspace"}
+    fake = FakeAsana()
+    fake.routes = {
+        "/projects/1": ok(project("1", **public, members=[guest], team={"gid": "3"})),
+        "/projects/2": ok(project("2", **public, members=[])),
+        "/workspaces/30": ok(
+            {"gid": "30", "is_organization": True, "email_domains": ["Example.test", ""]}
+        ),
+        "/users": ok(people),
+    }
+    ann, bob = (
+        AccessPrincipal.user(g, f"{n}@example.test") for g, n in (("7", "ann"), ("8", "bob"))
+    )
+    groups = await _members(fake, "project:1", "project:2")
+    assert [group.members for group in groups] == [
+        (AccessPrincipal.user("12", "invited@partner.test"), ann, bob),
+        (ann, bob),
+    ]
+    assert [asked["workspace"] for asked in fake.asked("/users")] == ["30"], "read once"
+
+
+@pytest.mark.parametrize(
+    "workspace",
+    [
+        ok({"gid": "30", "is_organization": False, "email_domains": ["example.test"]}),
+        ok({"gid": "30", "is_organization": True}),
+        ok({"gid": "30", "is_organization": True, "email_domains": []}),
+        error(403),
+    ],
+)
+async def test_without_domains_only_members_read_a_public_project(
+    workspace: httpx.Response,
+) -> None:
+    fake = FakeAsana()
+    fake.routes = {
+        "/projects/1": ok(project("1", "public_to_workspace", members=[_ANN])),
+        "/workspaces/30": workspace,
+        "/users": ok([{"gid": "8", "email": "bob@example.test"}, {"gid": "9", "email": ""}]),
+    }
+    groups = await _members(fake, "project:1")
+    assert [member.provider_id for member in groups[0].members] == ["7"]
+
+
+async def test_a_text_that_is_read_again_brings_its_readers() -> None:
+    fake = FakeAsana()
+    fake.routes = {
+        "/projects/1": ok(project("1")),
+        "/tasks/10": ok(task(projects=("9", "1"))),
+        "/tasks/11": ok({**task("11"), "projects": None}),
+    }
+    found = {i: await _download(fake, i) for i in ("project:1", "task:10", "task:11")}
+    assert all(isinstance(entry, Download) for entry in found.values())
+    readers = {i: [r.provider_id for r in entry.access.readers] for i, entry in found.items()}
+    assert readers == {
+        "project:1": ["project:1"],
+        "task:10": ["project:1", "project:9"],
+        "task:11": [],
+    }
+    assert found["task:11"].access == ItemAccess.unknown()
 
 
 async def test_groups_that_cannot_be_read() -> None:

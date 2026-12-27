@@ -164,7 +164,7 @@ def test_times() -> None:
         (("1",), "restricted", ["project:1"]),
         (("1", "2"), "restricted", ["project:1", "project:2"]),
         # Whoever can open one of the projects can open the task.
-        (("1", "3"), "public_in_source", []),
+        (("1", "3"), "restricted", ["project:1", "project:3"]),
         # Not chosen: its readers are unknown here and get nothing.
         (("1", "9"), "restricted", ["project:1"]),
         (("4",), "unknown", []),
@@ -196,21 +196,22 @@ async def test_a_task_without_a_list_of_projects_is_closed() -> None:
         "/tasks": ok([{**task(), "projects": None}]),
     }
     items, _ = await fake.full()
-    assert items["project:1"].access == ItemAccess.public()
+    # Public in its workspace is not public: guests cannot open it.
+    assert items["project:1"].access.mode is ItemAccessMode.restricted
     assert items["task:10"].access == ItemAccess.unknown()
 
 
 async def test_a_new_access_mode_sends_every_task_again() -> None:
     fake = FakeAsana(projects=["1", "2"])
     fake.routes = {
-        "/projects/1": ok(project("1", "public_to_workspace")),
+        "/projects/1": ok(project("1", None)),
         "/projects/2": ok(project("2")),
         "/tasks": lambda request: ok(
             [task()] if "modified_since" not in request.url.params else []
         ),
     }
     items, cursor = await fake.full(page_size=1)
-    assert items["task:10"].access.mode is ItemAccessMode.public_in_source
+    assert items["task:10"].access.mode is ItemAccessMode.unknown
     fake.routes["/projects/1"] = ok(project("1", "private"))
     fake.requests.clear()
     changed, page = await fake.delta(cursor, page_size=1)
@@ -218,6 +219,29 @@ async def test_a_new_access_mode_sends_every_task_again() -> None:
     assert ["modified_since" in asked for asked in fake.asked("/tasks")] == [False, True]
     changed, _ = await fake.delta(page.next_cursor)
     assert set(changed) == {"project:1", "project:2"}
+
+
+async def test_projects_kept_as_public_before_are_sent_again() -> None:
+    fake = FakeAsana()
+    fake.routes = {"/projects/1": ok(project("1", "public_to_workspace")), "/tasks": ok([task()])}
+    _, cursor = await fake.full()
+    cursor["modes"] = {"1": "public"}
+    fake.requests.clear()
+    changed, _ = await fake.delta(cursor)
+    assert changed["task:10"].item.access.mode is ItemAccessMode.restricted
+    assert "modified_since" not in fake.asked("/tasks")[0]
+
+
+@pytest.mark.parametrize("page_size", [1, 100])
+async def test_projects_of_two_workspaces_are_refused(page_size: int) -> None:
+    fake = FakeAsana(projects=["1", "2"])
+    fake.routes = {
+        "/projects/1": ok(project("1", "public_to_workspace")),
+        "/projects/2": ok(project("2", "public_to_workspace", workspace={"gid": "31"})),
+        "/tasks": ok([]),
+    }
+    with pytest.raises(ConnectorContentError, match="belong to different workspaces"):
+        await fake.full(page_size)
 
 
 # -- what is gone ------------------------------------------------------------------------------------

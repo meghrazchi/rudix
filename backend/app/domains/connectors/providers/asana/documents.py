@@ -15,7 +15,7 @@ MAX_ATTACHMENT_PAGES = 10
 PROJECT_FIELDS = (
     "archived,created_at,current_status.author.name,current_status.created_at,"
     "current_status.text,current_status.title,due_on,modified_at,name,notes,owner.name,"
-    "permalink_url,privacy_setting,start_on"
+    "permalink_url,privacy_setting,start_on,workspace"
 )
 TASK_FIELDS = (
     "assignee.name,completed,created_at,custom_fields.display_value,custom_fields.name,"

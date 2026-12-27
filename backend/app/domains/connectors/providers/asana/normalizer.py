@@ -8,7 +8,7 @@ from typing import Any
 from uuid import UUID
 
 from app.domains.connectors.providers.asana.client import gid_of
-from app.domains.connectors.schemas.access import ItemAccess, ItemAccessMode
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_text
 from app.domains.connectors.sdk.transcript import Entry, render_document
@@ -54,6 +54,12 @@ def _custom_fields(task: Mapping[str, Any]) -> dict[str, str]:
             # Two fields can have the same name.
             found[name if name not in found else f"{name} ({field.get('gid')})"] = value
     return found
+
+
+def task_projects(task: Mapping[str, Any]) -> list[str]:
+    """Without a list of projects nobody knows who can open the task."""
+    named = task.get("projects")
+    return sorted(gid_of(entry) for entry in named) if isinstance(named, list) else []
 
 
 def task_title(task: Mapping[str, Any]) -> str:
@@ -129,14 +135,11 @@ def _address(entry: Mapping[str, Any]) -> str:
 
 
 def _item(organization_id: str, access: ItemAccess, **values: Any) -> NormalizedExternalItem:
-    is_public = access.mode is ItemAccessMode.public_in_source
     return NormalizedExternalItem(
         organization_id=UUID(organization_id),
         provider_key=PROVIDER,
         sync_version=1,
-        visibility=(
-            ExternalItemVisibility.org_wide if is_public else ExternalItemVisibility.restricted
-        ),
+        visibility=ExternalItemVisibility.restricted,
         access=access,
         acl_hash=access.digest(),
         **values,

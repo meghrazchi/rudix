@@ -28,7 +28,13 @@ def error(status: int, **headers: str) -> httpx.Response:
 
 
 def project(gid: str = "1", privacy: str | None = "private", **changes: Any) -> dict[str, Any]:
-    return {"gid": gid, "name": f"Project {gid}", "privacy_setting": privacy, **changes}
+    return {
+        "gid": gid,
+        "name": f"Project {gid}",
+        "privacy_setting": privacy,
+        "workspace": {"gid": "30"},
+        **changes,
+    }
 
 
 def task(gid: str = "10", projects: tuple[str, ...] = ("1",), **changes: Any) -> dict[str, Any]:

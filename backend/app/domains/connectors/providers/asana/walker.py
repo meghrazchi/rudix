@@ -29,6 +29,7 @@ from app.domains.connectors.providers.asana.normalizer import (
     project_item,
     project_text,
     task_item,
+    task_projects,
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.services.provider_adapter import ConnectorContentError
@@ -111,8 +112,9 @@ class Walker:
     ) -> dict[str, Any]:
         end = run["index"] + self.page_size
         modes = dict(run["modes"])
+        run = dict(run)
         for gid in self.settings.projects[run["index"] : end]:
-            modes[gid] = await self._project(gid, page)
+            modes[gid] = await self._project(gid, run, page)
             if modes[gid] == GONE and known.get(gid, GONE) != GONE:
                 raise FullPassNeeded  # its tasks are in no list any more
         if end < len(self.settings.projects):
@@ -127,12 +129,18 @@ class Walker:
             len(projects),
         )
 
-    async def _project(self, gid: str, page: Changes) -> str:
+    async def _project(self, gid: str, run: dict[str, Any], page: Changes) -> str:
         """Add the project with its files; returns its access mode."""
         try:
             project = await documents.get_project(self.client, gid)
         except AsanaNotFoundError:
             return GONE
+        workspace = gid_of(project.get("workspace"))
+        if run.setdefault("workspace", workspace) != workspace:
+            raise ConnectorContentError(
+                "The chosen Asana projects belong to different workspaces. "
+                "Choose projects of one workspace, and connect the others separately."
+            )
         mode = project_mode(project)
         text = project_text(project)
         access = access_through([gid], {gid: mode})
@@ -211,10 +219,7 @@ class Walker:
                 page.items.append((f"task:{gid}", None))
                 return
             raise
-        named = task.get("projects")
-        projects = sorted(gid_of(entry) for entry in named) if isinstance(named, list) else []
-        chosen = [entry for entry in projects if entry in modes]
-        # Without a list of projects nobody knows who can open the task.
+        chosen = [entry for entry in task_projects(task) if entry in modes]
         access = access_through(chosen, modes)
         parent = chosen[0] if chosen else listed_in
         item = task_item(self.organization_id, task, text, parent, access)

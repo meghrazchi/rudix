@@ -41,9 +41,9 @@ Not synced:
 | `tasks:read`, `custom_fields:read` | Tasks and the values of their fields |
 | `stories:read` | Comments |
 | `attachments:read` | Files |
-| `users:read` | Addresses of members, to match them with people in Rudix |
+| `users:read` | Addresses of members and of the people of the organization, to match them with people in Rudix |
 | `teams:read`, `team_memberships:read` | People of a team that a project is open to |
-| `workspaces:read` | The list of projects to choose from |
+| `workspaces:read` | The list of projects to choose from, and the email domains of the organization |
 
 Access tokens last an hour and are refreshed. Disconnecting gives the refresh token back, which
 ends the access tokens too.
@@ -52,8 +52,11 @@ ends the access tokens too.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `projects` | none | Picked from a list after signing in, at most 500 |
+| `projects` | none | Picked from a list after signing in, at most 500, all of **one workspace** |
 | `include_attachments` | true | Advanced: read uploaded files |
+
+Projects of a second workspace are refused with a message: connect them separately. So every
+connection stands for one organization at Asana and its people.
 
 After a change, the next sync notes that everything has to be read again, and the one after it is a
 full pass, which removes what is no longer selected.
@@ -74,22 +77,26 @@ full pass, which removes what is no longer selected.
 
 | Project | Readers |
 |---|---|
-| `public_to_workspace` | `public()` |
+| `public_to_workspace` | The project as a group: its members, and the people of the organization without its guests |
 | `private` | The project as a group: its members |
 | `private_to_team` (deprecated by Asana) | The same, plus the team without people who have limited access |
 | Missing or unknown setting | `unknown()`, which is closed |
 
 - A task or its file is open to the readers of **all chosen projects it is in**, together, as in
-  Asana. If one of them is public, it is public.
+  Asana.
 - A task whose list of projects is missing, or names no chosen project, is `unknown()`.
 - People who see a task in Asana only as its assignee or follower, or through a project that was not
   chosen, do not see it in Rudix.
 - **Teams added as members of a private project are not seen**, so their people get no access in
   Rudix unless they are members themselves. See the next section.
-- "Public" does not leave out Asana guests. A guest who also has an account in Rudix would see
-  documents of public projects.
-- People are read again after every sync. When a project's privacy changes, the next delta sends
-  all of its tasks again.
+- **Guests.** Asana calls everybody a guest whose address is not in a domain of the organization,
+  and shows them only what was shared with them. Its own mark (`is_guest`) needs "Full permissions",
+  so the connector compares the addresses with `email_domains` of the organization. A guest reads a
+  public project only as its member. In a workspace that is no organization, without domains, or
+  when Asana does not show the people, only the members of a public project read it.
+- People are read again after every sync. A project that turns private closes its group then.
+- When a text is read again after the listing, the readers are read with it. A task that left a
+  project in between does not reach the readers of that project.
 
 ## Why not everything
 
@@ -112,6 +119,8 @@ The tests use handwritten answers. Try with a real app before release:
 - sign-in with exactly these scopes, and that `current_status` and `members.email` come with them;
 - that a task added to a project, moved, or with an edited comment is in `modified_since`. The
   documentation contradicts itself about moves: the parameter counts them, `modified_at` does not;
+- that `/users` with a workspace lists everybody of the organization, and that `email_domains` has
+  every approved domain. A missing one closes public projects to its people;
 - the hosts of files. Allowed are Amazon S3 and `asanausercontent.com`; Asana documents only an S3
   example. Another host gives "no usable address for a file" and the file is left out;
 - that an expired place is answered with status 400, as people report in Asana's forum.
@@ -135,4 +144,5 @@ Checked on 2026-12-27: [API description](https://github.com/Asana/openapi/blob/m
 [errors](https://developers.asana.com/docs/errors),
 [project privacy](https://forum.asana.com/t/change-upcoming-changes-to-project-privacy-settings/487164),
 [teams as members](https://forum.asana.com/t/change-project-team-sharing-is-coming/740939),
+[guests](https://help.asana.com/s/article/guest-basics),
 [private custom fields](https://forum.asana.com/t/new-private-custom-fields/1031573).

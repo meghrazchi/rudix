@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from tests.connector_simulation.oauth import Revoke, SignIn
-from tests.connector_simulation.service import PUBLIC, Arrives, Expect, Readers, Service, millis
+from tests.connector_simulation.service import Arrives, Expect, Service, millis
 from tests.connector_simulation.wire import Answer, Call, check, route
 
 _DOCS = "https://developers.asana.com"
@@ -69,6 +69,7 @@ class Asana(Service):
     # Projects, two of the team's tasks, one of the public ones, and the end.
     pages = 5
     main_route = "tasks"
+    narrows = True
     arrives = {
         "edit": Arrives.next,
         "new": Arrives.next,
@@ -90,6 +91,12 @@ class Asana(Service):
         self.users = {
             gid: {"gid": gid, "name": self.own(name), "email": self.person(name.lower())}
             for gid, name in (("1401", "Olga"), ("1402", "Vera"), ("1403", "Tim"), ("1404", "Lea"))
+        }
+        # An address of another domain makes a guest at Asana.
+        self.users["1405"] = {
+            "gid": "1405",
+            "name": self.own("Gina"),
+            "email": "gina@guests.example.test",
         }
         self.members = ["1401", "1402"]
         self.projects = {
@@ -123,6 +130,7 @@ class Asana(Service):
             "permalink_url": f"https://app.asana.com/1/{_SPACE}/project/{gid}",
             "privacy_setting": privacy,
             "team": {"gid": _TEAM, "name": "Makers"},
+            "workspace": {"gid": _SPACE, "name": "A"},
             "current_status": {
                 "gid": f"9{gid}",
                 "title": "On track",
@@ -137,8 +145,15 @@ class Asana(Service):
         # The team: Tim. Lea has limited access and is no reader.
         return frozenset(self.users[gid]["email"] for gid in [*self.members, "1403"])
 
-    def _readers(self, projects: list[str]) -> Readers:
-        return PUBLIC if _OPEN in projects else self._closed_readers
+    @property
+    def _open_readers(self) -> frozenset[str]:
+        """Everybody of the organization, without its guest."""
+        return frozenset(user["email"] for gid, user in self.users.items() if gid != "1405")
+
+    def _readers(self, projects: list[str]) -> frozenset[str]:
+        if _OPEN in projects:
+            return self._open_readers
+        return self._closed_readers if _CLOSED in projects else frozenset()
 
     def _expect_projects(self) -> None:
         for gid in (_CLOSED, _OPEN):
@@ -225,17 +240,38 @@ class Asana(Service):
         texts = (self.own("Launch is late"),)
         self.expected[f"project:{_CLOSED}"] = Expect(want.title, want.readers, texts)
 
+    def open_up(self) -> None:
+        self.move()
+
+    def restricts(self) -> str:
+        return f"task:{self.first}"
+
+    def restrict(self) -> str:
+        """Out of the public project, into the one of the team."""
+        secret = self.own("Olga did it")
+        self._change(self.first, notes=secret, projects=[{"gid": _CLOSED}])
+        for item_id, want in self.expected.items():
+            if item_id == f"task:{self.first}":
+                self.expected[item_id] = Expect(want.title, self._closed_readers, (secret,))
+            elif item_id.startswith("attachment:"):
+                self.expected[item_id] = Expect(
+                    want.title, self._closed_readers, want.text, want.content
+                )
+        return secret
+
     def rename(self) -> None:
         self._change(self.first, name="Printer is gone")
         self._expect(self.first, "Printer is gone", self.own("It smokes"))
 
     def move(self) -> None:
-        """Into the public project: another place, and everybody may read it."""
+        """Into the public project: another place, and the organization may read it."""
         self.tasks[self.first]["projects"] = [{"gid": _OPEN}]
         self.touched[self.first] = self._time()
         for item_id, want in self.expected.items():
             if item_id == f"task:{self.first}" or item_id.startswith("attachment:"):
-                self.expected[item_id] = Expect(want.title, PUBLIC, want.text, want.content)
+                self.expected[item_id] = Expect(
+                    want.title, self._open_readers, want.text, want.content
+                )
 
     def delete(self) -> None:
         del self.tasks[self.first]
@@ -244,9 +280,10 @@ class Asana(Service):
             del self.files[gid], self.expected[f"attachment:{gid}"]
 
     def access_lost(self) -> None:
+        before = self._closed_readers
         self.members.remove("1402")
         for item_id, want in self.expected.items():
-            if want.readers != PUBLIC:
+            if want.readers == before:
                 readers = self._closed_readers
                 self.expected[item_id] = Expect(want.title, readers, want.text, want.content)
 
@@ -312,6 +349,18 @@ class Asana(Service):
     def _workspaces(self, call: Call) -> Answer:
         return self._many(call, [{"gid": "1099", "name": "Personal"}, {"gid": _SPACE, "name": "A"}])
 
+    @route("GET", f"{_API}/workspaces/{{gid}}", optional=("opt_fields",))
+    def _workspace(self, call: Call, gid: str) -> Answer:
+        check(gid == _SPACE, "an unknown workspace")
+        domain = self.person("x").partition("@")[2]
+        return self._one(call, {"gid": gid, "is_organization": True, "email_domains": [domain]})
+
+    @route("GET", f"{_API}/users", query=("workspace",), optional=_LIST)
+    def _people(self, call: Call) -> Answer:
+        """Guests are in this list, and nothing in it marks them."""
+        check(call.query["workspace"] == _SPACE, "an unknown workspace")
+        return self._many(call, list(self.users.values()))
+
     @route("GET", f"{_API}/projects", query=("workspace",), optional=(*_LIST, "archived"))
     def _projects(self, call: Call) -> Answer:
         check(call.query["workspace"] in {"1099", _SPACE}, "an unknown workspace")
@@ -320,7 +369,7 @@ class Asana(Service):
 
     @route("GET", f"{_API}/projects/{{gid}}", optional=("opt_fields",))
     def _one_project(self, call: Call, gid: str) -> Answer:
-        members = [self.users[entry] for entry in self.members]
+        members = [self.users[entry] for entry in self.members] if gid == _CLOSED else []
         return self._one(call, {**self.projects[gid], "members": members})
 
     @route("GET", f"{_API}/teams/{{gid}}/team_memberships", optional=_LIST)

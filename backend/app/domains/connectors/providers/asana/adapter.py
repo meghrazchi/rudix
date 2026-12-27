@@ -10,10 +10,15 @@ import httpx
 
 from app.domains.connectors.providers.asana import documents
 from app.domains.connectors.providers.asana.access import (
+    MEMBERS,
+    PUBLIC_PRIVACY,
     TEAM_PRIVACY,
+    access_through,
     full_team_members,
     people,
+    project_mode,
     project_of_group,
+    without_guests,
 )
 from app.domains.connectors.providers.asana.client import AsanaClient, AsanaNotFoundError, gid_of
 from app.domains.connectors.providers.asana.config import AsanaSettings, is_gid
@@ -21,6 +26,7 @@ from app.domains.connectors.providers.asana.normalizer import (
     MAX_FILE_BYTES,
     file_mime,
     project_text,
+    task_projects,
 )
 from app.domains.connectors.providers.asana.walker import (
     Changes,
@@ -37,12 +43,15 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderAdapter,
     DeltaItem,
     DeltaPage,
+    Download,
     ItemPage,
     SourcePage,
 )
 from app.workers.base_task import TransientTaskError
 
 MAX_TEAM_PAGES = 100
+# With more people than this, the rest does not see public projects.
+MAX_PEOPLE_PAGES = 200
 MAX_WORKSPACE_PAGES = 5
 # Longer texts are read again instead of being kept.
 MAX_REMEMBERED_CHARS = 200_000
@@ -168,10 +177,16 @@ class AsanaAdapter(ConnectorProviderAdapter):
                 if kind == "attachment":
                     return await _download_attachment(client, gid)
                 if kind == "project":
-                    text = project_text(await documents.get_project(client, gid))
+                    project = await documents.get_project(client, gid)
+                    access = access_through([gid], {gid: project_mode(project)})
+                    text = project_text(project)
                 else:
                     task = await documents.get_task(client, gid)
+                    # Only narrows what was listed, so projects that were not chosen do no harm.
+                    projects = task_projects(task)
+                    access = access_through(projects, dict.fromkeys(projects, MEMBERS))
                     text = await documents.load_task_text(client, task)
+            return Download(text.encode("utf-8"), f"{kind}.txt", "text/plain", access)
         return text.encode("utf-8"), f"{kind}.txt", "text/plain"
 
     async def fetch_group_members(
@@ -179,13 +194,14 @@ class AsanaAdapter(ConnectorProviderAdapter):
     ) -> list[GroupMembers]:
         """People of each project. A project that is gone has none; an unclear one is left out."""
         groups: list[GroupMembers] = []
+        workspaces: dict[str, list[AccessPrincipal]] = {}
         async with self._client(decrypted_credential) as client:
             for group in group_ids:
                 gid = project_of_group(group)
                 if gid is None:
                     continue
                 try:
-                    members = await _project_members(client, gid)
+                    members = await _project_members(client, gid, workspaces)
                 except AsanaNotFoundError:
                     members = []
                 except (ConnectorPermissionError, ConnectorContentError):
@@ -245,17 +261,26 @@ class AsanaAdapter(ConnectorProviderAdapter):
         )
 
 
-async def _project_members(client: AsanaClient, gid: str) -> list[AccessPrincipal]:
-    """Members, and the whole team while Asana says that the project is open to it.
+async def _project_members(
+    client: AsanaClient, gid: str, workspaces: dict[str, list[AccessPrincipal]]
+) -> list[AccessPrincipal]:
+    """Members, and the whole team or organization while the project is open to it.
 
     Teams added as members are in no answer the read-only scopes allow, so people who come in
     only that way are missing here.
     """
-    project = await client.get(f"/projects/{gid}", fields="members.email,privacy_setting,team")
+    project = await client.get(
+        f"/projects/{gid}", fields="members.email,privacy_setting,team,workspace"
+    )
     members = project.get("members")
     if not isinstance(members, list):
         raise ConnectorContentError("Asana sent a project without its members")
     found = people(members)
+    if project.get("privacy_setting") == PUBLIC_PRIVACY:
+        workspace = gid_of(project.get("workspace"))
+        if workspace not in workspaces:
+            workspaces[workspace] = await _organization(client, workspace)
+        return found + workspaces[workspace]
     if project.get("privacy_setting") != TEAM_PRIVACY or not project.get("team"):
         return found
     try:
@@ -267,6 +292,18 @@ async def _project_members(client: AsanaClient, gid: str) -> list[AccessPrincipa
     except ConnectorPermissionError:
         return found
     return found + full_team_members(team)
+
+
+async def _organization(client: AsanaClient, gid: str) -> list[AccessPrincipal]:
+    """The people of an organization without its guests; nobody when Asana does not tell them."""
+    try:
+        workspace = await client.get(f"/workspaces/{gid}", fields="email_domains,is_organization")
+        users, _ = await client.get_all(
+            "/users", {"workspace": gid}, fields="email", max_pages=MAX_PEOPLE_PAGES
+        )
+    except ConnectorPermissionError:
+        return []
+    return without_guests(users, workspace)
 
 
 async def _download_attachment(client: AsanaClient, gid: str) -> tuple[bytes, str, str]:
