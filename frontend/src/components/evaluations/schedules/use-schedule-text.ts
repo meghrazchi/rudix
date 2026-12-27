@@ -16,7 +16,13 @@ export function weekdayName(day: number, locale: SupportedLocale): string {
   }).format(new Date(Date.UTC(2024, 0, 7 + day)));
 }
 
-function timeText(time: string, locale: SupportedLocale): string {
+/** Every zone this browser knows, with the one already chosen. */
+export function timeZones(current: string): string[] {
+  return [...new Set([current, "UTC", ...Intl.supportedValuesOf("timeZone")])];
+}
+
+/** "8:00 AM" for "08:00", as the language writes it. */
+export function timeText(time: string, locale: SupportedLocale): string {
   return new Intl.DateTimeFormat(locale, {
     timeStyle: "short",
     timeZone: "UTC",
