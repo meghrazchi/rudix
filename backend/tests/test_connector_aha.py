@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import json
+import time
+
+import httpx
 import pytest
 
 from app.domains.connectors.providers.aha import directory, walker
@@ -12,6 +16,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
     ConnectorProviderUnavailableError,
+    ConnectorRateLimitError,
     Download,
     MissingItem,
     default_sync_adapter_registry,
@@ -25,7 +30,6 @@ from tests.test_connector_aha_support import (
     FakeAha,
     arguments,
     credential,
-    delta,
     full,
     record,
 )
@@ -145,66 +149,61 @@ async def test_text_of_a_feature_with_requirements_and_comments() -> None:
 async def test_change_edit_and_deletion() -> None:
     fake = FakeAha()
     adapter = fake.adapter()
-    before, cursor = await full(adapter)
+    before, _ = await full(adapter)
     fake.records["feature:13"] = record(13)
     fake.records["feature:11"]["comments_count"] = 1
     fake.comments["11"] = [{"body": "new comment", "user": {}}]
     del fake.records["feature:12"]
-    items, gone, after, again = await delta(adapter, cursor, page_size=1)
-    assert gone == ["feature:12"] and not again and after is not None
-    assert items["feature:11"].content_hash != before["feature:11"].content_hash
-    assert "feature:13" in items
-    _, gone, _, _ = await delta(adapter, after)
-    assert gone == []
+    after, _ = await full(adapter, page_size=1)
+    assert sorted(after) == ["feature:11", "feature:13"]
+    assert after["feature:11"].content_hash != before["feature:11"].content_hash
 
 
-async def test_a_delta_keeps_what_it_cannot_prove_gone() -> None:
+async def test_every_run_is_a_full_pass() -> None:
+    page = await FakeAha().adapter().delta_sync(**arguments(credential(), {"index": 1}, 10))
+    assert page.full_pass_needed and page.items == [] and not page.has_more
+
+
+async def test_the_cursor_stays_small_however_many_records_there_are() -> None:
     fake = FakeAha()
-    adapter = fake.adapter()
-    _, cursor = await full(adapter)
-    # Not listed, but still readable: a page boundary moved.
-    fake.listed_elsewhere["feature:12"] = "9"
-    _, gone, after, _ = await delta(adapter, cursor)
-    assert gone == [] and after is not None and "feature:12" in after["known"]
-    fake.fail["/products/1/features"] = 403
-    _, gone, after, _ = await delta(adapter, after)
-    assert gone == [] and after is not None and len(after["known"]) == 2
-
-
-async def test_many_missing_records_ask_for_a_full_pass() -> None:
-    fake = FakeAha()
-    fake.records = {f"feature:{n}": record(n) for n in range(100, 125)}
-    adapter = fake.adapter()
-    _, cursor = await full(adapter)
-    fake.records = {}
-    _, gone, _, again = await delta(adapter, cursor)
-    assert gone == [] and again
+    fake.records = {f"feature:{n}": record(n) for n in range(1000, 1300)}
+    items, cursor = await full(fake.adapter(), page_size=50)
+    assert len(items) == 300
+    assert len(json.dumps(cursor)) < 2000
 
 
 async def test_other_settings_start_over() -> None:
     fake = FakeAha()
     adapter = fake.adapter()
-    _, cursor = await full(adapter)
-    page = await adapter.delta_sync(**arguments(credential(subdomain="other"), cursor, 10))
-    assert page.full_pass_needed and page.items == []
-    half = await adapter.list_items(**arguments(credential(include_ideas=True), cursor, 10))
-    assert half.next_cursor is not None and half.has_more
-    done = await adapter.list_items(**arguments(credential(), cursor, 10))
-    assert done.items == [] and not done.has_more
+    first = await adapter.list_items(**arguments(credential(), {}, 1))
+    assert first.next_cursor is not None
+    more = credential(workspaces=["1", "2"])
+    again = await adapter.list_items(**arguments(more, first.next_cursor, 1))
+    assert [i.provider_item_id for i in again.items] == [i.provider_item_id for i in first.items]
 
 
-async def test_a_delta_can_stop_and_go_on_while_confirming() -> None:
+async def test_a_limit_in_the_middle_keeps_what_was_read() -> None:
     fake = FakeAha()
-    fake.records = {f"feature:{n}": record(n) for n in range(100, 160)}
     adapter = fake.adapter()
-    _, cursor = await full(adapter, page_size=50)
-    for number in range(100, 119):
-        del fake.records[f"feature:{number}"]
-    for number in range(119, 125):
-        fake.listed_elsewhere[f"feature:{number}"] = "9"
-    _, gone, after, again = await delta(adapter, cursor, page_size=50)
-    assert len(gone) == 19 and not again
-    assert after is not None and len(after["known"]) == 41
+    reset = {"X-Ratelimit-Reset": str(time.time() + 40)}
+    fake.fail["/features/12"] = httpx.Response(429, headers=reset)
+    page = await adapter.list_items(**arguments(credential(), {}, 10))
+    assert [item.provider_item_id for item in page.items] == ["feature:11"]
+    assert page.has_more and page.next_cursor is not None
+    with pytest.raises(ConnectorRateLimitError):
+        await adapter.list_items(**arguments(credential(), page.next_cursor, 10))
+    fake.fail = {}
+    fake.calls = []
+    rest = await adapter.list_items(**arguments(credential(), page.next_cursor, 10))
+    assert [item.provider_item_id for item in rest.items] == ["feature:12"]
+    assert not any(call.url.path.endswith("/features/11") for call in fake.calls)
+
+
+async def test_a_row_without_an_id_does_not_stop_the_others() -> None:
+    fake = FakeAha()
+    fake.records["feature:13"] = {**record(13), "id": None}
+    items, _ = await full(fake.adapter())
+    assert sorted(items) == ["feature:11", "feature:12"]
 
 
 async def test_only_chosen_workspaces() -> None:
@@ -228,9 +227,8 @@ async def test_only_chosen_workspaces() -> None:
 async def test_one_refused_record_or_list_does_not_end_the_run(status: int) -> None:
     fake = FakeAha()
     fake.fail = {"/features/11": status, "/products/1/epics": status}
-    items, cursor = await full(fake.adapter())
+    items, _ = await full(fake.adapter())
     assert list(items) == ["feature:12"]
-    assert ("feature:11" in cursor.get("known", {})) == (status != 404) or cursor["phase"]
 
 
 async def test_refused_comments_are_named_in_the_text() -> None:
@@ -321,17 +319,19 @@ async def test_what_is_gone() -> None:
         "feature:8": record(8),
     }
     del fake.records["feature:8"]["product_id"]
-    fake.fail["/features/5"] = 403
+    fake.records["feature:10"] = record(10)
+    fake.fail = {"/features/5": 403, "/features/10": 422}
     here = "acme.aha.io/1"
     missing = [
         MissingItem("feature:1", "issue", here),
         MissingItem("feature:2", "issue", here),  # deleted
         MissingItem("feature:3", "issue", here),  # moved away
         MissingItem("feature:4", "issue", here),  # moved to another chosen one
-        MissingItem("feature:5", "issue", here),  # unclear
+        MissingItem("feature:5", "issue", here),  # closed to the signed-in person
         MissingItem("feature:6", "issue", "acme.aha.io/7"),  # not chosen any more
         MissingItem("feature:7", "issue", "old.aha.io/1"),  # account connected before
         MissingItem("feature:8", "issue", None),
+        MissingItem("feature:10", "issue", here),  # unclear
         MissingItem("idea:9", "issue", here),  # switched off
     ]
     gone = await fake.adapter().find_gone(
@@ -339,7 +339,7 @@ async def test_what_is_gone() -> None:
         provider_source_id=None,
         decrypted_credential=credential(workspaces=["1", "2"]),
     )
-    assert gone == {f"feature:{n}" for n in (2, 3, 6, 7)} | {"idea:9"}
+    assert gone == {f"feature:{n}" for n in (2, 3, 5, 6, 7)} | {"idea:9"}
 
 
 async def test_the_readers_of_a_workspace() -> None:

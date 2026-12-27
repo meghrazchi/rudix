@@ -61,7 +61,9 @@ projects of one connection must be of one account.
 - People carry no email address: Basecamp does not verify addresses and hides them from most
   users. Members link their account by signing in; Rudix reads `/my/profile.json` of the connected
   account once. This gives Rudix, for that one call, a token with all rights of the member (there
-  is nothing smaller to ask for).
+  is nothing smaller to ask for). Rudix never stores it and forgets it after the call, but Basecamp
+  has no address to end it: it stays valid at Basecamp for up to two weeks, unless the member removes
+  the app there.
 - Membership changes arrive with the next sync. A changed client visibility arrives with the next
   sync too.
 
@@ -74,8 +76,11 @@ pass is read by id before it is removed.
 
 Reading a project, or an item in it, that the account could join makes it join (documented by
 Basecamp). Rudix therefore reads inside a project only after the project list, which holds joined
-projects only, named it in the same step. A person removed from an all-access project in that very
-moment could be joined again.
+projects only, named it in the same step. Items and comments are read under the address of that
+project (`/buckets/{project}/...`, which Basecamp keeps "in perpetuity"), not by their number
+alone, so an item that sits elsewhere by now does not lead into another project. What remains: a
+person removed from an all-access project in that very moment could be joined again. Rudix sends no
+request that changes anything else.
 
 ## Limits
 
@@ -84,8 +89,10 @@ moment could be joined again.
 - Every run costs about one request per 100 items plus one per item with comments. Large accounts
   take long. Basecamp asks for HTTP caching, which the connector base cannot store.
 - Of an item with very many comments the oldest 20 pages are read.
-- A list, item, or list of project people that is refused or larger than 20 MB is passed over. What
-  Rudix already holds of it stays as it was, with its readers, until it can be read again.
+- A list, item, or list of project people that is refused or larger than 20 MB is passed over. Its
+  stored items are then read one by one: what is not found (404) or closed to the account (403) is
+  removed, and an unclear answer keeps the item. Their readers are the people of the project, which
+  are read at every sync; a list of people that cannot be read empties after seven days.
 
 ## API terms
 
@@ -109,6 +116,8 @@ of a customer's content was found. Have the current terms checked before offerin
 - That to-dos and items in folders carry the effective client visibility they inherit.
 - The host a download is forwarded to. Another host would leave files out.
 - Whether a second sign-in ends an earlier token of the same person.
+- What the project-scoped address answers for an item of another project (404 is expected; a
+  forward would stop the run, not be followed).
 - Whether Launchpad or Basecamp's own OAuth server is preferred for new apps; the latter has
   scopes, but the documentation read here describes registration at Launchpad only.
 

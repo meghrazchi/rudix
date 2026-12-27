@@ -25,8 +25,8 @@ account. Wrike's collaborator license cannot use API apps.
 |---|---|---|
 | `locations` | required | Spaces, folders, projects; everything inside is read |
 | `include_attachments` | on | Read uploaded files |
-| `trust_inherited_sharing` | off | The account does not use Selective Sharing (see Access) |
-| `open_public_spaces` | off | Public spaces are readable by all regular users |
+| `trust_inherited_sharing` | off | The account does not use Selective Sharing: sharing flows down (see Access) |
+| `open_public_spaces` | off | Public spaces are readable by all regular users; needs the setting above |
 
 ## Scopes
 
@@ -43,11 +43,11 @@ after disconnecting, remove the app in Wrike.
 - People and user groups in the `sharedIds` of a task, folder, or project can read it. A group
   includes its subgroups. Deactivated, pending, and deleted contacts give nothing.
 - Sharing that flows down from folders, projects, parent tasks, and spaces (including space
-  members) is applied only when it is certain. "Selective Sharing" (Pinnacle, Apex, legacy
-  Enterprise) stops that flow, and the API does not show where. So it is applied when the account
-  plan is Free, Premium, Business, or CreativeBusiness, or when the admin turns on
-  `trust_inherited_sharing`. Otherwise only direct sharing and direct space membership count.
-  This closes items; it never opens them.
+  members) is applied only when the admin turns on `trust_inherited_sharing`. "Selective Sharing"
+  (Pinnacle, Apex, legacy Enterprise) stops that flow, and the API does not show where. The name of
+  the plan does not settle it either: Wrike does not say what becomes of such folders when an
+  account moves to a smaller plan. While the setting is off, only people an item is shared with
+  directly can read it, so most items stay closed. This closes items; it never opens them.
 - A Public space is open to all regular users in Wrike, but not to external users,
   collaborators, contributors, or viewers. The API does not tell contributors and viewers apart,
   so this counts only with `open_public_spaces`. It never includes external users or
@@ -59,12 +59,20 @@ after disconnecting, remove the app in Wrike.
 ## Changes and deletions
 
 A delta asks each chosen location for tasks by `updatedDate`, and the account for new comments
-and files. If folders, their sharing, spaces, contacts, or settings changed, or the last run is
-older than six days, a full pass runs. Group and space members are read at every run.
+and files. A folder that is new in a chosen location is read as a whole, and a project with other
+readers is read again. Group and space members are read at every run.
+
+A full pass runs instead when changes alone cannot show what has to go: a folder was deleted or
+moved out, a person was deactivated or has another address, the settings changed, a location could
+not be listed or can be again, or the last run is older than six days. With
+`trust_inherited_sharing` also when the sharing or the place of a folder changed. New people, new
+folders, and many new comments do not cause one.
 
 Only a full pass notices: deleted tasks, tasks moved out of the chosen locations, edited or
-deleted comments, removed files, and a changed sharing list of a task that did not change its
-`updatedDate`. Every item that a full pass does not list is read by id before it is removed.
+deleted comments, removed files, a changed sharing list of a task that did not change its
+`updatedDate`, and a person who was invited to a task before they became active. Every item that a
+full pass does not list is read by id before it is removed. It goes when Wrike does not find it
+(404), refuses it (403), or when it is only in a location that is refused now.
 
 ## Limits
 
@@ -92,8 +100,8 @@ show how a real Wrike account answers.
 - The current reference schema does not list the full folder model (`sharedIds`, `parentIds`,
   `description`, `updatedDate`, `permalink`), or say whether `sharedIds` includes inherited
   people.
-- Which `subscription.type` each current plan reports, and whether an account that moved down
-  from a plan with Selective Sharing keeps it on old folders.
+- Whether an account that moved down from a plan with Selective Sharing keeps it on old folders.
+  The connector does not rely on it.
 - Whether a comment or a change of sharing moves `updatedDate` of a task.
 - Whether the file download redirects, and to which hosts.
 - Whether `amReadOnlyGroup` needs an administrator. Without it group-shared items stay closed.

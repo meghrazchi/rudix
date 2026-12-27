@@ -13,29 +13,12 @@ from app.domains.connectors.providers.wrike.normalizer import (
     task_item,
     task_text,
 )
-from app.domains.connectors.providers.wrike.reader import UNREADABLE, Scope
+from app.domains.connectors.providers.wrike.reader import UNREADABLE, Scope, read_many
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 
 MAX_PARENT_DEPTH = 5
 Items = dict[str, NormalizedExternalItem | None]
-
-
-async def read_tasks(client: WrikeClient, wanted: Sequence[str]) -> list[dict[str, Any]]:
-    """Tasks by id. A batch that fails is asked again one by one; unreadable ones are left out."""
-    if not wanted:
-        return []
-    params: dict[str, str | int] = {"descriptionFormat": "Markdown"}
-    try:
-        return await client.entries(f"/tasks/{','.join(wanted)}", params)
-    except UNREADABLE:
-        found = []
-        for task_id in wanted:
-            try:
-                found += await client.entries(f"/tasks/{task_id}", params)
-            except UNREADABLE:
-                continue
-        return found
 
 
 class TaskReader:
@@ -67,7 +50,9 @@ class TaskReader:
                 break
             seen.update(above)
             unknown = [entry for entry in above if entry not in self._parents]
-            read = {entry.get("id"): entry for entry in await read_tasks(self.client, unknown)}
+            read = {
+                entry.get("id"): entry for entry in await read_many(self.client, "/tasks", unknown)
+            }
             for task_id in unknown:
                 self._parents[task_id] = read.get(task_id)
             level = [parent for entry in above if (parent := self._parents[entry]) is not None]
@@ -88,7 +73,7 @@ class TaskReader:
 
     async def add_by_id(self, wanted: Sequence[str], items: Items) -> None:
         """Tasks named by a new comment or file; those elsewhere in the account are passed."""
-        read = await read_tasks(self.client, wanted)
+        read = await read_many(self.client, "/tasks", wanted)
         for task in read:
             # A list of one location names only its own tasks; this one does not.
             if task.get("scope") == "RbTask" or self.is_inside(task):

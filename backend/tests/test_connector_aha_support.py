@@ -140,32 +140,9 @@ async def full(
         page = await adapter.list_items(**arguments(cred, cursor, page_size))
         items.update({item.provider_item_id: item for item in page.items})
         if not page.has_more:
+            # The engine keeps no cursor then, so the next run reads everything again.
+            assert getattr(page, "full_pass_needed", False) and page.next_cursor is None
             return items, cursor
         assert page.next_cursor is not None
         cursor = page.next_cursor
     raise AssertionError("the full pass never ends")
-
-
-async def delta(
-    adapter: AhaConnectorAdapter,
-    cursor: dict,
-    cred: dict[str, Any] | None = None,
-    *,
-    page_size: int = 10,
-) -> tuple[dict[str, NormalizedExternalItem], list[str], dict | None, bool]:
-    cred = cred or credential()
-    items: dict[str, NormalizedExternalItem] = {}
-    gone: list[str] = []
-    for _ in range(200):
-        page = await adapter.delta_sync(**arguments(cred, cursor, page_size))
-        for entry in page.items:
-            if entry.is_deleted:
-                gone.append(entry.provider_item_id)
-            else:
-                assert entry.item is not None
-                items[entry.provider_item_id] = entry.item
-        if not page.has_more:
-            return items, gone, page.next_cursor, page.full_pass_needed
-        assert page.next_cursor is not None
-        cursor = page.next_cursor
-    raise AssertionError("the delta never ends")

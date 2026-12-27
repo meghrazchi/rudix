@@ -28,7 +28,7 @@ from tests.test_connector_basecamp_support import (
 )
 
 TEAM = ["team:900:77"]
-ALL = ["all:900:77"]
+ALL = ["all:900:77", *TEAM]
 
 
 def readers(item: Any) -> list[str]:
@@ -154,7 +154,7 @@ async def test_a_short_list_row_is_read_by_id() -> None:
 
     (found,) = await fake.listed()
 
-    assert "/900/messages/1.json" in fake.paths()
+    assert "/900/buckets/77/messages/1.json" in fake.paths()
     assert found.title == "Message 1"
     fake.answers["/messages/1.json"] = row("Message", 1, status="trashed")
     assert await fake.listed() == []
@@ -207,7 +207,7 @@ async def test_pages_of_a_list_and_of_a_batch() -> None:
         cursor={},
         page_size=50,
     )
-    assert len(fake.requests) <= 26 and len(page.items) == 12
+    assert len(fake.requests) <= 27 and len(page.items) == 12
     assert page.next_cursor is not None and page.next_cursor["skip"] == 12
 
 
@@ -386,10 +386,14 @@ def test_small_functions() -> None:
     assert html_text(None) == ""
     assert html_text("a < b <br/> <ul><li>c</li></ul> <>d") == "a < b\nc\nd"
     assert html_text("<" * 100_000).startswith("<<")
+    # Python refuses to read a number this long, and half a character cannot be stored.
+    assert html_text("&#" + "9" * 5000 + "; end").endswith("; end")
+    assert html_text("a\ud800b") == "a?b"
     assert title_of({"content": "Keep <b> as written"}) == "Keep <b> as written"
     assert title_of({}) == "Untitled"
     assert moment("nonsense").year == 1970
     assert moment("2026-01-01T00:00:00").tzinfo is not None
+    assert moment("0001-01-01T00:00:00+14:00").year == 1970
     assert parse_group("all:1:2") == ("all", "1", "2")
     assert parse_group("workspace:1") is None
     people = [

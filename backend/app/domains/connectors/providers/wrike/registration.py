@@ -61,15 +61,19 @@ REGISTRATION = ProviderRegistration(
                 "default": False,
                 "title": "We do not use Selective Sharing",
                 "description": (
-                    "Only matters on Enterprise plans. Turn on if no folder or project of your "
-                    "account limits inherited sharing."
+                    "Turn on if no folder, project, or space of your account limits inherited "
+                    "sharing. Then everybody who can open a folder can read what is in it. While "
+                    "off, only people an item is shared with directly can read it."
                 ),
             },
             "open_public_spaces": {
                 "type": "boolean",
                 "default": False,
                 "title": "Public spaces are for all regular users",
-                "description": "Turn on only if your account has no viewers or contributors.",
+                "description": (
+                    "Turn on only if your account has no viewers or contributors. Needs the "
+                    "setting about Selective Sharing too."
+                ),
             },
         },
         "required": ["locations"],

@@ -28,20 +28,41 @@ from tests.test_connector_basecamp_support import (
 )
 
 
-async def read(fake: Fake, item: str, **settings: Any) -> tuple[bytes, str, str] | None:
+async def read(
+    fake: Fake, item: str, *, listed: Any = None, **settings: Any
+) -> tuple[bytes, str, str] | None:
     return await fake.adapter.download_file_content(
-        provider_item_id=item, mime_type=None, decrypted_credential=credential(**settings)
+        provider_item_id=item,
+        mime_type=None,
+        decrypted_credential=credential(**settings),
+        metadata=listed.metadata if listed else None,
     )
 
 
 async def test_a_listed_text_is_handed_out_once() -> None:
     fake = Fake()
-    await fake.listed()
+    (item,) = await fake.listed()
     fake.requests.clear()
-    first = await read(fake, "message:900:77:1")
+    first = await read(fake, "message:900:77:1", listed=item)
     assert isinstance(first, Download) and fake.requests == []
     again = await read(fake, "message:900:77:1")
     assert again == first and fake.requests != []
+
+
+async def test_a_text_from_before_another_listing_is_not_handed_out() -> None:
+    fake = Fake()
+    await fake.listed()
+    fake.items["Message"] = [row("Message", 1, content="Newer", visible_to_clients=True)]
+    # Another worker listed the newer text.
+    (newer,) = await _same_account(fake).listed()
+    found = await read(fake, "message:900:77:1", listed=newer)
+    assert found is not None and b"Newer" in found[0]
+
+
+def _same_account(fake: Fake) -> Fake:
+    other = Fake()
+    other.items = fake.items
+    return other
 
 
 async def test_a_long_text_is_read_again() -> None:
@@ -163,8 +184,10 @@ async def test_missing_items_are_asked_about_one_by_one() -> None:
     del odd["status"]
     fake.items["Message"].append(odd)
     fake.items["Upload"] = [row("Upload", 6), row("Upload", 7, filename="a.exe")]
+    # Closed to the account, and an answer that says nothing about the item.
     fake.answers["/messages/8.json"] = httpx.Response(403)
-    ids = [f"message:900:77:{number}" for number in (1, 2, 3, 4, 8, 9)]
+    fake.answers["/messages/5.json"] = httpx.Response(422)
+    ids = [f"message:900:77:{number}" for number in (1, 2, 3, 4, 5, 8, 9)]
     uploads = ["upload:900:77:6", "upload:900:77:7"]
 
     found = await gone(
@@ -174,6 +197,7 @@ async def test_missing_items_are_asked_about_one_by_one() -> None:
     assert found == {
         "message:900:77:2",
         "message:900:77:3",
+        "message:900:77:8",
         "message:900:77:9",
         "upload:900:77:7",
         "junk",
@@ -196,6 +220,17 @@ async def test_missing_items_stay_when_nothing_can_be_asked() -> None:
     fake.projects = []
     with pytest.raises(ConnectorPermissionError):
         await gone(fake, "message:900:77:1")
+
+
+async def test_items_are_only_read_under_their_project() -> None:
+    """The number alone could lead into a project that reading would join."""
+    fake = Fake()
+    fake.items["Message"] = [row("Message", 1, comments_count=1)]
+    await gone(fake, "message:900:77:1")
+    await read(fake, "message:900:77:1")
+    inside = [path for path in fake.paths() if path != "/900/projects.json"]
+    assert len(inside) == 3
+    assert all(path.startswith("/900/buckets/77/") for path in inside)
 
 
 async def groups(fake: Fake, *ids: str, **settings: Any) -> dict[str, list[str]]:
@@ -315,6 +350,7 @@ async def test_an_account_that_hands_out_nothing_is_passed_over() -> None:
         (httpx.Response(408), ConnectorProviderUnavailableError),
         (httpx.Response(302), ConnectorProviderUnavailableError),
         (httpx.Response(200, content=b"<html>"), ConnectorProviderUnavailableError),
+        (httpx.Response(200, content=b"[" * 200_000), ConnectorProviderUnavailableError),
         (httpx.Response(200, json={}), ConnectorProviderUnavailableError),
         (httpx.ConnectError("down"), ConnectorProviderUnavailableError),
     ],
@@ -371,3 +407,11 @@ async def test_loose_todos_and_a_list_longer_than_the_pages_read(monkeypatch: An
     monkeypatch.setattr(reader, "MAX_PROJECT_PAGES", 2)
     with pytest.raises(ConnectorPermissionError, match="too many projects"):
         await fake.listed()
+
+
+async def test_a_very_long_project_list_leaves_calls_for_the_items(monkeypatch: Any) -> None:
+    from app.domains.connectors.providers.basecamp import passes
+
+    monkeypatch.setattr(passes, "CALLS_PER_PAGE", 1)
+    fake = Fake()
+    assert [item.provider_item_id for item in await fake.listed()] == ["message:900:77:1"]

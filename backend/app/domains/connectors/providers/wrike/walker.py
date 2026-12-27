@@ -1,14 +1,15 @@
 """One page of a sync: first the projects, then the tasks of each chosen location.
 
 A delta then also reads the tasks that got a comment or a file, which may not change the date of
-a task. The cursor is plain JSON. Between runs it holds when the last run started and a digest of
-the folders and people then; during a run also ``run``, the exact place to go on.
+a task, and everything in folders that are new. The cursor is plain JSON. Between runs it holds when
+the last run started, short digests of the folders and people then (``state``), and the locations
+whose tasks could not be listed; during a run ``run``, the exact place to go on.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -28,6 +29,7 @@ from app.domains.connectors.providers.wrike.normalizer import (
     project_text,
 )
 from app.domains.connectors.providers.wrike.reader import UNREADABLE, Scope
+from app.domains.connectors.providers.wrike.state import compare, folders_state, people_state
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.services.provider_adapter import ConnectorContentError
 
@@ -35,9 +37,11 @@ from app.domains.connectors.services.provider_adapter import ConnectorContentErr
 OVERLAP = timedelta(minutes=10)
 # Wrike lists new comments of at most seven days.
 MAX_DELTA_AGE = timedelta(days=6)
-# A longer list of new comments may be cut.
+# A longer list of new comments may be cut; it is asked again for shorter times.
 MAX_NEW_COMMENTS = 1000
-MAX_NEW_TASKS = 2000
+MAX_COMMENT_CALLS = 40
+MAX_NEW_TASKS = 5000
+MAX_NEW_FOLDERS = 500
 # A task costs up to two more calls, and Wrike allows 400 a minute.
 MAX_PER_PAGE = 20
 # A page without items goes on until about this many calls were made.
@@ -111,41 +115,74 @@ class Walker:
         page.cursor = {"config": fingerprint}
         page.finished = run["phase"] == "done"
         if page.finished:
-            page.cursor.update(since=run["started"], digest=run["digest"])
+            failed = run.get("failed", [])
+            if since is not None and failed != cursor.get("failed", []):
+                # Changes there were missed, now or while the location was closed before.
+                raise FullPassNeeded
+            page.cursor.update(
+                since=run["started"], people=run["people"], tree=run["tree"], failed=failed
+            )
         else:
             page.cursor["run"] = run
             if since is not None:
-                page.cursor["since"] = since
+                page.cursor.update(since=since, failed=cursor.get("failed", []))
         return page
 
     async def _start(self, cursor: Mapping[str, Any], since: str | None) -> dict[str, Any]:
-        digest = self.scope.digest()
-        run = {"started": iso(self.now), "digest": digest, "phase": "projects", "index": 0}
+        run = {
+            "started": iso(self.now),
+            "people": people_state(self.scope),
+            "tree": folders_state(self.scope),
+            "phase": "projects",
+            "index": 0,
+        }
         if since is None:
             return run
-        if cursor.get("digest") != digest or self.now - parse_time(since) > MAX_DELTA_AGE:
+        found = compare(self.scope, cursor.get("people"), cursor.get("tree"))
+        if found is None or self.now - parse_time(since) > MAX_DELTA_AGE:
             raise FullPassNeeded
-        window = _range(parse_time(since) - OVERLAP, self.now)
-        comments = await self.client.entries(
-            "/comments", {"createdDate": window, "limit": MAX_NEW_COMMENTS}
-        )
+        start = parse_time(since) - OVERLAP
+        comments = await self._new_comments(start, self.now, [MAX_COMMENT_CALLS])
         files = (
-            await self.client.entries("/attachments", {"createdDate": window})
+            await self.client.entries("/attachments", {"createdDate": _range(start, self.now)})
             if self.settings.include_attachments
             else []
         )
         entries = comments + files
         tasks = sorted({e["taskId"] for e in entries if is_id(e.get("taskId"))})
-        if len(comments) >= MAX_NEW_COMMENTS or len(tasks) > MAX_NEW_TASKS:
+        if len(tasks) > MAX_NEW_TASKS or len(found.touched) > MAX_NEW_FOLDERS:
             raise FullPassNeeded
-        folders = sorted({e["folderId"] for e in files if is_id(e.get("folderId"))})
-        return {**run, "tasks": tasks, "folders": folders}
+        folders = {e["folderId"] for e in files if is_id(e.get("folderId"))}
+        return {
+            **run,
+            "tasks": tasks,
+            "added": list(found.added),
+            "folders": sorted(folders.union(found.touched)),
+        }
+
+    async def _new_comments(
+        self, start: datetime, end: datetime, left: list[int]
+    ) -> list[dict[str, Any]]:
+        """The comments of a time, in halves when Wrike may have cut the list."""
+        if left[0] == 0:
+            raise FullPassNeeded
+        left[0] -= 1
+        found = await self.client.entries(
+            "/comments", {"createdDate": _range(start, end), "limit": MAX_NEW_COMMENTS}
+        )
+        if len(found) < MAX_NEW_COMMENTS:
+            return found
+        middle = start + (end - start) / 2
+        earlier = await self._new_comments(start, middle, left)
+        return earlier + await self._new_comments(middle, end, left)
 
     async def _step(self, run: dict[str, Any], since: str | None, page: Changes) -> dict[str, Any]:
         if run["phase"] == "projects":
             return await self._projects_step(run, since, page)
         if run["phase"] == "tasks":
-            return await self._tasks_step(run, since, page)
+            return await self._tasks_step(run, self.scope.roots, since, page)
+        if run["phase"] == "added":
+            return await self._tasks_step(run, run["added"], None, page)
         start = run["index"]
         wanted = run["tasks"][start : start + self.page_size]
         await self.tasks.add_by_id(wanted, page.items)
@@ -192,14 +229,14 @@ class Walker:
                 page.items[found.provider_item_id] = found
 
     async def _tasks_step(
-        self, run: dict[str, Any], since: str | None, page: Changes
+        self, run: dict[str, Any], roots: Sequence[str], since: str | None, page: Changes
     ) -> dict[str, Any]:
-        roots = self.scope.roots
+        """The next tasks of ``roots``: those changed ``since``, or all."""
         place = {k: v for k, v in run.items() if k not in {"token", "restarts"}}
         index = run["index"]
         if index >= len(roots):
             # A location that could be read before this restart cannot be read now.
-            return self._after_root(place, since)
+            return self._after_root(place, len(roots))
         token = run.get("token")
         try:
             listing = await self._list(roots[index], since, token)
@@ -210,14 +247,16 @@ class Walker:
                 if restarts > MAX_RESTARTS:
                     raise ConnectorContentError("Wrike lost the place in a task list") from None
                 return {**place, "restarts": restarts}
-            failed = run.get("failed", 0) + 1
-            if failed >= len(roots):
+            if run["phase"] == "added":
+                raise FullPassNeeded from None
+            failed = sorted({*run.get("failed", []), roots[index]})
+            if len(failed) >= len(roots):
                 raise
-            return self._after_root({**place, "failed": failed}, since)
+            return self._after_root({**place, "failed": failed}, len(roots))
         for task in listing[0]:
             await self.tasks.add(task, page.items)
         if listing[1] is None:
-            return self._after_root(place, since)
+            return self._after_root(place, len(roots))
         if listing[1] == token:
             raise ConnectorContentError("Wrike sent the same page again and again")
         following = {**place, "token": listing[1]}
@@ -225,13 +264,15 @@ class Walker:
             following["restarts"] = run["restarts"]
         return following
 
-    def _after_root(self, place: dict[str, Any], since: str | None) -> dict[str, Any]:
+    @staticmethod
+    def _after_root(place: dict[str, Any], count: int) -> dict[str, Any]:
+        """The next location, or the next phase that has something to read."""
         index = place["index"] + 1
-        if index < len(self.scope.roots):
+        if index < count:
             return {**place, "index": index}
-        if since is not None and place["tasks"]:
-            return {**place, "phase": "new", "index": 0}
-        return {**place, "phase": "done"}
+        if place["phase"] == "tasks" and place.get("added"):
+            return {**place, "phase": "added", "index": 0}
+        return {**place, "phase": "new" if place.get("tasks") else "done", "index": 0}
 
     async def _list(
         self, root: str, since: str | None, token: str | None

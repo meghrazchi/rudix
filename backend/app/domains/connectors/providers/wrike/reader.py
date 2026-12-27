@@ -1,4 +1,4 @@
-"""Reads what a run needs to know first: the chosen folders, spaces, people, and the plan."""
+"""Reads what a run needs to know first: the chosen folders, spaces, and people."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.domains.connectors.providers.wrike.access import (
-    PLANS_WITH_PLAIN_INHERITANCE,
     Folder,
     Tree,
     ids,
@@ -15,7 +14,6 @@ from app.domains.connectors.providers.wrike.access import (
 )
 from app.domains.connectors.providers.wrike.client import WrikeClient
 from app.domains.connectors.providers.wrike.config import WrikeSettings, is_id
-from app.domains.connectors.sdk.content_hash import hash_dict
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
@@ -37,7 +35,8 @@ class Scope:
     roots: tuple[str, ...]
     # The chosen folders and everything inside them.
     inside: frozenset[str]
-    # False when a chosen location could not be read: nothing is then taken for moved away.
+    # False when it is unclear what a chosen location holds: nothing is then taken for moved
+    # away. A location that Wrike refuses or does not know any more holds nothing.
     complete: bool
 
     def projects(self) -> list[str]:
@@ -47,24 +46,6 @@ class Scope:
             for entry in self.inside
             if entry in folders and folders[entry].live and folders[entry].project is not None
         )
-
-    def digest(self) -> str:
-        """Changes when readers of stored items can have changed without the items changing."""
-        directory = self.tree.directory
-        return hash_dict(
-            [
-                self.account_id,
-                self.tree.inherit,
-                sorted(self.inside),
-                sorted(
-                    [f.id, list(f.parents), list(f.shared or ()), f.live]
-                    for f in self.tree.folders.values()
-                ),
-                sorted(self.tree.spaces.items()),
-                sorted([key, p.email or "", p.regular] for key, p in directory.people.items()),
-                sorted(directory.groups),
-            ]
-        )[:16]
 
 
 def folder_of(entry: dict[str, Any]) -> Folder | None:
@@ -86,31 +67,35 @@ def folder_of(entry: dict[str, Any]) -> Folder | None:
     )
 
 
-async def read_account(client: WrikeClient) -> tuple[str, str]:
+async def read_account(client: WrikeClient) -> str:
     account = await client.one("/account")
     account_id = account.get("id")
     if not isinstance(account_id, str) or not is_id(account_id):
         raise ConnectorContentError("Wrike sent an account without its id")
-    subscription = account.get("subscription")
-    plan = subscription.get("type") if isinstance(subscription, dict) else None
-    return account_id, str(plan or "")
+    return account_id
+
+
+async def read_many(client: WrikeClient, path: str, wanted: Sequence[str]) -> list[dict[str, Any]]:
+    """Full entries by id. One unreadable id fails the whole request, so the ids are then asked
+    in halves, down to the ones that cannot be read, which are left out."""
+    if not wanted:
+        return []
+    try:
+        return await client.entries(f"{path}/{','.join(wanted)}", {"descriptionFormat": "Markdown"})
+    except UNREADABLE:
+        if len(wanted) == 1:
+            return []
+    half = len(wanted) // 2
+    return [
+        *await read_many(client, path, wanted[:half]),
+        *await read_many(client, path, wanted[half:]),
+    ]
 
 
 async def read_folders(client: WrikeClient, wanted: Sequence[str]) -> list[Folder]:
-    """Full entries, in batches. A batch that fails is asked again one by one."""
     found: list[Folder] = []
     for start in range(0, len(wanted), FOLDER_BATCH):
-        batch = wanted[start : start + FOLDER_BATCH]
-        params: dict[str, str | int] = {"descriptionFormat": "Markdown"}
-        try:
-            entries = await client.entries(f"/folders/{','.join(batch)}", params)
-        except UNREADABLE:
-            entries = []
-            for folder_id in batch:
-                try:
-                    entries += await client.entries(f"/folders/{folder_id}", params)
-                except UNREADABLE:
-                    continue
+        entries = await read_many(client, "/folders", wanted[start : start + FOLDER_BATCH])
         found += [folder for folder in map(folder_of, entries) if folder is not None]
     return found
 
@@ -125,7 +110,7 @@ async def _descendants(client: WrikeClient, root: str) -> set[str]:
 
 
 async def read_scope(client: WrikeClient, settings: WrikeSettings) -> Scope:
-    account_id, plan = await read_account(client)
+    account_id = await read_account(client)
     contacts = await client.entries("/contacts")
     spaces = {
         entry["id"]: str(entry.get("accessType") or "")
@@ -134,17 +119,19 @@ async def read_scope(client: WrikeClient, settings: WrikeSettings) -> Scope:
     }
     tree = Tree(
         directory=read_directory(contacts, account_id),
-        inherit=settings.trust_inherited_sharing or plan in PLANS_WITH_PLAIN_INHERITANCE,
+        inherit=settings.trust_inherited_sharing,
         open_public_spaces=settings.open_public_spaces,
         spaces=spaces,
     )
     below: dict[str, set[str]] = {}
     failure: Exception | None = None
+    complete = True
     for root in settings.locations:
         try:
             below[root] = await _descendants(client, root)
         except UNREADABLE as exc:
             failure = exc
+            complete = complete and isinstance(exc, ConnectorPermissionError)
     if not below and failure is not None:
         raise failure
     roots = tuple(
@@ -170,5 +157,4 @@ async def read_scope(client: WrikeClient, settings: WrikeSettings) -> Scope:
         asked.update(above)
         for folder in await read_folders(client, above):
             tree.folders[folder.id] = folder
-    complete = len(below) == len(settings.locations) and inside <= set(tree.folders)
     return Scope(tree, account_id, roots, inside, complete)

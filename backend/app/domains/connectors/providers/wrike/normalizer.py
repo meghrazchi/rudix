@@ -35,19 +35,25 @@ def parse_time(*values: object) -> datetime:
     for value in values:
         try:
             parsed = datetime.fromisoformat(str(value))
-        except ValueError:
+            parsed = parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+            return parsed.astimezone(UTC)
+        except (ValueError, OverflowError):
             continue
-        return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
     return _EPOCH
 
 
+def _encodable(text: str) -> str:
+    """JSON allows halves of a character, which cannot be stored or hashed."""
+    return text.encode("utf-8", "replace").decode("utf-8")
+
+
 def _title(value: object, fallback: str) -> str:
-    return " ".join(str(value or "").split())[:1024].strip() or fallback
+    return " ".join(_encodable(str(value or "")).split())[:1024].strip() or fallback
 
 
 def _link(value: object, host: str, item_id: str) -> str:
     """Wrike's own link when it leads to Wrike, else one built from the id."""
-    link = str(value or "")
+    link = _encodable(str(value or ""))
     try:
         url = httpx.URL(link)
     except httpx.InvalidURL:
@@ -60,7 +66,7 @@ def _link(value: object, host: str, item_id: str) -> str:
 def project_text(folder: Folder, names: Mapping[str, str]) -> str:
     project = folder.project or {}
     owners = [names.get(owner, "") for owner in ids(project.get("ownerIds"))]
-    return render_document(
+    text = render_document(
         _title(folder.title, "Untitled project"),
         fields={
             "Status": str(project.get("status") or ""),
@@ -70,6 +76,7 @@ def project_text(folder: Folder, names: Mapping[str, str]) -> str:
         },
         body=folder.description[:MAX_TEXT_CHARS],
     )
+    return _encodable(text)
 
 
 def task_text(
@@ -79,7 +86,7 @@ def task_text(
     dates = task.get("dates") if isinstance(task.get("dates"), dict) else {}
     assignees = [names.get(entry, "") for entry in ids(task.get("responsibleIds"))]
     ordered = sorted(comments, key=lambda c: (parse_time(c.get("createdDate")), str(c.get("id"))))
-    return render_document(
+    text = render_document(
         _title(task.get("title"), "Untitled task"),
         fields={
             "Status": str(task.get("status") or ""),
@@ -98,6 +105,7 @@ def task_text(
             for comment in ordered
         ],
     )
+    return _encodable(text)
 
 
 def _item(organization_id: str, access: ItemAccess, **values: Any) -> NormalizedExternalItem:

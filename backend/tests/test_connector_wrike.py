@@ -54,7 +54,7 @@ async def test_a_full_pass_reads_projects_tasks_and_files_with_their_readers() -
     assert items["task:T1"].provider_parent_id == f"project:{LAUNCH}"
     assert items["attachment:A3"].access == items["task:T1"].access
     assert items["task:T1"].access.readers[0].email is None  # a group
-    assert set(cursor) == {"config", "since", "digest"}
+    assert set(cursor) == {"config", "since", "people", "tree", "failed"}
     assert json.loads(json.dumps(cursor)) == cursor
     again, _ = await account.full()
     assert {k: v.content_hash for k, v in again.items()} == {
@@ -127,7 +127,9 @@ async def test_changes_that_cannot_show_everything_ask_for_a_full_pass() -> None
     _, cursor = await account.full()
     old = {**cursor, "since": "2020-01-01T00:00:00Z"}
     assert (await account.delta(old))[2]
-    assert (await account.delta({**cursor, "digest": "other"}))[2]
+    assert (await account.delta({**cursor, "people": "other"}))[2]
+    assert (await account.delta({**cursor, "tree": "other"}))[2]
+    assert (await account.delta({**cursor, "tree": None}))[2]
     assert (await account.delta({**cursor, "config": "other"}))[2]
     assert (await account.delta({}))[2]
     # Somebody lost access to a folder above: readers changed without any task changing.
@@ -135,10 +137,85 @@ async def test_changes_that_cannot_show_everything_ask_for_a_full_pass() -> None
     assert (await account.delta(cursor))[2]
 
 
-async def test_too_many_new_comments_ask_for_a_full_pass() -> None:
+async def test_a_busy_account_does_not_force_full_passes() -> None:
+    account = Account()
+    service = account.service
+    _, cursor = await account.full()
+    # A new person, and a new project with an old task that was moved in from elsewhere.
+    service.contacts["KUNEW001"] = {**service.contacts["KUAAAAA1"], "id": "KUNEW001"}
+    new = {**service.folders[LAUNCH], "id": "IEAAAAAAI4NEW001", "title": "New"}
+    below = {**service.folders[NOTES], "id": "IEAAAAAAI4NEW002", "parentIds": [new["id"]]}
+    service.folders.update({new["id"]: new, below["id"]: below})
+    service.tasks["T6"]["parentIds"] = [below["id"]]
+    changes, cursor, full = await account.delta(cursor)
+    assert not full
+    assert set(changes) == {"project:IEAAAAAAI4NEW001", "task:T6"}
+    assert (await account.delta(cursor))[0] == {}
+
+
+async def test_what_can_take_readers_or_items_away_asks_for_a_full_pass() -> None:
+    account = Account(trust_inherited_sharing=False)
+    service = account.service
+    _, cursor = await account.full()
+    vera = service.contacts["KUAAAAA2"]["profiles"][0]
+    before = dict(vera)
+    for change in ({"active": False}, {"email": "x@y.test"}):
+        vera.update(change)
+        assert (await account.delta(cursor))[2]
+        vera.update(before)
+    assert not (await account.delta(cursor))[2]
+    service.folders[NOTES]["scope"] = "RbFolder"
+    assert (await account.delta(cursor))[2]
+
+
+async def test_other_readers_of_a_project_only_bring_the_project_without_inheritance() -> None:
+    account = Account(trust_inherited_sharing=False)
+    _, cursor = await account.full()
+    account.service.folders[LAUNCH]["sharedIds"] = ["KUAAAAA1"]
+    changes, _, full = await account.delta(cursor)
+    assert not full and set(changes) == {f"project:{LAUNCH}"}
+    assert readers(changes[f"project:{LAUNCH}"]) == {"KUAAAAA1"}
+
+
+async def test_a_long_list_of_new_comments_is_asked_for_shorter_times() -> None:
     account = Account()
     _, cursor = await account.full()
+    asked: list[dict] = []
+
+    def cut(request: httpx.Request) -> httpx.Response | None:
+        if not request.url.path.endswith("/api/v4/comments"):
+            return None
+        asked.append(json.loads(request.url.params["createdDate"]))
+        rows = [{"taskId": "T1"}] * (1000 if len(asked) == 1 else 1)
+        return httpx.Response(200, json={"data": rows})
+
+    account.override = cut
+    changes, _, full = await account.delta(cursor)
+    assert not full and "task:T1" in changes and len(asked) == 3
+    assert asked[1]["start"] == asked[0]["start"] and asked[1]["end"] == asked[2]["start"]
     account.on("/api/v4/comments", json={"data": [{"taskId": "T1"}] * 1000})
+    assert (await account.delta(cursor))[2]
+
+
+async def test_a_location_that_fails_or_comes_back_asks_for_a_full_pass_once() -> None:
+    account = Account(locations=[LAUNCH, NOTES])
+    _, cursor = await account.full()
+    account.on(f"{NOTES}/tasks", 403, json={})
+    assert (await account.delta(cursor))[2]
+    _, cursor = await account.full()
+    # Known by now: the other location goes on with changes alone.
+    _, cursor, full = await account.delta(cursor)
+    assert not full
+    account.override = None
+    assert (await account.delta(cursor))[2]
+
+
+async def test_a_new_folder_that_cannot_be_listed_asks_for_a_full_pass() -> None:
+    account = Account()
+    _, cursor = await account.full()
+    new = {**account.service.folders[NOTES], "id": "IEAAAAAAI4NEW001"}
+    account.service.folders[new["id"]] = new
+    account.on(f"{new['id']}/tasks", 403, json={})
     assert (await account.delta(cursor))[2]
 
 
@@ -176,9 +253,16 @@ async def test_files_can_be_left_out() -> None:
 
 @pytest.mark.parametrize(
     ("plan", "trusted", "inherited"),
-    [("Business", False, True), ("Enterprise", False, False), ("Enterprise", True, True)],
+    [
+        ("Business", False, False),
+        ("Free", False, False),
+        ("Enterprise", False, False),
+        ("Enterprise", True, True),
+    ],
 )
-async def test_inheritance_needs_proof(plan: str, trusted: bool, inherited: bool) -> None:
+async def test_inheritance_needs_the_word_of_the_admin_whatever_the_plan(
+    plan: str, trusted: bool, inherited: bool
+) -> None:
     account = Account(trust_inherited_sharing=trusted)
     body = {"data": [{"id": "IEAAAAAA", "subscription": {"type": plan}}]}
     account.on("/account", json=body)
@@ -467,11 +551,17 @@ async def test_an_unreadable_folder_entry_is_unclear() -> None:
     assert await gone(account, missing("project:BROKEN")) == set()
 
 
-async def test_nothing_counts_as_moved_away_when_a_location_was_not_read() -> None:
-    account = Account(locations=[SPACE, "IEAAAAAAI4GONE00"])
+@pytest.mark.parametrize(("status", "removed"), [(400, False), (403, True), (404, True)])
+async def test_items_of_a_location_that_is_refused_go(status: int, removed: bool) -> None:
+    """The task itself can still be read: it is only in a location that is closed now."""
+    account = Account(locations=[SPACE, "IEAAAAAAI4SPACE2"])
     items, _ = await account.full()
-    assert "task:T1" in items
-    assert await gone(account, missing("task:T6")) == set()
+    assert "task:T6" in items
+    account.adapter = account.new_adapter()
+    account.on("/folders/IEAAAAAAI4SPACE2/folders", status, json={})
+    assert await gone(account, missing("task:T6"), missing("task:T1")) == (
+        {"task:T6"} if removed else set()
+    )
 
 
 async def test_the_next_delta_starts_before_the_last_run() -> None:

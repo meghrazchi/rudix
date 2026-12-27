@@ -105,9 +105,11 @@ async def read_page(
     limit = min(max(1, page_size), ITEMS_PER_PAGE)
     items: list[NormalizedExternalItem] = []
     lists = 0
-    while state["queue"] and not items and lists < LISTS_PER_PAGE and client.calls < CALLS_PER_PAGE:
+    # Not counting the project list: a very long one would leave nothing for the items.
+    until = client.calls + CALLS_PER_PAGE
+    while state["queue"] and not items and lists < LISTS_PER_PAGE and client.calls < until:
         lists += 1
-        items = await _step(client, settings, scope, state, projects, limit, remember)
+        items = await _step(client, settings, scope, state, projects, limit, until, remember)
     if state["queue"]:
         return Page(items, state)
     if not state["opened"]:
@@ -127,9 +129,10 @@ async def _step(
     state: State,
     projects: dict[str, Project],
     limit: int,
+    until: int,
     remember: Remember,
 ) -> list[NormalizedExternalItem]:
-    """The next rows of the first list; moves ``state`` on."""
+    """The next rows of the first list, up to ``until`` calls; moves ``state`` on."""
     project_id, type_name = state["queue"][0]
     project = projects.get(project_id)
     if project is None:
@@ -155,7 +158,7 @@ async def _step(
     items = []
     taken = 0
     for row in batch:
-        if taken and client.calls >= CALLS_PER_PAGE:
+        if taken and client.calls >= until:
             break
         taken += 1
         item = await _item(client, settings, scope, row, kind, project, remember)
@@ -185,7 +188,7 @@ async def _item(
     account = settings.account
     try:
         if lacks_text(row, kind):
-            row = await read_item(client, account, kind, str(row["id"]))
+            row = await read_item(client, account, project.id, kind, str(row["id"]))
             if not is_live(row, kind, project.id):
                 return None
         if kind is UPLOAD:
@@ -194,7 +197,7 @@ async def _item(
                 return None
             access = item_access(account, project.id, row, ())
             return record(scope, row, kind, account, project.id, access, mime_type=wanted[1])
-        comments = await read_comments(client, settings, row)
+        comments = await read_comments(client, settings, project.id, row)
     except ConnectorContentError:
         return None
     text = document_text(row, kind, project.name, comments)

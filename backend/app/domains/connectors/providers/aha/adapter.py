@@ -1,12 +1,14 @@
 """Aha! adapter: the records of the chosen workspaces.
 
-A cursor is ``{"phase", "scope", ...}``. ``walk`` holds the state of ``walker``, ``confirm``
-reads the records that a delta did not find, and ``done`` keeps the ids for the next delta.
+Aha! has no list of changes that names everything, so each run is a full pass: that also finds
+deleted and moved records in the same run. A cursor is the state of ``walker`` with ``scope``, the
+digest of the settings it belongs to.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
@@ -21,12 +23,10 @@ from app.domains.connectors.providers.aha.records import complete, fetch
 from app.domains.connectors.schemas.access import GroupMembers
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_text
-from app.domains.connectors.sdk.deletions import is_too_much_missing
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorProviderAdapter,
-    DeltaItem,
     DeltaPage,
     Download,
     ItemPage,
@@ -34,7 +34,12 @@ from app.domains.connectors.services.provider_adapter import (
     SourcePage,
 )
 
-Cursor = dict[str, Any]
+
+@dataclass
+class _LastPage(ItemPage):
+    """The end of a pass. The engine then keeps no cursor, so the next run is a full pass too."""
+
+    full_pass_needed: bool = True
 
 
 class AhaConnectorAdapter(ConnectorProviderAdapter):
@@ -59,17 +64,15 @@ class AhaConnectorAdapter(ConnectorProviderAdapter):
         page_size: int,
     ) -> ItemPage:
         settings = parse_settings(decrypted_credential, provider_source_id)
-        same = cursor.get("scope") == settings.digest()
-        if same and cursor.get("phase") == "done":
-            return ItemPage(items=[])
         scope = _scope(organization_id, connection_id, external_source_id)
-        state = cursor if same and cursor.get("phase") == "walk" else _walk(settings, page_size)
+        digest = settings.digest()
+        state = cursor if cursor.get("scope") == digest else walker.start(page_size)
         async with aha_client(settings.account, self._transport) as client:
-            found, state = await walker.step(client, state, page_size)
+            found, state = await walker.step(client, settings, state, page_size)
         items = self._items(decrypted_credential, settings, scope, found)
-        if walker.finished(state):
-            state = _done(settings, state["known"])
-        return ItemPage(items=items, next_cursor=state, has_more=True)
+        if walker.finished(settings, state):
+            return _LastPage(items=items)
+        return ItemPage(items=items, next_cursor={**state, "scope": digest}, has_more=True)
 
     async def delta_sync(
         self,
@@ -82,39 +85,7 @@ class AhaConnectorAdapter(ConnectorProviderAdapter):
         cursor: dict,
         page_size: int,
     ) -> DeltaPage:
-        settings = parse_settings(decrypted_credential, provider_source_id)
-        # Without the ids of the run before, or with other settings, nothing can be compared.
-        if cursor.get("scope") != settings.digest():
-            return DeltaPage(full_pass_needed=True)
-        scope = _scope(organization_id, connection_id, external_source_id)
-        state = cursor
-        if state["phase"] == "done":
-            state = {**_walk(settings, page_size), "before": state["known"]}
-        items: list[DeltaItem] = []
-        async with aha_client(settings.account, self._transport) as client:
-            if state["phase"] == "walk":
-                found, state = await walker.step(client, state, page_size)
-                items = [
-                    DeltaItem(item.provider_item_id, item=item)
-                    for item in self._items(decrypted_credential, settings, scope, found)
-                ]
-                if walker.finished(state):
-                    missing = _missing(state)
-                    if is_too_much_missing(len(missing), len(state["before"])):
-                        return DeltaPage(items=items, full_pass_needed=True)
-                    state = {**state, "phase": "confirm", "missing": missing}
-            else:
-                state = {**state, "known": dict(state["known"]), "missing": list(state["missing"])}
-                while state["missing"] and client.requests < walker.STEP_REQUESTS:
-                    item_id = state["missing"].pop(0)
-                    workspace = state["before"][item_id]
-                    if await walker.is_gone(client, settings, item_id, workspace):
-                        items.append(DeltaItem(item_id, is_deleted=True))
-                    else:
-                        state["known"][item_id] = workspace
-        if state["phase"] == "confirm" and not state["missing"]:
-            return DeltaPage(items=items, next_cursor=_done(settings, state["known"]))
-        return DeltaPage(items=items, next_cursor=state, has_more=True)
+        return DeltaPage(full_pass_needed=True)
 
     def _items(
         self, credential: dict, settings: Settings, scope: Scope, found: walker.Found
@@ -213,28 +184,6 @@ def _scope(organization_id: str, connection_id: str, external_source_id: str | N
         UUID(connection_id),
         UUID(external_source_id) if external_source_id else None,
     )
-
-
-def _walk(settings: Settings, page_size: int) -> Cursor:
-    return {"phase": "walk", "scope": settings.digest(), **walker.start(settings, page_size)}
-
-
-def _done(settings: Settings, known: dict[str, str]) -> Cursor:
-    return {"phase": "done", "scope": settings.digest(), "known": known}
-
-
-def _missing(state: Cursor) -> list[str]:
-    """Known before and not found now. Records of a refused list stay known."""
-    refused = {(workspace, kind) for workspace, kind in state["refused"]}
-    missing = []
-    for item_id, workspace in sorted(state["before"].items()):
-        if item_id in state["known"]:
-            continue
-        if (workspace, item_id.partition(":")[0]) in refused:
-            state["known"][item_id] = workspace
-        else:
-            missing.append(item_id)
-    return missing
 
 
 def _file(text: str, title: str) -> tuple[bytes, str, str]:

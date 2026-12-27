@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import replace
+from typing import Any
 from uuid import UUID
 
 import httpx
@@ -37,6 +38,7 @@ from app.domains.connectors.providers.basecamp.reader import (
 from app.domains.connectors.providers.basecamp.sources import list_sources
 from app.domains.connectors.schemas.access import GroupMembers
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.content_hash import hash_text
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
@@ -64,6 +66,8 @@ def _for_project(settings: Settings, account: str, project: str) -> Settings:
 class BasecampAdapter(ConnectorProviderAdapter):
     # Basecamp pages by number: an item can slip between two pages.
     listing_may_omit = True
+    # The metadata holds the hash of the listed text, so an older remembered text is not used.
+    download_needs_metadata = True
 
     def __init__(self, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
@@ -180,6 +184,7 @@ class BasecampAdapter(ConnectorProviderAdapter):
         provider_item_id: str,
         mime_type: str | None,
         decrypted_credential: dict,
+        metadata: dict[str, Any] | None = None,
     ) -> tuple[bytes, str, str] | None:
         ref: Ref | None = parse_item_id(provider_item_id)
         if ref is None:
@@ -187,7 +192,8 @@ class BasecampAdapter(ConnectorProviderAdapter):
         settings = _for_project(parse_settings(decrypted_credential), ref.account, ref.project)
         if not is_chosen(ref, settings):
             return None
-        if kept := self._listed.pop(decrypted_credential, provider_item_id):
+        kept = self._listed.pop(decrypted_credential, provider_item_id)
+        if kept is not None and hash_text(kept[0].decode()) == (metadata or {}).get("hash"):
             return kept
         async with basecamp_client(decrypted_credential, self._transport) as client:
             project = (await open_projects(client, settings)).get(ref.project)

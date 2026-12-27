@@ -29,7 +29,7 @@ class Aha(Service):
         "https://secure.aha.io/openapi.json",
         f"{_API}/oauth2",
     )
-    pages = 6
+    pages = 5
     main_route = "listing"
     arrives = {  # noqa: RUF012
         "edit": Arrives.next,

@@ -24,9 +24,13 @@ def item_access(
     row: Mapping[str, Any],
     comments: Sequence[Mapping[str, Any]],
 ) -> ItemAccess:
+    """The team is always named, so that an item closed to clients between its listing and its
+    download keeps the readers both answers allow."""
     shown = all(part.get("visible_to_clients") is True for part in (row, *comments))
-    kind = "all" if shown else "team"
-    return ItemAccess.restricted([AccessPrincipal.group(f"{kind}:{account}:{project}")])
+    kinds = ("all", "team") if shown else ("team",)
+    return ItemAccess.restricted(
+        AccessPrincipal.group(f"{kind}:{account}:{project}") for kind in kinds
+    )
 
 
 def parse_group(group_id: str) -> tuple[str, str, str] | None:

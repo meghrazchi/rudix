@@ -51,6 +51,10 @@ class BasecampRefusedError(ConnectorContentError):
     """Basecamp does not hand out this one thing."""
 
 
+class BasecampClosedError(BasecampRefusedError):
+    """403: the account may not see this one thing."""
+
+
 class BasecampClient:
     def __init__(self, http: httpx.AsyncClient, token: str) -> None:
         self._http = http
@@ -66,7 +70,7 @@ class BasecampClient:
         _check(status, headers)
         try:
             answer = json.loads(body)
-        except ValueError as exc:
+        except (ValueError, RecursionError) as exc:
             raise ConnectorProviderUnavailableError("Basecamp sent an unreadable answer.") from exc
         found = _NEXT.search(headers.get("link", "")[:4000])
         return answer, found.group(1) if found else ""
@@ -186,7 +190,8 @@ def _check(status: int, headers: httpx.Headers) -> None:
         raise BasecampNotFoundError("Basecamp does not have it any more.")
     if status in (408, 425) or status >= 500 or 300 <= status < 400:
         raise ConnectorProviderUnavailableError("Basecamp is not available now.")
-    raise BasecampRefusedError("Basecamp did not hand this out.")
+    refused = BasecampClosedError if status == 403 else BasecampRefusedError
+    raise refused("Basecamp did not hand this out.")
 
 
 @asynccontextmanager
