@@ -68,8 +68,12 @@ async def _run_job(client: CanvaClient, design_id: str, file_type: str) -> list[
             return urls
         if status == "failed":
             error = job.get("error")
-            if isinstance(error, dict) and error.get("code") in _NOT_ALLOWED:
+            code = error.get("code") if isinstance(error, dict) else None
+            if code in _NOT_ALLOWED:
                 return None
+            if code == "internal_failure":
+                # A problem at Canva, not of the design: the engine tries again later.
+                raise ConnectorProviderUnavailableError("Canva failed to export a design.")
             raise ConnectorContentError("Canva could not export a design.")
         job_id = job.get("id")
         if status != "in_progress" or not is_canva_id(job_id):

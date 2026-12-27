@@ -70,7 +70,10 @@ async def test_designs_without_a_file_are_left_out() -> None:
 @pytest.mark.parametrize(
     ("jobs", "error"),
     [
-        ([{"status": "failed", "error": {"code": "internal_failure"}}], ConnectorContentError),
+        (
+            [{"status": "failed", "error": {"code": "internal_failure"}}],
+            ConnectorProviderUnavailableError,
+        ),
         ([{"status": "failed"}], ConnectorContentError),
         ([{"status": "success", "urls": []}], ConnectorProviderUnavailableError),
         ([{"status": "odd"}], ConnectorProviderUnavailableError),
@@ -104,6 +107,23 @@ async def test_limits_and_lost_scope_are_not_skipped() -> None:
     fake.override[_START] = httpx.Response(403, json={"code": "missing_scope"})
     with pytest.raises(ConnectorPermissionError):
         await read(fake)
+
+
+async def test_the_limit_of_a_day_waits_longer_than_a_short_one() -> None:
+    """24 pauses of an hour reach the next day, 24 that start at five minutes do not."""
+    fake = FakeCanva()
+    answer = {
+        "code": "too_many_requests",
+        "message": "Too many daily export requests for user",
+    }
+    fake.override[_START] = httpx.Response(429, json=answer)
+    with pytest.raises(ConnectorRateLimitError) as caught:
+        await read(fake)
+    assert caught.value.retry_after_seconds == 3600
+    fake.override[_START] = httpx.Response(429, json=["odd"])
+    with pytest.raises(ConnectorRateLimitError) as caught:
+        await read(fake)
+    assert caught.value.retry_after_seconds == 300
 
 
 @pytest.mark.parametrize(

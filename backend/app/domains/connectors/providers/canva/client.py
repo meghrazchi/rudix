@@ -45,18 +45,22 @@ class CanvaRefusedError(ConnectorContentError):
     """Canva did not accept this one request."""
 
 
-def _code(body: bytes) -> str:
+def _error(body: bytes) -> tuple[str, str]:
+    """The code and the message of an error. The message is only looked at, never passed on."""
     try:
         data = json.loads(body)
     except (ValueError, RecursionError):
-        return ""
-    return str(data.get("code") or "") if isinstance(data, dict) else ""
+        return "", ""
+    if not isinstance(data, dict):
+        return "", ""
+    return str(data.get("code") or ""), str(data.get("message") or "")
 
 
 def _raise_for(status: int, headers: httpx.Headers, body: bytes, wait: int) -> None:
-    code = _code(body)
+    code, message = _error(body)
     if status == 429:
-        if code == "quota_exceeded":
+        # The limit of a day has the same code as a short one, only its message says "daily".
+        if code == "quota_exceeded" or "daily" in message.lower():
             wait = _QUOTA_WAIT
         wait = parse_retry_after(headers, default_seconds=wait)
         raise ConnectorRateLimitError(

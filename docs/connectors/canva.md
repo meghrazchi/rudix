@@ -20,7 +20,8 @@ Not synced:
 - Images and videos in folders (only designs are listed), brand templates, and the Uploads assets.
 - Designs that offer neither PDF nor CSV, designs whose export Canva refuses
   (`license_required`, `approval_required`, or no permission), and exports larger than the
-  file size limit. A design that could be read before and is now refused keeps its last text.
+  file size limit. A design that could be read before and is now refused or too large keeps its
+  last text. An export that fails at Canva (`internal_failure`) is tried again later.
 
 ## Setup at Canva
 
@@ -115,7 +116,8 @@ fast large exports finish, or what Canva answers when a quota ends.
   were seen.
 - The wait header of a 429 answer. None is documented. A `Retry-After` header is followed when
   sent, else the connector waits 1 minute, 5 minutes for exports, and 1 hour for
-  `quota_exceeded`.
+  `quota_exceeded` and for a message that names a daily limit. Canva gives the limits of
+  5 minutes and of a day the same code (`too_many_requests`); only the message differs.
 - Whether a design in the trash disappears from its folder listing at once.
 - Whether folder listings include every design that others shared into a folder.
 - The form of the links in the browser (`/folder/<id>` for pasting, `/design/<id>` as the
