@@ -38,8 +38,10 @@ _GONE = (SmartsheetNotFoundError, SmartsheetNoAccessError)
 Listed = list[tuple[NormalizedExternalItem, str | None]]
 
 
-async def chosen_sheets(client: SmartsheetClient, settings: Settings) -> list[str]:
-    """The chosen sheets and every sheet of the chosen workspaces, folders included."""
+async def chosen_sheets(client: SmartsheetClient, settings: Settings) -> tuple[list[str], bool]:
+    """The chosen sheets and every sheet of the chosen workspaces, folders included; and whether
+    a workspace could be opened."""
+    opened = False
     found = set(settings.sheet_ids)
     folders: list[str] = [f"/workspaces/{number}" for number in settings.workspace_ids]
     seen: set[str] = set()
@@ -58,6 +60,7 @@ async def chosen_sheets(client: SmartsheetClient, settings: Settings) -> list[st
             )
         except _GONE:
             continue  # deleted or not shared any more: its sheets go with it
+        opened = True
         for child in children:
             number = child.get("id")
             if not isinstance(number, int):
@@ -66,7 +69,7 @@ async def chosen_sheets(client: SmartsheetClient, settings: Settings) -> list[st
                 folders.append(f"/folders/{number}")
             elif child.get("resourceType") == "sheet":
                 found.add(str(number))
-    return sorted(found, key=int)
+    return sorted(found, key=int), opened
 
 
 async def read_access(client: SmartsheetClient, sheet_id: str) -> ItemAccess:

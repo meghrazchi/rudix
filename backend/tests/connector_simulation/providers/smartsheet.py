@@ -53,7 +53,7 @@ class Smartsheet(Service):
     file_hosts = frozenset({_FILES})
     connect = {"region": "com"}
     settings = {"sources": [f"workspace:{WS}", f"sheet:{VENDORS}"]}
-    pages = 5
+    pages = 6
     main_route = "workspace_children"
     arrives = dict.fromkeys(
         ("edit", "new", "rename", "move", "delete", "access_lost"), Arrives.next

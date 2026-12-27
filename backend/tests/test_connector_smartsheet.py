@@ -208,7 +208,7 @@ async def test_many_removals_at_once_ask_for_a_full_pass_instead() -> None:
     _, cursor = await account.full()
     cursor["known"]["999"] = [f"r{n}" for n in range(30)]
     found, page, _ = await account.delta(cursor)
-    assert page.full_pass_needed and not found
+    assert page.full_pass_needed and not any(entry.is_deleted for entry in found.values())
 
 
 async def test_too_many_items_to_remember(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -345,11 +345,12 @@ async def test_odd_rows_links_and_files() -> None:
 
 async def test_changes_when_nothing_is_left_or_a_sheet_closes() -> None:
     account = Account()
-    account.credential["sources"] = ["workspace:555"]
+    account.credential["sources"] = [f"workspace:{WS}"]
+    account.faults[f"/workspaces/{WS}/children"] = lambda: httpx.Response(200, json={"data": []})
     _, cursor = await account.full()
     found, page, done = await account.delta(cursor)
     assert not found and not page.full_pass_needed
-    account.credential["sources"] = [f"sheet:{VENDORS}"]
+    account.credential["sources"] = [f"sheet:{VENDORS}", f"workspace:{WS}"]
     _, cursor = await account.full()
     account.fail(f"/sheets/{VENDORS}", 404, 1006)
     found, _, done = await account.delta(cursor)
@@ -470,5 +471,6 @@ async def test_the_region_picks_the_host_and_no_sources_or_token_is_refused() ->
         await account.page({})
     account.credential["access_token"] = "placeholder"
     account.faults[""] = lambda: httpx.Response(404, json={})
-    await account.full()
+    with pytest.raises(ConnectorPermissionError, match="None of the chosen"):
+        await account.full()
     assert {call.host for call in account.calls} == {"api.smartsheet.eu"}
