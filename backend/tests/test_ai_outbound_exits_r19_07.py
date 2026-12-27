@@ -89,6 +89,7 @@ CONNECTOR_CLIENTS = {
         "figma",
         "github",
         "google_cloud_storage",
+        "gitlab",
         "hubspot",
         "jira",
         "linear",

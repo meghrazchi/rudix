@@ -8,6 +8,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   figma: "Figma",
   github: "GitHub",
   google_cloud_storage: "Google Cloud Storage",
+  gitlab: "GitLab",
   google_drive: "Google Drive",
   hubspot: "HubSpot",
   jira: "Jira",
