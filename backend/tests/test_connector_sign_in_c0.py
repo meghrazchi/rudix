@@ -23,7 +23,10 @@ from app.domains.connectors.services.connector_service import ConnectorPlatformS
 from app.domains.connectors.services.credential_crypto import CredentialCipher
 from app.domains.connectors.services.credential_vault import ConnectorCredentialVault
 from app.domains.connectors.services.oauth_http_client import HttpOAuthTokenClient
-from app.domains.connectors.services.oauth_lifecycle import ConnectorOAuthLifecycleService
+from app.domains.connectors.services.oauth_lifecycle import (
+    ConnectorOAuthLifecycleService,
+    OAuthLifecycleError,
+)
 from app.domains.connectors.services.provider_registry import ProviderRegistry
 from app.models.connector_credential import ConnectorOAuthState
 from app.models.enums import ConnectorAuthType
@@ -134,6 +137,39 @@ async def test_proof_key_state_and_scopes_reach_the_provider(
     assert (await refresh()).access_token == "a2"
     assert len(seen) == 2
     assert "scope" not in _form(seen[1])
+
+
+async def test_customer_address_is_checked_and_used(db_session: AsyncSession) -> None:
+    registry = _registry()
+    oauth = registry.require("demo").oauth
+    assert oauth is not None
+    oauth = oauth.model_copy(
+        update={
+            "authorization_endpoint": "https://{site}.example.test/a",
+            "endpoint_params": {"site": "[a-z]+"},
+        }
+    )
+    registry._providers["demo"] = registry.require("demo").model_copy(update={"oauth": oauth})
+    service = _lifecycle(registry)
+    org, user = await _seed(db_session)
+
+    async def connect(site: str) -> str:
+        begun = await service.begin_connect(
+            db_session,
+            organization_id=org,
+            provider_key="demo",
+            redirect_uri="https://app.test/cb",
+            user_id=user,
+            display_name="Demo",
+            config={"site": site},
+            now=NOW,
+        )
+        return begun.authorization_url
+
+    assert (await connect("acme")).startswith("https://acme.example.test/a?")
+    with pytest.raises(OAuthLifecycleError, match="site"):
+        await connect("evil.test/")
+    assert service._endpoint_config("demo", {"site": "acme"}) == {"config": {"site": "acme"}}
 
 
 async def test_exchange_sends_nothing_extra_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
