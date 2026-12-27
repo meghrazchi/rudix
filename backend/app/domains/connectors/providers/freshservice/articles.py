@@ -9,12 +9,12 @@ are read first, because a subfolder is limited by the folders above it:
 - ``["sub", folder]``: the ids below a folder, each with its ``ancestry``
 - ``["folder", folder]``: the visibility of a folder that only ``sub`` named
 - ``["plan", in_portal]``: who may read each folder, then its articles
-- ``["articles", folder, access, page, previous]``
+- ``["articles", folder, access, offset, size, previous]``
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from app.domains.connectors.providers.freshservice.access import Space, folder_access, within
@@ -22,6 +22,7 @@ from app.domains.connectors.providers.freshservice.client import (
     FreshserviceClient,
     FreshserviceFolderDeniedError,
     FreshserviceNotFoundError,
+    FreshserviceTooLargeError,
 )
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.sdk.memory import ScopedMemory
@@ -31,7 +32,10 @@ PUBLISHED = 2
 # ``approval_status``: null when the folder needs no approval, 1 approved.
 APPROVED = (None, 1)
 MAX_FOLDERS = 2000
-MAX_PAGES = 500
+# Rows of one list.
+MAX_ROWS = 50_000
+# Freshservice gives at most 30 articles for a page, whatever is asked for.
+ARTICLE_PAGE_SIZE = 30
 _API = "/api/v2/solutions"
 
 Entry = list[Any]
@@ -106,7 +110,7 @@ async def _page(
     if not more:
         return rows, None
     ids = [row["id"] for row in rows]
-    if page >= MAX_PAGES or ids == previous:
+    if page * size >= MAX_ROWS or ids == previous:
         raise ConnectorProviderUnavailableError("A Freshservice list does not end.")
     return rows, ids
 
@@ -140,8 +144,8 @@ def _planned(walk: Walk, number: str, space: Space, in_portal: bool) -> ItemAcce
     return access
 
 
-def _check_size(walk: Walk) -> None:
-    if len(walk.folders) + len(walk.above) > MAX_FOLDERS:
+def _check_size(found: Walk | Tree) -> None:
+    if len(found.folders) + len(found.above) > MAX_FOLDERS:
         raise ConnectorProviderUnavailableError("Freshservice has more folders than supported.")
 
 
@@ -190,7 +194,7 @@ async def step(
                 walk.folders[str(entry[1])] = _facts(folder)
         elif kind == "plan":
             ahead = [
-                ["articles", int(number), access.model_dump(mode="json"), 1, None]
+                ["articles", int(number), access.model_dump(mode="json"), 0, None, None]
                 for number, access in plan(walk, space, entry[1]).items()
             ]
             walk.folders, walk.above, walk.unproven = {}, {}, False
@@ -236,61 +240,92 @@ async def _folders_step(
 async def _articles_step(
     client: FreshserviceClient, walk: Walk, entry: Entry, workspace: int, page_size: int
 ) -> tuple[Found, list[Entry]]:
-    _, folder, stored, number, previous = entry
+    _, folder, stored, offset, chosen, previous = entry
+    sizes = _article_sizes(page_size)
+    # An offset that fits no larger page any more, because the page size changed, goes on in ones.
+    size = chosen or next(value for value in sizes if offset % value == 0)
     try:
         rows, ids = await _page(
             client,
             f"{_API}/articles",
             "articles",
-            number,
-            page_size,
+            offset // size + 1,
+            size,
             previous,
             {"folder_id": folder},
         )
     except FreshserviceNotFoundError:
         return [], []  # the folder was deleted since it was listed
+    except FreshserviceTooLargeError as exc:
+        walk.opened += 1
+        if size > 1:
+            smaller = next(value for value in sizes if value < size)
+            return [], [["articles", folder, stored, offset, smaller, None]]
+        # This one article cannot be read. It is left as it was, and the others go on.
+        return [], [["articles", folder, stored, offset + 1, None, None]] if exc.more else []
     walk.opened += 1
     access = ItemAccess.model_validate(stored)
     found = [(row, access) for row in rows if is_published(row, workspace)]
-    return found, [] if ids is None else [["articles", folder, stored, number + 1, ids]]
+    return found, [] if ids is None else [["articles", folder, stored, offset + size, None, ids]]
+
+
+def _article_sizes(page_size: int) -> list[int]:
+    """Page sizes to try, the largest first; each divides the one before."""
+    full = max(1, min(page_size, ARTICLE_PAGE_SIZE))
+    return sorted({full, 1, *([10] if full % 10 == 0 else [])}, reverse=True)
 
 
 # -- one article, for its download -------------------------------------------------------
 
 
-Tree = tuple[dict[str, list[Any]], dict[str, list[int] | None]]
+@dataclass
+class Tree:
+    """The folders of one category with what lies above each, as far as they were read.
 
+    It is kept while it grows: a category with more folders than one minute allows requests
+    would otherwise start over after every wait and never be complete.
+    """
 
-async def category_tree(client: FreshserviceClient, category: int) -> Tree:
-    """The folders of one category with what lies above each."""
-    walk = Walk(queue=[], folders={}, above={})
+    folders: dict[str, list[Any]] = field(default_factory=dict)
+    above: dict[str, list[int] | None] = field(default_factory=dict)
+    page: int = 1
     previous: list[int] | None = None
-    number = 0
-    while number == 0 or previous is not None:  # ``_page`` ends a list that does not end
-        number += 1
-        rows, previous = await _page(
+    # Folders whose ``sub-folders`` were not asked for yet; None while folders are listed.
+    parents: list[int] | None = None
+    done: bool = False
+
+
+async def _grow(client: FreshserviceClient, category: int, tree: Tree) -> None:
+    """One request more."""
+    if tree.parents is None:
+        rows, tree.previous = await _page(
             client,
             f"{_API}/folders",
             "folders",
-            number,
+            tree.page,
             100,
-            previous,
+            tree.previous,
             {"category_id": category},
         )
-        walk.folders.update({str(row["id"]): _facts(row) for row in rows})
-        _check_size(walk)
-    for listed in list(walk.folders):
+        tree.page += 1
+        tree.folders.update({str(row["id"]): _facts(row) for row in rows})
+        if tree.previous is None:
+            tree.parents = [int(number) for number in tree.folders]
+    elif tree.parents:
         # Without this answer no place is proven; the caller takes that as unknown.
-        for row in await _sub_folders(client, int(listed)):
-            walk.above[str(row["id"])] = _ancestors(row)
-        _check_size(walk)
-    for missing in [value for value in walk.above if value not in walk.folders]:
+        for row in await _sub_folders(client, tree.parents[-1]):
+            tree.above[str(row["id"])] = _ancestors(row)
+        tree.parents.pop()
+    elif missing := next((value for value in tree.above if value not in tree.folders), None):
         try:
-            folder = await client.record(f"{_API}/folders/{missing}", "folder")
+            tree.folders[missing] = _facts(
+                await client.record(f"{_API}/folders/{missing}", "folder")
+            )
         except (FreshserviceNotFoundError, FreshserviceFolderDeniedError):
-            continue
-        walk.folders[missing] = _facts(folder)
-    return walk.folders, walk.above
+            tree.folders[missing] = [None] * 4
+    else:
+        tree.done = True
+    _check_size(tree)
 
 
 async def access_now(
@@ -312,13 +347,14 @@ async def access_now(
         shown = await client.record(f"{_API}/categories/{category}", "category")
         tree = memory.get(credential, category)
         key = str(number)
-        if tree is None or key not in {*tree[0], *tree[1]}:
-            tree = await category_tree(client, category)
+        if tree is None or (tree.done and key not in {*tree.folders, *tree.above}):
+            tree = Tree()
+        while not tree.done:
+            await _grow(client, category, tree)
             memory.put(credential, category, tree)
     except (FreshserviceNotFoundError, FreshserviceFolderDeniedError):
         return ItemAccess.unknown()
-    folders, above = tree
-    if key not in {*folders, *above}:
+    if key not in {*tree.folders, *tree.above}:
         return ItemAccess.unknown()  # nothing tells what lies above this folder
-    one = Walk(queue=[], folders={**folders, key: _facts(folder)}, above=above)
+    one = Walk(queue=[], folders={**tree.folders, key: _facts(folder)}, above=tree.above)
     return _planned(one, key, space, _in_portal(shown))

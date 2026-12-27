@@ -82,9 +82,12 @@ def read_directory(rows: Iterable[Any], me: Mapping[str, Any], settings: str) ->
 
 
 def item_access(permitted: frozenset[int], directory: Directory) -> ItemAccess:
-    """Everyone only when every active user of the company is permitted."""
+    """Everyone only when every active user of the company is permitted.
+
+    With a single user that proves nothing: a record of the owner alone looks the same.
+    """
     active = directory.active
-    if directory.complete and active and active <= permitted:
+    if directory.complete and len(active) > 1 and active <= permitted:
         return ItemAccess.public()
     return ItemAccess.restricted(
         AccessPrincipal.user(str(key), directory.users[key].email) for key in permitted & active
