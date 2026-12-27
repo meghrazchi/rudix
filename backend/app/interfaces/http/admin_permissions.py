@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_permission
 from app.auth.models import AuthenticatedPrincipal
+from app.auth.policy_engine import RuleEffect
 from app.auth.step_up import require_step_up
 from app.core.logging import get_logger
 from app.db.session import get_db_session
@@ -20,6 +21,12 @@ from app.domains.permissions.schemas.permissions import (
     RoleMatrixResponse,
     UpdateRolePermissionsRequest,
     UpdateRolePermissionsResponse,
+)
+from app.domains.permissions.services.access_rule_service import (
+    RuleRefused,
+    RuleTarget,
+    check_new_rule,
+    rule_states,
 )
 from app.domains.permissions.services.permissions_service import (
     PermissionsService,
@@ -71,6 +78,25 @@ def _request_id(request: Request) -> str | None:
     if isinstance(rid, str) and rid.strip():
         return rid
     return request.headers.get("x-request-id")
+
+
+async def _checked_rule(
+    db: AsyncSession,
+    organization_id: UUID,
+    effect: RuleEffect,
+    payload: CreateResourceAccessRequest,
+) -> RuleTarget:
+    try:
+        return await check_new_rule(
+            db, organization_id=organization_id, effect=effect, payload=payload
+        )
+    except RuleRefused as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND
+            if exc.not_found
+            else status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=exc.message,
+        ) from exc
 
 
 # ── Role matrix ────────────────────────────────────────────────────────────────
@@ -203,8 +229,9 @@ async def list_resource_grants(
         page=page,
         page_size=page_size,
     )
+    states = await rule_states(db, organization_id=organization_id, rows=grants)
     return ResourceAccessListResponse(
-        items=[_service.grant_to_response(g) for g in grants],
+        items=[_service.grant_to_response(g, states[g.id]) for g in grants],
         total=total,
         page=page,
         page_size=page_size,
@@ -229,16 +256,19 @@ async def create_resource_grant(
     actor_id = _user_id(principal)
     request_id = _request_id(request)
 
+    target = await _checked_rule(db, organization_id, RuleEffect.allow, payload)
     grant = await _repo.create_grant(
         db,
         organization_id=organization_id,
         created_by_user_id=actor_id,
         principal_type=payload.principal_type,
-        principal_value=payload.principal_value,
+        principal_value=target.principal_value,
+        user_id=target.user_id,
+        role_name=target.role_name,
         resource_type=payload.resource_type,
-        resource_id=payload.resource_id,
+        resource_id=target.resource_id,
         action=payload.action,
-        expires_at=payload.expires_at,
+        expires_at=target.expires_at,
         reason=payload.reason,
     )
     await _audit.record(
@@ -251,9 +281,9 @@ async def create_resource_grant(
         request_id=request_id,
         metadata={
             "principal_type": payload.principal_type,
-            "principal_value": payload.principal_value,
+            "principal_value": target.principal_value,
             "resource_type": payload.resource_type,
-            "resource_id": payload.resource_id,
+            "resource_id": target.resource_id,
             "action": payload.action,
             "status_code": status.HTTP_201_CREATED,
         },
@@ -266,7 +296,8 @@ async def create_resource_grant(
         user_id=principal.user_id,
         grant_id=str(grant.id),
     )
-    return _service.grant_to_response(grant)
+    states = await rule_states(db, organization_id=organization_id, rows=[grant])
+    return _service.grant_to_response(grant, states[grant.id])
 
 
 @router.delete("/resource-grants/{grant_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -343,8 +374,9 @@ async def list_resource_denies(
         page=page,
         page_size=page_size,
     )
+    states = await rule_states(db, organization_id=organization_id, rows=denies)
     return ResourceAccessListResponse(
-        items=[_service.deny_to_response(d) for d in denies],
+        items=[_service.deny_to_response(d, states[d.id]) for d in denies],
         total=total,
         page=page,
         page_size=page_size,
@@ -369,16 +401,19 @@ async def create_resource_deny(
     actor_id = _user_id(principal)
     request_id = _request_id(request)
 
+    target = await _checked_rule(db, organization_id, RuleEffect.deny, payload)
     deny = await _repo.create_deny(
         db,
         organization_id=organization_id,
         created_by_user_id=actor_id,
         principal_type=payload.principal_type,
-        principal_value=payload.principal_value,
+        principal_value=target.principal_value,
+        user_id=target.user_id,
+        role_name=target.role_name,
         resource_type=payload.resource_type,
-        resource_id=payload.resource_id,
+        resource_id=target.resource_id,
         action=payload.action,
-        expires_at=payload.expires_at,
+        expires_at=target.expires_at,
         reason=payload.reason,
     )
     await _audit.record(
@@ -391,9 +426,9 @@ async def create_resource_deny(
         request_id=request_id,
         metadata={
             "principal_type": payload.principal_type,
-            "principal_value": payload.principal_value,
+            "principal_value": target.principal_value,
             "resource_type": payload.resource_type,
-            "resource_id": payload.resource_id,
+            "resource_id": target.resource_id,
             "action": payload.action,
             "status_code": status.HTTP_201_CREATED,
         },
@@ -406,7 +441,8 @@ async def create_resource_deny(
         user_id=principal.user_id,
         deny_id=str(deny.id),
     )
-    return _service.deny_to_response(deny)
+    states = await rule_states(db, organization_id=organization_id, rows=[deny])
+    return _service.deny_to_response(deny, states[deny.id])
 
 
 @router.delete("/resource-denies/{deny_id}", status_code=status.HTTP_204_NO_CONTENT)

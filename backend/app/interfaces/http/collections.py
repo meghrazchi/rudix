@@ -21,6 +21,7 @@ from app.core.deprecation import SEARCH_ALIASES_DEPRECATED_SINCE, deprecated_que
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.agents.services.document_access import filter_authorized_documents
 from app.domains.collections.repositories.collections import CollectionRepository
 from app.domains.collections.schemas.collections import (
     AddDocumentToCollectionRequest,
@@ -243,6 +244,15 @@ def _doc_to_item(doc: Document) -> CollectionDocumentItem:
     )
 
 
+def _listing_principal(principal: AuthenticatedPrincipal) -> AuthenticatedPrincipal:
+    """A credential with ``collections:view`` may list what is in a collection, as before."""
+    scopes = principal.api_key_permissions
+    if scopes is None:
+        return principal
+    listing = scopes | {PermissionType.documents_view.value}
+    return principal.model_copy(update={"api_key_permissions": listing})
+
+
 @router.get("", response_model=CollectionListResponse)
 async def list_collections(
     principal: Annotated[
@@ -263,6 +273,7 @@ async def list_collections(
         organization_id=organization_id,
         user_id=user_id,
         user_roles=principal.roles,
+        with_allow_rules=True,
         name_query=name_query,
         review_status=freshness_filter.value if freshness_filter is not None else None,
         limit=limit,
@@ -273,6 +284,7 @@ async def list_collections(
         organization_id=organization_id,
         user_id=user_id,
         user_roles=principal.roles,
+        with_allow_rules=True,
         name_query=name_query,
         review_status=freshness_filter.value if freshness_filter is not None else None,
     )
@@ -378,6 +390,7 @@ async def get_collection(
         organization_id=organization_id,
         user_id=user_id,
         user_roles=principal.roles,
+        with_allow_rules=True,
     )
     if collection is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Collection not found")
@@ -676,6 +689,7 @@ async def list_collection_documents(
         organization_id=organization_id,
         user_id=user_id,
         user_roles=principal.roles,
+        with_allow_rules=True,
     )
     if collection is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Collection not found")
@@ -686,6 +700,14 @@ async def list_collection_documents(
         review_status=freshness_filter.value if freshness_filter is not None else None,
         limit=limit,
         offset=offset,
+    )
+    docs = await filter_authorized_documents(
+        db,
+        principal=_listing_principal(principal),
+        organization_id=organization_id,
+        documents=docs,
+        action=Action.list,
+        for_people=True,
     )
     total = await _collection_repo.count_documents(db, collection_id=parsed_id)
     return CollectionDocumentsResponse(

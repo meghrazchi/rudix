@@ -45,6 +45,7 @@ from app.domains.permissions.schemas.permissions_access_report import (
     ResourceTypeCountRow,
     RoleCountRow,
 )
+from app.domains.permissions.services.access_rule_service import RuleState, rule_states
 from app.models.authorization import (
     AuthorizationConflict,
     ResourceAccessDeny,
@@ -124,9 +125,8 @@ class PermissionsAccessReportService:
             session, organization_id=organization_id, members=members
         )
 
-        non_admin_ids = {uid for uid, role in members.items() if role not in _ADMIN_ROLE_NAMES}
         broad_access_reasons = await self._broad_access_user_reasons(
-            session, organization_id=organization_id, non_admin_ids=non_admin_ids
+            session, organization_id=organization_id, members=members
         )
 
         conflicts_open = (
@@ -387,19 +387,19 @@ class PermissionsAccessReportService:
         session: AsyncSession,
         *,
         organization_id: UUID,
-        non_admin_ids: set[UUID],
+        members: dict[UUID, str],
     ) -> dict[UUID, str]:
+        non_admin_ids = {uid for uid, role in members.items() if role not in _ADMIN_ROLE_NAMES}
         if not non_admin_ids:
             return {}
         reasons: dict[UUID, str] = {}
 
-        wildcard_users = (
+        wildcard = (
             (
                 await session.execute(
-                    select(ResourceAccessGrant.user_id).where(
+                    select(ResourceAccessGrant).where(
                         ResourceAccessGrant.organization_id == organization_id,
                         ResourceAccessGrant.status == "active",
-                        ResourceAccessGrant.principal_type == "user",
                         ResourceAccessGrant.resource_id.is_(None),
                     )
                 )
@@ -407,9 +407,14 @@ class PermissionsAccessReportService:
             .scalars()
             .all()
         )
-        for user_id in wildcard_users:
-            if user_id in non_admin_ids:
-                reasons.setdefault(user_id, "Holds a grant scoped to an entire resource type")
+        states = await rule_states(session, organization_id=organization_id, rows=wildcard)
+        broad = [state for state in states.values() if state.applies]
+        broad_users = {state.user_id for state in broad if state.user_id is not None}
+        # Role rules reach everybody with the role.
+        broad_roles = {state.role for state in broad if state.user_id is None}
+        broad_users |= {uid for uid in non_admin_ids if members.get(uid) in broad_roles}
+        for holder in broad_users & non_admin_ids:
+            reasons[holder] = "Holds a grant scoped to an entire resource type"
 
         broad_scope_connections = (
             (
@@ -453,9 +458,8 @@ class PermissionsAccessReportService:
         organization_id: UUID,
         members: dict[UUID, str],
     ) -> list[BroadAccessUserRow]:
-        non_admin_ids = {uid for uid, role in members.items() if role not in _ADMIN_ROLE_NAMES}
         reasons = await self._broad_access_user_reasons(
-            session, organization_id=organization_id, non_admin_ids=non_admin_ids
+            session, organization_id=organization_id, members=members
         )
         if not reasons:
             return []
@@ -567,16 +571,20 @@ class PermissionsAccessReportService:
     async def _access_distribution(
         self, session: AsyncSession, *, organization_id: UUID
     ) -> list[AccessSourceCountRow]:
-        explicit_grant_count = (
-            await session.execute(
-                select(func.count())
-                .select_from(ResourceAccessGrant)
-                .where(
-                    ResourceAccessGrant.organization_id == organization_id,
-                    ResourceAccessGrant.status == "active",
+        grants = (
+            (
+                await session.execute(
+                    select(ResourceAccessGrant).where(
+                        ResourceAccessGrant.organization_id == organization_id,
+                        ResourceAccessGrant.status == "active",
+                    )
                 )
             )
-        ).scalar_one()
+            .scalars()
+            .all()
+        )
+        states = await rule_states(session, organization_id=organization_id, rows=grants)
+        explicit_grant_count = sum(state.applies for state in states.values())
         connector_acl_count = (
             await session.execute(
                 select(func.count())
@@ -607,7 +615,7 @@ class PermissionsAccessReportService:
             docs_by_policy.setdefault(policy, set()).add(doc_id)
 
         return [
-            AccessSourceCountRow(access_source="explicit_grant", count=int(explicit_grant_count)),
+            AccessSourceCountRow(access_source="explicit_grant", count=explicit_grant_count),
             AccessSourceCountRow(access_source="connector_acl", count=int(connector_acl_count)),
             AccessSourceCountRow(
                 access_source="inherited_org_wide", count=len(docs_by_policy.get("org_wide", set()))
@@ -660,12 +668,23 @@ class PermissionsAccessReportService:
         members = await self._members(session, organization_id=organization_id)
         user_info = await self._user_info(session, user_ids=set(members.keys()))
 
+        result: list[PermissionsAccessRowResponse] = []
+        # The row that governs a subject and resource, for ACL entries and conflicts.
         rows: dict[tuple[str, str, str, str], PermissionsAccessRowResponse] = {}
 
         def _key(
             subject_type: str, subject_value: str, resource_type: str, resource_id: str | None
         ) -> tuple[str, str, str, str]:
             return (subject_type, subject_value, resource_type, resource_id or "")
+
+        def _add_rule(
+            rule: ResourceAccessGrant | ResourceAccessDeny,
+            state: RuleState,
+            row: PermissionsAccessRowResponse,
+        ) -> None:
+            result.append(row)
+            for subject in {rule.principal_value, str(state.user_id or rule.principal_value)}:
+                rows[_key(rule.principal_type, subject, rule.resource_type, rule.resource_id)] = row
 
         def _user_fields(user_id: UUID | None) -> tuple[str | None, str | None, str | None]:
             if user_id is None:
@@ -685,18 +704,19 @@ class PermissionsAccessReportService:
             .scalars()
             .all()
         )
+        states = await rule_states(session, organization_id=organization_id, rows=grants)
         for grant in grants:
-            user_id_str, user_name, user_email = _user_fields(grant.user_id)
-            key = _key(
-                grant.principal_type, grant.principal_value, grant.resource_type, grant.resource_id
-            )
-            rows[key] = PermissionsAccessRowResponse(
+            state = states[grant.id]
+            if not state.applies:
+                continue
+            user_id_str, user_name, user_email = _user_fields(state.user_id)
+            row = PermissionsAccessRowResponse(
                 id=str(grant.id),
                 user_id=user_id_str,
                 user_name=user_name,
                 user_email=user_email,
-                role=members.get(grant.user_id) if grant.user_id else grant.role_name,
-                team=grant.principal_value if grant.principal_type == "team" else None,
+                role=state.role,
+                team=None,
                 resource_id=grant.resource_id,
                 resource_type=grant.resource_type,
                 resource_label=None,
@@ -707,6 +727,7 @@ class PermissionsAccessReportService:
                 grant_id=str(grant.id),
                 conflict_id=None,
             )
+            _add_rule(grant, state, row)
 
         denies = (
             (
@@ -720,28 +741,30 @@ class PermissionsAccessReportService:
             .scalars()
             .all()
         )
+        states = await rule_states(session, organization_id=organization_id, rows=denies)
         for deny in denies:
-            user_id_str, user_name, user_email = _user_fields(deny.user_id)
-            key = _key(
-                deny.principal_type, deny.principal_value, deny.resource_type, deny.resource_id
-            )
-            rows[key] = PermissionsAccessRowResponse(
+            state = states[deny.id]
+            if not state.applies:
+                continue
+            user_id_str, user_name, user_email = _user_fields(state.user_id)
+            row = PermissionsAccessRowResponse(
                 id=str(deny.id),
                 user_id=user_id_str,
                 user_name=user_name,
                 user_email=user_email,
-                role=members.get(deny.user_id) if deny.user_id else deny.role_name,
-                team=deny.principal_value if deny.principal_type == "team" else None,
+                role=state.role,
+                team=None,
                 resource_id=deny.resource_id,
                 resource_type=deny.resource_type,
                 resource_label=None,
-                access_level="denied",
+                access_level="denied" if deny.action == "read_only" else f"denied: {deny.action}",
                 access_source="explicit_deny",
                 conflict_status=None,
                 last_access=None,
                 grant_id=None,
                 conflict_id=None,
             )
+            _add_rule(deny, state, row)
 
         acls = (
             (
@@ -763,7 +786,7 @@ class PermissionsAccessReportService:
                 # precede rule 9) — don't override with the weaker ACL source.
                 continue
             user_id_str, user_name, user_email = _user_fields(acl.user_id)
-            rows[key] = PermissionsAccessRowResponse(
+            rows[key] = row = PermissionsAccessRowResponse(
                 id=str(acl.id),
                 user_id=user_id_str,
                 user_name=user_name,
@@ -780,6 +803,7 @@ class PermissionsAccessReportService:
                 grant_id=None,
                 conflict_id=None,
             )
+            result.append(row)
 
         conflicts = (
             (
@@ -806,7 +830,7 @@ class PermissionsAccessReportService:
                 existing.conflict_id = str(conflict.id)
                 continue
             user_id_str, user_name, user_email = _user_fields(conflict.user_id)
-            rows[key] = PermissionsAccessRowResponse(
+            rows[key] = row = PermissionsAccessRowResponse(
                 id=str(conflict.id),
                 user_id=user_id_str,
                 user_name=user_name,
@@ -823,8 +847,8 @@ class PermissionsAccessReportService:
                 grant_id=str(conflict.grant_id) if conflict.grant_id else None,
                 conflict_id=str(conflict.id),
             )
+            result.append(row)
 
-        result = list(rows.values())
         await self._resolve_resource_labels(session, organization_id=organization_id, rows=result)
         result = self._apply_filters(result, filters)
         result.sort(key=lambda r: (r.resource_type, r.resource_id or "", r.user_id or ""))

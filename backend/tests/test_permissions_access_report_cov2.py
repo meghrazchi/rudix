@@ -206,8 +206,8 @@ async def test_rows_include_denies_acls_conflicts_labels_and_filters(
     db_session.add(
         _grant(
             org_id=org.id,
-            principal_type="team",
-            principal_value="legal",
+            principal_type="role",
+            principal_value="reviewer",
             resource_type="collection",
             resource_id=str(collection.id),
         )
@@ -228,14 +228,33 @@ async def test_rows_include_denies_acls_conflicts_labels_and_filters(
         ResourceAccessDeny(
             organization_id=org.id,
             user_id=None,
-            principal_type="team",
-            principal_value="ops",
-            role_name="viewer",
+            principal_type="role",
+            principal_value="viewer",
             resource_type="connector",
             resource_id=str(conn.id),
             action="read_only",
             status="active",
         )
+    )
+    # A rule without an effect gives nobody access and is left out of the report.
+    db_session.add_all(
+        [
+            _grant(
+                org_id=org.id,
+                principal_type="team",
+                principal_value="legal",
+                resource_type="document",
+                resource_id=None,
+            ),
+            ResourceAccessDeny(
+                organization_id=org.id,
+                principal_type="team",
+                principal_value="legal",
+                resource_type="document",
+                action="read_only",
+                status="active",
+            ),
+        ]
     )
     for principal_value, source_id in [(str(user.id), str(doc.id)), (str(user.id), "item-9")]:
         db_session.add(
@@ -294,10 +313,10 @@ async def test_rows_include_denies_acls_conflicts_labels_and_filters(
     assert deny_doc.access_level == "denied" and deny_doc.user_email == "alice@test.com"
     assert deny_doc.resource_label == "handbook.pdf" and deny_doc.role == "member"
     deny_team = next(r for r in by_source["explicit_deny"] if r.resource_type == "connector")
-    assert deny_team.team == "ops" and deny_team.role == "viewer" and deny_team.user_id is None
+    assert deny_team.team is None and deny_team.role == "viewer" and deny_team.user_id is None
     assert deny_team.resource_label == "Drive"
     grant_row = by_source["explicit_grant"][0]
-    assert grant_row.team == "legal" and grant_row.resource_label == "Policies"
+    assert grant_row.role == "reviewer" and grant_row.resource_label == "Policies"
 
     acl_ids = {r.resource_id for r in by_source["connector_acl"]}
     # The ACL for the document the user is explicitly denied on does not override the deny.

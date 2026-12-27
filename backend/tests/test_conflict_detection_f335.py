@@ -458,11 +458,11 @@ class TestConflictsRepository:
 class TestConflictDetectionService:
     async def test_detects_grant_plus_deny_conflict(self, db_session: AsyncSession) -> None:
         org_id = uuid4()
-        principal = "user-" + uuid4().hex[:8]
         await _seed_grant(
             db_session,
             org_id=org_id,
-            principal_value=principal,
+            principal_type="role",
+            principal_value="member",
             resource_type="document",
             resource_id="doc-1",
             action="read_only",
@@ -470,7 +470,8 @@ class TestConflictDetectionService:
         await _seed_deny(
             db_session,
             org_id=org_id,
-            principal_value=principal,
+            principal_type="role",
+            principal_value="member",
             resource_type="document",
             resource_id="doc-1",
             action="read_only",
@@ -514,11 +515,11 @@ class TestConflictDetectionService:
 
     async def test_scan_is_idempotent(self, db_session: AsyncSession) -> None:
         org_id = uuid4()
-        principal = "user-" + uuid4().hex[:8]
         await _seed_grant(
             db_session,
             org_id=org_id,
-            principal_value=principal,
+            principal_type="role",
+            principal_value="member",
             resource_type="document",
             resource_id="doc-1",
             action="read_only",
@@ -526,7 +527,8 @@ class TestConflictDetectionService:
         await _seed_deny(
             db_session,
             org_id=org_id,
-            principal_value=principal,
+            principal_type="role",
+            principal_value="member",
             resource_type="document",
             resource_id="doc-1",
             action="read_only",

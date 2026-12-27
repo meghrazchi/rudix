@@ -50,6 +50,8 @@ def _principal_override(role: str = "viewer"):
 @pytest.fixture(autouse=True)
 def _reset_overrides() -> Any:
     previous = dict(app.dependency_overrides)
+    # Access to the document itself is covered in test_access_rules_paths.py.
+    app.dependency_overrides[graph_http.viewable_document] = lambda: None
     yield
     app.dependency_overrides.clear()
     app.dependency_overrides.update(previous)

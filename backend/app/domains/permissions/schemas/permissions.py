@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
@@ -43,6 +44,17 @@ class UpdateRolePermissionsResponse(BaseModel):
 # ── Resource access grants / denies ───────────────────────────────────────────
 
 
+class NotApplied(StrEnum):
+    """Why an active rule has no effect."""
+
+    principal_not_supported = "principal_not_supported"
+    person_not_found = "person_not_found"
+    role_not_found = "role_not_found"
+    full_access = "full_access"
+    resource_not_supported = "resource_not_supported"
+    action_not_supported = "action_not_supported"
+
+
 class ResourceAccessEntryResponse(BaseModel):
     id: str
     organization_id: str
@@ -60,6 +72,11 @@ class ResourceAccessEntryResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     kind: str  # "grant" or "deny"
+    # Email address of the person a rule names, for display.
+    principal_label: str | None = None
+    # False when the rule has no effect; ``not_applied_reason`` says why (null: not active).
+    applies: bool = True
+    not_applied_reason: NotApplied | None = None
 
 
 class ResourceAccessListResponse(BaseModel):
