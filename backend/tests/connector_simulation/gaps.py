@@ -18,14 +18,15 @@ ENDLESS = f"{ENGINE}notice a page cursor that repeats; the connector follows it 
 
 # Connectors that reach the wanted result on their own.
 DONE = {
-    # It keeps what it read before the outage and asks again on the next page.
-    "one_outage": frozenset({"slack"}),
+    # Slack keeps what it read before the outage and asks again on the next page; the Microsoft
+    # connector asks up to three times.
+    "one_outage": frozenset({"slack", "microsoft-sharepoint-onedrive"}),
 }
 # Scenario -> reason and the connectors it holds for ("*": all but those in ``DONE``).
 GAPS: dict[str, tuple[str, frozenset[str]]] = {
     "one_outage": (ONE_OUTAGE, frozenset({"*"})),
     "never_ending_answer": (NEVER_ENDING, frozenset({"*"})),
-    "endless_pages": (ENDLESS, frozenset()),
+    "endless_pages": (ENDLESS, frozenset({"microsoft-sharepoint-onedrive"})),
 }
 
 

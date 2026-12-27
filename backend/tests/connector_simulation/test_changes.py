@@ -34,7 +34,9 @@ async def test_quiet_syncs_do_nothing(world: World, key: str) -> None:
         bare = sum(not want.has_document for want in tenant.service.expected.values())
         assert result.items_upserted == (bare if full else 0)
         assert result.items_deleted == 0
-        assert tenant.adapter.downloads == []
+        # A file that cannot be used is looked at again in a full pass, no document is read again.
+        expected = tenant.service.expected
+        assert not [item for item in tenant.adapter.downloads if expected[item].has_document]
     assert await world.held(tenant) == before
     await world.check(tenant)
 
