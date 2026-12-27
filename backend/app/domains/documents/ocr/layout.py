@@ -109,7 +109,26 @@ def printed_upwards(words: Sequence[Word]) -> list[Word]:
                 break
         else:
             stacks.append([word])
-    return [word for stack in stacks if len(stack) >= 4 for word in stack]
+    # A column of numbers (a list, a table) also stands in a stack, but it is not a title.
+    titles = [s for s in stacks if 2 * sum(w.text.isdigit() for w in s) <= len(s)]
+    # Nor are short words at the same place of alike lines ("of", "by"): they have neighbours.
+    return [
+        word
+        for stack in titles
+        if len(stack) >= 4 and 2 * sum(_has_neighbour(w, words) for w in stack) <= len(stack)
+        for word in stack
+    ]
+
+
+def _has_neighbour(word: Word, words: Sequence[Word]) -> bool:
+    """Whether another word stands beside this one, no further than a space away."""
+    x0, y0, x1, y1 = word.box
+    return any(
+        other is not word
+        and max(other.box[0] - x1, x0 - other.box[2]) <= y1 - y0
+        and same_row(other.box, word.box)
+        for other in words
+    )
 
 
 def visual_rows(words: Sequence[Word]) -> list[list[Word]]:

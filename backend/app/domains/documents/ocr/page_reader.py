@@ -60,7 +60,8 @@ class WordLevelReader:
             page = self._doc[number - 1]
             return self._pictures(page, number) if self._job.pictures else self._page(page, number)
         except Exception as exc:
-            warning = f"OCR failed on page {number}: {exc}"
+            # The message of an exception can hold words of the page; the type says enough.
+            warning = f"OCR failed on page {number}: {type(exc).__name__}"
             return failed_page(number, self._job.languages, warning)
 
     def _page(self, page: Any, number: int) -> OcrPageResult:

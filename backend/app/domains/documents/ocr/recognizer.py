@@ -114,7 +114,8 @@ def _replace(
     """Put surer readings in the place of doubtful words; the rest become new lines."""
     lines: list[Line] = []
     for group in groups:
-        old = [w for w in doubtful if any(overlaps(w.box, new.box) for new in group)]
+        # A word that an earlier group already replaced is no longer in the list.
+        old = [w for w in doubtful if w in words and any(overlaps(w.box, n.box) for n in group)]
         lines_hit = {word.line for word in old}
         if len(lines_hit) != 1:
             words = [word for word in words if word not in old]

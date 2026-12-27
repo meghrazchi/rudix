@@ -13,6 +13,7 @@ import fitz  # type: ignore[import-untyped]
 import pytest
 
 from app.domains.documents.chunking.strategies.structured import StructuredStrategy
+from app.domains.documents.ocr import recognizer
 from app.domains.documents.ocr import tesseract_cli as cli
 from app.domains.documents.ocr.page_reader import WordLevelReader
 from app.domains.documents.services.ocr_service import OcrJob
@@ -43,13 +44,17 @@ async def test_the_boxes_of_a_chunk_cover_exactly_its_lines_on_the_scan(
     # Words come in reading order; every line starts with "Item".
     line_tops = [word[1] / HEIGHT for word in printed if word[4] == "Item"]
 
-    def recognize(_: object, *, dpi: float, **__: object) -> list[cli.Word]:
+    def recognize(_: object, *, dpi: float, mode: int, **__: object) -> list[cli.Word]:
+        if mode != cli.AUTO:  # a second look at a small piece: nothing new
+            return []
         scale = dpi / 72
         return [
             cli.Word(text, (x0 * scale, y0 * scale, x1 * scale, y1 * scale), 0.95, (block, line))
             for x0, y0, x1, y1, text, block, line, _ in printed
         ]
 
+    # The stand-in does not look at the picture, so the page must not be turned.
+    monkeypatch.setattr(recognizer, "find_rotation", lambda *_, **__: 0.0)
     monkeypatch.setattr(cli, "recognize", recognize)
     monkeypatch.setattr(cli, "detect_orientation", lambda *_, **__: None)
     monkeypatch.setattr(cli, "installed_languages", lambda: frozenset({"eng"}))
