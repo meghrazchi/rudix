@@ -150,13 +150,7 @@ async def check(
         read = 0
         for item in files:
             try:
-                content: Any = await _step(
-                    adapter.download_file_content(
-                        provider_item_id=item.provider_item_id,
-                        mime_type=item.mime_type,
-                        decrypted_credential=credential,
-                    )
-                )
+                content: Any = await _step(download_item(adapter, item, credential))
             except _Failed as failed:
                 if not isinstance(failed.__cause__, ConnectorContentError):
                     raise
