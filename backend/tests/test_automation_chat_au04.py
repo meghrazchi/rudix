@@ -24,6 +24,7 @@ from test_chat_transport_parity import (
     _SessionLocalOverride,
 )
 
+from app.application.ai_security.emit import TASK_NAME as ACTIVITY_TASK
 from app.application.automations import spending as spending_module
 from app.application.automations.classify import read_reply
 from app.application.automations.spending import Spending
@@ -49,7 +50,7 @@ from app.models.document import DocumentChunk
 from app.models.enums import OrganizationRole
 from app.models.quotas import OrgQuotaUsage
 from app.models.usage import UsageEvent
-from tests.automation_support import NOW, World, add_automation, add_run
+from tests.automation_support import NOW, World, add_automation, add_run, outbox_rows
 
 pytestmark = [pytest.mark.isolation, pytest.mark.asyncio]
 ALL = Place()
@@ -325,3 +326,16 @@ async def test_no_budget_and_no_lease_mean_no_call(
     with pytest.raises(LeaseLost):
         await bench.spending.begin()
     assert UUID(str(bench.run.id)) == bench.run.id
+
+
+async def test_ai_protect_sees_an_automation_and_no_text(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "feature_enable_ai_security_monitoring", True)
+    await (await bench.tools()).ask(QUESTION, scope=ALL)
+    [row] = await outbox_rows(bench.session, ACTIVITY_TASK)
+    events = row.kwargs["events"]
+    assert {event["surface"] for event in events} == {"automation"}
+    assert {event["actor_user_id"] for event in events} == {str(bench.user.id)}
+    assert {event["kind"] for event in events} == {"prompt", "retrieve", "generate"}
+    assert QUESTION not in str(events)

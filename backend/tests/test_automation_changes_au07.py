@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -22,7 +23,7 @@ from app.domains.automations.recipes.topic_watch import (
 from app.domains.automations.recipes.weekly_changes import WEEKLY_CHANGES
 from app.domains.documents.services.version_service import create_document_version
 from app.models.authorization import ResourceAccessDeny
-from app.models.document import Document
+from app.models.document import Document, DocumentChunk
 from app.models.enums import DocumentVersionChangeReason
 from tests.automation_support import (
     NOW,
@@ -220,10 +221,6 @@ async def test_nothing_to_sum_up_means_no_model_call(db_session: AsyncSession) -
 
 
 def _chunks_of(document: Document) -> Any:
-    from sqlalchemy import delete
-
-    from app.models.document import DocumentChunk
-
     return delete(DocumentChunk).where(DocumentChunk.document_id == document.id)
 
 
@@ -241,8 +238,19 @@ async def _topic(
 async def test_words_of_the_topic_are_found_without_a_model(db_session: AsyncSession) -> None:
     world = await make_world(db_session)
     at: dict[str, Any] = {"indexed_at": NOW - DAY}
-    await add_document(world, "invoice.pdf", text="The price list of ACME, Berlin.", **at)
+    invoice = await add_document(world, "invoice.pdf", text="The price list of ACME, Berlin.", **at)
     await add_document(world, "Acme contract.pdf", text="Nothing else here.", **at)
+    second = DocumentChunk(
+        organization_id=world.organization_id,
+        document_id=invoice.id,
+        chunk_index=1,
+        text="Acme again, later in the same file.",
+        token_count=8,
+        index_version="v1",
+        embedding_model="fake-embedding",
+    )
+    db_session.add(second)
+    await db_session.commit()
     hidden = await add_document(world, "secret.pdf", text="Acme secret", **at)
     await deny(world, hidden, world.users["member"])
     await add_document(world, "old.pdf", text="Acme in an old file")

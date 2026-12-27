@@ -22,6 +22,7 @@ _REASONS: dict[str, str] = {
     "failing": "It failed several times in a row.",
     "ended": "Its end date has passed.",
     "place_not_readable": "You can no longer open the chosen sources.",
+    "source_removed": "The chosen source was removed.",
     "recipe_not_allowed": "Your role does not allow it any more.",
     "paused_by_admin": "An admin paused it.",
     "settings_invalid": "Its settings need a look after an update.",
