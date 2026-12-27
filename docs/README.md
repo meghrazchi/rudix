@@ -58,6 +58,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Bitbucket](./connectors/bitbucket.md)
 - [Box](./connectors/box.md)
 - [ClickUp](./connectors/clickup.md)
+- [Coda](./connectors/coda.md)
 - [Confluence](./connectors/confluence.md)
 - [DocuSign](./connectors/docusign.md)
 - [Dropbox](./connectors/dropbox.md)

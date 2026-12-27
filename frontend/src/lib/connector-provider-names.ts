@@ -8,6 +8,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   bitbucket: "Bitbucket",
   box: "Box",
   clickup: "ClickUp",
+  coda: "Coda",
   confluence: "Confluence",
   docusign: "DocuSign",
   dropbox: "Dropbox",
