@@ -95,6 +95,7 @@ CONNECTOR_CLIENTS = {
         "jira",
         "linear",
         "microsoft_teams",
+        "monday",
         "salesforce",
         "servicenow",
         "slack",
