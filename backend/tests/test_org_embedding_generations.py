@@ -181,7 +181,11 @@ def _search(vi: VectorIndexEnv, org: UUID) -> list[Any]:
     return vi.run(_go())
 
 
-def test_generation_switch_with_mixed_state_queries(vi: VectorIndexEnv) -> None:
+def test_generation_switch_with_mixed_state_queries(
+    vi: VectorIndexEnv, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Without the title in the input, equal texts of two documents share their vectors.
+    monkeypatch.setattr(settings, "embedding_context_header_enabled", False)
     a1 = vi.seed_indexed("a1")
     b1 = vi.seed_indexed("b1")
     platform = settings.qdrant_collection

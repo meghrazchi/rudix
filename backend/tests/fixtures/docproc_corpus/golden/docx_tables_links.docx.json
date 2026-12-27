@@ -157,6 +157,42 @@
     ],
     "total_tokens": 135
    },
+   "structured": {
+    "chunk_count": 3,
+    "chunks": [
+     {
+      "chars": 349,
+      "chunk_hash": "ad7a20015fc61dfc1a57e9a1d9dd2e0008fb6cb4ad0ff4c7e552bbbf6b56628e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 3,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 57
+     },
+     {
+      "chars": 76,
+      "chunk_hash": "15bad390e503b06388a448403340bc192e6ec899f8ba21ec81f6f2cadab968ba",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 4,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 50
+     },
+     {
+      "chars": 95,
+      "chunk_hash": "6e22d73e0a9ad4efadcd626b2b75a178b1b8c92e4d0cc43787a71d6a0a492277",
+      "chunk_index": 2,
+      "chunk_level": 0,
+      "page_number": 6,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 28
+     }
+    ],
+    "total_tokens": 135
+   },
    "token_fixed": {
     "chunk_count": 1,
     "chunks": [
