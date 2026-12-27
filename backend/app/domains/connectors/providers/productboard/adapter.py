@@ -14,6 +14,7 @@ from uuid import UUID
 import httpx
 
 from app.domains.connectors.providers.productboard.client import (
+    ProductboardDeniedError,
     ProductboardMissingError,
     ProductboardRefusedError,
     is_id,
@@ -129,7 +130,8 @@ class ProductboardConnectorAdapter(ConnectorProviderAdapter):
             return True
         try:
             row = (await reader.client.get(f"{_PATHS[kind]}/{item_id}")).get("data")
-        except ProductboardMissingError:
+        except (ProductboardMissingError, ProductboardDeniedError):
+            # The sign-in works (the types were just read) but may not read this item any more.
             return True
         except ProductboardRefusedError:
             return False
@@ -151,6 +153,8 @@ class ProductboardConnectorAdapter(ConnectorProviderAdapter):
         if kind not in _PATHS or not is_id(item_id):
             return None
         async with self._reader(decrypted_credential) as reader:
+            if kind == NOTE and not reader.settings.include_notes:
+                raise ConnectorContentError("Productboard notes are not synced any more.")
             text = reader.kept(provider_item_id, str((metadata or {}).get("text_hash")))
             if text is None:
                 row = (await reader.client.get(f"{_PATHS[kind]}/{item_id}")).get("data")

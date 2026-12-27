@@ -388,6 +388,7 @@ async def test_schema_in_several_pages(space: Workspace) -> None:
 
 async def test_only_confirmed_deletions(space: Workspace) -> None:
     kept = f"entity:{uid(3)}"
+    unclear = f"entity:{uid(52)}"
     archived = space.add(entity(8, "feature", "Old", archived=True))
     release = space.add(entity(9, "release", "R"))
     missing = f"entity:{uid(99)}"
@@ -396,19 +397,79 @@ async def test_only_confirmed_deletions(space: Workspace) -> None:
     space.override = lambda path, _: (
         httpx.Response(403)
         if path == f"entities/{uid(50)}"
+        else httpx.Response(400)
+        if path == f"entities/{uid(52)}"
         else httpx.Response(200, json={"data": {}})
         if path == f"entities/{uid(51)}"
         else None
     )
-    ids = (kept, archived, release, missing, refused, wrong, "junk", f"note:{uid(20)}")
+    ids = (kept, archived, release, missing, refused, wrong, unclear, "junk", f"note:{uid(20)}")
     narrow = {**CREDENTIAL, "include_planning": False}
     assert await space.gone(*ids, credential=narrow) == {
-        *(archived, release, missing, "junk", f"note:{uid(20)}")
+        *(archived, release, missing, "junk", f"note:{uid(20)}"),
+        # The sign-in works but may not read this any more: it must not stay readable.
+        refused,
     }
     space.notes[uid(20)] = {"id": uid(20), "fields": {}}
     assert await space.gone(f"note:{uid(20)}", f"note:{uid(21)}", credential=NOTES) == {
         f"note:{uid(21)}"
     }
+
+
+async def test_a_refused_position_starts_the_type_again_once(space: Workspace) -> None:
+    space.types = ["feature"]
+    asked: list[str | None] = []
+
+    def answer(path: str, request: httpx.Request) -> httpx.Response | None:
+        if path != "entities":
+            return None
+        asked.append(request.url.params.get("pageCursor"))
+        if asked[-1]:
+            return httpx.Response(400)
+        return ok([space.entities[uid(3)]], "x?pageCursor=old")
+
+    space.override = answer
+    assert [i.title for i in await space.sync()] == ["Cards", "Cards"]
+    assert asked == [None, "old", None, "old"]
+
+
+async def test_a_position_of_other_settings_is_not_used(space: Workspace) -> None:
+    async def page(credential: dict, cursor: dict) -> Any:
+        return await space.adapter.list_items(
+            organization_id=ORG,
+            connection_id=CONNECTION,
+            external_source_id=None,
+            provider_source_id=None,
+            decrypted_credential=credential,
+            cursor=cursor,
+            page_size=50,
+        )
+
+    first = await page(NOTES, {})
+    assert "note" in first.next_cursor["kinds"]
+    again = await page(CREDENTIAL, first.next_cursor)
+    assert again.items[0].title == "Shop" and "note" not in again.next_cursor["kinds"]
+
+
+async def test_a_note_is_not_read_after_notes_are_off(space: Workspace) -> None:
+    space.notes[uid(20)] = {"id": uid(20), "fields": {"name": "Slow", "content": "x"}}
+    note = (await space.sync(NOTES))[-1]
+    with pytest.raises(ConnectorContentError, match="not synced"):
+        await space.text(note, CREDENTIAL)
+
+
+def test_tables_key_results_and_half_emoji() -> None:
+    scope = normalizer.Scope(uuid4(), uuid4())
+    fields = {
+        "name": "Sign-ups \ud83d",
+        "description": "<table><tr><td>Plan</td><td>Price</td></tr></table>&#55357;",
+        "progress": {"startValue": 0, "currentValue": "45.5"},
+    }
+    row = {"id": uid(1), "fields": fields}
+    found = normalizer.entity_document(scope, row, kind="keyResult", path=[], custom={})
+    assert found.item.title == "Sign-ups ?"
+    assert "Measured: 45.5 (start 0, target unknown)" in found.text
+    assert "Plan Price" in found.text
 
 
 async def test_lost_sign_in_is_not_a_deletion(space: Workspace) -> None:

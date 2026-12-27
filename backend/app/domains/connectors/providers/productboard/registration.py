@@ -30,8 +30,9 @@ REGISTRATION = ProviderRegistration(
         export_formats=(ProviderExportFormat(format="text", mime_type="text/plain"),),
         notes=(
             "Indexes products, components, features, objectives, initiatives, and releases. "
-            "Productboard does not say who may see them, so nobody can search them until an "
-            "administrator decides about the access of the connection."
+            "They stay closed, because Productboard does not say who may see them. Before you "
+            "open this connection to all members: that also opens products limited to certain "
+            "teamspaces, since the administrator who signs in sees all of them."
         ),
     ),
     reports_access=True,

@@ -54,19 +54,24 @@ Productboard can
 (Enterprise), which hides it, its components, and its features from other members. The API has no
 field and no call that tells this. It lists members and teams, but not what they may see, so no
 reader list can be proven. Account linking is not offered. Items the signed-in person cannot see
-are not synced; items that person can see may be hidden from other people, so decide about access
-with that in mind.
+are not synced. The person who signs in is an administrator, and administrators "always have maximum
+access to all products", so **limited products are synced too**. Opening the connection to all
+members opens them as well. The setup page says so. Whoever does not want that keeps the connection
+closed.
 
 ## How syncing works
 
 - The API offers no list of changes or deletions, so every run lists everything. Unchanged items
   give the same bytes and are not embedded again.
 - An item missing from a full pass is read by id first. It is removed only when Productboard says
-  it does not exist or is not open to this sign-in, it was merged, or the settings no longer
-  include it. Deletions therefore arrive with a full pass, usually the second run.
-- A type that Productboard refuses is passed over and logged; its stored items stay. This also
-  applies to notes when the role or the scopes do not allow them, so check the sign-in when notes
-  are on and none appear. The run fails when nothing can be read.
+  it does not exist or is not open to this sign-in (404 or 403), it was merged, or the settings no
+  longer include it. Deletions therefore arrive with a full pass, usually the second run.
+- A type that Productboard refuses is passed over and logged, also notes when the role or the scopes
+  do not allow them. Its stored items are then read by id, and those that are refused too are
+  removed. Rudix has no place yet to tell the administrator, so check the sign-in when notes are on
+  and none appear. The run fails when nothing can be read.
+- A page position that is refused starts its type again, once. A position made with other settings is
+  not used.
 - The path is built from parent relationships. A parent that cannot be read is left out.
 
 ## Limits
@@ -97,6 +102,7 @@ No real account was used.
   answers it.
 - Whether lists include the relationships of each item. When they do not, they are read per item.
 - How the API treats products limited to teamspaces for the signed-in person.
+- The name of the field with the numbers of a key result. It is found by its shape.
 - Which fields deprecated or unusual custom field types use. Unknown shapes are left out.
 
 ## What the tests cannot prove

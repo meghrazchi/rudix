@@ -27,6 +27,7 @@ HOME_URL = "https://app.productboard.com/"
 _LABELS = {"keyResult": "key result", "releaseGroup": "release group"}
 # Neither class holds "<", so a text full of them is still read once.
 _BREAK = re.compile(r"<(?:/(?:p|h[1-6]|li|tr|pre|blockquote|div)|br|hr)\b[^<>]*>", re.IGNORECASE)
+_CELL = re.compile(r"</t[dh]\b[^<>]*>", re.IGNORECASE)
 _TAG = re.compile(r"</?[a-zA-Z!][^<>]*>")
 # Fields that have their own line, or are not text about the item.
 _OWN = {"name", "description", "status", "archived", "owner", "tags", "teams", "content"}
@@ -44,13 +45,17 @@ class Document:
     text: str
 
 
+def storable(text: str) -> str:
+    """Without zero characters and half emoji, which no database or file takes."""
+    return text.replace("\x00", "").encode("utf-8", "replace").decode()
+
+
 def plain(value: Any) -> str:
     """Rich text as plain text."""
     if not isinstance(value, str):
         return ""
-    text = value[:MAX_TEXT_CHARS].replace("\x00", "")
-    text = _TAG.sub("", _BREAK.sub("\n", text))
-    lines = (" ".join(line.split()) for line in html.unescape(text).split("\n"))
+    text = _TAG.sub("", _CELL.sub(" ", _BREAK.sub("\n", value[:MAX_TEXT_CHARS])))
+    lines = (" ".join(line.split()) for line in storable(html.unescape(text)).split("\n"))
     return "\n".join(line for line in lines if line)
 
 
@@ -64,7 +69,7 @@ def name_of(row: Mapping[str, Any]) -> str:
 
 
 def plain_name(value: Any) -> str:
-    return value.replace("\x00", "") if isinstance(value, str) and value != "[redacted]" else ""
+    return storable(value) if isinstance(value, str) and value != "[redacted]" else ""
 
 
 def relationships(row: Mapping[str, Any]) -> tuple[list[dict[str, Any]], bool]:
@@ -102,6 +107,17 @@ def _value(value: Any) -> str:
             return plain_name(value["name"])
         if "value" in value:
             return _value(value["value"])
+    return ""
+
+
+def _measured(fields: Mapping[str, Any]) -> str:
+    """The numbers of a key result. They are known by their shape: the API names no field."""
+    for _, value in sorted(fields.items()):
+        if isinstance(value, dict) and "currentValue" in value:
+            start, now, target = (
+                _value(value.get(f"{name}Value")) for name in ("start", "current", "target")
+            )
+            return f"{now or 'unknown'} (start {start or 'unknown'}, target {target or 'unknown'})"
     return ""
 
 
@@ -181,6 +197,7 @@ def entity_document(
         "Status": _value(fields.get("status")),
         "Health": plain_name(health.get("status")) if isinstance(health, dict) else "",
         "Progress": _value(progress),
+        "Measured": _measured(fields),
         "Timeframe": _timeframe(fields.get("timeframe")),
         "Teams": _value(fields.get("teams")),
         "Tags": _value(fields.get("tags")),
