@@ -10,7 +10,7 @@ export type LinkableSourceList = Schemas["LinkableSourceListResponse"];
 export type SourceAccessReport = Schemas["SourceAccessReportResponse"];
 
 /** What the provider sent back after the sign-in. No code: not finished. */
-export type LinkResult = { state: string; code: string | null };
+export type LinkResult = Required<Schemas["AccountLinkCompleteRequest"]>;
 
 const base = (connectionId: string) =>
   `/connectors/${encodeURIComponent(connectionId)}`;
