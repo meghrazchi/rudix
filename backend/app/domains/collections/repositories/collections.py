@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from builtins import list as list_
+from collections.abc import Collection as Collection_
+from collections.abc import Sequence
 from datetime import date
 from typing import Any
 from uuid import UUID
@@ -10,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.application.graph.relation_events import request_relation_sync
+from app.domains.documents.repositories.documents import ACCESS_COLUMNS, DocumentAccessRow
 from app.models.collection import Collection, CollectionAccessGrant, CollectionDocument
 from app.models.document import Document
 from app.models.enums import DocumentStatus, OrganizationRole
@@ -166,35 +169,6 @@ class CollectionRepository:
         result = await session.execute(stmt)
         return result.scalar_one()
 
-    async def count_documents(
-        self,
-        session: AsyncSession,
-        *,
-        collection_id: UUID,
-    ) -> int:
-        result = await session.execute(
-            select(func.count(CollectionDocument.document_id)).where(
-                CollectionDocument.collection_id == collection_id
-            )
-        )
-        return result.scalar_one()
-
-    async def count_indexed_documents(
-        self,
-        session: AsyncSession,
-        *,
-        collection_id: UUID,
-    ) -> int:
-        result = await session.execute(
-            select(func.count(CollectionDocument.document_id))
-            .join(Document, Document.id == CollectionDocument.document_id)
-            .where(
-                CollectionDocument.collection_id == collection_id,
-                Document.status == DocumentStatus.indexed.value,
-            )
-        )
-        return result.scalar_one()
-
     async def count_documents_by_collection_ids(
         self,
         session: AsyncSession,
@@ -204,8 +178,7 @@ class CollectionRepository:
     ) -> dict[UUID, tuple[int, int]]:
         """Return ``{collection_id: (document_count, indexed_count)}`` in one grouped query.
 
-        Matches ``count_documents`` (every membership row) and ``count_indexed_documents``
-        (memberships whose document is indexed). Collections outside ``organization_id`` and
+        Deleted documents keep their membership row but do not count. Collections outside ``organization_id`` and
         collections with no documents are absent; callers default to ``(0, 0)``.
         """
         if not collection_ids:
@@ -221,14 +194,43 @@ class CollectionRepository:
                 indexed,
             )
             .join(Collection, Collection.id == CollectionDocument.collection_id)
-            .outerjoin(Document, Document.id == CollectionDocument.document_id)
+            .join(Document, Document.id == CollectionDocument.document_id)
             .where(
                 CollectionDocument.collection_id.in_(collection_ids),
                 Collection.organization_id == organization_id,
+                Document.status != DocumentStatus.deleted.value,
             )
             .group_by(CollectionDocument.collection_id)
         )
         return {row[0]: (int(row[1]), int(row[2])) for row in result.all()}
+
+    async def list_member_access_rows(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        collection_ids: Sequence[UUID],
+        limit: int | None = None,
+        review_status: str | None = None,
+    ) -> list_[tuple[UUID, DocumentAccessRow]]:
+        """``(collection_id, document)`` of each membership, without deleted documents."""
+        if not collection_ids:
+            return []
+        statement = (
+            select(CollectionDocument.collection_id, *ACCESS_COLUMNS)
+            .join(Collection, Collection.id == CollectionDocument.collection_id)
+            .join(Document, Document.id == CollectionDocument.document_id)
+            .where(
+                CollectionDocument.collection_id.in_(collection_ids),
+                Collection.organization_id == organization_id,
+                Document.status != DocumentStatus.deleted.value,
+            )
+            .limit(limit)
+        )
+        if review_status is not None:
+            statement = statement.where(Document.review_status == review_status)
+        rows = (await session.execute(statement)).all()
+        return [(row[0], DocumentAccessRow(*row[1:])) for row in rows]
 
     async def update(
         self,
@@ -311,19 +313,32 @@ class CollectionRepository:
         *,
         collection_id: UUID,
         review_status: str | None = None,
+        only_ids: Collection_[UUID] | None = None,
         limit: int = 20,
         offset: int = 0,
-    ) -> list_[Document]:
-        stmt = (
-            select(Document)
-            .join(CollectionDocument, CollectionDocument.document_id == Document.id)
-            .where(CollectionDocument.collection_id == collection_id)
-        )
+    ) -> tuple[list_[Document], int]:
+        """A page of the collection's documents and their total, without deleted ones."""
+        conditions = [
+            CollectionDocument.collection_id == collection_id,
+            Document.status != DocumentStatus.deleted.value,
+        ]
         if review_status is not None:
-            stmt = stmt.where(Document.review_status == review_status)
-        stmt = stmt.order_by(Document.created_at.desc()).limit(limit).offset(offset)
-        result = await session.execute(stmt)
-        return list(result.scalars().all())
+            conditions.append(Document.review_status == review_status)
+        if only_ids is not None:
+            conditions.append(Document.id.in_(list(only_ids)))
+        membership = CollectionDocument.document_id == Document.id
+        result = await session.execute(
+            select(Document)
+            .join(CollectionDocument, membership)
+            .where(*conditions)
+            .order_by(Document.created_at.desc(), Document.id.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        total = await session.scalar(
+            select(func.count(Document.id)).join(CollectionDocument, membership).where(*conditions)
+        )
+        return list(result.scalars().all()), int(total or 0)
 
     async def document_in_collection(
         self,

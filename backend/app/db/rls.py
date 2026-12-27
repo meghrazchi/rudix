@@ -267,6 +267,12 @@ RLS_STRICT_TABLES_CONNECTOR_ACCESS: tuple[str, ...] = (
     "external_item_readers",
 )
 
+# Migration 20261228_0002 created them (relations between documents).
+RLS_STRICT_TABLES_DOCUMENT_RELATIONS: tuple[str, ...] = (
+    "document_relations",
+    "document_link_keys",
+)
+
 # Automations (AU-02): migration 20261228_0004 created them.
 RLS_STRICT_TABLES_AUTOMATIONS: tuple[str, ...] = (
     "automations",
@@ -291,6 +297,7 @@ RLS_STRICT_TABLES: tuple[str, ...] = (
     + RLS_STRICT_TABLES_1_8_0_SCHEDULE
     + RLS_STRICT_TABLES_1_9_0
     + RLS_STRICT_TABLES_CONNECTOR_ACCESS
+    + RLS_STRICT_TABLES_DOCUMENT_RELATIONS
     + RLS_STRICT_TABLES_AUTOMATIONS
 )
 

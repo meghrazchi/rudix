@@ -31,6 +31,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ai_security.answer_topics import load_answer_guard, topic_grounding
+from app.application.chat.citation_places import with_places
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.policy_engine import Action
 from app.core.config import settings
@@ -156,8 +157,14 @@ class ToolLoopFinalAnswer:
                 answer=str(draft.output.get(answer_key(mode), "")),
                 model_citations=_draft_citations(draft),
             )
+            result.citations = await with_places(
+                session, organization_id=organization_id, citations=result.citations
+            )
             return _final(mode, result, SOURCE_TOOL_ANSWER, debug=draft.output.get("debug"))
         result = await self._generator.generate(request)
+        result.citations = await with_places(
+            session, organization_id=organization_id, citations=result.citations
+        )
         return _final(
             mode,
             result,
@@ -272,7 +279,10 @@ def _citation_payload(citation: ChatCitationResponse) -> dict[str, Any]:
         "similarity_score": citation.similarity_score,
         "rerank_score": citation.rerank_score,
         "rerank_rank": citation.rerank_rank,
+        "source_section": citation.source_section,
         "snippet": citation.text_snippet,
+        "start_offset": citation.start_offset,
+        "end_offset": citation.end_offset,
     }
 
 

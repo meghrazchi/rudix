@@ -7,7 +7,7 @@ import time
 from collections.abc import Iterator, Mapping
 from contextlib import closing, contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from functools import partial
 from pathlib import Path
 from types import MappingProxyType
@@ -26,7 +26,9 @@ from app.domains.documents.extraction.pdf_engine import (
     failed_page_outcome,
 )
 from app.domains.documents.services.ocr_service import (
+    PYMUPDF,
     OcrDocumentResult,
+    OcrJob,
     OcrPageResult,
     document_result,
     failed_page,
@@ -116,6 +118,9 @@ def run_ocr(
     page_timeout_seconds: int = 60,
     max_pages: int = 100,
     cancelled: threading.Event | None = None,
+    recognizer: str = PYMUPDF,
+    fixed_languages: bool = False,
+    pictures: bool = False,
 ) -> OcrDocumentResult:
     """``ocr_service.run_ocr`` with the pages spread over page worker processes.
 
@@ -132,13 +137,18 @@ def run_ocr(
         dpi=dpi,
         page_timeout_seconds=page_timeout_seconds,
         cancelled=cancelled,
+        recognizer=recognizer,
+        fixed_languages=fixed_languages,
+        pictures=pictures,
     )
     if chosen is None:
         record_ingest_pages("ocr", IN_PROCESS, len(pages))
         return in_process(pages, max_pages=max_pages)
     codes = parse_languages(languages)
     results: list[OcrPageResult] = []
-    pool = _ocr_pool(Path(str(content)), pages, codes, dpi, cancelled, chosen)
+    timeout = settings.ingest_ocr_page_timeout_seconds
+    job = OcrJob(codes, dpi, recognizer, fixed_languages, pictures, timeout)
+    pool = _ocr_pool(Path(str(content)), pages, job, cancelled, chosen)
     try:
         with closing(iter(pool)) as finished:
             for data in finished:
@@ -163,17 +173,16 @@ def run_ocr(
 def _ocr_pool(
     path: Path,
     pages: list[int],
-    codes: list[str],
-    dpi: int,
+    ocr: OcrJob,
     cancelled: threading.Event | None,
     chosen: Plan,
 ) -> PagePool:
     def timed_out(page: int) -> dict[str, Any]:
         warning = f"OCR failed on page {page}: {_TIMED_OUT}"
-        return encode_ocr_page(failed_page(page, codes, warning))
+        return encode_ocr_page(failed_page(page, ocr.languages, warning))
 
     timeout = settings.ingest_ocr_page_timeout_seconds
-    job = {"kind": "ocr", "languages": codes, "dpi": dpi, **_job_limits(path, timeout)}
+    job = {"kind": "ocr", "ocr": asdict(ocr), **_job_limits(path, timeout)}
     return PagePool(
         job,
         pages,

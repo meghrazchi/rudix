@@ -38,6 +38,7 @@ from app.domains.chat.services.aux_llm import (
     resolve_aux_route,
     usage_from_response,
 )
+from app.domains.chat.services.page_label import page_line
 from app.domains.chat.services.prompt_cache import untrusted_completion_request
 from app.domains.chat.services.untrusted_context import (
     neutralise_markers,
@@ -433,7 +434,7 @@ def _build_verifier_prompt(
             f"document_id={citation.document_id}\n"
             f"chunk_id={citation.chunk_id}\n"
             f"filename={neutralise_markers(citation.filename)}\n"
-            f"page_number={citation.page_number}\n"
+            f"{page_line(citation.filename, citation.page_number)}"
             f"score={citation.score}\n"
             "text_snippet="
             f"{neutralise_markers(citation.text_snippet[:_MAX_CITATION_SNIPPET_CHARS].strip())}",

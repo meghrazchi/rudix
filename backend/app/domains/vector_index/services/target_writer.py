@@ -2,7 +2,7 @@
 
 Shared by the reindex build and the ingestion dual write. Vectors come, in this order,
 from the caller (the same model already embedded them), from the target collection
-(A1 reuse: same organisation, model and chunk hash), or from the embedding provider with
+(A1 reuse: same organisation, model and hash of the embedded text), or from the embedding provider with
 the target's model. Points carry the target's model in ``embedding_model``.
 """
 
@@ -15,6 +15,10 @@ from typing import Any
 from uuid import UUID
 
 from app.core.logging import get_logger
+from app.domains.documents.services.embedding_input import (
+    embedding_input_hash,
+    embedding_inputs,
+)
 from app.domains.documents.services.embedding_service import EmbeddingService
 from app.domains.vector_index.services.generation_service import GenerationTarget
 
@@ -80,9 +84,8 @@ class TargetDimensionError(ValueError):
 
 
 async def _lookup(
-    qdrant_service: Any, target: GenerationTarget, organization_id: UUID, rows: list[Any]
+    qdrant_service: Any, target: GenerationTarget, organization_id: UUID, hashes: list[str]
 ) -> dict[str, list[float]]:
-    hashes = [row.chunk_hash for row in rows if row.chunk_hash]
     if not hashes:
         return {}
     try:
@@ -113,6 +116,7 @@ async def embed_for_target(
     organization_id: UUID,
     rows: list[Any],
     known_vectors: dict[UUID, list[float]] | None = None,
+    filename: str = "",
 ) -> TargetWrite:
     """Vectors of ``rows`` for the target, reusing before calling the provider."""
     vectors = {
@@ -121,10 +125,11 @@ async def embed_for_target(
         if len(vector) == target.vector_size
     }
     pending = [row for row in rows if row.id not in vectors]
-    found = await _lookup(qdrant_service, target, organization_id, pending) if pending else {}
+    input_hashes = {row.id: embedding_input_hash(row, filename=filename) for row in pending}
+    found = await _lookup(qdrant_service, target, organization_id, list(input_hashes.values()))
     reused = 0
     for row in pending:
-        vector = found.get(row.chunk_hash) if row.chunk_hash else None
+        vector = found.get(input_hashes[row.id])
         if vector is not None and len(vector) == target.vector_size:
             vectors[row.id] = vector
             reused += 1
@@ -134,7 +139,7 @@ async def embed_for_target(
         service = embedding_service_for(
             target.embedding_model, embedding_service, target.embedding_provider
         )
-        result = await service.embed_chunks(chunks=misses)
+        result = await service.embed_chunks(chunks=embedding_inputs(misses, filename=filename))
         for chunk_id, vector in result.vectors_by_chunk_id.items():
             if len(vector) != target.vector_size:
                 raise TargetDimensionError(
@@ -171,6 +176,7 @@ async def write_rows(
         organization_id=document.organization_id,
         rows=rows,
         known_vectors=known_vectors,
+        filename=str(document.filename or ""),
     )
     if not rows:
         return write

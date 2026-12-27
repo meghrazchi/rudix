@@ -2,7 +2,12 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from app.domains.chat.services.citation_service import CitationContextChunk, CitationService
+from app.domains.chat.schemas.chat import ChatCitationResponse
+from app.domains.chat.services.citation_service import (
+    CitationContextChunk,
+    CitationService,
+    renumber_markers,
+)
 from app.domains.chat.services.llm_service import ParsedCitation
 
 TEXT = "Employees receive twenty days of annual leave per calendar year."
@@ -30,31 +35,83 @@ def cite(c: CitationContextChunk, **kw: object) -> ParsedCitation:
     return ParsedCitation(**base)  # type: ignore[arg-type]
 
 
-def test_blank_snippet_or_chunk_never_matches() -> None:
-    service = CitationService()
-    assert service._snippet_matches_chunk(snippet="   ", chunk_text=TEXT) is False
-    assert service._snippet_matches_chunk(snippet="annual leave", chunk_text="  ") is False
+def built(c: CitationContextChunk, **kw: object) -> ChatCitationResponse:
+    answer, question = str(kw.pop("answer", "x")), str(kw.pop("question", ""))
+    result = CitationService().build_citations(
+        not_found=False,
+        answer=answer,
+        retrieved_chunks=[c],
+        model_citations=[cite(c, **kw)],
+        question=question,
+    )
+    return result.citations[0]
 
 
-def test_fuzzy_snippet_offsets_point_at_the_longest_matching_block() -> None:
-    service = CitationService()
-    exact = service._find_snippet_offsets(snippet="Twenty Days", chunk_text=TEXT)
-    assert exact == (TEXT.lower().index("twenty days"), TEXT.lower().index("twenty days") + 11)
-    # A near-miss still highlights the shared block.
-    fuzzy = service._find_snippet_offsets(snippet="twenty days of paid leave", chunk_text=TEXT)
-    assert fuzzy is not None
-    start, end = fuzzy
-    assert TEXT.lower()[start:end].startswith("twenty days of ")
-    assert service._find_snippet_offsets(snippet="zzzzzzzzzzzz", chunk_text=TEXT) is None
+def quoted(citation: ChatCitationResponse, text: str = TEXT) -> str | None:
+    if citation.start_offset is None:
+        return None
+    return text[citation.start_offset : citation.end_offset]
 
 
-def test_unmatched_snippet_has_no_offsets_on_the_citation() -> None:
-    service = CitationService()
-    c = chunk()
-    built = service._build_response(chunk=c, text_snippet="completely unrelated words here")
-    assert built.start_offset is None and built.end_offset is None
-    located = service._build_response(chunk=c, text_snippet="twenty days")
-    assert located.start_offset == TEXT.index("twenty days")
+def test_quote_of_the_model_is_located_in_the_source() -> None:
+    exact = built(chunk(), text_snippet="Twenty\n Days")
+    assert quoted(exact) == exact.text_snippet == "twenty days"
+    # A near miss shows the words of the source, not those of the model.
+    near = built(chunk(), text_snippet="receive twenty days of annual leave per calendar yeer")
+    assert quoted(near) == near.text_snippet == TEXT
+    for unusable in ("--|--", "   ", "completely unrelated words here"):
+        assert quoted(built(chunk(), text_snippet=unusable)) is None
+
+
+def test_without_a_quote_the_supporting_sentence_is_found() -> None:
+    text = f"The office opens at nine. {TEXT} Parking is free for guests."
+    found = built(chunk(text), answer="You get twenty days of annual leave.")
+    assert quoted(found, text) == TEXT
+    # A short answer only says enough together with its question.
+    short = built(
+        chunk(text), answer="Twenty.", question="How many days of annual leave do employees get?"
+    )
+    assert quoted(short, text) == TEXT
+
+
+def test_long_quotes_are_cut_and_keep_matching_offsets() -> None:
+    text = "word " * 200
+    long = built(chunk(text), text_snippet=text)
+    assert long.text_snippet is not None and len(long.text_snippet) <= 400
+    assert quoted(long, text) == long.text_snippet
+
+
+def test_markers_follow_the_validated_citations() -> None:
+    first, second = chunk(), chunk("Offices close at noon on Friday.")
+    result = CitationService().build_citations(
+        not_found=False,
+        answer="",
+        retrieved_chunks=[first, second],
+        model_citations=[
+            cite(first, chunk_id=str(uuid4())),
+            cite(first),
+            cite(first),
+            cite(second),
+        ],
+    )
+    assert result.marker_numbers == (None, 1, 1, 2)
+    renumbered = renumber_markers(
+        "A [1]. B [2, 3]. C [4]. In [2024] [9] [1,4].", result.marker_numbers
+    )
+    assert renumbered == "A. B [1]. C [2]. In [2024] [9] [2]."
+    assert renumber_markers("A [1] [2].", (1, 2)) == "A [1] [2]."
+
+
+def test_fallback_cites_only_chunks_that_support_the_answer() -> None:
+    support, other = chunk(), chunk("Offices close at noon on Friday.")
+    result = CitationService().build_citations(
+        not_found=False,
+        answer="Employees receive twenty days of annual leave.",
+        retrieved_chunks=[other, support],
+        model_citations=[],
+    )
+    assert [c.chunk_id for c in result.citations] == [str(support.chunk_id)]
+    assert result.marker_numbers == ()
 
 
 def test_duplicate_citations_of_one_chunk_are_counted_once() -> None:

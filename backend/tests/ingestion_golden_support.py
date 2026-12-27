@@ -154,7 +154,7 @@ class FakeEmbeddings:
             (),
             {
                 "model_name": settings.openai_embedding_model,
-                "index_version": chunks[0].index_version if chunks else "v1",
+                "index_version": getattr(chunks[0], "index_version", "v1") if chunks else "v1",
                 "provider_type": "fake",
                 "vector_dimension": settings.qdrant_vector_size,
                 "batch_count": 1,

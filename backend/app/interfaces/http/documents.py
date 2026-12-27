@@ -1,6 +1,6 @@
 from collections.abc import AsyncIterator
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import quote
 from uuid import UUID
 
@@ -21,7 +21,13 @@ from pydantic import BaseModel
 from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.chat.citation_places import readable_page, section_label
 from app.application.documents import task_outbox
+from app.application.documents.listable_documents import (
+    MAX_CHECKED_DOCUMENTS,
+    listable_ids,
+    lists_every_document,
+)
 from app.application.documents.sample_dataset import load_sample_dataset_workflow
 from app.application.documents.workflows import (
     bulk_delete_documents_workflow,
@@ -38,10 +44,7 @@ from app.auth.dependencies import (
 )
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.policy_engine import Action
-from app.auth.resource_context_builder import (
-    build_document_resource_contexts_batch,
-    get_subject_accessible_collection_ids,
-)
+from app.auth.resource_context_builder import get_subject_accessible_collection_ids
 from app.clients import clamav_client as clamav_module
 from app.clients import minio_client as minio_module
 from app.clients import object_storage
@@ -64,7 +67,7 @@ from app.domains.chat.services.source_freshness_service import (
 )
 from app.domains.connectors.services.source_provenance import SourceProvenanceService
 from app.domains.documents.repositories.document_lookups import DocumentLookupRepository
-from app.domains.documents.repositories.documents import DocumentRepository
+from app.domains.documents.repositories.documents import DocumentAccessRow, DocumentRepository
 from app.domains.documents.schemas.documents import (
     BulkDeleteDocumentsRequest,
     BulkDeleteDocumentsResponse,
@@ -788,7 +791,6 @@ async def list_documents(
     include_total: bool | None = None,
 ) -> DocumentListResponse:
     user_id, organization_id = _principal_user_and_org(principal)
-    user_roles = list(principal.roles or [])
     sort_name = f"documents.created_at.{sort_order}"
     if cursor and cursor.strip() and sort_by != "created_at":
         raise HTTPException(
@@ -799,15 +801,41 @@ async def list_documents(
         cursor=cursor, offset=offset, include_total=include_total, sort_name=sort_name
     )
 
+    filters: dict[str, Any] = {
+        "organization_id": organization_id,
+        "status": status_filter.value if status_filter is not None else None,
+        "review_status": freshness_filter.value if freshness_filter is not None else None,
+        "quality_state": quality_state_filter.value if quality_state_filter is not None else None,
+        "file_type": file_type,
+        "filename_query": filename_query,
+        "language": language,
+        # Deleted documents are listed only when asked for.
+        "exclude_statuses": None if status_filter else (DocumentStatus.deleted.value,),
+    }
+    sees_all = lists_every_document(principal)
+    total: int | None = None
+    visible_ids: set[UUID] | None = None
+    if page.include_total and sees_all:
+        total = await document_repository.count_documents(db_session, **filters)
+    elif page.include_total:
+        # Access is checked before paging: the total and the pages hold what the person sees.
+        rows = await document_repository.list_access_rows(
+            db_session, **filters, limit=MAX_CHECKED_DOCUMENTS + 1
+        )
+        if len(rows) <= MAX_CHECKED_DOCUMENTS:
+            visible_ids = await listable_ids(
+                db_session,
+                principal=principal,
+                organization_id=organization_id,
+                user_id=user_id,
+                rows=rows,
+            )
+            total = len(visible_ids)
+
     fetched = await document_repository.list_documents(
         db_session,
-        organization_id=organization_id,
-        status=status_filter.value if status_filter is not None else None,
-        review_status=freshness_filter.value if freshness_filter is not None else None,
-        quality_state=quality_state_filter.value if quality_state_filter is not None else None,
-        file_type=file_type,
-        filename_query=filename_query,
-        language=language,
+        **filters,
+        only_ids=visible_ids,
         limit=limit + 1,
         offset=offset,
         sort_by=sort_by,
@@ -822,44 +850,20 @@ async def list_documents(
         if has_more and sort_by == "created_at"
         else None
     )
-    total: int | None = None
-    if page.include_total:
-        total = await document_repository.count_documents(
+    if not sees_all and visible_ids is None:
+        visible_ids = await listable_ids(
             db_session,
-            organization_id=organization_id,
-            status=status_filter.value if status_filter is not None else None,
-            review_status=freshness_filter.value if freshness_filter is not None else None,
-            quality_state=(
-                quality_state_filter.value if quality_state_filter is not None else None
-            ),
-            file_type=file_type,
-            filename_query=filename_query,
-            language=language,
-        )
-
-    # Policy filtering — admins bypass via rule 5; others are filtered here.
-    if not _ADMIN_ROLES.intersection(user_roles):
-        accessible_collection_ids = await get_subject_accessible_collection_ids(
-            db_session,
+            principal=principal,
             organization_id=organization_id,
             user_id=user_id,
-            user_roles=user_roles,
+            rows=[
+                DocumentAccessRow(
+                    d.id, d.uploaded_by_user_id, d.connector_external_item_id, d.status
+                )
+                for d in documents
+            ],
         )
-        resource_contexts = await build_document_resource_contexts_batch(
-            db_session,
-            documents=documents,
-            organization_id=organization_id,
-            subject_accessible_collection_ids=accessible_collection_ids,
-        )
-        accessible_ids = {
-            ctx.resource_id
-            for ctx in await _authorization_service.filter_accessible_resources(
-                principal, Action.list, resource_contexts, db_session
-            )
-        }
-        documents = [d for d in documents if str(d.id) in accessible_ids]
-        if page.include_total:
-            total = len(documents)
+        documents = [d for d in documents if d.id in visible_ids]
 
     # Batch-fetch collection memberships for all documents in one query.
     doc_ids = [doc.id for doc in documents]
@@ -1130,8 +1134,9 @@ async def get_citation_preview(
     source_key: str | None = None
     source_url: str | None = None
     source_link_allowed = False
-    source_section = chunk.section_path or (
-        f"Page {chunk.page_number}" if chunk.page_number is not None else None
+    page_number = readable_page(citation.page_number or chunk.page_number, document.file_type)
+    source_section = section_label(chunk.section_path) or (
+        f"Page {page_number}" if page_number is not None else None
     )
     source_last_synced_at: datetime | None = None
     source_content_hash = document.checksum
@@ -1210,13 +1215,6 @@ async def get_citation_preview(
             uploader_email = uploader.email
             uploader_display_name = uploader.display_name
 
-    highlight_start_offset = citation.start_offset
-    highlight_end_offset = citation.end_offset
-    if highlight_start_offset is None and citation.text_snippet:
-        highlight_start_offset = 0
-    if highlight_end_offset is None and citation.text_snippet:
-        highlight_end_offset = len(citation.text_snippet)
-
     snippet = (
         citation.text_snippet.strip() if citation.text_snippet else _chunk_preview_text(chunk.text)
     )
@@ -1235,7 +1233,7 @@ async def get_citation_preview(
         document_version_label=document.version_label,
         document_last_updated_at=document.updated_at,
         document_last_indexed_at=document_last_indexed_at,
-        page_number=citation.page_number or chunk.page_number,
+        page_number=page_number,
         chunk_index=chunk.chunk_index,
         section_path=chunk.section_path,
         source_section=source_section,
@@ -1251,8 +1249,8 @@ async def get_citation_preview(
             citation_id=str(citation.id),
         ),
         snippet=snippet,
-        highlight_start_offset=highlight_start_offset,
-        highlight_end_offset=highlight_end_offset,
+        highlight_start_offset=citation.start_offset,
+        highlight_end_offset=citation.end_offset,
         source_start_offset=chunk.source_start_offset,
         source_end_offset=chunk.source_end_offset,
         source_last_synced_at=source_last_synced_at,

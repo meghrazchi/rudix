@@ -67,6 +67,9 @@ def get_registry() -> StrategyRegistry:
         from app.domains.documents.chunking.strategies.sentence_window import (
             SentenceWindowStrategy,
         )
+        from app.domains.documents.chunking.strategies.structured import (
+            StructuredStrategy,
+        )
         from app.domains.documents.chunking.strategies.token_fixed import (
             TokenFixedStrategy,
         )
@@ -83,4 +86,5 @@ def get_registry() -> StrategyRegistry:
         _registry.register(HeadingAwareStrategy.name, HeadingAwareStrategy.from_profile)
         _registry.register(AdaptiveHybridStrategy.name, AdaptiveHybridStrategy.from_profile)
         _registry.register(HierarchicalStrategy.name, HierarchicalStrategy.from_profile)
+        _registry.register(StructuredStrategy.name, StructuredStrategy.from_profile)
     return _registry

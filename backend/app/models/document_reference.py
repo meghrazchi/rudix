@@ -52,6 +52,12 @@ class ReferenceMatchKind(StrEnum):
     utility = "utility"
 
 
+class ReferenceIntent(StrEnum):
+    replaces = "replaces"
+    replaced_by = "replaced_by"
+    amends = "amends"
+
+
 _STATUSES = ", ".join(repr(s.value) for s in ReferenceStatus)
 _KINDS = ", ".join(repr(k.value) for k in ReferenceMatchKind)
 
@@ -95,6 +101,8 @@ class DocumentReference(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # The chunk the mention was found in; no foreign key (reindexing replaces chunks).
     chunk_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    # What the text says about the target: ``ReferenceIntent``, or NULL for a plain mention.
+    intent: Mapped[str | None] = mapped_column(String(16), nullable=True)
     candidate_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     status: Mapped[str] = mapped_column(
         String(16), nullable=False, default=ReferenceStatus.resolved.value

@@ -13,7 +13,8 @@ agent workspace runs (``plan`` and ``tool_loop``), MCP calls, and chat-initiated
   such loosening overrides on write;
 - the budget fields (calls per run, input and output bytes, timeout, retries) replace the
   tool's own budget, capped at the deployment ceilings (``AGENT_TOOL_MAX_CALLS_PER_RUN``,
-  ``AGENT_TOOL_MAX_INPUT_BYTES``, ``AGENT_TOOL_MAX_OUTPUT_BYTES``, ``AGENT_TOOL_TIMEOUT_MS``,
+  ``AGENT_TOOL_MAX_INPUT_BYTES``, ``AGENT_TOOL_MAX_OUTPUT_BYTES``, ``AGENT_TOOL_TIMEOUT_MS``
+  or, for tools that call a model, ``AGENT_MODEL_TOOL_TIMEOUT_MS``,
   ``AGENT_TOOL_MAX_RETRY_ATTEMPTS``): an override can lower a budget below the environment
   limit, never raise it above.
 
@@ -41,6 +42,7 @@ from app.db.tenant_context import apply_tenant_context, bind_session_tenant, ten
 from app.domains.agents.repositories.agent_policy import AgentToolPolicyRepository
 from app.domains.agents.schemas import ToolEffectPolicy, ToolSpec
 from app.domains.agents.schemas.agent_policy import OrgToolPolicyOverride
+from app.domains.agents.services.tool_registry import tool_timeout_ceiling_ms
 
 _logger = get_logger("services.agent.tool_policy")
 
@@ -57,7 +59,7 @@ def _override_budget(override: OrgToolPolicyOverride) -> dict[str, int]:
         ("max_calls_per_run", override.max_calls_per_run, settings.agent_tool_max_calls_per_run),
         ("max_input_bytes", override.max_input_bytes, settings.agent_tool_max_input_bytes),
         ("max_output_bytes", override.max_output_bytes, settings.agent_tool_max_output_bytes),
-        ("timeout_ms", override.timeout_ms, settings.agent_tool_timeout_ms),
+        ("timeout_ms", override.timeout_ms, tool_timeout_ceiling_ms(override.tool_name)),
         (
             "max_retry_attempts",
             override.max_retry_attempts,

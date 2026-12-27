@@ -95,10 +95,23 @@ def _keys(rows: Any) -> set[tuple[str, str, str]]:
     return {(r.relation_type.value, r.from_id, r.to_id) for r in rows}
 
 
-def test_factory_wires_every_builder_with_distinct_types() -> None:
+def test_factory_wires_every_builder_with_distinct_types(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Without Neo4j: the relations between documents that need PostgreSQL only.
+    assert [b.name for b in metadata_relation_builders()] == [
+        "references",
+        "versions",
+        "amendments",
+        "duplicates",
+        "near_duplicates",
+        "parts",
+        "identifiers",
+    ]
+    monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
     builders = metadata_relation_builders()
     owned = [t for b in builders for t in b.relation_types]
-    assert len(owned) == len(set(owned)) == 12
+    assert len(owned) == len(set(owned)) == 15
     assert metadata_relation_service().relation_types == tuple(
         t for t in DocumentRelationType if t in owned
     )

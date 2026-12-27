@@ -159,7 +159,7 @@ describe("citations", () => {
     expect(screen.getByText("2.")).toBeInTheDocument();
   });
 
-  it("previews the sibling citations of the same document at the clicked index", async () => {
+  it("previews all citations at the clicked index", async () => {
     const user = userEvent.setup();
     renderCard(
       answer({
@@ -183,7 +183,7 @@ describe("citations", () => {
     await user.click(screen.getByRole("button", { name: /third/ }));
     expect(
       screen.getByRole("dialog", { name: "citation preview" }),
-    ).toHaveTextContent("c1,c3@1");
+    ).toHaveTextContent("c1,c2,c3@2");
     await user.click(screen.getByRole("button", { name: "close preview" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });

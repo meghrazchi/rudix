@@ -266,7 +266,8 @@ async def test_equal_texts_of_a_batch_are_embedded_once(monkeypatch: pytest.Monk
 
     monkeypatch.setattr(embed_reuse, "_lookup", no_reuse)
     rows = _rows("aa", "b", "aa", "aa")
-    vectors, result, reused = await embed_reuse.embed_with_reuse(ctx, None, rows, embed)
+    document = SimpleNamespace(filename="")
+    vectors, result, reused = await embed_reuse.embed_with_reuse(ctx, document, rows, embed)
     assert provider.sent == [["aa", "b"]] and reused == 2
     assert [vectors[row.id][0] for row in rows] == [2.0, 1.0, 2.0, 2.0]
     assert result.total_tokens == 1

@@ -53,6 +53,7 @@ T = DocumentRelationType
 def graph(monkeypatch: pytest.MonkeyPatch) -> FakeGraph:
     fake = FakeGraph()
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     monkeypatch.setattr(settings, "neo4j_database", "neo4j")
     monkeypatch.setattr(neo4j_module, "_neo4j_driver", fake)
     return fake

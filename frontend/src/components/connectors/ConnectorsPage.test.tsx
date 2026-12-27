@@ -348,7 +348,7 @@ describe("ConnectorsPage", () => {
 
   it("renders a generic card for a provider key without presentation metadata", async () => {
     mockApi.listProviders.mockResolvedValue({
-      items: [makeProvider({ key: "box", display_name: "Box" })],
+      items: [makeProvider({ key: "acme_wiki", display_name: "Acme Wiki" })],
       total: 1,
     });
     mockApi.listConnectorConnections.mockResolvedValue(
@@ -356,11 +356,11 @@ describe("ConnectorsPage", () => {
     );
     renderPage();
 
-    const row = await catalogRow("Sync content from Box into Rudix.");
-    expect(within(row).getByText("B")).toBeInTheDocument();
+    const row = await catalogRow("Sync content from Acme Wiki into Rudix.");
+    expect(within(row).getByText("A")).toBeInTheDocument();
     expect(
-      within(row).getByRole("link", { name: "Connect Box" }),
-    ).toHaveAttribute("href", "/connectors/new/box");
+      within(row).getByRole("link", { name: "Connect Acme Wiki" }),
+    ).toHaveAttribute("href", "/connectors/new/acme_wiki");
   });
 
   it("shows the empty state copy without Jira", async () => {

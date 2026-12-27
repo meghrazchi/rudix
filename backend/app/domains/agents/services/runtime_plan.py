@@ -20,6 +20,8 @@ from app.domains.agents.services.safety_guardrails import PromptInjectionGuard
 
 _SELECTED_DOCUMENT_IDS = "__selected_document_ids__"
 _SELECTED_DOCUMENT_ID = "__selected_document_id__"
+# Documents a plan run without chosen documents works on, the best match first.
+MAX_SELECTED_DOCUMENTS = 10
 
 
 def build_plan(*, request: AgentRuntimeRequest) -> list[PlannedToolSelection]:
@@ -35,14 +37,12 @@ def build_plan(*, request: AgentRuntimeRequest) -> list[PlannedToolSelection]:
                 step_name="discover_documents",
                 tool_name="search_documents",
                 arguments={
+                    "question": question,
                     "query": request.document_query or None,
                     "status": "indexed",
-                    "sort_by": "updated_at",
-                    "sort_order": "desc",
-                    "limit": 25,
-                    "offset": 0,
+                    "limit": MAX_SELECTED_DOCUMENTS,
                 },
-                rationale="Find indexed accessible documents to ground the answer.",
+                rationale="Find the accessible documents that match the task best.",
             )
         )
 
@@ -156,7 +156,7 @@ def observe_after_step(
         ):
             document_ids.append(document_id)
     # Keep selection bounded for downstream cost/runtime.
-    context.selected_document_ids = document_ids[:10]
+    context.selected_document_ids = document_ids[:MAX_SELECTED_DOCUMENTS]
 
 
 def is_uuid_string(value: str) -> bool:

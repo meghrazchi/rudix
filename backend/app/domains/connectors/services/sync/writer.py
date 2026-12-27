@@ -25,6 +25,7 @@ from app.domains.connectors.services.sync.common import (
     SyncRunResult,
     source_id_str,
 )
+from app.domains.connectors.services.sync.notices import notify_sync_issue
 from app.models.connector import ConnectorConnection, ExternalItem
 from app.models.connector_sync import ConnectorSyncRun
 from app.models.enums import ConnectorConnectionStatus, ConnectorSyncRunStatus, DocumentStatus
@@ -387,7 +388,7 @@ class SyncWriter:
             error=message[:200],
         )
         await request_wake(session, organization_id=run.organization_id, reason=SOURCES)
-        return SyncRunResult(
+        result = SyncRunResult(
             sync_run_id=run.id,
             status="failed",
             items_seen=run.items_seen,
@@ -396,6 +397,10 @@ class SyncWriter:
             cursor_after=dict(run.cursor_before_json or {}),
             error_message=message,
         )
+        await notify_sync_issue(
+            session, organization_id=run.organization_id, connection_id=run.connection_id
+        )
+        return result
 
     async def is_cancelled(self, session: AsyncSession, *, run_id: UUID) -> bool:
         result = await session.execute(

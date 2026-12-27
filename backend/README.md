@@ -80,9 +80,9 @@ make seed-dev
   submissions, and sends email to `CONTACT_RECEIVER_EMAIL` when
   `EMAIL_ENABLED=true`; throttle it with `RATE_LIMIT_CONTACT_REQUESTS`.
 - Slack and Microsoft Teams bot ask events use bot-specific Redis rate limits (`RATE_LIMIT_BOT_REQUESTS`) keyed by provider workspace/team and external user.
-- Chunking/index metadata is environment-driven (`CHUNK_SIZE_TOKENS`, `CHUNK_OVERLAP_TOKENS`, `DOCUMENT_INDEX_VERSION`, `CHUNKING_STRATEGY`).
+- Chunking/index metadata is environment-driven (`CHUNK_SIZE_TOKENS`, `CHUNK_OVERLAP_TOKENS`, `DOCUMENT_INDEX_VERSION`, `CHUNKING_STRATEGY`). `EMBEDDING_CONTEXT_HEADER_ENABLED` (default `true`) embeds chunks with the document title and heading path.
 - Production retrieval only serves `DOCUMENT_INDEX_VERSION` plus `DOCUMENT_ACTIVE_INDEX_VERSIONS` (CSV, empty by default; `eval-` entries are rejected). List an old version there while reindexing after a version change. `scripts/purge_eval_index_versions.py` reports index versions per organization and purges leftover evaluation `eval-` versions (dry run by default, `--apply` to delete). It exits `2` when inactive non-eval versions exist. See `docs/12_EVALUATION_AND_MONITORING.md`.
-- `CHUNKING_STRATEGY` selects the default strategy for all document processing (default: `token_recursive`). Set to `adaptive_hybrid` to enable automatic per-document strategy selection based on file type, OCR status, and structure heuristics.
+- `CHUNKING_STRATEGY` selects the default strategy for all document processing (default: `structured`, docs/03_RAG_WORKFLOW.md). Set to `adaptive_hybrid` to enable automatic per-document strategy selection based on file type, OCR status, and structure heuristics.
 - Upload malware scanning is environment-driven (`MALWARE_SCAN_*`) and runs before MinIO writes. In staging and production, settings validation fails when `MALWARE_SCAN_ENABLED=true` and `MALWARE_SCAN_CLAMAV_HOST` is a loopback address (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`); the deploy compose files set it to the `clamav` service. Set `MALWARE_SCAN_ENABLED=false` explicitly to run without a scanner.
 - Production profile requires `SENTRY_DSN`.
 - Sentry runtime settings are environment-driven (`SENTRY_*`), including optional per-env sampling controls.
@@ -320,6 +320,7 @@ Legacy horizontal layers (`app/services`, `app/repositories`, `app/schemas`) wer
   - `AGENT_MAX_PARALLEL_TOOL_CALLS`
   - `AGENT_TOOL_MAX_CALLS_PER_RUN`
   - `AGENT_TOOL_TIMEOUT_MS`
+  - `AGENT_MODEL_TOOL_TIMEOUT_MS` (tools that call a model)
   - `AGENT_TOOL_MAX_INPUT_BYTES`
   - `AGENT_TOOL_MAX_OUTPUT_BYTES`
   - `AGENT_TOOL_MAX_RETRY_ATTEMPTS`
@@ -628,6 +629,10 @@ verify|golden|build` checks or regenerates the synthetic corpus in
 README); `scripts/ingest_stage_benchmark.py --label before|after [--repeats N]` measures each
 CPU-bound ingestion stage over it and writes `docs/roadmap/V1_5_0_INGEST_BASELINE.md`. OCR
 needs Tesseract language data for eng, deu, spa, and fra.
+`scripts/ocr_accuracy_benchmark.py [--set main|held-out|final-check] [--case NAME] [--json FILE]`
+measures OCR, table, and chart accuracy and time on generated pages (offline; needs the
+Tesseract program with eng, deu, fra, spa, ara, fas, and osd). Results:
+`docs/12_EVALUATION_AND_MONITORING.md`.
 `scripts/docproc_ocr_pages.py <dir>` renders the corpus OCR pages for the docproc OCR parity
 example (R15-04, `docs/roadmap/V1_5_0_OCR_PARITY.md`). With `INGEST_OCR_ENGINE=rust` the OCR
 step uses the docproc result object (`app/workers/ingestion/docproc_ocr.py`) and falls back
@@ -1352,7 +1357,7 @@ Notes:
 - Worker normalization removes null/control characters, normalizes whitespace/blank lines, and records `cleaning_*` stats in processing logs.
 - Worker chunking stores `document_chunks` with deterministic `chunk_index`, `token_count`, `embedding_model`, and `index_version`; current-version chunks are replaced idempotently on reprocessing.
 - Chunking strategy is configurable per deployment via `CHUNKING_STRATEGY`. The `adaptive_hybrid` strategy automatically selects `page_aware` (OCR/multi-page PDFs), `heading_aware` (DOCX/Markdown/structured text), `paragraph_recursive` (short articles), or `token_recursive` (fallback) based on document signals. The selected strategy and reason codes are stored in `documents.chunking_config_snapshot` for debugging.
-- OCR language overrides accept `en`, `de`, `es`, and `fr` and are stored per document as Tesseract codes after validation.
+- OCR language overrides accept `en`, `de`, `es`, `fr`, `ar`, and `fa` and are stored per document as Tesseract codes after validation.
 - Reranking is configurable via `RERANK_DEFAULT_PROVIDER`, `RERANK_DEFAULT_MODEL_NAME`, `RERANK_DEFAULT_TIMEOUT_SECONDS`, `RERANK_DEFAULT_BATCH_SIZE`, `RERANK_DEFAULT_INPUT_CANDIDATES`, `RERANK_DEFAULT_CANDIDATE_CHARS`, `RERANK_DEFAULT_FALLBACK_BEHAVIOR`, `RERANK_INPUT_COST_PER_MILLION_TOKENS_USD`, and `RERANK_OUTPUT_COST_PER_MILLION_TOKENS_USD`. RAG profiles can override the active rerank provider, model, timeout, batch size, candidate limits, and fallback behavior per organization.
 - Conflict detection and source-agreement scoring are gated by `FEATURE_ENABLE_CONFLICT_DETECTION` and can be overridden per RAG profile with `conflict_detection_enabled`. When enabled, chat responses expose conflict diagnostics and per-citation conflict status so the UI can warn users when sources disagree.
 - Admins can force a specific strategy for all documents by setting `CHUNKING_STRATEGY=<name>`, or for individual documents by passing `force_strategy` in `strategy_options` when using `adaptive_hybrid`.
@@ -1396,6 +1401,8 @@ Celery beat is the scheduler that enqueues periodic tasks. It schedules these en
 - `connector-sync-schedule-poll` (`connectors.sync.schedule_poll`) every
   `CONNECTOR_SYNC_SCHEDULE_POLL_INTERVAL_SECONDS` seconds (default 60).
 - `agent-approvals-expire` (`agents.approvals.expire`) every 60 seconds.
+- `agents-traces-purge` (`agents.traces.purge`) daily at 03:30 UTC: deletes finished agent runs
+  past the `retain_days` their organization saved.
 - `documents-reap-stale` (`documents.reap_stale`) every `DOCUMENT_REAPER_INTERVAL_SECONDS`
   seconds (default 300).
 - `outbox-relay` (`outbox.relay`) every `OUTBOX_RELAY_INTERVAL_SECONDS` seconds (default 5):

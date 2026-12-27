@@ -46,6 +46,8 @@ function citation(
     filename: null,
     page_number: null,
     text_snippet: null,
+    start_offset: null,
+    end_offset: null,
     source_provider_label: null,
     source_title: null,
     source_section: null,
@@ -273,7 +275,7 @@ describe("SharedAnswerPage content", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens sibling citations at the chosen position and closes again", async () => {
+  it("opens the citations at the chosen position and closes again", async () => {
     mockedGetSharedAnswer.mockResolvedValue(
       answer({
         answer: "Leave is twenty days [1].",
@@ -291,12 +293,12 @@ describe("SharedAnswerPage content", () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole("button", { name: /Beta/ }));
-    expect(screen.getByText("first,second@1")).toBeInTheDocument();
+    expect(screen.getByText("first,second,other@1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "close preview" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Source 1: Alpha" }));
-    expect(screen.getByText("first,second@0")).toBeInTheDocument();
+    expect(screen.getByText("first,second,other@0")).toBeInTheDocument();
   });
 
   it("disables citations that cannot be opened", async () => {

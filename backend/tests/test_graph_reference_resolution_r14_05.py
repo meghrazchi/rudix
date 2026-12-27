@@ -10,6 +10,7 @@ from uuid import uuid4
 import pytest
 
 from app.core.config import settings
+from app.domains.documents.extraction.document_names import canonical_url
 from app.domains.documents.extraction.reference_extractor import Mention
 from app.domains.graph.services import reference_utility
 from app.domains.graph.services.extraction_routing import ExtractionRoute
@@ -20,7 +21,11 @@ PATTERN = [re.compile(r"\b[A-Z]{2,6}-\d{2,6}\b")]
 
 
 def _index(*names: str, urls: dict[str, set[str]] | None = None) -> TargetIndex:
-    return TargetIndex([TargetDoc(f"id-{n}", n) for n in names], PATTERN, urls or {})
+    return TargetIndex(
+        [TargetDoc(f"id-{n}", n) for n in names],
+        PATTERN,
+        {canonical_url(url) or "": ids for url, ids in (urls or {}).items()},
+    )
 
 
 def test_tiers_filename_then_exact_title_then_normalized() -> None:

@@ -1,7 +1,7 @@
 """Index of document versions by the time they were indexed (automations, AU-01)
 
 Revision ID: 20261228_0003
-Revises: 20261227_0004
+Revises: 20261228_0002
 Create Date: 2026-12-28 00:00:03.000000
 
 Data-safety notes:
@@ -21,7 +21,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261228_0003"
-down_revision: str | None = "20261227_0004"
+down_revision: str | None = "20261228_0002"
 branch_labels: Sequence[str] | None = None
 depends_on: Sequence[str] | None = None
 

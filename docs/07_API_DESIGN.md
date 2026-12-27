@@ -432,8 +432,12 @@ Contract:
 - `offset` keeps working. A cursor together with `offset > 0` is rejected.
 - `GET /chat/sessions` orders by `updated_at`: a session that changes between two requests
   moves to the top, so a cursor walk can skip or repeat it.
-- On `GET /documents`, non-admin results are filtered by document policy after the page is
-  read, so a page can hold fewer than `limit` items while `next_cursor` is still set.
+- On `GET /documents` and `GET /collections/{collection_id}/documents`, access is checked
+  before the page is cut, so pages are full and `total` counts the documents the caller may
+  see. Deleted documents are never listed or counted. Above 5000 matching documents the check
+  runs per page instead: a page can then hold fewer than `limit` items and `total` is `null`
+  on `GET /documents`. Above the same
+  bound the document counts of a collection are those of the whole collection.
 - Since `1.0.0` (R10-01) `GET /collections` and `GET /collections/{collection_id}/documents`
   also echo the request's `limit` and `offset`, as the documents and chat session lists do.
   They stay offset-only (no cursor).
@@ -770,7 +774,7 @@ Backend actions:
 13. Worker extracts text by file type and normalizes page text (null-byte/control-char cleanup and whitespace normalization).
 14. Worker stores `document_pages(page_number, text, char_count)` with page boundaries preserved.
 15. Worker chunks cleaned pages with configured token size/overlap and stores `document_chunks` metadata (`page_number`, `chunk_index`, `token_count`, `embedding_model`, `index_version`).
-16. If chunk windows span page boundaries, chunk `page_number` is attributed to the dominant page in the window for citation safety.
+16. If chunk windows span page boundaries, chunk `page_number` is attributed to the dominant page in the window. A citation shows the page its quote stands on, which is found when the answer is built.
 17. Worker generates embeddings for all chunks in provider-safe batches using the configured embedding model.
 18. Transient embedding provider failures are retried with backoff; permanent embedding failures mark document `failed`.
 19. Worker upserts embeddings to Qdrant in batches using deterministic UUIDv5 point IDs derived from `{document_id}:{index_version}:{chunk_index}`.
@@ -874,16 +878,18 @@ when the graph is off.
 
 ### Document relations (1.4.0)
 
-Related documents from the document relationship graph (R14-08). Requires the `graph:view`
+Related documents (R14-08), read from PostgreSQL (`DOCUMENT_RELATIONS_ENABLED`, default on; Neo4j is
+not needed). Requires the `graph:view`
 permission and view access to the document (policy engine; a document the caller cannot view
 is `404 Document not found`). Every document in a response is one the caller may view: the
 readable set is a predicate of the graph traversal, and a graph document unknown to Postgres
-in the caller's organization is dropped. `503 enterprise_graph_disabled` when the graph is off,
+in the caller's organization is dropped. `503 enterprise_graph_disabled` when relations are off,
 `503 enterprise_graph_unavailable` when it cannot be read; an unsupported `types` value or the
 same document twice is `422 invalid_relation_request`. `types` repeats
 (`?types=REFERENCES&types=SIMILAR_TO`) and defaults to all document-to-document types
-(`SUPERSEDES`, `VERSION_OF`, `DUPLICATE_OF`, `NEAR_DUPLICATE_OF`, `REFERENCES`, `SIMILAR_TO`,
-`SHARES_ENTITY`, `CO_CITED_WITH`). Responses hold ids, file names, scores and a short anchor
+(`SUPERSEDES`, `VERSION_OF`, `AMENDS`, `DUPLICATE_OF`, `NEAR_DUPLICATE_OF`, `PART_OF`,
+`REFERENCES`, `SHARES_IDENTIFIER`, `SIMILAR_TO`, `SHARES_ENTITY`, `CO_CITED_WITH`; the last three
+need Neo4j). Responses hold ids, file names, scores and a short anchor
 (at most 200 characters), never chunk text.
 
 - `GET /documents/{id}/relations?types=&limit=&offset=` returns `{document_id, groups, count,
@@ -891,7 +897,7 @@ same document twice is `422 invalid_relation_request`. `types` repeats
   `items`: `document {document_id, filename, file_type}`, `relation_type`, `relation_id`,
   `direction` (`out` when this document is the relation's start), `reason` (a stable code such
   as `supersedes`, `superseded_by`, `references`, `referenced_by`, `similar_content`,
-  `shares_entities`), `source`, `confidence`, `score`, `updated_at` and `evidence` (`anchor`,
+  `shares_entities`, `amends`, `amended_by`, `part_of`, `has_part`, `same_number`), `source`, `confidence`, `score`, `updated_at` and `evidence` (`anchor`,
   `match`, `page_number`, `reviewed`, `similarity`, `overlap`, `entity_count`,
   `shared_entity_ids` up to 10, `count`). `limit` 1 to 50 (default 20), `offset` 0 to 200;
   results beyond `GRAPH_RELATION_QUERY_MAX_LIMIT` are not reachable, so `has_more` is `true`
@@ -926,9 +932,11 @@ same document twice is `422 invalid_relation_request`. `types` repeats
 Use in chat, agents and the UI (1.4.0, R14-09):
 
 - Chat trust metadata (`GET /chat/messages/{id}/trust-metadata`, and the `trust_metadata` of a
-  chat response) gains `related_sources` (additive, `null` when the related-document expansion
-  did not run): `{applied, unavailable, added_chunk_count, superseded_document_ids,
-  injection_dropped_count, sources}`; each source is `{document_id, filename,
+  chat response) has `related_sources` (`null` when relations changed nothing):
+  `{applied, unavailable, added_chunk_count, superseded_document_ids, injection_dropped_count,
+  copies_removed_count, outdated, sources}`; `outdated` names each source with a newer version:
+  `{document_id, filename, current_document_id, current_filename, removed}` (`removed`: the old
+  text left the context); each source is `{document_id, filename,
   related_to_document_id, relation_type, reason, chunk_ids, successor}` with the same reason
   codes as above. `unavailable=true` means the graph could not be read or the stage failed or
   ran out of budget; the answer is still produced from the normal context. Answers stored
@@ -1171,7 +1179,50 @@ document and the active `index_version`: `items` holds at most one chunk and `to
 is `1`, or `items` is empty and `total` is `0` when the chunk belongs to another
 document. Access checks are unchanged (another organisation's document is still
 `404`), and a malformed UUID is `422`. Without `chunk_id` the listing is unchanged.
-The chat citation preview uses it instead of loading 200 chunks to find one.
+The document page uses it to show one cited chunk.
+
+### GET `/documents/{document_id}/chunks/{chunk_id}/passage`
+
+One cited passage, ready to be shown (`document:view` on the document; another
+organization's document and an unknown chunk are `404`).
+
+Query params: `start` and `end`, the `start_offset` and `end_offset` of the citation. Both
+count characters (code points) of the chunk text, `end` exclusive. Without them, or when they
+do not fit the chunk, nothing is marked.
+
+```json
+{
+  "document_id": "uuid",
+  "chunk_id": "uuid",
+  "filename": "policy.pdf",
+  "file_type": "pdf",
+  "page_number": 4,
+  "page_count": 12,
+  "section": "Leave > Annual leave",
+  "text": "...the chunk text...",
+  "highlight_start": 120,
+  "highlight_end": 164,
+  "pages": [
+    {
+      "page_number": 4,
+      "image": "data:image/jpeg;base64,...",
+      "width": 1190,
+      "height": 1600,
+      "boxes": [[0.12, 0.31, 0.88, 0.33]]
+    }
+  ],
+  "page_mark": "exact"
+}
+```
+
+- `pages` is filled for PDF files only: the page of the quote, or two when it runs over a page
+  break. Boxes are fractions of the page, origin top left, one per line of the quote.
+- `page_mark` is `exact` (the quote itself is marked), `area` (a scan without a text layer: only
+  the stored boxes of the chunk are known), or `none`.
+- `image` is `null` when the page cannot be drawn; the text is still returned.
+- `page_number` and `page_count` are `null` for files without pages (DOCX, TXT, connector
+  items); `section` says where the passage is.
+- The response is `Cache-Control: private, no-store`.
 
 Lists that page with `limit`, `offset` and `total` (collections, collection documents,
 team members, verified answers, and documents sorted by anything but `created_at`) are
@@ -1576,8 +1627,9 @@ Notes:
 - LLM is instructed to return strict JSON (`answer`, `not_found`, `citations`) for deterministic downstream parsing.
 - Backend requests JSON mode when supported by the selected model/provider and transparently retries without JSON mode for providers that do not support `response_format`.
 - If model output is still not valid structured JSON after retries, backend falls back to a safe not-found response (no citations).
-- Model citations are validated against retrieved final context: chunk IDs must exist, filename/page are repaired from authoritative chunk metadata, and quote snippets must match chunk text (exact/fuzzy) or are replaced with safe chunk snippets.
-- When model citations are missing or invalid, backend falls back to top retrieved chunks as citations (unless `not_found=true`).
+- Model citations are validated against retrieved final context: chunk IDs must exist, filename/page are repaired from authoritative chunk metadata, and the quote is always taken from the chunk text: the passage the model or the answer quotes, else the sentences that share the most words with the answer. `start_offset` and `end_offset` are set only when such a passage was found; otherwise `text_snippet` is the start of the chunk and nothing is marked. `[n]` markers in the answer are renumbered when a citation is dropped or repeated.
+- When model citations are missing or invalid, backend cites the retrieved chunks that hold a passage supporting the answer, or all of them when none can be told apart (unless `not_found=true`).
+- `page_number` of a citation is the page of the quote, and `null` for files without pages (use `source_section`). `trust_metadata.retrieval.retrieved_document_count` is the number of different documents the search found; the cited files are the distinct `document_id` values of `citations`.
 - Citation validation quality contributes to final confidence scoring.
 - On success, question/answer/citations and assistant telemetry (`latency_ms`, `model_name`, token counts, `cost_usd`) are persisted transactionally to `chat_messages`/`citations`.
 - A `usage_events` row (`event_type=chat.completion`) is recorded transactionally for billing/admin analytics with latency, confidence, and retrieval metadata.
@@ -1631,7 +1683,9 @@ Response:
       "rerank_score": 0.91,
       "rerank_rank": 1,
       "final_rank": 1,
-      "text_snippet": "Employees receive 20 paid leave days..."
+      "text_snippet": "Employees receive 20 paid leave days...",
+      "start_offset": 120,
+      "end_offset": 164
     }
   ],
   "query_interpretation": {
@@ -3198,6 +3252,10 @@ opened.
 
 ### POST `/agent/runs`
 
+The agent run routes and `POST /agent/workflows/preview` need the `agents:use` permission (owner,
+admin, member, viewer, reviewer, developer, or a custom role with it). Viewers cannot cancel,
+export or share a run.
+
 Creates and executes an agent run. `agentic_mode` must be explicitly `true`.
 Validation, roles, rate limit, and the `agent_runs` quota are the same in both execution
 modes (`AGENT_RUN_EXECUTION`, R06-13):
@@ -3381,13 +3439,18 @@ continues through `POST /agent/runs` using the previewed request payload.
 
 Returns persisted run state, steps, tool calls, approvals, budget/costs, and safe error metadata.
 
+One owner rule holds for every `/agent/runs/{run_id}` route (detail, cancel, stream, trace,
+trace export, trace share): people reach the runs they started, owners and admins every run of
+the organisation. Any other run answers `404 Agent run not found`. A shared trace link stays
+readable for everyone who has it, always redacted, until it expires.
+
 1.3.0 (R13-09): `usage` (also on `POST /agent/runs/{run_id}/cancel`) is the per-step usage
 ledger of a `tool_loop` run, or `null` for a `plan` run: `entries` (at most 200; `kind`
 `model`, `tool`, or `final`, `sequence`, `name`, `model`, `input_tokens`, `output_tokens`,
 `cached_tokens`, `total_tokens`, `cost_usd`, `duration_ms`, `outcome`, `stop_reason`,
 `cache_hit`), `totals` (including `cache_hits`), and `truncated`. Entries hold counts, names,
-and outcome codes only; never arguments, results, prompts, or document text. The detail stays
-organisation scoped like the rest of the run. `GET /admin/agent-policy` adds
+and outcome codes only; never arguments, results, prompts, or document text. The detail follows
+the owner rule above. `GET /admin/agent-policy` adds
 `resolved_tools[].spec_tokens` and `within_spec_budget` (estimated tokens of the tool's loop
 specification against `AGENT_TOOL_SPEC_MAX_TOKENS`; `null` for a tool the loop never offers)
 and `default_run_budget` (the environment defaults: runtime mode, steps, tool calls, tokens,
@@ -3395,10 +3458,9 @@ cost, spec token cap). Both are additive.
 
 ### GET `/agent/runs/{run_id}/stream`
 
-Server-Sent Events for one run (R06-13; replaces the 0.5.0 `501`). Same roles as
-`GET /agent/runs/{run_id}` (owner, admin, member, viewer) and the same feature flag. The
-run must belong to the caller's organisation; members and viewers see only runs they
-started, owners and admins any run of the organisation. Otherwise `404 Agent run not found`.
+Server-Sent Events for one run (R06-13; replaces the 0.5.0 `501`). Same permission as
+`GET /agent/runs/{run_id}` (`agents:use`) and the same feature flag. The
+owner rule above applies.
 
 Frames use the 0.5.0 framing of `POST /chat/query/stream`:
 
@@ -3452,12 +3514,14 @@ Notes:
 - `status` must be `approved` or `rejected`.
 - Non-pending approvals return `409`.
 - Cross-organization runs/approvals return safe `404`.
-- Worker mode (R06-13): approving a run that waits for this approval moves it back to
+- Approving a run that waits for this approval (R06-13, both execution modes) moves it back to
   `queued` and writes an outbox row for `agents.run.resume` (dedupe key: the approval id)
   in the decision's transaction; the worker continues the run with the approval, so
-  clients no longer resubmit with `request.approval_ids`. Inline mode keeps the 0.5.0
-  behaviour (the run is marked `running`; resubmit with `approval_ids`). A rejection fails
-  the run in both modes.
+  clients do not resubmit. A waiting run that cannot continue (paused by an earlier release,
+  or an approval that names no tool) fails with `error_details.code = run_not_resumable`. A
+  rejection fails the run.
+- Deciding an approval after its `expires_at` answers `409 approval_expired` and stores the
+  approval as `expired`.
 
 ## Automations
 

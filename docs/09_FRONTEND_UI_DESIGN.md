@@ -376,7 +376,9 @@ export async function askQuestion(payload: {
 
 1. Always show document processing status.
 2. Disable chat until at least one document is indexed.
-3. Show citation snippets beside the answer.
+3. Show the file and the page (or section) of every citation; opening one shows the quoted
+   passage marked in its text and, for a PDF, on its page. Say so when the exact place is
+   not known; never mark a guess.
 4. Show low-confidence warnings.
 5. Show clear not-found answers.
 6. Let users inspect retrieved chunks.
