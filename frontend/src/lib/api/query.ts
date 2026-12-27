@@ -420,6 +420,10 @@ export const queryKeys = {
   connectorConnections: ["connectors", "connections"] as const,
   connectorConnection: (connectionId: string) =>
     ["connectors", "connections", connectionId] as const,
+  connectorSetup: (connectionId: string) =>
+    ["connectors", connectionId, "setup"] as const,
+  connectorSources: (connectionId: string, query: string) =>
+    ["connectors", connectionId, "sources", query] as const,
   connectorPermissionReview: (connectionId: string) =>
     ["connectors", "permission-review", connectionId] as const,
   connectorSyncJobs: (connectionId: string) =>

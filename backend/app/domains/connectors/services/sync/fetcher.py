@@ -138,7 +138,12 @@ class SyncFetcher:
         )
         try:
             await lifecycle.refresh_oauth_credential(
-                session, organization_id=organization_id, connection_id=connection.id
+                session,
+                organization_id=organization_id,
+                connection_id=connection.id,
+                used_access_token=self.engine.credential_vault.decrypt(credential).get(
+                    "access_token"
+                ),
             )
             refreshed = await self.engine.repository.get_current_credential(
                 session, organization_id=organization_id, connection_id=connection.id
@@ -160,6 +165,7 @@ class SyncFetcher:
         connection: ConnectorConnection,
         credential: ConnectorCredential,
         organization_id: UUID,
+        used_access_token: str | None = None,
     ) -> dict | None:
         """After an auth error: refresh the OAuth token and return the new decrypted secret.
 
@@ -176,7 +182,10 @@ class SyncFetcher:
         )
         try:
             await lifecycle.refresh_oauth_credential(
-                session, organization_id=organization_id, connection_id=connection.id
+                session,
+                organization_id=organization_id,
+                connection_id=connection.id,
+                used_access_token=used_access_token,
             )
             new_credential = await self.engine.repository.get_current_credential(
                 session, organization_id=organization_id, connection_id=connection.id

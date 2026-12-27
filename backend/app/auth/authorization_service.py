@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from dataclasses import replace
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -44,6 +45,7 @@ from app.auth.policy_engine import (
     ResourceContext,
     SubjectContext,
 )
+from app.auth.source_access import readable_item_ids
 from app.db.session import SessionLocal
 from app.domains.admin.audit_events import AUTHZ_ACCESS_DENIED
 from app.domains.admin.services.audit_service import AuditLogService
@@ -101,6 +103,47 @@ class AuthorizationService:
             resolved_permissions=resolved,
         )
 
+    async def _resolve_source_access(
+        self,
+        principal: AuthenticatedPrincipal,
+        resources: Sequence[ResourceContext],
+        db_session: AsyncSession,
+    ) -> Sequence[ResourceContext]:
+        """Say for each bound resource whether the principal may read one of its items.
+
+        The contexts are updated in place. A principal without a user (a service account)
+        gets nothing.
+        """
+        wanted = {
+            item_id
+            for resource in resources
+            if resource.source_access is not None
+            for item_id in resource.source_access.item_ids
+        }
+        if not wanted:
+            return resources
+        try:
+            organization_id = uuid.UUID(str(principal.organization_id))
+            user_id = uuid.UUID(principal.user_id)
+        except ValueError:
+            return resources
+        readable = {
+            str(item_id)
+            for item_id in await readable_item_ids(
+                db_session,
+                organization_id=organization_id,
+                user_id=user_id,
+                item_ids={uuid.UUID(item_id) for item_id in wanted},
+            )
+        }
+        for resource in resources:
+            access = resource.source_access
+            if access is not None:
+                resource.source_access = replace(
+                    access, granted=not access.item_ids.isdisjoint(readable)
+                )
+        return resources
+
     async def authorize(
         self,
         principal: AuthenticatedPrincipal,
@@ -112,6 +155,7 @@ class AuthorizationService:
     ) -> AuthorizationResult:
         """Resolve subject context from the DB then evaluate the policy engine."""
         subject = await self._build_subject(principal, db_session)
+        [resource] = await self._resolve_source_access(principal, [resource], db_session)
         return _engine.authorize(subject, action, resource, request_id=request_id)
 
     async def filter_accessible_resources(
@@ -128,6 +172,7 @@ class AuthorizationService:
             return []
         subject = await self._build_subject(principal, db_session)
         rid = request_id or str(uuid.uuid4())
+        resources = await self._resolve_source_access(principal, resources, db_session)
         return _engine.filter_accessible_resources(subject, action, resources, request_id=rid)
 
     async def authorize_or_raise(

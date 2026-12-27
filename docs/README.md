@@ -44,6 +44,7 @@ Number 33 is not used.
 36. [36_ORGANIZATION_MODEL_KEYS.md](./36_ORGANIZATION_MODEL_KEYS.md) - Organization-owned model keys: architecture, threat model, key-ring rotation runbook, operator settings, and rollout
 37. [37_DOCPROC_SERVICE.md](./37_DOCPROC_SERVICE.md) - Rust document-processing service (1.5.0): architecture, API, security, limits, operations, and parity method
 38. [38_ORGANIZATION_EXPORT_IMPORT.md](./38_ORGANIZATION_EXPORT_IMPORT.md) - Organization export and import (1.7.0): archive format, compatibility policy, operator runbook, what is and is not transferred, identity rules, security
+39. [39_BUILDING_A_CONNECTOR.md](./39_BUILDING_A_CONNECTOR.md) - Building a connector: package layout, items, access, sign-in, tests
 
 ## Architecture Decision Records
 
@@ -103,6 +104,7 @@ Number 33 is not used.
 - [roadmap/V1_9_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_9_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.9.0-ai-protect`, all flags off: AI Protect (activity events, detection policies, security issues with threat timelines, agent insights, data scan policies and findings, outbound content checks)
 - [roadmap/V1_9_0_DETECTION_BASELINE.md](./roadmap/V1_9_0_DETECTION_BASELINE.md) - Precision, recall, and known errors of the AI Protect detectors on a small synthetic replay set, with the measured time of the outbound check
 - [roadmap/V1_9_0_ROLLOUT.md](./roadmap/V1_9_0_ROLLOUT.md) - AI Protect flags and defaults, rollout and rollback, privacy and works council notes, and what is not verified yet
+- [roadmap/CONNECTOR_EXPANSION_PLAN.md](./roadmap/CONNECTOR_EXPANSION_PLAN.md) - Proposed: source permissions, then Slack, GitHub, Jira, Microsoft Teams, and Salesforce connectors
 
 ## Setup and Operations
 

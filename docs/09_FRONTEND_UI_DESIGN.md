@@ -220,8 +220,13 @@ state in words, a dot only for a problem), `RelativeDate` (full date on hover) a
   one that replaces the old one and reads the source once in full. Removed schedules (status
   `disabled`) stay in a closed list and can be used again. Nothing can be switched on while the
   permissions are not confirmed.
-- `/connectors/new/[providerKey]` connects a source in four steps (basics, scope, permissions,
-  review). The one-time preparation at the provider is a closed guide above the steps.
+- `/connectors/new/[providerKey]` has one button: sign in. It asks for an address only when the
+  sign-in needs one, and for a name only when the source is connected already. The one-time
+  preparation at the provider is a closed guide below; it is open while the server has no app
+  credentials for the source, and the button is off until then.
+- After signing in, `/connectors/[connectionId]` shows only the setup until it is finished: the list
+  to pick from (search, "Show more"), closed advanced settings, the warnings, and "Start syncing".
+  Later the same form is the tab "Settings".
 
 ## Agent tasks
 

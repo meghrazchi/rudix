@@ -592,7 +592,11 @@ def require_document_policy_access(
             request_id=result.request_id,
         )
         if result.result.value == "deny":
-            if settings.feature_enable_authorization_enforcement:
+            # A source's own permissions are never only logged: the document is private there.
+            if (
+                settings.feature_enable_authorization_enforcement
+                or result.matched_rule == "source_access"
+            ):
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Document not found",

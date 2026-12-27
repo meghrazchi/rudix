@@ -15,6 +15,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -77,6 +78,10 @@ class ConnectorConnection(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "status IN ('active', 'disabled', 'error', 'revoked')",
             name="connector_connections_status_allowed",
         ),
+        CheckConstraint(
+            "source_access_policy IN ('record_only', 'enforced', 'open')",
+            name="source_access_policy_allowed",
+        ),
         Index("idx_connector_connections_org_provider", "organization_id", "provider_id"),
         Index("idx_connector_connections_collection_id", "collection_id"),
     )
@@ -116,6 +121,10 @@ class ConnectorConnection(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Whether the source decides who sees its items (``app.auth.source_access``).
+    source_access_policy: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="record_only", server_default="record_only"
+    )
 
     organization = relationship("Organization")
     provider = relationship("ConnectorProvider", back_populates="connections")
@@ -237,7 +246,8 @@ class ExternalItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="uq_external_items_org_connection_provider_item",
         ),
         CheckConstraint(
-            "item_type IN ('issue', 'wiki_page', 'cloud_file', 'folder', 'comment', 'attachment')",
+            "item_type IN ('issue', 'wiki_page', 'cloud_file', 'folder', 'comment', "
+            "'attachment', 'thread', 'record')",
             name="external_items_item_type_allowed",
         ),
         CheckConstraint(
@@ -253,6 +263,13 @@ class ExternalItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Index("idx_external_items_collection_id", "collection_id"),
         Index("idx_external_items_parent", "organization_id", "provider_parent_id"),
         Index("idx_external_items_hash", "organization_id", "content_hash"),
+        Index(
+            "idx_external_items_ingest_pending",
+            "connection_id",
+            "id",
+            postgresql_where=text("ingest_pending_at IS NOT NULL"),
+            sqlite_where=text("ingest_pending_at IS NOT NULL"),
+        ),
         Index("idx_external_items_connection", "connection_id"),
     )
 
@@ -299,6 +316,14 @@ class ExternalItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     metadata_json: Mapped[dict] = mapped_column("metadata", JSON, nullable=False, default=dict)
     permissions_json: Mapped[dict] = mapped_column(
         "permissions", JSON, nullable=False, default=dict
+    )
+    # A download or ingestion that failed is tried again by later runs until it succeeds or
+    # ``CONNECTOR_INGEST_MAX_ATTEMPTS`` is reached (migration 20261227_0003).
+    ingest_pending_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    ingest_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
     )
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # 0.6.0 (migration 20261128_0002): last sync run that saw the item; no foreign key

@@ -519,7 +519,8 @@ operator steps: `docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md`.
   `CONNECTOR_SYNC_MAX_CONCURRENT_PER_ORG` and `_PER_CONNECTION` (0 = off),
   `CONNECTOR_SYNC_CAP_RETRY_SECONDS` (60), `CONNECTOR_SYNC_MAX_INLINE_BACKOFF_SECONDS` (60),
   `CONNECTOR_SYNC_MAX_INLINE_RETRIES` (5), `CONNECTOR_SYNC_TOMBSTONE_BATCH_SIZE` (500),
-  `CONNECTOR_SYNC_REAP_INTERVAL_SECONDS` (120). Set the stale threshold above the longest
+  `CONNECTOR_SYNC_REAP_INTERVAL_SECONDS` (120), `CONNECTOR_SYNC_FULL_PASS_DAYS` (7, 0 = never),
+  `CONNECTOR_INGEST_MAX_ATTEMPTS` (5). Set the stale threshold above the longest
   page (provider call plus downloads), or a slow page is taken over and rolled back.
 - **Tenancy.** The task runs bound to its `organization_id`; every query is scoped by the
   run's organization and connection; adapter items naming another organization or

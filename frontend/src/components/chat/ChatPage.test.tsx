@@ -1150,6 +1150,7 @@ describe("ChatPage", () => {
             display_name: "Confluence",
             enabled_by_default: false,
             has_oauth: true,
+            is_prepared: true,
             capabilities: {
               auth_type: "oauth2",
               capabilities: ["attachments", "folders"],
@@ -1294,6 +1295,7 @@ describe("ChatPage", () => {
             display_name: "Confluence",
             enabled_by_default: false,
             has_oauth: true,
+            is_prepared: true,
             capabilities: {
               auth_type: "oauth2",
               capabilities: ["attachments", "folders"],
@@ -1404,6 +1406,7 @@ describe("ChatPage", () => {
             display_name: "Confluence",
             enabled_by_default: false,
             has_oauth: true,
+            is_prepared: true,
             capabilities: {
               auth_type: "oauth2",
               capabilities: ["attachments", "folders"],
@@ -1490,6 +1493,7 @@ describe("ChatPage", () => {
             display_name: "Confluence",
             enabled_by_default: false,
             has_oauth: true,
+            is_prepared: true,
             capabilities: {
               auth_type: "oauth2",
               capabilities: ["attachments", "folders"],
@@ -3549,6 +3553,7 @@ describe("ChatPage", () => {
             display_name: "Confluence",
             enabled_by_default: false,
             has_oauth: true,
+            is_prepared: true,
             capabilities: {
               auth_type: "oauth2",
               capabilities: ["attachments", "folders"],
