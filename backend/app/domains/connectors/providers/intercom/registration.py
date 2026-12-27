@@ -100,5 +100,7 @@ REGISTRATION = ProviderRegistration(
         revoke_endpoint="https://api.intercom.io/auth/uninstall",
         revoke_style="bearer_post",
         endpoint_params={"workspace_address": ADDRESS_PATTERN},
+        # ``read_conversations`` too, once conversations are switched on.
+        app_permissions=("read_articles_scope", "read_content", "read_admins"),
     ),
 )

@@ -318,7 +318,7 @@ def _provider_summary(reg: ProviderRegistration) -> ProviderSummaryResponse:
         connect_fields=list(reg.oauth.endpoint_params) if reg.oauth else [],
         is_prepared=_is_prepared(reg),
         app_console_url=reg.app_console_url,
-        app_scopes=list(reg.oauth.default_scopes) if reg.oauth else [],
+        app_scopes=list(reg.oauth.default_scopes or reg.oauth.app_permissions) if reg.oauth else [],
         sign_in=reg.sign_in,
     )
 
