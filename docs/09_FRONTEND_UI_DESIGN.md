@@ -3,7 +3,7 @@
 Frontend stack:
 
 ```text
-Next.js + React + Tailwind CSS + React Flow + Recharts
+Next.js + React + Tailwind CSS + Recharts
 ```
 
 ## Main pages
@@ -29,17 +29,19 @@ Connectors                         Overview
   Show all, Add, Manage            Sources
 Library                            AI and answers
 Saved answers                      Insights
-Agent tasks                        Security
-Insights                           Developers
-Quality                            Organization
-Recent chats (search, rename,      System
+Automations (with its flag)        Security
+Agent tasks                        Developers
+Insights                           Organization
+Quality                            System
+Recent chats (search, rename,
   share, delete)
 Getting started, Admin console,
 Help, organization
 ```
 
 `src/lib/navigation/definition.ts` describes each page once: key, area, group, address, icon,
-access and, when needed, `shownTo`, `flag` or `hidden`. The sidebars, section tabs, command
+access and, when needed, `shownTo`, `flag`, `optIn` (listed only once the flag is known to be on)
+or `hidden`. The sidebars, section tabs, command
 palette, breadcrumbs and route guard all read it. Names, one-line purposes and synonyms are the
 messages `nav.items.<key>`; tabs of a page are `nav.tabs.<key>.<tab>`. An entry a person may not
 open is not shown at all, and a narrow role (security or billing administrator) gets the console
@@ -228,6 +230,20 @@ state in words, a dot only for a problem), `RelativeDate` (full date on hover) a
   to pick from (search, "Show more"), closed advanced settings, the warnings, and "Start syncing".
   Later the same form is the tab "Settings".
 
+## Automations
+
+- `/automations` opens on "What's new": what the automations found, new ones marked. Somebody
+  without automations sees the start instead: one sentence, or five ready-made automations.
+- The card asks what, when and where and says the plan and the cost in words. "Show preview" makes
+  a real result; then "Turn on". E-mail, language, end date and price limit are under "More options".
+- A result shows summary or answer with its sources, lists of documents or dates, and says when a
+  part is hidden or nothing was new. From there: useful or not, "Ask a follow-up", the automation.
+- An automation shows what was chosen, the next time, why it is paused or needs attention, and its
+  results. Actions: run now, pause or turn on, edit, delete.
+- Below an answer in the chat, "Repeat this question" opens the same card.
+- `/admin/ai/automations`: results and cost of the month, switches, budget, all automations by name
+  and owner. An admin can pause one, and take over one whose owner is gone.
+
 ## Agent tasks
 
 - `/workspace/agent` starts with what waits for a decision (approve, request changes, reject,
@@ -281,11 +297,11 @@ Sources:
 
 Features:
 
-- Create evaluation set.
-- Add test questions.
-- Run evaluation.
-- View metric dashboard.
-- Inspect failed examples.
+- List of question sets with the last result and the change to the check before.
+- Add questions by hand, from a file or from chat feedback.
+- "Check quality": one dialog with the cost before the start and a closed Advanced part.
+- One check: the result first, then the questions that went wrong.
+- Compare two checks, plan checks, set pass marks.
 
 Metrics:
 
@@ -301,151 +317,18 @@ Average Latency
 Average Cost
 ```
 
-## RAG pipeline explorer
+## Processing steps (`/rag-pipeline`)
 
-Route:
+Purpose: show what happened to one document, question or quality test, and where it stopped.
 
-```text
-/rag-pipeline
-```
-
-Purpose:
-
-Show the full RAG workflow as a clickable interactive diagram.
-
-Use React Flow.
-
-## RAG pipeline explorer diagram
-
-```mermaid
-flowchart TD
-    Upload[Upload] --> Store[MinIO Storage]
-    Store --> Extract[Extract Text]
-    Extract --> Clean[Clean Text]
-    Clean --> Chunk[Chunking]
-    Chunk --> Embed[Embed Chunks]
-    Embed --> Qdrant[Qdrant Vector Store]
-
-    Query[User Query] --> QueryEmbed[Embed Query]
-    QueryEmbed --> Retrieve[Retrieve Top-K]
-    Qdrant --> Retrieve
-    Retrieve --> Rerank[Rerank]
-    Rerank --> Prompt[Prompt Builder]
-    Prompt --> LLM[LLM Call]
-    LLM --> Answer[Answer + Citations]
-    Answer --> Eval[Evaluation]
-```
-
-## Pipeline node details
-
-When user clicks a node, show a side panel.
-
-### Upload node
-
-Show:
-
-- Filename.
-- File size.
-- File type.
-- MinIO bucket.
-- Object key.
-- Upload timestamp.
-
-### Extract node
-
-Show:
-
-- Extractor used.
-- Number of pages.
-- Character count.
-- Failed pages.
-- Extraction logs.
-
-### Chunking node
-
-Show:
-
-- Chunking method.
-- Chunk size.
-- Overlap.
-- Number of chunks.
-- Average token count.
-
-### Embedding node
-
-Show:
-
-- Embedding model.
-- Number of chunks embedded.
-- Token count.
-- Cost estimate.
-- Retry count.
-
-### Qdrant node
-
-Show:
-
-- Collection name.
-- Vector count.
-- Payload fields.
-- Index version.
-- Search filters.
-
-### Retrieve node
-
-Show:
-
-- Query.
-- Top-k.
-- Similarity scores.
-- Retrieved chunks.
-
-### Rerank node
-
-Show:
-
-- Reranker type.
-- Before ranking.
-- After ranking.
-- Final selected chunks.
-
-### Prompt node
-
-Show:
-
-- Prompt template.
-- Context size.
-- Included chunks.
-- Safety rules.
-
-### LLM node
-
-Show:
-
-- Model name.
-- Latency.
-- Input tokens.
-- Output tokens.
-- Cost.
-- Raw response preview.
-
-### Answer node
-
-Show:
-
-- Final answer.
-- Citations.
-- Confidence score.
-- Not-found status.
-
-### Evaluation node
-
-Show:
-
-- Retrieval score.
-- Faithfulness.
-- Citation accuracy.
-- Answer relevance.
+- Start: a searchable list of documents and a list of the person's own recent questions. Nobody
+  types the number of a run, and the page never shows sample data.
+- Run: status, total time, and one table row per step with its status and duration. A running
+  process refreshes itself every five seconds. A failed step is named above the table.
+- Step: a drawer with times, the error, and closed sections with measurements, inputs, results,
+  settings and log lines from `GET /pipeline/runs/{run_id}/nodes/{node_id}`.
+- Links from documents, chat and evaluation runs keep working (`run_id`, `document_id`,
+  `chat_message_id`, `evaluation_run_id`, `run_type`).
 
 ## React component structure
 
@@ -493,7 +376,9 @@ export async function askQuestion(payload: {
 
 1. Always show document processing status.
 2. Disable chat until at least one document is indexed.
-3. Show citation snippets beside the answer.
+3. Show the file and the page (or section) of every citation; opening one shows the quoted
+   passage marked in its text and, for a PDF, on its page. Say so when the exact place is
+   not known; never mark a guess.
 4. Show low-confidence warnings.
 5. Show clear not-found answers.
 6. Let users inspect retrieved chunks.

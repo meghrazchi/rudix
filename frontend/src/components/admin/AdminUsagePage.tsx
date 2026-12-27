@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ExportMenu } from "@/components/admin/insights/ExportMenu";
@@ -14,8 +13,8 @@ import { UsageFilterBar } from "@/components/admin/usage/UsageFilterBar";
 import { UsageOverview } from "@/components/admin/usage/UsageOverview";
 import { UsagePeople } from "@/components/admin/usage/UsagePeople";
 import {
-  NO_FILTERS,
   useUsageData,
+  useUsageFilters,
 } from "@/components/admin/usage/use-usage-data";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { PageContainer } from "@/components/templates/PageContainer";
@@ -33,7 +32,7 @@ export function AdminUsagePage() {
   const { state } = useAuthSession();
   const allowed = canViewAdminUsage(state.session?.role);
   const [period, setPeriod] = usePeriod();
-  const [filters, setFilters] = useState(NO_FILTERS);
+  const [filters, setFilters] = useUsageFilters();
   const data = useUsageData(period, filters, allowed);
   const { error } = data.usage;
 

@@ -18,6 +18,7 @@ import { PageContainer } from "@/components/templates/PageContainer";
 import { Input, Select } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SectionState } from "@/components/ui/SectionState";
+import { useUrlState } from "@/components/ui/use-url-state";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import {
   clearAdminFeatureFlag,
@@ -37,8 +38,13 @@ export function AdminFeatureFlagsPage() {
   const { state } = useAuthSession();
   const allowed = canViewAdminUsage(state.session?.role);
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<FeatureFilter>("all");
+  const [search, setSearch] = useUrlState("q", "");
+  const [filter, setFilter] = useUrlState<FeatureFilter>("show", "all", [
+    "all",
+    "on",
+    "off",
+    "changed",
+  ]);
   const [asking, setAsking] = useState<FeatureFlagDetail | null>(null);
 
   const query = useQuery({

@@ -73,6 +73,7 @@ Tests: [what is tested for each connector](./connectors/TEST_COVERAGE.md) withou
 
 ## Roadmap Specs (`0.2.0` to `0.9.0` implemented on `develop`, not tagged; `1.0.0` in progress)
 
+- [roadmap/PAGE_CONSISTENCY_PLAN.md](./roadmap/PAGE_CONSISTENCY_PLAN.md) - One way of working on every page: page kinds, rules, evaluation pages, work packages
 - [roadmap/APP_UI_REDESIGN_PLAN.md](./roadmap/APP_UI_REDESIGN_PLAN.md) - Application redesign: rules, navigation, dashboards, work packages
 - [roadmap/V1_6_0_APP_AND_ADMIN_DESIGN_BRIEF.md](./roadmap/V1_6_0_APP_AND_ADMIN_DESIGN_BRIEF.md) - User pages in detail
 - [roadmap/V1_6_0_ADMIN_CONSOLE_PAGES.md](./roadmap/V1_6_0_ADMIN_CONSOLE_PAGES.md) - Every admin page in detail
@@ -101,6 +102,7 @@ Tests: [what is tested for each connector](./connectors/TEST_COVERAGE.md) withou
 - [roadmap/V1_0_0_RELEASE_READINESS.md](./roadmap/V1_0_0_RELEASE_READINESS.md) - Release-readiness checklist for `1.0.0`: every exit criterion with its evidence or `operator: not yet done`
 - [roadmap/V1_X_ROADMAP_OVERVIEW.md](./roadmap/V1_X_ROADMAP_OVERVIEW.md) - Planned post-`1.0.0` releases (`1.1.0` to `1.9.0`): release map, order, shared rules, cross-release contracts, and open owner decisions
 - [roadmap/V1_1_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_1_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.1.0-org-model-keys` (pending merge to `develop`): organization-owned model keys (OpenAI, Anthropic, Gemini), owner-only access, per-organization tracing and cost
+- [roadmap/KNOWLEDGE_GRAPH_PLAN.md](./roadmap/KNOWLEDGE_GRAPH_PLAN.md) - Relations between files in PostgreSQL and their use in answers: defects, measurements before and after, design, defaults, limits
 - [roadmap/V1_2_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_2_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.2.0-token-efficiency` (pending merge to `develop`; defaults unchanged pending measured gates): token efficiency and answer accuracy for chat (measurement, reranker, prompt caching, caches, evaluation gates)
 - [roadmap/V1_2_0_TOKEN_BASELINE.md](./roadmap/V1_2_0_TOKEN_BASELINE.md) - Token and cost per chat stage, recorded by `backend/scripts/token_baseline_report.py` (not recorded yet)
 - [roadmap/V1_2_0_ROLLOUT.md](./roadmap/V1_2_0_ROLLOUT.md) - Record of every 1.2.0 default, its gate result, and the rollout procedure (no default changed yet)
@@ -125,6 +127,8 @@ Tests: [what is tested for each connector](./connectors/TEST_COVERAGE.md) withou
 - [roadmap/V1_9_0_DETECTION_BASELINE.md](./roadmap/V1_9_0_DETECTION_BASELINE.md) - Precision, recall, and known errors of the AI Protect detectors on a small synthetic replay set, with the measured time of the outbound check
 - [roadmap/V1_9_0_ROLLOUT.md](./roadmap/V1_9_0_ROLLOUT.md) - AI Protect flags and defaults, rollout and rollback, privacy and works council notes, and what is not verified yet
 - [roadmap/CONNECTOR_EXPANSION_PLAN.md](./roadmap/CONNECTOR_EXPANSION_PLAN.md) - Proposed: source permissions, then Slack, GitHub, Jira, Microsoft Teams, and Salesforce connectors
+- [roadmap/AGENT_AUTOMATIONS_PLAN.md](./roadmap/AGENT_AUTOMATIONS_PLAN.md) - Backend of the first release built (flag off), pages planned: ready-made automations for users and admins (jobs, catalogue, user experience, safety, cost, work packages, owner decisions)
+- [roadmap/AGENT_AUTOMATIONS_TECHNICAL_DESIGN.md](./roadmap/AGENT_AUTOMATIONS_TECHNICAL_DESIGN.md) - Engine, change list, data model, and API of the automations, with "API for the pages" (T10)
 
 ## Setup and Operations
 

@@ -139,6 +139,32 @@ Use RAGAS for:
 
 Keep custom metrics too because production systems need business-specific checks.
 
+## Chunking and retrieval benchmark
+
+```bash
+cd backend && PYTHONPATH=. .venv/bin/python scripts/rag_precision_benchmark.py --by-kind
+```
+
+It chunks 72 generated documents (manuals in six languages, contracts, price tables, slides,
+OCR-like scans, chat threads) and asks 294 questions with known answer spans, without network,
+provider, or database. It reports whether one chunk holds the whole answer, recall at 1, 3,
+and 5, MRR, the tokens of five chunks, chunks cut inside a word, and the page. A hashed bag
+of words stands in for the embedding model. `tests/test_rag_precision_benchmark.py` runs a
+smaller set as a regression test.
+
+Measured once with a small local model instead of the stand-in
+(`intfloat/multilingual-e5-small`, not part of the product), top 5:
+
+| | answer in one chunk | @1 | @5 | MRR | tokens | cut in a word | page right |
+|---|---|---|---|---|---|---|---|
+| `token_recursive` 700/120 (before) | 0.976 | 0.463 | 0.762 | 0.597 | 3070 | 0.494 | 0.851 |
+| `structured` 400/60 with header (default) | 1.000 | 0.833 | 0.986 | 0.905 | 1333 | 0 | 0.969 |
+
+With the stand-in, recall at 5 rises but recall at 1 and MRR fall, so the better ranking
+depends on a real embedding model. The documents are synthetic and most questions name the
+product that is also in the title, which favours the context header. Answer quality of a
+language model was not measured; confirm with an evaluation run on your own documents.
+
 ## Evaluation dashboard
 
 Show:
@@ -487,7 +513,7 @@ Notes:
 
 | Metric | Labels | Meaning |
 | --- | --- | --- |
-| `rudix_retention_rows_deleted_total` | `table` | Rows deleted by `maintenance.retention.purge` (daily, 03:15 UTC). |
+| `rudix_retention_rows_deleted_total` | `table` | Rows deleted by `maintenance.retention.purge` (daily, 03:15 UTC) and, with `table="agent_runs"`, runs deleted by `agents.traces.purge` (daily, 03:30 UTC). |
 | `rudix_partition_missing` | `table` | 1 when a partitioned table has no partition for next month, else 0. Set by `maintenance.partitions.ensure` (daily, 03:45 UTC). |
 
 - With the default settings (every `RETENTION_<TABLE>_DAYS` unset), the counter stays at
@@ -964,6 +990,38 @@ after `finalize` on its own queue.
   `ingestion.page_workers_open_failed` (kind, exception class), all with document, organization,
   and run ID; `ingestion.page_slots_unavailable`, `ingestion.stale_copies_removed` (counts).
   Page workers log nothing themselves and their standard error is discarded.
+
+### OCR accuracy
+
+`backend/scripts/ocr_accuracy_benchmark.py` measures character and word error rate (CER, WER),
+table cell F1 (a value counts only in its row and column), and the share of chart labels found,
+on 71 generated documents in three sets. `main` was used for tuning. `held-out` was written
+after that; five of its cases failed on the first run and led to repairs. `final-check` was
+written after those repairs; its first run gave WER 0.032, F1 0.80, and label recall 0.82, and
+led to a repair for noisy low-resolution scans.
+
+Means, develop before this change against the new default:
+
+| Set | Text WER | Table cell F1 | Chart label recall |
+|---|---|---|---|
+| main (33) | 0.47 -> 0.00 | 0.18 -> 1.00 | 0.62 -> 1.00 |
+| held-out (20) | 0.54 -> 0.03 | 0.14 -> 1.00 | 0.84 -> 1.00 |
+| final-check (18) | 0.46 -> 0.00 | 0.00 -> 0.99 | 0.61 -> 0.94 |
+
+WER per condition, before and after: 3 degrees skew 0.05, 0.00; turned by 90 degrees 1.00, 0.00;
+noise 0.37, 0.00; two columns 0.77, 0.00; German, language not set 0.23, 0.00; Arabic and Persian,
+language not set 1.00, 0.00; broken text layer 1.00, 0.00; blurred at 100 dpi 0.25, 0.17 (the weakest
+case left).
+
+CPU time per recognized page on a laptop (median): 0.26 s before, 0.5 to 0.6 s for a clean page
+now, 1 to 2.5 s (4.4 s at worst) for turned, foreign-language, or noisy pages that are read more
+than once. Pages with a text layer stay at about 0.01 s. Peak memory of the page process: 171 MB
+for a clean page (243 MB before), 293 MB for a noisy 300 dpi page, plus up to 100 MB for Tesseract.
+
+The pages are generated, so they are cleaner and more regular than paper from a real scanner,
+and there are few of them. The numbers show that a condition works, not the error rate on
+customer documents. Handwriting, stamps over text, photographed pages, and tables with many
+nested headers are not measured.
 
 ### Vector writes, embedding reuse, and Qdrant clients (R06-02, R06-06, R06-07)
 
@@ -2143,7 +2201,7 @@ Service side, PDFium isolation (`DOCPROC_ISOLATE_PDFIUM`, default on):
 
 | Metric | Labels | Meaning |
 |---|---|---|
-| `rudix_docproc_worker_exits_total` | `outcome` | PDFium worker processes (one per OCR or extraction job) by how they ended: `ok`, `killed` (the request stopped waiting while the worker still ran, usually its deadline), `crashed` (signal, non-zero exit, or no valid answer; the request answers `pdf_malformed`), `setup_failed` (PDFium does not bind or a pool does not start in the worker; the request answers the retryable `internal`), `spawn_failed` (the request answers `internal`) |
+| `rudix_docproc_worker_exits_total` | `outcome` | PDFium worker processes (one per OCR or extraction job) by how they ended: `ok`, `killed` (the request stopped waiting while the worker still ran, usually its deadline), `memory_limit` (its resident memory passed `DOCPROC_WORKER_MEMORY_BYTES`; the request answers `pdf_malformed`), `crashed` (signal, non-zero exit, or no valid answer; the request answers `pdf_malformed`), `setup_failed` (PDFium does not bind or a pool does not start in the worker; the request answers the retryable `internal`), `spawn_failed` (the request answers `internal`) |
 
 A rise in `killed` with `rudix_docproc_requests_total{outcome="timeout"}` points at slow
 PDFium paths (crafted or very complex PDFs) that the deadline now ends; a rise in `crashed`
@@ -2273,6 +2331,11 @@ real model, a populated Neo4j, and a multi-document dataset in the nightly run. 
 on only when the nightly run with expansion on shows related document recall up and faithfulness,
 citation accuracy and refusal accuracy within `paired_accuracy_tolerance` of the run with it off
 (the R12-11 paired comparison). Record both runs in `docs/roadmap/` when that happens.
+
+File relations in the chat context (`CHAT_RELATION_CONTEXT_ENABLED`) are on by default on the
+strength of an offline benchmark (`backend/scripts/graph_relations_benchmark.py`, no model):
+better rank, no outdated text first, fewer tokens. `docs/roadmap/KNOWLEDGE_GRAPH_PLAN.md` has the
+numbers and what they do not prove. A live nightly comparison with the switch on and off is open.
 
 Relation graph metrics and alerts: docs/21 "Observability of the relation graph".
 
@@ -2469,6 +2532,20 @@ identifiers and counts only.
 events `evaluation.schedule.started`, `.not_started` and `.failed` carry ids and codes. A
 rise of `disabled` means an owner lost access: the schedule shows `disabled_reason`, and an
 owner or admin re-enables it, which makes them the owner.
+
+## Automations
+
+No metrics yet (AU-13). Until then:
+
+- Table `automation_runs` has status, outcome, attempts, documents, model calls, tokens, and cost of
+  each run, without text. Rows are kept `AUTOMATION_RUN_RETENTION_DAYS`.
+- Log events `automations.*` carry IDs, codes, and durations, no names or text.
+- Usage events `automation.chat_completion` and `automation.utility` form the area `automation` on
+  the usage page. They do not count as questions.
+- Tasks `automations.poll` (every `AUTOMATION_POLL_SECONDS`) and `automations.maintain` (daily) need
+  one Celery beat. Many queued rows with an old `retry_at` mean that no worker reads
+  `CELERY_QUEUE_AUTOMATIONS`.
+- Admins get a notice at 80 and 100 percent of the monthly budget.
 
 ## Evaluation gates and regressions (1.8.0)
 

@@ -196,8 +196,8 @@ class TestResolveOcrTesseractString:
 
 
 class TestSupportedSets:
-    def test_four_iso_codes_supported(self) -> None:
-        assert SUPPORTED_ISO_LANGUAGES == frozenset({"en", "de", "es", "fr"})
+    def test_iso_codes_supported(self) -> None:
+        assert SUPPORTED_ISO_LANGUAGES == frozenset({"en", "de", "es", "fr", "ar", "fa"})
 
-    def test_four_tesseract_codes_supported(self) -> None:
-        assert SUPPORTED_TESSERACT_CODES == frozenset({"eng", "deu", "spa", "fra"})
+    def test_tesseract_codes_supported(self) -> None:
+        assert SUPPORTED_TESSERACT_CODES == frozenset({"eng", "deu", "spa", "fra", "ara", "fas"})

@@ -23,6 +23,11 @@ import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { TableColumn, TableFilter } from "@/components/ui/table/types";
+import {
+  useUrlFilters,
+  useUrlPage,
+  useUrlState,
+} from "@/components/ui/use-url-state";
 import { updateConflictStatus } from "@/lib/api/conflicts";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { revokeResourceGrant } from "@/lib/api/permissions";
@@ -55,7 +60,13 @@ const SOURCES = [
   "conflict",
 ] as const;
 
-type FilterKey = "role" | "access_source" | "resource_type" | "conflict_status";
+const FILTERS = {
+  role: ROLES,
+  access_source: SOURCES,
+  resource_type: RESOURCE_TYPES,
+  conflict_status: CONFLICT_STATUSES,
+};
+type FilterKey = keyof typeof FILTERS;
 const rowId = (row: PermissionsAccessRow) => row.id;
 
 /** Address of the checker, filled with the person and resource of a row. */
@@ -96,11 +107,9 @@ function AccessReport({ canExport }: { canExport: boolean }) {
   const { resourceName, actionName } = useAccessWords();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [filters, setFilters] = useState<Partial<Record<FilterKey, string>>>(
-    {},
-  );
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [filters, setFilters] = useUrlFilters(FILTERS, "report_");
+  const [search, setSearch] = useUrlState("report_q", "");
+  const [page, setPage] = useUrlPage("report_page");
   const [removeTarget, setRemoveTarget] = useState<PermissionsAccessRow | null>(
     null,
   );
@@ -261,7 +270,7 @@ function AccessReport({ canExport }: { canExport: boolean }) {
     options,
     value: filters[key] ?? null,
     onChange: (value) => {
-      setFilters((current) => ({ ...current, [key]: value ?? undefined }));
+      setFilters({ [key]: value });
       setPage(1);
     },
   });

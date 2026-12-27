@@ -54,6 +54,7 @@ def _scope(session: AsyncSession) -> Any:
 def graph(monkeypatch: pytest.MonkeyPatch) -> FakeGraph:
     fake = FakeGraph()
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     monkeypatch.setattr(settings, "neo4j_database", "neo4j")
     monkeypatch.setattr(neo4j_module, "_neo4j_driver", fake)
     quiet_similarity(monkeypatch)
@@ -152,7 +153,10 @@ async def test_sync_reports_partial_and_unavailable_graph(
     assert await _status(db_session, seed.doc) == "failed"
 
 
-async def test_sync_is_skipped_when_the_graph_is_off(db_session: AsyncSession) -> None:
+async def test_sync_is_skipped_when_relations_are_off(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     seed = await _seed(db_session)
     assert settings.enterprise_graph_enabled is False
     outcome = await run_relation_sync(
@@ -238,8 +242,9 @@ def test_chain_records_relation_status(chain: ChainHarness, graph: FakeGraph) ->
     assert env.run_async(_document_status()) == "completed"
 
 
-def test_chain_skips_relations_when_the_graph_is_off(chain: ChainHarness) -> None:  # noqa: F811
+def test_chain_skips_relations_when_they_are_off(chain: ChainHarness) -> None:  # noqa: F811
     env = chain.env
+    env.monkeypatch.setattr(settings, "document_relations_enabled", False)
     seeded = env.seed()
     chain.process(seeded, chunking_profile_config=PROFILE_CONFIG)
     final = env.run_async(state(env, seeded))

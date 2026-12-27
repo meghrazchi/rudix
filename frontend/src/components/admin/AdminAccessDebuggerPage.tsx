@@ -6,9 +6,14 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
 import { AccessResult } from "@/components/admin/access/AccessResult";
-import { PersonPicker } from "@/components/admin/access/PersonPicker";
+import { ItemPicker, canPick } from "@/components/admin/access/ItemPicker";
+import {
+  PersonPicker,
+  personOption,
+} from "@/components/admin/access/PersonPicker";
 import { TabPage } from "@/components/admin/kit/AdminPage";
 import { Notice } from "@/components/admin/kit/Notice";
+import type { PickerOption } from "@/components/admin/kit/SearchPicker";
 import {
   CHECK_ACTIONS,
   RESOURCE_TYPES,
@@ -18,11 +23,7 @@ import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input, Select } from "@/components/ui/Input";
-import {
-  searchOrgUsers,
-  simulateAccess,
-  type OrgMemberResult,
-} from "@/lib/api/access-debugger";
+import { searchOrgUsers, simulateAccess } from "@/lib/api/access-debugger";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { usePermissions } from "@/lib/use-permissions";
 
@@ -33,16 +34,17 @@ export function AdminAccessDebuggerPage() {
   const { hasPermission } = usePermissions();
   const searchParams = useSearchParams();
 
-  const [person, setPerson] = useState<OrgMemberResult | null>(null);
+  const [person, setPerson] = useState<PickerOption | null>(null);
   const [resourceType, setResourceType] = useState(
     () => searchParams.get("resource_type") ?? "document",
   );
   const [action, setAction] = useState(
     () => searchParams.get("action") ?? "view",
   );
-  const [resourceId, setResourceId] = useState(
-    () => searchParams.get("resource") ?? "",
-  );
+  const [item, setItem] = useState<PickerOption | null>(() => {
+    const id = searchParams.get("resource");
+    return id ? { id, name: id } : null;
+  });
 
   // F354: report rows link here with ?user=<id>. Only the id travels in the
   // address, so the person is looked up through the same search the picker uses.
@@ -54,7 +56,7 @@ export function AdminAccessDebuggerPage() {
       ({ items }) => {
         if (cancelled) return;
         const match = items.find((item) => item.user_id === userId) ?? items[0];
-        if (match) setPerson(match);
+        if (match) setPerson(personOption(match));
       },
       // The picker stays empty and usable.
       () => undefined,
@@ -67,12 +69,12 @@ export function AdminAccessDebuggerPage() {
   }, []);
 
   const checkMutation = useMutation({
-    mutationFn: (subject: OrgMemberResult) =>
+    mutationFn: (subject: PickerOption) =>
       simulateAccess({
-        subject_user_id: subject.user_id,
+        subject_user_id: subject.id,
         resource_type: resourceType,
         action,
-        resource_id: resourceId.trim() || null,
+        resource_id: item?.id.trim() || null,
       }),
   });
 
@@ -95,7 +97,7 @@ export function AdminAccessDebuggerPage() {
     <TabPage narrow description={t("description")}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <PersonPicker value={person} onSelect={setPerson} />
+          <PersonPicker required value={person} onSelect={setPerson} />
           <Field label={t("form.action")}>
             <Select
               value={action}
@@ -111,7 +113,10 @@ export function AdminAccessDebuggerPage() {
           <Field label={t("form.resourceType")}>
             <Select
               value={resourceType}
-              onChange={(event) => setResourceType(event.target.value)}
+              onChange={(event) => {
+                setResourceType(event.target.value);
+                setItem(null);
+              }}
             >
               {RESOURCE_TYPES.map((value) => (
                 <option key={value} value={value}>
@@ -120,12 +125,26 @@ export function AdminAccessDebuggerPage() {
               ))}
             </Select>
           </Field>
-          <Field label={t("form.resourceId")} hint={t("form.resourceIdHelp")}>
-            <Input
-              value={resourceId}
-              onChange={(event) => setResourceId(event.target.value)}
+          {canPick(resourceType) ? (
+            <ItemPicker
+              kind={resourceType}
+              label={t("form.item")}
+              hint={t("form.itemHelp")}
+              value={item}
+              onSelect={setItem}
             />
-          </Field>
+          ) : (
+            // Kinds without a list to pick from.
+            <Field label={t("form.resourceId")} hint={t("form.itemHelp")}>
+              <Input
+                dir="ltr"
+                value={item?.id ?? ""}
+                onChange={({ target: { value } }) =>
+                  setItem(value ? { id: value, name: value } : null)
+                }
+              />
+            </Field>
+          )}
         </div>
         <Button
           type="submit"

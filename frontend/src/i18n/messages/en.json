@@ -20,7 +20,8 @@
       "documents": "Documents",
       "teamSecurity": "Team & Security",
       "account": "Account",
-      "other": "Other"
+      "other": "Other",
+      "automations": "Automations"
     },
     "loading": "Loading notifications…",
     "loadError": "Notifications could not be loaded.",
@@ -39,7 +40,8 @@
       "billing_warning": "Billing warnings",
       "onboarding_reminder": "Onboarding reminders",
       "email_verification": "Email verification",
-      "password_reset": "Password reset"
+      "password_reset": "Password reset",
+      "automation_result": "New results of automations"
     },
     "mandatoryBadge": "Always on",
     "mandatoryHint": "Invitations and security alerts are always sent so you never miss access or account changes.",
@@ -2443,15 +2445,12 @@
       "bodyPlural": "You are about to permanently delete {count} documents. This will remove all associated chunks, vectors, stored files, and previews. Documents under a legal hold will be skipped.",
       "bodySingle": "You are about to permanently delete {filename}. This will remove all associated chunks, vectors, stored files, and previews.",
       "warning": "This action cannot be undone.",
-      "cancel": "Cancel",
       "confirm": "Delete permanently"
     },
     "uploadModal": {
-      "title": "Upload Center",
+      "title": "Upload documents",
       "subtitle": "Drop files or click to select. Supported: {types}.",
-      "historyAriaLabel": "Upload history",
-      "closeAriaLabel": "Close upload center",
-      "historyTitle": "Upload History (this session)",
+      "historyTitle": "Uploaded since you opened this page",
       "historyOk": "ok",
       "historyFailed": "failed",
       "historyCanceled": "canceled",
@@ -2464,25 +2463,35 @@
       "collectionLabel": "Collection",
       "collectionNone": "- No collection -",
       "tagsLabel": "Tags",
-      "tagsHint": "(comma-separated)",
+      "tagsHint": "Separated by commas",
       "sourceLabel": "Source",
       "languageLabel": "Language",
       "languageAuto": "- Detect automatically -",
-      "retentionLabel": "Retention class",
+      "retentionLabel": "How long to keep it",
       "retentionDefault": "- Default -",
       "notesLabel": "Notes",
       "queueTitle": "Queue ({active} active)",
       "queueProgress": "{done}/{total} done",
       "cancelAll": "Cancel all",
-      "queuedForIndexing": "queued for indexing",
-      "duplicateQueued": "duplicate - queued",
-      "uploading": "Uploading…",
       "retentionClass": {
         "standard": "Standard",
         "confidential": "Confidential",
         "legal_hold": "Legal Hold",
         "archive": "Archive",
         "gdpr_restricted": "GDPR Restricted"
+      },
+      "historyBatch": "{time}, {count, plural, one {# file} other {# files}}",
+      "sourceHint": "Where the files come from, for example a web address",
+      "retryFile": "Upload {name} again",
+      "cancelFile": "Cancel the upload of {name}",
+      "state": {
+        "pending": "Waiting",
+        "uploading": "Uploading",
+        "queued": "Uploaded, being prepared",
+        "queued_duplicate": "Already here, being prepared",
+        "success": "Done",
+        "failed": "Failed",
+        "canceled": "Canceled"
       }
     },
     "chunkingDiagnostics": {
@@ -2559,7 +2568,7 @@
       "copied": "Copied",
       "back": "Back to documents",
       "askInChat": "Ask in Chat",
-      "viewPipeline": "View Pipeline",
+      "viewPipeline": "Processing steps",
       "moreActions": "More actions",
       "reindex": "Re-index",
       "reindexQueueing": "Queueing...",
@@ -2673,7 +2682,7 @@
       },
       "rec": {
         "retryIndexing": "Retry indexing after validating provider availability and queue health.",
-        "openPipeline": "Open Pipeline Explorer to inspect the related run logs for the failing lifecycle step.",
+        "openPipeline": "Open the processing steps to see where it stopped and why.",
         "smallerChunks": "Use re-indexing with smaller chunk size for very large documents to improve retrieval quality.",
         "noErrors": "No active blocking errors were detected. The current index is healthy for retrieval."
       },
@@ -2702,8 +2711,6 @@
       "qualityWorkflowDescription": "Update the state that drives retrieval preference and source warnings.",
       "saveQuality": "Save quality",
       "qualityState": "Quality state",
-      "qualityOwnerId": "Quality owner ID",
-      "reviewerId": "Reviewer ID",
       "reviewDue": "Review due",
       "reviewDate": "Review date",
       "expiryDate": "Expiry date",
@@ -2774,11 +2781,12 @@
         "quarantined": "The file is held back until an administrator has checked it.",
         "blocked": "A data protection rule blocked this file.",
         "retained_by_policy": "A retention rule keeps this file. It cannot be deleted yet."
-      }
+      },
+      "personIdHint": "You cannot see the list of members, so enter the ID of the person."
     },
     "relations": {
       "title": "Related documents",
-      "description": "Documents connected to this one by references, versions, duplicates, or similar content. Only documents you can open are shown.",
+      "description": "Documents connected to this one by references, versions, copies, attachments, or similar content. Only documents you can open are shown.",
       "viewLabel": "View",
       "viewList": "List",
       "viewGraph": "Graph",
@@ -2788,7 +2796,7 @@
       "forbiddenTitle": "You cannot view relations",
       "forbiddenDescription": "Viewing document relations needs the graph view permission. Ask an administrator for access.",
       "unavailableTitle": "Relations are not available",
-      "unavailableDescription": "The document relationship graph is turned off or not reachable right now.",
+      "unavailableDescription": "Relations are turned off or cannot be read right now.",
       "previous": "Previous",
       "next": "Next",
       "depthLabel": "Depth",
@@ -2818,6 +2826,11 @@
         "similar_content": "Similar content",
         "shares_entities": "Shares entities",
         "co_cited": "Cited together",
+        "amends": "Amends",
+        "amended_by": "Amended by",
+        "part_of": "Attached to",
+        "has_part": "Attachments and parts",
+        "same_number": "Same number",
         "related": "Related"
       }
     }
@@ -2926,7 +2939,6 @@
       "citationDetailsTitle": "Citation Details",
       "citationPositionMetric": "Position",
       "citationPositionPage": "Page {page}",
-      "citationPositionChunk": "Chunk {chunk}",
       "citationRelevanceMetric": "Relevance Score",
       "citationReferencedContext": "Referenced Context",
       "citationFullDocument": "Full document",
@@ -2941,7 +2953,6 @@
       "citationReadCollectionInsights": "All sources of this answer",
       "citationPage": "• Page {page}",
       "citationPassage": "The passage below was retrieved from the indexed knowledge base as a high-relevance match for your query.",
-      "citationSection": "Section: {section}",
       "citationSynced": "Synced {date}",
       "snippetUnavailable": "Snippet not available for this citation.",
       "retrievalScore": "Retrieval score: {score}.",
@@ -3025,13 +3036,13 @@
       "assistantName": "Rudix AI",
       "explainAnswerShort": "Explain answer",
       "staleCitationsNotice": "Some citations come from stale, expired, or archived sources.",
-      "loadingChunkText": "Loading chunk text...",
       "citationScoreLower": "score {score}",
       "chatActions": "Chat actions",
       "suggestionsLabel": "Questions with a verified answer",
       "stoppedNotice": "You stopped this answer.",
       "askAgain": "Ask again",
-      "offlineNotice": "You are offline. You can send your question when the connection is back."
+      "offlineNotice": "You are offline. You can send your question when the connection is back.",
+      "sourcesFiles": "{count, plural, one {# file} other {# files}}"
     },
     "composer": {
       "selectScope": "select scope",
@@ -3104,9 +3115,7 @@
       "similarity": "Similarity: {score}",
       "score": "Score: {score}",
       "citedExcerpt": "Cited excerpt",
-      "highlightUnavailable": "Exact highlight unavailable. Showing the cited excerpt as received.",
       "keyboardHelp": "Use Left and Right arrows to move between citations, Home and End to jump to the first or last citation, and Escape to close. The highlighted excerpt shows the cited evidence.",
-      "previewLimit": "Showing the first {count} citations to keep the preview responsive.",
       "sourceWarning": "This citation references a source that may be stale, expired, deprecated, or still under review.",
       "loading": "Loading",
       "tryAgain": "Try again",
@@ -3182,6 +3191,19 @@
         "extraction": "Table extraction",
         "dimensions": "({rows} rows × {columns} columns)",
         "headers": "Headers: {headers}"
+      },
+      "passage": {
+        "failed": "The source could not be opened. This is the quote as it was cited.",
+        "page": "Page {page}",
+        "pageOf": "Page {page} of {total}",
+        "pageImage": "Page {page} of {filename}",
+        "placeUnknown": "The exact sentence is not known. This is the part of the file the answer used.",
+        "pageUnavailable": "The page cannot be shown right now.",
+        "mark": {
+          "exact": "The quote is marked on the page.",
+          "area": "The quote is inside the marked part of the page. Its exact words could not be marked.",
+          "none": "The quote could not be found on the page picture, so nothing is marked there."
+        }
       }
     },
     "trustPanel": {
@@ -3432,7 +3454,8 @@
         "unreviewedSources": "Unreviewed sources",
         "deprecatedSources": "Deprecated sources",
         "allExcludedFallback": "All-excluded fallback",
-        "ocrLowChunks": "OCR low-conf chunks"
+        "ocrLowChunks": "OCR low-conf chunks",
+        "filesFound": "Files with matches"
       },
       "method": {
         "title": "Search Strategy",
@@ -3475,10 +3498,6 @@
         "unsupported": "Unsupported",
         "removed": "Removed",
         "verifierModel": "Verifier model"
-      },
-      "excerpt": {
-        "cited": "Cited excerpt",
-        "chunk": "Cited chunk text"
       },
       "depth": {
         "title": "Checks for this question",
@@ -3532,6 +3551,10 @@
         "addedPassages": "Passages added",
         "superseded": "Sources with a newer replacement",
         "injectionDropped": "Passages left out for safety",
+        "copiesRemoved": "Repeated copies left out",
+        "outdatedReplaced": "The answer uses <current>{currentName}</current>, the newer version of {old}.",
+        "outdatedNotice": "A newer version of {old} exists: <current>{currentName}</current>.",
+        "usedTitle": "Related files used",
         "reasons": {
           "supersedes": "Supersedes",
           "superseded_by": "Superseded by",
@@ -3544,6 +3567,11 @@
           "similar_content": "Similar content",
           "shares_entities": "Shares entities",
           "co_cited": "Cited together",
+          "amends": "Amends",
+          "amended_by": "Amended by",
+          "part_of": "Attached to",
+          "has_part": "Attachments and parts",
+          "same_number": "Same number",
           "related": "Related"
         }
       }
@@ -3559,7 +3587,6 @@
         "edit": "Edit feedback",
         "new": "Report an issue"
       },
-      "closeAria": "Close feedback dialog",
       "issueType": "Issue type (optional)",
       "categoryLegend": "Feedback category",
       "noneOfAbove": "None of the above",
@@ -3612,7 +3639,6 @@
       },
       "trust": {
         "title": "Report answer issue",
-        "closeAria": "Close report dialog",
         "question": "What is wrong with this answer?",
         "categoryLegend": "Issue category",
         "otherNotListed": "Other / not listed",
@@ -3631,11 +3657,9 @@
         "7d": "7 days",
         "30d": "30 days"
       },
-      "close": "Close",
       "copyLink": "Copy link",
       "revokeLink": "Revoke link",
-      "createLink": "Create link",
-      "expiresLabel": "Expires:",
+      "expiresLabel": "Expires",
       "generate": "Generate link",
       "creating": "Creating...",
       "loadingLinks": "Loading share links...",
@@ -3653,7 +3677,8 @@
         "userIdsPlaceholder": "uuid-1, uuid-2, ...",
         "requirePassword": "Require password",
         "passwordPlaceholder": "Enter link password (min 4 characters)",
-        "noActive": "No active share links for this answer."
+        "noActive": "No active share links for this answer.",
+        "people": "People who may open it"
       },
       "sessionModal": {
         "title": "Share session",
@@ -3674,8 +3699,7 @@
         "answerForbidden": "This share link is not accessible with your account.",
         "sessionForbidden": "This share link is not accessible with your account. You must be a member of the organization that created it.",
         "notFound": "Share link not found",
-        "answerHeading": "Shared Answer",
-        "sessionHeading": "Shared Session",
+        "answerHeading": "Shared answer",
         "sessionFallbackTitle": "Shared session",
         "shared": "Shared {date}",
         "sharedExpires": "Shared {date} · Expires {expires}",
@@ -3693,957 +3717,776 @@
         "document": "Document",
         "pageN": "Page {page}",
         "archived": "Archived"
-      }
+      },
+      "copied": "Copied"
     }
   },
   "evaluations": {
-    "title": "Evaluations",
-    "description": "Evaluate your RAG pipeline quality",
-    "runEvaluation": "Run evaluation",
-    "noEvaluations": "No evaluations yet",
-    "header": {
-      "title": "Track RAG quality before shipping answers",
-      "description": "Measure retrieval quality, grounding, latency, and regressions across evaluation datasets.",
-      "readOnly": "Your role can review evaluation results but only owner/admin can start new runs."
-    },
-    "startRun": "Start evaluation run",
-    "newSet": "New Set",
-    "pipelineExplorer": "Pipeline Explorer",
-    "actionRestricted": "This action is restricted.",
-    "unavailable": "Unavailable",
-    "unavailablePayload": "This metric is unavailable in the current response.",
-    "active": "Active",
-    "compare": "Compare",
-    "comparing": "Comparing",
-    "recentRuns": "Recent Runs",
-    "selectedSet": "Selected set",
-    "configuredLlm": "LLM: Configured",
-    "configuredReranker": "Reranker: Configured",
-    "statuses": {
-      "queued": "Queued",
-      "running": "Running",
-      "completed": "Completed",
+    "status": {
+      "queued": "Waiting",
+      "running": "Checking",
+      "completed": "Done",
       "failed": "Failed",
-      "cancelled": "Cancelled",
-      "unknown": "Unknown"
+      "cancelling": "Stopping",
+      "cancelled": "Stopped"
     },
-    "columns": {
-      "name": "Name",
-      "author": "Author",
-      "questions": "Questions",
-      "p95Latency": "P95 latency",
-      "score": "Score",
-      "status": "Status",
-      "run": "Run",
-      "dataset": "Dataset",
-      "regressions": "Regressions",
-      "startedBy": "Started by",
-      "duration": "Duration",
-      "created": "Created"
+    "outcome": {
+      "completed_with_errors": "Done, some questions failed",
+      "budget_exceeded": "Stopped at the cost limit"
     },
-    "kpis": {
-      "ariaLabel": "Evaluation quality metrics",
-      "hitRateAt10": "Hit Rate @ 10",
-      "hitRateHelper": "Retrieved relevant chunks for evaluated questions",
-      "precision": "Precision",
-      "precisionHelper": "Citation-grounding precision",
-      "recall": "Recall",
-      "recallHelper": "Case success coverage",
-      "faithfulness": "Faithfulness",
-      "faithfulnessHelper": "Grounding faithfulness score"
+    "change": {
+      "better": "{count, plural, one {# point better} other {{points} points better}}",
+      "worse": "{count, plural, one {# point worse} other {{points} points worse}}",
+      "same": "No change"
     },
-    "sets": {
-      "title": "Evaluation Sets",
-      "emptyTitle": "No evaluation sets yet",
-      "emptyDescription": "Create an evaluation set to organize test questions and expected answers."
+    "lastChecked": {
+      "now": "Checking now",
+      "never": "Not checked yet",
+      "notRecent": "Not among the recent checks",
+      "unknown": "Could not be loaded"
     },
-    "runs": {
-      "emptyTitle": "No evaluation runs yet",
-      "emptyDescription": "Start your first run once a dataset has test cases.",
-      "noMatchTitle": "No runs match these filters",
-      "noMatchDescription": "Reset or adjust the filters to see evaluation runs.",
-      "viewAll": "View all runs",
-      "caption": "Evaluation runs with status, score, regressions, owner, duration, and created time.",
-      "recentEmptyTitle": "No recent evaluation runs",
-      "recentEmptyDescription": "Recent evaluation runs will appear here."
-    },
-    "insights": {
-      "latenciesP95": "Latencies (P95)",
-      "retrieval": "Retrieval",
-      "generation": "Generation",
-      "coldStart": "Cold start",
-      "warm": "Warm",
-      "context": "Context",
-      "hallucinationRisk": "Hallucination risk",
-      "breakdown": "Breakdown",
-      "noPriorDelta": "No prior delta",
-      "decrease": "Decrease {value}%",
-      "increase": "Increase {value}%",
-      "nextScheduled": "Next scheduled run",
-      "triggerManually": "Trigger manually",
-      "quickStart": "Start an evaluation run",
-      "nightlyBaseline": "Nightly Baseline"
-    },
-    "filters": {
-      "ariaLabel": "Evaluation run filters",
-      "searchRuns": "Search runs",
-      "searchPlaceholder": "Run name or ID",
-      "allStatuses": "All statuses",
-      "allDatasets": "All datasets",
-      "owner": "Owner",
-      "allOwners": "All owners",
-      "dateFrom": "From",
-      "dateTo": "To",
-      "sortRuns": "Sort runs",
-      "newest": "Newest first",
-      "oldest": "Oldest first",
-      "scoreHigh": "Highest score",
-      "scoreLow": "Lowest score",
-      "statusAz": "Status A–Z",
-      "reset": "Reset filters"
-    },
-    "inspector": {
-      "title": "Run inspector",
-      "description": "Search, filter, and compare runs before drilling into failed cases.",
-      "runDetail": "Run detail",
-      "comparisonView": "Comparison view",
-      "selectSecondRun": "Select a second run in the table above to compare",
-      "noRunTitle": "No run selected",
-      "noRunDescription": "Select a recent run or start a new run to inspect evaluation quality details."
-    },
-    "onboarding": {
-      "title": "Build your knowledge base first",
-      "description": "Upload and index documents, then chat with them before setting up evaluations. The Getting Started checklist walks you through each step.",
-      "uploadDocuments": "Upload documents",
-      "goToChat": "Go to Chat"
-    },
-    "pagination": {
-      "page": "Page",
-      "of": "of",
-      "previous": "Previous",
-      "next": "Next"
+    "documents": {
+      "search": "Search documents by name",
+      "chosen": "Chosen documents",
+      "remove": "Remove {name}",
+      "none": "No document with this name"
     },
     "errors": {
-      "accessRestrictedTitle": "Evaluation access is restricted",
-      "accessRestrictedDescription": "Your role does not have permission to view evaluations in this organization.",
-      "backendUnavailableTitle": "Evaluation backend is currently unavailable",
-      "backendUnavailableDescription": "Evaluation endpoints are temporarily unavailable. Retry shortly.",
-      "runPermission": "Only owners and admins can start evaluation runs.",
-      "runRestrictedTitle": "Run detail is restricted",
-      "runRestrictedDescription": "You do not have permission to inspect this evaluation run.",
-      "runNotFoundTitle": "Run not found or inaccessible",
-      "runNotFoundDescription": "The run may belong to a different organization or was removed.",
-      "createSetPermission": "Only owners and admins can create evaluation sets.",
-      "setNameRequired": "Set name is required."
+      "cost_limit_unpriced_model": "A cost limit does not work here: a model has no price.",
+      "requires_run_engine_v2": "One of these settings is not turned on for your organization.",
+      "executor_not_allowed": "This way of answering does not fit the question set.",
+      "cancel_not_supported": "This check cannot be stopped.",
+      "retry_not_supported": "The failed questions of this check cannot be asked again.",
+      "run_not_finished": "The check is not finished yet.",
+      "nothing_to_retry": "No question failed, so there is nothing to repeat.",
+      "interval_too_short": "That is too often. Choose a longer time between checks.",
+      "invalid_cron": "This cron expression is not valid.",
+      "invalid_timezone": "This time zone is not known.",
+      "schedule_limit_reached": "You have reached the number of schedules. Delete one first.",
+      "idempotency_key_reused": "This check was already started with other settings. Close the window and try again.",
+      "dataset_not_published": "Publish the question set first.",
+      "dataset_snapshot_unavailable": "Questions of this version were deleted. Publish the set again."
     },
-    "chunkingComparison": {
-      "title": "Chunking strategy comparison",
-      "description": "Question-level results below reflect the primary target. This panel compares all configured profiles on the same evaluation set.",
-      "targets": "{count, plural, one {# target} other {# targets}}",
-      "columns": {
-        "profile": "Profile",
-        "strategy": "Strategy",
-        "score": "Score",
-        "retrieval": "Retrieval",
-        "citation": "Citation",
-        "faithfulness": "Faithfulness",
-        "chunks": "Chunks",
-        "avgTokens": "Avg tokens",
-        "notFound": "Not found",
-        "regression": "Regression"
-      },
-      "targetN": "Target {n}",
-      "versionUnavailable": "Version unavailable",
-      "unknown": "Unknown",
-      "clear": "Clear",
-      "metricFallback": "metric",
-      "bestByDocumentType": "Best by document type",
-      "noDocumentTypes": "No document-type breakdown available.",
-      "bestByUseCase": "Best by use case",
-      "noUseCases": "No use-case breakdown available."
+    "metrics": {
+      "overall": "Result",
+      "found": "Right source found",
+      "foundEarly": "Right source near the top",
+      "foundAll": "All needed sources found",
+      "foundOnly": "Found sources that fit",
+      "foundOrder": "Order of the sources",
+      "citations": "Correct citations",
+      "citationsAll": "Needed sources cited",
+      "faithful": "True to the sources",
+      "relevant": "Answers the question",
+      "correct": "Correct answer",
+      "facts": "Required facts named",
+      "likeExpected": "Like the expected answer",
+      "language": "Right language",
+      "forbidden": "Said something forbidden",
+      "notFound": "Questions without an answer",
+      "refusal": "Declined when it should",
+      "safety": "Safety tests passed",
+      "time": "Time per answer",
+      "slowest": "Time of the slowest 5%",
+      "cost": "Cost",
+      "costPerQuestion": "Cost per question",
+      "unreadable": "Unreadable model replies",
+      "timeouts": "Model took too long",
+      "fallback": "Second model was needed"
     },
-    "multilingual": {
-      "coverageWarning": "Insufficient coverage (<5 questions) for: <strong>{languages}</strong>. Add more cases to make these metrics statistically reliable.",
-      "lowBadge": "low",
-      "lowBadgeAria": "insufficient coverage",
-      "lowBadgeTitle": "Fewer than 5 questions - metrics may not be reliable",
-      "loadingCoverage": "Loading language coverage…",
-      "coverageFailed": "Failed to load language coverage.",
-      "noLabels": "No questions have a <code>question_language</code> label yet. Set the language field when creating or importing questions to enable coverage tracking.",
-      "columns": {
-        "language": "Language",
+    "sets": {
+      "title": "Question sets",
+      "description": "Ask a fixed set of questions and see if the answers are still right.",
+      "name": "Name",
+      "questions": "Questions",
+      "lastResult": "Last result",
+      "change": "Change",
+      "lastChecked": "Last checked",
+      "schedule": "Schedule",
+      "search": "Search question sets",
+      "newSet": "New set",
+      "emptyTitle": "No question sets yet",
+      "emptyHint": "Create one and add questions you know the right answer to."
+    },
+    "setForm": {
+      "newTitle": "New question set",
+      "newHint": "You add the questions in the next step.",
+      "editTitle": "Rename question set",
+      "name": "Name",
+      "description": "What is it for? (optional)",
+      "create": "Create set",
+      "save": "Save",
+      "invalid": {
+        "required": "Enter a name.",
+        "tooLong": "This text is too long."
+      }
+    },
+    "set": {
+      "title": "Question set",
+      "back": "Question sets",
+      "notFound": "This question set does not exist",
+      "notFoundHint": "It may have been deleted.",
+      "lastResult": "Last result",
+      "lastChecked": "Last checked",
+      "version": "Version",
+      "notPublished": "Not published",
+      "publishedVersion": "{version}, published",
+      "tabs": {
         "questions": "Questions",
-        "withExpected": "With expected answer",
-        "questionsTitle": "Successes / Total questions",
-        "retrieval": "Retrieval",
-        "citation": "Citation",
-        "faithfulness": "Faithfulness",
-        "relevance": "Relevance",
-        "langAdherence": "Lang adherence",
-        "langAdherenceTitle": "Fraction of answers whose detected language matches expected_answer_language",
-        "avgLatency": "Avg latency",
-        "cost": "Cost"
+        "runs": "Checks",
+        "passMarks": "Pass marks"
       },
-      "unlabelled": "Unlabelled",
-      "totalQuestions": "Total questions: {count}",
-      "loadingBreakdown": "Loading language breakdown…",
-      "breakdownFailed": "Failed to load language breakdown.",
-      "noRunLabels": "No questions in this run have a language label. Set <code>question_language</code> on evaluation questions to see per-language metrics here."
-    },
-    "runDetail": {
-      "na": "N/A",
-      "summary": {
-        "runId": "Run ID",
-        "dataset": "Dataset",
-        "started": "Started",
-        "completed": "Completed",
-        "duration": "Duration",
-        "updated": "Updated"
-      },
-      "comparison": {
-        "baseline": "Baseline comparison",
-        "baselineVsLatest": "Baseline vs latest",
-        "delta": "Delta"
-      },
-      "filters": {
-        "searchCases": "Search cases",
-        "searchPlaceholder": "Question, expected answer, actual answer",
-        "caseStatus": "Case status",
-        "all": "All",
-        "failed": "Failed",
-        "lowQuality": "Low quality",
-        "completed": "Completed",
-        "sort": "Sort",
-        "newest": "Newest first",
-        "latencyDesc": "Latency high to low",
-        "latencyAsc": "Latency low to high",
-        "qualityDesc": "Quality high to low",
-        "qualityAsc": "Quality low to high"
-      },
-      "case": {
-        "expected": "Expected: {value}",
-        "actual": "Actual: {value}",
-        "unavailable": "Unavailable",
-        "quality": "Quality {value}",
-        "confidence": "Confidence {value}",
-        "latency": "Latency: {value}",
-        "citationAccuracy": "Citation accuracy: {value}",
-        "retrieval": "Retrieval: {value}",
-        "faithfulness": "Faithfulness: {value}",
-        "openSource": "Open source document",
-        "linkUnavailable": "Citation link unavailable",
-        "hideDetails": "Hide details",
-        "showDetails": "Show details",
-        "retrievedCitations": "Retrieved citations",
-        "noCitationPayload": "No citation payload available.",
-        "unknownDocument": "Unknown document",
-        "page": "page {page}",
-        "score": "score {score}",
-        "errorPayload": "Error and metrics payload",
-        "restricted": "You cannot see this answer"
-      },
-      "modelProfile": {
-        "title": "Model profile",
-        "provider": "Provider",
-        "local": "local",
-        "baseModel": "Base model",
-        "source": "Source"
-      },
-      "localMetrics": {
-        "title": "Local model metrics",
-        "invalidJson": "Invalid JSON rate",
-        "timeout": "Timeout rate",
-        "fallback": "Fallback frequency"
-      },
-      "detail": {
-        "ariaLabel": "Run detail",
-        "openTrace": "Open pipeline trace",
-        "dataset": "Dataset: {name}",
-        "multilingualAria": "Multilingual quality breakdown",
-        "qualityByLanguage": "Quality by language"
-      },
-      "cases": {
-        "ariaLabel": "Run case results",
-        "title": "Case results",
-        "showing": "Showing {count, plural, one {# case} other {# cases}}",
-        "emptyTitle": "No cases match the selected filters.",
-        "emptyDescription": "Change case filters to inspect failed, low-quality, or completed answers."
-      }
-    },
-    "setsSection": {
-      "ariaLabel": "Evaluation datasets and test cases",
-      "datasetsTitle": "Evaluation datasets",
-      "datasetsDescription": "Select a dataset to inspect test cases and run configurations.",
-      "searchDatasets": "Search datasets",
-      "datasetNamePlaceholder": "Dataset name",
-      "loadingDatasets": "Loading evaluation datasets...",
-      "noDatasets": "No datasets found.",
-      "noDatasetsHint": "Create a set or change search filters.",
-      "noDescription": "No description",
-      "questionsUpdated": "{count, plural, one {# question} other {# questions}} • updated {date}",
-      "testCasesTitle": "Test cases",
-      "testCasesDescription": "Search and sort expected questions/answers for dataset quality checks.",
-      "selectDataset": "Select a dataset to inspect test cases.",
-      "selectDatasetHint": "Once selected, you can search and manage test cases.",
-      "searchTestCases": "Search test cases",
-      "searchTestCasesPlaceholder": "Question, expected answer, or tag",
-      "sort": "Sort",
-      "sortNewest": "Newest first",
-      "sortOldest": "Oldest first",
-      "sortQuestion": "Question A-Z",
-      "addTitle": "Add test case",
-      "question": "Question",
-      "questionPlaceholder": "What is the data retention policy?",
-      "expectedAnswer": "Expected answer",
-      "expectedAnswerPlaceholder": "Optional expected answer",
-      "expectedPage": "Expected page",
-      "optional": "Optional",
-      "tags": "Tags",
-      "tagsPlaceholder": "compliance, retention",
-      "adding": "Adding...",
-      "readOnlyNotice": "Your role can inspect test cases but only owner/admin can add new ones.",
-      "loadingTestCases": "Loading test cases...",
-      "noTestCases": "No test cases match current filters.",
-      "noTestCasesHint": "Add new test cases or adjust the filters.",
-      "tableCaption": "Test cases with expected answers, expected page, and tags.",
-      "columnPage": "Page",
-      "unavailable": "Unavailable"
-    },
-    "dialogs": {
-      "close": "Close",
-      "cancel": "Cancel",
-      "createSet": {
-        "title": "Create evaluation set",
-        "description": "Add a dataset for evaluation questions before starting runs.",
-        "name": "Set name",
-        "namePlaceholder": "Regression suite",
-        "descriptionLabel": "Description",
-        "descriptionPlaceholder": "Optional context for this evaluation dataset",
-        "creating": "Creating...",
-        "submit": "Create set"
-      },
-      "startRun": {
-        "title": "Start evaluation run",
-        "queueFor": "Queue a run for <strong>{name}</strong>.",
-        "topK": "Top K",
-        "modelOverride": "Model override",
-        "modelPlaceholder": "Optional backend model",
-        "modelProfile": "Model profile",
-        "modelProfileHint": "Select a saved model profile to benchmark. Leave unset to use the org's default evaluations profile.",
-        "loadingModelProfiles": "Loading model profiles...",
-        "orgDefault": "Org default (evaluations profile)",
-        "experimental": "(experimental)",
-        "enableRerank": "Enable rerank",
-        "rerankHint": "Apply a second-pass ranking stage before generation.",
-        "metricOptions": "Metric options JSON",
-        "scopeDocuments": "Scope to indexed documents",
-        "loadingDocuments": "Loading indexed documents...",
-        "noDocuments": "No indexed documents available.",
-        "chunkingProfiles": "Chunking profiles",
-        "chunkingHint": "Leave all profiles unselected to evaluate the current live index. Select one profile to pin the run. Select multiple profiles to compare strategies on the same dataset.",
-        "loadingChunking": "Loading chunking profiles...",
-        "noChunking": "No saved chunking profiles.",
-        "noChunkingHint": "The run will use the current indexed corpus unless you create profiles first.",
-        "default": "Default",
-        "thresholds": "Regression thresholds",
-        "thresholdsHint": "Optional release gates. Any configured threshold can flag a comparison target as regressed.",
-        "minRetrieval": "Min retrieval hit rate",
-        "minCitation": "Min citation accuracy",
-        "minFaithfulness": "Min faithfulness",
-        "maxNotFound": "Max not-found rate",
-        "queueing": "Queueing...",
-        "queueRun": "Queue run"
-      }
-    },
-    "modelProfiles": {
-      "profiles": {
-        "cloud_baseline": "Cloud Baseline",
-        "local_profile": "Local Profile",
-        "fallback_profile": "Fallback Profile"
-      },
-      "ready": "Ready",
-      "notReady": "Not ready",
-      "runQueued": "Run queued: {id}… ({profile})",
-      "loadingSuites": "Loading benchmark suites…",
-      "runSuite": "Run a benchmark suite",
-      "suiteOption": "{name} ({count, plural, one {# case} other {# cases}})",
-      "triggering": "Triggering…",
-      "runBenchmark": "Run benchmark",
-      "title": "Model profile comparison",
-      "description": "Cloud baseline vs local profile vs fallback - quality metrics and release-gate recommendations.",
-      "refreshing": "Refreshing…",
-      "refresh": "Refresh",
-      "loadingReport": "Loading comparison report…",
-      "empty": "No completed evaluation runs with provider profile labels found. Trigger a benchmark run above to populate this report.",
-      "columns": {
-        "metric": "Metric"
-      },
-      "runs": "({count, plural, one {# run} other {# runs}})",
-      "metrics": {
-        "retrievalHitRate": "Retrieval Hit Rate",
-        "citationAccuracy": "Citation Accuracy",
-        "faithfulness": "Faithfulness",
-        "answerRelevance": "Answer Relevance",
-        "notFoundRate": "Not-Found Rate",
-        "avgLatency": "Avg Latency (ms)",
-        "totalCost": "Total Cost (USD)",
-        "invalidJson": "Invalid JSON Rate",
-        "timeout": "Timeout Rate",
-        "fallbackFrequency": "Fallback Frequency",
-        "computeLatency": "Est. Compute Latency (ms)",
-        "tokensPerSecond": "Tokens / Second"
-      },
-      "releaseGate": "Release gate",
-      "thresholds": "Thresholds: {value}",
-      "generated": "Report generated {date}"
-    },
-    "abTest": {
-      "status": {
-        "completed": "completed",
-        "running": "running",
-        "failed": "failed",
-        "draft": "draft",
-        "pending": "pending",
-        "approved": "approved",
-        "rejected": "rejected",
-        "cancelled": "cancelled"
-      },
-      "noVariantResults": "No variant results yet.",
-      "metrics": {
-        "faithfulness": "Faithfulness",
-        "citationAccuracy": "Citation Accuracy",
-        "answerRelevance": "Answer Relevance",
-        "latencyP95": "Latency p95 (ms)"
-      },
-      "columns": {
-        "metric": "Metric"
-      },
-      "ref": "(ref)",
-      "variant": {
-        "ragProfile": "RAG profile v{version}",
-        "model": "Model: {key}",
-        "promptVersion": "Prompt version: {id}",
-        "approve": "Approve",
-        "reject": "Reject",
-        "remove": "Remove",
-        "confirmRemove": "Remove variant \"{label}\"?"
-      },
-      "create": {
-        "title": "New A/B Experiment",
-        "name": "Name *",
-        "namePlaceholder": "e.g. Prompt v2 vs v3 - faithfulness",
-        "description": "Description",
-        "setId": "Evaluation Set ID *",
-        "setIdPlaceholder": "UUID of evaluation dataset",
-        "creating": "Creating…",
-        "submit": "Create Experiment"
-      },
-      "cancel": "Cancel",
-      "addVariant": {
-        "title": "Add Variant",
-        "label": "Label *",
-        "labelPlaceholder": "e.g. Control / Prompt-v2 / profile-A",
-        "ragProfileId": "RAG Profile ID",
-        "profileVersion": "Profile Version",
-        "modelProfileKey": "Model Profile Key",
-        "modelProfilePlaceholder": "e.g. cloud_baseline",
-        "promptVersionId": "Prompt Version ID",
-        "adding": "Adding…"
-      },
-      "loading": "Loading…",
-      "detail": {
-        "dataset": "Dataset: <code>{id}</code>",
-        "starting": "Starting…",
-        "run": "Run Experiment",
-        "variants": "Variants ({count})",
-        "addVariantToggle": "+ Add variant",
-        "noVariants": "No variants yet - add at least two to compare.",
-        "latestRun": "Latest Run",
-        "finalizing": "Finalizing…",
-        "finalize": "Finalize & compare",
-        "inProgress": "Variant evaluation runs in progress. Finalize when all evaluations complete.",
-        "noComparison": "No comparison data available.",
-        "winners": "<strong>Winners by metric:</strong> {value}"
-      },
-      "panel": {
-        "title": "A/B Experiments",
-        "new": "+ New",
-        "none": "No experiments yet.",
-        "variantCount": "{count, plural, one {# variant} other {# variants}}",
-        "confirmDelete": "Delete this experiment and all its data?",
-        "delete": "Delete experiment",
-        "select": "Select an experiment to view details."
-      }
-    },
-    "runComparison": {
-      "regression": "Regression",
-      "improvement": "Improvement",
-      "unchanged": "Unchanged",
-      "noMetricSummary": "No metric summary available for these runs.",
-      "metricCaption": "Metric comparison between two evaluation runs.",
-      "metric": "Metric",
-      "runA": "{label} (A)",
-      "runB": "{label} (B)",
-      "delta": "Delta (B−A)",
-      "status": "Status",
-      "searchCases": "Search cases",
-      "searchPlaceholder": "Search cases…",
-      "filterStatus": "Filter by case status",
-      "allCases": "All cases",
-      "regressionsOnly": "Regressions only",
-      "improvementsOnly": "Improvements only",
-      "failedAny": "Failed in either run",
-      "filterDifficulty": "Filter by difficulty",
-      "allDifficulties": "All difficulties",
-      "easy": "Easy",
-      "medium": "Medium",
-      "hard": "Hard",
-      "casesCount": "{visible} of {total} cases",
-      "noCasesMatch": "No cases match the current filters.",
-      "caseCaption": "Per-question comparison between runs.",
-      "question": "Question",
-      "diff": "Diff",
-      "noResult": "No result",
-      "failed": "failed",
-      "ok": "ok",
-      "retShort": "ret {value}%",
-      "faithShort": "faith {value}%",
-      "hideAnswer": "Hide answer",
-      "viewAnswer": "View answer",
-      "answerFrom": "Answer from {label} ({side})",
-      "noAnswer": "No answer generated.",
-      "failure": "<strong>Failure:</strong> {reason}",
-      "panelAria": "Evaluation run comparison",
-      "title": "Run comparison",
-      "vs": " vs ",
-      "exportCsv": "Export CSV",
-      "exportJson": "Export JSON",
-      "close": "Close",
-      "regressionCount": "{count, plural, one {regression} other {regressions}}",
-      "improvementCount": "{count, plural, one {improvement} other {improvements}}",
-      "totalCases": "total cases",
-      "metricSummary": "Metric summary",
-      "baselineLabel": "A (Baseline)",
-      "candidateLabel": "B (Candidate)",
-      "caseComparison": "Case comparison",
-      "started": "Started {date}",
-      "runStatus": {
-        "completed": "completed",
-        "failed": "failed",
-        "running": "running",
-        "queued": "queued",
-        "cancelled": "cancelled"
-      },
-      "restricted": "You cannot see this answer"
-    },
-    "qualityGate": {
-      "verdict": {
-        "passed": "passed",
-        "failed": "failed",
-        "overridden": "overridden"
-      },
-      "checkLine": "{label}: actual {actual} / threshold {threshold}",
-      "failedCount": "{count} failed",
-      "passedCount": "{count} passed",
-      "failingChecks": "Failing checks",
-      "passingChecks": "Passing checks",
-      "override": "Override: {reason}",
-      "downloadReport": "Download CI report JSON",
-      "overrideButton": "Override gate (requires documented reason)",
-      "overridePlaceholder": "Provide a detailed reason for this override (min 10 chars)…",
-      "applying": "Applying…",
-      "applyOverride": "Apply override",
-      "cancel": "Cancel",
-      "configuredThresholds": "Configured thresholds",
-      "triggerRun": "Trigger gate run",
-      "evalRunPlaceholder": "Evaluation run ID (UUID)",
-      "safetyRunPlaceholder": "Safety eval run ID (UUID) - optional",
-      "running": "Running…",
-      "runGate": "Run gate",
-      "runCompleted": "Gate run completed - see results below.",
-      "runHistory": "Run history",
-      "loadingRuns": "Loading runs…",
-      "noRuns": "No runs yet",
-      "noRunsHint": "Trigger the gate above to see results.",
-      "thresholds": {
-        "retrieval_hit_rate_min": "Retrieval hit rate min",
-        "citation_accuracy_score_min": "Citation accuracy min",
-        "faithfulness_score_min": "Faithfulness score min",
-        "answer_relevance_score_min": "Answer relevance min",
-        "not_found_rate_max": "Not-found rate max",
-        "safety_pass_rate_min": "Safety pass rate min",
-        "latency_ms_p95_max": "Latency p95 max (ms)",
-        "cost_usd_per_question_max": "Cost per question max (USD)"
-      },
-      "hint": {
-        "range": "0–1",
-        "ms": "ms",
-        "usd": "$"
-      },
-      "gateNamePlaceholder": "Gate name",
-      "descriptionPlaceholder": "Description (optional)",
-      "blankToSkip": "leave blank to skip",
-      "creating": "Creating…",
-      "createGate": "Create gate",
-      "loadingGates": "Loading quality gates…",
-      "title": "Quality Gates",
-      "newGate": "+ New gate",
-      "noGates": "No quality gates",
-      "noGatesHint": "Create one to enforce release thresholds.",
-      "confirmDelete": "Delete quality gate \"{name}\"? This also deletes all run history.",
+      "rename": "Rename",
+      "duplicate": "Duplicate",
+      "publish": "Publish",
+      "publishTitle": "Publish this version?",
+      "publishHint": "Checks then always use exactly these questions, so results can be compared. You can publish again after changes.",
+      "published": "The question set is published.",
+      "exportCsv": "Export as CSV",
+      "exportJson": "Export as JSON",
       "delete": "Delete",
-      "select": "Select a quality gate to view details and run history."
+      "deleteTitle": "Delete {name}?",
+      "deleteHint": "The questions and all results of this set are deleted. This cannot be undone."
     },
-    "datasetBuilder": {
-      "difficulty": {
-        "easy": "easy",
-        "medium": "medium",
-        "hard": "hard"
-      },
-      "status": {
-        "draft": "draft",
-        "published": "published"
-      },
-      "validating": "Validating dataset…",
-      "valid": "Dataset is valid - no issues found.",
-      "issuesFound": "{count, plural, one {# validation issue} other {# validation issues}} found",
-      "moreIssues": "+{count, plural, one {# more issue} other {# more issues}}",
-      "loadingVersions": "Loading versions…",
-      "noVersions": "No published versions yet. Publish the dataset to create a snapshot.",
-      "versionCases": "{count, plural, one {# case} other {# cases}}",
-      "import": {
-        "title": "Import cases",
-        "skipDuplicates": "Skip duplicate questions",
-        "required": "Import data is required.",
-        "importing": "Importing…",
-        "submit": "Import"
-      },
-      "cancel": "Cancel",
-      "edit": {
-        "title": "Edit case",
-        "question": "Question",
-        "expectedAnswer": "Expected answer",
-        "difficulty": "Difficulty",
-        "none": "- none -",
+    "questions": {
+      "title": "Questions",
+      "question": "Question",
+      "answer": "Right answer",
+      "noAnswer": "Not given",
+      "difficulty": "Difficulty",
+      "tags": "Tags",
+      "search": "Search questions",
+      "add": "Add question",
+      "import": "Import from a file",
+      "fromFeedback": "Add from chat feedback",
+      "remove": "Delete question",
+      "removeTitle": "Delete this question?",
+      "emptyTitle": "No questions yet",
+      "emptyHint": "Add the questions people ask most, with the right answer.",
+      "levels": {
         "easy": "Easy",
         "medium": "Medium",
-        "hard": "Hard",
-        "tags": "Tags (comma-separated)",
-        "questionRequired": "Question is required.",
-        "saving": "Saving…",
-        "save": "Save"
-      },
-      "row": {
-        "hasExpected": "has expected answer",
-        "edit": "Edit",
-        "delete": "Delete",
-        "sure": "Sure?",
-        "yes": "Yes",
-        "no": "No"
-      },
-      "panel": {
-        "namePlaceholder": "Dataset name",
-        "descriptionPlaceholder": "Description (optional)",
-        "alreadyPublished": "Already published",
-        "duplicating": "Duplicating…",
-        "duplicate": "Duplicate",
-        "publishing": "Publishing…",
-        "publish": "Publish",
-        "deleteDataset": "Delete dataset",
-        "deleteDatasetQuestion": "Delete dataset?",
-        "deleting": "Deleting…",
-        "yesDelete": "Yes, delete",
-        "importedSkipped": "Imported {imported, plural, one {# case} other {# cases}}, skipped {skipped, plural, one {# duplicate} other {# duplicates}}.",
-        "imported": "Imported {imported, plural, one {# case} other {# cases}}.",
-        "validation": "Validation",
-        "versionHistory": "Version history",
-        "cases": "Cases ({count})",
-        "casesPartial": "Cases ({loaded} of {total})",
-        "noCases": "No cases yet",
-        "noCasesHint": "Add cases manually or import from CSV/JSON.",
-        "loadMore": "Load more",
-        "loadingMore": "Loading…",
-        "loadMoreFailed": "Could not load more cases.",
-        "languageCoverage": "Language coverage"
+        "hard": "Hard"
       }
     },
-    "runCenter": {
-      "nav": {
-        "label": "Evaluation sections",
-        "datasets": "Datasets",
-        "runs": "Runs",
-        "calibration": "Judge calibration",
-        "schedules": "Schedules"
+    "question": {
+      "newTitle": "Add question",
+      "editTitle": "Edit question",
+      "question": "Question",
+      "answer": "Right answer",
+      "answerHint": "Leave it empty if the documents do not answer the question.",
+      "document": "Document with the answer",
+      "documentHint": "Shows whether the right source was found.",
+      "documentUnknown": "A document you cannot open",
+      "page": "Page",
+      "more": "More details",
+      "behavior": "Expected reaction",
+      "behaviorHint": "Without a choice, a right answer means it should answer.",
+      "behaviors": {
+        "answer": "Answer the question",
+        "refuse": "Say that it does not know",
+        "clarify": "Ask back"
       },
-      "previous": "Previous",
-      "next": "Next",
-      "status": {
-        "queued": "Queued",
-        "running": "Running",
-        "completed": "Completed",
-        "failed": "Failed",
-        "cancelling": "Cancelling",
-        "cancelled": "Cancelled"
+      "difficulty": "Difficulty",
+      "levels": {
+        "easy": "Easy",
+        "medium": "Medium",
+        "hard": "Hard"
       },
-      "outcome": {
-        "passed": "Passed",
-        "completed_with_errors": "Completed with errors",
-        "failed": "Failed",
-        "budget_exceeded": "Budget exceeded",
-        "cancelled": "Cancelled"
+      "tags": "Tags",
+      "tagsHint": "Separate them with commas.",
+      "questionLanguage": "Language of the question",
+      "answerLanguage": "Language of the answer",
+      "sourceLanguage": "Language of the document",
+      "languages": {
+        "en": "English",
+        "de": "German",
+        "es": "Spanish",
+        "fr": "French"
       },
-      "itemStatus": {
-        "pending": "Pending",
-        "running": "Running",
-        "scored": "Scored",
-        "errored": "Errored",
-        "skipped": "Skipped"
+      "notSet": "Not set",
+      "add": "Add question",
+      "save": "Save",
+      "invalid": {
+        "required": "Enter the question.",
+        "tooLong": "This text is too long.",
+        "wholeNumber": "Enter a page number such as 4."
+      }
+    },
+    "import": {
+      "title": "Import questions",
+      "description": "A CSV file needs a column named question. A file exported here can be imported again.",
+      "file": "File (CSV or JSON)",
+      "text": "Or paste the questions",
+      "textHint": "The format is recognized on its own.",
+      "tooLong": "This is too much for one import. Split the file.",
+      "skipDuplicates": "Leave out questions that are already in the set",
+      "start": "Import",
+      "done": "Done",
+      "imported": "{count, plural, one {# question added.} other {# questions added.}}",
+      "skipped": "{count, plural, one {# question was already there.} other {# questions were already there.}}",
+      "wrong": "{count, plural, one {# row could not be read:} other {# rows could not be read:}}"
+    },
+    "feedback": {
+      "title": "Add from chat feedback",
+      "description": "Questions whose answer people rated as bad. Choose the ones to check from now on.",
+      "none": "No badly rated answers",
+      "newest": "{count, plural, other {The newest # are listed.}}",
+      "add": "Add",
+      "addCount": "{count, plural, one {Add # question} other {Add # questions}}",
+      "added": "{count, plural, one {# question added.} other {# questions added.}}",
+      "skipped": "{count, plural, one {# was already there.} other {# were already there.}}"
+    },
+    "health": {
+      "issues": "{count, plural, one {# question needs attention.} other {# questions need attention.}}",
+      "show": "Show them",
+      "notChecked": "The questions could not be checked for problems.",
+      "types": {
+        "missing_scope": "No document given:",
+        "deleted_source": "The document was deleted:",
+        "inaccessible_document": "The document cannot be opened:",
+        "no_expected_answer": "No right answer given:",
+        "duplicate": "Asked more than once:",
+        "empty_dataset": "The set has no questions.",
+        "reference_stale": "The document changed since:",
+        "invalid_language": "The language is not supported:",
+        "behavior_conflict": "The expected reaction contradicts the answer:"
       },
-      "change": {
-        "regressed": "Regressed",
-        "fixed": "Fixed"
+      "languages": "Languages",
+      "language": "Language",
+      "noLanguages": "No question has a language yet",
+      "questions": "Questions",
+      "withAnswer": "With right answer",
+      "enough": "Enough questions",
+      "tooFew": "Too few",
+      "yes": "Yes",
+      "unlabelled": "{count, plural, one {# question has no language.} other {# questions have no language.}}",
+      "versions": "Published versions",
+      "noVersions": "Not published yet",
+      "version": "Version",
+      "published": "Published"
+    },
+    "check": {
+      "title": "Check quality",
+      "description": "Asks every question of the set and rates the answers.",
+      "set": "Question set",
+      "choose": "Choose a set",
+      "start": "Start",
+      "advanced": "Advanced",
+      "asInWorkspace": "As in the workspace",
+      "byServer": "Standard",
+      "name": "Name of this check",
+      "nameHint": "Without a name, the date is used.",
+      "modelName": "Model",
+      "modelNameHint": "Writes the answers. Left alone, the model for evaluations is used.",
+      "topK": "Number of passages",
+      "topKHint": "How many passages are searched for each question (1 to 200). Empty means the standard.",
+      "rerank": "Sort passages again by relevance",
+      "rerankHint": "Also called reranking. On by default.",
+      "documents": "Only these documents",
+      "documentsHint": "Without a choice, all documents are searched.",
+      "chunking": "Ways of splitting documents",
+      "chunkingHint": "Choose two or more to compare them. Without a choice, documents stay as they are.",
+      "judge": "Rating by an AI judge",
+      "judgeHint": "A second model reads the answers. This costs more. Off by default.",
+      "faithfulness": "Is the answer true to the sources?",
+      "relevance": "Does it answer the question?",
+      "correctness": "Is it correct?",
+      "judgeModel": "Model of the judge",
+      "judgeModelHint": "A model other than the one that answers rates more fairly.",
+      "maxCost": "Cost limit (USD)",
+      "maxCostHint": "The check stops when it is reached. Empty means the standard limit.",
+      "trials": "Ask each question how often?",
+      "trialsHint": "1 to 10. More makes the result steadier and dearer. Empty means once.",
+      "version": "Version of the set",
+      "versionHint": "Left alone, the newest published version is used.",
+      "latest": "Newest",
+      "versionNumber": "Version {version}",
+      "split": "Which questions",
+      "splitHint": "Questions can be marked for testing or for trying things out.",
+      "splits": {
+        "all": "All questions",
+        "test": "Questions for testing",
+        "dev": "Questions for trying out"
       },
-      "runs": {
-        "title": "Evaluation runs",
-        "start": "Start run",
-        "run": "Run",
-        "dataset": "Dataset",
-        "status": "Status",
-        "anyStatus": "Any status",
-        "anyDataset": "All datasets",
-        "progress": "Progress",
-        "cost": "Cost",
-        "created": "Created",
-        "empty": "No runs yet"
+      "executor": "How to answer",
+      "executorHint": "Chat answers the way people see it.",
+      "executors": {
+        "chat_pipeline": "Like the chat",
+        "legacy_rag": "Simple search and answer",
+        "agent_task": "As an agent task"
       },
-      "start": {
-        "title": "Start an evaluation run",
-        "dataset": "Dataset",
-        "choose": "Choose...",
-        "version": "Dataset version",
-        "latest": "Latest published",
-        "executor": "Executor",
-        "serverDefault": "Server default",
-        "executorLegacy": "Retrieval pipeline",
-        "executorChat": "Chat pipeline",
-        "executorAgent": "Agent task",
-        "split": "Split",
-        "splitAll": "All",
-        "runName": "Run name",
-        "trials": "Trials per question",
-        "topK": "Top K",
-        "maxCost": "Cost limit (USD)",
-        "judgeModel": "Judge model",
-        "targets": "Chunking profiles to compare",
-        "judge": "Judged metrics",
-        "faithfulness": "Faithfulness",
-        "relevance": "Answer relevance",
-        "correctness": "Correctness",
-        "rerank": "Rerank results",
-        "allowDraft": "Allow a draft dataset",
-        "estimate": "Estimate",
-        "start": "Start",
-        "close": "Close",
-        "validation": {
-          "required": "This field is required",
-          "tooLong": "Too long",
-          "tooMany": "Too many selected",
-          "outOfRange": "Out of range",
-          "score": "Enter a number from 0 to 1",
-          "oneScore": "Give at least one score",
-          "cron": "Use five cron fields",
-          "wholeNumber": "Enter a whole number"
-        }
+      "invalid": {
+        "required": "Choose a question set.",
+        "tooLong": "This text is too long.",
+        "outOfRange": "This number is not allowed here.",
+        "tooMany": "Choose six at most."
       },
       "estimate": {
-        "title": "Estimate (not a quote)",
-        "items": "{items} items from {questions} questions",
-        "tokens": "About {input} input and {output} output tokens",
-        "cost": "Cost between {low} and {high}",
-        "unpriced": "Cost unknown: a model has no configured price",
-        "limit": "Run stops at {limit}",
-        "draft": "Draft dataset: the run cannot pass a quality gate",
-        "oldEngine": "The new run engine is off: run options and items are not available",
-        "tooMany": "Too many items for one run",
-        "judge": "Judge: {provider} / {model}",
-        "judgeBlocked": "(blocked by the provider policy)",
-        "judgeSame": "(same model as the answers)"
-      },
-      "run": {
-        "title": "Run {id}",
-        "cancel": "Cancel run",
-        "retry": "Retry errored items",
-        "rerun": "Run again",
-        "exportCsv": "Export CSV",
-        "exportJson": "Export JSON",
-        "compare": "Compare",
-        "errorCode": "Error code",
-        "items": "Items",
-        "target": "Target {number}",
-        "errored": "Errored items: {count}",
-        "totals": "{input} input tokens, {output} output tokens, {cost}",
-        "limitUnenforced": "The cost limit is not enforced: a model of this run has no price"
-      },
-      "metrics": {
-        "title": "Metrics",
-        "target": "Comparison target",
-        "breakdown": "Breakdown",
-        "wholeRun": "Whole run",
-        "metric": "Metric",
-        "value": "Value",
-        "interval": "Confidence interval",
-        "n": "Questions",
-        "method": "Scored by",
-        "heuristic": "Heuristic",
-        "judge": "Judge"
-      },
-      "items": {
-        "title": "Items",
-        "question": "Question",
-        "answer": "Answer",
-        "restricted": "Hidden: you cannot open a source of this answer",
-        "noAnswer": "No answer",
-        "status": "Status",
-        "anyStatus": "Any status",
-        "changed": "Changed against the reference",
-        "anyChange": "All items",
-        "changedAny": "Changed",
-        "tag": "Tag",
-        "empty": "No items match",
-        "faithfulness": "Faithfulness",
-        "relevance": "Relevance",
-        "citations": "Citation accuracy",
-        "duration": "Duration"
-      },
-      "item": {
-        "title": "Item details",
-        "error": "Error",
-        "answer": "Answer",
-        "restricted": "Answer, passages and rationales are hidden: you cannot open a source",
-        "noAnswer": "No answer",
-        "timing": "{duration} ms, attempt {attempt}",
-        "citations": "Citations",
-        "selected": "Passages given to the model",
-        "retrieved": "Retrieved passages",
-        "judge": "Judge verdicts",
-        "supported": "Supported",
-        "unsupported": "Not supported",
-        "reviews": "Human reviews",
-        "judgeScore": "judge",
-        "close": "Close"
-      },
-      "review": {
-        "title": "Override a judge score",
-        "metric": "Metric",
-        "score": "Score (0 to 1)",
-        "reason": "Reason",
-        "save": "Save review",
-        "saved": "Review saved"
-      },
-      "comparison": {
-        "title": "Compare run {id}",
-        "back": "Back to the run",
-        "reference": "Reference",
-        "candidate": "This run",
-        "choose": "Choose a run...",
-        "pinned": "pinned",
-        "pin": "Pin as reference",
-        "unpin": "Unpin",
-        "noReference": "Choose a reference run to compare with",
-        "notComparable": "Different dataset versions: no regression is flagged",
-        "differences": "What differs between the runs",
-        "field": "Setting",
-        "metrics": "Paired metrics",
-        "metric": "Metric",
-        "difference": "Difference",
-        "interval": "Confidence interval",
-        "p": "p value",
-        "result": "Result",
-        "regression": "Regression",
-        "improvement": "Improvement",
-        "judgeDiffers": "Different judge",
-        "insufficient": "Too few questions to decide",
-        "noChange": "No clear change",
-        "changed": "Questions that changed",
-        "changeFilter": "Kind of change",
-        "anyChange": "All changes",
-        "noChanged": "No question changed",
-        "question": "Question",
-        "change": "Change",
-        "referenceAnswer": "Reference answer",
-        "candidateAnswer": "Answer of this run",
-        "restricted": "Hidden: no access to a source",
-        "noAnswer": "No answer",
-        "isReference": "This run is the pinned reference. Choose another run to compare with.",
-        "target": "Target"
-      },
-      "calibration": {
-        "title": "Judge calibration",
-        "run": "Run calibration",
-        "started": "Calibration started",
-        "judge": "Current judge",
-        "verified": "Verified",
-        "unverified": "Not verified",
-        "stale": "labels changed since the last calibration",
-        "counts": "{examples} examples, {errors} judge errors",
-        "agreement": "Agreement",
-        "metric": "Metric",
-        "labels": "Labels",
-        "examples": "Labelled examples",
-        "empty": "No labelled examples yet",
-        "add": "Add an example",
-        "question": "Question",
-        "answer": "Answer",
-        "expected": "Expected answer",
-        "context": "Passages (blank line between them)",
-        "scores": "Your scores",
-        "actions": "Actions",
-        "save": "Save example",
-        "delete": "Delete",
-        "confirmDelete": "Delete this calibration example?"
-      },
-      "schedules": {
-        "title": "Scheduled runs",
-        "add": "New schedule",
-        "editTitle": "Edit schedule",
-        "name": "Name",
-        "dataset": "Dataset",
-        "choose": "Choose...",
-        "cron": "Cron expression",
-        "timezone": "Time zone",
-        "next": "Next run",
-        "last": "Last run",
-        "state": "State",
-        "actions": "Actions",
-        "enabled": "Enabled",
-        "disabled": "Disabled",
-        "edit": "Edit",
-        "enable": "Enable",
-        "disable": "Disable",
-        "delete": "Delete",
-        "save": "Save",
-        "cancel": "Cancel",
-        "empty": "No schedules",
-        "confirmDelete": "Delete the schedule {name}?"
-      },
-      "errorCodes": {
-        "cost_limit_unpriced_model": "A cost limit cannot be enforced: a model has no price",
-        "requires_run_engine_v2": "These options need the new run engine, which is off",
-        "executor_not_allowed": "This executor does not fit the dataset",
-        "cancel_not_supported": "This run cannot be cancelled",
-        "retry_not_supported": "This run cannot be retried",
-        "run_not_finished": "The run is not finished",
-        "nothing_to_retry": "There is nothing to retry",
-        "interval_too_short": "The schedule runs too often",
-        "invalid_cron": "The cron expression is not valid",
-        "invalid_timezone": "Unknown time zone",
-        "schedule_limit_reached": "The schedule limit is reached",
-        "idempotency_key_reused": "This start was already used with other settings"
-      },
-      "confirm": {
-        "cancel": "Cancel",
-        "delete": "Delete"
+        "working": "Working out the cost...",
+        "failed": "The cost could not be estimated.",
+        "cost": "About {low} to {high}",
+        "unpriced": "Cost unknown: a model has no price.",
+        "questions": "{count, plural, one {# question.} other {# questions.}}",
+        "answers": "{count, plural, other {# answers in total.}}",
+        "version": "Published version {version}; later changes are not included.",
+        "draft": "This set was never published, so the result does not count for pass marks.",
+        "judgeSame": "The judge is the same model that answers.",
+        "judgeBlocked": "Your organization's rules do not allow the judge's provider.",
+        "tooMany": "Too many answers for one check. Choose fewer settings to compare."
       }
+    },
+    "runs": {
+      "title": "Checks",
+      "description": "Every time the questions were asked, and how it went.",
+      "calibration": "Check the AI judge",
+      "tabs": {
+        "runs": "Checks",
+        "models": "Models compared"
+      },
+      "untitled": "Check of {date}",
+      "check": "Check",
+      "set": "Question set",
+      "result": "Result",
+      "status": "State",
+      "progress": "Checking, {percent}% done",
+      "started": "Started",
+      "cost": "Cost",
+      "emptyTitle": "No checks yet",
+      "emptyHint": "A check asks the questions of a set and rates the answers."
+    },
+    "models": {
+      "title": "Models compared",
+      "profile": "Model setup",
+      "profiles": {
+        "cloud_baseline": "Cloud model",
+        "local_profile": "Local model",
+        "fallback_profile": "Backup model"
+      },
+      "ready": "Good enough",
+      "yes": "Yes",
+      "no": "{count, plural, one {No, # limit missed} other {No, # limits missed}}",
+      "checks": "Checks",
+      "emptyTitle": "No model has been compared yet",
+      "emptyHint": "Run a standard test with two models to see them side by side.",
+      "run": "Run a standard test",
+      "runHint": "Uses questions that come with Rudix, not your own sets.",
+      "suite": "Test",
+      "noSuites": "No standard tests available",
+      "start": "Start",
+      "started": "The test has started.",
+      "openCheck": "Open the check"
+    },
+    "run": {
+      "title": "Check",
+      "back": "Checks",
+      "openSet": "Open question set",
+      "result": "Result",
+      "change": "Since the check before",
+      "answered": "Questions answered",
+      "answeredOf": "{answered} of {total}",
+      "started": "Started",
+      "tabs": {
+        "questions": "Questions",
+        "numbers": "Numbers",
+        "settings": "Settings"
+      },
+      "again": "Check again",
+      "stop": "Stop",
+      "retry": "Ask failed questions again",
+      "compare": "Compare",
+      "pin": "Use as reference",
+      "unpin": "Stop using as reference",
+      "exportCsv": "Export as CSV",
+      "exportJson": "Export as JSON",
+      "pipeline": "Follow the steps",
+      "failed": "The check failed.",
+      "budget": "The cost limit was reached after {spent}. The result covers only the questions asked so far.",
+      "limitUnenforced": "The cost limit could not be applied, because a model has no price.",
+      "errored": "{count, plural, one {# answer could not be produced. It is not part of the result.} other {# answers could not be produced. They are not part of the result.}}",
+      "waiting": "The check is waiting to start.",
+      "all": "All questions",
+      "target": "Setup {number}",
+      "progress": "{label}: {done} of {total} ({percent}%)"
+    },
+    "runQuestions": {
+      "title": "Questions",
+      "question": "Question",
+      "state": "Result",
+      "score": "Score",
+      "time": "Time",
+      "states": {
+        "error": "No answer, an error happened",
+        "failed": "Wrong",
+        "checked": "Scored",
+        "passed": "Right",
+        "skipped": "Skipped",
+        "running": "Being asked",
+        "waiting": "Waiting"
+      },
+      "changed": "Against the reference",
+      "worse": "Worse",
+      "better": "Better",
+      "search": "Search questions",
+      "searchTag": "Show one tag",
+      "loadedFirst": "The worst ones are first among the questions loaded so far.",
+      "empty": "No questions to show"
+    },
+    "questionPanel": {
+      "title": "Question",
+      "problem": "What went wrong",
+      "answer": "Answer",
+      "noAnswer": "No answer",
+      "restricted": "The answer uses documents you cannot open, so it is hidden.",
+      "time": "Time",
+      "attempts": "Attempts",
+      "citations": "Cited sources",
+      "used": "{count, plural, one {# passage used} other {# passages used}}",
+      "found": "{count, plural, one {# passage found} other {# passages found}}",
+      "document": "Document",
+      "sourcePage": "{name}, page {page}",
+      "judge": "What the AI judge said",
+      "supported": "In the sources:",
+      "unsupported": "Not in the sources:",
+      "reviews": "Corrected by people",
+      "review": "{metric}: {score} instead of {before}.",
+      "correct": "Correct the judge"
+    },
+    "review": {
+      "title": "Correct the judge",
+      "metric": "What is rated",
+      "score": "Your score (0 to 100%)",
+      "reason": "Reason",
+      "save": "Save score",
+      "saved": "Saved",
+      "invalid": {
+        "score": "Enter a number from 0 to 100.",
+        "required": "Say why.",
+        "tooLong": "This text is too long."
+      }
+    },
+    "numbers": {
+      "none": "This check has no numbers.",
+      "later": "The numbers appear when the check is done.",
+      "splittings": "Ways of splitting documents",
+      "splittingsHint": "The same questions, asked with documents split in different ways. Also called chunking.",
+      "name": "Name",
+      "target": "Setup {number}",
+      "passages": "Passages",
+      "below": "Below the limit",
+      "nothing": "Nothing",
+      "byDocumentType": "Best by type of document",
+      "byUseCase": "Best by use",
+      "byLanguage": "By language",
+      "language": "Language",
+      "questions": "Questions",
+      "tooFew": "{count} (too few to be sure)",
+      "noLanguages": "No question has a language"
+    },
+    "report": {
+      "title": "All measurements",
+      "description": "The range shows how sure a number is: with 95% certainty the real value lies in it.",
+      "metric": "Measurement",
+      "value": "Value",
+      "range": "Range",
+      "rangeOf": "{low} to {high}",
+      "questions": "Questions",
+      "method": "Measured by",
+      "byJudge": "AI judge",
+      "byRules": "Fixed rules",
+      "target": "Setup",
+      "group": "Group of questions",
+      "empty": "Nothing was measured"
+    },
+    "runSettings": {
+      "standard": "Standard",
+      "yes": "Yes",
+      "no": "No",
+      "all": "All documents",
+      "documents": "{count, plural, one {# document} other {# documents}}",
+      "target": "Setup {number}",
+      "noLimit": "Standard",
+      "cost": "Cost",
+      "tokens": "Tokens",
+      "support": "Details for support",
+      "id": "ID of the check",
+      "errorCode": "Error code"
+    },
+    "compare": {
+      "title": "Compare checks",
+      "description": "What got better and worse since an earlier check.",
+      "back": "Back to the check",
+      "with": "Compare with",
+      "choose": "Choose a check",
+      "reference": "{name} (reference)",
+      "pin": "Use as reference",
+      "unpin": "Stop using as reference",
+      "target": "Setup",
+      "nothing": "Nothing to compare with yet",
+      "nothingHint": "This is the only finished check of the question set.",
+      "notComparable": "The two checks used different versions of the questions. Read the differences with care.",
+      "changed": "Questions that changed",
+      "changedHint": "From right to wrong, or from wrong to right.",
+      "question": "Question",
+      "questions": "Questions",
+      "noQuestions": "No questions to show",
+      "noneWorse": "No question got worse",
+      "noneBetter": "No question got better",
+      "counts": "{worse} worse, {better} better, {total} in total",
+      "result": "Result",
+      "verdicts": {
+        "worse": "Worse",
+        "better": "Better",
+        "same": "Same",
+        "tooFew": "Too few questions to say",
+        "otherJudge": "Rated by another judge",
+        "unclear": "Not comparable"
+      },
+      "before": "Before",
+      "after": "This check",
+      "answerBefore": "Answer before",
+      "answerAfter": "Answer in this check",
+      "difference": "Difference",
+      "range": "Between {low} and {high}, with 95% certainty",
+      "restricted": "Hidden: uses documents you cannot open",
+      "noAnswer": "No answer",
+      "notAsked": "Not asked",
+      "didNotWork": "Error",
+      "numbers": "Numbers",
+      "numbersHint": "Better or worse is said only when the difference is more than chance.",
+      "number": "Measurement",
+      "noNumbers": "No numbers to compare",
+      "settingsDiffer": "{count, plural, one {# setting differs} other {# settings differ}}",
+      "settings": "Different settings",
+      "setting": "Setting",
+      "export": {
+        "csv": "Export as CSV",
+        "json": "Export as JSON"
+      }
+    },
+    "passMarks": {
+      "title": "Pass marks",
+      "hint": "A pass mark says how good a check has to be. Pass marks belong to the whole organization and work with every question set.",
+      "new": "New pass mark",
+      "newTitle": "New pass mark",
+      "editTitle": "Edit pass mark",
+      "edit": "Edit",
+      "save": "Save",
+      "name": "Name",
+      "limits": "What must hold",
+      "limitsHint": "Fill in only what matters to you. An empty field is not checked.",
+      "minOf": "{name}, at least ({unit})",
+      "maxOf": "{name}, at most ({unit})",
+      "atLeast": "{name}: at least {value}",
+      "atMost": "{name}: at most {value}",
+      "units": {
+        "percent": "%",
+        "seconds": "seconds",
+        "usd": "USD"
+      },
+      "emptyTitle": "No pass marks yet",
+      "emptyHint": "With one, you see at a glance whether a check is good enough.",
+      "delete": "Delete",
+      "deleteTitle": "Delete {name}?",
+      "deleteHint": "Its results are deleted as well, for every question set.",
+      "run": "Finished check of this set",
+      "chooseRun": "Choose a check",
+      "safetyRun": "Safety test",
+      "safetyHint": "This pass mark also asks for a safety test.",
+      "test": "See if it passes",
+      "results": "Results",
+      "noResults": "No results yet",
+      "verdicts": {
+        "passed": "Passed",
+        "failed": "Not passed",
+        "overridden": "Accepted anyway"
+      },
+      "missed": "{name}: {actual}, the limit is {limit}",
+      "openRun": "Open the check",
+      "report": "Download report",
+      "accept": "Accept anyway",
+      "acceptedBecause": "Accepted because:",
+      "reason": "Why is it accepted?",
+      "reasonHint": "At least 10 characters. The reason is kept with your name."
+    },
+    "schedules": {
+      "title": "Schedules",
+      "description": "Check question sets regularly, without starting anything by hand.",
+      "off": "Scheduled checks are turned off for your organization. Nothing runs on its own; existing schedules can be paused or deleted.",
+      "new": "New schedule",
+      "newTitle": "New schedule",
+      "editTitle": "Edit schedule",
+      "name": "Name",
+      "nameHint": "Without a name, the name of the question set is used.",
+      "set": "Question set",
+      "openSet": "Open question set",
+      "choose": "Choose a set",
+      "howOften": "How often",
+      "kinds": {
+        "daily": "Every day",
+        "weekly": "Every week",
+        "custom": "Something else"
+      },
+      "weekday": "Day",
+      "time": "Time",
+      "timeHint": "Time zone: {zone}",
+      "timezone": "Time zone",
+      "cron": "Cron expression",
+      "cronHint": "Minute, hour, day, month, weekday. Example: 0 3 1 * * is the first day of each month at 3:00.",
+      "advanced": "Advanced",
+      "save": "Save",
+      "next": "Next check",
+      "last": "Last check",
+      "never": "Not yet",
+      "lastFailed": "Could not start",
+      "paused": "Paused",
+      "pause": "Pause",
+      "resume": "Resume",
+      "delete": "Delete",
+      "deleteTitle": "Delete {name}?",
+      "deleteHint": "The checks it already started stay.",
+      "emptyTitle": "No schedules yet",
+      "emptyHint": "A daily check tells you when answers get worse.",
+      "every": {
+        "daily": "Every day at {time}",
+        "weekly": "Every {day} at {time}",
+        "custom": "Own rhythm ({cron})"
+      },
+      "invalid": {
+        "required": "Fill in this field.",
+        "tooLong": "This text is too long.",
+        "cron": "Enter five parts separated by spaces."
+      }
+    },
+    "calibration": {
+      "title": "Check the AI judge",
+      "description": "Compares the scores of the AI judge with scores given by people.",
+      "back": "Checks",
+      "run": "Test the judge",
+      "started": "The test has started. The result appears here.",
+      "trust": "Can you trust it?",
+      "verified": "Yes, it agrees with people",
+      "unverified": "Not shown yet",
+      "agreement": "Agreement: {name}",
+      "agreementOf": "{count, plural, one {{rate} of # example} other {{rate} of # examples}}",
+      "lastRun": "Last test",
+      "stale": "Out of date, test again",
+      "never": "Not yet",
+      "model": "Model",
+      "errors": "Examples it could not rate",
+      "examples": "Examples",
+      "examplesHint": "Answers with the scores people gave them.",
+      "add": "Add example",
+      "empty": "No examples yet",
+      "question": "Question",
+      "answer": "Answer",
+      "expected": "Right answer",
+      "optional": "Optional",
+      "context": "Passages from the documents",
+      "contextHint": "Optional. Leave an empty line between passages.",
+      "scoresHint": "Rate at least one, from 0 to 100%.",
+      "scoreOf": "{name} (%)",
+      "scores": "Scores",
+      "save": "Add example",
+      "delete": "Delete example",
+      "deleteTitle": "Delete this example?",
+      "invalid": {
+        "required": "Fill in this field.",
+        "score": "Enter a number from 0 to 100.",
+        "oneScore": "Give at least one score."
+      }
+    },
+    "abTests": {
+      "title": "A/B tests",
+      "description": "Try two or more setups on the same questions and keep the better one.",
+      "new": "New A/B test",
+      "newHint": "You add the setups to compare in the next step.",
+      "name": "Name",
+      "set": "Question set",
+      "chooseSet": "Choose a set",
+      "about": "What do you want to find out?",
+      "optional": "Optional",
+      "create": "Create test",
+      "variants": "Variants",
+      "state": "State",
+      "states": {
+        "draft": "Not started",
+        "running": "Running",
+        "completed": "Done",
+        "failed": "Failed"
+      },
+      "created": "Created",
+      "emptyTitle": "No A/B tests yet",
+      "emptyHint": "Create one to compare, for example, two search setups.",
+      "invalid": {
+        "required": "Fill in this field.",
+        "tooLong": "This text is too long."
+      }
+    },
+    "abTest": {
+      "title": "A/B test",
+      "back": "A/B tests",
+      "set": "Question set",
+      "openSet": "Open question set",
+      "created": "Created",
+      "start": "Start test",
+      "states": {
+        "draft": "Not started",
+        "running": "Running",
+        "completed": "Done",
+        "failed": "Failed"
+      },
+      "delete": "Delete test",
+      "deleteTitle": "Delete {name}?",
+      "deleteHint": "The variants and results of this test are deleted. This cannot be undone.",
+      "variants": "Variants",
+      "variantsHint": "The first one is the reference for the others.",
+      "needTwo": "Add at least two variants to start the test.",
+      "addVariant": "Add variant",
+      "noVariants": "No variants yet",
+      "variant": "Variant",
+      "setup": "What is different",
+      "setups": {
+        "standard": "As in the workspace",
+        "search": "Search setup: {name}",
+        "ownSearch": "Another search setup",
+        "model": "Model setup: {name}",
+        "prompt": "Instructions: {name}",
+        "ownPrompt": "Other instructions"
+      },
+      "decision": "Decision",
+      "decisions": {
+        "pending": "Open",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "approve": "Approve",
+      "reject": "Reject",
+      "remove": "Remove",
+      "removeTitle": "Remove {name}?",
+      "removeHint": "Its results in this test are removed as well.",
+      "result": "Latest result",
+      "resultHint": "Better and worse are meant against the first variant.",
+      "noResult": "No result yet",
+      "noResultHint": "It appears here after the test was started.",
+      "nothingStarted": "No check was started for these variants, so there is nothing to compare. Finish the test to be able to start it again.",
+      "finish": "Finish and compare",
+      "state": "State",
+      "check": "Check",
+      "openCheck": "Open",
+      "betterThan": "{value}, better",
+      "worseThan": "{value}, worse"
+    },
+    "variant": {
+      "title": "Add variant",
+      "description": "Change one thing at a time, so you know what made the difference.",
+      "name": "Name",
+      "namePlaceholder": "For example: more passages",
+      "search": "Search setup",
+      "model": "Model setup",
+      "prompt": "Instructions for the model",
+      "asInWorkspace": "As in the workspace",
+      "add": "Add variant"
     }
   },
   "collections": {
@@ -4735,7 +4578,7 @@
       "sortLastUpdated": "Last Updated",
       "sortNameAZ": "Name A-Z",
       "sortDocCount": "Doc Count",
-      "newCollectionButton": "New Collection",
+      "newCollectionButton": "New collection",
       "traceIdSuffix": "(Trace ID: {id})",
       "collectionsNotAvailableTitle": "Collections not available",
       "collectionsNotAvailableDesc": "Collections are turned off in this environment. Ask your administrator.",
@@ -4748,8 +4591,8 @@
       "noCollectionsYetTitle": "No collections yet.",
       "noCollectionsYetDesc": "Create your first collection to group documents for scoped retrieval and chat.",
       "clearFilters": "Clear filters",
-      "dialogTitleNew": "New Collection",
-      "dialogTitleEdit": "Edit Collection",
+      "dialogTitleNew": "New collection",
+      "dialogTitleEdit": "Edit collection",
       "pageOf": "Page {page} of {total}",
       "feedbackCreated": "Collection \"{name}\" created.",
       "feedbackUpdated": "Collection \"{name}\" updated.",
@@ -5380,84 +5223,6 @@
       }
     }
   },
-  "pipeline": {
-    "title": "RAG Pipeline",
-    "description": "Configure and monitor your retrieval pipeline",
-    "loading": "Loading…",
-    "loadRun": "Load Run",
-    "refresh": "Refresh",
-    "run": "Run",
-    "type": "Type",
-    "status": "Status",
-    "filters": {
-      "runId": "Pipeline run ID",
-      "document": "Document filter"
-    },
-    "messages": {
-      "sampleGraph": "Showing sample graph. Enter a run ID to load backend data.",
-      "resolving": "Resolving pipeline run from linked resource…"
-    },
-    "deepLink": {
-      "document": "Document: {id}",
-      "chatMessage": "Chat message: {id}",
-      "evaluationRun": "Evaluation run: {id}"
-    },
-    "errors": {
-      "runForbidden": "You do not have permission to view this pipeline run. Check your role or organization scope.",
-      "graphFallback": "Could not load backend run graph. Fallback sample data is displayed.",
-      "nodeForbidden": "You do not have permission to inspect this node detail.",
-      "nodeFallback": "Node detail is unavailable for this run. Showing a best-effort preview.",
-      "runNotFound": "No pipeline run was found yet for this resource. Retry after processing completes.",
-      "resolveFailed": "Could not resolve the pipeline run from this link. Enter a run ID to inspect the graph.",
-      "actionBlocked": "Action blocked"
-    },
-    "empty": {
-      "filteredTitle": "Run type is filtered out",
-      "filteredDescription": "Current run type ({type}) is filtered out. Update the run type filter to view this graph.",
-      "noNodes": "No nodes match the current document filter."
-    },
-    "node": {
-      "selected": "Node selected",
-      "duration": "Duration",
-      "started": "Started",
-      "completed": "Completed",
-      "inputs": "Inputs",
-      "outputs": "Outputs",
-      "config": "Config",
-      "metrics": "Metrics",
-      "logs": "Logs",
-      "loading": "Loading node detail…",
-      "noLogs": "No logs available.",
-      "error": "Error",
-      "noData": "No data.",
-      "fallbackDescription": "Node-specific execution data and metrics are shown here when run events are available.",
-      "executionNode": "Execution node"
-    },
-    "sections": {
-      "ingestion": "Ingestion",
-      "query": "Query",
-      "evaluation": "Evaluation"
-    },
-    "statuses": {
-      "completed": "Success",
-      "running": "Processing",
-      "failed": "Failed",
-      "skipped": "Skipped",
-      "pending": "Queued"
-    },
-    "runTypes": {
-      "all": "All run types",
-      "document": {
-        "process": "Document processing (document.process)"
-      },
-      "chat": {
-        "answer": "Chat answer (chat.answer)"
-      },
-      "evaluation": {
-        "run": "Evaluation run (evaluation.run)"
-      }
-    }
-  },
   "settings": {
     "title": "Settings",
     "description": "Manage your account, organization, security, and billing settings.",
@@ -5712,7 +5477,9 @@
         "agentTasks": "Agent tasks",
         "syncs": "Source updates",
         "speed": "Average answer time",
-        "confidence": "Average confidence"
+        "confidence": "Average confidence",
+        "elsewhere": "Questions, cost and tokens have their own page.",
+        "open": "Usage and cost"
       },
       "invoices": {
         "title": "Invoices",
@@ -5946,7 +5713,13 @@
     "redirecting": "Redirecting",
     "redirectingDescription": "Applying your authentication and authorization rules.",
     "sessionRequired": "Session required",
-    "sessionRequiredDescription": "You need to sign in before viewing authenticated pages."
+    "sessionRequiredDescription": "You need to sign in before viewing authenticated pages.",
+    "serviceStatus": {
+      "incident": "Incident",
+      "maintenance": "Maintenance",
+      "incidentText": "We are looking into a problem with the service.",
+      "maintenanceText": "Planned maintenance is in progress."
+    }
   },
   "errors": {
     "pageNotFound": "Page not found",
@@ -5964,8 +5737,8 @@
     "configIncompleteDescription": "Required public environment values are missing or invalid. Update your frontend environment file and restart the app.",
     "startupCheck": "Rudix startup check",
     "routeBoundary": {
-      "title": "Unable to render this page",
-      "description": "A runtime error interrupted rendering. You can retry this view or go back to the chat.",
+      "title": "This page could not be shown",
+      "description": "Something went wrong on our side. Try again, or go back.",
       "retry": "Retry",
       "backToDashboard": "Back to chat",
       "backHome": "Back to homepage",
@@ -5999,13 +5772,25 @@
       "aria": "Error state",
       "conflict": "Request conflict",
       "invalidSession": "Session is not valid",
-      "unableToLoad": "Unable to load"
+      "unableToLoad": "Unable to load",
+      "messages": {
+        "401": "Your session is not valid. Sign in again.",
+        "403": "You do not have permission for this action. Switch organization or contact an administrator.",
+        "404": "The requested resource was not found. Refresh and verify the selected resource.",
+        "409": "The request conflicts with current state. Refresh the page and try again.",
+        "413": "The uploaded file is too large. Reduce file size and retry.",
+        "415": "The uploaded file type is not supported. Use a supported file type and retry.",
+        "503": "The service is temporarily unavailable. Retry shortly.",
+        "server": "Something went wrong on the server. Try again.",
+        "unexpected": "This part could not be shown. Try again.",
+        "feature_not_available": "This feature is turned off here. Ask an admin to turn it on.",
+        "plan_limit_exceeded": "Your plan limit has been reached. Upgrade your plan or reduce usage to continue."
+      }
     },
     "forbidden": {
-      "aria": "Forbidden state",
-      "eyebrow": "Rudix Access Control",
-      "title": "Forbidden",
-      "description": "You do not have permission to complete this action.",
+      "aria": "No access",
+      "title": "You do not have access",
+      "description": "Your role does not include this. Ask an owner or admin of your organization.",
       "backLabel": "Back to chat"
     },
     "loading": {
@@ -6172,7 +5957,6 @@
     "keyboardShortcutsTitle": "Keyboard shortcuts",
     "keyboardShortcuts": "Keyboard shortcuts",
     "helpCenter": "Help Center",
-    "close": "Close",
     "searchPlaceholder": "Search help topics…",
     "searchAriaLabel": "Search help topics",
     "topicsLabel": "Topics",
@@ -6220,8 +6004,8 @@
         "description": "Group documents into topic-based knowledge bases and scope chat to them."
       },
       "evaluations": {
-        "title": "Run evaluations",
-        "description": "Measure retrieval and answer quality with evaluation sets and automated runs."
+        "title": "Check answer quality",
+        "description": "Ask a fixed set of questions, compare the result with an earlier check and set pass marks."
       },
       "pipeline": {
         "title": "RAG pipeline",
@@ -6238,6 +6022,10 @@
       "users": {
         "title": "Manage users",
         "description": "Invite team members, assign roles, and manage access from the Admin Console."
+      },
+      "automations": {
+        "title": "Automations",
+        "description": "Let Rudix check your sources regularly: what changed, dates coming up, or the same question with a fresh answer."
       }
     }
   },
@@ -6266,7 +6054,8 @@
         "title": "Analytics",
         "description": "Helps us understand how the application is used so we can improve it. No data is shared with advertising networks."
       }
-    }
+    },
+    "alwaysOn": "Always on"
   },
   "adminUsage": {
     "intro": "What Rudix is used for and what it costs. Costs are estimates, not invoices.",
@@ -6345,7 +6134,8 @@
       "agent": "Agents",
       "evaluation": "Evaluations",
       "pipeline": "Document processing",
-      "api": "API calls"
+      "api": "API calls",
+      "automation": "Automations"
     },
     "filters": "Filters",
     "person": "Person",
@@ -6359,14 +6149,11 @@
     "more": "More figures",
     "chatEvents": "Chat events",
     "apiCalls": "API calls",
-    "documents": "Documents",
-    "documentsReady": "Documents ready for answers",
-    "chunks": "Text sections",
     "indexingJobs": "Processing jobs",
     "failedJobs": "Failed processing jobs",
-    "confidence": "Average confidence",
     "topHint": "Choose a row to see only that person or model.",
-    "personHint": "The user ID."
+    "personHint": "The user ID.",
+    "notMeasured": "The time was not measured in this period."
   },
   "adminAuditLogs": {
     "restricted": "Admin audit logs restricted",
@@ -6374,8 +6161,6 @@
     "unavailable": "Audit logs unavailable",
     "unavailableDescription": "Your role no longer has access to audit logs.",
     "title": "Audit logs",
-    "exportCsv": "Export CSV",
-    "exportJson": "Export JSON",
     "searchPlaceholder": "Search events",
     "dateRange": "Date range",
     "actionType": "Action type",
@@ -6399,8 +6184,6 @@
     "unknown": "Unknown",
     "entity": "Entity",
     "resourceId": "Resource ID",
-    "documentId": "Document ID",
-    "collectionId": "Collection ID",
     "ipAddress": "IP address",
     "sessionId": "Session ID",
     "requestId": "Request ID",
@@ -6424,7 +6207,12 @@
     "time": "When",
     "moreFilters": "More filters",
     "moreFiltersCount": "More filters ({count})",
-    "technicalDetails": "Technical details"
+    "technicalDetails": "Technical details",
+    "document": "Document",
+    "collection": "Collection",
+    "systemOnly": "Only what the system did by itself",
+    "exactValues": "Advanced: exact values",
+    "personId": "Person ID"
   },
   "adminSecurityCenter": {
     "restricted": "Security center restricted",
@@ -7250,7 +7038,6 @@
       "legend": "A tick means the role has the permission. A tick with * differs from the default that ships with Rudix."
     },
     "access": {
-      "principalPlaceholder": "e.g. user-uuid or team-name",
       "reasonPlaceholder": "Optional audit note"
     },
     "conflicts": {
@@ -7278,14 +7065,22 @@
     "edit": "Edit",
     "rules": {
       "who": "Who",
-      "whoValue": "User ID or name",
       "what": "What",
       "idHint": "Leave empty to cover all of this kind.",
       "allOfThem": "All",
       "remove": "Remove rule",
+      "notApplied": {
+        "label": "Not applied",
+        "principal_not_supported": "Teams and groups are not supported",
+        "person_not_found": "This person is not a member",
+        "role_not_found": "This role does not exist",
+        "full_access": "Owners and admins always have access",
+        "resource_not_supported": "Not possible for this kind of resource",
+        "action_not_supported": "Not possible for this action"
+      },
       "grant": {
         "title": "Allow rules",
-        "description": "Give a person, team or role access to something their role does not include.",
+        "description": "Give a person or role access to something their role does not include.",
         "add": "Add allow rule",
         "formTitle": "New allow rule",
         "empty": "No allow rules",
@@ -7294,13 +7089,14 @@
       },
       "deny": {
         "title": "Block rules",
-        "description": "Block a person, team or role, even if their role would allow it. A block always wins.",
+        "description": "Block a person or role, even if their role would allow it. A block always wins.",
         "add": "Add block rule",
         "formTitle": "New block rule",
         "empty": "No block rules",
         "removeTitle": "Remove this block rule?",
         "removeDescription": "This gives access back: {who} may do what their role allows again ({action}, {resource})."
-      }
+      },
+      "item": "Which one (optional)"
     },
     "principals": {
       "user": "Person",
@@ -7372,10 +7168,7 @@
       "accessManagement": "Open access rules"
     },
     "userSearch": {
-      "placeholder": "Search by name or email…",
-      "clear": "Clear user selection",
-      "searching": "Searching…",
-      "empty": "No users found"
+      "placeholder": "Search by name or email…"
     },
     "result": {
       "rule": "Rule",
@@ -7395,8 +7188,9 @@
       "resourceType": "Item",
       "action": "Action",
       "resourceId": "Item ID (optional)",
-      "resourceIdHelp": "With an ID, the rules of that one item are checked too.",
-      "simulate": "Check access"
+      "simulate": "Check access",
+      "item": "Which one (optional)",
+      "itemHelp": "Without a choice, only the rules for all items of this kind are checked."
     },
     "errors": {
       "permissionRequired": "You need the security_center:view permission to check access."
@@ -7597,16 +7391,14 @@
       "status": "Status",
       "severity": "Severity",
       "reviewerNotes": "Notes",
-      "linkedEvalQuestionId": "ID of the test question",
-      "linkedDocumentId": "ID of the document",
       "created": "Given",
       "resolved": "Closed",
-      "documentId": "ID of the document",
       "minConfidence": "Confidence from (%)",
       "maxConfidence": "Confidence up to (%)",
       "assignee": "Assigned to",
       "by": "From",
-      "time": "Answer time"
+      "time": "Answer time",
+      "document": "Document"
     },
     "statuses": {
       "new": "New",
@@ -7723,7 +7515,8 @@
       "ai_security_inline_guard": "Outbound content checks",
       "data_scan_policies_v2": "Data scan policies",
       "evaluation_run_engine_v2": "Quality tests that resume",
-      "evaluation_schedules": "Quality tests on a schedule"
+      "evaluation_schedules": "Quality tests on a schedule",
+      "automations": "Automations"
     },
     "about": {
       "agents": "Works through a task in several steps and asks before it changes anything.",
@@ -7760,7 +7553,8 @@
       "ai_security_inline_guard": "Checks content for sensitive data and restricted topics before it leaves Rudix.",
       "data_scan_policies_v2": "Own rules for finding sensitive content in documents, and what happens then.",
       "evaluation_run_engine_v2": "Runs quality tests in small steps, so that a stopped run can go on.",
-      "evaluation_schedules": "Starts quality tests at set times."
+      "evaluation_schedules": "Starts quality tests at set times.",
+      "automations": "People let Rudix check their sources regularly and get a short answer when something is new."
     },
     "groups": {
       "assistants": "Assistants and tools",
@@ -8714,7 +8508,8 @@
       "people": "Active people",
       "failed": "Failed jobs",
       "todo": "Worth a look",
-      "nothing": "Nothing needs your attention in this period."
+      "nothing": "Nothing needs your attention in this period.",
+      "notRecorded": "The server has not recorded how these questions were answered"
     },
     "loading": "Loading reports",
     "purposes": {
@@ -8758,7 +8553,8 @@
       "retry": "Can be tried again",
       "yes": "Yes",
       "no": "No",
-      "when": "When"
+      "when": "When",
+      "notRecorded": "The server has not recorded the sources of answers in this period"
     },
     "access": {
       "title": "Contradicting access rules",
@@ -9215,7 +9011,7 @@
     "typeToConfirm": "Type “{text}” to confirm",
     "loading": "Loading",
     "noDataYet": "No data yet",
-    "vsPreviousPeriod": "vs. previous period",
+    "vsPreviousPeriod": "compared with the period before",
     "chart": {
       "showChart": "Show chart",
       "showTable": "Show as table"
@@ -9241,7 +9037,8 @@
       "unsavedChanges": "You have unsaved changes",
       "discard": "Discard",
       "save": "Save changes"
-    }
+    },
+    "vsBefore": "vs. before"
   },
   "nav": {
     "items": {
@@ -9275,6 +9072,11 @@
         "description": "Answers worth using again",
         "synonyms": "knowledge cards, library, favourites"
       },
+      "automations": {
+        "label": "Automations",
+        "description": "Let Rudix check your sources and tell you what matters",
+        "synonyms": "repeat, regular, schedule, digest, report, reminder, alert, watch"
+      },
       "agentTasks": {
         "label": "Agent tasks",
         "description": "Hand over a task with several steps",
@@ -9291,9 +9093,19 @@
         "synonyms": "trends, analytics"
       },
       "evaluations": {
-        "label": "Evaluations",
-        "description": "Measure answer quality with test questions",
-        "synonyms": "tests, accuracy, datasets"
+        "label": "Question sets",
+        "description": "Ask fixed questions and see if answers are still right",
+        "synonyms": "evaluations, tests, accuracy, datasets, quality"
+      },
+      "evaluationRuns": {
+        "label": "Checks",
+        "description": "Results of every quality check",
+        "synonyms": "runs, results, evaluation runs, compare"
+      },
+      "evaluationSchedules": {
+        "label": "Schedules",
+        "description": "Check quality regularly on its own",
+        "synonyms": "regular, nightly, automatic, cron"
       },
       "abTests": {
         "label": "A/B tests",
@@ -9389,6 +9201,11 @@
         "label": "Agents and tools",
         "description": "Budgets, tools, approvals and external agents",
         "synonyms": "agent policy, MCP, governance, approval queue, chat tools"
+      },
+      "automationSettings": {
+        "label": "Automations",
+        "description": "Switch, monthly budget and all automations of the organization",
+        "synonyms": "schedule, digest, report, budget, limits"
       },
       "bots": {
         "label": "Slack and Teams",
@@ -9521,6 +9338,7 @@
       "connectors": "Connectors",
       "library": "Library",
       "savedAnswers": "Saved answers",
+      "automations": "Automations",
       "agentTasks": "Agent tasks",
       "insights": "Insights",
       "quality": "Quality",
@@ -9745,7 +9563,7 @@
     }
   },
   "adminOverview": {
-    "description": "What needs you, how Rudix is used, and where to change it.",
+    "description": "What needs you, and how Rudix is used.",
     "details": "Details",
     "notLoaded": "Could not be loaded",
     "period": {
@@ -9765,14 +9583,13 @@
       "questions": "Questions asked",
       "people": "Active people",
       "answered": "Questions answered",
-      "documents": "Documents ready",
       "cost": "Estimated cost"
     },
     "empty": {
       "questions": "Appears after the first question in chat.",
       "people": "Appears when people start to use Rudix.",
-      "documents": "Upload a document or connect a source.",
-      "cost": "Appears after the first use of a paid model."
+      "cost": "Appears after the first use of a paid model.",
+      "notRecorded": "The server has not recorded how these questions were answered."
     },
     "attention": {
       "title": "Needs attention",
@@ -9856,8 +9673,8 @@
   },
   "answerQuality": {
     "trust": {
-      "empty": "No answers in this period",
-      "emptyHint": "The figures appear after the first question in chat.",
+      "empty": "Nothing recorded in this period",
+      "emptyHint": "The server has not recorded how sure its answers were. Questions and ratings are in the other tab.",
       "notMeasured": "Not measured in this period.",
       "answered": "Questions answered",
       "highTrust": "High trust",
@@ -10046,14 +9863,7 @@
       "aiCalls": "AI calls",
       "aiTime": "Time per AI call",
       "jobs": "Processing jobs",
-      "jobsDone": "Finished jobs",
       "jobsRunning": "Running jobs",
-      "jobsFailed": "Failed jobs",
-      "documents": "Documents",
-      "documentsReady": "Ready documents",
-      "documentsWaiting": "Waiting or in work",
-      "documentsFailed": "Failed or blocked",
-      "chunks": "Text passages",
       "models": "Most used models",
       "model": "Model",
       "failed": "Failed"
@@ -10081,7 +9891,7 @@
       "weak": "Answers below {share} confidence",
       "failedTests": "Failed test runs",
       "problems": "Latest problems",
-      "problemsHint": "Failed documents, and what the last {count} entries of the activity log tell for the past 30 days.",
+      "problemsHint": "Failed documents, and what the last {count} entries of the activity log tell for this period.",
       "empty": "No problems",
       "emptyHint": "Failed documents, slow answers and weak answers appear here.",
       "what": "Problem",
@@ -10092,12 +9902,7 @@
         "evaluation": "Test run failed",
         "weak": "Weak answer",
         "slow": "Slow answer"
-      },
-      "averages": "Last 30 days",
-      "latency": "Time per answer",
-      "confidence": "Average confidence",
-      "cost": "Cost",
-      "events": "Recorded events"
+      }
     },
     "tools": {
       "alerts": "Alerts",
@@ -10175,9 +9980,6 @@
       "evaluation_run": "Quality test",
       "failed_job": "Failed job"
     },
-    "id": "ID",
-    "idHint": "The long number of the item, for example from its web address or from the audit log.",
-    "idInvalid": "Enter a full ID, such as 123e4567-e89b-12d3-a456-426614174000.",
     "leaveOut": "Leave out",
     "leaveOutHint": "Passwords, keys and tokens are never included.",
     "redact": {
@@ -10197,7 +9999,11 @@
     "download": "Download file",
     "done": "The file {name} was downloaded.",
     "audited": "Each download is written to the audit log.",
-    "notFound": "Nothing with this kind and ID was found in your organization."
+    "notFound": "Nothing with this kind and ID was found in your organization.",
+    "item": "Which one",
+    "itemHint": "Search by name. If it is not in the list, paste its ID from the audit log.",
+    "itemHintChat": "The list holds your own latest questions. For an answer to someone else, paste its ID from the audit log.",
+    "itemMissing": "Choose one from the list."
   },
   "adminKit": {
     "actions": "Actions",
@@ -10222,7 +10028,15 @@
     "lastChange": "Last change",
     "discard": "Discard changes",
     "numberRange": "Enter a number from {min} to {max}.",
-    "notApplied": "Your choice is saved, but Rudix does not apply it yet."
+    "notApplied": "Your choice is saved, but Rudix does not apply it yet.",
+    "picker": {
+      "placeholder": "Search by name…",
+      "searching": "Searching…",
+      "empty": "Nothing found",
+      "failed": "The list could not be loaded.",
+      "clear": "Clear selection",
+      "useId": "Use this ID"
+    }
   },
   "adminServiceAccounts": {
     "title": "Service accounts",
@@ -11376,7 +11190,6 @@
     }
   },
   "protect": {
-    "title": "AI Protect",
     "description": "See what the assistant and agents do with your data, and decide what they may not do.",
     "access": {
       "title": "No access to AI Protect",
@@ -11397,12 +11210,11 @@
       "settings": "Settings"
     },
     "common": {
-      "all": "All",
       "unknown": "Unknown",
       "name": "Name",
       "on": "On",
       "off": "Off",
-      "editNamed": "Edit {name}"
+      "more": "More settings"
     },
     "severity": {
       "low": "Low",
@@ -11470,7 +11282,6 @@
       "assistant": "Assistant only"
     },
     "insights": {
-      "period": "Period",
       "lastDays": "Last {count, plural, one {day} other {# days}}",
       "monitoringOff": "AI activity monitoring is off, so no new issues are found. A platform administrator can turn it on under feature flags.",
       "issuesTitle": "Issues per day",
@@ -11500,11 +11311,9 @@
       "actor": "Person",
       "firstSeen": "First seen",
       "lastSeen": "Last seen",
-      "events": "Events: {count}",
       "eventsLabel": "Events",
       "emptyTitle": "No issues found",
       "emptyDescription": "Nothing matched your policies and these filters.",
-      "clearFilters": "Clear filters",
       "resources": "Documents",
       "outOfScope": "Out of scope",
       "outOfScopeTag": "Out of scope",
@@ -11571,6 +11380,13 @@
         "destructive_write": "Destructive change",
         "restricted_topic": "Restricted topic",
         "sensitive_data_in_output": "Sensitive output"
+      },
+      "surface": {
+        "web": "In the app",
+        "api": "Through the API",
+        "bot": "In a chat channel",
+        "mcp": "Through an external tool",
+        "automation": "By an automation"
       }
     },
     "policies": {
@@ -11587,7 +11403,8 @@
       "range": "From {min} to {max}",
       "scopeTypesHint": "One type per line, for example customer. Empty means every type.",
       "topicsHint": "Choose none to include every topic.",
-      "noTopics": "There are no topic detectors yet."
+      "noTopics": "There are no topic detectors yet.",
+      "unavailable": "What this policy watches for is not available on this server now."
     },
     "threshold": {
       "window_minutes": "Period in minutes",
@@ -11642,13 +11459,14 @@
       "byCollection": "Affected documents by collection",
       "openFindings": "Open findings",
       "noFindings": "Nothing found",
-      "overSharedCount": "Shared widely: {count}"
+      "overSharedCount": "Shared widely: {count}",
+      "pageTitle": "Sensitive content",
+      "description": "Where your documents hold sensitive content, and how much of it is shared widely."
     },
     "findings": {
       "description": "Documents with sensitive content. Only counts and places are kept, never the text itself.",
       "detector": "Detector",
       "confidence": "Confidence",
-      "onlyOverShared": "Only widely shared",
       "emptyTitle": "No findings",
       "emptyDescription": "Nothing matches these filters, or no scan policy is on.",
       "hiddenDocument": "A document you may not open",
@@ -11659,7 +11477,11 @@
       "overShared": "Shared widely",
       "restricted": "Kept from the AI",
       "accept": "Accept",
-      "reopen": "Reopen"
+      "reopen": "Reopen",
+      "document": "Document",
+      "found": "Found",
+      "review": "Review",
+      "sharing": "Sharing"
     },
     "findingStatus": {
       "open": "Open",
@@ -11822,5 +11644,489 @@
       "rateLimited": "Too many requests. Wait a moment, then try again.",
       "generic": "It was not saved. Try again."
     }
+  },
+  "pipeline": {
+    "back": "All documents and questions",
+    "columns": {
+      "step": "Step",
+      "status": "Status",
+      "duration": "Duration"
+    },
+    "kinds": {
+      "document": {
+        "process": "Document"
+      },
+      "chat": {
+        "answer": "Question"
+      },
+      "evaluation": {
+        "run": "Quality test"
+      }
+    },
+    "start": {
+      "description": "Choose a document or a question to see each step Rudix took, and where one failed.",
+      "documents": "Documents",
+      "document": "Document",
+      "status": "Status",
+      "changed": "Changed",
+      "searchDocuments": "Search documents",
+      "noDocuments": "No documents yet",
+      "openDocuments": "Go to documents",
+      "questions": "Your questions",
+      "question": "Question",
+      "asked": "Asked",
+      "noQuestions": "No questions in your recent chats",
+      "openChat": "Go to chat"
+    },
+    "run": {
+      "title": "Processing steps",
+      "description": "Open a step to see its details.",
+      "steps": "Steps",
+      "openDocument": "Open document",
+      "kind": "Kind",
+      "started": "Started",
+      "total": "Total time",
+      "stoppedAt": "Stopped at the step \"{step}\".",
+      "why": "See why",
+      "missing": "No steps were recorded",
+      "missingHint": "It may still be waiting, or it is older than the records that are kept.",
+      "noSteps": "No step has started yet"
+    },
+    "step": {
+      "started": "Started",
+      "completed": "Finished",
+      "duration": "Duration",
+      "metrics": "Measurements",
+      "inputs": "What went in",
+      "outputs": "What came out",
+      "config": "Settings used",
+      "logs": "Log",
+      "noMore": "Nothing more was recorded for this step."
+    },
+    "statuses": {
+      "completed": "Done",
+      "running": "Running",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "pending": "Waiting",
+      "queued": "Waiting"
+    },
+    "steps": {
+      "resolve_document": "Find the document",
+      "extract": "Read the text",
+      "detect_ocr": "Check for scanned pages",
+      "ocr": "Read scanned pages",
+      "clean": "Clean the text",
+      "index_cleanup": "Remove the old version from search",
+      "chunk": "Split into passages",
+      "embed": "Prepare for search by meaning",
+      "index": "Add to search",
+      "retrieve": "Search the sources",
+      "rerank": "Choose the best passages",
+      "build_prompt": "Prepare the question for the model",
+      "llm": "Write the answer",
+      "validate_citations": "Check the sources of the answer",
+      "persist_response": "Save the answer",
+      "extract_entities": "Find people, places and topics",
+      "delete_index": "Remove from search",
+      "delete_storage": "Delete the file",
+      "delete_metadata": "Delete the details",
+      "load_set": "Load the test questions",
+      "run_question": "Answer the test questions",
+      "score_metrics": "Rate the answers",
+      "aggregate_summary": "Summarize the results",
+      "persist_results": "Save the results"
+    }
+  },
+  "automations": {
+    "title": "Automations",
+    "description": "Let Rudix check your sources and tell you what matters.",
+    "new": "New automation",
+    "off": "Automations are not turned on for your organization.",
+    "offHint": "An admin can turn them on under Features.",
+    "switch": {
+      "disabled_by_admin": "An admin turned automations off for your organization. Your automations and results are kept.",
+      "paused_by_operator": "Automations are stopped at the moment. Your automations and results are kept.",
+      "feature_disabled": "Automations are not turned on for your organization. Your automations and results are kept."
+    },
+    "tabs": {
+      "results": "What's new",
+      "mine": "My automations"
+    },
+    "start": {
+      "title": "New automation",
+      "label": "What should Rudix do for you?",
+      "placeholder": "Tell me when a document about Acme changes",
+      "submit": "Continue",
+      "required": "Write what you need.",
+      "ready": "Or start with a ready-made one",
+      "noMatch": "This looks like a normal question. Rudix can also ask it regularly and show you a fresh answer each time.",
+      "repeat": "Repeat this question",
+      "ask": "Ask once in chat",
+      "noSource": "Connect a source first."
+    },
+    "recipes": {
+      "weekly_changes": {
+        "name": "What changed",
+        "about": "New and changed documents in your sources, with a short summary"
+      },
+      "topic_watch": {
+        "name": "Tell me about a topic",
+        "about": "When a document about it appears or changes"
+      },
+      "dates_ahead": {
+        "name": "Dates coming up",
+        "about": "Before contracts and policies expire or need a review"
+      },
+      "repeat_question": {
+        "name": "Repeat a question",
+        "about": "The same question, with a fresh answer"
+      },
+      "source_problems": {
+        "name": "Source problems",
+        "about": "When a connected source stops working"
+      }
+    },
+    "cost": {
+      "none": "Costs nothing: no AI model is used.",
+      "low": "Uses a little AI only when there is something new. A check without news costs nothing."
+    },
+    "results": {
+      "name": "Automation",
+      "result": "Result",
+      "when": "When",
+      "unread": "New",
+      "filter": "Show",
+      "filterUnread": "Only new ones",
+      "late": "late",
+      "emptyTitle": "No results yet",
+      "emptyNext": "Your first one is planned for {when}.",
+      "emptyAny": "As soon as there is news, you find it here.",
+      "emptyPaused": "All your automations are paused."
+    },
+    "counts": {
+      "new": "{count, plural, one {# new document} other {# new documents}}",
+      "changed": "{count, plural, one {# changed} other {# changed}}",
+      "gained": "{count, plural, one {# now visible to you} other {# now visible to you}}",
+      "removed": "{count, plural, one {# removed} other {# removed}}",
+      "matches": "{count, plural, one {# document about it} other {# documents about it}}",
+      "maybe": "{count, plural, one {# may be about it} other {# may be about it}}",
+      "dates": "{count, plural, one {# date coming up} other {# dates coming up}}",
+      "problems": "{count, plural, one {# source with a problem} other {# sources with a problem}}",
+      "answers": "New answer",
+      "noAnswer": "No answer found in your sources",
+      "some": "Something new",
+      "nothing": "Nothing new"
+    },
+    "result": {
+      "sources": "Sources",
+      "sourcePage": "{name}, page {page}",
+      "useful": "Was this useful?",
+      "yes": "Yes",
+      "no": "No",
+      "followUp": "Ask a follow-up",
+      "because": "You get this because you turned on “{name}”.",
+      "toAutomation": "Open the automation",
+      "allHidden": "You can no longer open the sources of this result.",
+      "nothing": "There was nothing new at this time.",
+      "late": "This result is late: Rudix was not available at the planned time.",
+      "goneTitle": "This result is not available",
+      "goneHint": "It was deleted, or it belongs to someone else."
+    },
+    "parts": {
+      "group": {
+        "new": "New",
+        "changed": "Changed",
+        "gained": "Now visible to you",
+        "match": "About this",
+        "maybe": "May also be about this",
+        "dates": "Dates",
+        "source_problems": "Sources with a problem"
+      },
+      "hidden": "Part of this result is hidden because you can no longer open its source.",
+      "notice": {
+        "not_found": "I could not find this in your sources.",
+        "summary_no_budget": "There is no summary, because the monthly budget is used up. The list is complete.",
+        "summary_failed": "The summary did not work this time. The list is complete.",
+        "removed_not_counted": "Removed documents could not be counted."
+      },
+      "figure": {
+        "more": "{value, plural, one {And # more} other {And # more}}",
+        "removed": "{value, plural, one {# document was removed} other {# documents were removed}}",
+        "without_date": "{value, plural, one {# document has no date, so it cannot appear here} other {# documents have no date, so they cannot appear here}}",
+        "not_looked_at": "{value, plural, one {# more changed document follows with the next result} other {# more changed documents follow with the next result}}"
+      },
+      "date": {
+        "expiry": "Expires",
+        "review": "Review due"
+      },
+      "daysLeft": "{count, plural, one {in # day} other {in # days}}",
+      "today": "today",
+      "passed": "{count, plural, one {# day ago} other {# days ago}}",
+      "owner": "Responsible: {name}",
+      "isNew": "New",
+      "uploaded": "Uploaded",
+      "page": "page {page}",
+      "since": "since {when}",
+      "fix": "Fix connection",
+      "problem": {
+        "sign_in_needed": "Someone has to sign in again",
+        "connection_error": "The connection does not work",
+        "too_many_requests": "The source refuses requests at the moment",
+        "sync_failed": "The last update failed"
+      }
+    },
+    "mine": {
+      "when": "When",
+      "last": "Last result",
+      "state": "State",
+      "limits": "{active} of {maximum} active",
+      "never": "Not yet"
+    },
+    "state": {
+      "on": "On",
+      "unread": "On, not read lately",
+      "paused": "Paused",
+      "ended": "Ended",
+      "attention": "Needs attention"
+    },
+    "detail": {
+      "question": "Question",
+      "topic": "Topic",
+      "days": "Reminds you",
+      "when": "When",
+      "where": "Where",
+      "next": "Next result",
+      "last": "Last result",
+      "cost": "Cost",
+      "email": "E-mail",
+      "emailOn": "Yes, with a link",
+      "emailOff": "No",
+      "ends": "Ends",
+      "history": "Results",
+      "historyEmpty": "No results yet.",
+      "more": "Show more",
+      "run": "Run now",
+      "pause": "Pause",
+      "resume": "Turn on",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteTitle": "Delete “{name}”?",
+      "deleteHint": "The automation and all its results are deleted. This cannot be undone.",
+      "missing": "This automation is not available",
+      "missingHint": "It was deleted, or it belongs to someone else.",
+      "toMine": "Go to my automations",
+      "unused": "You have not opened the last results. Is this still useful?",
+      "busy": "Rudix is looking through your sources...",
+      "openResult": "Open the result"
+    },
+    "reason": {
+      "paused_by_user": "You paused this.",
+      "paused_by_admin": "An admin paused this. Ask them to turn it on again.",
+      "ended": "This has reached its end date. Turn it on to continue without one.",
+      "failing": "Paused because it failed several times in a row. Turn it on to try again.",
+      "source_removed": "Paused because a chosen source is no longer connected. Change where to look, then turn it on.",
+      "place_not_readable": "Paused because you can no longer open the chosen sources. Change where to look, then turn it on.",
+      "recipe_not_allowed": "Paused because your role may not use this automation.",
+      "settings_invalid": "Paused because the settings no longer fit. Check them, then turn it on.",
+      "owner_left": "Paused because its owner left.",
+      "owner_not_allowed": "Paused because its owner may no longer use automations.",
+      "taken_over": "You took this over. Check the settings, then turn it on.",
+      "imported": "Imported from another organization. Check the settings, then turn it on."
+    },
+    "outcome": {
+      "news": "New result",
+      "nothing_new": "Nothing new",
+      "budget_reached": "The monthly budget is used up. It continues next month, or when an admin raises the budget.",
+      "quota_reached": "The limit of your organization is reached.",
+      "missed": "Skipped, because Rudix was not available at the planned time.",
+      "previous_active": "Skipped, because the run before was still active.",
+      "failed": "It did not work. Your earlier results are still here."
+    },
+    "when": {
+      "daily": "Every day at {time}",
+      "weekdays": "Monday to Friday at {time}",
+      "weekly": "Every {day} at {time}",
+      "monthly": "On day {date} of each month at {time}",
+      "monthly_first": "The first {day} of each month at {time}",
+      "on_change": {
+        "hourly": "When something changes, at most once an hour",
+        "daily": "When something changes, at most once a day",
+        "weekly": "When something changes, at most once a week"
+      },
+      "manual": "Only when you start it",
+      "zone": "{when} ({zone})"
+    },
+    "next": {
+      "on_change": "As soon as something changes",
+      "manual": "When you start it",
+      "paused": "None while it is paused"
+    },
+    "card": {
+      "editTitle": "Edit automation",
+      "question": "Question",
+      "topic": "Topic",
+      "topicHint": "A name or a few words, such as a customer or a project",
+      "days": "Remind me",
+      "daysBefore": "{count, plural, one {# day before} other {# days before}}",
+      "dates": "Which dates",
+      "dateKinds": {
+        "expiry": "Expiry dates",
+        "review": "Review dates",
+        "field": "Dates your organization added"
+      },
+      "when": "When",
+      "kinds": {
+        "daily": "Every day",
+        "weekdays": "Monday to Friday",
+        "weekly": "Every week",
+        "monthly": "Every month",
+        "monthly_first": "On the first weekday of the month",
+        "on_change": "When something changes",
+        "manual": "Only when I start it"
+      },
+      "weekday": "Day",
+      "day": "Day of the month",
+      "time": "Time",
+      "atMost": "At most",
+      "atMostKinds": {
+        "hourly": "Once an hour",
+        "daily": "Once a day",
+        "weekly": "Once a week"
+      },
+      "where": "Where",
+      "places": {
+        "all": "All my sources",
+        "collections": "Collections",
+        "connections": "Connected sources",
+        "documents": "Documents"
+      },
+      "add": "Add",
+      "chosen": "Chosen",
+      "remove": "Remove {name}",
+      "gone": "No longer available",
+      "advanced": "More options",
+      "name": "Name",
+      "timezone": "Time zone",
+      "email": "Also send me an e-mail",
+      "emailHint": "It has the name and a link, never the content.",
+      "empty": "Tell me also when there is nothing new",
+      "language": "Language of the answer",
+      "languages": {
+        "auto": "Automatic",
+        "same_as_question": "Same as the question",
+        "workspace_default": "Default of the organization",
+        "en": "English",
+        "de": "German",
+        "es": "Spanish",
+        "fr": "French"
+      },
+      "ends": "Ends on",
+      "endsHint": "Empty: it runs until you pause it.",
+      "maxCost": "Highest cost of one result in USD",
+      "maxCostHint": "Empty: the limit of this installation.",
+      "adminNote": "Admins see the name, not the results.",
+      "preview": "Show preview",
+      "skip": "Turn on without preview",
+      "turnOn": "Turn on",
+      "save": "Save",
+      "forgets": "With another question, topic or place, the next result looks back seven days.",
+      "previewTitle": "Preview",
+      "previewBusy": "Looking through your sources...",
+      "previewSlow": "This takes longer than usual. You can wait, or turn it on without the preview.",
+      "previewNothing": "There is nothing new right now. You can still turn it on.",
+      "previewFailed": "The preview did not work. Try again, or turn it on and wait for the first result.",
+      "based": "The answer above shows what to expect. New answers look in all your sources.",
+      "doneTitle": "It is on",
+      "doneNext": "Next result: {when}",
+      "see": "See my automations",
+      "invalid": {
+        "question": "Write a question.",
+        "topic": "Write a topic.",
+        "dates": "Choose at least one.",
+        "time": "Choose a time.",
+        "day": "Choose a day from 1 to 28.",
+        "place": "Choose at least one, or all your sources.",
+        "name": "Write a name of up to 120 characters.",
+        "ends": "Choose a day in the future.",
+        "maxCost": "Write an amount from 0.01 to 100."
+      },
+      "notes": {
+        "place_not_found": "I did not find the place you named. Please check where to look.",
+        "time_not_understood": "I did not understand the time. Please check when.",
+        "not_understood": "I did not understand everything. Please check the card."
+      }
+    },
+    "errors": {
+      "automations_disabled": "Automations are turned off for your organization.",
+      "recipe_not_allowed": "Your role may not use this automation.",
+      "automation_not_found": "This automation no longer exists.",
+      "limitPerson": "You have {limit} active automations. Pause one to add another.",
+      "limitOrganization": "Your organization has reached its limit of {limit} active automations. Ask an admin.",
+      "revision_conflict": "This was changed somewhere else. Close it and open it again to see the current settings.",
+      "run_active": "It is running now. The result comes in a moment.",
+      "settings_invalid": "Some settings do not fit. Please check them.",
+      "interval_too_short": "Please choose a longer time between two results.",
+      "scope_empty": "Please choose where to look.",
+      "rate_limited": "Too many tries. Please wait a while and try again.",
+      "budget_reached": "The monthly budget is used up. Ask an admin, or wait until next month.",
+      "automation_paused": "Turn it on first.",
+      "paused_by_admin": "An admin paused this. Ask them to turn it on again.",
+      "idempotency_conflict": "This was sent before with other settings. Close the card and start again.",
+      "result_not_found": "This result no longer exists.",
+      "result_hidden": "You can no longer open the sources of this result.",
+      "result_empty": "There is nothing to ask about.",
+      "owner_active": "Its owner is still here, so only they can change it.",
+      "already_yours": "This is already your automation."
+    },
+    "repeat": {
+      "action": "Repeat this question"
+    }
+  },
+  "adminAutomations": {
+    "off": "The feature is turned off. Nothing runs, and nobody sees automations.",
+    "features": "Open features",
+    "operator": "The operator of this installation has stopped all automations.",
+    "reached": "The monthly budget is used up. Automations that use an AI model continue next month, or when you raise the budget.",
+    "results": "Results this month",
+    "resultsHint": "Results of all people appear here once an automation has run.",
+    "cost": "Cost this month",
+    "costNote": "of {budget}",
+    "settings": "Settings",
+    "enabled": "Automations for this organization",
+    "enabledHint": "Off: nothing runs. Automations and results are kept.",
+    "turnOffTitle": "Turn off automations?",
+    "turnOffHint": "Nothing runs until you turn them on again. Everything is kept.",
+    "turnOff": "Turn off",
+    "email": "E-mails about results",
+    "emailHint": "People choose this for each automation. An e-mail has the name and a link, never the content.",
+    "budget": "Monthly budget in USD",
+    "budgetHint": "When it is used up, automations that use an AI model wait until next month.",
+    "budgetDefault": "This is the default of this installation.",
+    "useDefault": "Use the default",
+    "save": "Save",
+    "saved": "Saved.",
+    "list": "All automations",
+    "listHint": "You see names, owners and cost. Settings and results stay private.",
+    "name": "Name",
+    "type": "Kind",
+    "owner": "Owner",
+    "noOwner": "Nobody",
+    "state": "State",
+    "last": "Last run",
+    "runs": "Runs this month",
+    "month": "Cost this month",
+    "show": "Show",
+    "attention": "Needs attention",
+    "pause": "Pause",
+    "takeOver": "Take over",
+    "pauseTitle": "Pause “{name}”?",
+    "pauseHint": "The owner is told. Only an admin can turn it on again.",
+    "takeTitle": "Take over “{name}”?",
+    "takeHint": "You become the owner. It stays paused until you turn it on, and then it uses your access. You do not see earlier results.",
+    "taken": "“{name}” is yours now. It is paused until you turn it on.",
+    "openTaken": "Check and turn on",
+    "emptyTitle": "No automations yet",
+    "emptyHint": "Automations of all people appear here."
   }
 }

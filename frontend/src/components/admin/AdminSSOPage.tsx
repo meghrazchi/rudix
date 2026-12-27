@@ -29,6 +29,7 @@ export function AdminSSOPage() {
   const isAdmin = canViewAdminUsage(role);
   const isOwner = role === "owner";
   const [isEditing, setIsEditing] = useState(false);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   const configQuery = useQuery({
     queryKey: SSO_KEY,
@@ -47,45 +48,44 @@ export function AdminSSOPage() {
 
   const config = configQuery.data ?? null;
   return (
-    <TabPage narrow description={t("description")}>
+    <TabPage
+      narrow
+      description={t("description")}
+      actions={
+        config && isOwner && !isEditing ? (
+          <>
+            <Button onClick={() => setIsRemoving(true)}>
+              {t("actions.remove")}
+            </Button>
+            <Button variant="primary" onClick={() => setIsEditing(true)}>
+              {t("actions.edit")}
+            </Button>
+          </>
+        ) : null
+      }
+    >
       <SectionState
         isLoading={configQuery.isLoading}
         error={configQuery.error}
         onRetry={() => void configQuery.refetch()}
       >
         {config && !isEditing ? (
-          <SsoOverview
-            config={config}
-            isOwner={isOwner}
-            onEdit={() => setIsEditing(true)}
-          />
+          <SsoOverview config={config} />
         ) : isOwner ? (
           <SsoForm config={config} onDone={() => setIsEditing(false)} />
         ) : (
           <p className="text-app-ink-muted text-sm">{t("notSetUp")}</p>
         )}
       </SectionState>
+      {config && isRemoving ? (
+        <RemoveDialog config={config} onClose={() => setIsRemoving(false)} />
+      ) : null}
     </TabPage>
   );
 }
 
-function SsoOverview({
-  config,
-  isOwner,
-  onEdit,
-}: {
-  config: SSOConfig;
-  isOwner: boolean;
-  onEdit: () => void;
-}) {
+function SsoOverview({ config }: { config: SSOConfig }) {
   const t = useTranslations("adminSso");
-  const queryClient = useQueryClient();
-  const { runWithStepUp } = useStepUp();
-  const [isRemoving, setIsRemoving] = useState(false);
-  const removeMutation = useMutation({
-    mutationFn: () => runWithStepUp(() => deleteSSOConfig()),
-    onSuccess: () => queryClient.setQueryData(SSO_KEY, null),
-  });
   const passed = config.last_test_result === "success";
   return (
     <div className="space-y-8">
@@ -153,39 +153,42 @@ function SsoOverview({
           </p>
         </Disclosure>
       </div>
-      {isOwner ? (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={onEdit}>
-            {t("actions.edit")}
-          </Button>
-          <Button
-            onClick={() => {
-              removeMutation.reset();
-              setIsRemoving(true);
-            }}
-          >
-            {t("actions.remove")}
-          </Button>
-        </div>
-      ) : null}
-      {isRemoving ? (
-        <ConfirmDialog
-          open
-          title={t("delete.title")}
-          description={t("delete.description")}
-          confirmLabel={t("delete.confirm")}
-          typeToConfirm={config.domain}
-          pending={removeMutation.isPending}
-          error={
-            removeMutation.isError &&
-            !isStepUpCancelledError(removeMutation.error)
-              ? getApiErrorMessage(removeMutation.error)
-              : null
-          }
-          onConfirm={() => removeMutation.mutate()}
-          onClose={() => setIsRemoving(false)}
-        />
-      ) : null}
     </div>
+  );
+}
+
+function RemoveDialog({
+  config,
+  onClose,
+}: {
+  config: SSOConfig;
+  onClose: () => void;
+}) {
+  const t = useTranslations("adminSso");
+  const queryClient = useQueryClient();
+  const { runWithStepUp } = useStepUp();
+  const removeMutation = useMutation({
+    mutationFn: () => runWithStepUp(() => deleteSSOConfig()),
+    onSuccess: () => {
+      queryClient.setQueryData(SSO_KEY, null);
+      onClose();
+    },
+  });
+  return (
+    <ConfirmDialog
+      open
+      title={t("delete.title")}
+      description={t("delete.description")}
+      confirmLabel={t("delete.confirm")}
+      typeToConfirm={config.domain}
+      pending={removeMutation.isPending}
+      error={
+        removeMutation.isError && !isStepUpCancelledError(removeMutation.error)
+          ? getApiErrorMessage(removeMutation.error)
+          : null
+      }
+      onConfirm={() => removeMutation.mutate()}
+      onClose={onClose}
+    />
   );
 }

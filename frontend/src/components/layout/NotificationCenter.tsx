@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { Settings } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -62,6 +63,10 @@ function eventIcon(eventType: NotificationEventType): string {
       return "warning";
     case "connector_sync_issue":
       return "sync_problem";
+    case "automation_result":
+      return "update";
+    case "automation_paused":
+      return "hourglass_empty";
     default:
       return "notifications";
   }
@@ -75,6 +80,7 @@ function eventIconColor(eventType: NotificationEventType): string {
     case "security_warning":
     case "quota_warning":
     case "connector_sync_issue":
+    case "automation_paused":
       return "text-app-warning";
     default:
       return "text-app-accent";
@@ -133,7 +139,7 @@ function NotificationItem({
             {notification.title}
           </p>
           <span
-            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${severityBadgeClass(notification.severity)}`}
+            className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${severityBadgeClass(notification.severity)}`}
           >
             {t(`severity.${notification.severity}`)}
           </span>
@@ -143,7 +149,7 @@ function NotificationItem({
             {notification.message}
           </p>
         ) : null}
-        <p className="text-app-ink-subtle mt-1 text-[11px]">
+        <p className="text-app-ink-subtle mt-1 text-xs">
           {(() => {
             const relativeTime = getRelativeTime(notification.created_at);
             if (!relativeTime) return notification.created_at;
@@ -188,7 +194,7 @@ function NotificationItem({
           <button
             type="button"
             onClick={() => onMarkUnread(notification.notification_id)}
-            className="text-app-ink-subtle hover:bg-app-subtle hover:text-app-accent rounded px-1.5 py-0.5 text-[10px] font-medium"
+            className="text-app-ink-subtle hover:bg-app-subtle hover:text-app-accent app-focus rounded px-1.5 py-0.5 text-xs font-medium"
           >
             {t("markUnread")}
           </button>
@@ -196,7 +202,7 @@ function NotificationItem({
           <button
             type="button"
             onClick={() => onMarkRead(notification.notification_id)}
-            className="text-app-ink-subtle hover:bg-app-subtle hover:text-app-accent rounded px-1.5 py-0.5 text-[10px] font-medium"
+            className="text-app-ink-subtle hover:bg-app-subtle hover:text-app-accent app-focus rounded px-1.5 py-0.5 text-xs font-medium"
           >
             {t("markRead")}
           </button>
@@ -280,11 +286,9 @@ export function NotificationCenter({
       {/* Header */}
       <div className="border-app-border flex items-center justify-between border-b px-4 py-3">
         <div className="flex items-center gap-2">
-          <p className="text-app-accent text-xs font-semibold tracking-[0.14em] uppercase">
-            {t("title")}
-          </p>
+          <p className="text-app-ink text-sm font-semibold">{t("title")}</p>
           {data && data.unread_count > 0 ? (
-            <span className="bg-app-danger text-app-on-accent inline-flex min-w-5 justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold">
+            <span className="bg-app-danger text-app-on-accent inline-flex min-w-5 justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold">
               {data.unread_count}
             </span>
           ) : null}
@@ -295,7 +299,7 @@ export function NotificationCenter({
               type="button"
               onClick={() => markAllReadMutation.mutate()}
               disabled={markAllReadMutation.isPending}
-              className="text-app-accent hover:bg-app-subtle rounded px-2 py-1 text-[11px] font-semibold disabled:opacity-50"
+              className="text-app-accent app-focus hover:bg-app-subtle rounded px-2 py-1 text-xs font-semibold disabled:opacity-50"
             >
               {t("markAllRead")}
             </button>
@@ -304,11 +308,9 @@ export function NotificationCenter({
             type="button"
             onClick={() => setShowPreferences((prev) => !prev)}
             aria-label={t("preferences")}
-            className="text-app-ink-subtle hover:bg-app-subtle rounded p-1"
+            className="app-focus text-app-ink-subtle hover:bg-app-subtle rounded p-1"
           >
-            <span className="material-symbols-outlined text-[16px]">
-              settings
-            </span>
+            <Settings aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -327,7 +329,7 @@ export function NotificationCenter({
             {t("loading")}
           </p>
         ) : notificationsQuery.isError ? (
-          <div className="border-app-danger bg-app-danger-soft space-y-2 rounded-lg border p-3">
+          <div className="bg-app-danger-soft space-y-2 rounded-lg p-3">
             <p className="text-app-danger text-sm">{t("loadError")}</p>
             <button
               type="button"
@@ -367,11 +369,11 @@ export function NotificationCenter({
             type="button"
             onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
             disabled={!hasPrev}
-            className="text-app-accent hover:bg-app-subtle rounded px-2 py-1 text-xs font-semibold disabled:opacity-30"
+            className="text-app-accent app-focus hover:bg-app-subtle rounded px-2 py-1 text-xs font-semibold disabled:opacity-30"
           >
             {t("newer")}
           </button>
-          <span className="text-app-ink-subtle text-[11px]">
+          <span className="text-app-ink-subtle text-xs">
             {t("paginationRange", {
               start: offset + 1,
               end: Math.min(offset + PAGE_SIZE, total),
@@ -382,7 +384,7 @@ export function NotificationCenter({
             type="button"
             onClick={() => setOffset(offset + PAGE_SIZE)}
             disabled={!hasMore}
-            className="text-app-accent hover:bg-app-subtle rounded px-2 py-1 text-xs font-semibold disabled:opacity-30"
+            className="text-app-accent app-focus hover:bg-app-subtle rounded px-2 py-1 text-xs font-semibold disabled:opacity-30"
           >
             {t("older")}
           </button>

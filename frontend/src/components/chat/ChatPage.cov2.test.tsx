@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
+  address: "",
   role: "member" as string | null,
   preferences: { developerMode: false } as { developerMode: boolean },
   indexedError: null as unknown,
@@ -18,7 +19,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(h.address),
 }));
 vi.mock("@/lib/use-auth-session", () => ({
   useAuthSession: () => ({
@@ -87,7 +88,9 @@ vi.mock("@/components/chat/hooks/useChatSubmit", () => ({
 vi.mock("@/components/chat/ChatHeader", () => ({ ChatHeader: () => null }));
 vi.mock("@/components/chat/ChatThread", () => ({ ChatThread: () => null }));
 vi.mock("@/components/chat/ChatComposerPane", () => ({
-  ChatComposerPane: () => null,
+  ChatComposerPane: ({ question }: { question: string }) => (
+    <output>{question}</output>
+  ),
 }));
 vi.mock("@/components/chat/ChatSuggestions", () => ({
   ChatSuggestions: ({ onAsk }: { onAsk: (question: string) => void }) => (
@@ -182,6 +185,7 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  h.address = "";
   h.role = "member";
   h.preferences = { developerMode: false };
   h.indexedError = null;
@@ -199,6 +203,15 @@ beforeEach(() => {
     setAnswerShareMessageId: vi.fn(),
     setSaveKnowledgeCardMessageId: vi.fn(),
   };
+});
+
+describe("ChatPage with a question from a link", () => {
+  it("puts it in the field without asking it", () => {
+    h.address = "question=How%20many%20days%3F";
+    renderPage();
+    expect(screen.getByText("How many days?")).toBeInTheDocument();
+    expect(h.submitQuestionText).not.toHaveBeenCalled();
+  });
 });
 
 describe("ChatPage forbidden state", () => {
@@ -221,7 +234,7 @@ describe("ChatPage overlays", () => {
     h.overlays.isShareModalOpen = true;
     renderPage();
     await userEvent.click(
-      screen.getByRole("button", { name: "close share s1 Title" }),
+      await screen.findByRole("button", { name: "close share s1 Title" }),
     );
     expect(h.overlays.setIsShareModalOpen).toHaveBeenCalledWith(false);
   });

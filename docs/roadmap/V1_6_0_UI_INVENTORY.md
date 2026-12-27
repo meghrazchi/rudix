@@ -8,7 +8,7 @@ Generated from the route files, `src/lib/navigation/definition.ts`, the redirect
 file only; gates in child components are not followed, so treat an empty gate column as
 "none at page level" and not as "open to everyone".
 
-- App routes (signed-in): 76
+- App routes (signed-in): 80
 - Public routes: 40
 - App routes without a navigation entry (no route guard): 1
 - Old addresses that redirect: 51
@@ -23,10 +23,13 @@ file only; gates in child components are not followed, so treat an empty gate co
 | collections | user | library | `/collections` | Collections | yes | owner, admin, member, viewer, reviewer, developer and `collections:view` | Group documents by topic or team | yes |
 | graph | user | library | `/graph` | Knowledge graph | with flag graph_explorer | owner, admin, member, viewer, reviewer, developer and `graph:view` | People, topics and how they connect | yes |
 | savedAnswers | user | savedAnswers | `/knowledge` | Saved answers | yes | owner, admin, member, viewer, reviewer, developer | Answers worth using again | yes |
+| automations | user | automations | `/automations` | Automations | with flag automations | owner, admin, member, viewer and `chat:use` | Let Rudix check your sources and tell you what matters | yes |
 | agentTasks | user | agentTasks | `/workspace/agent` | Agent tasks | with flag agents | owner, admin, member, viewer, reviewer, developer and `agents:use` | Hand over a task with several steps | yes |
 | insights | user | insights | `/insights` | Overview | yes | owner, admin, member, viewer, reviewer, developer | Activity and results at a glance | yes |
 | reports | user | insights | `/reports` | Reports | yes | owner, admin, member, viewer, reviewer | Quality, health, adoption and access trends | yes |
-| evaluations | user | quality | `/evaluations` | Evaluations | to owner, admin, reviewer, developer | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | Measure answer quality with test questions | yes |
+| evaluations | user | quality | `/evaluations` | Question sets | to owner, admin, reviewer, developer | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | Ask fixed questions and see if answers are still right | yes |
+| evaluationRuns | user | quality | `/evaluations/runs` | Checks | to owner, admin, reviewer, developer | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | Results of every quality check | yes |
+| evaluationSchedules | user | quality | `/evaluations/schedules` | Schedules | to owner, admin, reviewer, developer | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | Check quality regularly on its own | yes |
 | abTests | user | quality | `/evaluations/ab-tests` | A/B tests | to owner, admin, reviewer, developer | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | Compare two setups side by side | yes |
 | pipeline | user | quality | `/rag-pipeline` | Pipeline | to owner, admin, reviewer, developer | owner, admin, member, viewer, reviewer, developer | Follow how a document or question is processed | yes |
 | profile | user | account | `/user/profile` | Profile | yes | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | Your name, password, language and preferences | yes |
@@ -46,6 +49,7 @@ file only; gates in child components are not followed, so treat an empty gate co
 | models | admin | ai | `/admin/ai/models` | AI models | yes | owner, admin | Models, keys and connection tests | yes |
 | answerSettings | admin | ai | `/admin/ai/answers` | Answer settings | yes | owner, admin | How answers are searched, written and limited | yes |
 | agentSettings | admin | ai | `/admin/ai/agents` | Agents and tools | yes | owner, admin | Budgets, tools, approvals and external agents | yes |
+| automationSettings | admin | ai | `/admin/ai/automations` | Automations | with flag automations | owner, admin | Switch, monthly budget and all automations of the organization | yes |
 | bots | admin | ai | `/admin/ai/bots` | Slack and Teams | yes | owner, admin | Answer questions where people already talk | yes |
 | usage | admin | adminInsights | `/admin/insights/usage` | Usage and cost | yes | owner, admin | Questions, tokens and estimated cost | yes |
 | adoption | admin | adminInsights | `/admin/insights/adoption` | Adoption | yes | owner, admin | Who uses Rudix and how often | yes |
@@ -82,6 +86,7 @@ found in the page component.
 |---|---|---|---|---|---|---|---|
 | `/admin/ai/agents` | AgentSettingsPage | agentSettings | admin sidebar | owner, admin | - | - | Budgets, tools, approvals and external agents |
 | `/admin/ai/answers` | AnswerSettingsPage | answerSettings | admin sidebar | owner, admin | - | - | How answers are searched, written and limited |
+| `/admin/ai/automations` | AdminAutomationsPage | automationSettings | admin sidebar | owner, admin | - | - | Switch, monthly budget and all automations of the organization |
 | `/admin/ai/bots` | AdminBotsPage | bots | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | Answer questions where people already talk |
 | `/admin/ai/models` | ModelsPage | models | admin sidebar | owner, admin | model_credentials:view | - | Models, keys and connection tests |
 | `/admin/developers/api-keys` | AdminApiKeysPage | apiKeys | admin sidebar | by permission and `api_keys:list` | api_keys:create, api_keys:list, api_keys:revoke, ForbiddenState | - | Keys for programs that act for a person |
@@ -119,6 +124,7 @@ found in the page component.
 | `/admin/system/incidents` | AdminStatusPage | incidents | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | Report disruptions on the status page |
 | `/admin/system/search-index` | AdminVectorIndexPage | searchIndex | admin sidebar | owner, admin | canViewAdminUsage, ForbiddenState | - | State and rebuild of the search index |
 | `/admin/system/troubleshooting` | AdminTroubleshootingBundlePage | troubleshooting | admin sidebar | owner, admin and `security_center:view` | security_center:view, ForbiddenState | - | Collect details for support, without private data |
+| `/automations` | AutomationsPage | automations | sidebar | owner, admin, member, viewer and `chat:use` | - | - | Let Rudix check your sources and tell you what matters |
 | `/chat/answer-shared/[token]` | SharedAnswerPage | chat | a link in a page | owner, admin, member, viewer, reviewer, developer and `chat:use` | ForbiddenState | - | Shared answer |
 | `/chat` | ChatPage | chat | sidebar | owner, admin, member, viewer, reviewer, developer and `chat:use` | isAdminLikeRole, ForbiddenState | - | Ask questions and get answers with sources |
 | `/chat/shared/[token]` | SharedSessionPage | chat | a link in a page | owner, admin, member, viewer, reviewer, developer and `chat:use` | ForbiddenState | - | Shared session |
@@ -129,13 +135,15 @@ found in the page component.
 | `/dev/components` | - | none | a link in a page | - | - | - | - |
 | `/documents/[documentId]` | DocumentDetailPage | documents | a link in a page | owner, admin, member, viewer, reviewer, developer and `documents:view` | - | - | Document detail |
 | `/documents` | DocumentsPage | documents | sidebar | owner, admin, member, viewer, reviewer, developer and `documents:view` | - | - | Upload, find and check documents |
-| `/evaluations/ab-tests` | AbTestPanel | abTests | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Compare two setups side by side |
-| `/evaluations/calibration` | CalibrationPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Calibration |
-| `/evaluations` | EvaluationsPage | evaluations | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | ForbiddenState, redirects | - | Measure answer quality with test questions |
-| `/evaluations/runs/[runId]/compare` | ComparePage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Compare |
-| `/evaluations/runs/[runId]` | RunPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | redirects | - | Run |
-| `/evaluations/runs` | RunsPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | redirects | - | Runs |
-| `/evaluations/schedules` | SchedulesPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Schedules |
+| `/evaluations/ab-tests/[testId]` | AbTestPage | abTests | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | redirects | - | Ab test |
+| `/evaluations/ab-tests` | AbTestsPage | abTests | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | redirects | - | Compare two setups side by side |
+| `/evaluations/calibration` | CalibrationPage | evaluationRuns | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Calibration |
+| `/evaluations` | SetsPage | evaluations | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | redirects | - | Ask fixed questions and see if answers are still right |
+| `/evaluations/runs/[runId]/compare` | ComparePage | evaluationRuns | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Compare |
+| `/evaluations/runs/[runId]` | RunPage | evaluationRuns | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Run |
+| `/evaluations/runs` | RunsPage | evaluationRuns | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Results of every quality check |
+| `/evaluations/schedules` | SchedulesPage | evaluationSchedules | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Check quality regularly on its own |
+| `/evaluations/sets/[setId]` | SetPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Set |
 | `/graph/entities/[entityId]` | GraphEntityDetailPage | graph | a link in a page | owner, admin, member, viewer, reviewer, developer and `graph:view` | ForbiddenState | - | Graph entity detail |
 | `/graph` | GraphExplorerPage | graph | sidebar | owner, admin, member, viewer, reviewer, developer and `graph:view` | - | - | People, topics and how they connect |
 | `/insights` | DashboardPage | insights | sidebar | owner, admin, member, viewer, reviewer, developer | - | - | Activity and results at a glance |
@@ -149,7 +157,7 @@ found in the page component.
 | `/protect/policies` | PoliciesPage | protect | a link in a page | by permission and `ai_security:view` | ai_security:manage | - | Policies |
 | `/protect/scan-policies` | ScanPoliciesPage | protect | a link in a page | by permission and `ai_security:view` | ai_security:manage | - | Scan policies |
 | `/protect/settings` | ProtectSettingsPage | protect | a link in a page | by permission and `ai_security:view` | ai_security:manage | - | Protect settings |
-| `/rag-pipeline` | RagPipelinePage | pipeline | sidebar | owner, admin, member, viewer, reviewer, developer | ForbiddenState | - | Follow how a document or question is processed |
+| `/rag-pipeline` | RagPipelinePage | pipeline | sidebar | owner, admin, member, viewer, reviewer, developer | - | - | Follow how a document or question is processed |
 | `/reports/[section]` | ReportSectionPage | reports | a link in a page | owner, admin, member, viewer, reviewer | canViewAdminUsage, canViewReportSection, ForbiddenState | - | Report section |
 | `/reports` | ReportSectionPage | reports | sidebar | owner, admin, member, viewer, reviewer | canViewAdminUsage, canViewReportSection, ForbiddenState | - | Quality, health, adoption and access trends |
 | `/settings` | SettingsRedirect | settings | a link in a page | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | redirects | - | Moved to your profile and the admin console |
@@ -161,7 +169,7 @@ found in the page component.
 
 - People: Members (`/admin/people/members`), Roles and access (`/admin/people/roles`), Access checker (`/admin/people/access`), Single sign-on (`/admin/people/sso`)
 - Sources: Connectors (`/admin/sources/connectors`), Document processing (`/admin/sources/processing`), Metadata (`/admin/sources/metadata`), Source health (`/admin/sources/health`), Verified answers (`/admin/sources/verified-answers`), Organization memory (`/admin/sources/memory`)
-- AI and answers: AI models (`/admin/ai/models`), Answer settings (`/admin/ai/answers`), Agents and tools (`/admin/ai/agents`), Slack and Teams (`/admin/ai/bots`)
+- AI and answers: AI models (`/admin/ai/models`), Answer settings (`/admin/ai/answers`), Agents and tools (`/admin/ai/agents`), Automations (`/admin/ai/automations`), Slack and Teams (`/admin/ai/bots`)
 - Insights: Usage and cost (`/admin/insights/usage`), Adoption (`/admin/insights/adoption`), Answer quality (`/admin/insights/quality`), Feedback (`/admin/insights/feedback`), Safety tests (`/admin/insights/safety`), Graph health (`/admin/insights/graph`)
 - Security: Security overview (`/admin/security`), AI Protect (`/protect`), Security policy (`/admin/security/policy`), Audit log (`/admin/security/audit-log`), Data and export (`/admin/security/data`)
 - Developers: API keys (`/admin/developers/api-keys`), Service accounts (`/admin/developers/service-accounts`), Webhooks (`/admin/developers/webhooks`)

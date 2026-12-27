@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 
+import { CitedPassage } from "@/components/citations/CitedPassage";
 import {
   citationDisplayTitle,
   citationFreshnessLabel,
@@ -11,10 +12,6 @@ import {
   formatScorePercent,
   getFileTypeLabel,
 } from "@/components/chat/chat-format";
-import {
-  renderChunkCitationExcerpt,
-  renderCitationExcerpt,
-} from "@/components/chat/citation-excerpts";
 import { Button } from "@/components/ui/Button";
 import type { CitationPanelController } from "@/components/chat/hooks/useCitationPanel";
 import { citationCopyText } from "@/components/chat/chat-citations";
@@ -29,14 +26,12 @@ export function CitationDetails({
   activePreviewCitation: ChatCitationResponse;
 }) {
   const tc = useTranslations("chat.page");
-  const tt = useTranslations("chat.trustPanel");
   const tf = useTranslations("chat.citationPreview.freshness");
   const {
     previewCitationSet,
     setPreviewCitationSet,
     previewCitationIndex,
-    activePreviewCitationChunkQuery,
-    activePreviewCitationChunk,
+    activePreviewCitationKey,
     activePreviewCitationTitle,
     activePreviewCitationDocumentHref,
     activePreviewCitationScore,
@@ -46,11 +41,7 @@ export function CitationDetails({
   const freshness = citationFreshnessLabel(activePreviewCitation);
   const position = activePreviewCitation.page_number
     ? tc("citationPositionPage", { page: activePreviewCitation.page_number })
-    : activePreviewCitation.chunk_id
-      ? tc("citationPositionChunk", {
-          chunk: activePreviewCitation.chunk_id.slice(0, 8),
-        })
-      : null;
+    : (activePreviewCitation.source_section ?? null);
   const facts = [
     [tc("citationPositionMetric"), position],
     [
@@ -104,35 +95,25 @@ export function CitationDetails({
         <h3 className="text-app-ink-muted mb-2 text-sm font-medium">
           {tc("citationReferencedContext")}
         </h3>
-        {activePreviewCitationChunkQuery.isLoading ? (
-          <p className="text-app-ink-muted text-sm">{tc("loadingChunkText")}</p>
+        {activePreviewCitation.chunk_id ? (
+          <CitedPassage
+            key={activePreviewCitationKey}
+            documentId={activePreviewCitation.document_id}
+            chunkId={activePreviewCitation.chunk_id}
+            start={activePreviewCitation.start_offset}
+            end={activePreviewCitation.end_offset}
+            snippet={activePreviewCitation.text_snippet}
+          />
         ) : (
-          (renderChunkCitationExcerpt(
-            activePreviewCitationChunk,
-            activePreviewCitation.text_snippet,
-            tt("excerpt.chunk"),
-          ) ??
-          renderCitationExcerpt(activePreviewCitation.text_snippet, {
-            label: tt("excerpt.cited"),
-          }))
+          <p dir="auto" className="text-app-ink text-start text-sm">
+            {activePreviewCitation.text_snippet}
+          </p>
         )}
-        {activePreviewCitation.source_section ||
-        activePreviewCitation.source_last_synced_at ? (
-          <p className="text-app-ink-muted mt-3 flex flex-wrap gap-x-3 text-xs">
-            {activePreviewCitation.source_section ? (
-              <span>
-                {tc("citationSection", {
-                  section: activePreviewCitation.source_section,
-                })}
-              </span>
-            ) : null}
-            {activePreviewCitation.source_last_synced_at ? (
-              <span>
-                {tc("citationSynced", {
-                  date: formatDate(activePreviewCitation.source_last_synced_at),
-                })}
-              </span>
-            ) : null}
+        {activePreviewCitation.source_last_synced_at ? (
+          <p className="text-app-ink-muted mt-3 text-xs">
+            {tc("citationSynced", {
+              date: formatDate(activePreviewCitation.source_last_synced_at),
+            })}
           </p>
         ) : null}
         <div className="mt-4 flex flex-wrap gap-2">

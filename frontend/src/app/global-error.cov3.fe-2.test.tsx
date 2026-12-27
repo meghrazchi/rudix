@@ -25,7 +25,7 @@ describe("GlobalError without a document", () => {
 
     expect(markup).toContain('lang="en');
     expect(markup).toContain('dir="ltr"');
-    expect(markup).toContain("Unable to render this page");
+    expect(markup).toContain("This page could not be shown");
     // No digest, so no reference line; the raw message is never shown.
     expect(markup).not.toContain("font-mono");
     expect(markup).not.toContain("boom");

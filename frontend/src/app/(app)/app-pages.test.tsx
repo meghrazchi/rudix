@@ -29,6 +29,7 @@ const COMPONENTS: Record<string, string> = {
   "/admin/ai/models": "ModelsPage",
   "/admin/ai/answers": "AnswerSettingsPage",
   "/admin/ai/agents": "AgentSettingsPage",
+  "/admin/ai/automations": "AdminAutomationsPage",
   "/admin/ai/bots": "AdminBotsPage",
   "/admin/insights/usage": "AdminUsagePage",
   "/admin/insights/adoption": "AdminUsageAdoptionPage",

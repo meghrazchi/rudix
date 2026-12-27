@@ -290,16 +290,6 @@ async def test_batch_builders_short_circuit_on_empty_input() -> None:
     db = _Db([])
     org = uuid4()
     assert await rcb.batch_get_collection_ids_for_documents(db, document_ids=[]) == {}  # type: ignore[arg-type]
-    for fn in (rcb.batch_get_explicit_grants, rcb.batch_get_explicit_denies):
-        assert (
-            await fn(
-                db,  # type: ignore[arg-type]
-                organization_id=org,
-                resource_type=ResourceType.document,
-                resource_ids=[],
-            )
-            == {}
-        )
     assert (
         await rcb.batch_get_connector_acl_user_ids(db, organization_id=org, connection_ids=[])  # type: ignore[arg-type]
         == {}
@@ -313,16 +303,6 @@ async def test_batch_builders_short_circuit_on_empty_input() -> None:
 
 async def test_batch_builders_group_rows_and_skip_incomplete_ones() -> None:
     org, user_a, user_b, conn = uuid4(), uuid4(), uuid4(), uuid4()
-    rows = [("res-1", user_a), ("res-1", user_b), ("res-2", None), (None, user_a)]
-    for fn in (rcb.batch_get_explicit_grants, rcb.batch_get_explicit_denies):
-        grouped = await fn(
-            _Db(rows),  # type: ignore[arg-type]
-            organization_id=org,
-            resource_type=ResourceType.document,
-            resource_ids=["res-1", "res-2"],
-        )
-        assert grouped == {"res-1": [str(user_a), str(user_b)]}
-
     acl = await rcb.batch_get_connector_acl_user_ids(
         _Db([(conn, user_a), (conn, user_b), (conn, None), (None, user_a)]),  # type: ignore[arg-type]
         organization_id=org,

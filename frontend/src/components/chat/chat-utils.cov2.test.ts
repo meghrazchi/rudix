@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildCitationDocumentHref,
   citationFreshnessLabel,
-  splitSentences,
 } from "@/components/chat/chat-citations";
 import {
   buildConnectorRootChips,
@@ -139,6 +138,10 @@ describe("chat session utils", () => {
     expect(window.location.search).toBe("?session_id=s-1");
     replaceSessionParamInUrl(null);
     expect(window.location.search).toBe("");
+    // The question of a link is asked by now.
+    window.history.replaceState(null, "", "/chat?question=Why");
+    replaceSessionParamInUrl("s-1");
+    expect(window.location.search).toBe("?session_id=s-1");
   });
 });
 
@@ -163,11 +166,6 @@ describe("chat format and citations edges", () => {
       throw new Error("locale");
     });
     expect(formatDate("2026-01-01")).toBe("2026-01-01");
-  });
-
-  it("splits an empty string into a single empty sentence", () => {
-    expect(splitSentences("")).toEqual([""]);
-    expect(splitSentences(" One. Two ")).toEqual(["One.", "Two"]);
   });
 
   it("builds a document href with chunk and page", () => {

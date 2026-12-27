@@ -1,10 +1,7 @@
 "use client";
 
 import type { useTranslations } from "next-intl";
-import {
-  type AuditLogExportFormat,
-  type AuditLogListItemResponse,
-} from "@/lib/api/admin-usage";
+import type { AuditLogListItemResponse } from "@/lib/api/admin-usage";
 
 export const AUDIT_PAGE_LIMIT = 25;
 
@@ -20,26 +17,6 @@ export function trimToNull(value: string | null | undefined): string | null {
   }
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
-}
-
-export function triggerBlobDownload(blob: Blob, filename: string): void {
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(objectUrl);
-}
-
-export function buildExportFilename(
-  format: AuditLogExportFormat,
-  fromDate: string,
-  toDate: string,
-): string {
-  return `audit-logs-${fromDate}-${toDate}.${format}`;
 }
 
 export function normalizeStringArray(value: unknown): string[] {
@@ -137,9 +114,10 @@ export function buildRelatedLinks(
 export function getActorLabel(
   item: AuditLogListItemResponse,
   systemLabel: string,
+  nameOf: (userId: string) => string,
 ): string {
   if (item.user_id) {
-    return item.user_id;
+    return nameOf(item.user_id);
   }
   const actorEmail = item.metadata.actor_email;
   if (typeof actorEmail === "string" && actorEmail.trim().length > 0) {

@@ -14,7 +14,7 @@ import { ChatSuggestions } from "@/components/chat/ChatSuggestions";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { EvidenceAside } from "@/components/chat/EvidenceAside";
 import { ScopeControls } from "@/components/chat/ScopeControls";
-import { ShareModal } from "@/components/chat/ShareModal";
+import { ShareModalLazy } from "@/components/chat/ShareModalLazy";
 import { TrustPanelModal } from "@/components/chat/TrustPanelModal";
 import {
   isAdminLikeRole,
@@ -42,7 +42,9 @@ export function ChatPage() {
   const tc = useTranslations("chat.page");
   const searchParams = useSearchParams();
   const { state } = useAuthSession();
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(
+    () => searchParams.get("question") ?? "",
+  );
   const activeOrgId = state.session?.organizationId ?? null;
 
   const settings = useChatSettings({
@@ -177,7 +179,7 @@ export function ChatPage() {
       <ScopeControls scope={scope} contextModal={contextModal} />
 
       {overlays.isShareModalOpen && activeSessionId ? (
-        <ShareModal
+        <ShareModalLazy
           sessionId={activeSessionId}
           sessionTitle={activeSessionDisplayTitle}
           onClose={() => overlays.setIsShareModalOpen(false)}

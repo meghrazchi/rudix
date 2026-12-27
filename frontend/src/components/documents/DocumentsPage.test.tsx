@@ -620,9 +620,7 @@ describe("DocumentsPage", () => {
       expect(mockApi.uploadDocument).toHaveBeenCalledTimes(1);
     });
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Close upload center" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
     if (typeof resolveFirstRef.current === "function") {
       resolveFirstRef.current();

@@ -66,109 +66,20 @@ export function citationCopyText(
 ): string {
   return [
     `${label}: ${title}`,
-    citation.page_number ? `Page: ${citation.page_number}` : null,
+    citation.page_number
+      ? `Page: ${citation.page_number}`
+      : citation.source_section
+        ? `Section: ${citation.source_section}`
+        : null,
     citation.text_snippet ? `Excerpt: ${citation.text_snippet}` : null,
   ]
     .filter((line): line is string => Boolean(line))
     .join("\n");
 }
 
-export function splitSentences(value: string): string[] {
-  return (
-    value
-      .match(/[^.!?]+[.!?]+|[^.!?]+$/g)
-      ?.map((sentence) => sentence.trim()) ?? [value.trim()]
-  );
-}
-
-export function splitMeaningfulCitationPhrase(value: string): {
-  before: string;
-  highlighted: string;
-  after: string;
-} {
-  const normalized = value.replace(/\s+/g, " ").trim();
-  const matchers = [
-    /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{4}\b/i,
-    /\b\d{4}\b/,
-    /\b\d+(?:\.\d+)?%?\b/,
-    /"[^"]+"/,
-    /'[^']+'/,
-  ];
-
-  for (const matcher of matchers) {
-    const found = normalized.match(matcher);
-    if (found?.index != null) {
-      return {
-        before: "",
-        highlighted: normalized,
-        after: "",
-      };
-    }
-  }
-
-  const words = normalized.split(" ").filter(Boolean);
-  if (words.length <= 3) {
-    return { before: "", highlighted: normalized, after: "" };
-  }
-
-  const highlightWordCount = Math.max(
-    3,
-    Math.min(6, Math.round(words.length * 0.25)),
-  );
-  const startIndex = Math.max(
-    0,
-    Math.floor((words.length - highlightWordCount) / 2),
-  );
-  const endIndex = startIndex + highlightWordCount;
-
-  return {
-    before: words.slice(0, startIndex).join(" "),
-    highlighted: words.slice(startIndex, endIndex).join(" "),
-    after: words.slice(endIndex).join(" "),
-  };
-}
-
-export function buildCitationExcerptParts(
-  value: string,
-  compact = false,
-): {
-  before: string;
-  highlightedPrefix: string;
-  highlighted: string;
-  highlightedSuffix: string;
-  after: string;
-} {
-  const normalized = value.replace(/\s+/g, " ").trim();
-  const sentences = splitSentences(normalized);
-  if (sentences.length === 1) {
-    const sentenceParts = splitMeaningfulCitationPhrase(sentences[0]);
-    return {
-      before: "",
-      highlightedPrefix: sentenceParts.before,
-      highlighted: sentenceParts.highlighted,
-      highlightedSuffix: sentenceParts.after,
-      after: "",
-    };
-  }
-
-  const highlightedIndex = Math.floor(sentences.length / 2);
-  const contextRadius = compact ? 1 : 1;
-  const startIndex = Math.max(0, highlightedIndex - contextRadius);
-  const endIndex = Math.min(
-    sentences.length,
-    highlightedIndex + contextRadius + 1,
-  );
-  const sentenceParts = splitMeaningfulCitationPhrase(
-    sentences[highlightedIndex],
-  );
-
-  return {
-    before: sentences.slice(startIndex, highlightedIndex).join(" "),
-    highlightedPrefix: sentenceParts.before,
-    highlighted: sentenceParts.highlighted,
-    highlightedSuffix: sentenceParts.after,
-    after: sentences.slice(highlightedIndex + 1, endIndex).join(" "),
-  };
+/** Number of different files among the citations of an answer. */
+export function citedFileCount(citations: ChatCitationResponse[]): number {
+  return new Set(citations.map((citation) => citation.document_id)).size;
 }
 
 export function buildCitationDocumentHref(
@@ -180,6 +91,10 @@ export function buildCitationDocumentHref(
   }
   if (citation.page_number != null) {
     params.set("page", String(citation.page_number));
+  }
+  if (citation.start_offset != null && citation.end_offset != null) {
+    params.set("start", String(citation.start_offset));
+    params.set("end", String(citation.end_offset));
   }
   params.set("back", "/chat");
 

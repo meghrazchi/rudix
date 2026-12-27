@@ -46,6 +46,8 @@ function citation(
     filename: null,
     page_number: null,
     text_snippet: null,
+    start_offset: null,
+    end_offset: null,
     source_provider_label: null,
     source_title: null,
     source_section: null,
@@ -153,7 +155,7 @@ describe("SharedAnswerPage states", () => {
     fireEvent.submit(unlock.closest("form") as HTMLFormElement);
     expect(mockedGetSharedAnswer).toHaveBeenCalledTimes(1);
 
-    const input = screen.getByPlaceholderText("Enter password");
+    const input = screen.getByLabelText("Enter password");
     fireEvent.change(input, { target: { value: "wrong" } });
     fireEvent.click(unlock);
     expect(
@@ -177,9 +179,7 @@ describe("SharedAnswerPage states", () => {
     mockedGetSharedAnswer.mockRejectedValue(apiError(403, PASSWORD_MESSAGE));
     renderPage();
 
-    expect(
-      await screen.findByPlaceholderText("Enter password"),
-    ).toBeInTheDocument();
+    expect(await screen.findByLabelText("Enter password")).toBeInTheDocument();
   });
 
   it("keeps access denied for a viewer outside the allowed users", async () => {
@@ -192,9 +192,7 @@ describe("SharedAnswerPage states", () => {
     renderPage();
 
     expect(await screen.findByText("Access denied")).toBeInTheDocument();
-    expect(
-      screen.queryByPlaceholderText("Enter password"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Enter password")).not.toBeInTheDocument();
   });
 });
 
@@ -277,7 +275,7 @@ describe("SharedAnswerPage content", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens sibling citations at the chosen position and closes again", async () => {
+  it("opens the citations at the chosen position and closes again", async () => {
     mockedGetSharedAnswer.mockResolvedValue(
       answer({
         answer: "Leave is twenty days [1].",
@@ -295,12 +293,12 @@ describe("SharedAnswerPage content", () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole("button", { name: /Beta/ }));
-    expect(screen.getByText("first,second@1")).toBeInTheDocument();
+    expect(screen.getByText("first,second,other@1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "close preview" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Source 1: Alpha" }));
-    expect(screen.getByText("first,second@0")).toBeInTheDocument();
+    expect(screen.getByText("first,second,other@0")).toBeInTheDocument();
   });
 
   it("disables citations that cannot be opened", async () => {

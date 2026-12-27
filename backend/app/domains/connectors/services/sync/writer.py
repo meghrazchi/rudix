@@ -13,6 +13,7 @@ from sqlalchemy import DateTime, func, literal, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application import outbox
+from app.application.automations.waking import SOURCES, request_wake
 from app.core.config import settings
 from app.core.logging import get_logger, log_connector_event
 from app.core.metrics_workers import record_connector_sync_stopped
@@ -29,6 +30,7 @@ from app.domains.connectors.services.sync.common import (
     SyncRunResult,
     source_id_str,
 )
+from app.domains.connectors.services.sync.notices import notify_sync_issue
 from app.models.connector import ConnectorConnection, ExternalItem
 from app.models.connector_sync import ConnectorSyncRun
 from app.models.enums import ConnectorConnectionStatus, ConnectorSyncRunStatus, DocumentStatus
@@ -328,6 +330,7 @@ class SyncWriter:
         run.error_details_json = {}
         run.lease_owner = None
         await session.flush()
+        await request_wake(session, organization_id=run.organization_id, reason=SOURCES)
         return SyncRunResult(
             sync_run_id=run.id,
             status="completed",
@@ -414,7 +417,8 @@ class SyncWriter:
             error_code=error_code,
             error=message[:200],
         )
-        return SyncRunResult(
+        await request_wake(session, organization_id=run.organization_id, reason=SOURCES)
+        result = SyncRunResult(
             sync_run_id=run.id,
             status="failed",
             items_seen=run.items_seen,
@@ -423,6 +427,10 @@ class SyncWriter:
             cursor_after=dict(run.cursor_before_json or {}),
             error_message=message,
         )
+        await notify_sync_issue(
+            session, organization_id=run.organization_id, connection_id=run.connection_id
+        )
+        return result
 
     async def is_cancelled(self, session: AsyncSession, *, run_id: UUID) -> bool:
         result = await session.execute(

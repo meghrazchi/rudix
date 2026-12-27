@@ -1,5 +1,5 @@
-import { NotFoundPage } from "@/components/public/pages/NotFoundPage";
+import { AppNotFoundPage } from "@/components/layout/AppNotFoundPage";
 
 export default function AppNotFound() {
-  return <NotFoundPage />;
+  return <AppNotFoundPage />;
 }

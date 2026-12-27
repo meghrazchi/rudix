@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { PersonPicker } from "@/components/admin/access/PersonPicker";
+import type { PickerOption } from "@/components/admin/kit/SearchPicker";
 import { AdminTable } from "@/components/admin/kit/AdminTable";
 import { FormDrawer } from "@/components/admin/kit/FormDrawer";
 import { Notice } from "@/components/admin/kit/Notice";
@@ -13,7 +14,6 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import type { TableColumn } from "@/components/ui/table/types";
-import type { OrgMemberResult } from "@/lib/api/access-debugger";
 import {
   listBotUserMappings,
   upsertBotUserMapping,
@@ -153,7 +153,7 @@ function PersonForm({
 }) {
   const t = useTranslations("adminBots.people");
   const [id, setId] = useState("");
-  const [person, setPerson] = useState<OrgMemberResult | null>(null);
+  const [person, setPerson] = useState<PickerOption | null>(null);
   const [email, setEmail] = useState("");
   const badEmail = email.trim() !== "" && !/^\S+@\S+\.\S+$/.test(email.trim());
   return (
@@ -167,7 +167,7 @@ function PersonForm({
         onSubmit({
           external_user_id: id.trim(),
           // The button is off until a person is chosen.
-          rudix_user_id: (person as OrgMemberResult).user_id,
+          rudix_user_id: (person as PickerOption).id,
           external_email: email.trim() || null,
           status: "active",
         })
@@ -182,7 +182,7 @@ function PersonForm({
           onChange={(event) => setId(event.target.value)}
         />
       </Field>
-      <PersonPicker value={person} onSelect={setPerson} />
+      <PersonPicker required value={person} onSelect={setPerson} />
       <Field label={t("email")} error={badEmail ? t("badEmail") : null}>
         <Input
           type="email"

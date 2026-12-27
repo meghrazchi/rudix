@@ -131,7 +131,7 @@ export function MembersSection({ ctl }: { ctl: TeamController }) {
       }
       search={{
         value: ctl.searchInput,
-        onChange: ctl.setSearchInput,
+        onChange: ctl.changeSearch,
         placeholder: t("searchPlaceholder"),
       }}
       filters={[
@@ -160,10 +160,10 @@ export function MembersSection({ ctl }: { ctl: TeamController }) {
         ctl.membersTotal > PAGE_SIZE
           ? {
               kind: "pages",
-              page: ctl.pageIndex + 1,
+              page: ctl.page,
               pageSize: PAGE_SIZE,
               total: ctl.membersTotal,
-              onPageChange: (page) => ctl.setPageIndex(page - 1),
+              onPageChange: ctl.setPage,
             }
           : undefined
       }

@@ -105,7 +105,7 @@ beforeEach(() => {
 it("is closed for people who are not admins", () => {
   m.state = { status: "authenticated", session: { role: "member" } };
   renderWithProviders(<AdminAgentPolicyPage />);
-  expect(screen.getByText("Forbidden")).toBeInTheDocument();
+  expect(screen.getByText("You do not have access")).toBeInTheDocument();
   expect(m.policy).not.toHaveBeenCalled();
 });
 

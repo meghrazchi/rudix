@@ -157,3 +157,28 @@ class TestConfidenceBucket:
         assert confidence_bucket(0.7) == "high"
         assert confidence_bucket(0.3) == "medium"
         assert confidence_bucket(0.29) == "low"
+
+
+PERSIAN = "این قرارداد از تاریخ امضا به مدت دو سال اعتبار دارد و قابل تمدید است."
+ARABIC = "تسري هذه الاتفاقية لمدة سنتين من تاريخ التوقيع وهي قابلة للتجديد."
+
+
+def test_arabic_and_persian_are_told_apart() -> None:
+    persian, arabic = detect_language_from_text(PERSIAN), detect_language_from_text(ARABIC)
+    assert (persian.language_code, arabic.language_code) == ("fa", "ar")
+    assert min(persian.confidence, arabic.confidence) >= 0.7
+
+
+def test_a_foreign_name_does_not_change_the_language() -> None:
+    text = "The office in Tehran (تهران) signed the agreement in March and sent a copy to us."
+    assert detect_language_from_text(text).language_code == "en"
+
+
+def test_script_without_typical_letters_is_arabic_with_low_confidence() -> None:
+    result = detect_language_from_text("محمد محمود حامد سالم خالد عمر")
+    assert (result.language_code, result.confidence) == ("ar", 0.5)
+
+
+def test_arabic_script_outside_the_supported_languages_is_unknown() -> None:
+    result = detect_language_from_text(PERSIAN, supported_languages=frozenset({"en"}))
+    assert result.language_code is None

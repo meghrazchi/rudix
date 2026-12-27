@@ -71,6 +71,17 @@ _STRATEGY_CATALOG: dict[str, StrategyInfo] = {
         requires_page_structure=False,
         supports_hierarchical=False,
     ),
+    "structured": StrategyInfo(
+        name="structured",
+        display_name="Structured",
+        description=(
+            "Keeps sentences, numbered clauses, list items, table rows, and messages whole and "
+            "starts every chunk with its heading. The default for all document types."
+        ),
+        suitable_for=["all documents", "PDFs", "contracts", "tables", "scans", "chat threads"],
+        requires_page_structure=False,
+        supports_hierarchical=False,
+    ),
     "page_aware": StrategyInfo(
         name="page_aware",
         display_name="Page Aware",

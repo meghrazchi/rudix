@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { FigureTable } from "@/components/admin/insights/FigureTable";
 import { FigureTile } from "@/components/admin/insights/FigureTile";
+import { usePeriodLink } from "@/components/admin/insights/PeriodSelect";
 import { Section } from "@/components/admin/insights/Section";
 import { useFigures } from "@/components/admin/insights/use-figures";
 import { usePeople } from "@/components/admin/insights/use-people";
@@ -18,6 +19,7 @@ export function UsageReport() {
   const t = useTranslations("reports.usage");
   const usageText = useTranslations("adminUsage");
   const figures = useFigures();
+  const link = usePeriodLink();
   const { nameOf } = usePeople();
   const { data: usage, ...state } = useUsage();
   const { data: questions, ...questionState } = useQuestions();
@@ -45,11 +47,13 @@ export function UsageReport() {
           {...questionState}
           label={t("questions")}
           value={asked === undefined ? null : figures.number(asked)}
+          href={link("/admin/insights/quality?tab=gaps")}
         />
         <FigureTile
           {...state}
           label={t("people")}
           value={usage ? figures.number(people) : null}
+          href={link("/admin/insights/adoption")}
         />
         <FigureTile
           {...questionState}

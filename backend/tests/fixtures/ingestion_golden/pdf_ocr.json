@@ -12,7 +12,7 @@
   "chunks": [
     {
       "child_count": null,
-      "chunk_hash": "113c201e3f5906230ec598e182e01e535b1c80d3ed5d1812b333cd4b279eff34",
+      "chunk_hash": "87d1a57c22cef6ff64cff371cc0f45c18f29ce245fe5b737bfd67a7e51933cd4",
       "chunk_index": 0,
       "chunk_level": null,
       "chunk_type": "text",
@@ -22,14 +22,14 @@
       "parent_chunk_id": null,
       "qdrant_point_id": "document:v1:0",
       "section_path": "page:2",
-      "token_count": 23
+      "token_count": 22
     }
   ],
   "document": {
     "chunk_count": 1,
     "chunking_config_snapshot": {
-      "chunk_overlap_tokens": 120,
-      "chunk_size_tokens": 700,
+      "chunk_overlap_tokens": 60,
+      "chunk_size_tokens": 400,
       "document_profile": "scanned",
       "embedding_model": "text-embedding-3-small",
       "embedding_provider_type": "fake",
@@ -37,15 +37,15 @@
       "index_version": "v1",
       "ocr_applied": true,
       "profile_source": "system_default",
-      "strategy": "token_recursive",
+      "strategy": "structured",
       "strategy_version": "1.0",
       "total_chunk_count": 1,
-      "total_chunk_tokens": 23,
+      "total_chunk_tokens": 22,
       "total_image_blocks": 0,
       "total_table_blocks": 0
     },
     "chunking_profile_version": "1.0",
-    "chunking_strategy": "token_recursive",
+    "chunking_strategy": "structured",
     "dlp_scan_result": null,
     "embedding_provider_type": "fake",
     "embedding_vector_dimension": 1536,
@@ -133,9 +133,9 @@
     "document_id": "document",
     "embedding_batch_count": 1,
     "embedding_cost_usd": 2e-06,
-    "embedding_input_tokens": 23,
+    "embedding_input_tokens": 25,
     "embedding_retry_count": 0,
-    "embedding_total_tokens": 23,
+    "embedding_total_tokens": 25,
     "index_version": "v1",
     "page_count": 2,
     "status": "indexed"
@@ -173,7 +173,7 @@
   "qdrant_upserts": [
     {
       "chunking_profile_version": "1.0",
-      "chunking_strategy": "token_recursive",
+      "chunking_strategy": "structured",
       "collection_name": null,
       "parent_text_chunks": [],
       "point_ids": [
@@ -187,7 +187,7 @@
     {
       "cost_usd": "0.000002",
       "event_type": "document.embedding",
-      "input_tokens": 23,
+      "input_tokens": 25,
       "metadata": {
         "batch_count": 1,
         "chunk_count": 1,
@@ -197,7 +197,7 @@
         "qdrant_batch_count": 1,
         "qdrant_upserted_count": 1,
         "retry_count": 0,
-        "total_tokens": 23
+        "total_tokens": 25
       },
       "model_name": "text-embedding-3-small",
       "output_tokens": null

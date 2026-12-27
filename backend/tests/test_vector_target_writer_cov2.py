@@ -31,8 +31,8 @@ from app.domains.vector_index.services.generation_service import GenerationTarge
 TARGET = GenerationTarget(collection_name="docs_v2", embedding_model="model-b", vector_size=3)
 
 
-def _row(chunk_hash: str | None = "h") -> Any:
-    return SimpleNamespace(id=uuid4(), chunk_hash=chunk_hash)
+def _row(text: str = "text") -> Any:
+    return SimpleNamespace(id=uuid4(), text=text, token_count=2, section_path=None)
 
 
 class _Qdrant:
@@ -72,14 +72,14 @@ class _Embedder:
 
 
 @pytest.mark.asyncio
-async def test_lookup_skips_rows_without_hash_and_survives_qdrant_errors() -> None:
+async def test_lookup_skips_an_empty_batch_and_survives_qdrant_errors() -> None:
     org = uuid4()
     qdrant = _Qdrant()
-    assert await target_writer._lookup(qdrant, TARGET, org, [_row(None)]) == {}
+    assert await target_writer._lookup(qdrant, TARGET, org, []) == {}
     assert qdrant.lookups == 0
 
     broken = _Qdrant(fail=True)
-    assert await target_writer._lookup(broken, TARGET, org, [_row("h1")]) == {}
+    assert await target_writer._lookup(broken, TARGET, org, ["h1"]) == {}
     assert broken.lookups == 1
 
 
@@ -128,7 +128,9 @@ async def test_write_rows_with_nothing_to_write_returns_without_upserting() -> N
         qdrant_service=qdrant,
         embedding_service=_Embedder(),
         target=TARGET,
-        document=SimpleNamespace(organization_id=uuid4(), uploaded_by_user_id=uuid4()),
+        document=SimpleNamespace(
+            organization_id=uuid4(), uploaded_by_user_id=uuid4(), filename="a.pdf"
+        ),
         rows=[],
         parent_text=None,
         ingest_run_id="run-1",

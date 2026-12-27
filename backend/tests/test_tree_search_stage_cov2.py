@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import os
+from contextlib import nullcontext
 from types import SimpleNamespace
 from typing import Any
+from uuid import uuid4
 
 import pytest
 
@@ -55,10 +57,13 @@ def _ctx(select_result: Any) -> Any:
     )
     citation_service = SimpleNamespace(
         build_citations=lambda **_k: SimpleNamespace(
-            citations=[], validation_score=1.0, invalid_chunk_id_count=0
+            citations=[], validation_score=1.0, invalid_chunk_id_count=0, marker_numbers=(None,)
         )
     )
     return SimpleNamespace(
+        question="q",
+        request=SimpleNamespace(organization_id=uuid4()),
+        sessions=SimpleNamespace(short=lambda: nullcontext(None)),
         retrieval=SimpleNamespace(
             freshness_trust_map={},
             freshness_stale_ids=set(),
@@ -109,9 +114,10 @@ async def test_selection_without_a_matching_evaluation_falls_back_to_the_first_c
             selected_candidate=SimpleNamespace(strategy="other"), accepted=True
         )
     )
-    result = await stage._select_and_apply(ctx, [_draft("direct", "First answer")], [])
-    assert result is not None and result.answer == "First answer"
-    assert stubbed == ["First answer"]
+    result = await stage._select_and_apply(ctx, [_draft("direct", "First answer [1]")], [])
+    assert result is not None and result.answer == "First answer [1]"
+    assert stubbed == ["First answer [1]"]
+    # The marker of a citation that was dropped is removed.
     assert ctx.generation.answer == "First answer"
     assert ctx.verification.citation_validation_failed is False
 

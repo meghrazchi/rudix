@@ -4,38 +4,20 @@ Source freshness filtering and trust boosting (F297/F311), table-aware boosting 
 OCR quality downranking (F299), in the order ``query_chat`` applied them.
 """
 
+from functools import partial
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.chat.pipeline.context import ChatContext
 from app.core.config import settings
-from app.domains.chat.services.retrieved_chunk import RetrievedChunk
+from app.domains.chat.services.retrieved_chunk import (
+    RetrievedChunk,
+    rescored,
+    retrieval_order,
+)
 from app.domains.chat.services.table_retrieval_service import is_table_query
 from app.domains.rag_profiles.schemas.rag_profiles import RagProfileConfig
-
-
-def _rescored(chunk: RetrievedChunk, score: float) -> RetrievedChunk:
-    return RetrievedChunk(
-        document_id=chunk.document_id,
-        chunk_id=chunk.chunk_id,
-        filename=chunk.filename,
-        page_number=chunk.page_number,
-        text=chunk.text,
-        similarity_score=score,
-        original_rank=chunk.original_rank,
-        rerank_score=chunk.rerank_score,
-        rerank_rank=chunk.rerank_rank,
-        final_rank=chunk.final_rank,
-        retrieval_source=chunk.retrieval_source,
-        graph_score=chunk.graph_score,
-        graph_hops=chunk.graph_hops,
-        keyword_score=chunk.keyword_score,
-        hybrid_score=chunk.hybrid_score,
-        chunk_type=chunk.chunk_type,
-        chunk_level=chunk.chunk_level,
-        parent_text=chunk.parent_text,
-    )
 
 
 def _profile_config(ctx: ChatContext) -> RagProfileConfig | None:
@@ -103,16 +85,19 @@ async def apply_freshness(ctx: ChatContext, db_session: AsyncSession) -> None:
     if boost_enabled and ret.freshness_trust_map:
         adjusted: list[RetrievedChunk] = []
         for chunk in ret.retrieved_chunks:
-            new_score = freshness.apply_trust_score_multiplier(
-                score=chunk.similarity_score,
-                document_id=str(chunk.document_id),
-                trust_map=ret.freshness_trust_map,
-                org_stale_threshold_days=stale_threshold_days,
+            trusted = rescored(
+                chunk,
+                partial(
+                    freshness.apply_trust_score_multiplier,
+                    document_id=str(chunk.document_id),
+                    trust_map=ret.freshness_trust_map,
+                    org_stale_threshold_days=stale_threshold_days,
+                ),
             )
-            if new_score != chunk.similarity_score:
+            if trusted != chunk:
                 ret.freshness_boosted_count += 1
-            adjusted.append(_rescored(chunk, new_score))
-        ret.retrieved_chunks = sorted(adjusted, key=lambda c: c.similarity_score, reverse=True)
+            adjusted.append(trusted)
+        ret.retrieved_chunks = sorted(adjusted, key=retrieval_order, reverse=True)
 
 
 def apply_table_boost(ctx: ChatContext) -> None:
@@ -141,9 +126,7 @@ def apply_table_boost(ctx: ChatContext) -> None:
         ret.table_chunk_count = ret.table_boost_result.table_chunk_count
         ret.table_query_detected = is_table_query(ctx.question)
         if ret.table_boost_applied:
-            ret.retrieved_chunks = sorted(
-                ret.retrieved_chunks, key=lambda c: c.similarity_score, reverse=True
-            )
+            ret.retrieved_chunks = sorted(ret.retrieved_chunks, key=retrieval_order, reverse=True)
 
 
 async def apply_ocr_quality(ctx: ChatContext, db_session: AsyncSession) -> None:
@@ -167,12 +150,16 @@ async def apply_ocr_quality(ctx: ChatContext, db_session: AsyncSession) -> None:
         return
     adjusted: list[RetrievedChunk] = []
     for chunk in ret.retrieved_chunks:
-        new_score = ocr.apply_quality_score(
-            score=chunk.similarity_score,
-            document_id=str(chunk.document_id),
-            quality_map=ret.ocr_quality_map,
-        )
         if ocr.is_low_confidence(ret.ocr_quality_map.get(str(chunk.document_id))):
             ret.ocr_low_confidence_chunk_count += 1
-        adjusted.append(_rescored(chunk, new_score))
-    ret.retrieved_chunks = sorted(adjusted, key=lambda c: c.similarity_score, reverse=True)
+        adjusted.append(
+            rescored(
+                chunk,
+                partial(
+                    ocr.apply_quality_score,
+                    document_id=str(chunk.document_id),
+                    quality_map=ret.ocr_quality_map,
+                ),
+            )
+        )
+    ret.retrieved_chunks = sorted(adjusted, key=retrieval_order, reverse=True)

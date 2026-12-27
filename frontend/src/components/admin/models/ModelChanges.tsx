@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { AdminTable } from "@/components/admin/kit/AdminTable";
 import { When } from "@/components/admin/kit/When";
 import type { TableColumn } from "@/components/ui/table/types";
+import { useUrlPage } from "@/components/ui/use-url-state";
 import {
   listModelProviderChangeLog,
   type ModelProviderChangeLogEntry,
@@ -19,7 +20,7 @@ const entryId = (entry: ModelProviderChangeLogEntry) => entry.entry_id;
 /** Who changed the models before, and why. */
 export function ModelChanges() {
   const t = useTranslations("adminModelProvider");
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlPage();
   const params = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE };
   const query = useQuery({
     queryKey: queryKeys.modelProviderSettings.changeLog(params),

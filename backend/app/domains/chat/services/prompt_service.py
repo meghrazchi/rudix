@@ -12,6 +12,7 @@ from app.domains.chat.services.answer_prompt_layout import (
     lean_answer_user_message,
     request_instructions,
 )
+from app.domains.chat.services.page_label import page_line, real_page
 from app.domains.chat.services.prompt_cache import (
     PromptLayout,
     prompt_cache_key,
@@ -33,6 +34,8 @@ _LANGUAGE_NAMES: dict[str, str] = {
     "de": "German",
     "es": "Spanish",
     "fr": "French",
+    "ar": "Arabic",
+    "fa": "Persian",
 }
 
 
@@ -62,7 +65,7 @@ def _context_blocks(chunks: list[PromptContextChunk], boundary: str) -> str:
             f"document_id={chunk.document_id}\n"
             f"chunk_id={chunk.chunk_id}\n"
             f"filename={neutralise_markers(chunk.filename)}\n"
-            f"page_number={chunk.page_number}\n"
+            f"{page_line(chunk.filename, chunk.page_number)}"
             f"similarity_score={chunk.similarity_score}\n"
             f"original_rank={chunk.original_rank}\n"
             f"rerank_score={chunk.rerank_score}\n"
@@ -90,7 +93,8 @@ def _lean_context_blocks(chunks: list[PromptContextChunk], boundary: str) -> str
     and scores stay out of the prompt (they are in the debug metadata)."""
     blocks = []
     for index, chunk in enumerate(chunks, start=1):
-        page = f" p.{chunk.page_number}" if chunk.page_number is not None else ""
+        number = real_page(chunk.filename, chunk.page_number)
+        page = f" p.{number}" if number is not None else ""
         header = f"[{citation_ref(index)}] {_lean_header_filename(chunk.filename)}{page}"
         blocks.append(wrap_context(f"{header}\n{neutralise_markers(chunk.text)}", boundary))
     return "\n\n".join(blocks) if blocks else "<none>"

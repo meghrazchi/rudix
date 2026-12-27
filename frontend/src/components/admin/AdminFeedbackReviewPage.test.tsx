@@ -1,15 +1,23 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminFeedbackReviewPage } from "@/components/admin/AdminFeedbackReviewPage";
 import type { AppRole } from "@/lib/auth-session";
 import { apiFailure, createFakeApi } from "@/test/fake-api";
+import { setAddress } from "@/test/live-navigation";
 import { renderWithProviders } from "@/test/render";
 import { testSession } from "@/test/session";
 
 const { api } = vi.hoisted(() => ({
   api: { current: null as unknown as ReturnType<typeof createFakeApi> },
 }));
+vi.mock("next/navigation", () => import("@/test/live-navigation"));
 vi.mock("@/lib/api/request", async (original) => ({
   ...(await original<object>()),
   apiRequest: (...args: Parameters<typeof api.current.request>) =>
@@ -71,6 +79,7 @@ const press = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => {
+  setAddress("/admin/feedback");
   vi.useFakeTimers({
     now: new Date("2026-12-25T10:00:00Z"),
     toFake: ["Date"],
@@ -78,6 +87,9 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_TEAM_MEMBERS_LIST_URL", "/team/members");
   api.current = createFakeApi();
   api.current.reply({
+    "/documents": {
+      items: [{ document_id: "d1", filename: "Policy.pdf" }],
+    },
     [LIST]: {
       items: [
         item(),
@@ -172,7 +184,11 @@ describe("feedback", () => {
     set("Reason", "other");
     set("Confidence from (%)", "10");
     set("Model", " model-a ");
-    set("ID of the document", "d1");
+    const which = () => screen.getByRole("combobox", { name: "Document" });
+    fireEvent.focus(which());
+    fireEvent.mouseDown(
+      await screen.findByRole("option", { name: "Policy.pdf" }),
+    );
     press("Apply");
     await waitFor(() =>
       expect(api.current.callsTo(LIST).at(-1)?.query).toEqual({
@@ -189,6 +205,52 @@ describe("feedback", () => {
     press("More filters (6)");
     expect(screen.getByLabelText("Confidence from (%)")).toHaveValue(10);
     expect(screen.getByLabelText("Model")).toHaveValue("model-a");
+    expect(which()).toHaveValue("Policy.pdf");
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    press("Apply");
+    await screen.findByRole("button", { name: "More filters (5)" });
+    press("More filters (5)");
+    expect(which()).toHaveValue("");
+  });
+
+  it("opens with the filters of a link, without values that make no sense", async () => {
+    setAddress(
+      "/admin/feedback?status=new&rating=down&document_id=d9&confidence_min=0.2&confidence_max=7",
+    );
+    render();
+    await screen.findByRole("button", { name: "More filters (2)" });
+    expect(api.current.callsTo(LIST).at(-1)?.query).toEqual({
+      status: "new",
+      rating: "down",
+      document: "d9",
+      confidence_min: "0.2",
+      limit: "20",
+      offset: "0",
+    });
+    press("More filters (2)");
+    expect(screen.getByRole("combobox", { name: "Document" })).toHaveValue(
+      "d9",
+    );
+  });
+
+  it("forgets a document that was picked but not applied", async () => {
+    setAddress("/admin/feedback?confidence_max=0.4");
+    render();
+    const more = await screen.findByRole("button", {
+      name: "More filters (1)",
+    });
+    expect(api.current.callsTo(LIST).at(-1)?.query).toMatchObject({
+      confidence_max: "0.4",
+    });
+    fireEvent.click(more);
+    const which = () => screen.getByRole("combobox", { name: "Document" });
+    fireEvent.focus(which());
+    fireEvent.mouseDown(
+      await screen.findByRole("option", { name: "Policy.pdf" }),
+    );
+    press("Cancel");
+    fireEvent.click(more);
+    expect(which()).toHaveValue("");
   });
 
   it("shows the question, the answer and the details", async () => {
@@ -222,8 +284,18 @@ describe("feedback", () => {
     });
     set("Severity", "low");
     set("Notes", " Fixed ");
-    set("ID of the test question", "q1");
-    set("ID of the document", "d1");
+    const which = () => screen.getByRole("combobox", { name: "Document" });
+    fireEvent.focus(which());
+    fireEvent.mouseDown(
+      await screen.findByRole("option", { name: "Policy.pdf" }),
+    );
+    expect(which()).toHaveValue("Policy.pdf");
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(which()).toHaveValue("");
+    fireEvent.focus(which());
+    fireEvent.mouseDown(
+      await screen.findByRole("option", { name: "Policy.pdf" }),
+    );
     press("Save");
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     api.current.reply({ [`PATCH ${LIST}/r1`]: item() });
@@ -234,7 +306,7 @@ describe("feedback", () => {
       severity: "low",
       reviewer_notes: "Fixed",
       reviewer_id: "u1",
-      linked_eval_question_id: "q1",
+      linked_eval_question_id: null,
       linked_document_id: "d1",
     });
   });

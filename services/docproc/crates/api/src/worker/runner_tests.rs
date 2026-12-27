@@ -344,3 +344,50 @@ fn the_service_runner_starts_this_binary_as_a_worker() {
         assert!(!value.contains("0123456789abcdef"), "{name}");
     }
 }
+
+#[tokio::test]
+async fn a_worker_above_its_memory_limit_is_killed_and_reaped() {
+    let metrics = metrics();
+    let runner = shell("exec sleep 30", &[], &metrics).with_memory_limit(MemoryLimit {
+        max_bytes: 100,
+        probe: |_| Some(101),
+    });
+    let slot = Arc::new(());
+    let started = std::time::Instant::now();
+    let result = runner.run(&request(), b"%PDF-1.7", CAP, slot.clone()).await;
+    assert_eq!(result, Err(WorkerFailure::MemoryLimit));
+    assert!(
+        started.elapsed() < Duration::from_secs(20),
+        "not waited for"
+    );
+    assert_eq!(Arc::strong_count(&slot), 1, "slot released after exit");
+    assert_eq!(exits(&metrics, "memory_limit"), 1);
+    assert_eq!(exits(&metrics, "crashed"), 0);
+}
+
+#[tokio::test]
+async fn a_worker_below_its_memory_limit_answers() {
+    let metrics = metrics();
+    let file = answer_file();
+    let runner = shell(
+        "cat > /dev/null; sleep 0.2; cat \"$1\"",
+        &[file.arg()],
+        &metrics,
+    )
+    .with_memory_limit(MemoryLimit::new(1 << 40));
+    let result = runner.run(&request(), b"%PDF-1.7", CAP, ()).await;
+    assert_eq!(result, Ok(answer()));
+    assert_eq!(exits(&metrics, "ok"), 1);
+}
+
+/// The real reading: a shell that fills a variable with 64 MiB passes a 32 MiB limit.
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn a_growing_process_is_measured_and_killed() {
+    let metrics = metrics();
+    let script = "cat > /dev/null; x=$(head -c 67108864 /dev/zero | tr '\\0' a); sleep 30; echo $x";
+    let runner = shell(script, &[], &metrics).with_memory_limit(MemoryLimit::new(32 * 1024 * 1024));
+    let result = runner.run(&request(), b"%PDF-1.7", CAP, ()).await;
+    assert_eq!(result, Err(WorkerFailure::MemoryLimit));
+    assert_eq!(exits(&metrics, "memory_limit"), 1);
+}

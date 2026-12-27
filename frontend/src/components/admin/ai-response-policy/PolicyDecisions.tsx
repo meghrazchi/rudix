@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
@@ -9,6 +9,7 @@ import { AdminTable } from "@/components/admin/kit/AdminTable";
 import { StateText } from "@/components/admin/kit/StateText";
 import { When } from "@/components/admin/kit/When";
 import type { TableColumn } from "@/components/ui/table/types";
+import { useUrlFilter, useUrlPage } from "@/components/ui/use-url-state";
 import {
   listPolicyEvaluationLogs,
   type PolicyEvaluationLogResponse,
@@ -24,8 +25,8 @@ const logId = (log: PolicyEvaluationLogResponse) => log.log_id;
 export function PolicyDecisions() {
   const t = useTranslations("adminAnswerRules");
   const ruleText = useRuleText();
-  const [outcome, setOutcome] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
+  const [outcome, setOutcome] = useUrlFilter<string>("outcome", OUTCOMES);
+  const [page, setPage] = useUrlPage();
   const params = {
     ...(outcome ? { outcome: outcome as PolicyOutcome } : {}),
     limit: PAGE_SIZE,

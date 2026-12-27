@@ -105,13 +105,8 @@ export function useChatSourceQueries({
     () => connectorConnectionsQuery.data?.items ?? [],
     [connectorConnectionsQuery.data?.items],
   );
-  const connectorDocumentCount = useMemo(
-    () =>
-      connectorConnections.reduce(
-        (total, connection) => total + connection.source_count,
-        0,
-      ),
-    [connectorConnections],
+  const hasConnectorSources = connectorConnections.some(
+    (connection) => connection.source_count > 0,
   );
 
   const composerCollections = useMemo(
@@ -209,7 +204,7 @@ export function useChatSourceQueries({
     collections,
     connectorConnectionsQuery,
     connectorConnections,
-    connectorDocumentCount,
+    hasConnectorSources,
     composerCollections,
     composerConnectorConnections,
     composerIndexedDocuments,

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -8,6 +9,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.application.automations.owner_changes import pause_all_of
 from app.auth.dependencies import require_permission
 from app.auth.foreign_identity import refuse_foreign_password_set
 from app.auth.models import AuthenticatedPrincipal
@@ -164,8 +166,6 @@ async def _revoke_user_sessions(
     organization_id: UUID,
     reason: str,
 ) -> int:
-    from datetime import UTC, datetime
-
     now = datetime.now(UTC)
     result = await session.execute(
         select(AuthRefreshSession).where(
@@ -604,6 +604,12 @@ async def deactivate_team_member(
             revoked_sessions=revoked_count,
             reason="member_deactivated",
         )
+        await pause_all_of(
+            db_session,
+            organization_id=organization_id,
+            user_id=user.id,
+            now=datetime.now(UTC),
+        )
 
     await audit_log_service.record(
         db_session,
@@ -646,8 +652,6 @@ async def set_member_password(
     ],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> SetMemberPasswordResponse:
-    from datetime import UTC, datetime
-
     organization_id = _organization_id_from_principal(principal)
     actor_user_id = _user_id_from_principal(principal)
     request_id = _request_id_from_request(request)
@@ -751,6 +755,12 @@ async def remove_team_member(
             member_id=str(member.id),
             revoked_sessions=revoked_count,
             reason="member_removed",
+        )
+        await pause_all_of(
+            db_session,
+            organization_id=organization_id,
+            user_id=member.user_id,
+            now=datetime.now(UTC),
         )
 
     await team_repository.delete_member(db_session, member=member)

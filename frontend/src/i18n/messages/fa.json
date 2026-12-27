@@ -20,7 +20,8 @@
       "documents": "سندها",
       "teamSecurity": "تیم و امنیت",
       "account": "حساب",
-      "other": "سایر"
+      "other": "سایر",
+      "automations": "خودکارها"
     },
     "loading": "در حال بارگذاری اعلان‌ها…",
     "loadError": "اعلان‌ها بارگذاری نشدند.",
@@ -39,7 +40,8 @@
       "billing_warning": "هشدارهای صورت‌حساب",
       "onboarding_reminder": "یادآورهای شروع کار",
       "email_verification": "تأیید ایمیل",
-      "password_reset": "بازنشانی گذرواژه"
+      "password_reset": "بازنشانی گذرواژه",
+      "automation_result": "نتیجه‌های تازه خودکارها"
     },
     "mandatoryBadge": "همیشه روشن",
     "mandatoryHint": "دعوت‌ها و هشدارهای امنیتی همیشه ارسال می‌شوند تا هیچ تغییری در دسترسی یا حساب را از دست ندهید.",
@@ -2568,15 +2570,12 @@
       "bodyPlural": "در آستانه حذف دائمی {count} سند هستید. همه بخش‌ها، بردارها، فایل‌های ذخیره‌شده و پیش‌نمایش‌های مرتبط حذف خواهند شد. اسناد تحت دستور حفظ حقوقی نادیده گرفته می‌شوند.",
       "bodySingle": "در آستانه حذف دائمی {filename} هستید. همه بخش‌ها، بردارها، فایل‌های ذخیره‌شده و پیش‌نمایش‌های مرتبط حذف خواهند شد.",
       "warning": "این اقدام قابل بازگشت نیست.",
-      "cancel": "لغو",
       "confirm": "حذف دائمی"
     },
     "uploadModal": {
-      "title": "مرکز بارگذاری",
+      "title": "بارگذاری سندها",
       "subtitle": "فایل‌ها را رها کنید یا برای انتخاب کلیک کنید. قالب‌های پشتیبانی‌شده: {types}.",
-      "historyAriaLabel": "تاریخچه بارگذاری",
-      "closeAriaLabel": "بستن مرکز بارگذاری",
-      "historyTitle": "تاریخچه بارگذاری (این نشست)",
+      "historyTitle": "بارگذاری‌شده از زمان باز شدن این صفحه",
       "historyOk": "موفق",
       "historyFailed": "ناموفق",
       "historyCanceled": "لغوشده",
@@ -2589,25 +2588,35 @@
       "collectionLabel": "مجموعه",
       "collectionNone": "- بدون مجموعه -",
       "tagsLabel": "برچسب‌ها",
-      "tagsHint": "(جداشده با ویرگول)",
+      "tagsHint": "با ویرگول جدا شود",
       "sourceLabel": "منبع",
       "languageLabel": "زبان",
       "languageAuto": "- تشخیص خودکار -",
-      "retentionLabel": "رده نگه‌داری",
+      "retentionLabel": "نگهداری",
       "retentionDefault": "- پیش‌فرض -",
       "notesLabel": "یادداشت‌ها",
       "queueTitle": "صف ({active} فعال)",
       "queueProgress": "{done}/{total} انجام‌شده",
       "cancelAll": "لغو همه",
-      "queuedForIndexing": "برای نمایه‌سازی در صف قرار گرفت",
-      "duplicateQueued": "تکراری؛ در صف قرار گرفت",
-      "uploading": "در حال بارگذاری…",
       "retentionClass": {
         "standard": "استاندارد",
         "confidential": "محرمانه",
         "legal_hold": "حفظ حقوقی",
         "archive": "بایگانی",
         "gdpr_restricted": "محدودشده طبق GDPR"
+      },
+      "historyBatch": "{time}، {count, plural, one {# فایل} other {# فایل}}",
+      "sourceHint": "فایل‌ها از کجا آمده‌اند، مثلاً یک نشانی وب",
+      "retryFile": "بارگذاری دوبارهٔ {name}",
+      "cancelFile": "لغو بارگذاری {name}",
+      "state": {
+        "pending": "در انتظار",
+        "uploading": "در حال بارگذاری",
+        "queued": "بارگذاری شد، در حال آماده‌سازی",
+        "queued_duplicate": "از قبل موجود، در حال آماده‌سازی",
+        "success": "انجام شد",
+        "failed": "ناموفق",
+        "canceled": "لغو شد"
       }
     },
     "chunkingDiagnostics": {
@@ -2684,7 +2693,7 @@
       "copied": "کپی شد",
       "back": "بازگشت به اسناد",
       "askInChat": "پرسش در گفت‌وگو",
-      "viewPipeline": "مشاهده خط لوله",
+      "viewPipeline": "مراحل پردازش",
       "moreActions": "کارهای بیشتر",
       "reindex": "بازنمایه‌سازی",
       "reindexQueueing": "در حال افزودن به صف...",
@@ -2798,7 +2807,7 @@
       },
       "rec": {
         "retryIndexing": "پس از بررسی دسترس‌پذیری ارائه‌دهنده و سلامت صف، نمایه‌سازی را دوباره امتحان کنید.",
-        "openPipeline": "برای بررسی گزارش‌های اجرای مرتبط با مرحله ناموفق چرخه عمر، کاوشگر خط لوله را باز کنید.",
+        "openPipeline": "مراحل پردازش را باز کنید تا ببینید کجا و چرا متوقف شد.",
         "smallerChunks": "برای اسناد بسیار بزرگ، از بازنمایه‌سازی با اندازه بخش کوچک‌تر استفاده کنید تا کیفیت بازیابی بهتر شود.",
         "noErrors": "هیچ خطای مسدودکننده فعالی شناسایی نشد. نمایه فعلی برای بازیابی سالم است."
       },
@@ -2827,8 +2836,6 @@
       "qualityWorkflowDescription": "وضعیتی را که اولویت بازیابی و هشدارهای منبع را کنترل می‌کند به‌روز کنید.",
       "saveQuality": "ذخیره کیفیت",
       "qualityState": "وضعیت کیفیت",
-      "qualityOwnerId": "شناسه مسئول کیفیت",
-      "reviewerId": "شناسه بازبین",
       "reviewDue": "مهلت بررسی",
       "reviewDate": "تاریخ بررسی",
       "expiryDate": "تاریخ انقضا",
@@ -2899,11 +2906,12 @@
         "quarantined": "پرونده تا بررسی مدیر نگه داشته می‌شود.",
         "blocked": "یک قانون حفاظت از داده این پرونده را مسدود کرد.",
         "retained_by_policy": "یک قانون نگهداری این پرونده را حفظ می‌کند. هنوز حذف‌شدنی نیست."
-      }
+      },
+      "personIdHint": "فهرست اعضا برای شما نمایش داده نمی‌شود؛ شناسه فرد را وارد کنید."
     },
     "relations": {
       "title": "اسناد مرتبط",
-      "description": "اسنادی که از راه ارجاع، نسخه، تکرار یا محتوای مشابه به این سند پیوند دارند. فقط اسنادی نمایش داده می‌شوند که می‌توانید باز کنید.",
+      "description": "اسنادی که از راه ارجاع، نسخه، رونوشت، پیوست یا محتوای مشابه به این سند پیوند دارند. فقط اسنادی نمایش داده می‌شوند که می‌توانید باز کنید.",
       "viewLabel": "نما",
       "viewList": "فهرست",
       "viewGraph": "گراف",
@@ -2913,7 +2921,7 @@
       "forbiddenTitle": "نمی‌توانید روابط را ببینید",
       "forbiddenDescription": "برای دیدن روابط اسناد به مجوز مشاهدهٔ گراف نیاز است. از مدیر دسترسی بخواهید.",
       "unavailableTitle": "روابط در دسترس نیستند",
-      "unavailableDescription": "گراف روابط اسناد خاموش است یا اکنون در دسترس نیست.",
+      "unavailableDescription": "روابط خاموش هستند یا اکنون خوانده نمی‌شوند.",
       "previous": "قبلی",
       "next": "بعدی",
       "depthLabel": "عمق",
@@ -2943,6 +2951,11 @@
         "similar_content": "محتوای مشابه",
         "shares_entities": "موجودیت‌های مشترک",
         "co_cited": "با هم استناد شده",
+        "amends": "اصلاح می‌کند",
+        "amended_by": "اصلاح‌شده با",
+        "part_of": "پیوست به",
+        "has_part": "پیوست‌ها و بخش‌ها",
+        "same_number": "شمارهٔ یکسان",
         "related": "مرتبط"
       }
     }
@@ -3051,7 +3064,6 @@
       "citationDetailsTitle": "جزئیات ارجاع",
       "citationPositionMetric": "موقعیت",
       "citationPositionPage": "صفحه {page}",
-      "citationPositionChunk": "بخش {chunk}",
       "citationRelevanceMetric": "امتیاز ارتباط",
       "citationReferencedContext": "زمینه ارجاع‌شده",
       "citationFullDocument": "سند کامل",
@@ -3066,7 +3078,6 @@
       "citationReadCollectionInsights": "همه منابع این پاسخ",
       "citationPage": "• صفحه {page}",
       "citationPassage": "بخش زیر به‌عنوان نتیجه‌ای با ارتباط بالا برای پرس‌وجوی شما از پایگاه دانش نمایه‌شده بازیابی شده است.",
-      "citationSection": "بخش: {section}",
       "citationSynced": "همگام‌سازی در {date}",
       "snippetUnavailable": "پیش‌نمایش برای این ارجاع در دسترس نیست.",
       "retrievalScore": "امتیاز بازیابی: {score}.",
@@ -3150,13 +3161,13 @@
       "assistantName": "Rudix AI",
       "explainAnswerShort": "توضیح پاسخ",
       "staleCitationsNotice": "برخی ارجاع‌ها از منابع قدیمی، منقضی یا بایگانی‌شده آمده‌اند.",
-      "loadingChunkText": "در حال بارگذاری متن قطعه...",
       "citationScoreLower": "امتیاز {score}",
       "chatActions": "گزینه‌های گفتگو",
       "suggestionsLabel": "پرسش‌هایی با پاسخ تأییدشده",
       "stoppedNotice": "شما این پاسخ را متوقف کردید.",
       "askAgain": "پرسیدن دوباره",
-      "offlineNotice": "شما آفلاین هستید. پس از برقراری اتصال می‌توانید پرسش خود را بفرستید."
+      "offlineNotice": "شما آفلاین هستید. پس از برقراری اتصال می‌توانید پرسش خود را بفرستید.",
+      "sourcesFiles": "{count, plural, one {# فایل} other {# فایل}}"
     },
     "composer": {
       "selectScope": "انتخاب محدوده",
@@ -3229,9 +3240,7 @@
       "similarity": "Similarity: {score}",
       "score": "Score: {score}",
       "citedExcerpt": "بخش ارجاع‌شده",
-      "highlightUnavailable": "Exact highlight unavailable. Showing the cited excerpt as received.",
       "keyboardHelp": "Use Left and Right arrows to move between citations, Home and End to jump to the first or last citation, and Escape to close. The highlighted excerpt shows the cited evidence.",
-      "previewLimit": "Showing the first {count} citations to keep the preview responsive.",
       "sourceWarning": "This citation references a source that may be stale, expired, deprecated, or still under review.",
       "loading": "Loading",
       "tryAgain": "تلاش دوباره",
@@ -3307,6 +3316,19 @@
         "extraction": "Table extraction",
         "dimensions": "({rows} rows × {columns} columns)",
         "headers": "Headers: {headers}"
+      },
+      "passage": {
+        "failed": "منبع باز نشد. این نقل‌قول همان‌گونه است که ارجاع داده شده بود.",
+        "page": "صفحه {page}",
+        "pageOf": "صفحه {page} از {total}",
+        "pageImage": "صفحه {page} از {filename}",
+        "placeUnknown": "جمله دقیق مشخص نیست. این بخشی از فایل است که پاسخ از آن استفاده کرده است.",
+        "pageUnavailable": "اکنون نمی‌توان صفحه را نمایش داد.",
+        "mark": {
+          "exact": "نقل‌قول روی صفحه مشخص شده است.",
+          "area": "نقل‌قول در بخش مشخص‌شده صفحه است. واژه‌های دقیق آن را نمی‌توان مشخص کرد.",
+          "none": "نقل‌قول در تصویر صفحه پیدا نشد، بنابراین چیزی روی آن مشخص نشده است."
+        }
       }
     },
     "trustPanel": {
@@ -3557,7 +3579,8 @@
         "unreviewedSources": "منابع بازبینی‌نشده",
         "deprecatedSources": "منابع منسوخ",
         "allExcludedFallback": "جایگزین در صورت کنار گذاشتن همه",
-        "ocrLowChunks": "قطعه‌های OCR با اطمینان پایین"
+        "ocrLowChunks": "قطعه‌های OCR با اطمینان پایین",
+        "filesFound": "فایل‌های دارای نتیجه"
       },
       "method": {
         "title": "راهبرد جست‌وجو",
@@ -3600,10 +3623,6 @@
         "unsupported": "بدون پشتوانه",
         "removed": "حذف‌شده",
         "verifierModel": "مدل تأییدکننده"
-      },
-      "excerpt": {
-        "cited": "گزیده ارجاع‌شده",
-        "chunk": "متن قطعه ارجاع‌شده"
       },
       "depth": {
         "title": "بررسی‌های این پرسش",
@@ -3657,6 +3676,10 @@
         "addedPassages": "بخش‌های افزوده‌شده",
         "superseded": "منابع دارای جایگزین جدیدتر",
         "injectionDropped": "بخش‌های کنارگذاشته‌شده برای ایمنی",
+        "copiesRemoved": "رونوشت‌های تکراری کنارگذاشته‌شده",
+        "outdatedReplaced": "پاسخ از <current>{currentName}</current> استفاده می‌کند که نسخهٔ جدیدتر {old} است.",
+        "outdatedNotice": "نسخهٔ جدیدتری از {old} وجود دارد: <current>{currentName}</current>.",
+        "usedTitle": "فایل‌های مرتبط استفاده‌شده",
         "reasons": {
           "supersedes": "جایگزین",
           "superseded_by": "جایگزین‌شده با",
@@ -3669,6 +3692,11 @@
           "similar_content": "محتوای مشابه",
           "shares_entities": "موجودیت‌های مشترک",
           "co_cited": "با هم استناد شده",
+          "amends": "اصلاح می‌کند",
+          "amended_by": "اصلاح‌شده با",
+          "part_of": "پیوست به",
+          "has_part": "پیوست‌ها و بخش‌ها",
+          "same_number": "شمارهٔ یکسان",
           "related": "مرتبط"
         }
       }
@@ -3684,7 +3712,6 @@
         "edit": "ویرایش بازخورد",
         "new": "گزارش مشکل"
       },
-      "closeAria": "بستن پنجره بازخورد",
       "issueType": "نوع مشکل (اختیاری)",
       "categoryLegend": "دسته‌بندی بازخورد",
       "noneOfAbove": "هیچ‌کدام از موارد بالا",
@@ -3737,7 +3764,6 @@
       },
       "trust": {
         "title": "گزارش مشکل پاسخ",
-        "closeAria": "بستن پنجره گزارش",
         "question": "این پاسخ چه ایرادی دارد؟",
         "categoryLegend": "دسته مشکل",
         "otherNotListed": "سایر / فهرست‌نشده",
@@ -3756,11 +3782,9 @@
         "7d": "۷ روز",
         "30d": "۳۰ روز"
       },
-      "close": "بستن",
       "copyLink": "کپی پیوند",
       "revokeLink": "لغو پیوند",
-      "createLink": "ایجاد پیوند",
-      "expiresLabel": "انقضا:",
+      "expiresLabel": "انقضا",
       "generate": "تولید پیوند",
       "creating": "در حال ایجاد...",
       "loadingLinks": "در حال بارگذاری پیوندهای اشتراک‌گذاری...",
@@ -3778,7 +3802,8 @@
         "userIdsPlaceholder": "uuid-1, uuid-2, ...",
         "requirePassword": "نیاز به گذرواژه",
         "passwordPlaceholder": "گذرواژه پیوند را وارد کنید (حداقل ۴ نویسه)",
-        "noActive": "پیوند اشتراک‌گذاری فعالی برای این پاسخ وجود ندارد."
+        "noActive": "پیوند اشتراک‌گذاری فعالی برای این پاسخ وجود ندارد.",
+        "people": "افرادی که می‌توانند آن را باز کنند"
       },
       "sessionModal": {
         "title": "اشتراک‌گذاری نشست",
@@ -3800,7 +3825,6 @@
         "sessionForbidden": "این پیوند اشتراک‌گذاری با حساب شما قابل دسترسی نیست. باید عضو سازمانی باشید که آن را ایجاد کرده است.",
         "notFound": "پیوند اشتراک‌گذاری یافت نشد",
         "answerHeading": "پاسخ اشتراک‌گذاری‌شده",
-        "sessionHeading": "نشست اشتراک‌گذاری‌شده",
         "sessionFallbackTitle": "نشست اشتراک‌گذاری‌شده",
         "shared": "اشتراک‌گذاری {date}",
         "sharedExpires": "اشتراک‌گذاری {date} · انقضا {expires}",
@@ -3818,957 +3842,776 @@
         "document": "سند",
         "pageN": "صفحه {page}",
         "archived": "بایگانی‌شده"
-      }
+      },
+      "copied": "کپی شد"
     }
   },
   "evaluations": {
-    "title": "ارزیابی‌ها",
-    "description": "کیفیت خط لوله RAG را ارزیابی کنید",
-    "runEvaluation": "اجرای ارزیابی",
-    "noEvaluations": "هنوز ارزیابی‌ای وجود ندارد",
-    "header": {
-      "title": "پیش از انتشار پاسخ‌ها، کیفیت RAG را بررسی کنید",
-      "description": "کیفیت بازیابی، استنادپذیری، تأخیر و پسرفت‌ها را در مجموعه‌داده‌های ارزیابی اندازه‌گیری کنید.",
-      "readOnly": "می‌توانید نتایج را ببینید، اما فقط مالکان و مدیران می‌توانند اجرا را آغاز کنند."
-    },
-    "startRun": "شروع اجرای ارزیابی",
-    "newSet": "مجموعه جدید",
-    "pipelineExplorer": "کاوشگر خط لوله",
-    "actionRestricted": "این عملیات محدود شده است.",
-    "unavailable": "در دسترس نیست",
-    "unavailablePayload": "این شاخص در پاسخ فعلی موجود نیست.",
-    "active": "فعال",
-    "compare": "مقایسه",
-    "comparing": "در حال مقایسه",
-    "recentRuns": "اجراهای اخیر",
-    "selectedSet": "مجموعه انتخاب‌شده",
-    "configuredLlm": "LLM: پیکربندی‌شده",
-    "configuredReranker": "بازرتبه‌بند: پیکربندی‌شده",
-    "statuses": {
-      "queued": "در صف",
-      "running": "در حال اجرا",
-      "completed": "تکمیل‌شده",
+    "status": {
+      "queued": "در انتظار",
+      "running": "در حال بررسی",
+      "completed": "انجام شد",
       "failed": "ناموفق",
-      "cancelled": "لغوشده",
-      "unknown": "نامشخص"
+      "cancelling": "در حال توقف",
+      "cancelled": "متوقف شد"
     },
-    "columns": {
-      "name": "نام",
-      "author": "نویسنده",
-      "questions": "پرسش‌ها",
-      "p95Latency": "تأخیر P95",
-      "score": "امتیاز",
-      "status": "وضعیت",
-      "run": "اجرا",
-      "dataset": "مجموعه‌داده",
-      "regressions": "پسرفت‌ها",
-      "startedBy": "اجراکننده",
-      "duration": "مدت",
-      "created": "ایجادشده"
+    "outcome": {
+      "completed_with_errors": "انجام شد، برخی پرسش‌ها ناموفق بودند",
+      "budget_exceeded": "در سقف هزینه متوقف شد"
     },
-    "kpis": {
-      "ariaLabel": "شاخص‌های کیفیت ارزیابی",
-      "hitRateAt10": "نرخ موفقیت @ 10",
-      "hitRateHelper": "بخش‌های مرتبط بازیابی‌شده برای پرسش‌های ارزیابی",
-      "precision": "دقت",
-      "precisionHelper": "دقت استناد به منابع",
-      "recall": "بازیابی",
-      "recallHelper": "پوشش موارد موفق",
-      "faithfulness": "وفاداری",
-      "faithfulnessHelper": "امتیاز وفاداری به منبع"
+    "change": {
+      "better": "{count, plural, other {{points} امتیاز بهتر}}",
+      "worse": "{count, plural, other {{points} امتیاز بدتر}}",
+      "same": "بدون تغییر"
     },
-    "sets": {
-      "title": "مجموعه‌های ارزیابی",
-      "emptyTitle": "هنوز مجموعه ارزیابی وجود ندارد",
-      "emptyDescription": "برای سازمان‌دهی پرسش‌های آزمایشی و پاسخ‌های مورد انتظار، یک مجموعه بسازید."
+    "lastChecked": {
+      "now": "اکنون در حال بررسی",
+      "never": "هنوز بررسی نشده",
+      "notRecent": "در بررسی‌های اخیر نیست",
+      "unknown": "بارگیری نشد"
     },
-    "runs": {
-      "emptyTitle": "هنوز اجرای ارزیابی وجود ندارد",
-      "emptyDescription": "وقتی مجموعه‌داده دارای موارد آزمایشی شد، نخستین اجرا را آغاز کنید.",
-      "noMatchTitle": "هیچ اجرایی با فیلترها مطابقت ندارد",
-      "noMatchDescription": "برای دیدن اجراها، فیلترها را بازنشانی یا اصلاح کنید.",
-      "viewAll": "مشاهده همه اجراها",
-      "caption": "اجراهای ارزیابی همراه با وضعیت، امتیاز، پسرفت، مسئول، مدت و زمان ایجاد.",
-      "recentEmptyTitle": "اجرای ارزیابی اخیری وجود ندارد",
-      "recentEmptyDescription": "اجراهای ارزیابی اخیر اینجا نمایش داده می‌شوند."
-    },
-    "insights": {
-      "latenciesP95": "تأخیرها (P95)",
-      "retrieval": "بازیابی",
-      "generation": "تولید",
-      "coldStart": "شروع سرد",
-      "warm": "گرم",
-      "context": "زمینه",
-      "hallucinationRisk": "خطر توهم",
-      "breakdown": "جزئیات",
-      "noPriorDelta": "بدون مقایسه قبلی",
-      "decrease": "کاهش {value}٪",
-      "increase": "افزایش {value}٪",
-      "nextScheduled": "اجرای برنامه‌ریزی‌شده بعدی",
-      "triggerManually": "اجرای دستی",
-      "quickStart": "شروع اجرای ارزیابی",
-      "nightlyBaseline": "خط مبنای شبانه"
-    },
-    "filters": {
-      "ariaLabel": "فیلترهای اجرای ارزیابی",
-      "searchRuns": "جستجوی اجراها",
-      "searchPlaceholder": "نام یا شناسه اجرا",
-      "allStatuses": "همه وضعیت‌ها",
-      "allDatasets": "همه مجموعه‌داده‌ها",
-      "owner": "مسئول",
-      "allOwners": "همه مسئولان",
-      "dateFrom": "از",
-      "dateTo": "تا",
-      "sortRuns": "مرتب‌سازی اجراها",
-      "newest": "جدیدترین",
-      "oldest": "قدیمی‌ترین",
-      "scoreHigh": "بیشترین امتیاز",
-      "scoreLow": "کمترین امتیاز",
-      "statusAz": "وضعیت الفبا",
-      "reset": "بازنشانی فیلترها"
-    },
-    "inspector": {
-      "title": "بازرس اجرا",
-      "description": "پیش از بررسی موارد ناموفق، اجراها را جستجو، فیلتر و مقایسه کنید.",
-      "runDetail": "جزئیات اجرا",
-      "comparisonView": "نمای مقایسه",
-      "selectSecondRun": "برای مقایسه، اجرای دوم را از جدول بالا انتخاب کنید",
-      "noRunTitle": "اجرایی انتخاب نشده است",
-      "noRunDescription": "برای بررسی جزئیات کیفیت، یک اجرای اخیر را انتخاب یا اجرای جدیدی آغاز کنید."
-    },
-    "onboarding": {
-      "title": "ابتدا پایگاه دانش خود را بسازید",
-      "description": "پیش از تنظیم ارزیابی‌ها، اسناد را بارگذاری و نمایه‌سازی کنید و با آن‌ها گفتگو کنید.",
-      "uploadDocuments": "بارگذاری اسناد",
-      "goToChat": "رفتن به گفتگو"
-    },
-    "pagination": {
-      "page": "صفحه",
-      "of": "از",
-      "previous": "قبلی",
-      "next": "بعدی"
+    "documents": {
+      "search": "جستجوی سند با نام",
+      "chosen": "سندهای انتخاب‌شده",
+      "remove": "حذف {name}",
+      "none": "سندی با این نام نیست"
     },
     "errors": {
-      "accessRestrictedTitle": "دسترسی به ارزیابی‌ها محدود است",
-      "accessRestrictedDescription": "نقش شما اجازه مشاهده ارزیابی‌های این سازمان را ندارد.",
-      "backendUnavailableTitle": "سرویس ارزیابی اکنون در دسترس نیست",
-      "backendUnavailableDescription": "نقاط پایانی ارزیابی موقتاً در دسترس نیستند. کمی بعد دوباره تلاش کنید.",
-      "runPermission": "فقط مالکان و مدیران می‌توانند ارزیابی را اجرا کنند.",
-      "runRestrictedTitle": "جزئیات اجرا محدود است",
-      "runRestrictedDescription": "اجازه بررسی این اجرای ارزیابی را ندارید.",
-      "runNotFoundTitle": "اجرا پیدا نشد یا در دسترس نیست",
-      "runNotFoundDescription": "ممکن است اجرا متعلق به سازمان دیگری باشد یا حذف شده باشد.",
-      "createSetPermission": "فقط مالکان و مدیران می‌توانند مجموعه ارزیابی بسازند.",
-      "setNameRequired": "نام مجموعه الزامی است."
+      "cost_limit_unpriced_model": "سقف هزینه اینجا ممکن نیست: یکی از مدل‌ها قیمت ندارد.",
+      "requires_run_engine_v2": "یکی از این تنظیمات برای سازمان شما فعال نیست.",
+      "executor_not_allowed": "این روش پاسخ‌گویی با مجموعه پرسش سازگار نیست.",
+      "cancel_not_supported": "این بررسی قابل توقف نیست.",
+      "retry_not_supported": "پرسش‌های ناموفق این بررسی را نمی‌توان دوباره پرسید.",
+      "run_not_finished": "بررسی هنوز تمام نشده است.",
+      "nothing_to_retry": "هیچ پرسشی ناموفق نبود، چیزی برای تکرار نیست.",
+      "interval_too_short": "این خیلی زیاد است. فاصله بیشتری انتخاب کنید.",
+      "invalid_cron": "این عبارت cron معتبر نیست.",
+      "invalid_timezone": "این منطقه زمانی شناخته‌شده نیست.",
+      "schedule_limit_reached": "به سقف تعداد زمان‌بندی‌ها رسیده‌اید. ابتدا یکی را حذف کنید.",
+      "idempotency_key_reused": "این بررسی قبلا با تنظیمات دیگری شروع شده است. پنجره را ببندید و دوباره تلاش کنید.",
+      "dataset_not_published": "ابتدا مجموعه پرسش را منتشر کنید.",
+      "dataset_snapshot_unavailable": "پرسش‌هایی از این نسخه حذف شده‌اند. مجموعه را دوباره منتشر کنید."
     },
-    "chunkingComparison": {
-      "title": "مقایسه راهبردهای تکه‌بندی",
-      "description": "نتایج سطح پرسش زیر هدف اصلی را نشان می‌دهد. این پنل همه پروفایل‌های پیکربندی‌شده را روی همان مجموعه ارزیابی مقایسه می‌کند.",
-      "targets": "{count, plural, one {# هدف} other {# هدف}}",
-      "columns": {
-        "profile": "پروفایل",
-        "strategy": "راهبرد",
-        "score": "امتیاز",
-        "retrieval": "بازیابی",
-        "citation": "ارجاع",
-        "faithfulness": "وفاداری",
-        "chunks": "قطعه‌ها",
-        "avgTokens": "میانگین توکن",
-        "notFound": "یافت‌نشده",
-        "regression": "پسرفت"
-      },
-      "targetN": "هدف {n}",
-      "versionUnavailable": "نسخه در دسترس نیست",
-      "unknown": "نامشخص",
-      "clear": "بدون مشکل",
-      "metricFallback": "معیار",
-      "bestByDocumentType": "بهترین بر اساس نوع سند",
-      "noDocumentTypes": "تفکیک بر اساس نوع سند در دسترس نیست.",
-      "bestByUseCase": "بهترین بر اساس مورد استفاده",
-      "noUseCases": "تفکیک بر اساس مورد استفاده در دسترس نیست."
+    "metrics": {
+      "overall": "نتیجه",
+      "found": "یافتن منبع درست",
+      "foundEarly": "منبع درست در بالای فهرست",
+      "foundAll": "یافتن همه منابع لازم",
+      "foundOnly": "منابع مناسب در میان یافته‌ها",
+      "foundOrder": "ترتیب منابع",
+      "citations": "ارجاع‌های درست",
+      "citationsAll": "ارجاع به منابع لازم",
+      "faithful": "وفاداری به منابع",
+      "relevant": "پاسخ به خود پرسش",
+      "correct": "پاسخ درست",
+      "facts": "بیان نکته‌های لازم",
+      "likeExpected": "شباهت به پاسخ مورد انتظار",
+      "language": "زبان درست",
+      "forbidden": "بیان مطلب ممنوع",
+      "notFound": "پرسش‌های بی‌پاسخ",
+      "refusal": "خودداری بجا از پاسخ",
+      "safety": "قبولی در آزمون‌های ایمنی",
+      "time": "زمان هر پاسخ",
+      "slowest": "زمان ۵٪ کندترین‌ها",
+      "cost": "هزینه",
+      "costPerQuestion": "هزینه هر پرسش",
+      "unreadable": "پاسخ‌های ناخوانای مدل",
+      "timeouts": "کندی بیش از حد مدل",
+      "fallback": "نیاز به مدل جایگزین"
     },
-    "multilingual": {
-      "coverageWarning": "پوشش ناکافی (کمتر از ۵ پرسش) برای: <strong>{languages}</strong>. موارد بیشتری اضافه کنید تا این معیارها از نظر آماری قابل اعتماد شوند.",
-      "lowBadge": "کم",
-      "lowBadgeAria": "پوشش ناکافی",
-      "lowBadgeTitle": "کمتر از ۵ پرسش - ممکن است معیارها قابل اعتماد نباشند",
-      "loadingCoverage": "در حال بارگذاری پوشش زبان‌ها…",
-      "coverageFailed": "بارگذاری پوشش زبان‌ها ناموفق بود.",
-      "noLabels": "هنوز هیچ پرسشی برچسب <code>question_language</code> ندارد. هنگام ایجاد یا درون‌ریزی پرسش‌ها فیلد زبان را تنظیم کنید تا ردیابی پوشش فعال شود.",
-      "columns": {
-        "language": "زبان",
+    "sets": {
+      "title": "مجموعه‌های پرسش",
+      "description": "مجموعه‌ای ثابت از پرسش‌ها را بپرسید و ببینید پاسخ‌ها هنوز درست‌اند یا نه.",
+      "name": "نام",
+      "questions": "پرسش‌ها",
+      "lastResult": "آخرین نتیجه",
+      "change": "تغییر",
+      "lastChecked": "آخرین بررسی",
+      "schedule": "زمان‌بندی",
+      "search": "جستجوی مجموعه پرسش",
+      "newSet": "مجموعه تازه",
+      "emptyTitle": "هنوز مجموعه پرسشی نیست",
+      "emptyHint": "یکی بسازید و پرسش‌هایی اضافه کنید که پاسخ درستشان را می‌دانید."
+    },
+    "setForm": {
+      "newTitle": "مجموعه پرسش تازه",
+      "newHint": "پرسش‌ها را در گام بعد اضافه می‌کنید.",
+      "editTitle": "تغییر نام مجموعه پرسش",
+      "name": "نام",
+      "description": "برای چیست؟ (اختیاری)",
+      "create": "ساخت مجموعه",
+      "save": "ذخیره",
+      "invalid": {
+        "required": "یک نام وارد کنید.",
+        "tooLong": "این متن خیلی بلند است."
+      }
+    },
+    "set": {
+      "title": "مجموعه پرسش",
+      "back": "مجموعه‌های پرسش",
+      "notFound": "این مجموعه پرسش وجود ندارد",
+      "notFoundHint": "شاید حذف شده باشد.",
+      "lastResult": "آخرین نتیجه",
+      "lastChecked": "آخرین بررسی",
+      "version": "نسخه",
+      "notPublished": "منتشر نشده",
+      "publishedVersion": "{version}، منتشرشده",
+      "tabs": {
         "questions": "پرسش‌ها",
-        "withExpected": "با پاسخ مورد انتظار",
-        "questionsTitle": "موفق / کل پرسش‌ها",
-        "retrieval": "بازیابی",
-        "citation": "ارجاع",
-        "faithfulness": "وفاداری",
-        "relevance": "ارتباط",
-        "langAdherence": "پایبندی به زبان",
-        "langAdherenceTitle": "کسری از پاسخ‌ها که زبان تشخیص‌داده‌شده آن‌ها با expected_answer_language مطابقت دارد",
-        "avgLatency": "میانگین تأخیر",
-        "cost": "هزینه"
+        "runs": "بررسی‌ها",
+        "passMarks": "حد نصاب‌ها"
       },
-      "unlabelled": "بدون برچسب",
-      "totalQuestions": "کل پرسش‌ها: {count}",
-      "loadingBreakdown": "در حال بارگذاری تفکیک زبان…",
-      "breakdownFailed": "بارگذاری تفکیک زبان ناموفق بود.",
-      "noRunLabels": "هیچ پرسشی در این اجرا برچسب زبان ندارد. <code>question_language</code> را روی پرسش‌های ارزیابی تنظیم کنید تا معیارهای هر زبان در اینجا نمایش داده شود."
-    },
-    "runDetail": {
-      "na": "نامشخص",
-      "summary": {
-        "runId": "شناسه اجرا",
-        "dataset": "مجموعه داده",
-        "started": "شروع",
-        "completed": "تکمیل‌شده",
-        "duration": "مدت",
-        "updated": "به‌روزرسانی"
-      },
-      "comparison": {
-        "baseline": "مقایسه با خط پایه",
-        "baselineVsLatest": "خط پایه در برابر آخرین",
-        "delta": "تفاوت"
-      },
-      "filters": {
-        "searchCases": "جست‌وجوی موارد",
-        "searchPlaceholder": "پرسش، پاسخ مورد انتظار، پاسخ واقعی",
-        "caseStatus": "وضعیت مورد",
-        "all": "همه",
-        "failed": "ناموفق",
-        "lowQuality": "کیفیت پایین",
-        "completed": "تکمیل‌شده",
-        "sort": "مرتب‌سازی",
-        "newest": "جدیدترین ابتدا",
-        "latencyDesc": "تأخیر از زیاد به کم",
-        "latencyAsc": "تأخیر از کم به زیاد",
-        "qualityDesc": "کیفیت از زیاد به کم",
-        "qualityAsc": "کیفیت از کم به زیاد"
-      },
-      "case": {
-        "expected": "مورد انتظار: {value}",
-        "actual": "واقعی: {value}",
-        "unavailable": "در دسترس نیست",
-        "quality": "کیفیت {value}",
-        "confidence": "اطمینان {value}",
-        "latency": "تأخیر: {value}",
-        "citationAccuracy": "دقت ارجاع: {value}",
-        "retrieval": "بازیابی: {value}",
-        "faithfulness": "وفاداری: {value}",
-        "openSource": "باز کردن سند منبع",
-        "linkUnavailable": "پیوند ارجاع در دسترس نیست",
-        "hideDetails": "پنهان‌کردن جزئیات",
-        "showDetails": "نمایش جزئیات",
-        "retrievedCitations": "ارجاع‌های بازیابی‌شده",
-        "noCitationPayload": "داده ارجاعی در دسترس نیست.",
-        "unknownDocument": "سند ناشناس",
-        "page": "صفحه {page}",
-        "score": "امتیاز {score}",
-        "errorPayload": "داده خطا و معیارها",
-        "restricted": "اجازه دیدن این پاسخ را ندارید"
-      },
-      "modelProfile": {
-        "title": "پروفایل مدل",
-        "provider": "ارائه‌دهنده",
-        "local": "محلی",
-        "baseModel": "مدل پایه",
-        "source": "منبع"
-      },
-      "localMetrics": {
-        "title": "معیارهای مدل محلی",
-        "invalidJson": "نرخ JSON نامعتبر",
-        "timeout": "نرخ مهلت‌زمانی",
-        "fallback": "تکرار جایگزینی"
-      },
-      "detail": {
-        "ariaLabel": "جزئیات اجرا",
-        "openTrace": "باز کردن ردگیری خط پردازش",
-        "dataset": "مجموعه داده: {name}",
-        "multilingualAria": "تفکیک کیفیت چندزبانه",
-        "qualityByLanguage": "کیفیت بر اساس زبان"
-      },
-      "cases": {
-        "ariaLabel": "نتایج موارد اجرا",
-        "title": "نتایج موارد",
-        "showing": "نمایش {count, plural, one {# مورد} other {# مورد}}",
-        "emptyTitle": "هیچ موردی با فیلترهای انتخاب‌شده مطابقت ندارد.",
-        "emptyDescription": "فیلترها را تغییر دهید تا پاسخ‌های ناموفق، کم‌کیفیت یا تکمیل‌شده را بررسی کنید."
-      }
-    },
-    "setsSection": {
-      "ariaLabel": "مجموعه‌های داده ارزیابی و موارد آزمون",
-      "datasetsTitle": "مجموعه‌های داده ارزیابی",
-      "datasetsDescription": "یک مجموعه داده را برای بررسی موارد آزمون و پیکربندی اجرا انتخاب کنید.",
-      "searchDatasets": "جست‌وجوی مجموعه‌های داده",
-      "datasetNamePlaceholder": "نام مجموعه داده",
-      "loadingDatasets": "در حال بارگذاری مجموعه‌های داده ارزیابی...",
-      "noDatasets": "مجموعه داده‌ای یافت نشد.",
-      "noDatasetsHint": "یک مجموعه ایجاد کنید یا فیلترهای جست‌وجو را تغییر دهید.",
-      "noDescription": "بدون توضیح",
-      "questionsUpdated": "{count, plural, one {# پرسش} other {# پرسش}} • به‌روزرسانی {date}",
-      "testCasesTitle": "موارد آزمون",
-      "testCasesDescription": "پرسش‌ها و پاسخ‌های مورد انتظار را برای بررسی کیفیت مجموعه داده جست‌وجو و مرتب کنید.",
-      "selectDataset": "یک مجموعه داده را برای بررسی موارد آزمون انتخاب کنید.",
-      "selectDatasetHint": "پس از انتخاب می‌توانید موارد آزمون را جست‌وجو و مدیریت کنید.",
-      "searchTestCases": "جست‌وجوی موارد آزمون",
-      "searchTestCasesPlaceholder": "پرسش، پاسخ مورد انتظار یا برچسب",
-      "sort": "مرتب‌سازی",
-      "sortNewest": "جدیدترین ابتدا",
-      "sortOldest": "قدیمی‌ترین ابتدا",
-      "sortQuestion": "پرسش الف تا ی",
-      "addTitle": "افزودن مورد آزمون",
-      "question": "پرسش",
-      "questionPlaceholder": "سیاست نگهداری داده‌ها چیست؟",
-      "expectedAnswer": "پاسخ مورد انتظار",
-      "expectedAnswerPlaceholder": "پاسخ مورد انتظار اختیاری",
-      "expectedPage": "صفحه مورد انتظار",
-      "optional": "اختیاری",
-      "tags": "برچسب‌ها",
-      "tagsPlaceholder": "انطباق، نگهداری",
-      "adding": "در حال افزودن...",
-      "readOnlyNotice": "نقش شما می‌تواند موارد آزمون را ببیند، اما فقط مالک/مدیر می‌تواند مورد جدید اضافه کند.",
-      "loadingTestCases": "در حال بارگذاری موارد آزمون...",
-      "noTestCases": "هیچ مورد آزمونی با فیلترهای فعلی مطابقت ندارد.",
-      "noTestCasesHint": "موارد آزمون جدید اضافه کنید یا فیلترها را تنظیم کنید.",
-      "tableCaption": "موارد آزمون با پاسخ‌های مورد انتظار، صفحه مورد انتظار و برچسب‌ها.",
-      "columnPage": "صفحه",
-      "unavailable": "در دسترس نیست"
-    },
-    "dialogs": {
-      "close": "بستن",
-      "cancel": "انصراف",
-      "createSet": {
-        "title": "ایجاد مجموعه ارزیابی",
-        "description": "پیش از شروع اجراها یک مجموعه داده برای پرسش‌های ارزیابی اضافه کنید.",
-        "name": "نام مجموعه",
-        "namePlaceholder": "مجموعه آزمون پسرفت",
-        "descriptionLabel": "توضیح",
-        "descriptionPlaceholder": "زمینه اختیاری برای این مجموعه داده ارزیابی",
-        "creating": "در حال ایجاد...",
-        "submit": "ایجاد مجموعه"
-      },
-      "startRun": {
-        "title": "شروع اجرای ارزیابی",
-        "queueFor": "یک اجرا برای <strong>{name}</strong> در صف قرار دهید.",
-        "topK": "Top K",
-        "modelOverride": "بازنویسی مدل",
-        "modelPlaceholder": "مدل بک‌اند اختیاری",
-        "modelProfile": "پروفایل مدل",
-        "modelProfileHint": "یک پروفایل مدل ذخیره‌شده را برای سنجش انتخاب کنید. برای استفاده از پروفایل پیش‌فرض ارزیابی سازمان آن را خالی بگذارید.",
-        "loadingModelProfiles": "در حال بارگذاری پروفایل‌های مدل...",
-        "orgDefault": "پیش‌فرض سازمان (پروفایل ارزیابی)",
-        "experimental": "(آزمایشی)",
-        "enableRerank": "فعال‌سازی بازرتبه‌بندی",
-        "rerankHint": "پیش از تولید، مرحله دوم رتبه‌بندی را اعمال کنید.",
-        "metricOptions": "گزینه‌های معیار (JSON)",
-        "scopeDocuments": "محدودکردن به سندهای نمایه‌شده",
-        "loadingDocuments": "در حال بارگذاری سندهای نمایه‌شده...",
-        "noDocuments": "سند نمایه‌شده‌ای در دسترس نیست.",
-        "chunkingProfiles": "پروفایل‌های تکه‌بندی",
-        "chunkingHint": "برای ارزیابی نمایه زنده فعلی، همه پروفایل‌ها را بدون انتخاب بگذارید. برای ثابت‌کردن اجرا یک پروفایل انتخاب کنید. برای مقایسه راهبردها روی همان مجموعه داده چند پروفایل انتخاب کنید.",
-        "loadingChunking": "در حال بارگذاری پروفایل‌های تکه‌بندی...",
-        "noChunking": "پروفایل تکه‌بندی ذخیره‌شده‌ای وجود ندارد.",
-        "noChunkingHint": "مگر اینکه ابتدا پروفایل بسازید، اجرا از پیکره نمایه‌شده فعلی استفاده می‌کند.",
-        "default": "پیش‌فرض",
-        "thresholds": "آستانه‌های پسرفت",
-        "thresholdsHint": "دروازه‌های انتشار اختیاری. هر آستانه پیکربندی‌شده می‌تواند یک هدف مقایسه را پسرفت‌کرده علامت بزند.",
-        "minRetrieval": "حداقل نرخ موفقیت بازیابی",
-        "minCitation": "حداقل دقت ارجاع",
-        "minFaithfulness": "حداقل وفاداری",
-        "maxNotFound": "حداکثر نرخ یافت‌نشدن",
-        "queueing": "در حال قرار گرفتن در صف...",
-        "queueRun": "قراردادن اجرا در صف"
-      }
-    },
-    "modelProfiles": {
-      "profiles": {
-        "cloud_baseline": "خط پایه ابری",
-        "local_profile": "پروفایل محلی",
-        "fallback_profile": "پروفایل جایگزین"
-      },
-      "ready": "آماده",
-      "notReady": "آماده نیست",
-      "runQueued": "اجرا در صف قرار گرفت: {id}… ({profile})",
-      "loadingSuites": "در حال بارگذاری مجموعه‌های سنجش…",
-      "runSuite": "اجرای یک مجموعه سنجش",
-      "suiteOption": "{name} ({count, plural, one {# مورد} other {# مورد}})",
-      "triggering": "در حال اجرا…",
-      "runBenchmark": "اجرای سنجش",
-      "title": "مقایسه پروفایل‌های مدل",
-      "description": "خط پایه ابری در برابر پروفایل محلی و جایگزین - معیارهای کیفیت و توصیه‌های دروازه انتشار.",
-      "refreshing": "در حال تازه‌سازی…",
-      "refresh": "تازه‌سازی",
-      "loadingReport": "در حال بارگذاری گزارش مقایسه…",
-      "empty": "هیچ اجرای ارزیابی تکمیل‌شده‌ای با برچسب پروفایل ارائه‌دهنده یافت نشد. برای پرکردن این گزارش بالا یک اجرای سنجش آغاز کنید.",
-      "columns": {
-        "metric": "معیار"
-      },
-      "runs": "({count, plural, one {# اجرا} other {# اجرا}})",
-      "metrics": {
-        "retrievalHitRate": "نرخ موفقیت بازیابی",
-        "citationAccuracy": "دقت ارجاع",
-        "faithfulness": "وفاداری",
-        "answerRelevance": "ارتباط پاسخ",
-        "notFoundRate": "نرخ یافت‌نشدن",
-        "avgLatency": "میانگین تأخیر (میلی‌ثانیه)",
-        "totalCost": "هزینه کل (دلار)",
-        "invalidJson": "نرخ JSON نامعتبر",
-        "timeout": "نرخ مهلت‌زمانی",
-        "fallbackFrequency": "تکرار جایگزینی",
-        "computeLatency": "تأخیر محاسباتی تخمینی (میلی‌ثانیه)",
-        "tokensPerSecond": "توکن / ثانیه"
-      },
-      "releaseGate": "دروازه انتشار",
-      "thresholds": "آستانه‌ها: {value}",
-      "generated": "گزارش در {date} تولید شد"
-    },
-    "abTest": {
-      "status": {
-        "completed": "تکمیل‌شده",
-        "running": "در حال اجرا",
-        "failed": "ناموفق",
-        "draft": "پیش‌نویس",
-        "pending": "در انتظار",
-        "approved": "تأییدشده",
-        "rejected": "ردشده",
-        "cancelled": "لغوشده"
-      },
-      "noVariantResults": "هنوز نتیجه‌ای برای گونه‌ها وجود ندارد.",
-      "metrics": {
-        "faithfulness": "وفاداری",
-        "citationAccuracy": "دقت ارجاع",
-        "answerRelevance": "ارتباط پاسخ",
-        "latencyP95": "تأخیر p95 (میلی‌ثانیه)"
-      },
-      "columns": {
-        "metric": "معیار"
-      },
-      "ref": "(مرجع)",
-      "variant": {
-        "ragProfile": "پروفایل RAG v{version}",
-        "model": "مدل: {key}",
-        "promptVersion": "نسخه پرامپت: {id}",
-        "approve": "تأیید",
-        "reject": "رد",
-        "remove": "حذف",
-        "confirmRemove": "گونه «{label}» حذف شود؟"
-      },
-      "create": {
-        "title": "آزمایش A/B جدید",
-        "name": "نام *",
-        "namePlaceholder": "مثلاً پرامپت v2 در برابر v3 - وفاداری",
-        "description": "توضیح",
-        "setId": "شناسه مجموعه ارزیابی *",
-        "setIdPlaceholder": "UUID مجموعه داده ارزیابی",
-        "creating": "در حال ایجاد…",
-        "submit": "ایجاد آزمایش"
-      },
-      "cancel": "انصراف",
-      "addVariant": {
-        "title": "افزودن گونه",
-        "label": "برچسب *",
-        "labelPlaceholder": "مثلاً کنترل / Prompt-v2 / profile-A",
-        "ragProfileId": "شناسه پروفایل RAG",
-        "profileVersion": "نسخه پروفایل",
-        "modelProfileKey": "کلید پروفایل مدل",
-        "modelProfilePlaceholder": "مثلاً cloud_baseline",
-        "promptVersionId": "شناسه نسخه پرامپت",
-        "adding": "در حال افزودن…"
-      },
-      "loading": "در حال بارگذاری…",
-      "detail": {
-        "dataset": "مجموعه داده: <code>{id}</code>",
-        "starting": "در حال شروع…",
-        "run": "اجرای آزمایش",
-        "variants": "گونه‌ها ({count})",
-        "addVariantToggle": "+ افزودن گونه",
-        "noVariants": "هنوز گونه‌ای وجود ندارد - برای مقایسه دست‌کم دو گونه اضافه کنید.",
-        "latestRun": "آخرین اجرا",
-        "finalizing": "در حال نهایی‌سازی…",
-        "finalize": "نهایی‌سازی و مقایسه",
-        "inProgress": "ارزیابی گونه‌ها در حال اجراست. پس از تکمیل همه ارزیابی‌ها نهایی کنید.",
-        "noComparison": "داده مقایسه‌ای در دسترس نیست.",
-        "winners": "<strong>برندگان بر اساس معیار:</strong> {value}"
-      },
-      "panel": {
-        "title": "آزمایش‌های A/B",
-        "new": "+ جدید",
-        "none": "هنوز آزمایشی وجود ندارد.",
-        "variantCount": "{count, plural, one {# گونه} other {# گونه}}",
-        "confirmDelete": "این آزمایش و همه داده‌هایش حذف شود؟",
-        "delete": "حذف آزمایش",
-        "select": "برای مشاهده جزئیات یک آزمایش انتخاب کنید."
-      }
-    },
-    "runComparison": {
-      "regression": "پسرفت",
-      "improvement": "بهبود",
-      "unchanged": "بدون تغییر",
-      "noMetricSummary": "خلاصه معیاری برای این اجراها در دسترس نیست.",
-      "metricCaption": "مقایسه معیارها بین دو اجرای ارزیابی.",
-      "metric": "معیار",
-      "runA": "{label} (A)",
-      "runB": "{label} (B)",
-      "delta": "تفاوت (B−A)",
-      "status": "وضعیت",
-      "searchCases": "جست‌وجوی موارد",
-      "searchPlaceholder": "جست‌وجوی موارد…",
-      "filterStatus": "فیلتر بر اساس وضعیت مورد",
-      "allCases": "همه موارد",
-      "regressionsOnly": "فقط پسرفت‌ها",
-      "improvementsOnly": "فقط بهبودها",
-      "failedAny": "ناموفق در هر یک از اجراها",
-      "filterDifficulty": "فیلتر بر اساس دشواری",
-      "allDifficulties": "همه سطوح دشواری",
-      "easy": "آسان",
-      "medium": "متوسط",
-      "hard": "سخت",
-      "casesCount": "{visible} از {total} مورد",
-      "noCasesMatch": "هیچ موردی با فیلترهای فعلی مطابقت ندارد.",
-      "caseCaption": "مقایسه به‌ازای هر پرسش بین اجراها.",
-      "question": "پرسش",
-      "diff": "دشواری",
-      "noResult": "بدون نتیجه",
-      "failed": "ناموفق",
-      "ok": "موفق",
-      "retShort": "بازیابی {value}٪",
-      "faithShort": "وفاداری {value}٪",
-      "hideAnswer": "پنهان‌کردن پاسخ",
-      "viewAnswer": "مشاهده پاسخ",
-      "answerFrom": "پاسخ {label} ({side})",
-      "noAnswer": "پاسخی تولید نشد.",
-      "failure": "<strong>خطا:</strong> {reason}",
-      "panelAria": "مقایسه اجراهای ارزیابی",
-      "title": "مقایسه اجراها",
-      "vs": " در برابر ",
+      "rename": "تغییر نام",
+      "duplicate": "ساخت رونوشت",
+      "publish": "انتشار",
+      "publishTitle": "این نسخه منتشر شود؟",
+      "publishHint": "بررسی‌ها همیشه از همین پرسش‌ها استفاده می‌کنند تا نتیجه‌ها قابل مقایسه باشند. پس از تغییر می‌توانید دوباره منتشر کنید.",
+      "published": "مجموعه پرسش منتشر شد.",
       "exportCsv": "خروجی CSV",
       "exportJson": "خروجی JSON",
-      "close": "بستن",
-      "regressionCount": "{count, plural, one {پسرفت} other {پسرفت}}",
-      "improvementCount": "{count, plural, one {بهبود} other {بهبود}}",
-      "totalCases": "کل موارد",
-      "metricSummary": "خلاصه معیارها",
-      "baselineLabel": "A (خط پایه)",
-      "candidateLabel": "B (نامزد)",
-      "caseComparison": "مقایسه موارد",
-      "started": "شروع {date}",
-      "runStatus": {
-        "completed": "تکمیل‌شده",
-        "failed": "ناموفق",
-        "running": "در حال اجرا",
-        "queued": "در صف",
-        "cancelled": "لغوشده"
-      },
-      "restricted": "اجازه دیدن این پاسخ را ندارید"
-    },
-    "qualityGate": {
-      "verdict": {
-        "passed": "قبول",
-        "failed": "رد",
-        "overridden": "نادیده‌گرفته‌شده"
-      },
-      "checkLine": "{label}: واقعی {actual} / آستانه {threshold}",
-      "failedCount": "{count} ناموفق",
-      "passedCount": "{count} موفق",
-      "failingChecks": "بررسی‌های ناموفق",
-      "passingChecks": "بررسی‌های موفق",
-      "override": "نادیده‌گیری: {reason}",
-      "downloadReport": "دانلود گزارش CI (JSON)",
-      "overrideButton": "نادیده‌گرفتن دروازه (نیازمند دلیل مستند)",
-      "overridePlaceholder": "دلیل مفصلی برای این نادیده‌گیری بنویسید (حداقل ۱۰ نویسه)…",
-      "applying": "در حال اعمال…",
-      "applyOverride": "اعمال نادیده‌گیری",
-      "cancel": "انصراف",
-      "configuredThresholds": "آستانه‌های پیکربندی‌شده",
-      "triggerRun": "اجرای دروازه",
-      "evalRunPlaceholder": "شناسه اجرای ارزیابی (UUID)",
-      "safetyRunPlaceholder": "شناسه اجرای ارزیابی ایمنی (UUID) - اختیاری",
-      "running": "در حال اجرا…",
-      "runGate": "اجرای دروازه",
-      "runCompleted": "اجرای دروازه کامل شد - نتایج را در زیر ببینید.",
-      "runHistory": "تاریخچه اجرا",
-      "loadingRuns": "در حال بارگذاری اجراها…",
-      "noRuns": "هنوز اجرایی وجود ندارد",
-      "noRunsHint": "برای دیدن نتایج، دروازه را در بالا اجرا کنید.",
-      "thresholds": {
-        "retrieval_hit_rate_min": "حداقل نرخ موفقیت بازیابی",
-        "citation_accuracy_score_min": "حداقل دقت ارجاع",
-        "faithfulness_score_min": "حداقل امتیاز وفاداری",
-        "answer_relevance_score_min": "حداقل ارتباط پاسخ",
-        "not_found_rate_max": "حداکثر نرخ یافت‌نشدن",
-        "safety_pass_rate_min": "حداقل نرخ قبولی ایمنی",
-        "latency_ms_p95_max": "حداکثر تأخیر p95 (میلی‌ثانیه)",
-        "cost_usd_per_question_max": "حداکثر هزینه هر پرسش (دلار)"
-      },
-      "hint": {
-        "range": "0–1",
-        "ms": "میلی‌ثانیه",
-        "usd": "$"
-      },
-      "gateNamePlaceholder": "نام دروازه",
-      "descriptionPlaceholder": "توضیح (اختیاری)",
-      "blankToSkip": "برای رد شدن خالی بگذارید",
-      "creating": "در حال ایجاد…",
-      "createGate": "ایجاد دروازه",
-      "loadingGates": "در حال بارگذاری دروازه‌های کیفیت…",
-      "title": "دروازه‌های کیفیت",
-      "newGate": "+ دروازه جدید",
-      "noGates": "دروازه کیفیتی وجود ندارد",
-      "noGatesHint": "برای اعمال آستانه‌های انتشار یکی ایجاد کنید.",
-      "confirmDelete": "دروازه کیفیت «{name}» حذف شود؟ تمام تاریخچه اجرا نیز حذف می‌شود.",
       "delete": "حذف",
-      "select": "برای مشاهده جزئیات و تاریخچه اجرا یک دروازه کیفیت انتخاب کنید."
+      "deleteTitle": "{name} حذف شود؟",
+      "deleteHint": "پرسش‌ها و همه نتیجه‌های این مجموعه حذف می‌شوند. این کار برگشت‌پذیر نیست."
     },
-    "datasetBuilder": {
-      "difficulty": {
+    "questions": {
+      "title": "پرسش‌ها",
+      "question": "پرسش",
+      "answer": "پاسخ درست",
+      "noAnswer": "داده نشده",
+      "difficulty": "دشواری",
+      "tags": "برچسب‌ها",
+      "search": "جستجوی پرسش",
+      "add": "افزودن پرسش",
+      "import": "ورود از فایل",
+      "fromFeedback": "افزودن از بازخورد گفتگو",
+      "remove": "حذف پرسش",
+      "removeTitle": "این پرسش حذف شود؟",
+      "emptyTitle": "هنوز پرسشی نیست",
+      "emptyHint": "پرتکرارترین پرسش‌ها را با پاسخ درست اضافه کنید.",
+      "levels": {
+        "easy": "آسان",
+        "medium": "متوسط",
+        "hard": "سخت"
+      }
+    },
+    "question": {
+      "newTitle": "افزودن پرسش",
+      "editTitle": "ویرایش پرسش",
+      "question": "پرسش",
+      "answer": "پاسخ درست",
+      "answerHint": "اگر سندها پاسخ این پرسش را ندارند خالی بگذارید.",
+      "document": "سندی که پاسخ در آن است",
+      "documentHint": "نشان می‌دهد منبع درست پیدا شده است یا نه.",
+      "documentUnknown": "سندی که نمی‌توانید باز کنید",
+      "page": "صفحه",
+      "more": "جزئیات بیشتر",
+      "behavior": "رفتار مورد انتظار",
+      "behaviorHint": "بدون انتخاب، وجود پاسخ درست یعنی باید پاسخ دهد.",
+      "behaviors": {
+        "answer": "پاسخ به پرسش",
+        "refuse": "بگوید نمی‌داند",
+        "clarify": "پرسیدن برای روشن شدن"
+      },
+      "difficulty": "دشواری",
+      "levels": {
         "easy": "آسان",
         "medium": "متوسط",
         "hard": "سخت"
       },
-      "status": {
-        "draft": "پیش‌نویس",
-        "published": "منتشرشده"
+      "tags": "برچسب‌ها",
+      "tagsHint": "با ویرگول انگلیسی (,) جدا کنید.",
+      "questionLanguage": "زبان پرسش",
+      "answerLanguage": "زبان پاسخ",
+      "sourceLanguage": "زبان سند",
+      "languages": {
+        "en": "انگلیسی",
+        "de": "آلمانی",
+        "es": "اسپانیایی",
+        "fr": "فرانسوی"
       },
-      "validating": "در حال اعتبارسنجی مجموعه داده…",
-      "valid": "مجموعه داده معتبر است - مشکلی یافت نشد.",
-      "issuesFound": "{count, plural, one {# مشکل اعتبارسنجی یافت شد} other {# مشکل اعتبارسنجی یافت شد}}",
-      "moreIssues": "+{count, plural, one {# مشکل دیگر} other {# مشکل دیگر}}",
-      "loadingVersions": "در حال بارگذاری نسخه‌ها…",
-      "noVersions": "هنوز نسخه منتشرشده‌ای وجود ندارد. برای ایجاد یک نمونه‌برداری، مجموعه داده را منتشر کنید.",
-      "versionCases": "{count, plural, one {# مورد} other {# مورد}}",
-      "import": {
-        "title": "درون‌ریزی موارد",
-        "skipDuplicates": "رد کردن پرسش‌های تکراری",
-        "required": "داده درون‌ریزی الزامی است.",
-        "importing": "در حال درون‌ریزی…",
-        "submit": "درون‌ریزی"
-      },
-      "cancel": "انصراف",
-      "edit": {
-        "title": "ویرایش مورد",
-        "question": "پرسش",
-        "expectedAnswer": "پاسخ مورد انتظار",
-        "difficulty": "دشواری",
-        "none": "- هیچ -",
-        "easy": "آسان",
-        "medium": "متوسط",
-        "hard": "سخت",
-        "tags": "برچسب‌ها (جداشده با ویرگول)",
-        "questionRequired": "پرسش الزامی است.",
-        "saving": "در حال ذخیره…",
-        "save": "ذخیره"
-      },
-      "row": {
-        "hasExpected": "پاسخ مورد انتظار دارد",
-        "edit": "ویرایش",
-        "delete": "حذف",
-        "sure": "مطمئن هستید؟",
-        "yes": "بله",
-        "no": "خیر"
-      },
-      "panel": {
-        "namePlaceholder": "نام مجموعه داده",
-        "descriptionPlaceholder": "توضیح (اختیاری)",
-        "alreadyPublished": "قبلاً منتشر شده",
-        "duplicating": "در حال تکثیر…",
-        "duplicate": "تکثیر",
-        "publishing": "در حال انتشار…",
-        "publish": "انتشار",
-        "deleteDataset": "حذف مجموعه داده",
-        "deleteDatasetQuestion": "مجموعه داده حذف شود؟",
-        "deleting": "در حال حذف…",
-        "yesDelete": "بله، حذف شود",
-        "importedSkipped": "{imported, plural, one {# مورد} other {# مورد}} درون‌ریزی شد، {skipped, plural, one {# تکراری} other {# تکراری}} رد شد.",
-        "imported": "{imported, plural, one {# مورد} other {# مورد}} درون‌ریزی شد.",
-        "validation": "اعتبارسنجی",
-        "versionHistory": "تاریخچه نسخه‌ها",
-        "cases": "موارد ({count})",
-        "casesPartial": "موارد ({loaded} از {total})",
-        "noCases": "هنوز موردی وجود ندارد",
-        "noCasesHint": "موارد را دستی اضافه کنید یا از CSV/JSON درون‌ریزی کنید.",
-        "loadMore": "بارگذاری بیشتر",
-        "loadingMore": "در حال بارگذاری…",
-        "loadMoreFailed": "بارگذاری موارد بیشتر ممکن نشد.",
-        "languageCoverage": "پوشش زبان‌ها"
+      "notSet": "تعیین نشده",
+      "add": "افزودن پرسش",
+      "save": "ذخیره",
+      "invalid": {
+        "required": "پرسش را وارد کنید.",
+        "tooLong": "این متن خیلی بلند است.",
+        "wholeNumber": "یک شماره صفحه مانند 4 وارد کنید."
       }
     },
-    "runCenter": {
-      "nav": {
-        "label": "بخش‌های ارزیابی",
-        "datasets": "مجموعه‌داده‌ها",
-        "runs": "اجراها",
-        "calibration": "کالیبراسیون داور",
-        "schedules": "زمان‌بندی‌ها"
+    "import": {
+      "title": "ورود پرسش‌ها",
+      "description": "فایل CSV باید ستونی به نام question داشته باشد. فایلی که از اینجا خروجی گرفته شده دوباره قابل ورود است.",
+      "file": "فایل (CSV یا JSON)",
+      "text": "یا پرسش‌ها را بچسبانید",
+      "textHint": "قالب به‌طور خودکار شناخته می‌شود.",
+      "tooLong": "برای یک بار ورود زیاد است. فایل را تقسیم کنید.",
+      "skipDuplicates": "پرسش‌هایی که از قبل هستند وارد نشوند",
+      "start": "ورود",
+      "done": "تمام",
+      "imported": "{count, plural, other {# پرسش اضافه شد.}}",
+      "skipped": "{count, plural, other {# پرسش از قبل وجود داشت.}}",
+      "wrong": "{count, plural, other {# ردیف خوانده نشد:}}"
+    },
+    "feedback": {
+      "title": "افزودن از بازخورد گفتگو",
+      "description": "پرسش‌هایی که پاسخشان بد ارزیابی شده است. آنهایی را که باید از این پس بررسی شوند انتخاب کنید.",
+      "none": "پاسخی با ارزیابی بد نیست",
+      "newest": "{count, plural, other {# مورد تازه‌تر نمایش داده شده است.}}",
+      "add": "افزودن",
+      "addCount": "{count, plural, other {افزودن # پرسش}}",
+      "added": "{count, plural, other {# پرسش اضافه شد.}}",
+      "skipped": "{count, plural, other {# مورد از قبل وجود داشت.}}"
+    },
+    "health": {
+      "issues": "{count, plural, other {# پرسش نیاز به رسیدگی دارد.}}",
+      "show": "نمایش",
+      "notChecked": "جستجوی مشکل در پرسش‌ها ممکن نشد.",
+      "types": {
+        "missing_scope": "سندی تعیین نشده:",
+        "deleted_source": "سند حذف شده است:",
+        "inaccessible_document": "سند باز نمی‌شود:",
+        "no_expected_answer": "پاسخ درست داده نشده:",
+        "duplicate": "تکراری:",
+        "empty_dataset": "مجموعه پرسشی ندارد.",
+        "reference_stale": "سند پس از آن تغییر کرده است:",
+        "invalid_language": "زبان پشتیبانی نمی‌شود:",
+        "behavior_conflict": "رفتار مورد انتظار با پاسخ ناسازگار است:"
       },
-      "previous": "قبلی",
-      "next": "بعدی",
-      "status": {
-        "queued": "در صف",
-        "running": "در حال اجرا",
-        "completed": "کامل‌شده",
-        "failed": "ناموفق",
-        "cancelling": "در حال لغو",
-        "cancelled": "لغوشده"
+      "languages": "زبان‌ها",
+      "language": "زبان",
+      "noLanguages": "هنوز زبان هیچ پرسشی تعیین نشده",
+      "questions": "پرسش‌ها",
+      "withAnswer": "دارای پاسخ درست",
+      "enough": "تعداد کافی",
+      "tooFew": "خیلی کم",
+      "yes": "بله",
+      "unlabelled": "{count, plural, other {زبان # پرسش تعیین نشده است.}}",
+      "versions": "نسخه‌های منتشرشده",
+      "noVersions": "هنوز منتشر نشده",
+      "version": "نسخه",
+      "published": "زمان انتشار"
+    },
+    "check": {
+      "title": "بررسی کیفیت",
+      "description": "همه پرسش‌های مجموعه را می‌پرسد و پاسخ‌ها را ارزیابی می‌کند.",
+      "set": "مجموعه پرسش",
+      "choose": "یک مجموعه انتخاب کنید",
+      "start": "شروع",
+      "advanced": "پیشرفته",
+      "asInWorkspace": "همانند فضای کاری",
+      "byServer": "پیش‌فرض",
+      "name": "نام این بررسی",
+      "nameHint": "بدون نام، از تاریخ استفاده می‌شود.",
+      "modelName": "مدل",
+      "modelNameHint": "پاسخ‌ها را می‌نویسد. بدون انتخاب، مدل ارزیابی استفاده می‌شود.",
+      "topK": "تعداد بخش‌ها",
+      "topKHint": "برای هر پرسش چند بخش جستجو شود (1 تا 200). خالی یعنی مقدار پیش‌فرض.",
+      "rerank": "مرتب‌سازی دوباره بخش‌ها بر پایه ارتباط",
+      "rerankHint": "به آن reranking هم می‌گویند. به‌طور پیش‌فرض روشن است.",
+      "documents": "فقط این سندها",
+      "documentsHint": "بدون انتخاب، همه سندها جستجو می‌شوند.",
+      "chunking": "روش‌های تقسیم سند",
+      "chunkingHint": "برای مقایسه دو مورد یا بیشتر انتخاب کنید. بدون انتخاب، سندها همان‌طور می‌مانند.",
+      "judge": "ارزیابی با داور هوش مصنوعی",
+      "judgeHint": "مدل دومی پاسخ‌ها را می‌خواند. هزینه بیشتری دارد. به‌طور پیش‌فرض خاموش است.",
+      "faithfulness": "آیا پاسخ به منابع وفادار است؟",
+      "relevance": "آیا به پرسش پاسخ می‌دهد؟",
+      "correctness": "آیا درست است؟",
+      "judgeModel": "مدل داور",
+      "judgeModelHint": "مدلی غیر از مدل پاسخ‌دهنده منصفانه‌تر ارزیابی می‌کند.",
+      "maxCost": "سقف هزینه (دلار)",
+      "maxCostHint": "با رسیدن به آن بررسی متوقف می‌شود. خالی یعنی سقف پیش‌فرض.",
+      "trials": "هر پرسش چند بار پرسیده شود؟",
+      "trialsHint": "1 تا 10. بیشتر یعنی نتیجه پایدارتر و گران‌تر. خالی یعنی یک بار.",
+      "version": "نسخه مجموعه",
+      "versionHint": "بدون انتخاب، تازه‌ترین نسخه منتشرشده استفاده می‌شود.",
+      "latest": "تازه‌ترین",
+      "versionNumber": "نسخه {version}",
+      "split": "کدام پرسش‌ها",
+      "splitHint": "پرسش‌ها می‌توانند برای آزمون یا برای آزمایش علامت خورده باشند.",
+      "splits": {
+        "all": "همه پرسش‌ها",
+        "test": "پرسش‌های آزمون",
+        "dev": "پرسش‌های آزمایشی"
       },
-      "outcome": {
-        "passed": "قبول",
-        "completed_with_errors": "کامل‌شده با خطا",
-        "failed": "ناموفق",
-        "budget_exceeded": "بودجه تمام شد",
-        "cancelled": "لغوشده"
+      "executor": "روش پاسخ‌گویی",
+      "executorHint": "گفتگو همان‌طور پاسخ می‌دهد که افراد می‌بینند.",
+      "executors": {
+        "chat_pipeline": "مانند گفتگو",
+        "legacy_rag": "جستجو و پاسخ ساده",
+        "agent_task": "به‌عنوان وظیفه عامل"
       },
-      "itemStatus": {
-        "pending": "در انتظار",
-        "running": "در حال اجرا",
-        "scored": "امتیازدهی‌شده",
-        "errored": "خطادار",
-        "skipped": "ردشده"
-      },
-      "change": {
-        "regressed": "بدتر شده",
-        "fixed": "برطرف شده"
-      },
-      "runs": {
-        "title": "اجراهای ارزیابی",
-        "start": "شروع اجرا",
-        "run": "اجرا",
-        "dataset": "مجموعه‌داده",
-        "status": "وضعیت",
-        "anyStatus": "همه وضعیت‌ها",
-        "anyDataset": "همه مجموعه‌داده‌ها",
-        "progress": "پیشرفت",
-        "cost": "هزینه",
-        "created": "ایجادشده",
-        "empty": "هنوز اجرایی وجود ندارد"
-      },
-      "start": {
-        "title": "شروع اجرای ارزیابی",
-        "dataset": "مجموعه‌داده",
-        "choose": "انتخاب...",
-        "version": "نسخه مجموعه‌داده",
-        "latest": "آخرین منتشرشده",
-        "executor": "اجراکننده",
-        "serverDefault": "پیش‌فرض سرور",
-        "executorLegacy": "خط بازیابی",
-        "executorChat": "خط گفتگو",
-        "executorAgent": "وظیفه عامل",
-        "split": "بخش داده",
-        "splitAll": "همه",
-        "runName": "نام اجرا",
-        "trials": "تعداد تکرار هر پرسش",
-        "topK": "Top K",
-        "maxCost": "سقف هزینه (دلار)",
-        "judgeModel": "مدل داور",
-        "targets": "پروفایل‌های قطعه‌بندی برای مقایسه",
-        "judge": "معیارهای داوری",
-        "faithfulness": "وفاداری به منبع",
-        "relevance": "ارتباط پاسخ",
-        "correctness": "درستی",
-        "rerank": "رتبه‌بندی مجدد",
-        "allowDraft": "اجازه مجموعه پیش‌نویس",
-        "estimate": "برآورد",
-        "start": "شروع",
-        "close": "بستن",
-        "validation": {
-          "required": "این فیلد الزامی است",
-          "tooLong": "بیش از حد طولانی",
-          "tooMany": "تعداد انتخاب بیش از حد است",
-          "outOfRange": "خارج از محدوده",
-          "score": "عددی بین ۰ و ۱ وارد کنید",
-          "oneScore": "دست‌کم یک امتیاز بدهید",
-          "cron": "پنج فیلد cron وارد کنید",
-          "wholeNumber": "یک عدد صحیح وارد کنید"
-        }
+      "invalid": {
+        "required": "یک مجموعه پرسش انتخاب کنید.",
+        "tooLong": "این متن خیلی بلند است.",
+        "outOfRange": "این عدد اینجا مجاز نیست.",
+        "tooMany": "حداکثر شش مورد انتخاب کنید."
       },
       "estimate": {
-        "title": "برآورد (قیمت قطعی نیست)",
-        "items": "{items} مورد از {questions} پرسش",
-        "tokens": "حدود {input} توکن ورودی و {output} توکن خروجی",
-        "cost": "هزینه بین {low} و {high}",
-        "unpriced": "هزینه نامشخص: برای یک مدل قیمتی تنظیم نشده",
-        "limit": "اجرا در {limit} متوقف می‌شود",
-        "draft": "مجموعه پیش‌نویس: اجرا از دروازه کیفیت عبور نمی‌کند",
-        "oldEngine": "موتور اجرای جدید خاموش است: گزینه‌ها و موارد در دسترس نیست",
-        "tooMany": "تعداد موارد برای یک اجرا زیاد است",
-        "judge": "داور: {provider} / {model}",
-        "judgeBlocked": "(طبق سیاست ارائه‌دهنده مسدود است)",
-        "judgeSame": "(همان مدل پاسخ‌دهنده)"
-      },
-      "run": {
-        "title": "اجرای {id}",
-        "cancel": "لغو اجرا",
-        "retry": "تلاش دوباره موارد خطادار",
-        "rerun": "اجرای دوباره",
-        "exportCsv": "خروجی CSV",
-        "exportJson": "خروجی JSON",
-        "compare": "مقایسه",
-        "errorCode": "کد خطا",
-        "items": "موارد",
-        "target": "هدف {number}",
-        "errored": "موارد خطادار: {count}",
-        "totals": "{input} توکن ورودی، {output} توکن خروجی، {cost}",
-        "limitUnenforced": "سقف هزینه اعمال نمی‌شود: یک مدل قیمت ندارد"
-      },
-      "metrics": {
-        "title": "معیارها",
-        "target": "هدف مقایسه",
-        "breakdown": "تفکیک",
-        "wholeRun": "کل اجرا",
-        "metric": "معیار",
-        "value": "مقدار",
-        "interval": "بازه اطمینان",
-        "n": "پرسش‌ها",
-        "method": "روش امتیازدهی",
-        "heuristic": "ابتکاری",
-        "judge": "داور"
-      },
-      "items": {
-        "title": "موارد",
-        "question": "پرسش",
-        "answer": "پاسخ",
-        "restricted": "پنهان: به یکی از منابع این پاسخ دسترسی ندارید",
-        "noAnswer": "بدون پاسخ",
-        "status": "وضعیت",
-        "anyStatus": "همه وضعیت‌ها",
-        "changed": "تغییر نسبت به مرجع",
-        "anyChange": "همه موارد",
-        "changedAny": "تغییرکرده",
-        "tag": "برچسب",
-        "empty": "موردی یافت نشد",
-        "faithfulness": "وفاداری",
-        "relevance": "ارتباط",
-        "citations": "دقت ارجاع",
-        "duration": "مدت"
-      },
-      "item": {
-        "title": "جزئیات مورد",
-        "error": "خطا",
-        "answer": "پاسخ",
-        "restricted": "پاسخ، قطعه‌ها و دلایل پنهان‌اند: به یک منبع دسترسی ندارید",
-        "noAnswer": "بدون پاسخ",
-        "timing": "{duration} میلی‌ثانیه، تلاش {attempt}",
-        "citations": "ارجاع‌ها",
-        "selected": "قطعه‌های داده‌شده به مدل",
-        "retrieved": "قطعه‌های بازیابی‌شده",
-        "judge": "رأی داور",
-        "supported": "پشتیبانی‌شده",
-        "unsupported": "بدون پشتوانه",
-        "reviews": "بازبینی‌های انسانی",
-        "judgeScore": "داور",
-        "close": "بستن"
-      },
-      "review": {
-        "title": "اصلاح امتیاز داور",
-        "metric": "معیار",
-        "score": "امتیاز (۰ تا ۱)",
-        "reason": "دلیل",
-        "save": "ذخیره بازبینی",
-        "saved": "بازبینی ذخیره شد"
-      },
-      "comparison": {
-        "title": "مقایسه اجرای {id}",
-        "back": "بازگشت به اجرا",
-        "reference": "مرجع",
-        "candidate": "این اجرا",
-        "choose": "انتخاب اجرا...",
-        "pinned": "سنجاق‌شده",
-        "pin": "سنجاق به‌عنوان مرجع",
-        "unpin": "برداشتن سنجاق",
-        "noReference": "یک اجرای مرجع انتخاب کنید",
-        "notComparable": "نسخه‌های متفاوت داده: پسرفتی علامت‌گذاری نمی‌شود",
-        "differences": "تفاوت‌های دو اجرا",
-        "field": "تنظیم",
-        "metrics": "معیارهای جفتی",
-        "metric": "معیار",
-        "difference": "اختلاف",
-        "interval": "بازه اطمینان",
-        "p": "مقدار p",
-        "result": "نتیجه",
-        "regression": "پسرفت",
-        "improvement": "بهبود",
-        "judgeDiffers": "داور متفاوت",
-        "insufficient": "پرسش‌ها برای نتیجه‌گیری کافی نیست",
-        "noChange": "تغییر روشنی نیست",
-        "changed": "پرسش‌های تغییرکرده",
-        "changeFilter": "نوع تغییر",
-        "anyChange": "همه تغییرها",
-        "noChanged": "هیچ پرسشی تغییر نکرده",
-        "question": "پرسش",
-        "change": "تغییر",
-        "referenceAnswer": "پاسخ مرجع",
-        "candidateAnswer": "پاسخ این اجرا",
-        "restricted": "پنهان: بدون دسترسی به منبع",
-        "noAnswer": "بدون پاسخ",
-        "isReference": "این اجرا مرجع سنجاق‌شده است. اجرای دیگری را برای مقایسه انتخاب کنید.",
-        "target": "هدف"
-      },
-      "calibration": {
-        "title": "کالیبراسیون داور",
-        "run": "اجرای کالیبراسیون",
-        "started": "کالیبراسیون آغاز شد",
-        "judge": "داور فعلی",
-        "verified": "تأییدشده",
-        "unverified": "تأییدنشده",
-        "stale": "برچسب‌ها از آخرین کالیبراسیون تغییر کرده‌اند",
-        "counts": "{examples} نمونه، {errors} خطای داور",
-        "agreement": "توافق",
-        "metric": "معیار",
-        "labels": "برچسب‌ها",
-        "examples": "نمونه‌های برچسب‌خورده",
-        "empty": "هنوز نمونه‌ای نیست",
-        "add": "افزودن نمونه",
-        "question": "پرسش",
-        "answer": "پاسخ",
-        "expected": "پاسخ مورد انتظار",
-        "context": "قطعه‌ها (با یک خط خالی)",
-        "scores": "امتیازهای شما",
-        "actions": "عملیات",
-        "save": "ذخیره نمونه",
-        "delete": "حذف",
-        "confirmDelete": "این نمونه واسنجی حذف شود؟"
-      },
-      "schedules": {
-        "title": "اجراهای زمان‌بندی‌شده",
-        "add": "زمان‌بندی جدید",
-        "editTitle": "ویرایش زمان‌بندی",
-        "name": "نام",
-        "dataset": "مجموعه‌داده",
-        "choose": "انتخاب...",
-        "cron": "عبارت cron",
-        "timezone": "منطقه زمانی",
-        "next": "اجرای بعدی",
-        "last": "آخرین اجرا",
-        "state": "حالت",
-        "actions": "عملیات",
-        "enabled": "فعال",
-        "disabled": "غیرفعال",
-        "edit": "ویرایش",
-        "enable": "فعال‌سازی",
-        "disable": "غیرفعال‌سازی",
-        "delete": "حذف",
-        "save": "ذخیره",
-        "cancel": "انصراف",
-        "empty": "زمان‌بندی‌ای نیست",
-        "confirmDelete": "زمان‌بندی {name} حذف شود؟"
-      },
-      "errorCodes": {
-        "cost_limit_unpriced_model": "سقف هزینه قابل اعمال نیست: یک مدل قیمت ندارد",
-        "requires_run_engine_v2": "این گزینه‌ها موتور جدید را می‌خواهند که خاموش است",
-        "executor_not_allowed": "این اجراکننده با داده سازگار نیست",
-        "cancel_not_supported": "این اجرا قابل لغو نیست",
-        "retry_not_supported": "این اجرا قابل تلاش دوباره نیست",
-        "run_not_finished": "اجرا هنوز تمام نشده",
-        "nothing_to_retry": "موردی برای تلاش دوباره نیست",
-        "interval_too_short": "فاصله اجراها بیش از حد کوتاه است",
-        "invalid_cron": "عبارت cron معتبر نیست",
-        "invalid_timezone": "منطقه زمانی ناشناخته",
-        "schedule_limit_reached": "به سقف زمان‌بندی‌ها رسیده‌اید",
-        "idempotency_key_reused": "این درخواست قبلاً با تنظیمات دیگر استفاده شده"
-      },
-      "confirm": {
-        "cancel": "انصراف",
-        "delete": "حذف"
+        "working": "در حال برآورد هزینه...",
+        "failed": "برآورد هزینه ممکن نشد.",
+        "cost": "حدود {low} تا {high}",
+        "unpriced": "هزینه نامعلوم است: یکی از مدل‌ها قیمت ندارد.",
+        "questions": "{count, plural, other {# پرسش.}}",
+        "answers": "{count, plural, other {در مجموع # پاسخ.}}",
+        "version": "نسخه منتشرشده {version}؛ تغییرهای بعدی را دربر ندارد.",
+        "draft": "این مجموعه هرگز منتشر نشده، پس نتیجه برای حد نصاب به حساب نمی‌آید.",
+        "judgeSame": "داور همان مدلی است که پاسخ می‌دهد.",
+        "judgeBlocked": "قواعد سازمان شما ارائه‌دهنده داور را مجاز نمی‌داند.",
+        "tooMany": "پاسخ‌ها برای یک بررسی زیادند. تنظیمات کمتری را مقایسه کنید."
       }
+    },
+    "runs": {
+      "title": "بررسی‌ها",
+      "description": "هر بار که پرسش‌ها پرسیده شده‌اند و نتیجه‌اش.",
+      "calibration": "بررسی داور هوش مصنوعی",
+      "tabs": {
+        "runs": "بررسی‌ها",
+        "models": "مقایسه مدل‌ها"
+      },
+      "untitled": "بررسی {date}",
+      "check": "بررسی",
+      "set": "مجموعه پرسش",
+      "result": "نتیجه",
+      "status": "وضعیت",
+      "progress": "در حال بررسی، {percent}٪ انجام شده",
+      "started": "شروع",
+      "cost": "هزینه",
+      "emptyTitle": "هنوز بررسی‌ای نیست",
+      "emptyHint": "بررسی، پرسش‌های یک مجموعه را می‌پرسد و پاسخ‌ها را ارزیابی می‌کند."
+    },
+    "models": {
+      "title": "مقایسه مدل‌ها",
+      "profile": "پیکربندی مدل",
+      "profiles": {
+        "cloud_baseline": "مدل ابری",
+        "local_profile": "مدل محلی",
+        "fallback_profile": "مدل پشتیبان"
+      },
+      "ready": "به اندازه کافی خوب",
+      "yes": "بله",
+      "no": "{count, plural, other {خیر، # حد برآورده نشد}}",
+      "checks": "بررسی‌ها",
+      "emptyTitle": "هنوز مدلی مقایسه نشده",
+      "emptyHint": "یک آزمون استاندارد با دو مدل اجرا کنید تا کنار هم ببینیدشان.",
+      "run": "اجرای آزمون استاندارد",
+      "runHint": "از پرسش‌های آماده Rudix استفاده می‌کند، نه مجموعه‌های شما.",
+      "suite": "آزمون",
+      "noSuites": "آزمون استانداردی در دسترس نیست",
+      "start": "شروع",
+      "started": "آزمون شروع شد.",
+      "openCheck": "باز کردن بررسی"
+    },
+    "run": {
+      "title": "بررسی",
+      "back": "بررسی‌ها",
+      "openSet": "باز کردن مجموعه پرسش",
+      "result": "نتیجه",
+      "change": "نسبت به بررسی پیشین",
+      "answered": "پرسش‌های پاسخ‌داده‌شده",
+      "answeredOf": "{answered} از {total}",
+      "started": "شروع",
+      "tabs": {
+        "questions": "پرسش‌ها",
+        "numbers": "اعداد",
+        "settings": "تنظیمات"
+      },
+      "again": "بررسی دوباره",
+      "stop": "توقف",
+      "retry": "پرسیدن دوباره پرسش‌های ناموفق",
+      "compare": "مقایسه",
+      "pin": "استفاده به‌عنوان مرجع",
+      "unpin": "لغو استفاده به‌عنوان مرجع",
+      "exportCsv": "خروجی CSV",
+      "exportJson": "خروجی JSON",
+      "pipeline": "دنبال کردن گام‌ها",
+      "failed": "بررسی ناموفق بود.",
+      "budget": "سقف هزینه پس از {spent} پر شد. نتیجه فقط پرسش‌های پرسیده‌شده تا آن زمان را دربر دارد.",
+      "limitUnenforced": "سقف هزینه اعمال نشد، چون یکی از مدل‌ها قیمت ندارد.",
+      "errored": "{count, plural, other {# پاسخ تولید نشد و در نتیجه به حساب نیامده است.}}",
+      "waiting": "بررسی در انتظار شروع است.",
+      "all": "همه پرسش‌ها",
+      "target": "پیکربندی {number}",
+      "progress": "{label}: {done} از {total} ({percent}٪)"
+    },
+    "runQuestions": {
+      "title": "پرسش‌ها",
+      "question": "پرسش",
+      "state": "نتیجه",
+      "score": "امتیاز",
+      "time": "زمان",
+      "states": {
+        "error": "بدون پاسخ، خطایی رخ داد",
+        "failed": "نادرست",
+        "checked": "امتیازدهی شده",
+        "passed": "درست",
+        "skipped": "رد شده",
+        "running": "در حال پرسش",
+        "waiting": "در انتظار"
+      },
+      "changed": "نسبت به مرجع",
+      "worse": "بدتر",
+      "better": "بهتر",
+      "search": "جستجوی پرسش",
+      "searchTag": "نمایش یک برچسب",
+      "loadedFirst": "بدترین‌ها در میان پرسش‌های بارگیری‌شده در بالا هستند.",
+      "empty": "پرسشی برای نمایش نیست"
+    },
+    "questionPanel": {
+      "title": "پرسش",
+      "problem": "چه اشکالی پیش آمد",
+      "answer": "پاسخ",
+      "noAnswer": "بدون پاسخ",
+      "restricted": "پاسخ از سندهایی استفاده می‌کند که نمی‌توانید باز کنید، برای همین پنهان است.",
+      "time": "زمان",
+      "attempts": "تلاش‌ها",
+      "citations": "منابع ارجاع‌شده",
+      "used": "{count, plural, other {# بخش استفاده‌شده}}",
+      "found": "{count, plural, other {# بخش یافت‌شده}}",
+      "document": "سند",
+      "sourcePage": "{name}، صفحه {page}",
+      "judge": "نظر داور هوش مصنوعی",
+      "supported": "در منابع هست:",
+      "unsupported": "در منابع نیست:",
+      "reviews": "اصلاح‌شده توسط افراد",
+      "review": "{metric}: {score} به جای {before}.",
+      "correct": "اصلاح داور"
+    },
+    "review": {
+      "title": "اصلاح داور",
+      "metric": "چه چیزی ارزیابی می‌شود",
+      "score": "امتیاز شما (0 تا 100٪)",
+      "reason": "دلیل",
+      "save": "ذخیره امتیاز",
+      "saved": "ذخیره شد",
+      "invalid": {
+        "score": "عددی از 0 تا 100 وارد کنید.",
+        "required": "دلیل را بنویسید.",
+        "tooLong": "این متن خیلی بلند است."
+      }
+    },
+    "numbers": {
+      "none": "این بررسی عددی ندارد.",
+      "later": "اعداد پس از پایان بررسی نمایش داده می‌شوند.",
+      "splittings": "روش‌های تقسیم سند",
+      "splittingsHint": "همان پرسش‌ها با سندهایی که به روش‌های مختلف تقسیم شده‌اند. به آن chunking هم می‌گویند.",
+      "name": "نام",
+      "target": "پیکربندی {number}",
+      "passages": "بخش‌ها",
+      "below": "زیر حد",
+      "nothing": "هیچ",
+      "byDocumentType": "بهترین بر پایه نوع سند",
+      "byUseCase": "بهترین بر پایه کاربرد",
+      "byLanguage": "بر پایه زبان",
+      "language": "زبان",
+      "questions": "پرسش‌ها",
+      "tooFew": "{count} (برای اطمینان کم است)",
+      "noLanguages": "زبان هیچ پرسشی تعیین نشده"
+    },
+    "report": {
+      "title": "همه اندازه‌گیری‌ها",
+      "description": "بازه نشان می‌دهد عدد چقدر مطمئن است: مقدار واقعی با اطمینان 95٪ در آن است.",
+      "metric": "اندازه‌گیری",
+      "value": "مقدار",
+      "range": "بازه",
+      "rangeOf": "{low} تا {high}",
+      "questions": "پرسش‌ها",
+      "method": "اندازه‌گیری با",
+      "byJudge": "داور هوش مصنوعی",
+      "byRules": "قاعده‌های ثابت",
+      "target": "پیکربندی",
+      "group": "گروه پرسش‌ها",
+      "empty": "چیزی اندازه‌گیری نشد"
+    },
+    "runSettings": {
+      "standard": "پیش‌فرض",
+      "yes": "بله",
+      "no": "خیر",
+      "all": "همه سندها",
+      "documents": "{count, plural, other {# سند}}",
+      "target": "پیکربندی {number}",
+      "noLimit": "پیش‌فرض",
+      "cost": "هزینه",
+      "tokens": "توکن‌ها",
+      "support": "جزئیات برای پشتیبانی",
+      "id": "شناسه بررسی",
+      "errorCode": "کد خطا"
+    },
+    "compare": {
+      "title": "مقایسه بررسی‌ها",
+      "description": "چه چیزی نسبت به بررسی قبلی بهتر یا بدتر شده است.",
+      "back": "بازگشت به بررسی",
+      "with": "مقایسه با",
+      "choose": "یک بررسی انتخاب کنید",
+      "reference": "{name} (مرجع)",
+      "pin": "استفاده به‌عنوان مرجع",
+      "unpin": "لغو استفاده به‌عنوان مرجع",
+      "target": "پیکربندی",
+      "nothing": "هنوز چیزی برای مقایسه نیست",
+      "nothingHint": "این تنها بررسی تمام‌شده این مجموعه پرسش است.",
+      "notComparable": "دو بررسی از نسخه‌های مختلف پرسش‌ها استفاده کرده‌اند. تفاوت‌ها را با احتیاط بخوانید.",
+      "changed": "پرسش‌هایی که تغییر کردند",
+      "changedHint": "از درست به نادرست، یا برعکس.",
+      "question": "پرسش",
+      "questions": "پرسش‌ها",
+      "noQuestions": "پرسشی برای نمایش نیست",
+      "noneWorse": "هیچ پرسشی بدتر نشد",
+      "noneBetter": "هیچ پرسشی بهتر نشد",
+      "counts": "{worse} بدتر، {better} بهتر، {total} در مجموع",
+      "result": "نتیجه",
+      "verdicts": {
+        "worse": "بدتر",
+        "better": "بهتر",
+        "same": "یکسان",
+        "tooFew": "پرسش‌ها برای نتیجه‌گیری کم‌اند",
+        "otherJudge": "داور دیگری ارزیابی کرده",
+        "unclear": "قابل مقایسه نیست"
+      },
+      "before": "پیش از این",
+      "after": "این بررسی",
+      "answerBefore": "پاسخ پیشین",
+      "answerAfter": "پاسخ در این بررسی",
+      "difference": "تفاوت",
+      "range": "بین {low} و {high} با اطمینان 95٪",
+      "restricted": "پنهان: از سندهایی که نمی‌توانید باز کنید استفاده می‌کند",
+      "noAnswer": "بدون پاسخ",
+      "notAsked": "پرسیده نشده",
+      "didNotWork": "خطا",
+      "numbers": "اعداد",
+      "numbersHint": "بهتر یا بدتر فقط وقتی گفته می‌شود که تفاوت بیش از شانس باشد.",
+      "number": "اندازه‌گیری",
+      "noNumbers": "عددی برای مقایسه نیست",
+      "settingsDiffer": "{count, plural, other {# تنظیم متفاوت است}}",
+      "settings": "تنظیمات متفاوت",
+      "setting": "تنظیم",
+      "export": {
+        "csv": "خروجی CSV",
+        "json": "خروجی JSON"
+      }
+    },
+    "passMarks": {
+      "title": "حد نصاب‌ها",
+      "hint": "حد نصاب می‌گوید نتیجه بررسی باید چقدر خوب باشد. حد نصاب‌ها برای کل سازمان است و با همه مجموعه‌ها کار می‌کند.",
+      "new": "حد نصاب تازه",
+      "newTitle": "حد نصاب تازه",
+      "editTitle": "ویرایش حد نصاب",
+      "edit": "ویرایش",
+      "save": "ذخیره",
+      "name": "نام",
+      "limits": "شرط‌ها",
+      "limitsHint": "فقط آنچه مهم است پر کنید. فیلد خالی بررسی نمی‌شود.",
+      "minOf": "{name}، دست‌کم ({unit})",
+      "maxOf": "{name}، حداکثر ({unit})",
+      "atLeast": "{name}: دست‌کم {value}",
+      "atMost": "{name}: حداکثر {value}",
+      "units": {
+        "percent": "٪",
+        "seconds": "ثانیه",
+        "usd": "دلار"
+      },
+      "emptyTitle": "هنوز حد نصابی نیست",
+      "emptyHint": "با آن در یک نگاه می‌بینید بررسی به اندازه کافی خوب است یا نه.",
+      "delete": "حذف",
+      "deleteTitle": "{name} حذف شود؟",
+      "deleteHint": "نتیجه‌هایش هم برای همه مجموعه‌ها حذف می‌شود.",
+      "run": "بررسی تمام‌شده این مجموعه",
+      "chooseRun": "یک بررسی انتخاب کنید",
+      "safetyRun": "آزمون ایمنی",
+      "safetyHint": "این حد نصاب آزمون ایمنی هم می‌خواهد.",
+      "test": "ببینید قبول می‌شود یا نه",
+      "results": "نتیجه‌ها",
+      "noResults": "هنوز نتیجه‌ای نیست",
+      "verdicts": {
+        "passed": "قبول",
+        "failed": "رد",
+        "overridden": "با این حال پذیرفته شد"
+      },
+      "missed": "{name}: {actual}، حد {limit} است",
+      "openRun": "باز کردن بررسی",
+      "report": "دانلود گزارش",
+      "accept": "با این حال بپذیر",
+      "acceptedBecause": "پذیرفته شد چون:",
+      "reason": "چرا پذیرفته می‌شود؟",
+      "reasonHint": "دست‌کم 10 نویسه. دلیل با نام شما نگه داشته می‌شود."
+    },
+    "schedules": {
+      "title": "زمان‌بندی‌ها",
+      "description": "مجموعه‌های پرسش را مرتب بررسی کنید، بدون شروع دستی.",
+      "off": "بررسی‌های زمان‌بندی‌شده برای سازمان شما خاموش است. چیزی خودبه‌خود اجرا نمی‌شود؛ زمان‌بندی‌های موجود را می‌توان متوقف یا حذف کرد.",
+      "new": "زمان‌بندی تازه",
+      "newTitle": "زمان‌بندی تازه",
+      "editTitle": "ویرایش زمان‌بندی",
+      "name": "نام",
+      "nameHint": "بدون نام، از نام مجموعه پرسش استفاده می‌شود.",
+      "set": "مجموعه پرسش",
+      "openSet": "باز کردن مجموعه پرسش",
+      "choose": "یک مجموعه انتخاب کنید",
+      "howOften": "چند وقت یک‌بار",
+      "kinds": {
+        "daily": "هر روز",
+        "weekly": "هر هفته",
+        "custom": "حالت دیگر"
+      },
+      "weekday": "روز",
+      "time": "ساعت",
+      "timeHint": "منطقه زمانی: {zone}",
+      "timezone": "منطقه زمانی",
+      "cron": "عبارت cron",
+      "cronHint": "دقیقه، ساعت، روز، ماه، روز هفته. نمونه: 0 3 1 * * یعنی روز اول هر ماه ساعت 3:00.",
+      "advanced": "پیشرفته",
+      "save": "ذخیره",
+      "next": "بررسی بعدی",
+      "last": "آخرین بررسی",
+      "never": "هنوز نه",
+      "lastFailed": "شروع نشد",
+      "paused": "متوقف",
+      "pause": "توقف موقت",
+      "resume": "ادامه",
+      "delete": "حذف",
+      "deleteTitle": "{name} حذف شود؟",
+      "deleteHint": "بررسی‌هایی که شروع کرده است می‌مانند.",
+      "emptyTitle": "هنوز زمان‌بندی‌ای نیست",
+      "emptyHint": "بررسی روزانه نشان می‌دهد پاسخ‌ها کی بدتر می‌شوند.",
+      "every": {
+        "daily": "هر روز ساعت {time}",
+        "weekly": "هر {day} ساعت {time}",
+        "custom": "زمان‌بندی دلخواه ({cron})"
+      },
+      "invalid": {
+        "required": "این فیلد را پر کنید.",
+        "tooLong": "این متن خیلی بلند است.",
+        "cron": "پنج بخش جداشده با فاصله وارد کنید."
+      }
+    },
+    "calibration": {
+      "title": "بررسی داور هوش مصنوعی",
+      "description": "امتیازهای داور هوش مصنوعی را با امتیاز افراد مقایسه می‌کند.",
+      "back": "بررسی‌ها",
+      "run": "آزمودن داور",
+      "started": "آزمون شروع شد. نتیجه اینجا نمایش داده می‌شود.",
+      "trust": "قابل اعتماد است؟",
+      "verified": "بله، با افراد هم‌نظر است",
+      "unverified": "هنوز نشان داده نشده",
+      "agreement": "هم‌نظری: {name}",
+      "agreementOf": "{count, plural, other {{rate} از # نمونه}}",
+      "lastRun": "آخرین آزمون",
+      "stale": "قدیمی است، دوباره بیازمایید",
+      "never": "هنوز نه",
+      "model": "مدل",
+      "errors": "نمونه‌هایی که ارزیابی نشدند",
+      "examples": "نمونه‌ها",
+      "examplesHint": "پاسخ‌ها با امتیازی که افراد داده‌اند.",
+      "add": "افزودن نمونه",
+      "empty": "هنوز نمونه‌ای نیست",
+      "question": "پرسش",
+      "answer": "پاسخ",
+      "expected": "پاسخ درست",
+      "optional": "اختیاری",
+      "context": "بخش‌هایی از سندها",
+      "contextHint": "اختیاری. بین بخش‌ها یک خط خالی بگذارید.",
+      "scoresHint": "دست‌کم به یکی امتیاز دهید، از 0 تا 100٪.",
+      "scoreOf": "{name} (٪)",
+      "scores": "امتیازها",
+      "save": "افزودن نمونه",
+      "delete": "حذف نمونه",
+      "deleteTitle": "این نمونه حذف شود؟",
+      "invalid": {
+        "required": "این فیلد را پر کنید.",
+        "score": "عددی از 0 تا 100 وارد کنید.",
+        "oneScore": "دست‌کم یک امتیاز بدهید."
+      }
+    },
+    "abTests": {
+      "title": "آزمون‌های A/B",
+      "description": "دو یا چند پیکربندی را با همان پرسش‌ها بیازمایید و بهتر را نگه دارید.",
+      "new": "آزمون A/B تازه",
+      "newHint": "پیکربندی‌ها را در گام بعد اضافه می‌کنید.",
+      "name": "نام",
+      "set": "مجموعه پرسش",
+      "chooseSet": "یک مجموعه انتخاب کنید",
+      "about": "چه چیزی را می‌خواهید بفهمید؟",
+      "optional": "اختیاری",
+      "create": "ساخت آزمون",
+      "variants": "گزینه‌ها",
+      "state": "وضعیت",
+      "states": {
+        "draft": "شروع نشده",
+        "running": "در حال اجرا",
+        "completed": "انجام شد",
+        "failed": "ناموفق"
+      },
+      "created": "ساخته شده",
+      "emptyTitle": "هنوز آزمون A/B نیست",
+      "emptyHint": "یکی بسازید تا مثلا دو تنظیم جستجو را مقایسه کنید.",
+      "invalid": {
+        "required": "این فیلد را پر کنید.",
+        "tooLong": "این متن خیلی بلند است."
+      }
+    },
+    "abTest": {
+      "title": "آزمون A/B",
+      "back": "آزمون‌های A/B",
+      "set": "مجموعه پرسش",
+      "openSet": "باز کردن مجموعه پرسش",
+      "created": "ساخته شده",
+      "start": "شروع آزمون",
+      "states": {
+        "draft": "شروع نشده",
+        "running": "در حال اجرا",
+        "completed": "انجام شد",
+        "failed": "ناموفق"
+      },
+      "delete": "حذف آزمون",
+      "deleteTitle": "{name} حذف شود؟",
+      "deleteHint": "گزینه‌ها و نتیجه‌های این آزمون حذف می‌شوند. این کار برگشت‌پذیر نیست.",
+      "variants": "گزینه‌ها",
+      "variantsHint": "گزینه نخست مرجع بقیه است.",
+      "needTwo": "برای شروع دست‌کم دو گزینه اضافه کنید.",
+      "addVariant": "افزودن گزینه",
+      "noVariants": "هنوز گزینه‌ای نیست",
+      "variant": "گزینه",
+      "setup": "چه چیزی متفاوت است",
+      "setups": {
+        "standard": "همانند فضای کاری",
+        "search": "تنظیم جستجو: {name}",
+        "ownSearch": "تنظیم جستجوی دیگر",
+        "model": "پیکربندی مدل: {name}",
+        "prompt": "دستورها: {name}",
+        "ownPrompt": "دستورهای دیگر"
+      },
+      "decision": "تصمیم",
+      "decisions": {
+        "pending": "باز",
+        "approved": "تایید شده",
+        "rejected": "رد شده"
+      },
+      "approve": "تایید",
+      "reject": "رد",
+      "remove": "حذف",
+      "removeTitle": "{name} حذف شود؟",
+      "removeHint": "نتیجه‌هایش در این آزمون هم حذف می‌شود.",
+      "result": "آخرین نتیجه",
+      "resultHint": "بهتر و بدتر نسبت به گزینه نخست است.",
+      "noResult": "هنوز نتیجه‌ای نیست",
+      "noResultHint": "پس از شروع آزمون اینجا نمایش داده می‌شود.",
+      "nothingStarted": "برای این گزینه‌ها بررسی‌ای شروع نشده، پس چیزی برای مقایسه نیست. آزمون را پایان دهید تا بتوانید دوباره شروعش کنید.",
+      "finish": "پایان و مقایسه",
+      "state": "وضعیت",
+      "check": "بررسی",
+      "openCheck": "باز کردن",
+      "betterThan": "{value}، بهتر",
+      "worseThan": "{value}، بدتر"
+    },
+    "variant": {
+      "title": "افزودن گزینه",
+      "description": "هر بار یک چیز را تغییر دهید تا بدانید تفاوت از کجاست.",
+      "name": "نام",
+      "namePlaceholder": "برای نمونه: بخش‌های بیشتر",
+      "search": "تنظیم جستجو",
+      "model": "پیکربندی مدل",
+      "prompt": "دستورها برای مدل",
+      "asInWorkspace": "همانند فضای کاری",
+      "add": "افزودن گزینه"
     }
   },
   "collections": {
@@ -5505,84 +5348,6 @@
       }
     }
   },
-  "pipeline": {
-    "title": "خط لوله RAG",
-    "description": "خط لوله بازیابی خود را پیکربندی و پایش کنید",
-    "loading": "در حال بارگذاری…",
-    "loadRun": "بارگذاری اجرا",
-    "refresh": "تازه‌سازی",
-    "run": "اجرا",
-    "type": "نوع",
-    "status": "وضعیت",
-    "filters": {
-      "runId": "شناسه اجرای خط لوله",
-      "document": "فیلتر سند"
-    },
-    "messages": {
-      "sampleGraph": "گراف نمونه نمایش داده می‌شود. برای بارگذاری داده‌های پشتیبان، شناسه اجرا را وارد کنید.",
-      "resolving": "در حال یافتن اجرای خط لوله از منبع پیوندشده…"
-    },
-    "deepLink": {
-      "document": "سند: {id}",
-      "chatMessage": "پیام گفت‌وگو: {id}",
-      "evaluationRun": "اجرای ارزیابی: {id}"
-    },
-    "errors": {
-      "runForbidden": "اجازه مشاهده این اجرای خط لوله را ندارید. نقش یا دامنه سازمان را بررسی کنید.",
-      "graphFallback": "گراف اجرای پشتیبان بارگذاری نشد. داده نمونه نمایش داده می‌شود.",
-      "nodeForbidden": "اجازه بررسی جزئیات این گره را ندارید.",
-      "nodeFallback": "جزئیات گره برای این اجرا در دسترس نیست. پیش‌نمایش تقریبی نمایش داده می‌شود.",
-      "runNotFound": "هنوز اجرای خط لوله‌ای برای این منبع یافت نشده است. پس از پایان پردازش دوباره تلاش کنید.",
-      "resolveFailed": "اجرای خط لوله از این پیوند یافت نشد. برای بررسی گراف، شناسه اجرا را وارد کنید.",
-      "actionBlocked": "اقدام مسدود شد"
-    },
-    "empty": {
-      "filteredTitle": "نوع اجرا فیلتر شده است",
-      "filteredDescription": "نوع اجرای فعلی ({type}) فیلتر شده است. فیلتر نوع اجرا را تغییر دهید.",
-      "noNodes": "هیچ گرهی با فیلتر فعلی سند مطابقت ندارد."
-    },
-    "node": {
-      "selected": "گره انتخاب‌شده",
-      "duration": "مدت",
-      "started": "شروع‌شده",
-      "completed": "تکمیل‌شده",
-      "inputs": "ورودی‌ها",
-      "outputs": "خروجی‌ها",
-      "config": "پیکربندی",
-      "metrics": "معیارها",
-      "logs": "گزارش‌ها",
-      "loading": "در حال بارگذاری جزئیات گره…",
-      "noLogs": "گزارشی موجود نیست.",
-      "error": "خطا",
-      "noData": "داده‌ای موجود نیست.",
-      "fallbackDescription": "داده‌ها و معیارهای ویژه گره، هنگام در دسترس بودن رخدادهای اجرا نمایش داده می‌شوند.",
-      "executionNode": "گره اجرا"
-    },
-    "sections": {
-      "ingestion": "ورود داده",
-      "query": "پرس‌وجو",
-      "evaluation": "ارزیابی"
-    },
-    "statuses": {
-      "completed": "موفق",
-      "running": "در حال پردازش",
-      "failed": "ناموفق",
-      "skipped": "ردشده",
-      "pending": "در صف"
-    },
-    "runTypes": {
-      "all": "همه انواع اجرا",
-      "document": {
-        "process": "پردازش سند (document.process)"
-      },
-      "chat": {
-        "answer": "پاسخ گفت‌وگو (chat.answer)"
-      },
-      "evaluation": {
-        "run": "اجرای ارزیابی (evaluation.run)"
-      }
-    }
-  },
   "settings": {
     "title": "تنظیمات",
     "description": "تنظیمات حساب، سازمان، امنیت و صورتحساب خود را مدیریت کنید.",
@@ -5837,7 +5602,9 @@
         "agentTasks": "کارهای عامل",
         "syncs": "به‌روزرسانی منبع‌ها",
         "speed": "میانگین زمان پاسخ",
-        "confidence": "میانگین اطمینان"
+        "confidence": "میانگین اطمینان",
+        "elsewhere": "پرسش‌ها، هزینه و توکن‌ها صفحه خود را دارند.",
+        "open": "مصرف و هزینه"
       },
       "invoices": {
         "title": "صورتحساب‌ها",
@@ -6071,7 +5838,13 @@
     "redirecting": "در حال هدایت",
     "redirectingDescription": "در حال اعمال قوانین احراز هویت و مجوزهای دسترسی شما.",
     "sessionRequired": "نشست الزامی است",
-    "sessionRequiredDescription": "برای مشاهده صفحات احرازشده باید وارد شوید."
+    "sessionRequiredDescription": "برای مشاهده صفحات احرازشده باید وارد شوید.",
+    "serviceStatus": {
+      "incident": "رخداد",
+      "maintenance": "نگهداری",
+      "incidentText": "در حال بررسی مشکلی در سرویس هستیم.",
+      "maintenanceText": "نگهداری برنامه‌ریزی‌شده در حال انجام است."
+    }
   },
   "errors": {
     "pageNotFound": "صفحه یافت نشد",
@@ -6089,8 +5862,8 @@
     "configIncompleteDescription": "مقادیر عمومی الزامی محیط وجود ندارند یا نامعتبرند. فایل محیط فرانت‌اند را به‌روزرسانی کرده و برنامه را دوباره راه‌اندازی کنید.",
     "startupCheck": "بررسی راه‌اندازی Rudix",
     "routeBoundary": {
-      "title": "نمایش این صفحه ممکن نیست",
-      "description": "یک خطای زمان اجرا نمایش را متوقف کرد. می‌توانید دوباره تلاش کنید یا به گفت‌وگو برگردید.",
+      "title": "این صفحه نمایش داده نشد",
+      "description": "مشکلی از سمت ما پیش آمد. دوباره تلاش کنید یا برگردید.",
       "retry": "تلاش دوباره",
       "backToDashboard": "بازگشت به گفت‌وگو",
       "backHome": "بازگشت به صفحه اصلی",
@@ -6124,13 +5897,25 @@
       "aria": "حالت خطا",
       "conflict": "تعارض درخواست",
       "invalidSession": "نشست معتبر نیست",
-      "unableToLoad": "بارگذاری ممکن نیست"
+      "unableToLoad": "بارگذاری ممکن نیست",
+      "messages": {
+        "401": "نشست شما معتبر نیست. دوباره وارد شوید.",
+        "403": "اجازه این کار را ندارید. سازمان را عوض کنید یا با مدیر تماس بگیرید.",
+        "404": "پیدا نشد. صفحه را تازه کنید و انتخاب خود را بررسی کنید.",
+        "409": "در این میان چیزی تغییر کرده است. صفحه را تازه کنید و دوباره تلاش کنید.",
+        "413": "فایل بیش از حد بزرگ است. آن را کوچک‌تر کنید و دوباره تلاش کنید.",
+        "415": "این نوع فایل پشتیبانی نمی‌شود. از نوع دیگری استفاده کنید.",
+        "503": "سرویس موقتاً در دسترس نیست. کمی بعد دوباره تلاش کنید.",
+        "server": "در سرور مشکلی پیش آمد. دوباره تلاش کنید.",
+        "unexpected": "این بخش نمایش داده نشد. دوباره تلاش کنید.",
+        "feature_not_available": "این قابلیت اینجا خاموش است. از مدیر بخواهید آن را روشن کند.",
+        "plan_limit_exceeded": "به سقف طرح خود رسیده‌اید. طرح را ارتقا دهید یا مصرف را کم کنید."
+      }
     },
     "forbidden": {
-      "aria": "حالت ممنوع",
-      "eyebrow": "کنترل دسترسی Rudix",
-      "title": "ممنوع",
-      "description": "شما مجوز انجام این کار را ندارید.",
+      "aria": "بدون دسترسی",
+      "title": "شما دسترسی ندارید",
+      "description": "نقش شما شامل این مورد نیست. از مالک یا مدیر سازمان خود بپرسید.",
       "backLabel": "بازگشت به گفت‌وگو"
     },
     "loading": {
@@ -6297,7 +6082,6 @@
     "keyboardShortcutsTitle": "میان‌برهای صفحه‌کلید",
     "keyboardShortcuts": "میان‌برهای صفحه‌کلید",
     "helpCenter": "مرکز راهنما",
-    "close": "بستن",
     "searchPlaceholder": "جست‌وجوی موضوعات راهنما…",
     "searchAriaLabel": "جست‌وجوی موضوعات راهنما",
     "topicsLabel": "موضوعات",
@@ -6345,8 +6129,8 @@
         "description": "اسناد را در پایگاه‌های دانش موضوع‌محور گروه‌بندی کرده و محدوده گفت‌وگو را به آن‌ها محدود کنید."
       },
       "evaluations": {
-        "title": "اجرای ارزیابی‌ها",
-        "description": "کیفیت بازیابی و پاسخ را با مجموعه‌های ارزیابی و اجراهای خودکار اندازه‌گیری کنید."
+        "title": "بررسی کیفیت پاسخ‌ها",
+        "description": "مجموعه‌ای ثابت از پرسش‌ها بپرسید، نتیجه را با بررسی پیشین مقایسه کنید و حد نصاب بگذارید."
       },
       "pipeline": {
         "title": "خط لوله RAG",
@@ -6363,6 +6147,10 @@
       "users": {
         "title": "مدیریت کاربران",
         "description": "از کنسول مدیریت، اعضای تیم را دعوت کنید، نقش‌ها را اختصاص دهید و دسترسی را مدیریت کنید."
+      },
+      "automations": {
+        "title": "خودکارها",
+        "description": "بگذارید Rudix منابع شما را مرتب بررسی کند: تغییرها، تاریخ‌های نزدیک، یا همان پرسش با پاسخ تازه."
       }
     }
   },
@@ -6391,7 +6179,8 @@
         "title": "تحلیلی",
         "description": "به ما کمک می‌کند نحوه استفاده از برنامه را درک کنیم و آن را بهبود دهیم. هیچ داده‌ای با شبکه‌های تبلیغاتی به اشتراک گذاشته نمی‌شود."
       }
-    }
+    },
+    "alwaysOn": "همیشه روشن"
   },
   "adminUsage": {
     "intro": "Rudix برای چه استفاده می‌شود و چقدر هزینه دارد. هزینه‌ها تخمینی هستند، نه فاکتور.",
@@ -6470,7 +6259,8 @@
       "agent": "عامل‌ها",
       "evaluation": "ارزیابی‌ها",
       "pipeline": "پردازش اسناد",
-      "api": "فراخوانی‌های API"
+      "api": "فراخوانی‌های API",
+      "automation": "خودکارها"
     },
     "filters": "فیلترها",
     "person": "شخص",
@@ -6484,14 +6274,11 @@
     "more": "ارقام بیشتر",
     "chatEvents": "رویدادهای گفتگو",
     "apiCalls": "فراخوانی‌های API",
-    "documents": "اسناد",
-    "documentsReady": "اسناد آماده برای پاسخ",
-    "chunks": "بخش‌های متن",
     "indexingJobs": "کارهای پردازش",
     "failedJobs": "کارهای پردازش ناموفق",
-    "confidence": "میانگین اطمینان",
     "topHint": "برای دیدن فقط آن شخص یا مدل، یک ردیف را انتخاب کنید.",
-    "personHint": "شناسه کاربر."
+    "personHint": "شناسه کاربر.",
+    "notMeasured": "زمان در این دوره اندازه‌گیری نشد."
   },
   "adminAuditLogs": {
     "restricted": "دسترسی به گزارش‌های حسابرسی مدیریت محدود است",
@@ -6499,8 +6286,6 @@
     "unavailable": "گزارش‌های حسابرسی در دسترس نیست",
     "unavailableDescription": "نقش شما دیگر به گزارش‌های حسابرسی دسترسی ندارد.",
     "title": "گزارش‌های حسابرسی",
-    "exportCsv": "خروجی CSV",
-    "exportJson": "خروجی JSON",
     "searchPlaceholder": "جستجوی رویدادها",
     "dateRange": "بازه زمانی",
     "actionType": "نوع اقدام",
@@ -6524,8 +6309,6 @@
     "unknown": "نامشخص",
     "entity": "موجودیت",
     "resourceId": "شناسه منبع",
-    "documentId": "شناسه سند",
-    "collectionId": "شناسه مجموعه",
     "ipAddress": "نشانی IP",
     "sessionId": "شناسه نشست",
     "requestId": "شناسه درخواست",
@@ -6549,7 +6332,12 @@
     "time": "زمان",
     "moreFilters": "فیلترهای بیشتر",
     "moreFiltersCount": "فیلترهای بیشتر ({count})",
-    "technicalDetails": "جزئیات فنی"
+    "technicalDetails": "جزئیات فنی",
+    "document": "سند",
+    "collection": "مجموعه",
+    "systemOnly": "فقط کارهایی که سیستم خودش انجام داده",
+    "exactValues": "پیشرفته: مقدارهای دقیق",
+    "personId": "شناسه شخص"
   },
   "adminSecurityCenter": {
     "restricted": "دسترسی به مرکز امنیت محدود است",
@@ -7375,7 +7163,6 @@
       "legend": "تیک یعنی نقش این مجوز را دارد. تیک همراه با * با پیش‌فرض Rudix فرق دارد."
     },
     "access": {
-      "principalPlaceholder": "برای نمونه، UUID کاربر یا نام تیم",
       "reasonPlaceholder": "یادداشت ممیزی اختیاری"
     },
     "conflicts": {
@@ -7403,14 +7190,22 @@
     "edit": "ویرایش",
     "rules": {
       "who": "چه کسی",
-      "whoValue": "شناسه کاربر یا نام",
       "what": "چه چیزی",
       "idHint": "برای شامل شدن همه موارد این نوع، خالی بگذارید.",
       "allOfThem": "همه",
       "remove": "حذف قاعده",
+      "notApplied": {
+        "label": "اعمال نمی‌شود",
+        "principal_not_supported": "تیم‌ها و گروه‌ها پشتیبانی نمی‌شوند",
+        "person_not_found": "این فرد عضو نیست",
+        "role_not_found": "این نقش وجود ندارد",
+        "full_access": "مالکان و مدیران همیشه دسترسی دارند",
+        "resource_not_supported": "برای این نوع منبع ممکن نیست",
+        "action_not_supported": "برای این عمل ممکن نیست"
+      },
       "grant": {
         "title": "قواعد اجازه",
-        "description": "به یک فرد، تیم یا نقش دسترسی به چیزی بدهید که نقش او شامل آن نیست.",
+        "description": "به یک فرد یا نقش دسترسی به چیزی بدهید که نقش او شامل آن نیست.",
         "add": "افزودن قاعده اجازه",
         "formTitle": "قاعده اجازه تازه",
         "empty": "قاعده اجازه‌ای نیست",
@@ -7419,13 +7214,14 @@
       },
       "deny": {
         "title": "قواعد منع",
-        "description": "یک فرد، تیم یا نقش را منع کنید، حتی اگر نقش او اجازه دهد. منع همیشه برتری دارد.",
+        "description": "یک فرد یا نقش را منع کنید، حتی اگر نقش او اجازه دهد. منع همیشه برتری دارد.",
         "add": "افزودن قاعده منع",
         "formTitle": "قاعده منع تازه",
         "empty": "قاعده منعی نیست",
         "removeTitle": "این قاعده منع حذف شود؟",
         "removeDescription": "این کار دسترسی را برمی‌گرداند: {who} دوباره می‌تواند هر چه نقشش اجازه می‌دهد انجام دهد ({action}، {resource})."
-      }
+      },
+      "item": "کدام مورد (اختیاری)"
     },
     "principals": {
       "user": "فرد",
@@ -7497,10 +7293,7 @@
       "accessManagement": "باز کردن قاعده‌های دسترسی"
     },
     "userSearch": {
-      "placeholder": "جستجو با نام یا ایمیل…",
-      "clear": "پاک کردن انتخاب کاربر",
-      "searching": "در حال جستجو…",
-      "empty": "کاربری پیدا نشد"
+      "placeholder": "جستجو با نام یا ایمیل…"
     },
     "result": {
       "rule": "قانون",
@@ -7520,8 +7313,9 @@
       "resourceType": "مورد",
       "action": "عملیات",
       "resourceId": "شناسه مورد (اختیاری)",
-      "resourceIdHelp": "با شناسه، قاعده‌های همان مورد هم بررسی می‌شود.",
-      "simulate": "بررسی دسترسی"
+      "simulate": "بررسی دسترسی",
+      "item": "کدام مورد (اختیاری)",
+      "itemHelp": "بدون انتخاب، فقط قاعده‌های همه موردهای این نوع بررسی می‌شود."
     },
     "errors": {
       "permissionRequired": "برای بررسی دسترسی به مجوز security_center:view نیاز دارید."
@@ -7722,16 +7516,14 @@
       "status": "وضعیت",
       "severity": "شدت",
       "reviewerNotes": "یادداشت",
-      "linkedEvalQuestionId": "شناسه پرسش آزمون",
-      "linkedDocumentId": "شناسه سند",
       "created": "ثبت شده",
       "resolved": "بسته شده",
-      "documentId": "شناسه سند",
       "minConfidence": "اطمینان از (٪)",
       "maxConfidence": "اطمینان تا (٪)",
       "assignee": "واگذار شده به",
       "by": "از طرف",
-      "time": "زمان پاسخ"
+      "time": "زمان پاسخ",
+      "document": "سند"
     },
     "statuses": {
       "new": "جدید",
@@ -7848,7 +7640,8 @@
       "ai_security_inline_guard": "بررسی محتوای خروجی",
       "data_scan_policies_v2": "سیاست‌های پویش داده",
       "evaluation_run_engine_v2": "آزمون‌های کیفیت با امکان ادامه",
-      "evaluation_schedules": "آزمون‌های کیفیت زمان‌بندی‌شده"
+      "evaluation_schedules": "آزمون‌های کیفیت زمان‌بندی‌شده",
+      "automations": "خودکارها"
     },
     "about": {
       "agents": "کار را در چند گام انجام می‌دهد و پیش از هر تغییری می‌پرسد.",
@@ -7885,7 +7678,8 @@
       "ai_security_inline_guard": "پیش از خروج محتوا از Rudix، داده حساس و موضوع محدود را بررسی می‌کند.",
       "data_scan_policies_v2": "قواعد خودتان برای یافتن محتوای حساس در سندها و اقدام پس از آن.",
       "evaluation_run_engine_v2": "آزمون‌های کیفیت را در گام‌های کوچک اجرا می‌کند تا اجرای متوقف‌شده ادامه یابد.",
-      "evaluation_schedules": "آزمون‌های کیفیت را در زمان‌های معین آغاز می‌کند."
+      "evaluation_schedules": "آزمون‌های کیفیت را در زمان‌های معین آغاز می‌کند.",
+      "automations": "Rudix منابع را مرتب بررسی می‌کند و وقتی چیز تازه‌ای هست پاسخی کوتاه می‌دهد."
     },
     "groups": {
       "assistants": "دستیارها و ابزارها",
@@ -8839,7 +8633,8 @@
       "people": "افراد فعال",
       "failed": "کارهای ناموفق",
       "todo": "بهتر است ببینید",
-      "nothing": "در این بازه چیزی نیاز به توجه شما ندارد."
+      "nothing": "در این بازه چیزی نیاز به توجه شما ندارد.",
+      "notRecorded": "سرور ثبت نکرده است که به این پرسش‌ها چگونه پاسخ داده شد"
     },
     "loading": "در حال بارگذاری گزارش‌ها",
     "purposes": {
@@ -8883,7 +8678,8 @@
       "retry": "قابل تلاش دوباره",
       "yes": "بله",
       "no": "خیر",
-      "when": "زمان"
+      "when": "زمان",
+      "notRecorded": "سرور منابع پاسخ‌ها را در این دوره ثبت نکرده است"
     },
     "access": {
       "title": "قاعده‌های دسترسی ناسازگار",
@@ -9340,7 +9136,7 @@
     "typeToConfirm": "برای تأیید «{text}» را بنویسید",
     "loading": "در حال بارگذاری",
     "noDataYet": "هنوز داده‌ای نیست",
-    "vsPreviousPeriod": "نسبت به دوره قبل",
+    "vsPreviousPeriod": "در مقایسه با دوره قبل",
     "chart": {
       "showChart": "نمایش نمودار",
       "showTable": "نمایش به صورت جدول"
@@ -9366,7 +9162,8 @@
       "unsavedChanges": "تغییرات ذخیره‌نشده دارید",
       "discard": "صرف‌نظر از تغییرات",
       "save": "ذخیره تغییرات"
-    }
+    },
+    "vsBefore": "از قبل"
   },
   "nav": {
     "items": {
@@ -9400,6 +9197,11 @@
         "description": "پاسخ‌هایی که دوباره به کار می‌آیند",
         "synonyms": "کارت دانش، برگزیده"
       },
+      "automations": {
+        "label": "خودکارها",
+        "description": "Rudix منابع شما را بررسی می‌کند و چیزهای مهم را می‌گوید",
+        "synonyms": "تکرار، منظم، زمان‌بندی، خلاصه، گزارش، یادآوری، هشدار، خودکارسازی"
+      },
       "agentTasks": {
         "label": "وظایف عامل",
         "description": "سپردن کارهای چندمرحله‌ای",
@@ -9416,9 +9218,19 @@
         "synonyms": "روند، تحلیل"
       },
       "evaluations": {
-        "label": "ارزیابی‌ها",
-        "description": "سنجش کیفیت پاسخ با پرسش‌های آزمایشی",
-        "synonyms": "آزمون، دقت، مجموعه داده"
+        "label": "مجموعه‌های پرسش",
+        "description": "پرسش‌های ثابت بپرسید و ببینید پاسخ‌ها هنوز درست‌اند",
+        "synonyms": "ارزیابی، آزمون، دقت، مجموعه داده، کیفیت"
+      },
+      "evaluationRuns": {
+        "label": "بررسی‌ها",
+        "description": "نتیجه همه بررسی‌های کیفیت",
+        "synonyms": "اجراها، نتیجه‌ها، مقایسه"
+      },
+      "evaluationSchedules": {
+        "label": "زمان‌بندی‌ها",
+        "description": "بررسی خودکار و مرتب کیفیت",
+        "synonyms": "منظم، شبانه، خودکار، cron"
       },
       "abTests": {
         "label": "آزمون‌های A/B",
@@ -9514,6 +9326,11 @@
         "label": "عامل‌ها و ابزارها",
         "description": "بودجه، ابزار، تأییدها و عامل‌های بیرونی",
         "synonyms": "سیاست عامل، MCP، حاکمیت، صف تأیید"
+      },
+      "automationSettings": {
+        "label": "خودکارها",
+        "description": "کلید، بودجه ماهانه و همه خودکارهای سازمان",
+        "synonyms": "زمان‌بندی، گزارش، بودجه، محدودیت"
       },
       "bots": {
         "label": "Slack و Teams",
@@ -9646,6 +9463,7 @@
       "connectors": "اتصال‌ها",
       "library": "کتابخانه",
       "savedAnswers": "پاسخ‌های ذخیره‌شده",
+      "automations": "خودکارها",
       "agentTasks": "وظایف عامل",
       "insights": "تحلیل‌ها",
       "quality": "کیفیت",
@@ -9870,7 +9688,7 @@
     }
   },
   "adminOverview": {
-    "description": "آنچه نیاز به رسیدگی دارد، نحوه استفاده از Rudix و محل تغییر آن.",
+    "description": "کارهایی که منتظر شماست و نحوه استفاده از Rudix.",
     "details": "جزئیات",
     "notLoaded": "بارگذاری نشد",
     "period": {
@@ -9890,14 +9708,13 @@
       "questions": "پرسش‌های پرسیده‌شده",
       "people": "افراد فعال",
       "answered": "پرسش‌های پاسخ‌داده‌شده",
-      "documents": "سندهای آماده",
       "cost": "هزینه تخمینی"
     },
     "empty": {
       "questions": "پس از نخستین پرسش در گفتگو نمایش داده می‌شود.",
       "people": "پس از شروع استفاده افراد از Rudix نمایش داده می‌شود.",
-      "documents": "یک سند بارگذاری یا یک منبع متصل کنید.",
-      "cost": "پس از نخستین استفاده از یک مدل پولی نمایش داده می‌شود."
+      "cost": "پس از نخستین استفاده از یک مدل پولی نمایش داده می‌شود.",
+      "notRecorded": "سرور ثبت نکرده است که به این پرسش‌ها چگونه پاسخ داده شد."
     },
     "attention": {
       "title": "نیازمند رسیدگی",
@@ -9981,8 +9798,8 @@
   },
   "answerQuality": {
     "trust": {
-      "empty": "در این دوره پاسخی وجود ندارد",
-      "emptyHint": "ارقام پس از نخستین پرسش در گفتگو نمایش داده می‌شوند.",
+      "empty": "در این دوره چیزی ثبت نشده است",
+      "emptyHint": "سرور میزان اطمینان پاسخ‌هایش را ثبت نکرده است. پرسش‌ها و امتیازها در زبانه دیگر هستند.",
       "notMeasured": "در این دوره اندازه‌گیری نشده است.",
       "answered": "پرسش‌های پاسخ‌داده‌شده",
       "highTrust": "اعتماد بالا",
@@ -10171,14 +9988,7 @@
       "aiCalls": "فراخوانی‌های هوش مصنوعی",
       "aiTime": "زمان هر فراخوانی",
       "jobs": "کارهای پردازش",
-      "jobsDone": "کارهای تمام‌شده",
       "jobsRunning": "کارهای در حال اجرا",
-      "jobsFailed": "کارهای ناموفق",
-      "documents": "سندها",
-      "documentsReady": "سندهای آماده",
-      "documentsWaiting": "در انتظار یا در حال کار",
-      "documentsFailed": "ناموفق یا مسدود",
-      "chunks": "بخش‌های متن",
       "models": "پرکاربردترین مدل‌ها",
       "model": "مدل",
       "failed": "ناموفق"
@@ -10206,7 +10016,7 @@
       "weak": "پاسخ‌های با اطمینان کمتر از {share}",
       "failedTests": "آزمون‌های ناموفق",
       "problems": "تازه‌ترین مشکل‌ها",
-      "problemsHint": "سندهای ناموفق و آنچه {count} مورد آخر گزارش فعالیت در ۳۰ روز گذشته نشان می‌دهد.",
+      "problemsHint": "سندهای ناموفق و آنچه {count} مورد آخر گزارش فعالیت در این دوره نشان می‌دهد.",
       "empty": "مشکلی نیست",
       "emptyHint": "سندهای ناموفق و پاسخ‌های کند یا ضعیف اینجا نمایش داده می‌شوند.",
       "what": "مشکل",
@@ -10217,12 +10027,7 @@
         "evaluation": "آزمون ناموفق",
         "weak": "پاسخ ضعیف",
         "slow": "پاسخ کند"
-      },
-      "averages": "۳۰ روز گذشته",
-      "latency": "زمان هر پاسخ",
-      "confidence": "میانگین اطمینان",
-      "cost": "هزینه",
-      "events": "رویدادهای ثبت‌شده"
+      }
     },
     "tools": {
       "alerts": "هشدارها",
@@ -10300,9 +10105,6 @@
       "evaluation_run": "آزمون کیفیت",
       "failed_job": "کار ناموفق"
     },
-    "id": "شناسه",
-    "idHint": "شماره بلند مورد، مثلاً از نشانی وب یا گزارش ممیزی.",
-    "idInvalid": "شناسه کامل را وارد کنید، مانند 123e4567-e89b-12d3-a456-426614174000.",
     "leaveOut": "حذف از فایل",
     "leaveOutHint": "گذرواژه، کلید و توکن هرگز در فایل نیست.",
     "redact": {
@@ -10322,7 +10124,11 @@
     "download": "دریافت فایل",
     "done": "فایل {name} دریافت شد.",
     "audited": "هر دریافت در گزارش ممیزی ثبت می‌شود.",
-    "notFound": "در سازمان شما موردی با این نوع و شناسه پیدا نشد."
+    "notFound": "در سازمان شما موردی با این نوع و شناسه پیدا نشد.",
+    "item": "کدام مورد",
+    "itemHint": "با نام جستجو کنید. اگر در فهرست نیست، شناسه آن را از گزارش ممیزی بچسبانید.",
+    "itemHintChat": "فهرست، پرسش‌های اخیر خود شما را دارد. برای پاسخی که به فرد دیگری داده شده، شناسه آن را از گزارش ممیزی بچسبانید.",
+    "itemMissing": "یکی را از فهرست انتخاب کنید."
   },
   "adminKit": {
     "actions": "عملیات",
@@ -10347,7 +10153,15 @@
     "lastChange": "آخرین تغییر",
     "discard": "کنار گذاشتن تغییرات",
     "numberRange": "عددی از {min} تا {max} وارد کنید.",
-    "notApplied": "انتخاب شما ذخیره می‌شود، اما Rudix هنوز آن را اعمال نمی‌کند."
+    "notApplied": "انتخاب شما ذخیره می‌شود، اما Rudix هنوز آن را اعمال نمی‌کند.",
+    "picker": {
+      "placeholder": "جستجو با نام…",
+      "searching": "در حال جستجو…",
+      "empty": "چیزی پیدا نشد",
+      "failed": "فهرست بارگیری نشد.",
+      "clear": "پاک کردن انتخاب",
+      "useId": "استفاده از این شناسه"
+    }
   },
   "adminServiceAccounts": {
     "title": "حساب‌های سرویس",
@@ -11501,7 +11315,6 @@
     }
   },
   "protect": {
-    "title": "AI Protect",
     "description": "ببینید دستیار و عامل‌ها با داده‌های شما چه می‌کنند و تعیین کنید چه کاری مجاز نیست.",
     "access": {
       "title": "دسترسی به AI Protect ندارید",
@@ -11522,12 +11335,11 @@
       "settings": "تنظیمات"
     },
     "common": {
-      "all": "همه",
       "unknown": "نامشخص",
       "name": "نام",
       "on": "روشن",
       "off": "خاموش",
-      "editNamed": "ویرایش {name}"
+      "more": "تنظیمات بیشتر"
     },
     "severity": {
       "low": "کم",
@@ -11595,7 +11407,6 @@
       "assistant": "فقط دستیار"
     },
     "insights": {
-      "period": "بازه زمانی",
       "lastDays": "{count, plural, one {روز گذشته} other {# روز گذشته}}",
       "monitoringOff": "پایش فعالیت هوش مصنوعی خاموش است و رخداد تازه‌ای یافت نمی‌شود. مدیر می‌تواند آن را در پرچم‌های قابلیت روشن کند.",
       "issuesTitle": "رخدادها در روز",
@@ -11625,11 +11436,9 @@
       "actor": "فرد",
       "firstSeen": "نخستین مشاهده",
       "lastSeen": "آخرین مشاهده",
-      "events": "رویدادها: {count}",
       "eventsLabel": "رویدادها",
       "emptyTitle": "رخدادی یافت نشد",
       "emptyDescription": "چیزی با سیاست‌ها و این فیلترها مطابق نبود.",
-      "clearFilters": "پاک کردن فیلترها",
       "resources": "سندها",
       "outOfScope": "خارج از محدوده",
       "outOfScopeTag": "خارج از محدوده",
@@ -11696,6 +11505,13 @@
         "destructive_write": "تغییر مخرب",
         "restricted_topic": "موضوع محدودشده",
         "sensitive_data_in_output": "خروجی حساس"
+      },
+      "surface": {
+        "web": "در برنامه",
+        "api": "از راه API",
+        "bot": "در یک کانال گفتگو",
+        "mcp": "با یک ابزار بیرونی",
+        "automation": "توسط یک خودکار"
       }
     },
     "policies": {
@@ -11712,7 +11528,8 @@
       "range": "از {min} تا {max}",
       "scopeTypesHint": "هر خط یک نوع، مانند customer. خالی یعنی همه.",
       "topicsHint": "بدون انتخاب، همه موضوع‌ها در نظر گرفته می‌شوند.",
-      "noTopics": "هنوز آشکارساز موضوع وجود ندارد."
+      "noTopics": "هنوز آشکارساز موضوع وجود ندارد.",
+      "unavailable": "آنچه این سیاست زیر نظر دارد اکنون در این سرور در دسترس نیست."
     },
     "threshold": {
       "window_minutes": "بازه به دقیقه",
@@ -11767,13 +11584,14 @@
       "byCollection": "سندهای درگیر بر پایه مجموعه",
       "openFindings": "دیدن یافته‌ها",
       "noFindings": "چیزی یافت نشد",
-      "overSharedCount": "گسترده به اشتراک‌گذاشته: {count}"
+      "overSharedCount": "گسترده به اشتراک‌گذاشته: {count}",
+      "pageTitle": "محتوای حساس",
+      "description": "کجای سندهای شما محتوای حساس دارد و چه مقدار از آن به‌طور گسترده به اشتراک گذاشته شده است."
     },
     "findings": {
       "description": "سندهای دارای محتوای حساس. فقط تعداد و جا نگه داشته می‌شود، نه خود متن.",
       "detector": "آشکارساز",
       "confidence": "اطمینان",
-      "onlyOverShared": "فقط گسترده به اشتراک‌گذاشته",
       "emptyTitle": "یافته‌ای نیست",
       "emptyDescription": "چیزی با این فیلترها مطابق نیست یا هیچ سیاست پویشی روشن نیست.",
       "hiddenDocument": "سندی که اجازه باز کردنش را ندارید",
@@ -11784,7 +11602,11 @@
       "overShared": "گسترده به اشتراک‌گذاشته",
       "restricted": "دور از هوش مصنوعی",
       "accept": "پذیرفتن",
-      "reopen": "بازگشایی"
+      "reopen": "بازگشایی",
+      "document": "سند",
+      "found": "یافته",
+      "review": "بازبینی",
+      "sharing": "اشتراک‌گذاری"
     },
     "findingStatus": {
       "open": "باز",
@@ -11947,5 +11769,489 @@
       "rateLimited": "درخواست‌ها زیاد است. کمی صبر کنید و دوباره تلاش کنید.",
       "generic": "ذخیره نشد. دوباره تلاش کنید."
     }
+  },
+  "pipeline": {
+    "back": "همه سندها و پرسش‌ها",
+    "columns": {
+      "step": "مرحله",
+      "status": "وضعیت",
+      "duration": "مدت"
+    },
+    "kinds": {
+      "document": {
+        "process": "سند"
+      },
+      "chat": {
+        "answer": "پرسش"
+      },
+      "evaluation": {
+        "run": "آزمون کیفیت"
+      }
+    },
+    "start": {
+      "description": "یک سند یا پرسش را انتخاب کنید تا هر مرحله کار Rudix و محل خطا را ببینید.",
+      "documents": "سندها",
+      "document": "سند",
+      "status": "وضعیت",
+      "changed": "تغییر",
+      "searchDocuments": "جستجوی سندها",
+      "noDocuments": "هنوز سندی نیست",
+      "openDocuments": "رفتن به سندها",
+      "questions": "پرسش‌های شما",
+      "question": "پرسش",
+      "asked": "زمان پرسش",
+      "noQuestions": "در گفتگوهای اخیر شما پرسشی نیست",
+      "openChat": "رفتن به گفتگو"
+    },
+    "run": {
+      "title": "مراحل پردازش",
+      "description": "برای دیدن جزئیات، یک مرحله را باز کنید.",
+      "steps": "مرحله‌ها",
+      "openDocument": "باز کردن سند",
+      "kind": "نوع",
+      "started": "شروع",
+      "total": "زمان کل",
+      "stoppedAt": "در مرحله \"{step}\" متوقف شد.",
+      "why": "دیدن دلیل",
+      "missing": "هیچ مرحله‌ای ثبت نشده است",
+      "missingHint": "شاید هنوز در صف باشد یا قدیمی‌تر از سوابق نگهداری‌شده باشد.",
+      "noSteps": "هنوز هیچ مرحله‌ای شروع نشده است"
+    },
+    "step": {
+      "started": "شروع",
+      "completed": "پایان",
+      "duration": "مدت",
+      "metrics": "اندازه‌گیری‌ها",
+      "inputs": "ورودی",
+      "outputs": "خروجی",
+      "config": "تنظیمات استفاده‌شده",
+      "logs": "گزارش",
+      "noMore": "برای این مرحله چیز دیگری ثبت نشده است."
+    },
+    "statuses": {
+      "completed": "انجام شد",
+      "running": "در حال اجرا",
+      "failed": "ناموفق",
+      "skipped": "رد شد",
+      "pending": "در انتظار",
+      "queued": "در انتظار"
+    },
+    "steps": {
+      "resolve_document": "یافتن سند",
+      "extract": "خواندن متن",
+      "detect_ocr": "بررسی صفحه‌های اسکن‌شده",
+      "ocr": "خواندن صفحه‌های اسکن‌شده",
+      "clean": "پاک‌سازی متن",
+      "index_cleanup": "حذف نسخه قدیمی از جستجو",
+      "chunk": "تقسیم به بخش‌ها",
+      "embed": "آماده‌سازی برای جستجوی معنایی",
+      "index": "افزودن به جستجو",
+      "retrieve": "جستجو در منابع",
+      "rerank": "انتخاب بهترین بخش‌ها",
+      "build_prompt": "آماده‌سازی پرسش برای مدل",
+      "llm": "نوشتن پاسخ",
+      "validate_citations": "بررسی منابع پاسخ",
+      "persist_response": "ذخیره پاسخ",
+      "extract_entities": "یافتن افراد، مکان‌ها و موضوع‌ها",
+      "delete_index": "حذف از جستجو",
+      "delete_storage": "حذف فایل",
+      "delete_metadata": "حذف اطلاعات",
+      "load_set": "بارگذاری پرسش‌های آزمون",
+      "run_question": "پاسخ به پرسش‌های آزمون",
+      "score_metrics": "ارزیابی پاسخ‌ها",
+      "aggregate_summary": "خلاصه‌سازی نتایج",
+      "persist_results": "ذخیره نتایج"
+    }
+  },
+  "automations": {
+    "title": "خودکارها",
+    "description": "Rudix منابع شما را بررسی می‌کند و چیزهای مهم را می‌گوید.",
+    "new": "خودکار تازه",
+    "off": "خودکارها برای سازمان شما روشن نیستند.",
+    "offHint": "یک مدیر می‌تواند آن‌ها را در بخش قابلیت‌ها روشن کند.",
+    "switch": {
+      "disabled_by_admin": "یک مدیر خودکارها را برای سازمان شما خاموش کرده است. خودکارها و نتیجه‌های شما حفظ می‌شوند.",
+      "paused_by_operator": "خودکارها فعلاً متوقف هستند. خودکارها و نتیجه‌های شما حفظ می‌شوند.",
+      "feature_disabled": "خودکارها برای سازمان شما روشن نیستند. خودکارها و نتیجه‌های شما حفظ می‌شوند."
+    },
+    "tabs": {
+      "results": "تازه‌ها",
+      "mine": "خودکارهای من"
+    },
+    "start": {
+      "title": "خودکار تازه",
+      "label": "Rudix چه کاری برای شما بکند؟",
+      "placeholder": "وقتی سندی درباره Acme تغییر کرد به من بگو",
+      "submit": "ادامه",
+      "required": "بنویسید چه نیاز دارید.",
+      "ready": "یا با یک نمونه آماده شروع کنید",
+      "noMatch": "این یک پرسش معمولی به نظر می‌رسد. Rudix می‌تواند آن را مرتب بپرسد و هر بار پاسخی تازه نشان دهد.",
+      "repeat": "تکرار این پرسش",
+      "ask": "یک بار پرسیدن در گفتگو",
+      "noSource": "نخست یک منبع وصل کنید."
+    },
+    "recipes": {
+      "weekly_changes": {
+        "name": "چه چیزی تغییر کرد",
+        "about": "سندهای تازه و تغییرکرده در منابع شما، با خلاصه‌ای کوتاه"
+      },
+      "topic_watch": {
+        "name": "دنبال کردن یک موضوع",
+        "about": "وقتی سندی درباره آن می‌آید یا تغییر می‌کند"
+      },
+      "dates_ahead": {
+        "name": "تاریخ‌های نزدیک",
+        "about": "پیش از پایان یا زمان بازبینی قراردادها و سیاست‌ها"
+      },
+      "repeat_question": {
+        "name": "تکرار یک پرسش",
+        "about": "همان پرسش با پاسخی تازه"
+      },
+      "source_problems": {
+        "name": "مشکل منابع",
+        "about": "وقتی یک منبع وصل‌شده از کار می‌افتد"
+      }
+    },
+    "cost": {
+      "none": "هزینه‌ای ندارد: از هیچ مدل هوش مصنوعی استفاده نمی‌شود.",
+      "low": "فقط وقتی چیز تازه‌ای هست کمی از هوش مصنوعی استفاده می‌کند. بررسی بدون خبر تازه هزینه ندارد."
+    },
+    "results": {
+      "name": "خودکار",
+      "result": "نتیجه",
+      "when": "زمان",
+      "unread": "تازه",
+      "filter": "نمایش",
+      "filterUnread": "فقط تازه‌ها",
+      "late": "با تأخیر",
+      "emptyTitle": "هنوز نتیجه‌ای نیست",
+      "emptyNext": "نخستین نتیجه برای {when} برنامه‌ریزی شده است.",
+      "emptyAny": "همین که خبری باشد، آن را اینجا می‌بینید.",
+      "emptyPaused": "همه خودکارهای شما متوقف هستند."
+    },
+    "counts": {
+      "new": "{count, plural, other {# سند تازه}}",
+      "changed": "{count, plural, other {# تغییرکرده}}",
+      "gained": "{count, plural, other {# مورد اکنون برای شما دیدنی}}",
+      "removed": "{count, plural, other {# حذف‌شده}}",
+      "matches": "{count, plural, other {# سند درباره موضوع}}",
+      "maybe": "{count, plural, other {# مورد شاید مرتبط}}",
+      "dates": "{count, plural, other {# تاریخ نزدیک}}",
+      "problems": "{count, plural, other {# منبع با مشکل}}",
+      "answers": "پاسخ تازه",
+      "noAnswer": "پاسخی در منابع شما پیدا نشد",
+      "some": "چیز تازه‌ای هست",
+      "nothing": "خبر تازه‌ای نیست"
+    },
+    "result": {
+      "sources": "منابع",
+      "sourcePage": "{name}، صفحه {page}",
+      "useful": "مفید بود؟",
+      "yes": "بله",
+      "no": "خیر",
+      "followUp": "پرسش بیشتر",
+      "because": "این را می‌بینید چون «{name}» را روشن کرده‌اید.",
+      "toAutomation": "باز کردن خودکار",
+      "allHidden": "دیگر نمی‌توانید منابع این نتیجه را باز کنید.",
+      "nothing": "در این زمان خبر تازه‌ای نبود.",
+      "late": "این نتیجه با تأخیر رسید: Rudix در زمان برنامه‌ریزی‌شده در دسترس نبود.",
+      "goneTitle": "این نتیجه در دسترس نیست",
+      "goneHint": "حذف شده یا متعلق به شخص دیگری است."
+    },
+    "parts": {
+      "group": {
+        "new": "تازه",
+        "changed": "تغییرکرده",
+        "gained": "اکنون برای شما دیدنی",
+        "match": "درباره این موضوع",
+        "maybe": "شاید این‌ها هم مرتبط باشند",
+        "dates": "تاریخ‌ها",
+        "source_problems": "منابع با مشکل"
+      },
+      "hidden": "بخشی از این نتیجه پنهان است چون دیگر نمی‌توانید منبع آن را باز کنید.",
+      "notice": {
+        "not_found": "این را در منابع شما پیدا نکردم.",
+        "summary_no_budget": "خلاصه‌ای نیست چون بودجه ماهانه تمام شده است. فهرست کامل است.",
+        "summary_failed": "این بار خلاصه ساخته نشد. فهرست کامل است.",
+        "removed_not_counted": "سندهای حذف‌شده را نشد شمرد."
+      },
+      "figure": {
+        "more": "{value, plural, other {و # مورد دیگر}}",
+        "removed": "{value, plural, other {# سند حذف شد}}",
+        "without_date": "{value, plural, other {# سند تاریخ ندارد و نمی‌تواند اینجا بیاید}}",
+        "not_looked_at": "{value, plural, other {# سند تغییرکرده دیگر با نتیجه بعدی می‌آید}}"
+      },
+      "date": {
+        "expiry": "پایان اعتبار",
+        "review": "زمان بازبینی"
+      },
+      "daysLeft": "{count, plural, other {# روز دیگر}}",
+      "today": "امروز",
+      "passed": "{count, plural, other {# روز پیش}}",
+      "owner": "مسئول: {name}",
+      "isNew": "تازه",
+      "uploaded": "بارگذاری‌شده",
+      "page": "صفحه {page}",
+      "since": "از {when}",
+      "fix": "درست کردن اتصال",
+      "problem": {
+        "sign_in_needed": "کسی باید دوباره وارد شود",
+        "connection_error": "اتصال کار نمی‌کند",
+        "too_many_requests": "منبع فعلاً درخواست‌ها را رد می‌کند",
+        "sync_failed": "آخرین به‌روزرسانی ناموفق بود"
+      }
+    },
+    "mine": {
+      "when": "زمان",
+      "last": "آخرین نتیجه",
+      "state": "وضعیت",
+      "limits": "{active} از {maximum} فعال",
+      "never": "هنوز نه"
+    },
+    "state": {
+      "on": "روشن",
+      "unread": "روشن، به‌تازگی خوانده نشده",
+      "paused": "متوقف",
+      "ended": "پایان‌یافته",
+      "attention": "نیاز به توجه"
+    },
+    "detail": {
+      "question": "پرسش",
+      "topic": "موضوع",
+      "days": "یادآوری",
+      "when": "زمان",
+      "where": "کجا",
+      "next": "نتیجه بعدی",
+      "last": "آخرین نتیجه",
+      "cost": "هزینه",
+      "email": "ایمیل",
+      "emailOn": "بله، با یک پیوند",
+      "emailOff": "خیر",
+      "ends": "پایان",
+      "history": "نتیجه‌ها",
+      "historyEmpty": "هنوز نتیجه‌ای نیست.",
+      "more": "نمایش بیشتر",
+      "run": "اجرای همین حالا",
+      "pause": "توقف موقت",
+      "resume": "روشن کردن",
+      "edit": "ویرایش",
+      "delete": "حذف",
+      "deleteTitle": "«{name}» حذف شود؟",
+      "deleteHint": "خودکار و همه نتیجه‌هایش حذف می‌شوند. این کار برگشت‌پذیر نیست.",
+      "missing": "این خودکار در دسترس نیست",
+      "missingHint": "حذف شده یا متعلق به شخص دیگری است.",
+      "toMine": "رفتن به خودکارهای من",
+      "unused": "نتیجه‌های اخیر را باز نکرده‌اید. هنوز مفید است؟",
+      "busy": "Rudix در حال بررسی منابع شماست...",
+      "openResult": "باز کردن نتیجه"
+    },
+    "reason": {
+      "paused_by_user": "شما آن را متوقف کردید.",
+      "paused_by_admin": "یک مدیر آن را متوقف کرده است. از او بخواهید دوباره روشنش کند.",
+      "ended": "به تاریخ پایان رسیده است. برای ادامه بدون تاریخ پایان، آن را روشن کنید.",
+      "failing": "متوقف شد چون چند بار پشت سر هم ناموفق بود. برای تلاش دوباره روشنش کنید.",
+      "source_removed": "متوقف شد چون یک منبع انتخاب‌شده دیگر وصل نیست. جای جستجو را عوض کنید و سپس روشنش کنید.",
+      "place_not_readable": "متوقف شد چون دیگر نمی‌توانید منابع انتخاب‌شده را باز کنید. جای جستجو را عوض کنید و سپس روشنش کنید.",
+      "recipe_not_allowed": "متوقف شد چون نقش شما اجازه این خودکار را ندارد.",
+      "settings_invalid": "متوقف شد چون تنظیمات دیگر درست نیستند. آن‌ها را بررسی کنید و سپس روشنش کنید.",
+      "owner_left": "متوقف شد چون مسئول آن رفته است.",
+      "owner_not_allowed": "متوقف شد چون مسئول آن دیگر اجازه استفاده از خودکارها را ندارد.",
+      "taken_over": "شما مسئول آن شدید. تنظیمات را بررسی کنید و سپس روشنش کنید.",
+      "imported": "از سازمان دیگری وارد شده است. تنظیمات را بررسی کنید و سپس روشنش کنید."
+    },
+    "outcome": {
+      "news": "نتیجه تازه",
+      "nothing_new": "خبر تازه‌ای نیست",
+      "budget_reached": "بودجه ماهانه تمام شده است. ماه بعد یا با افزایش بودجه توسط مدیر ادامه می‌یابد.",
+      "quota_reached": "سازمان شما به سقف خود رسیده است.",
+      "missed": "انجام نشد چون Rudix در زمان برنامه‌ریزی‌شده در دسترس نبود.",
+      "previous_active": "انجام نشد چون اجرای پیشین هنوز فعال بود.",
+      "failed": "انجام نشد. نتیجه‌های پیشین شما هنوز اینجا هستند."
+    },
+    "when": {
+      "daily": "هر روز ساعت {time}",
+      "weekdays": "دوشنبه تا جمعه ساعت {time}",
+      "weekly": "هر {day} ساعت {time}",
+      "monthly": "روز {date} هر ماه ساعت {time}",
+      "monthly_first": "نخستین {day} هر ماه ساعت {time}",
+      "on_change": {
+        "hourly": "وقتی چیزی تغییر کند، حداکثر ساعتی یک بار",
+        "daily": "وقتی چیزی تغییر کند، حداکثر روزی یک بار",
+        "weekly": "وقتی چیزی تغییر کند، حداکثر هفته‌ای یک بار"
+      },
+      "manual": "فقط وقتی خودتان اجرا کنید",
+      "zone": "{when} ({zone})"
+    },
+    "next": {
+      "on_change": "همین که چیزی تغییر کند",
+      "manual": "وقتی خودتان اجرا کنید",
+      "paused": "تا وقتی متوقف است هیچ"
+    },
+    "card": {
+      "editTitle": "ویرایش خودکار",
+      "question": "پرسش",
+      "topic": "موضوع",
+      "topicHint": "یک نام یا چند واژه، مانند یک مشتری یا پروژه",
+      "days": "یادآوری کن",
+      "daysBefore": "{count, plural, other {# روز پیش از موعد}}",
+      "dates": "کدام تاریخ‌ها",
+      "dateKinds": {
+        "expiry": "تاریخ‌های پایان",
+        "review": "تاریخ‌های بازبینی",
+        "field": "تاریخ‌هایی که سازمان شما افزوده"
+      },
+      "when": "زمان",
+      "kinds": {
+        "daily": "هر روز",
+        "weekdays": "دوشنبه تا جمعه",
+        "weekly": "هر هفته",
+        "monthly": "هر ماه",
+        "monthly_first": "نخستین روز انتخابی ماه",
+        "on_change": "وقتی چیزی تغییر کند",
+        "manual": "فقط وقتی خودم اجرا کنم"
+      },
+      "weekday": "روز",
+      "day": "روز ماه",
+      "time": "ساعت",
+      "atMost": "حداکثر",
+      "atMostKinds": {
+        "hourly": "ساعتی یک بار",
+        "daily": "روزی یک بار",
+        "weekly": "هفته‌ای یک بار"
+      },
+      "where": "کجا",
+      "places": {
+        "all": "همه منابع من",
+        "collections": "مجموعه‌ها",
+        "connections": "منابع وصل‌شده",
+        "documents": "سندها"
+      },
+      "add": "افزودن",
+      "chosen": "انتخاب‌شده‌ها",
+      "remove": "برداشتن {name}",
+      "gone": "دیگر در دسترس نیست",
+      "advanced": "گزینه‌های بیشتر",
+      "name": "نام",
+      "timezone": "منطقه زمانی",
+      "email": "برایم ایمیل هم بفرست",
+      "emailHint": "نام و یک پیوند دارد، هرگز محتوا را ندارد.",
+      "empty": "وقتی خبر تازه‌ای نیست هم بگو",
+      "language": "زبان پاسخ",
+      "languages": {
+        "auto": "خودکار",
+        "same_as_question": "مانند پرسش",
+        "workspace_default": "پیش‌فرض سازمان",
+        "en": "انگلیسی",
+        "de": "آلمانی",
+        "es": "اسپانیایی",
+        "fr": "فرانسوی"
+      },
+      "ends": "پایان در",
+      "endsHint": "خالی: تا وقتی متوقفش کنید ادامه دارد.",
+      "maxCost": "بیشترین هزینه یک نتیجه به دلار آمریکا",
+      "maxCostHint": "خالی: سقف این نصب.",
+      "adminNote": "مدیران نام را می‌بینند، نه نتیجه‌ها را.",
+      "preview": "نمایش پیش‌نمایش",
+      "skip": "روشن کردن بدون پیش‌نمایش",
+      "turnOn": "روشن کردن",
+      "save": "ذخیره",
+      "forgets": "با پرسش، موضوع یا جای دیگر، نتیجه بعدی هفت روز گذشته را در بر می‌گیرد.",
+      "previewTitle": "پیش‌نمایش",
+      "previewBusy": "در حال بررسی منابع شما...",
+      "previewSlow": "بیش از معمول طول می‌کشد. می‌توانید صبر کنید یا بدون پیش‌نمایش روشنش کنید.",
+      "previewNothing": "اکنون خبر تازه‌ای نیست. باز هم می‌توانید روشنش کنید.",
+      "previewFailed": "پیش‌نمایش ساخته نشد. دوباره تلاش کنید، یا روشنش کنید و منتظر نخستین نتیجه بمانید.",
+      "based": "پاسخ بالا نشان می‌دهد چه انتظاری داشته باشید. پاسخ‌های تازه در همهٔ منابع شما می‌گردند.",
+      "doneTitle": "روشن شد",
+      "doneNext": "نتیجه بعدی: {when}",
+      "see": "دیدن خودکارهای من",
+      "invalid": {
+        "question": "یک پرسش بنویسید.",
+        "topic": "یک موضوع بنویسید.",
+        "dates": "دست‌کم یکی را انتخاب کنید.",
+        "time": "یک ساعت انتخاب کنید.",
+        "day": "روزی از 1 تا 28 انتخاب کنید.",
+        "place": "دست‌کم یکی یا همه منابع را انتخاب کنید.",
+        "name": "نامی تا 120 نویسه بنویسید.",
+        "ends": "روزی در آینده انتخاب کنید.",
+        "maxCost": "مبلغی از 0.01 تا 100 بنویسید."
+      },
+      "notes": {
+        "place_not_found": "جایی را که گفتید پیدا نکردم. لطفاً جای جستجو را بررسی کنید.",
+        "time_not_understood": "زمان را نفهمیدم. لطفاً زمان را بررسی کنید.",
+        "not_understood": "همه را نفهمیدم. لطفاً اطلاعات را بررسی کنید."
+      }
+    },
+    "errors": {
+      "automations_disabled": "خودکارها برای سازمان شما خاموش هستند.",
+      "recipe_not_allowed": "نقش شما اجازه این خودکار را ندارد.",
+      "automation_not_found": "این خودکار دیگر وجود ندارد.",
+      "limitPerson": "شما {limit} خودکار فعال دارید. برای افزودن یکی دیگر، یکی را متوقف کنید.",
+      "limitOrganization": "سازمان شما به سقف {limit} خودکار فعال رسیده است. از یک مدیر بپرسید.",
+      "revision_conflict": "جای دیگری تغییر کرده است. آن را ببندید و دوباره باز کنید تا تنظیمات کنونی را ببینید.",
+      "run_active": "در حال اجراست. نتیجه تا لحظه‌ای دیگر می‌آید.",
+      "settings_invalid": "برخی تنظیمات درست نیستند. لطفاً بررسی کنید.",
+      "interval_too_short": "فاصله بیشتری میان دو نتیجه انتخاب کنید.",
+      "scope_empty": "جای جستجو را انتخاب کنید.",
+      "rate_limited": "تلاش‌ها زیاد بود. کمی صبر کنید و دوباره تلاش کنید.",
+      "budget_reached": "بودجه ماهانه تمام شده است. از یک مدیر بپرسید یا تا ماه بعد صبر کنید.",
+      "automation_paused": "نخست آن را روشن کنید.",
+      "paused_by_admin": "یک مدیر آن را متوقف کرده است. از او بخواهید دوباره روشنش کند.",
+      "idempotency_conflict": "پیش‌تر با تنظیمات دیگری فرستاده شده است. کارت را ببندید و دوباره شروع کنید.",
+      "result_not_found": "این نتیجه دیگر وجود ندارد.",
+      "result_hidden": "دیگر نمی‌توانید منابع این نتیجه را باز کنید.",
+      "result_empty": "چیزی برای پرسیدن نیست.",
+      "owner_active": "مسئول آن هنوز هست و فقط او می‌تواند تغییرش دهد.",
+      "already_yours": "این خودکار از پیش مال شماست."
+    },
+    "repeat": {
+      "action": "تکرار این پرسش"
+    }
+  },
+  "adminAutomations": {
+    "off": "این قابلیت خاموش است. چیزی اجرا نمی‌شود و کسی خودکارها را نمی‌بیند.",
+    "features": "باز کردن قابلیت‌ها",
+    "operator": "گرداننده این نصب همه خودکارها را متوقف کرده است.",
+    "reached": "بودجه ماهانه تمام شده است. خودکارهایی که از مدل هوش مصنوعی استفاده می‌کنند ماه بعد یا با افزایش بودجه ادامه می‌یابند.",
+    "results": "نتیجه‌های این ماه",
+    "resultsHint": "نتیجه‌های همه افراد پس از نخستین اجرا اینجا می‌آیند.",
+    "cost": "هزینه این ماه",
+    "costNote": "از {budget}",
+    "settings": "تنظیمات",
+    "enabled": "خودکارها برای این سازمان",
+    "enabledHint": "خاموش: چیزی اجرا نمی‌شود. خودکارها و نتیجه‌ها حفظ می‌شوند.",
+    "turnOffTitle": "خودکارها خاموش شوند؟",
+    "turnOffHint": "تا دوباره روشنشان نکنید چیزی اجرا نمی‌شود. همه چیز حفظ می‌شود.",
+    "turnOff": "خاموش کردن",
+    "email": "ایمیل درباره نتیجه‌ها",
+    "emailHint": "هر کس برای هر خودکار خودش انتخاب می‌کند. ایمیل نام و یک پیوند دارد، هرگز محتوا را ندارد.",
+    "budget": "بودجه ماهانه به دلار آمریکا",
+    "budgetHint": "وقتی تمام شود، خودکارهایی که از مدل هوش مصنوعی استفاده می‌کنند تا ماه بعد صبر می‌کنند.",
+    "budgetDefault": "این مقدار پیش‌فرض این نصب است.",
+    "useDefault": "استفاده از پیش‌فرض",
+    "save": "ذخیره",
+    "saved": "ذخیره شد.",
+    "list": "همه خودکارها",
+    "listHint": "نام‌ها، مسئول‌ها و هزینه را می‌بینید. تنظیمات و نتیجه‌ها خصوصی می‌مانند.",
+    "name": "نام",
+    "type": "نوع",
+    "owner": "مسئول",
+    "noOwner": "هیچ‌کس",
+    "state": "وضعیت",
+    "last": "آخرین اجرا",
+    "runs": "اجراهای این ماه",
+    "month": "هزینه این ماه",
+    "show": "نمایش",
+    "attention": "نیاز به توجه",
+    "pause": "توقف موقت",
+    "takeOver": "بر عهده گرفتن",
+    "pauseTitle": "«{name}» متوقف شود؟",
+    "pauseHint": "به مسئول آن خبر داده می‌شود. فقط یک مدیر می‌تواند دوباره روشنش کند.",
+    "takeTitle": "«{name}» را بر عهده می‌گیرید؟",
+    "takeHint": "شما مسئول آن می‌شوید. تا روشنش نکنید متوقف می‌ماند و سپس از دسترسی شما استفاده می‌کند. نتیجه‌های پیشین را نمی‌بینید.",
+    "taken": "«{name}» اکنون مال شماست. تا روشنش نکنید متوقف است.",
+    "openTaken": "بررسی و روشن کردن",
+    "emptyTitle": "هنوز خودکاری نیست",
+    "emptyHint": "خودکارهای همه افراد اینجا می‌آیند."
   }
 }

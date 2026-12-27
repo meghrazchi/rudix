@@ -13,6 +13,7 @@ import { PageContainer } from "@/components/templates/PageContainer";
 import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/table/DataTable";
 import type { TableColumn } from "@/components/ui/table/types";
+import { useUrlPage, useUrlState } from "@/components/ui/use-url-state";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import {
   listSafetyEvalCases,
@@ -36,8 +37,8 @@ export function AdminSafetyEvalPage() {
   const figures = useFigures();
   const queryClient = useQueryClient();
   const allowed = canViewAdminUsage(useAuthSession().state.session?.role);
-  const [group, setGroup] = useState("");
-  const [page, setPage] = useState(1);
+  const [group, setGroup] = useUrlState("q", "");
+  const [page, setPage] = useUrlPage();
   const [opened, setOpened] = useState<SafetyEvalRunResponse | null>(null);
   const suite = useDebouncedValue(group.trim()) || undefined;
   const query = {

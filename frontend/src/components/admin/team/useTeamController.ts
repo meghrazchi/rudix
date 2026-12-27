@@ -24,7 +24,10 @@ import {
   PAGE_SIZE,
   type ConfirmAction,
 } from "@/components/admin/team/teamShared";
+import { useUrlPage, useUrlState } from "@/components/ui/use-url-state";
+import { INVITE_ROLES } from "@/components/admin/team/teamShared";
 import { queryKeys } from "@/lib/api/query";
+import { useDebouncedValue } from "@/lib/pagination/useDebouncedValue";
 
 export function useTeamController() {
   const t = useTranslations("adminTeam");
@@ -36,11 +39,17 @@ export function useTeamController() {
   const [resetMfaMember, setResetMfaMember] = useState<TeamMember | null>(null);
   const [resetMfaError, setResetMfaError] = useState<string | null>(null);
 
-  const [searchInput, setSearchInput] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [pageIndex, setPageIndex] = useState(0);
+  const [searchInput, setSearchInput] = useUrlState("q", "");
+  const searchQuery = useDebouncedValue(searchInput.trim());
+  const [roleFilter, setRoleFilter] = useUrlState<string>("role", "", [
+    "owner",
+    ...INVITE_ROLES,
+  ]);
+  const [statusFilter, setStatusFilter] = useUrlState<string>("status", "", [
+    "active",
+    "invited",
+  ]);
+  const [page, setPage] = useUrlPage();
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(
     null,
@@ -63,21 +72,13 @@ export function useTeamController() {
   const isOwner = role === "owner";
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      setSearchQuery(searchInput.trim());
-      setPageIndex(0);
-    }, 300);
-    return () => clearTimeout(t);
-  }, [searchInput]);
-
-  useEffect(() => {
     // An error stays until it is dismissed.
     if (toast?.tone !== "success") return;
     const t = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(t);
   }, [toast]);
 
-  const offset = pageIndex * PAGE_SIZE;
+  const offset = (page - 1) * PAGE_SIZE;
 
   const membersQuery = useQuery({
     queryKey: queryKeys.adminTeam.members(
@@ -208,14 +209,19 @@ export function useTeamController() {
     setResetMfaMember(member);
   }
 
+  function changeSearch(value: string) {
+    setSearchInput(value);
+    setPage(1);
+  }
+
   function changeRoleFilter(value: string | null) {
     setRoleFilter(value ?? "");
-    setPageIndex(0);
+    setPage(1);
   }
 
   function changeStatusFilter(value: string | null) {
     setStatusFilter(value ?? "");
-    setPageIndex(0);
+    setPage(1);
   }
 
   function handleConfirm() {
@@ -241,7 +247,7 @@ export function useTeamController() {
     state,
     queryClient,
     searchInput,
-    setSearchInput,
+    changeSearch,
     searchQuery,
     roleFilter,
     changeRoleFilter,
@@ -253,8 +259,8 @@ export function useTeamController() {
     setRoleMember,
     roleError,
     openResetMfa,
-    pageIndex,
-    setPageIndex,
+    page,
+    setPage,
     showInviteDialog,
     setShowInviteDialog,
     confirmAction,

@@ -83,6 +83,7 @@ export type FeatureArea =
   | "chat"
   | "agent"
   | "evaluation"
+  | "automation"
   | "pipeline"
   | "api"
   | "all";

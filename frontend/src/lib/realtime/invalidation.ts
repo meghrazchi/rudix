@@ -55,6 +55,8 @@ export function keysForEvent(event: RealtimeEvent): QueryKey[] {
     case "ai_security.issue":
       // The open issue is not refetched: every read of it is audited.
       return [queryKeys.protect.issueLists];
+    case "automation.result":
+      return [queryKeys.automations.all];
     default:
       return [];
   }
@@ -75,6 +77,7 @@ export const RESYNC_KEYS: readonly QueryKey[] = [
   ["evaluations", "runs"],
   ["evaluations", "run"],
   queryKeys.protect.issueLists,
+  queryKeys.automations.all,
 ];
 
 export class RealtimeInvalidator {

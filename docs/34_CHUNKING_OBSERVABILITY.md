@@ -8,7 +8,8 @@ This document covers how to monitor and debug the configurable chunking pipeline
 
 | Strategy | Best for | Key behaviour |
 |---|---|---|
-| `token_recursive` | General text, unknown structure | Recursive split by paragraph → sentence → token. Safe conservative default. |
+| `structured` | Every document type (default) | Whole sentences, clauses, list items, and table rows under their heading; keeps the source range and boxes. |
+| `token_recursive` | General text, unknown structure | Token windows; the default before `structured`. |
 | `token_fixed` | Uniform token budgets, embedding benchmarks | Hard token boundary; no overlap by default. |
 | `paragraph_recursive` | Short knowledge articles, FAQ, policy snippets | Keeps paragraph boundaries intact before falling back to token split. |
 | `sentence_window` | Q&A, conversational retrieval | Embeds a tight sentence window; retrieves surrounding context at query time. |
@@ -26,7 +27,7 @@ This document covers how to monitor and debug the configurable chunking pipeline
 | DOCX / Markdown | `heading_aware` | Section structure improves citation quality |
 | Short knowledge article (< 500 tokens) | `paragraph_recursive` | Avoids over-splitting tiny documents |
 | Long structured report | `hierarchical` | Enables coarse + fine retrieval |
-| Unknown / mixed corpus | `token_recursive` (conservative default) | Switch to `adaptive_hybrid` after evaluation gates pass |
+| Unknown / mixed corpus | `structured` (default) | See docs/03 for its rules |
 
 ---
 
@@ -107,11 +108,27 @@ Set in `.env` or environment variables.  Both flags are reflected in the `/confi
 
 | Environment | `FEATURE_ENABLE_ADAPTIVE_CHUNKING` | `CHUNKING_STRATEGY` |
 |---|---|---|
-| development | `false` (override freely) | `token_recursive` |
-| staging | `false` (enable manually for evaluation) | `token_recursive` |
-| production | `false` (enable only after evaluation gate) | `token_recursive` |
+| development | `false` (override freely) | `structured` |
+| staging | `false` (enable manually for evaluation) | `structured` |
+| production | `false` (enable only after evaluation gate) | `structured` |
 
-The default remains `token_recursive` until the evaluation gate described below approves the rollout.
+The default is `structured` with 400 tokens and 60 tokens overlap; before it was
+`token_recursive` with 700 and 120. The numbers are in docs/12, "Chunking and retrieval
+benchmark".
+
+### Moving existing documents to the new default
+
+Nothing has to be done for documents to stay usable: chunks and vectors written before are
+searched and cited as before, and `DOCUMENT_INDEX_VERSION` does not change. Only new and
+reindexed documents get the new chunks, the context header in their vectors, and
+`source_regions`. An organization with its own default chunking profile keeps that profile.
+
+To move existing documents, run the backfill below with
+`{"strategy": "structured", "chunk_size_tokens": 400, "chunk_overlap_tokens": 60}`. All
+their chunks are embedded again once, so plan the embedding cost and check one
+organization first. To keep the earlier behaviour for new documents set
+`CHUNKING_STRATEGY=token_recursive`, `CHUNK_SIZE_TOKENS=700`, `CHUNK_OVERLAP_TOKENS=120`, and
+`EMBEDDING_CONTEXT_HEADER_ENABLED=false`.
 
 ---
 
@@ -193,7 +210,7 @@ When determining the chunking strategy for a document:
 
 1. **Inline profile config** passed directly to the task (`chunking_profile_config` kwarg) - highest priority.
 2. **Organisation default profile** (from `organization_chunking_profiles` table with `is_default=true`).
-3. **System default** from `CHUNKING_STRATEGY` environment variable (defaults to `token_recursive`).
+3. **System default** from `CHUNKING_STRATEGY` environment variable (defaults to `structured`).
 
 When `adaptive_hybrid` is the resolved strategy, it further selects among the other strategies at runtime based on document signals, respecting the `force_strategy` option in the profile config.
 

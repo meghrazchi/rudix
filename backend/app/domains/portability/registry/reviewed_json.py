@@ -16,6 +16,7 @@ REVIEWED_JSON_COLUMNS: dict[str, frozenset[str]] = {
     "ab_experiment_variant_runs": frozenset(["metrics_summary"]),
     "ab_experiment_variants": frozenset(["config_snapshot"]),
     "ab_experiments": frozenset(["metrics_config"]),
+    "automations": frozenset(["schedule"]),
     "agent_approvals": frozenset(["decision_payload", "request_payload"]),
     "agent_runs": frozenset(
         [
@@ -48,7 +49,7 @@ REVIEWED_JSON_COLUMNS: dict[str, frozenset[str]] = {
     "connector_sync_runs": frozenset(
         ["checkpoint_cursor", "cursor_after", "cursor_before", "error_details", "paging_state"]
     ),
-    "document_chunks": frozenset(["table_metadata"]),
+    "document_chunks": frozenset(["source_regions", "table_metadata"]),
     "document_metadata": frozenset(["value_json"]),
     "document_processing_stages": frozenset(["metrics"]),
     "document_versions": frozenset(["chunking_profile_snapshot"]),

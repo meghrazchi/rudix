@@ -102,7 +102,7 @@ it("is for owners and admins", () => {
   for (const session of [null, { role: "viewer" }]) {
     m.state = { status: "authenticated", session };
     const { unmount } = renderWithProviders(<AdminModelProfilesPage />);
-    expect(screen.getByText("Forbidden")).toBeInTheDocument();
+    expect(screen.getByText("You do not have access")).toBeInTheDocument();
     unmount();
   }
   expect(m.list).not.toHaveBeenCalled();

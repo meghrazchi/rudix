@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Badge, QueryView, SECONDARY_BUTTON } from "@/components/protect/ui";
+import { QueryView } from "@/components/protect/parts";
+import { Badge, Button } from "@/components/ui";
 import { LoadMoreFooter } from "@/components/pagination/LoadMoreFooter";
 import { getAiIssueTimeline } from "@/lib/api/ai-security";
 import { protectKeys } from "@/lib/api/protect-keys";
@@ -49,6 +50,7 @@ function Step({ step }: { step: TimelineStep }) {
   const word = (group: string, value: string) =>
     t.has(`${group}.${value}`) ? t(`${group}.${value}`) : value;
   const details = [
+    step.surface && word("surface", step.surface),
     step.tool_name,
     step.destination_type && word("destination", step.destination_type),
     step.audience_size === null
@@ -71,9 +73,9 @@ function Step({ step }: { step: TimelineStep }) {
           ? word("kind", step.kind)
           : t("unavailable")}
         {step.outcome && step.outcome !== "succeeded" ? (
-          <Badge tone="medium">{word("outcome", step.outcome)}</Badge>
+          <Badge tone="warning">{word("outcome", step.outcome)}</Badge>
         ) : null}
-        {step.tag ? <Badge tone="high">{word("tag", step.tag)}</Badge> : null}
+        {step.tag ? <Badge tone="danger">{word("tag", step.tag)}</Badge> : null}
       </p>
       {details.length > 0 ? (
         <p className="text-sm break-words">{details.join(", ")}</p>
@@ -119,16 +121,15 @@ export function IssueTimeline({
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-bold">{t("title")}</h3>
+        <h3 className="font-semibold">{t("title")}</h3>
         {canViewContent ? (
-          <button
-            type="button"
+          <Button
+            size="sm"
             aria-pressed={showContent}
             onClick={() => setShowContent(!showContent)}
-            className={SECONDARY_BUTTON}
           >
             {showContent ? t("hideText") : t("showText")}
-          </button>
+          </Button>
         ) : null}
       </div>
       {canViewContent ? (

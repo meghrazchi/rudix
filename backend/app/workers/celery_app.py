@@ -85,6 +85,8 @@ INCLUDE: list[str] = [
     "app.workers.ai_security_tasks",
     "app.workers.data_scan_tasks",
     "app.workers.webhook_tasks",
+    # AU-03: automations.
+    "app.workers.automation_tasks",
 ]
 
 # Stage tasks of the staged ingestion chain (R06-01): extract..chunk on the processing
@@ -107,6 +109,7 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "documents.backfill": _route(settings.celery_queue_documents_reindex),
     "safety_evals.run": _route(settings.celery_queue_evaluations),
     "agents.approvals.expire": _route(settings.celery_task_default_queue),
+    "agents.traces.purge": _route(settings.celery_task_default_queue),
     "usage.touch.flush": _route(settings.celery_task_default_queue),
     "documents.reap_stale": _route(settings.celery_task_default_queue),
     "maintenance.retention.purge": _route(settings.celery_task_default_queue),
@@ -180,6 +183,10 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "ai_security.document.rescan": _route(settings.celery_task_default_queue),
     "ai_security.rescan.resume": _route(settings.celery_task_default_queue),
     "ai_security.over_shared.refresh": _route(settings.celery_task_default_queue),
+    **{
+        f"automations.{task}": _route(settings.celery_queue_automations)
+        for task in ("poll", "run.execute", "wake", "deliver", "email", "maintain")
+    },
 }
 
 BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
@@ -202,6 +209,10 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
     "maintenance-retention-purge": {
         "task": "maintenance.retention.purge",
         "schedule": crontab(hour=3, minute=15),
+    },
+    "agents-traces-purge": {
+        "task": "agents.traces.purge",
+        "schedule": crontab(hour=3, minute=30),
     },
     "maintenance-partitions-ensure": {
         "task": "maintenance.partitions.ensure",
@@ -327,6 +338,16 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
         "task": "ops.status_page.probe",
         "schedule": settings.status_page_probe_interval_seconds,
         "options": {"expires": settings.status_page_probe_interval_seconds},
+    },
+    # AU-03: a few indexed queries while nothing is due.
+    "automations-poll": {
+        "task": "automations.poll",
+        "schedule": settings.automation_poll_seconds,
+        "options": {"expires": settings.automation_poll_seconds},
+    },
+    "automations-maintain": {
+        "task": "automations.maintain",
+        "schedule": crontab(hour=3, minute=5),
     },
 }
 

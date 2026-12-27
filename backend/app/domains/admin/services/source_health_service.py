@@ -349,7 +349,10 @@ class SourceHealthService:
     ) -> list[Document]:
         stmt = (
             select(Document)
-            .where(Document.organization_id == organization_id)
+            .where(
+                Document.organization_id == organization_id,
+                Document.status != DocumentStatus.deleted.value,
+            )
             .order_by(Document.filename)
             .limit(_MAX_DOCUMENTS_SCANNED)
         )
@@ -528,7 +531,10 @@ class SourceHealthService:
     ) -> list[SourceStatusCount]:
         stmt = (
             select(Document.status, func.count(Document.id))
-            .where(Document.organization_id == organization_id)
+            .where(
+                Document.organization_id == organization_id,
+                Document.status != DocumentStatus.deleted.value,
+            )
             .group_by(Document.status)
             .order_by(func.count(Document.id).desc())
         )
@@ -613,6 +619,7 @@ class SourceHealthService:
             .where(
                 Document.organization_id == organization_id,
                 Document.ocr_quality_status.is_not(None),
+                Document.status != DocumentStatus.deleted.value,
             )
             .group_by(Document.ocr_quality_status)
         )

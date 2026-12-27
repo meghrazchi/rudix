@@ -35,6 +35,9 @@ pub const DEFAULT_OCR_LANGUAGES: &str = "eng,deu,spa,fra,ara,fas";
 /// Most OCR recognition or PDF analysis threads accepted.
 pub const MAX_OCR_THREADS: usize = 256;
 
+/// Smallest worker memory limit: room for PDFium, Tesseract data, and one page.
+pub const MIN_WORKER_MEMORY_BYTES: u64 = 256 * 1024 * 1024;
+
 /// OCR settings (R15-04).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OcrConfig {
@@ -88,6 +91,9 @@ pub struct Config {
     /// extraction job in a worker process that is killed when the request stops waiting.
     /// `false` runs it in process (development and tests).
     pub isolate_pdfium: bool,
+    /// `DOCPROC_WORKER_MEMORY_BYTES`: resident memory above which a worker process is killed;
+    /// default the job memory budget, at least [`MIN_WORKER_MEMORY_BYTES`].
+    pub worker_memory_bytes: u64,
 }
 
 impl fmt::Debug for Config {
@@ -107,6 +113,7 @@ impl fmt::Debug for Config {
             .field("ocr", &self.ocr)
             .field("extract_threads", &self.extract_threads)
             .field("isolate_pdfium", &self.isolate_pdfium)
+            .field("worker_memory_bytes", &self.worker_memory_bytes)
             .finish()
     }
 }
@@ -238,6 +245,13 @@ impl Config {
         if extract_threads == 0 || extract_threads > MAX_OCR_THREADS {
             return Err(ConfigError::Invalid("DOCPROC_EXTRACT_THREADS"));
         }
+        let worker_memory_bytes: u64 = env.parsed(
+            "DOCPROC_WORKER_MEMORY_BYTES",
+            limits.max_job_memory_bytes.max(MIN_WORKER_MEMORY_BYTES),
+        )?;
+        if worker_memory_bytes < MIN_WORKER_MEMORY_BYTES {
+            return Err(ConfigError::Invalid("DOCPROC_WORKER_MEMORY_BYTES"));
+        }
         let endpoint = env.required("DOCPROC_S3_ENDPOINT")?;
         if !(endpoint.starts_with("http://") || endpoint.starts_with("https://")) {
             return Err(ConfigError::Invalid("DOCPROC_S3_ENDPOINT"));
@@ -272,6 +286,7 @@ impl Config {
             ocr,
             extract_threads,
             isolate_pdfium: env.boolean("DOCPROC_ISOLATE_PDFIUM", true)?,
+            worker_memory_bytes,
         })
     }
 }
@@ -331,6 +346,7 @@ mod tests {
         assert!(config.ocr.threads >= 1);
         assert_eq!(config.extract_threads, default_threads());
         assert!(config.isolate_pdfium);
+        assert_eq!(config.worker_memory_bytes, 1_073_741_824);
     }
 
     #[test]
@@ -353,6 +369,7 @@ mod tests {
         env.insert("DOCPROC_EXTRACT_THREADS", "5".into());
         env.insert("DOCPROC_NONCE_CACHE_SIZE", "64".into());
         env.insert("DOCPROC_ISOLATE_PDFIUM", "false".into());
+        env.insert("DOCPROC_WORKER_MEMORY_BYTES", "300000000".into());
         let Ok(config) = load(&env) else {
             unreachable!("overrides refused");
         };
@@ -376,6 +393,7 @@ mod tests {
         assert_eq!(config.extract_threads, 5);
         assert_eq!(config.nonce_cache_size, 64);
         assert!(!config.isolate_pdfium);
+        assert_eq!(config.worker_memory_bytes, 300_000_000);
         assert!(with("DOCPROC_S3_PATH_STYLE", "YES").is_ok_and(|c| c.s3.path_style));
     }
 
@@ -424,6 +442,8 @@ mod tests {
             ("DOCPROC_NONCE_CACHE_SIZE", "0"),
             ("DOCPROC_NONCE_CACHE_SIZE", "10000001"),
             ("DOCPROC_ISOLATE_PDFIUM", "sometimes"),
+            ("DOCPROC_WORKER_MEMORY_BYTES", "268435455"),
+            ("DOCPROC_WORKER_MEMORY_BYTES", "lots"),
         ];
         for (name, value) in cases {
             let error = with(name, value).err();

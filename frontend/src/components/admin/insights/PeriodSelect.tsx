@@ -11,6 +11,12 @@ export function usePeriod(): [Period, (next: Period) => void] {
   return useTabParam(PERIODS, "period");
 }
 
+/** Links to another page of figures with the period of this one. */
+export function usePeriodLink(): (path: string) => string {
+  const [period] = usePeriod();
+  return (path) => `${path}${path.includes("?") ? "&" : "?"}period=${period}`;
+}
+
 /** The one time filter of a page; it applies to everything below it. */
 export function PeriodSelect({
   value,

@@ -250,9 +250,7 @@ describe("rows", () => {
     );
     choose(/^Role/, "");
     await waitFor(() =>
-      expect(m.rows).toHaveBeenLastCalledWith(
-        expect.objectContaining({ role: undefined }),
-      ),
+      expect(m.rows.mock.lastCall?.[0]).not.toHaveProperty("role"),
     );
   });
 

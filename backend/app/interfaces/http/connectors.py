@@ -14,7 +14,7 @@ from app.auth.authorization_service import AuthorizationService
 from app.auth.dependencies import require_permission, require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.policy_engine import Action
-from app.auth.resource_context_builder import build_connector_resource_context
+from app.auth.resource_context_builder import build_connector_resource_contexts
 from app.core.config import settings
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import sanitize_metadata
@@ -566,10 +566,9 @@ async def list_available_connections(
     # Filter connections through the policy engine for non-admin principals.
     user_roles = list(principal.roles or [])
     if not frozenset(_ADMIN_ROLES).intersection(user_roles):
-        resource_contexts = [
-            build_connector_resource_context(connection=conn, organization_id=organization_id)
-            for conn in active
-        ]
+        resource_contexts = await build_connector_resource_contexts(
+            db_session, connections=active, organization_id=organization_id
+        )
         accessible_ids = {
             ctx.resource_id
             for ctx in await _authorization_service.filter_accessible_resources(

@@ -23,9 +23,9 @@ export function PolicyPreview({
   return (
     <section
       aria-live="polite"
-      className="border-app-border bg-app-subtle rounded-xl border p-4 text-sm"
+      className="border-app-border bg-app-subtle rounded-lg border p-4 text-sm"
     >
-      <h3 className="mb-1 font-bold">{t("preview.title")}</h3>
+      <h3 className="mb-1 font-semibold">{t("preview.title")}</h3>
       {values.enabled ? (
         <p>
           {t(`preview.when.${detector}`, numbers)}{" "}

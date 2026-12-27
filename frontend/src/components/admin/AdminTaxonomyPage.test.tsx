@@ -55,7 +55,7 @@ describe("list of fields", () => {
   it("is for owners and admins", () => {
     m.role = "member";
     renderWithProviders(<AdminTaxonomyPage />);
-    expect(screen.getByText("Forbidden")).toBeInTheDocument();
+    expect(screen.getByText("You do not have access")).toBeInTheDocument();
     expect(m.list).not.toHaveBeenCalled();
   });
 

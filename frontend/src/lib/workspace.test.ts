@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildSwitchWorkspaceUrl,
-  orgAvatarColor,
   orgInitials,
   orgPlanLabel,
   roleDisplayLabel,
@@ -13,12 +12,6 @@ describe("workspace helpers", () => {
     expect(orgInitials("   ")).toBe("W");
     expect(orgInitials("acme")).toBe("AC");
     expect(orgInitials("Acme Corp Ltd")).toBe("AC");
-  });
-
-  it("picks a stable avatar colour and a default for blank names", () => {
-    expect(orgAvatarColor("  ")).toEqual({ bg: "#ece9ff", text: "#3525cd" });
-    expect(orgAvatarColor("Acme")).toEqual(orgAvatarColor("Acme"));
-    expect(orgAvatarColor("Acme").bg).toMatch(/^#[0-9a-f]{6}$/);
   });
 
   it("labels plans and falls back to the trimmed raw value", () => {

@@ -23,9 +23,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import require_roles
+from app.auth.dependencies import require_document_policy_access, require_roles
 from app.auth.models import AuthenticatedPrincipal
+from app.auth.policy_engine import Action
 from app.db.session import get_db_session
+from app.domains.agents.services.document_access import filter_authorized_documents
+from app.domains.documents.repositories.documents import DocumentRepository
 from app.domains.metadata.repositories.metadata import (
     DocumentMetadataRepository,
     MetadataFieldRepository,
@@ -46,6 +49,7 @@ from app.domains.metadata.schemas.metadata import (
     UpdateMetadataFieldRequest,
 )
 from app.domains.metadata.services.metadata_service import MetadataService
+from app.models.document import Document
 from app.models.enums import OrganizationRole
 from app.models.metadata import MetadataField
 
@@ -54,6 +58,8 @@ router = APIRouter(tags=["metadata"])
 _field_repo = MetadataFieldRepository()
 _doc_repo = DocumentMetadataRepository()
 _svc = MetadataService()
+_document_repo = DocumentRepository()
+_ACCESS_BATCH = 500
 
 _ADMIN_ROLES = (OrganizationRole.owner.value, OrganizationRole.admin.value)
 _READ_ROLES = (
@@ -99,6 +105,31 @@ def _field_to_response(field: MetadataField) -> MetadataFieldResponse:
         created_at=field.created_at,
         updated_at=field.updated_at,
     )
+
+
+async def _listable(
+    db: AsyncSession, principal: AuthenticatedPrincipal, organization_id: UUID, ids: list[UUID]
+) -> list[UUID]:
+    """The documents the caller sees in lists, in the given order."""
+    kept: list[UUID] = []
+    for start in range(0, len(ids), _ACCESS_BATCH):
+        batch = ids[start : start + _ACCESS_BATCH]
+        documents = await _document_repo.get_documents_by_ids(
+            db, document_ids=batch, organization_id=organization_id
+        )
+        allowed = {
+            document.id
+            for document in await filter_authorized_documents(
+                db,
+                principal=principal,
+                organization_id=organization_id,
+                documents=documents,
+                action=Action.list,
+                for_people=True,
+            )
+        }
+        kept += [document_id for document_id in batch if document_id in allowed]
+    return kept
 
 
 # ── Admin: taxonomy field CRUD ─────────────────────────────────────────────────
@@ -266,6 +297,7 @@ async def suggest_tag_values(
 async def get_document_metadata(
     document_id: UUID,
     principal: Annotated[AuthenticatedPrincipal, Depends(require_roles(*_READ_ROLES))],
+    _document: Annotated[Document, Depends(require_document_policy_access(Action.view))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> DocumentMetadataResponse:
     org_id = _org_id(principal)
@@ -294,6 +326,7 @@ async def set_document_metadata(
     document_id: UUID,
     payload: SetDocumentMetadataRequest,
     principal: Annotated[AuthenticatedPrincipal, Depends(require_roles(*_WRITE_ROLES))],
+    _document: Annotated[Document, Depends(require_document_policy_access(Action.view))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> DocumentMetadataResponse:
     org_id = _org_id(principal)
@@ -408,6 +441,7 @@ async def filter_documents_by_metadata(
     if not parsed:
         return FilterDocumentsResponse(document_ids=[])
     doc_ids = await _doc_repo.list_documents_by_metadata(db, organization_id=org_id, filters=parsed)
+    doc_ids = await _listable(db, principal, org_id, list(doc_ids))
     return FilterDocumentsResponse(document_ids=[str(d) for d in doc_ids])
 
 

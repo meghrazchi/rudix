@@ -8,6 +8,7 @@ import { FigureTile } from "@/components/admin/insights/FigureTile";
 import {
   PeriodSelect,
   usePeriod,
+  usePeriodLink,
 } from "@/components/admin/insights/PeriodSelect";
 import {
   useFigures,
@@ -46,6 +47,9 @@ function overviewTiles({ data, t, figures, link }: Parts): ReactNode[] {
   });
   const shown = (value: number | null, format: (value: number) => string) =>
     value === null ? null : format(value);
+  // The server keeps the quality of an answer apart from the question, so
+  // there can be questions without any record of how they were answered.
+  const asked = questions.total.value !== null;
   return [
     <FigureTile
       key="questions"
@@ -79,16 +83,8 @@ function overviewTiles({ data, t, figures, link }: Parts): ReactNode[] {
         quality.before.answered,
         "up",
       )}
-      emptyHint={t("empty.questions")}
+      emptyHint={t(asked ? "empty.notRecorded" : "empty.questions")}
       href={link("/admin/insights/quality")}
-    />,
-    <FigureTile
-      key="documents"
-      {...state(usage)}
-      label={t("figures.documents")}
-      value={shown(usage.documentsReady, figures.number)}
-      emptyHint={t("empty.documents")}
-      href="/admin/sources/health"
     />,
     <FigureTile
       key="cost"
@@ -132,6 +128,8 @@ function overviewCharts({ data, t, figures, link }: Parts): ReactNode[] {
   const categoryLabel = t(unit === "day" ? "charts.day" : "charts.week");
   // Without any cost (local models) a row of zeros says nothing.
   const costRows = usage.topModel ? usage.rows : [];
+  // The figure above already says when no answer quality was recorded.
+  const hasQuality = !quality.query.isSuccess || quality.rows.length > 0;
   return [
     <ChartFrame
       key="questions"
@@ -183,25 +181,26 @@ function overviewCharts({ data, t, figures, link }: Parts): ReactNode[] {
       emptyHint={t("empty.cost")}
       actions={details("/admin/insights/usage")}
     />,
-    <ChartFrame
-      key="quality"
-      kind="line"
-      title={t("charts.quality")}
-      summary={t("charts.qualitySummary", {
-        answered: figures.percent(quality.now.answered ?? 0),
-        trust: figures.percent(quality.now.highTrust ?? 0),
-      })}
-      categoryLabel={categoryLabel}
-      series={[
-        { key: "answered", label: t("figures.answered") },
-        { key: "highTrust", label: t("charts.highTrust") },
-      ]}
-      rows={labelled(quality.rows)}
-      formatValue={figures.percent}
-      {...state(quality)}
-      emptyHint={t("empty.questions")}
-      actions={details("/admin/insights/quality")}
-    />,
+    hasQuality ? (
+      <ChartFrame
+        key="quality"
+        kind="line"
+        title={t("charts.quality")}
+        summary={t("charts.qualitySummary", {
+          answered: figures.percent(quality.now.answered ?? 0),
+          trust: figures.percent(quality.now.highTrust ?? 0),
+        })}
+        categoryLabel={categoryLabel}
+        series={[
+          { key: "answered", label: t("figures.answered") },
+          { key: "highTrust", label: t("charts.highTrust") },
+        ]}
+        rows={labelled(quality.rows)}
+        formatValue={figures.percent}
+        {...state(quality)}
+        actions={details("/admin/insights/quality")}
+      />
+    ) : null,
   ];
 }
 
@@ -210,22 +209,21 @@ export function OverviewDashboard({
   title,
   description,
   attention,
-  links,
 }: {
   title: string;
   description: string;
   attention: ReactNode;
-  links: ReactNode;
 }) {
   const t = useTranslations("adminOverview");
   const figures = useFigures();
   const [period, setPeriod] = usePeriod();
+  const link = usePeriodLink();
   const data = useOverviewData(period);
   const parts: Parts = {
     data,
     t,
     figures,
-    link: (path) => `${path}${path.includes("?") ? "&" : "?"}period=${period}`,
+    link,
   };
   // The figures already say how to start; four empty charts add nothing.
   const isNew = [data.questions, data.usage, data.quality].every(
@@ -241,7 +239,6 @@ export function OverviewDashboard({
       charts={isNew ? undefined : overviewCharts(parts)}
     >
       <OpenQuestions />
-      {links}
     </DashboardTemplate>
   );
 }

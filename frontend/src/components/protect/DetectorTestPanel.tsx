@@ -4,13 +4,10 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import {
-  Field,
-  INPUT,
-  MutationError,
-  Overlay,
-  PRIMARY_BUTTON,
-} from "@/components/protect/ui";
+import { FormDrawer } from "@/components/admin/kit/FormDrawer";
+import { useChangeError } from "@/components/protect/parts";
+import { Field } from "@/components/ui/Field";
+import { Textarea } from "@/components/ui/Input";
 import { testContentDetector } from "@/lib/api/content-protection";
 import type {
   ContentDetector,
@@ -47,54 +44,40 @@ export function DetectorTestPanel({
   onClose: () => void;
 }) {
   const t = useTranslations("protect");
+  const changeError = useChangeError();
   const [text, setText] = useState("");
   const test = useMutation({
     mutationFn: (value: string) => testContentDetector(detector.id, value),
     gcTime: 0,
   });
   return (
-    <Overlay
+    <FormDrawer
       title={t("detectors.testNamed", { name: detector.name })}
+      submitLabel={t("detectors.test")}
+      canSubmit={text.trim() !== ""}
+      pending={test.isPending}
+      error={changeError(test.error)}
+      onSubmit={() => test.mutate(text)}
       onClose={onClose}
     >
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          test.mutate(text);
-        }}
+      <Field
+        label={t("detectors.testText")}
+        hint={t(
+          detector.kind === "topic"
+            ? "detectors.testTopicHint"
+            : "detectors.testHint",
+        )}
       >
-        <Field
-          label={t("detectors.testText")}
-          hint={t(
-            detector.kind === "topic"
-              ? "detectors.testTopicHint"
-              : "detectors.testHint",
-          )}
-        >
-          {(control) => (
-            <textarea
-              {...control}
-              rows={6}
-              maxLength={20_000}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              className={INPUT}
-            />
-          )}
-        </Field>
-        <button
-          type="submit"
-          className={PRIMARY_BUTTON}
-          disabled={test.isPending || !text.trim()}
-        >
-          {t("detectors.test")}
-        </button>
-        <div aria-live="polite" className="text-sm">
-          {test.data ? <Result result={test.data} /> : null}
-        </div>
-        <MutationError error={test.error} />
-      </form>
-    </Overlay>
+        <Textarea
+          rows={6}
+          maxLength={20_000}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </Field>
+      <div aria-live="polite" className="text-sm">
+        {test.data ? <Result result={test.data} /> : null}
+      </div>
+    </FormDrawer>
   );
 }

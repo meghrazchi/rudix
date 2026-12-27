@@ -10,7 +10,7 @@ referenced by the exported organization's members. `set after import` values are
 on every imported row whose secret was redacted or reissued. Secret columns are
 dropped, redacted, or reissued; secrets are never exported.
 
-Tables: 163. By scope: ephemeral 8, identity 4, instance 11, tenant 118, tenant_child 22. By policy: export 130, reference_only 5, skip 28.
+Tables: 173. By scope: ephemeral 8, identity 4, instance 11, tenant 128, tenant_child 22. By policy: export 131, reference_only 5, skip 37.
 
 | Table | Scope | Policy | Parent path | Column rules |
 |---|---|---|---|---|
@@ -40,6 +40,14 @@ Tables: 163. By scope: ephemeral 8, identity 4, instance 11, tenant 118, tenant_
 | `auth_refresh_sessions` | ephemeral | skip | - | `refresh_token_hash`: reissue<br>`refresh_token_jti`: reissue<br>remap_user: `user_id` |
 | `authorization_conflicts` | tenant | export | - | remap_user: `user_id` |
 | `authorization_decision_logs` | tenant | export | - | remap_user: `user_id` |
+| `automation_org_settings` | tenant | skip | - | - |
+| `automation_result_parts` | tenant | skip | - | - |
+| `automation_result_reads` | tenant | skip | - | remap_user: `user_id` |
+| `automation_result_sources` | tenant | skip | - | - |
+| `automation_results` | tenant | skip | - | remap_user: `owner_id` |
+| `automation_runs` | tenant | skip | - | - |
+| `automation_seen_documents` | tenant | skip | - | - |
+| `automations` | tenant | export | - | `idempotency_key`: drop<br>`last_fingerprint`: drop<br>`last_news_at`: drop<br>`last_outcome_code`: drop<br>`last_run_at`: drop<br>`last_success_at`: drop<br>`memory`: drop<br>`next_run_at`: drop<br>`request_hash`: drop<br>`settings`: json_refs (`$.scope.collection_ids[*]` -> `collections`, `$.scope.document_ids[*]` -> `documents`, `$.scope.connection_ids[*]` -> `connector_connections`)<br>remap_user: `owner_id`<br>set after import: `pause_reason`='imported', `status`='paused' |
 | `billing_customers` | instance | skip | - | - |
 | `billing_invoices` | instance | skip | - | - |
 | `billing_plans` | instance | reference_only | - | - |
@@ -74,10 +82,12 @@ Tables: 163. By scope: ephemeral 8, identity 4, instance 11, tenant 118, tenant_
 | `data_scope_labels` | tenant | export | - | remap_user: `created_by_id` |
 | `data_scope_metadata_rules` | tenant | export | - | - |
 | `document_chunks` | tenant_child | export | `document_id` -> `documents` | `fts_vector`: drop<br>`organization_id`: target_org<br>`qdrant_point_id`: drop<br>`text_search_vector`: drop |
+| `document_link_keys` | tenant | skip | - | - |
 | `document_metadata` | tenant | export | - | - |
 | `document_pages` | tenant_child | export | `document_id` -> `documents` | - |
 | `document_processing_stages` | tenant | export | - | - |
 | `document_references` | tenant | export | - | remap_user: `reviewer_id` |
+| `document_relations` | tenant | skip | - | - |
 | `document_stage_artifacts` | tenant | export | - | - |
 | `document_versions` | tenant | export | - | remap_user: `created_by_user_id` |
 | `documents` | tenant | export | - | `storage_bucket`: object_ref<br>`storage_object_key`: object_ref<br>remap_user: `review_owner_id`, `trusted_by_id`, `uploaded_by_user_id` |
@@ -178,4 +188,4 @@ Tables: 163. By scope: ephemeral 8, identity 4, instance 11, tenant 118, tenant_
 | `webhooks` | tenant | export | - | `encrypted_secret`: drop<br>`encryption_algorithm`: drop<br>`encryption_key_id`: drop<br>`secret_fingerprint`: drop<br>`secret_hash`: reissue<br>`secret_prefix`: redact<br>remap_user: `created_by_id`<br>set after import: `status`='disabled' |
 | `workspace_portability_jobs` | ephemeral | skip | - | `archive_object_key`: drop<br>remap_user: `created_by_user_id` |
 
-Exported tables: 130.
+Exported tables: 131.

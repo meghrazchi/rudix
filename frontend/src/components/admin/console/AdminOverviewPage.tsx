@@ -13,7 +13,7 @@ import type { NavItemKey } from "@/lib/navigation/definition";
 import { useAuthSession } from "@/lib/use-auth-session";
 import { useEffectivePermissions } from "@/lib/use-permissions";
 
-/** Start of the admin console: what to act on, the figures, all pages. */
+/** Start of the admin console: what to act on, then the figures. */
 export function AdminOverviewPage() {
   const { session } = useAuthSession().state;
   return session ? <Overview session={session} /> : null;
@@ -33,15 +33,14 @@ function Overview({ session }: { session: AuthenticatedSession }) {
   );
   const title = navigation.label("adminOverview");
   const attention = <AttentionList canOpen={canOpen} />;
-  const links = <AdminLinks navigation={navigation} />;
 
-  // The figures belong to pages that only owners and admins can open.
+  // The figures belong to pages that only owners and admins can open. Other
+  // roles see few pages and get links to them instead.
   return canOpen("usage") ? (
     <OverviewDashboard
       title={title}
       description={t("description")}
       attention={attention}
-      links={links}
     />
   ) : (
     <DashboardTemplate
@@ -49,7 +48,7 @@ function Overview({ session }: { session: AuthenticatedSession }) {
       description={navigation.description("adminOverview")}
       attention={attention}
     >
-      {links}
+      <AdminLinks navigation={navigation} />
     </DashboardTemplate>
   );
 }

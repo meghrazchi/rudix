@@ -148,7 +148,8 @@ describe("policy list", () => {
     renderProtect(<PoliciesPage />);
     expect(await screen.findByText("Client mix")).toBeInTheDocument();
     expect(screen.getByText("Off")).toBeInTheDocument();
-    expect(await screen.findAllByRole("note")).toHaveLength(2);
+    expect(await screen.findByText(/monitoring is off/)).toBeInTheDocument();
+    expect(screen.getByText(/^Outbound checks are off/)).toBeInTheDocument();
   });
 
   it("is empty and read-only for a reader", async () => {
@@ -177,9 +178,7 @@ describe("policy dialog", () => {
     const user = userEvent.setup();
     answer("PUT /ai-security/policies/p1", POLICY);
     renderProtect(<PoliciesPage />);
-    await user.click(
-      await screen.findByRole("button", { name: "Edit Client mix" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Client mix" }));
     const dialog = await findDialog();
     expect(within(dialog).getByLabelText("What to watch for")).toBeDisabled();
     // The action stays selectable although it is not offered now.
@@ -318,5 +317,25 @@ describe("policy dialog", () => {
     expect(
       within(dialog).queryByRole("button", { name: "Save" }),
     ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/is not available on this server now/),
+    ).toBeInTheDocument();
+  });
+
+  it("explains a policy whose detector is gone", async () => {
+    backend({ detectors: [DETECTORS[1]] });
+    renderProtect(<PoliciesPage />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Client mix" }),
+    );
+    const dialog = await findDialog();
+    expect(dialog).toHaveAccessibleName("Edit policy");
+    expect(
+      within(dialog).getByText(/is not available on this server now/),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Close" }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

@@ -21,6 +21,7 @@ _SHARED_VARS = ("subject", "frontend_base_url", "org_name")
 # v090-C1: the only templates admins may preview or test-send. ``base.html`` is the layout
 # every template extends, never a message on its own.
 EMAIL_TEMPLATE_ALLOWLIST: tuple[str, ...] = (
+    "automation_result.html",
     "billing_warning.html",
     "connector_sync_failure.html",
     "contact_submission.html",

@@ -11,6 +11,7 @@ import { GAP_STATUSES, GapDrawer } from "@/components/admin/quality/GapDrawer";
 import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/table/DataTable";
 import type { TableColumn } from "@/components/ui/table/types";
+import { useUrlFilter, useUrlPage } from "@/components/ui/use-url-state";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query";
 import {
@@ -35,9 +36,9 @@ export function GapTable({ window }: { window: DateWindow }) {
   const t = useTranslations("answerQuality.gaps");
   const figures = useFigures();
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<GapStatus | null>(null);
-  const [type, setType] = useState<GapType | null>(null);
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useUrlFilter<GapStatus>("status", GAP_STATUSES);
+  const [type, setType] = useUrlFilter<GapType>("type", TYPES);
+  const [page, setPage] = useUrlPage();
   const [opened, setOpened] = useState<KnowledgeGapResponse | null>(null);
   const query = {
     status: status ?? undefined,

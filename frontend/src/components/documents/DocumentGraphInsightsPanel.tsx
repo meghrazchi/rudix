@@ -129,7 +129,7 @@ function EvidenceCard({
         </Link>
       </div>
       {snippet ? (
-        <p className="border-app-accent/40 bg-app-surface text-app-ink rounded-r border-s-2 py-1 ps-2 pe-2 text-xs italic">
+        <p className="border-app-accent/40 bg-app-surface text-app-ink rounded-e border-s-2 py-1 ps-2 pe-2 text-xs italic">
           {snippet.length > 280 ? `${snippet.slice(0, 280)}…` : snippet}
         </p>
       ) : (

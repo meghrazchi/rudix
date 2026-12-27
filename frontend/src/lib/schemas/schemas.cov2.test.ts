@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
-  importCasesSchema,
-  normalizePageNumber,
-  parseTagsString,
-} from "@/lib/schemas/evaluation-datasets";
-import {
   permissionsAccessChartsSchema,
   permissionsAccessRowListSchema,
   permissionsAccessSummarySchema,
@@ -234,27 +229,6 @@ describe("permissions access schemas", () => {
         page_size: 25,
       }).success,
     ).toBe(false);
-  });
-});
-
-describe("evaluation dataset helpers", () => {
-  it("dedupes and trims tags", () => {
-    expect(parseTagsString(" a, b ,a,, c ")).toEqual(["a", "b", "c"]);
-    expect(parseTagsString("")).toEqual([]);
-  });
-
-  it("normalizes page numbers", () => {
-    expect(normalizePageNumber("  ")).toBeNull();
-    expect(normalizePageNumber("abc")).toBeNull();
-    expect(normalizePageNumber("0")).toBeNull();
-    expect(normalizePageNumber(" 7 ")).toBe(7);
-  });
-
-  it("defaults skip_duplicates and rejects empty import data", () => {
-    expect(importCasesSchema.safeParse({ data: "" }).success).toBe(false);
-    const ok = importCasesSchema.safeParse({ format: "json", data: "[]" });
-    expect(ok.success).toBe(true);
-    expect(ok.data?.skip_duplicates).toBe(true);
   });
 });
 

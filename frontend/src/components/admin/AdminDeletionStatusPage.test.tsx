@@ -125,12 +125,20 @@ it("pages, and adds failed deletions from the first page", async () => {
       offset: 0,
     }),
   );
+  fireEvent.click(screen.getByRole("checkbox", { name: /Also show/ }));
+  await waitFor(() =>
+    expect(m.list).toHaveBeenLastCalledWith({
+      include_failed: false,
+      limit: 50,
+      offset: 0,
+    }),
+  );
 });
 
 it("shows forbidden, an error with retry, and the empty list", async () => {
   m.list.mockRejectedValueOnce(apiError(403));
   const { unmount } = renderWithProviders(<AdminDeletionStatusPage />);
-  expect(await screen.findByText("Forbidden")).toBeInTheDocument();
+  expect(await screen.findByText("You do not have access")).toBeInTheDocument();
   unmount();
   m.list.mockRejectedValueOnce(apiError(500, "List is down"));
   m.list.mockResolvedValueOnce({ items: [], total: 0 });

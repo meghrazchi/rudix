@@ -14,12 +14,15 @@ from app.domains.chat.services.retrieved_chunk import RetrievedChunk
 def _to_confidence_signals(
     *, chunks: list[RetrievedChunk], rerank_applied: bool
 ) -> list[ConfidenceChunkSignal]:
+    # A chunk only the keyword search found has no measured similarity (0.0 is a placeholder):
+    # it says nothing about confidence as long as another chunk was measured.
+    measured = [chunk for chunk in chunks if chunk.retrieval_source != "keyword"] or chunks
     return [
         ConfidenceChunkSignal(
             similarity_score=chunk.similarity_score,
             rerank_score=chunk.rerank_score if rerank_applied else None,
         )
-        for chunk in chunks
+        for chunk in measured
     ]
 
 

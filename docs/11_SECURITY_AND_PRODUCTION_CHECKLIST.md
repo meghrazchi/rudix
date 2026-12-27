@@ -502,6 +502,15 @@ Connector operations must also enforce:
   `get_related_documents` and `explain_relation` require `graph:view` and view access to the
   given documents, treat an unviewable document as missing, return no chunk text, and report a
   disabled or failing graph as `tool_unavailable` without the cause
+- Relations between files (on by default, PostgreSQL): `document_relations` and
+  `document_link_keys` have the strict tenant policy, and every query names the organization.
+  Chat uses a related document only when the person may read it (including connector source
+  permissions), it is in the scope of the question, and AI Protect does not hold it back,
+  checked at every step of a version chain. A relation comes from document text, which is
+  untrusted: another person's file that claims to replace a document never removes that
+  document's text from an answer, and a passage with instructions is dropped. Names and mentions
+  are stored as hashes; a document number also as a short label, and a relation keeps the words
+  that prove it (at most 200 characters), shown only to people who may read both documents
 - Deleting a document removes its graph data too (1.4.0, R14-04): evidence, aliases, entity
   relations, its `Document` node, chunks, extraction runs and every document relation, and
   the collection, folder and topic nodes left without members, all bound to the document's
@@ -772,6 +781,13 @@ entries, a declared total of at most 200 times the archive size plus 16 MiB and 
 (`docx archive exceeds the expansion limits`) and is counted in
 `rudix_upload_archive_limit_rejections_total{reason}`. An unreadable archive is still
 accepted on upload and fails extraction as malformed, as before.
+
+PDF pages for citations: `GET /documents/{id}/chunks/{chunk_id}/passage` draws at most two
+pages. The PDF is untrusted input for a native library, so it is opened in a child process
+(`page_render_child.py`) with an empty environment, a 15 second time and CPU limit, and at most
+two at a time per API process, never in the API process itself. A failure or crash returns the
+text without a page picture. Access is checked as for the document, the response is not cached,
+and logs carry ids and the reason only.
 
 Allowed types:
 
@@ -1481,6 +1497,26 @@ Do not log by default:
 - Secrets.
 - Raw connector credentials, source ACL payloads, and provider access tokens.
 
+## Automations
+
+Flag `automations`, off by default (`docs/roadmap/AGENT_AUTOMATIONS_PLAN.md`, section 7).
+
+- A run has no token. It loads its owner, role, and membership from the database at the start and
+  again before it saves; a missing, inactive, or changed owner stops it and nothing is saved.
+- Documents are checked with the policy engine, source permissions, and restrictions of the chat
+  pipeline (`services/reading.py`): at the run, at delivery, on every read of a result, and for a
+  follow-up. A part needs every document the model was given, cited or not.
+- Admins see names, owners, state, and cost. Settings and results are private. After a take over
+  the results of the person before belong to nobody.
+- Recipes have no way to send or save; a test checks their imports. A model reply never chooses a
+  person, tool, or source: each field is checked and places are looked up among those the person
+  may see.
+- Notices and e-mails hold the name of the automation, counts, and links, never document text.
+- Deactivating or removing a member (team page or SCIM) pauses the automations in the same
+  transaction. Deleting a document deletes the result parts that used it.
+- Switches: `AUTOMATIONS_PAUSED`, `AUTOMATIONS_DISABLED_RECIPES`, the flag, and the switch of the
+  organization. They stop new runs, and running ones before they save.
+
 ## Audit logs
 
 Track:
@@ -1494,6 +1530,7 @@ Track:
 - Ask question.
 - Download source.
 - Run evaluation.
+- Automation create/update/pause/resume/take-over/delete and automation settings.
 - Prompt template create/update/review/publish/rollback.
 - Admin action.
 - Policy changes.
@@ -1761,12 +1798,12 @@ include forms nested past the depth cap and a page with more images than the ima
 `docproc-fuzz.yml` runs each target for 60 seconds on every pull request and push and for 30
 minutes nightly, with PDFium installed from the image's pinned release; crashing inputs are
 uploaded as an artifact and triaged as security reports. The `pdf` target runs in fork mode
-with timeouts ignored (`-fork=1 -ignore_timeouts=1`), so a timeout no longer ends the run
-early, and its timeout inputs are deleted instead of uploaded (one `::warning::` gives their
-count): PDFium slow paths are contained by the worker deadline, and such an input would
-publish an unfixed third-party reproducer. Crashes, OOMs, and leaks of the `pdf` target
-still stop the run, fail, and upload. docproc's own analysis timeouts are still caught by
-the `pdf_geometry` target, which keeps libFuzzer's defaults. The same bodies run on the stable
+with timeouts and out-of-memory inputs ignored (`-fork=1 -ignore_timeouts=1 -ignore_ooms=1`),
+so they no longer end the run early, and those inputs are deleted instead of uploaded (one
+`::warning::` per kind gives their count): the worker deadline and memory limit contain them,
+and such an input would publish an unfixed third-party reproducer. Crashes and leaks of the
+`pdf` target still stop the run, fail, and upload. docproc's own analysis timeouts and OOMs
+are still caught by the `pdf_geometry` target, which keeps libFuzzer's defaults. The same bodies run on the stable
 toolchain in `cargo test` over the seeds and deterministic mutations
 (`crates/fuzzing/tests/smoke.rs`). DOCX has no Rust entry point; `test_docx_mutation_r15_07.py`
 mutates the DOCX corpus against the Python extractor instead (byte flips, damaged and missing
@@ -1811,6 +1848,12 @@ parts, external entities that must not resolve, entity expansion that must be re
   processes live at once. The request answers `timeout`, which the backend client retries
   (`DOCPROC_MAX_RETRIES`; each attempt is bounded by the service's request deadline, after
   which that attempt's worker is killed) before the document falls back to Python.
+- PDFium memory use. PDFium has no memory budget of its own. The service reads each worker's
+  resident memory every 50 ms and kills it above `DOCPROC_WORKER_MEMORY_BYTES` (default the
+  job memory budget, 1 GiB); the job answers `pdf_malformed` and falls back to Python. Memory
+  can pass the limit briefly between two readings, so size the container limit to
+  `DOCPROC_MAX_CONCURRENT_JOBS` x that value plus the service (Compose and Helm default:
+  2560 MiB for two jobs).
 - Worker setup failures (PDFium does not bind, a pool does not start; worker exit status 3)
   answer the retryable `internal`, counted by the backend's circuit breaker and logged at
   error level, so a broken deployment is not mistaken for malformed documents.
@@ -1945,12 +1988,13 @@ parts, external entities that must not resolve, entity expansion that must be re
 - [x] The Rust `docproc` service (1.5.0, `R15-02`, off by default) accepts only short-lived HMAC tokens (`DOCPROC_SHARED_SECRET`, 32+ bytes, previous secret for rotation) scoped to one operation, organization, document, and object prefix whose second segment is the organization; a job's store refuses every key outside that prefix. Errors are fixed codes and messages; logs never contain tokens, secrets, object keys, options, or document bytes. Internal only (no published port, NetworkPolicy admitting worker pods), no application env file, non-root, read-only. Evidence: `services/docproc/crates/core/src/token.rs`, `services/docproc/crates/api/tests/api.rs`, `services/docproc/crates/api/tests/logs.rs`, `backend/tests/test_helm_chart_docproc.py`, `backend/tests/test_compose_parity.py`. Single-use nonces, fuzzing, and the threat model were added in R15-07 ("docproc threat model" above).
 - [x] The backend's docproc client (1.5.0, `R15-03`) signs one token per attempt (fresh nonce, `DOCPROC_TOKEN_TTL_SECONDS` default 120) scoped to the document's own `uploads/<organization>/...` prefix, and never sends an object outside the document's organization folder. `DOCPROC_SHARED_SECRET` is a `SecretStr` (32+ bytes) never logged; client errors carry fixed messages and reason codes, and failure logs carry IDs only (no token, object key, options, or response body). Shadow comparisons record counts and hashes, never text. Every engine defaults to `python`. Evidence: `backend/tests/test_docproc_client_r15_03.py`, `backend/tests/test_ingestion_engines_r15_03.py`, `backend/tests/test_ingestion_engine_stages_r15_03.py` (marker `isolation`).
 - [x] Page worker processes of the Python OCR and PDF engines parse untrusted files outside the task process: they get an environment without credentials (path, locale, and Tesseract variables only), import no settings, and have core dumps off; page text goes only through the pipe, and their standard error is discarded. They receive the path of the task's temporary copy and return data that the task process decodes from JSON. On Linux the kernel kills them with the process that started them, also inside native code; elsewhere end of input and a timer end them. A page that ends two processes fails the stage and is never stored as an empty page or tried in the task process. They are not a sandbox: they run as the same user in the same container. The fast lane keeps the order of the stages, so the DLP scan still completes before any vector is written. Evidence: `backend/tests/test_page_worker_pool.py`, `backend/tests/test_page_worker_parity.py`, `backend/tests/test_ingestion_fast_lane.py`.
+- [x] The Tesseract program (`OCR_RECOGNIZER`) reads page images rendered by the worker, never the uploaded file. It is started without a shell, with checked language codes and an environment of path, locale, and Tesseract variables only. The image is a private temporary file beside the source copy, removed after the call; errors carry a status, never output. Evidence: `backend/tests/test_ocr_tesseract_cli.py`.
 - [x] Local copies of uploaded documents (`rudix-ingest-*` in `INGEST_TEMP_DIR`) are private to the worker user (mode 0600), locked while in use, and removed after the stage. Copies that a killed worker left are removed when a worker starts: only regular files with that prefix, of the same user, older than the longest task time limit, and not locked. Evidence: `backend/tests/test_ingestion_temp_copies.py`. Between the kill and the next worker start the copy stays on the container's disk.
 - [x] docproc OCR (1.5.0, `R15-04`) treats every PDF as hostile: rendering and recognition run off the async runtime on a bounded pool, a panic fails only its page, pages beyond `DOCPROC_MAX_PAGES`, rasters over `DOCPROC_MAX_PAGE_PIXELS` (capped below `i32::MAX` for Tesseract), and pages over `DOCPROC_PAGE_TIMEOUT_MS` are failed with fixed warning codes, rendered pages in flight are bounded by `DOCPROC_MAX_JOB_MEMORY_BYTES`, and a request that times out stops further pages while its pages in flight keep the job slot until they end (so the concurrency and memory caps hold for abandoned jobs). Options are allowlisted (unknown keys and languages outside `DOCPROC_OCR_LANGUAGES` are refused by name). Results are written only below `<prefix>/docproc/` (never over the upload), keyed to the source SHA-256 and options, and removed with the document's prefix; the HTTP manifest and the logs carry no page text or keys. The worker reads back only the result key it asked for and checks its size and SHA-256. Evidence: `services/docproc/crates/api/tests/ocr.rs` (cross-organization and result-key isolation), `services/docproc/crates/api/tests/ocr_logs.rs`, `services/docproc/crates/ocr/src/engine_tests.rs`, `backend/tests/test_docproc_ocr_r15_04.py`, `backend/tests/test_ingestion_ocr_engine_r15_04.py`. Known limit: Tesseract cannot be interrupted through the safe bindings, so the per-page budget is checked when the page returns and the request timeout bounds the job; R15-07 decided to keep `unsafe` forbidden and accept this ("docproc threat model" above).
 - [x] docproc PDF extraction (1.5.0, `R15-05`) treats every PDF as hostile: pages are read on one thread per job with at most twice the pool size of page geometries held, analysis runs off the async runtime on a bounded pool, a reader failure or analysis panic empties only its page (fixed warning codes), one page is capped at 200,000 glyphs and 200,000 path segments, the table port stops before quadratic work (5,000 path boxes, 4,000 intersections, 4 million edge pairs) and routes the document to Python, and a request that times out reads no further pages while its pages in flight keep the job slot. Encrypted and unopenable PDFs answer fixed codes (`pdf_encrypted`, `pdf_malformed`) with no library message. Options are allowlisted; results are written only below `<prefix>/docproc/`, keyed to the source SHA-256 and options; the HTTP manifest and logs carry no block or table text or keys. The worker reads back only the result key it asked for, checks its size and SHA-256, validates every field before writing a page, and bounds route reasons to a fixed set of metric labels. Evidence: `services/docproc/crates/api/tests/extract.rs` (cross-organization and result-key isolation, typed errors), `services/docproc/crates/api/tests/extract_logs.rs`, `services/docproc/crates/pdf/src/engine_tests.rs`, `backend/tests/test_docproc_extract_r15_05.py`, `backend/tests/test_docproc_extract_stage_r15_05.py`. The PDF entry point is fuzzed since R15-07 (`fuzz/fuzz_targets/pdf.rs`, `pdf_geometry.rs`).
 - [x] docproc cleaning and chunking (1.5.0, `R15-06`) read only page text the worker staged below the document's own `<prefix>/docproc/` (a `.json` key that is never the upload or the result key; anything else is refused with `invalid_request`), so neither operation can read another organization's objects or the original upload. The staged input carries no more than the stage artifacts already hold and is removed with the document's prefix. DLP runs on patterns generated from the Python definitions (a pattern the converter cannot translate exactly fails the generator, and CI fails on drift). Only counts per category leave the service; matched text is never returned, stored or logged. The worker keeps those counts, never text, in the clean stage metrics, and the dlp stage applies the unchanged `DLP_ACTION` and `DLP_MIN_FINDINGS` policy to them. Results are keyed to the SHA-256 of the staged input and the options; the HTTP manifests and logs carry no text or keys. The worker reads back only the result key it asked for, checks its size and SHA-256, and validates every field. Evidence: `services/docproc/crates/api/tests/text.rs` (cross-organization refusal, wrong-operation token, invalid fields), `services/docproc/crates/api/tests/text_logs.rs` (job logs carry IDs and counts, never page or chunk text, DLP matches or keys), `services/docproc/crates/text/tests/python_parity.rs`, `backend/tests/test_docproc_text_stages_r15_06.py` (marker `isolation`: no staging or call for an object outside the organization).
 - [x] docproc security review (1.5.0, `R15-07`): tokens are single use (a replayed token is `401 token_replayed`; the bounded nonce cache answers `429` when full instead of forgetting a live nonce), non-PDF bytes never reach PDFium, text jobs are bounded by the job memory budget, the release-wide egress policy leaves docproc out and its own allows DNS and object storage only, and every parser entry point has a fuzz target run for 60 seconds on each pull request and 30 minutes nightly. Threat model, decisions, and accepted risk: "docproc threat model" above. Evidence: `services/docproc/crates/api/tests/security.rs`, `services/docproc/crates/api/tests/security_logs.rs`, `services/docproc/crates/fuzzing/tests/smoke.rs`, `services/docproc/crates/fuzzing/tests/pdfium_seeds.rs`, `backend/tests/test_docx_mutation_r15_07.py`, `backend/tests/test_helm_chart_docproc.py`, `backend/tests/test_docproc_ci_workflows.py`.
-- [x] docproc PDFium isolation (`DOCPROC_ISOLATE_PDFIUM`, default `true`): the PDFium part of every OCR and extraction job runs in a per-job worker process (`rudix-docproc worker`) started with a cleared environment (no `DOCPROC_SHARED_SECRET*`, no storage credentials), fed through length-capped typed frames, killed when the request stops waiting, and reaped before its job slot is freed. A crash or invalid answer fails only that job (`pdf_malformed`, logged as `worker_failed` with the exit status only); a worker that cannot start or set itself up answers the retryable `internal`; bytes without a PDF header never start a worker and answer exactly as with isolation off; the answer frame is capped at the smaller of 256 MiB and `DOCPROC_MAX_JOB_MEMORY_BYTES`. `rudix_docproc_worker_exits_total{outcome}` counts `ok`, `killed`, `crashed`, `setup_failed`, `spawn_failed`. Evidence: `services/docproc/crates/api/src/worker/` (`protocol_tests.rs`, `runner_tests.rs`, `env.rs`), `services/docproc/crates/api/tests/worker.rs`, `backend/tests/test_docproc_ci_workflows.py` (pdf fuzzing in fork mode, timeout inputs not uploaded).
+- [x] docproc PDFium isolation (`DOCPROC_ISOLATE_PDFIUM`, default `true`): the PDFium part of every OCR and extraction job runs in a per-job worker process (`rudix-docproc worker`) started with a cleared environment (no `DOCPROC_SHARED_SECRET*`, no storage credentials), fed through length-capped typed frames, killed when the request stops waiting, and reaped before its job slot is freed. A crash or invalid answer fails only that job (`pdf_malformed`, logged as `worker_failed` with the exit status only); a worker that cannot start or set itself up answers the retryable `internal`; bytes without a PDF header never start a worker and answer exactly as with isolation off; the answer frame is capped at the smaller of 256 MiB and `DOCPROC_MAX_JOB_MEMORY_BYTES`. `rudix_docproc_worker_exits_total{outcome}` counts `ok`, `killed`, `memory_limit`, `crashed`, `setup_failed`, `spawn_failed`. Evidence: `services/docproc/crates/api/src/worker/` (`protocol_tests.rs`, `runner_tests.rs`, `env.rs`), `services/docproc/crates/api/tests/worker.rs`, `backend/tests/test_docproc_ci_workflows.py` (pdf fuzzing in fork mode, timeout inputs not uploaded).
 - [ ] Before enabling docproc in production: the `Docproc fuzz` workflow has run nightly with no open crash, and every crashing input it uploaded was triaged as a security report. (deferred: operator, 1.5.0)
 - [ ] When the `docproc` profile or `docproc.enabled` is on: the service uses its own MinIO user limited to the documents bucket (never the root user), `DOCPROC_SHARED_SECRET` is a fresh random value stored only in the env file or Secret, and `check_deploy_env.sh` passes. (deferred: operator, 1.5.0)
 

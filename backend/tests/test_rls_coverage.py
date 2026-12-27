@@ -157,6 +157,8 @@ def test_0_6_0_migration_literal_matches_the_prefix_it_created() -> None:
         + rls.RLS_STRICT_TABLES_1_8_0_SCHEDULE
         + rls.RLS_STRICT_TABLES_1_9_0
         + rls.RLS_STRICT_TABLES_CONNECTOR_ACCESS
+        + rls.RLS_STRICT_TABLES_DOCUMENT_RELATIONS
+        + rls.RLS_STRICT_TABLES_AUTOMATIONS
     )
 
 
@@ -282,3 +284,13 @@ def test_1_9_0_migration_literals_match_the_1_9_0_list() -> None:
 def test_connector_access_migration_literals_match_the_list() -> None:
     migration = _load_migration(MIGRATION_PATH.with_name("20261227_0002_source_item_access.py"))
     assert tuple(migration.STRICT_TABLES) == rls.RLS_STRICT_TABLES_CONNECTOR_ACCESS
+
+
+def test_document_relations_migration_literals_match_the_list() -> None:
+    migration = _load_migration(MIGRATION_PATH.with_name("20261228_0002_document_relations.py"))
+    assert tuple(migration.STRICT_TABLES) == rls.RLS_STRICT_TABLES_DOCUMENT_RELATIONS
+
+
+def test_automation_migration_literals_match_the_list() -> None:
+    migration = _load_migration(MIGRATION_PATH.with_name("20261228_0004_automations.py"))
+    assert tuple(migration.STRICT_TABLES) == rls.RLS_STRICT_TABLES_AUTOMATIONS

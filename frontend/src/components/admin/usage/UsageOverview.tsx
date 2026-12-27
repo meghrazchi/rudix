@@ -3,10 +3,10 @@
 import { useTranslations } from "next-intl";
 
 import { FactList } from "@/components/admin/insights/FactList";
+import { usePeriodLink } from "@/components/admin/insights/PeriodSelect";
 import { Section } from "@/components/admin/insights/Section";
 import { useFigures } from "@/components/admin/insights/use-figures";
 import {
-  peakRow,
   topCostModel,
   usageRows,
 } from "@/components/admin/overview/overview-data";
@@ -51,6 +51,7 @@ function Figures({
   const areaName = (area: string) =>
     t.has(`areas.${area}`) ? t(`areas.${area}`) : area;
   const figures = useFigures();
+  const link = usePeriodLink();
   const { totals } = now;
   const before = data.before?.totals;
   const rows = usageRows(now, data.window, data.unit);
@@ -58,7 +59,6 @@ function Figures({
     ...row,
     category: figures.day(row.category),
   }));
-  const peak = peakRow(rows, "people");
   const topModel = topCostModel(now);
   const areas = Object.entries(now.feature_area_breakdown ?? {})
     .filter(([, count]) => count > 0)
@@ -71,9 +71,6 @@ function Figures({
     [t("agentRuns"), totals.agent_runs],
     [t("evalRuns"), totals.evaluation_runs],
     [t("apiCalls"), totals.api_calls],
-    [t("documents"), totals.documents],
-    [t("documentsReady"), totals.indexed_documents],
-    [t("chunks"), totals.total_chunks],
     [t("indexingJobs"), totals.indexing_jobs],
     [t("failedJobs"), totals.failed_indexing_jobs],
   ];
@@ -97,6 +94,7 @@ function Figures({
             before?.active_users ?? null,
             "up",
           )}
+          href={link("/admin/insights/adoption")}
         />
         <StatTile
           label={t("tokens")}
@@ -114,7 +112,7 @@ function Figures({
             before?.avg_latency_ms ?? null,
             "down",
           )}
-          emptyHint={empty("questions")}
+          emptyHint={t("notMeasured")}
         />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -134,18 +132,6 @@ function Figures({
           rows={topModel ? labelled : []}
           formatValue={figures.money}
           emptyHint={empty("cost")}
-        />
-        <ChartFrame
-          categoryLabel={categoryLabel}
-          kind="line"
-          title={chart("people")}
-          summary={chart(`peoplePeak.${data.unit}`, {
-            day: figures.day(peak.category),
-            count: peak.values.people as number,
-          })}
-          series={[{ key: "people", label: t("activeUsers") }]}
-          rows={labelled}
-          formatValue={figures.compact}
         />
         <ChartFrame
           categoryLabel={categoryLabel}
@@ -186,19 +172,10 @@ function Figures({
       </div>
       <Section title={t("more")}>
         <FactList
-          facts={[
-            ...facts.map(([label, value]) => ({
-              label,
-              value: figures.number(value),
-            })),
-            {
-              label: t("confidence"),
-              value:
-                totals.avg_confidence == null
-                  ? null
-                  : figures.percent(totals.avg_confidence),
-            },
-          ]}
+          facts={facts.map(([label, value]) => ({
+            label,
+            value: figures.number(value),
+          }))}
         />
       </Section>
     </div>

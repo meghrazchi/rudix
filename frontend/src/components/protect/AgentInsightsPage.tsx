@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
@@ -10,7 +9,16 @@ import {
   THREAT_COLORS,
 } from "@/components/protect/day-series";
 import { DayBreakdown } from "@/components/protect/DayBreakdown";
-import { Card, Note, QueryView } from "@/components/protect/ui";
+import { Notice } from "@/components/admin/kit/Notice";
+import { FigureTable } from "@/components/admin/insights/FigureTable";
+import { periodWindows } from "@/components/admin/insights/period";
+import {
+  PeriodSelect,
+  usePeriod,
+} from "@/components/admin/insights/PeriodSelect";
+import { Section } from "@/components/admin/insights/Section";
+import { QueryView } from "@/components/protect/parts";
+import { ProtectPage } from "@/components/protect/ProtectShell";
 import { EmptyState } from "@/components/states/EmptyState";
 import {
   getIssueTrends,
@@ -21,13 +29,11 @@ import {
 import { protectKeys } from "@/lib/api/protect-keys";
 import { THREAT_TYPES } from "@/lib/schemas/ai-security";
 
-const PERIODS = [7, 30, 90];
-const TABLE_CELL = "border-t border-app-border p-2";
-
 export function AgentInsightsPage() {
   const t = useTranslations("protect");
   const format = useFormatter();
-  const [days, setDays] = useState(30);
+  const [period, setPeriod] = usePeriod();
+  const { days } = periodWindows(period);
   const keys = protectKeys;
   const settings = useQuery({
     queryKey: keys.settings,
@@ -47,30 +53,16 @@ export function AgentInsightsPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <ProtectPage
+      page="agentInsights"
+      description={t("description")}
+      actions={<PeriodSelect value={period} onChange={setPeriod} />}
+    >
       {settings.data && !settings.data.monitoring_enabled ? (
-        <Note>{t("insights.monitoringOff")}</Note>
+        <Notice tone="warning">{t("insights.monitoringOff")}</Notice>
       ) : null}
-      <fieldset className="flex flex-wrap items-center gap-2">
-        <legend className="sr-only">{t("insights.period")}</legend>
-        {PERIODS.map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={days === value}
-            onClick={() => setDays(value)}
-            className={`rounded-lg border px-3 py-1.5 text-sm font-semibold ${
-              days === value
-                ? "border-app-accent bg-app-accent-soft text-app-accent"
-                : "border-app-border-control bg-app-surface text-app-ink"
-            }`}
-          >
-            {t("insights.lastDays", { count: value })}
-          </button>
-        ))}
-      </fieldset>
 
-      <Card
+      <Section
         title={t("insights.issuesTitle")}
         description={t("insights.issuesDescription")}
       >
@@ -94,9 +86,9 @@ export function AgentInsightsPage() {
             </>
           )}
         </QueryView>
-      </Card>
+      </Section>
 
-      <Card
+      <Section
         title={t("insights.sourcesTitle")}
         description={t("insights.sourcesDescription")}
       >
@@ -105,46 +97,42 @@ export function AgentInsightsPage() {
             data.sources.length === 0 ? (
               <EmptyState compact title={t("insights.noIssues")} />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr>
-                      <th scope="col" className="p-2 text-start">
-                        {t("issues.source")}
-                      </th>
-                      <th scope="col" className="p-2 text-start">
-                        {t("issues.policy")}
-                      </th>
-                      <th scope="col" className="p-2 text-end">
-                        {t("nav.issues")}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.sources.flatMap((source) =>
-                      source.policies.map((policy, index) => (
-                        <tr key={`${source.source}-${index}`}>
-                          <td className={TABLE_CELL}>
-                            {t(`source.${source.source}`)}
-                          </td>
-                          <td className={TABLE_CELL}>
-                            {policy.name ?? t("insights.deletedPolicy")}
-                          </td>
-                          <td className={`${TABLE_CELL} text-end tabular-nums`}>
-                            {format.number(policy.issues)}
-                          </td>
-                        </tr>
-                      )),
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              <FigureTable
+                label={t("insights.sourcesTitle")}
+                rows={data.sources.flatMap((source) =>
+                  source.policies.map((policy, index) => ({
+                    id: `${source.source}-${index}`,
+                    source: source.source,
+                    policy,
+                  })),
+                )}
+                rowId={(row) => row.id}
+                columns={[
+                  {
+                    id: "source",
+                    header: t("issues.source"),
+                    cell: (row) => t(`source.${row.source}`),
+                  },
+                  {
+                    id: "policy",
+                    header: t("issues.policy"),
+                    cell: (row) =>
+                      row.policy.name ?? t("insights.deletedPolicy"),
+                  },
+                  {
+                    id: "issues",
+                    header: t("nav.issues"),
+                    align: "end",
+                    cell: (row) => format.number(row.policy.issues),
+                  },
+                ]}
+              />
             )
           }
         </QueryView>
-      </Card>
+      </Section>
 
-      <Card
+      <Section
         title={t("insights.topicsTitle")}
         description={t("insights.topicsDescription")}
       >
@@ -157,7 +145,7 @@ export function AgentInsightsPage() {
                 action={
                   <Link
                     href="/protect/detectors"
-                    className="text-app-accent font-semibold underline"
+                    className="app-focus text-app-accent rounded font-medium hover:underline"
                   >
                     {t("insights.openDetectors")}
                   </Link>
@@ -196,7 +184,7 @@ export function AgentInsightsPage() {
             )
           }
         </QueryView>
-      </Card>
-    </div>
+      </Section>
+    </ProtectPage>
   );
 }

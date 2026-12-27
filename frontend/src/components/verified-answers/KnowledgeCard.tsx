@@ -37,7 +37,7 @@ function Sources({ citations }: { citations: CitationResponse[] }) {
     <div>
       <h3 className="text-app-ink text-sm font-medium">{t("sources")}</h3>
       <ol className="text-app-ink-muted mt-1 space-y-1 text-sm">
-        {citations.map((citation) => {
+        {citations.map((citation, index) => {
           const snippet = citation.text_snippet;
           return (
             <li key={citation.citation_id} className="flex items-start gap-1.5">
@@ -46,16 +46,7 @@ function Sources({ citations }: { citations: CitationResponse[] }) {
               </span>
               <button
                 type="button"
-                onClick={() => {
-                  const siblings = citations.filter(
-                    (item) => item.document_id === citation.document_id,
-                  );
-                  // `siblings` always contains the citation itself.
-                  setPreview({
-                    citations: siblings,
-                    initialIndex: siblings.indexOf(citation),
-                  });
-                }}
+                onClick={() => setPreview({ citations, initialIndex: index })}
                 className="app-focus rounded text-start hover:underline"
               >
                 <bdi>

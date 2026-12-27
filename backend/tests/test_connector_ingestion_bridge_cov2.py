@@ -233,7 +233,10 @@ async def test_reingest_infected_and_dlp_blocked_documents_are_not_uploaded() ->
     src = _src()
     doc = _mock_doc(doc_id=src.document_id, checksum="a" * 64)
     upload = AsyncMock()
-    with patch(f"{_BRIDGE}._upload_to_storage", new=upload):
+    with (
+        patch(f"{_BRIDGE}._upload_to_storage", new=upload),
+        patch(f"{_BRIDGE}.create_document_version", new=AsyncMock()),
+    ):
         infected = await _reingest(
             _bridge(_infected_scan()),
             _session_with(doc),

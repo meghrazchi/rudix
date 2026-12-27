@@ -48,6 +48,8 @@ if TYPE_CHECKING:
     from app.domains.agents.schemas import ToolCall, ToolResult, ToolSpec
 
 _EVALUATION_PROVIDER = "evaluation"
+# ``AuthenticatedPrincipal.auth_provider`` of a run of an automation (its owner, no session).
+_AUTOMATION_PROVIDER = "automation"
 _CREDENTIAL_PROVIDERS = frozenset({"api_key", "service_account"})
 _EXTERNAL_MCP_PREFIX = "external_mcp."
 _DELETE_WORDS = frozenset({"delete", "remove", "purge", "destroy", "drop"})
@@ -68,6 +70,8 @@ def surface_of(auth_provider: str) -> ActivitySurface:
         return ActivitySurface.bot
     if auth_provider in _CREDENTIAL_PROVIDERS:
         return ActivitySurface.api
+    if auth_provider == _AUTOMATION_PROVIDER:
+        return ActivitySurface.automation
     return ActivitySurface.web
 
 

@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import CollectionScopeLabels from "@/components/protect/CollectionScopeLabels";
 import MonitoringNotice from "@/components/protect/MonitoringNotice";
 import { ProtectSettingsPage } from "@/components/protect/ProtectSettingsPage";
-import { ProtectShell } from "@/components/protect/ProtectShell";
+import { ProtectPage, ProtectShell } from "@/components/protect/ProtectShell";
 import {
   answer,
   apiError,
@@ -20,8 +20,6 @@ import {
 import { protectKeys } from "@/lib/api/protect-keys";
 import { createTestQueryClient } from "@/test/render";
 
-const location = vi.hoisted(() => ({ path: "/protect" }));
-vi.mock("next/navigation", () => ({ usePathname: () => location.path }));
 vi.mock("@/lib/api/request", async (original) => ({
   ...(await original<object>()),
   apiRequest: (await import("@/test/protect")).serve,
@@ -67,19 +65,24 @@ const FIELDS = {
 };
 
 describe("ProtectShell", () => {
-  it("marks the current page and its sub-pages", () => {
-    location.path = "/protect/issues/abc";
-    const { unmount } = renderProtect(<ProtectShell>content</ProtectShell>);
+  it("lets the content through with the permission", () => {
+    renderProtect(<ProtectShell>content</ProtectShell>);
     expect(screen.getByText("content")).toBeInTheDocument();
+  });
+
+  it("names the page and marks it in the navigation", () => {
+    renderProtect(
+      <ProtectPage page="issues" description="What happened">
+        content
+      </ProtectPage>,
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Issues" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { current: "page" })).toHaveTextContent(
       "Issues",
     );
-    unmount();
-    location.path = "/protect";
-    renderProtect(<ProtectShell>content</ProtectShell>);
-    expect(screen.getByRole("link", { current: "page" })).toHaveTextContent(
-      "Agent insights",
-    );
+    expect(screen.getByText("content")).toBeInTheDocument();
   });
 
   it("shows nothing of the area without the permission", () => {
@@ -212,9 +215,7 @@ describe("scope labels", () => {
     answer("PUT /data-scopes/a", detail("a"));
     const user = userEvent.setup();
     await page();
-    await user.click(
-      await screen.findByRole("button", { name: "Edit Label a" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Label a" }));
     const dialog = await findDialog();
     expect(
       await within(dialog).findByText("Collections: 2, connector sources: 1"),
@@ -250,9 +251,7 @@ describe("scope labels", () => {
     answer("PUT /data-scopes/a", apiError(409, "data_scope_exists"));
     const user = userEvent.setup();
     await page();
-    await user.click(
-      await screen.findByRole("button", { name: "Edit Label a" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Label a" }));
     const dialog = await findDialog();
     await within(dialog).findByRole("option", { name: "Client" });
     await user.click(within(dialog).getByRole("button", { name: "Save" }));

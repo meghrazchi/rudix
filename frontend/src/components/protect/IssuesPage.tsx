@@ -2,23 +2,19 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { useQuery, type InfiniteData } from "@tanstack/react-query";
-import { useFormatter, useTranslations } from "next-intl";
+import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 
+import { When } from "@/components/admin/kit/When";
+import { SeverityBadge } from "@/components/protect/parts";
+import { ProtectPage } from "@/components/protect/ProtectShell";
 import {
-  Badge,
-  Card,
-  QueryView,
-  SECONDARY_BUTTON,
-  SelectFilter,
-} from "@/components/protect/ui";
-import { LoadMoreFooter } from "@/components/pagination/LoadMoreFooter";
-import { EmptyState } from "@/components/states/EmptyState";
-import {
-  listAiIssues,
-  listAiPolicies,
-  type IssueFilters,
-} from "@/lib/api/ai-security";
+  DataTable,
+  useUrlFilter,
+  useUrlState,
+  type TableColumn,
+} from "@/components/ui";
+import { listAiIssues, listAiPolicies } from "@/lib/api/ai-security";
 import { protectKeys } from "@/lib/api/protect-keys";
 import { useInfiniteList } from "@/lib/pagination/useInfiniteList";
 import {
@@ -35,21 +31,28 @@ const IssueDrawer = dynamic(() =>
 );
 
 const PAGE_SIZE = 50;
-const PERIODS = [1, 7, 30];
-const CELL = "p-2 align-top";
+const DAYS = ["1", "7", "30"] as const;
+const DAY_MS = 24 * 3600 * 1000;
 
-type Pages = InfiniteData<AiIssuePage>;
-const flatten = (data: Pages): AiIssue[] =>
-  data.pages.flatMap((page) => page.items);
+const startOf = (days: string | null) =>
+  days ? new Date(Date.now() - Number(days) * DAY_MS).toISOString() : undefined;
 
 /** `initialIssueId`: the issue of a notification link, opened at once. */
 export function IssuesPage({ initialIssueId }: { initialIssueId?: string }) {
   const t = useTranslations("protect");
-  const format = useFormatter();
-  const [filters, setFilters] = useState<IssueFilters>(
-    initialIssueId ? {} : { status: "open" },
+  // The list starts with what is open; "all" stands for no filter.
+  const [status, setStatus] = useUrlState(
+    "status",
+    initialIssueId ? "all" : "open",
+    [...ISSUE_STATUSES, "all"],
   );
-  const [days, setDays] = useState("");
+  const [severity, setSeverity] = useUrlFilter("severity", SEVERITIES);
+  const [threat, setThreat] = useUrlFilter("type", THREAT_TYPES);
+  const [source, setSource] = useUrlFilter("source", ISSUE_SOURCES);
+  const [policy, setPolicy] = useUrlFilter("policy");
+  const [days, setDays] = useUrlFilter("days", DAYS);
+  // Fixed when chosen, so that all pages of the list start at one moment.
+  const [seenFrom, setSeenFrom] = useState(() => startOf(days));
   // The order at the time of opening: a resolved issue leaves the list, but
   // "next" still goes on from where it was.
   const [open, setOpen] = useState<{ id: string; order: string[] } | null>(
@@ -59,22 +62,20 @@ export function IssuesPage({ initialIssueId }: { initialIssueId?: string }) {
     queryKey: protectKeys.policies,
     queryFn: listAiPolicies,
   });
+  const filters = {
+    status: status === "all" ? undefined : status,
+    severity: severity ?? undefined,
+    threat_type: threat ?? undefined,
+    source: source ?? undefined,
+    policy_id: policy ?? undefined,
+    seen_from: seenFrom,
+  };
   const list = useInfiniteList<AiIssuePage, AiIssue>({
     queryKey: protectKeys.issues(filters),
     pageSize: PAGE_SIZE,
     fetchPage: ({ cursor }) =>
       listAiIssues(filters, { cursor, limit: PAGE_SIZE }),
   });
-
-  const set = (name: keyof IssueFilters) => (value: string) =>
-    setFilters((before) => ({ ...before, [name]: value || undefined }));
-  const setPeriod = (value: string) => {
-    setDays(value);
-    set("seen_from")(
-      value &&
-        new Date(Date.now() - Number(value) * 24 * 3600 * 1000).toISOString(),
-    );
-  };
   const neighbour = ({ id, order }: { id: string; order: string[] }) =>
     [-1, 1].map((step) => {
       const target = order[order.indexOf(id) + step];
@@ -82,144 +83,145 @@ export function IssuesPage({ initialIssueId }: { initialIssueId?: string }) {
     });
   const [onPrevious, onNext] = open ? neighbour(open) : [];
 
+  const columns: TableColumn<AiIssue>[] = [
+    {
+      id: "issue",
+      header: t("issues.issue"),
+      cell: (issue) => <span className="break-words">{issue.title}</span>,
+    },
+    {
+      id: "type",
+      hideOnPhone: true,
+      header: t("issues.threatType"),
+      cell: (issue) => t(`threat.${issue.threat_type}`),
+    },
+    {
+      id: "severity",
+      header: t("issues.severity"),
+      cell: (issue) => <SeverityBadge severity={issue.severity} />,
+    },
+    {
+      id: "status",
+      header: t("issues.status"),
+      cell: (issue) => t(`status.${issue.status}`),
+    },
+    {
+      id: "actor",
+      hideOnPhone: true,
+      header: t("issues.actor"),
+      cell: (issue) => issue.actor_label ?? t("common.unknown"),
+    },
+    {
+      id: "source",
+      defaultHidden: true,
+      header: t("issues.source"),
+      cell: (issue) => t(`source.${issue.source}`),
+    },
+    {
+      id: "events",
+      hideOnPhone: true,
+      header: t("issues.eventsLabel"),
+      align: "end",
+      cell: (issue) => issue.event_count,
+    },
+    {
+      id: "lastSeen",
+      hideOnPhone: true,
+      header: t("issues.lastSeen"),
+      cell: (issue) => <When value={issue.last_seen_at} />,
+    },
+  ];
+
   return (
-    <Card title={t("nav.issues")} description={t("issues.description")}>
-      <div className="mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <SelectFilter
-          label={t("issues.status")}
-          value={filters.status ?? ""}
-          options={ISSUE_STATUSES.map((key) => [key, t(`status.${key}`)])}
-          onChange={set("status")}
-        />
-        <SelectFilter
-          label={t("issues.severity")}
-          value={filters.severity ?? ""}
-          options={SEVERITIES.map((key) => [key, t(`severity.${key}`)])}
-          onChange={set("severity")}
-        />
-        <SelectFilter
-          label={t("issues.threatType")}
-          value={filters.threat_type ?? ""}
-          options={THREAT_TYPES.map((key) => [key, t(`threat.${key}`)])}
-          onChange={set("threat_type")}
-        />
-        <SelectFilter
-          label={t("issues.source")}
-          value={filters.source ?? ""}
-          options={ISSUE_SOURCES.map((key) => [key, t(`source.${key}`)])}
-          onChange={set("source")}
-        />
-        <SelectFilter
-          label={t("issues.policy")}
-          value={filters.policy_id ?? ""}
-          options={(policies.data?.items ?? []).map((item) => [
-            item.id,
-            item.name,
-          ])}
-          onChange={set("policy_id")}
-        />
-        <SelectFilter
-          label={t("issues.lastSeen")}
-          value={days}
-          options={PERIODS.map((value) => [
-            String(value),
-            t("insights.lastDays", { count: value }),
-          ])}
-          onChange={setPeriod}
-        />
-      </div>
-      <QueryView query={list.query}>
-        {(data) =>
-          flatten(data).length === 0 ? (
-            <EmptyState
-              title={t("issues.emptyTitle")}
-              description={t("issues.emptyDescription")}
-              action={
-                <button
-                  type="button"
-                  className={SECONDARY_BUTTON}
-                  onClick={() => {
-                    setDays("");
-                    setFilters({});
-                  }}
-                >
-                  {t("issues.clearFilters")}
-                </button>
-              }
-            />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-sm">
-                <thead className="border-app-border text-app-ink-muted border-b">
-                  <tr>
-                    {(
-                      [
-                        "severity",
-                        "issue",
-                        "source",
-                        "actor",
-                        "lastSeen",
-                        "status",
-                      ] as const
-                    ).map((key) => (
-                      <th key={key} scope="col" className="p-2 text-start">
-                        {t(`issues.${key}`)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {flatten(data).map((issue) => (
-                    <tr key={issue.id} className="border-app-border border-b">
-                      <td className={CELL}>
-                        <Badge tone={issue.severity}>
-                          {t(`severity.${issue.severity}`)}
-                        </Badge>
-                      </td>
-                      <td className={CELL}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpen({
-                              id: issue.id,
-                              order: list.items.map((item) => item.id),
-                            })
-                          }
-                          className="text-app-accent text-start font-semibold hover:underline"
-                        >
-                          {issue.title}
-                        </button>
-                        <p className="text-app-ink-muted text-xs">
-                          {t(`threat.${issue.threat_type}`)},{" "}
-                          {t("issues.events", { count: issue.event_count })}
-                        </p>
-                      </td>
-                      <td className={CELL}>{t(`source.${issue.source}`)}</td>
-                      <td className={CELL}>
-                        {issue.actor_label ?? t("common.unknown")}
-                      </td>
-                      <td className={`${CELL} whitespace-nowrap`}>
-                        {format.dateTime(new Date(issue.last_seen_at), {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        })}
-                      </td>
-                      <td className={CELL}>{t(`status.${issue.status}`)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <LoadMoreFooter
-                shown={list.items.length}
-                total={null}
-                hasMore={list.hasMore}
-                isLoadingMore={list.isLoadingMore}
-                onLoadMore={list.loadMore}
-              />
-            </div>
-          )
+    <ProtectPage page="issues" description={t("issues.description")}>
+      <DataTable
+        label={t("nav.issues")}
+        columns={columns}
+        storageKey="protect-issues"
+        rows={list.items}
+        rowId={(issue) => issue.id}
+        onRowOpen={(issue) =>
+          setOpen({ id: issue.id, order: list.items.map((item) => item.id) })
         }
-      </QueryView>
+        filters={[
+          {
+            id: "status",
+            label: t("issues.status"),
+            value: status === "all" ? null : status,
+            initial: "open",
+            onChange: (value) => setStatus((value ?? "all") as typeof status),
+            options: ISSUE_STATUSES.map((value) => ({
+              value,
+              label: t(`status.${value}`),
+            })),
+          },
+          {
+            id: "severity",
+            label: t("issues.severity"),
+            value: severity,
+            onChange: (value) => setSeverity(value as typeof severity),
+            options: SEVERITIES.map((value) => ({
+              value,
+              label: t(`severity.${value}`),
+            })),
+          },
+          {
+            id: "type",
+            label: t("issues.threatType"),
+            value: threat,
+            onChange: (value) => setThreat(value as typeof threat),
+            options: THREAT_TYPES.map((value) => ({
+              value,
+              label: t(`threat.${value}`),
+            })),
+          },
+          {
+            id: "source",
+            label: t("issues.source"),
+            value: source,
+            onChange: (value) => setSource(value as typeof source),
+            options: ISSUE_SOURCES.map((value) => ({
+              value,
+              label: t(`source.${value}`),
+            })),
+          },
+          {
+            id: "policy",
+            label: t("issues.policy"),
+            value: policy,
+            onChange: setPolicy,
+            options: (policies.data?.items ?? []).map((item) => ({
+              value: item.id,
+              label: item.name,
+            })),
+          },
+          {
+            id: "days",
+            label: t("issues.lastSeen"),
+            value: days,
+            onChange: (value) => {
+              setDays(value as typeof days);
+              setSeenFrom(startOf(value));
+            },
+            options: DAYS.map((value) => ({
+              value,
+              label: t("insights.lastDays", { count: Number(value) }),
+            })),
+          },
+        ]}
+        paging={{
+          kind: "more",
+          shown: list.items.length,
+          hasMore: list.hasMore,
+          isLoadingMore: list.isLoadingMore,
+          onLoadMore: list.loadMore,
+        }}
+        isLoading={list.query.isPending}
+        error={list.query.data ? null : list.query.error}
+        onRetry={() => void list.query.refetch()}
+        emptyTitle={t("issues.emptyTitle")}
+        emptyDescription={t("issues.emptyDescription")}
+      />
       {open ? (
         <IssueDrawer
           key={open.id}
@@ -229,6 +231,6 @@ export function IssuesPage({ initialIssueId }: { initialIssueId?: string }) {
           onClose={() => setOpen(null)}
         />
       ) : null}
-    </Card>
+    </ProtectPage>
   );
 }

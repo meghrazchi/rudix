@@ -90,7 +90,7 @@ describe("KnowledgeHub states", () => {
 });
 
 describe("KnowledgeHub sources list", () => {
-  it("lists every citation and opens a preview with same-document siblings", async () => {
+  it("lists every citation and opens a preview with its number in the answer", async () => {
     const turn = turnWith({ citations });
     const panel = renderHub(turn);
     expect(screen.getAllByText("a.pdf")).toHaveLength(2);
@@ -99,10 +99,21 @@ describe("KnowledgeHub sources list", () => {
 
     await userEvent.click(screen.getAllByRole("button", { name: /a\.pdf/ })[1]);
     expect(panel.setPreviewCitationSet).toHaveBeenCalledWith({
-      citations: [citations[0], citations[1]],
+      citations,
       initialIndex: 1,
     });
     expect(panel.setIsKnowledgeHubOpen).toHaveBeenCalledWith(false);
+  });
+
+  it("shows the section of a source without pages", () => {
+    renderHub(
+      turnWith({
+        citations: [
+          { ...citations[2], page_number: null, source_section: "Travel" },
+        ],
+      }),
+    );
+    expect(screen.getByText("Travel")).toBeInTheDocument();
   });
 
   it("hides the pipeline link when the response has no identifiers", () => {
@@ -134,15 +145,15 @@ describe("KnowledgeHub conflicts", () => {
     const preferred = screen.getAllByRole("button", { name: /a\.pdf/ });
     await userEvent.click(preferred[0]);
     expect(panel.setPreviewCitationSet).toHaveBeenLastCalledWith({
-      citations: [citations[0], citations[1]],
+      citations,
       initialIndex: 0,
     });
     await userEvent.click(
       screen.getByRole("button", { name: /Unknown document/ }),
     );
     expect(panel.setPreviewCitationSet).toHaveBeenLastCalledWith({
-      citations: [citations[2]],
-      initialIndex: 0,
+      citations,
+      initialIndex: 2,
     });
     expect(panel.setIsKnowledgeHubOpen).toHaveBeenCalledTimes(2);
   });

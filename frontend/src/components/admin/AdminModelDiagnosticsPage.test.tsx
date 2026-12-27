@@ -63,7 +63,7 @@ beforeEach(() => {
 it("needs a session", () => {
   m.state = { status: "unauthenticated", session: null };
   renderWithProviders(<AdminModelDiagnosticsPage />);
-  expect(screen.getByText("Forbidden")).toBeInTheDocument();
+  expect(screen.getByText("You do not have access")).toBeInTheDocument();
   expect(m.load).not.toHaveBeenCalled();
 });
 
@@ -139,7 +139,7 @@ it("lets members look but not test", async () => {
 it("covers the refused, failed and empty list", async () => {
   m.load.mockRejectedValueOnce(apiError(403));
   const first = renderWithProviders(<AdminModelDiagnosticsPage />);
-  expect(await screen.findByText("Forbidden")).toBeInTheDocument();
+  expect(await screen.findByText("You do not have access")).toBeInTheDocument();
   first.unmount();
   m.load
     .mockRejectedValueOnce(apiError(500))

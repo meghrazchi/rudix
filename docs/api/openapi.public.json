@@ -2581,6 +2581,17 @@
             "title": "Retrieval Candidate Count",
             "default": 0
           },
+          "retrieved_document_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved Document Count"
+          },
           "retrieval_count": {
             "type": "integer",
             "title": "Retrieval Count"
@@ -7487,6 +7498,40 @@
         "title": "ModelMetadataRecord",
         "description": "LLM and prompt template metadata.\n\nExcludes the internal prompt_template_version_id UUID."
       },
+      "OutdatedSourceRecord": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "current_document_id": {
+            "type": "string",
+            "title": "Current Document Id"
+          },
+          "current_filename": {
+            "type": "string",
+            "title": "Current Filename"
+          },
+          "removed": {
+            "type": "boolean",
+            "title": "Removed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "filename",
+          "current_document_id",
+          "current_filename"
+        ],
+        "title": "OutdatedSourceRecord",
+        "description": "A source found by the search that a newer version, readable for the person, replaces."
+      },
       "PipelineDepthRecord": {
         "properties": {
           "question_complexity": {
@@ -7999,6 +8044,18 @@
             "title": "Injection Dropped Count",
             "default": 0
           },
+          "copies_removed_count": {
+            "type": "integer",
+            "title": "Copies Removed Count",
+            "default": 0
+          },
+          "outdated": {
+            "items": {
+              "$ref": "#/components/schemas/OutdatedSourceRecord"
+            },
+            "type": "array",
+            "title": "Outdated"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/RelatedSourceRecord"
@@ -8009,7 +8066,7 @@
         },
         "type": "object",
         "title": "RelatedSourcesRecord",
-        "description": "Outcome of the related-document expansion; ``None`` on the answer when it did not run.\n\n``unavailable`` is true when the graph could not be read (the answer used the reranked\ncontext as it was). ``superseded_document_ids`` are top sources moved after their\nsuccessor. ``injection_dropped_count`` counts related chunks left out because their text\nmatched a prompt-injection pattern."
+        "description": "Outcome of the related-document expansion; ``None`` on the answer when it did not run.\n\n``unavailable`` is true when the graph could not be read (the answer used the reranked\ncontext as it was). ``superseded_document_ids`` are top sources moved after their\nsuccessor. ``injection_dropped_count`` counts related chunks left out because their text\nmatched a prompt-injection pattern. ``outdated`` names the newer version of a source, and\n``copies_removed_count`` counts texts left out because a copy already gave them."
       },
       "ResultCacheRecord": {
         "properties": {
@@ -8115,6 +8172,17 @@
             "type": "integer",
             "title": "Retrieval Candidate Count",
             "default": 0
+          },
+          "retrieved_document_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved Document Count"
           },
           "retrieval_count": {
             "type": "integer",

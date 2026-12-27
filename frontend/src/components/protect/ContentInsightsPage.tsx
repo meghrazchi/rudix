@@ -5,12 +5,10 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 
-import {
-  Card,
-  MutationError,
-  QueryView,
-  SECONDARY_BUTTON,
-} from "@/components/protect/ui";
+import { Section } from "@/components/admin/insights/Section";
+import { MutationError, QueryView } from "@/components/protect/parts";
+import { ProtectPage } from "@/components/protect/ProtectShell";
+import { Button, StatTile } from "@/components/ui";
 import { EmptyState } from "@/components/states/EmptyState";
 import { getScanInsights, startRescan } from "@/lib/api/content-protection";
 import { protectKeys } from "@/lib/api/protect-keys";
@@ -53,14 +51,9 @@ function RescanControl({
   if (!canManage) return null;
   return (
     <div className="space-y-1">
-      <button
-        type="button"
-        className={SECONDARY_BUTTON}
-        disabled={start.isPending}
-        onClick={() => start.mutate(key)}
-      >
+      <Button loading={start.isPending} onClick={() => start.mutate(key)}>
         {t("rescan")}
-      </button>
+      </Button>
       <MutationError error={start.error} />
     </div>
   );
@@ -79,19 +72,16 @@ function Numbers({ data }: { data: ScanInsights }) {
     tiles.push(["notScanned", data.documents_failed, t("inLastScan")]);
   }
   return (
-    <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {tiles.map(([key, value, note]) => (
-        <div key={key} className="bg-app-subtle rounded-xl p-4">
-          <dt className="text-app-ink-muted text-sm">{t(key)}</dt>
-          <dd className="text-2xl font-bold">
-            {format.number(value)}{" "}
-            <span className="text-app-ink-muted text-sm font-normal">
-              {note}
-            </span>
-          </dd>
-        </div>
+        <StatTile
+          key={key}
+          label={t(key)}
+          value={format.number(value)}
+          note={note}
+        />
       ))}
-    </dl>
+    </div>
   );
 }
 
@@ -138,64 +128,73 @@ export function ContentInsightsPage() {
     refetchInterval: ({ state }) =>
       state.data?.active_rescan ? RESCAN_POLL_MS : false,
   });
+  const lastScan = query.data?.last_full_scan_at;
   return (
-    <QueryView query={query}>
-      {(data) => (
-        <div className="space-y-6">
-          <Card
-            title={t("title")}
-            description={
-              data.last_full_scan_at
-                ? t("lastScan", {
-                    date: format.dateTime(new Date(data.last_full_scan_at), {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }),
-                  })
-                : t("neverScanned")
-            }
-            action={
-              <RescanControl
-                active={data.active_rescan}
-                canManage={hasPermission("ai_security:manage")}
-              />
-            }
-          >
-            <Numbers data={data} />
-          </Card>
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card
-              title={t("byDetector")}
-              action={
-                <Link
-                  href="/protect/findings"
-                  className="text-app-accent text-sm font-semibold underline"
-                >
-                  {t("openFindings")}
-                </Link>
+    <ProtectPage
+      page="contentInsights"
+      title={t("pageTitle")}
+      description={t("description")}
+      actions={
+        query.data ? (
+          <RescanControl
+            active={query.data.active_rescan}
+            canManage={hasPermission("ai_security:manage")}
+          />
+        ) : null
+      }
+    >
+      <QueryView query={query}>
+        {(data) => (
+          <>
+            <Section
+              title={t("title")}
+              description={
+                lastScan
+                  ? t("lastScan", {
+                      date: format.dateTime(new Date(lastScan), {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }),
+                    })
+                  : t("neverScanned")
               }
             >
-              <Ranking
-                rows={data.by_detector.map((row) => ({
-                  id: row.detector_id,
-                  name: row.name,
-                  value: row.findings,
-                  note: t("overSharedCount", { count: row.over_shared }),
-                }))}
-              />
-            </Card>
-            <Card title={t("byCollection")}>
-              <Ranking
-                rows={data.by_collection.map((row) => ({
-                  id: row.collection_id,
-                  name: row.name,
-                  value: row.documents,
-                }))}
-              />
-            </Card>
-          </div>
-        </div>
-      )}
-    </QueryView>
+              <Numbers data={data} />
+            </Section>
+            <div className="grid gap-8 lg:grid-cols-2">
+              <Section
+                title={t("byDetector")}
+                actions={
+                  <Link
+                    href="/protect/findings"
+                    className="app-focus text-app-accent rounded text-sm font-medium hover:underline"
+                  >
+                    {t("openFindings")}
+                  </Link>
+                }
+              >
+                <Ranking
+                  rows={data.by_detector.map((row) => ({
+                    id: row.detector_id,
+                    name: row.name,
+                    value: row.findings,
+                    note: t("overSharedCount", { count: row.over_shared }),
+                  }))}
+                />
+              </Section>
+              <Section title={t("byCollection")}>
+                <Ranking
+                  rows={data.by_collection.map((row) => ({
+                    id: row.collection_id,
+                    name: row.name,
+                    value: row.documents,
+                  }))}
+                />
+              </Section>
+            </div>
+          </>
+        )}
+      </QueryView>
+    </ProtectPage>
   );
 }

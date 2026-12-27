@@ -1,7 +1,7 @@
 """Progress, waiting state, and held deletions of connector syncs
 
 Revision ID: 20261228_0006
-Revises: 20261227_0004
+Revises: 20261228_0005
 Create Date: 2026-12-28 00:00:06.000000
 
 Adds to ``connector_sync_runs``: ``last_progress_at``, ``retry_count``, ``deferral_count``,
@@ -24,7 +24,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261228_0006"
-down_revision: str | None = "20261227_0004"
+down_revision: str | None = "20261228_0005"
 branch_labels: Sequence[str] | None = None
 depends_on: Sequence[str] | None = None
 

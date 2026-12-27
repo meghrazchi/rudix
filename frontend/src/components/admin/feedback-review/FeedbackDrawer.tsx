@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { ItemPicker } from "@/components/admin/access/ItemPicker";
 import {
   REVIEW_STATUSES,
   SEVERITIES,
@@ -13,10 +14,11 @@ import { FactList, type Fact } from "@/components/admin/insights/FactList";
 import { useCategoryLabel } from "@/components/admin/insights/use-category-label";
 import { useFigures } from "@/components/admin/insights/use-figures";
 import { usePeople } from "@/components/admin/insights/use-people";
+import type { PickerOption } from "@/components/admin/kit/SearchPicker";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
-import { Input, Select, Textarea } from "@/components/ui/Input";
+import { Select, Textarea } from "@/components/ui/Input";
 import { Drawer } from "@/components/ui/Overlay";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import {
@@ -53,6 +55,11 @@ export function FeedbackDrawer({
     linked_eval_question_id: item.linked_eval_question_id ?? "",
     linked_document_id: item.linked_document_id ?? "",
   });
+  const [linked, setLinked] = useState<PickerOption | null>(
+    item.linked_document_id
+      ? { id: item.linked_document_id, name: item.linked_document_id }
+      : null,
+  );
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: queryKeys.feedbackReview.all });
   const save = useMutation({
@@ -172,12 +179,15 @@ export function FeedbackDrawer({
             {t("detail.links")}
           </summary>
           <div className="mt-4 space-y-4">
-            <Field label={t("fields.linkedEvalQuestionId")}>
-              <Input {...bind("linked_eval_question_id")} />
-            </Field>
-            <Field label={t("fields.linkedDocumentId")}>
-              <Input {...bind("linked_document_id")} />
-            </Field>
+            <ItemPicker
+              kind="document"
+              label={t("fields.document")}
+              value={linked}
+              onSelect={(document) => {
+                setLinked(document);
+                setForm({ ...form, linked_document_id: document?.id ?? "" });
+              }}
+            />
           </div>
         </details>
         {error ? (

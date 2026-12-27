@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 
 import {
   citationDisplayTitle,
+  citedFileCount,
   citationFreshnessLabel,
   citationProviderLabel,
 } from "@/components/chat/chat-citations";
@@ -42,20 +43,17 @@ export function CitationMarkerChip({
   );
 }
 
-/** Opens the preview for `citation` with its sibling citations from one document. */
+/** Opens the preview for one citation, among all citations so its number stays the same. */
 export function openCitationPreview(
   turn: ChatTurn,
   handlers: Pick<ChatTurnHandlers, "previewCitations">,
   citationIndex: number,
 ): void {
-  const citation = turn.response.citations[citationIndex];
-  if (!citation) return;
-  const siblings = turn.response.citations.filter(
-    (c) => c.document_id === citation.document_id,
-  );
+  const { citations } = turn.response;
+  if (!citations[citationIndex]) return;
   handlers.previewCitations(turn.response.message_id, {
-    citations: siblings,
-    initialIndex: siblings.indexOf(citation),
+    citations,
+    initialIndex: citationIndex,
   });
 }
 
@@ -99,6 +97,9 @@ export function ChatCitationChips({
     <section className="mt-5" aria-label={tc("sourcesMetric")}>
       <h3 className="text-app-ink-muted text-sm font-medium">
         {tc("sourcesMetric")}
+        <span className="ms-2 font-normal">
+          {tc("sourcesFiles", { count: citedFileCount(citations) })}
+        </span>
       </h3>
       <ol className="-mx-2 mt-1">
         {citations.map((citation, index) => {
@@ -133,6 +134,10 @@ export function ChatCitationChips({
                         {tc("citationPositionPage", {
                           page: citation.page_number,
                         })}
+                      </span>
+                    ) : citation.source_section ? (
+                      <span dir="auto" className="max-w-full truncate">
+                        {citation.source_section}
                       </span>
                     ) : null}
                     <SourceProblem citation={citation} />

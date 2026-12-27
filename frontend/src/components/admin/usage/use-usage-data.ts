@@ -8,6 +8,7 @@ import {
   type Period,
 } from "@/components/admin/insights/period";
 import type { BucketUnit } from "@/components/admin/overview/overview-data";
+import { useUrlFilter, useUrlState } from "@/components/ui/use-url-state";
 import {
   getUsageDashboard,
   type FeatureArea,
@@ -26,6 +27,34 @@ export const NO_FILTERS: UsageFilters = {
   person: null,
   model: null,
 };
+
+export const AREAS: readonly FeatureArea[] = [
+  "all",
+  "chat",
+  "agent",
+  "evaluation",
+  "automation",
+  "pipeline",
+  "api",
+];
+
+/** Filters of the usage pages, kept in the address. */
+export function useUsageFilters(): [
+  UsageFilters,
+  (next: UsageFilters) => void,
+] {
+  const [area, setArea] = useUrlState("area", NO_FILTERS.area, AREAS);
+  const [person, setPerson] = useUrlFilter<string>("person");
+  const [model, setModel] = useUrlFilter<string>("model");
+  return [
+    { area, person, model },
+    (next) => {
+      setArea(next.area);
+      setPerson(next.person);
+      setModel(next.model);
+    },
+  ];
+}
 
 /** Query of a window; empty filters stay out, so the overview shares its cache. */
 export function usageQuery(

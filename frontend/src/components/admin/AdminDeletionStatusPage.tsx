@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
@@ -13,6 +13,7 @@ import { wordFor } from "@/components/admin/kit/words";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { Checkbox } from "@/components/ui/Checkbox";
 import type { TableColumn } from "@/components/ui/table/types";
+import { useUrlFilter, useUrlPage } from "@/components/ui/use-url-state";
 import {
   listAdminDocumentDeletion,
   retryDeleteDocument,
@@ -57,8 +58,9 @@ export function AdminDeletionStatusPage() {
 function Deletions() {
   const t = useTranslations("adminDocumentDeletion");
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
-  const [includeFailed, setIncludeFailed] = useState(false);
+  const [page, setPage] = useUrlPage("deletion_page");
+  const [failed, setFailed] = useUrlFilter<string>("failed", ["shown"]);
+  const includeFailed = failed !== null;
   const query = {
     include_failed: includeFailed,
     limit: PAGE_SIZE,
@@ -151,7 +153,7 @@ function Deletions() {
         label={t("filters.includeFailed")}
         checked={includeFailed}
         onChange={(event) => {
-          setIncludeFailed(event.target.checked);
+          setFailed(event.target.checked ? "shown" : null);
           setPage(1);
         }}
       />

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-# ISO 639-1 → Tesseract language code mapping for F232-supported languages.
+# ISO 639-1 → Tesseract language code mapping (F232).
 # Tesseract codes follow ISO 639-2/T (three-letter) conventions.
 _ISO_TO_TESSERACT: dict[str, str] = {
     "en": "eng",
     "de": "deu",
     "es": "spa",
     "fr": "fra",
+    "ar": "ara",
+    "fa": "fas",
 }
 
 # Reverse mapping: Tesseract → ISO 639-1

@@ -13,6 +13,11 @@ import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Drawer } from "@/components/ui/Overlay";
 import type { TableColumn } from "@/components/ui/table/types";
+import {
+  useUrlFilter,
+  useUrlPage,
+  useUrlState,
+} from "@/components/ui/use-url-state";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import {
   adminArchiveWorkflow,
@@ -34,6 +39,7 @@ const TYPES = [
   "onboarding_faq",
   "custom",
 ] as const satisfies readonly WorkflowType[];
+const STATUSES = ["active", "archived"] as const;
 const workflowId = (workflow: WorkflowResponse) => workflow.workflow_id;
 const useAudience = () => {
   const t = useTranslations("adminOrgMemory");
@@ -60,10 +66,10 @@ function Workflows() {
   const t = useTranslations("adminOrgMemory");
   const audienceOf = useAudience();
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<string | null>(null);
-  const [type, setType] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useUrlState("q", "");
+  const [status, setStatus] = useUrlFilter<string>("status", STATUSES);
+  const [type, setType] = useUrlFilter<string>("type", TYPES);
+  const [page, setPage] = useUrlPage();
   const [open, setOpen] = useState<WorkflowResponse | null>(null);
   const [deleting, setDeleting] = useState<WorkflowResponse | null>(null);
   const term = useDeferredValue(search.trim());
@@ -202,7 +208,7 @@ function Workflows() {
           {
             id: "status",
             label: t("fields.status"),
-            options: ["active", "archived"].map((value) => ({
+            options: STATUSES.map((value) => ({
               value,
               label: t(`statuses.${value}`),
             })),

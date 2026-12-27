@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 
+import { ItemPicker } from "@/components/admin/access/ItemPicker";
 import {
   CATEGORIES,
   REASONS,
@@ -10,6 +11,7 @@ import {
   type FeedbackFilters,
 } from "@/components/admin/feedback-review/feedback-values";
 import { useCategoryLabel } from "@/components/admin/insights/use-category-label";
+import type { PickerOption } from "@/components/admin/kit/SearchPicker";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input, Select } from "@/components/ui/Input";
@@ -20,7 +22,6 @@ const KEYS = [
   "category",
   "reason",
   "model_name",
-  "document_id",
   "confidence_min",
   "confidence_max",
 ] as const satisfies readonly (keyof FeedbackFilters)[];
@@ -38,7 +39,10 @@ export function MoreFilters({
   const reasons = useTranslations("chat.feedback.reasons");
   const categoryLabel = useCategoryLabel();
   const [open, setOpen] = useState(false);
-  const active = KEYS.filter((key) => filters[key] != null).length;
+  const [document, setDocument] = useState<PickerOption | null>(null);
+  const active = [...KEYS, "document_id" as const].filter(
+    (key) => filters[key] != null,
+  ).length;
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,7 +53,7 @@ export function MoreFilters({
       const percent = key === "confidence_min" || key === "confidence_max";
       next[key] = value === "" ? null : percent ? Number(value) / 100 : value;
     }
-    onChange(next);
+    onChange({ ...next, document_id: document?.id ?? null });
     setOpen(false);
   }
 
@@ -85,7 +89,14 @@ export function MoreFilters({
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
+      <Button
+        onClick={() => {
+          const id = filters.document_id;
+          // The name stays known as long as the filter was picked here.
+          if (document?.id !== id) setDocument(id ? { id, name: id } : null);
+          setOpen(true);
+        }}
+      >
         {t("filters.more", { count: active })}
       </Button>
       <Dialog
@@ -129,12 +140,12 @@ export function MoreFilters({
           <Field label={t("fields.model")}>
             <Input name="model_name" defaultValue={filters.model_name ?? ""} />
           </Field>
-          <Field label={t("fields.documentId")}>
-            <Input
-              name="document_id"
-              defaultValue={filters.document_id ?? ""}
-            />
-          </Field>
+          <ItemPicker
+            kind="document"
+            label={t("fields.document")}
+            value={document}
+            onSelect={setDocument}
+          />
         </form>
       </Dialog>
     </>

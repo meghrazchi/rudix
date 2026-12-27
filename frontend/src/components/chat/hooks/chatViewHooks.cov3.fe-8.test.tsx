@@ -12,7 +12,7 @@ import { useCitationPanel } from "@/components/chat/hooks/useCitationPanel";
 import { useThreadScroll } from "@/components/chat/hooks/useThreadScroll";
 import { getAgentRun } from "@/lib/api/agent";
 import { queryChat, type ChatCitationResponse } from "@/lib/api/chat";
-import { downloadDocumentFile, getDocumentChunks } from "@/lib/api/documents";
+import { downloadDocumentFile } from "@/lib/api/documents";
 import { openEventStream } from "@/lib/api/events";
 
 const api = vi.hoisted(() => ({
@@ -28,7 +28,6 @@ vi.mock("@/lib/api/agent", () => ({
 vi.mock("@/lib/api/chat", () => ({ queryChat: vi.fn() }));
 vi.mock("@/lib/api/documents", () => ({
   listDocuments: (...args: unknown[]) => api.listDocuments(...args),
-  getDocumentChunks: vi.fn(),
   downloadDocumentFile: vi.fn(),
 }));
 vi.mock("@/lib/api/connectors", () => ({
@@ -281,27 +280,34 @@ describe("useCitationPanel edge cases", () => {
     );
   });
 
-  it("does not look up a citation without a chunk id", async () => {
+  it("keeps the answer's numbers and relates citations of the same file", () => {
     const { result } = renderHook(
       () => useCitationPanel({ selectedCitationTurn: null }),
       { wrapper },
     );
+    const citations = [
+      citation({ chunk_id: "a" }),
+      citation({ document_id: "doc-2", chunk_id: "b" }),
+      citation({ chunk_id: "c" }),
+    ];
+    act(() =>
+      result.current.setPreviewCitationSet({ citations, initialIndex: 2 }),
+    );
+    expect(result.current.previewCitationIndex).toBe(2);
+    expect(result.current.activePreviewCitationKey).toBe("doc-1:c:2");
+    expect(result.current.relatedPreviewCitations).toEqual([
+      { citation: citations[0], index: 0 },
+    ]);
+
+    // A citation of a whole file has no chunk.
+    const whole = citation({ chunk_id: undefined });
     act(() =>
       result.current.setPreviewCitationSet({
-        citations: [citation({ chunk_id: undefined as unknown as string })],
+        citations: [whole],
         initialIndex: 0,
       }),
     );
     expect(result.current.activePreviewCitationKey).toBe("doc-1::0");
-    // The hook does not render on the query error, so read it from refetch.
-    let error: Error | null = null;
-    await act(async () => {
-      const outcome =
-        await result.current.activePreviewCitationChunkQuery.refetch();
-      error = outcome.error;
-    });
-    expect(error).toEqual(new Error("No citation id"));
-    expect(getDocumentChunks).not.toHaveBeenCalled();
   });
 });
 

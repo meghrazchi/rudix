@@ -8,6 +8,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ai_security.membership import document_moved
+from app.application.documents.listable_documents import (
+    collection_document_counts,
+    listable_ids,
+    listing_principal,
+    lists_every_document,
+)
 from app.auth.authorization_service import AuthorizationService
 from app.auth.credential_scopes import (
     require_permission_or_scopes,
@@ -216,16 +222,31 @@ def _collection_to_detail(
 async def _collection_list_items(
     db: AsyncSession,
     *,
-    organization_id: UUID,
+    principal: AuthenticatedPrincipal,
     collections: list[Collection],
 ) -> list[CollectionListItemResponse]:
-    """Build list items with document counts loaded in one grouped query (R04-03)."""
-    counts = await _collection_repo.count_documents_by_collection_ids(
+    """Build list items; the counts of all collections are loaded together (R04-03)."""
+    counts = await collection_document_counts(
         db,
-        organization_id=organization_id,
+        principal=principal,
+        organization_id=_org_id(principal),
+        user_id=_user_id(principal),
         collection_ids=[col.id for col in collections],
     )
     return [_collection_to_list_item(col, *counts.get(col.id, (0, 0))) for col in collections]
+
+
+async def _document_counts(
+    db: AsyncSession, principal: AuthenticatedPrincipal, collection_id: UUID
+) -> tuple[int, int]:
+    counts = await collection_document_counts(
+        db,
+        principal=principal,
+        organization_id=_org_id(principal),
+        user_id=_user_id(principal),
+        collection_ids=[collection_id],
+    )
+    return counts.get(collection_id, (0, 0))
 
 
 def _doc_to_item(doc: Document) -> CollectionDocumentItem:
@@ -263,6 +284,7 @@ async def list_collections(
         organization_id=organization_id,
         user_id=user_id,
         user_roles=principal.roles,
+        with_allow_rules=True,
         name_query=name_query,
         review_status=freshness_filter.value if freshness_filter is not None else None,
         limit=limit,
@@ -273,12 +295,11 @@ async def list_collections(
         organization_id=organization_id,
         user_id=user_id,
         user_roles=principal.roles,
+        with_allow_rules=True,
         name_query=name_query,
         review_status=freshness_filter.value if freshness_filter is not None else None,
     )
-    items = await _collection_list_items(
-        db, organization_id=organization_id, collections=collections
-    )
+    items = await _collection_list_items(db, principal=principal, collections=collections)
 
     _logger.info(
         "collections.listed",
@@ -378,6 +399,7 @@ async def get_collection(
         organization_id=organization_id,
         user_id=user_id,
         user_roles=principal.roles,
+        with_allow_rules=True,
     )
     if collection is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Collection not found")
@@ -394,8 +416,7 @@ async def get_collection(
         deny_detail="Collection not found",
     )
 
-    doc_count = await _collection_repo.count_documents(db, collection_id=parsed_id)
-    idx_count = await _collection_repo.count_indexed_documents(db, collection_id=parsed_id)
+    doc_count, idx_count = await _document_counts(db, principal, parsed_id)
     return _collection_to_detail(collection, doc_count, idx_count)
 
 
@@ -474,8 +495,7 @@ async def update_collection(
     )
     await db.commit()
 
-    doc_count = await _collection_repo.count_documents(db, collection_id=parsed_id)
-    idx_count = await _collection_repo.count_indexed_documents(db, collection_id=parsed_id)
+    doc_count, idx_count = await _document_counts(db, principal, parsed_id)
     _logger.info(
         "collection.updated",
         organization_id=principal.organization_id,
@@ -676,18 +696,35 @@ async def list_collection_documents(
         organization_id=organization_id,
         user_id=user_id,
         user_roles=principal.roles,
+        with_allow_rules=True,
     )
     if collection is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Collection not found")
 
-    docs = await _collection_repo.list_documents(
+    review_status = freshness_filter.value if freshness_filter is not None else None
+    only_ids: set[UUID] | None = None
+    if not lists_every_document(principal):
+        members = await _collection_repo.list_member_access_rows(
+            db,
+            organization_id=organization_id,
+            collection_ids=[parsed_id],
+            review_status=review_status,
+        )
+        only_ids = await listable_ids(
+            db,
+            principal=listing_principal(principal),
+            organization_id=organization_id,
+            user_id=user_id,
+            rows=[row for _, row in members],
+        )
+    docs, total = await _collection_repo.list_documents(
         db,
         collection_id=parsed_id,
-        review_status=freshness_filter.value if freshness_filter is not None else None,
+        review_status=review_status,
+        only_ids=only_ids,
         limit=limit,
         offset=offset,
     )
-    total = await _collection_repo.count_documents(db, collection_id=parsed_id)
     return CollectionDocumentsResponse(
         items=[_doc_to_item(d) for d in docs],
         total=total,
@@ -1040,9 +1077,7 @@ async def get_document_collections(
         user_id=user_id,
         user_roles=principal.roles,
     )
-    items = await _collection_list_items(
-        db, organization_id=organization_id, collections=collections
-    )
+    items = await _collection_list_items(db, principal=principal, collections=collections)
     return DocumentCollectionsResponse(items=items)
 
 
@@ -1097,7 +1132,5 @@ async def set_document_collections(
     )
     await db.commit()
 
-    items = await _collection_list_items(
-        db, organization_id=organization_id, collections=collections
-    )
+    items = await _collection_list_items(db, principal=principal, collections=collections)
     return DocumentCollectionsResponse(items=items)

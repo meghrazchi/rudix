@@ -11,14 +11,20 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import require_permission
+from app.application.graph.entity_visibility import visible_entity_detail
+from app.auth.dependencies import require_document_policy_access, require_permission
 from app.auth.models import AuthenticatedPrincipal
+from app.auth.policy_engine import Action
+from app.db.session import get_db_session
 from app.domains.graph.services.graph_service import GraphService
+from app.models.document import Document
 from app.models.permissions import PermissionType
 from app.rate_limit import RateLimitScope, enforce_rate_limit
 
 router = APIRouter(prefix="/graph", tags=["graph-explorer"])
+viewable_document = require_document_policy_access(Action.view)
 
 
 def _graph_service() -> GraphService:
@@ -265,6 +271,7 @@ async def get_entity_detail(
     entity_id: str,
     principal: _Principal,
     _: _RateLimit,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
     rel_type: Annotated[str | None, Query(min_length=1)] = None,
     relationship_direction: Annotated[RelationshipDirection, Query()] = "both",
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
@@ -281,6 +288,7 @@ async def get_entity_detail(
     )
     if detail is None:
         raise HTTPException(status_code=404, detail="entity_not_found")
+    detail = await visible_entity_detail(db, principal=principal, detail=detail)
 
     return GraphEntityDetailResponse(
         entity=GraphEntitySearchItem(**detail["entity"]),
@@ -302,6 +310,7 @@ async def get_document_graph_insights(
     document_id: str,
     principal: _Principal,
     _: _RateLimit,
+    _document: Annotated[Document, Depends(viewable_document)],
 ) -> DocumentGraphInsightsResponse:
     """Return graph facts extracted from a document for the Insights panel (F289).
 

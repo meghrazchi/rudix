@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminAuditLogsPage } from "@/components/admin/AdminAuditLogsPage";
 import { apiError } from "@/test/api-error";
+import { setAddress } from "@/test/live-navigation";
 import { renderWithProviders } from "@/test/render";
 
 const m = vi.hoisted(() => ({
@@ -17,6 +18,24 @@ vi.mock("@/lib/use-auth-session", () => ({
 vi.mock("@/lib/runtime-config", async (original) => ({
   ...(await original<typeof import("@/lib/runtime-config")>()),
   getFrontendRuntimeConfig: () => ({ features: { exports: m.exports } }),
+}));
+vi.mock("next/navigation", () => import("@/test/live-navigation"));
+vi.mock("@/lib/api/team", () => ({
+  listTeamMembers: async () => ({
+    items: [{ user_id: "user-1", name: "Ada", email: "a@x.test" }],
+  }),
+}));
+vi.mock("@/lib/api/access-debugger", () => ({
+  searchOrgUsers: async () => ({
+    items: [
+      {
+        user_id: "user-1",
+        display_name: "Ada",
+        email: "a@x.test",
+        role: "member",
+      },
+    ],
+  }),
 }));
 vi.mock("@/lib/api/admin-usage", () => ({
   listAuditLogs: (query: unknown) => m.list(query),
@@ -45,6 +64,7 @@ const lastQuery = () => m.list.mock.lastCall?.[0];
 
 beforeEach(() => {
   vi.resetAllMocks();
+  setAddress("/admin/security/audit-log");
   m.exports = true;
   m.session = { role: "owner", organizationId: "org-1" };
   m.list.mockResolvedValue({ items: [event()], total: 60 });
@@ -70,7 +90,8 @@ describe("AdminAuditLogsPage", () => {
   it("lists events of the last 30 days and pages through them", async () => {
     renderWithProviders(<AdminAuditLogsPage />);
     expect(await screen.findByText("Chat query completed")).toBeVisible();
-    expect(screen.getByText("user-1")).toBeInTheDocument();
+    // A person has a name, not an ID.
+    expect(await screen.findByText("Ada")).toBeInTheDocument();
     expect(lastQuery()).toMatchObject({
       organization_id: "org-1",
       result: "all",
@@ -100,7 +121,9 @@ describe("AdminAuditLogsPage", () => {
     press("More filters");
     type("Severity", "critical");
     type("Action type", "auth.login.succeeded");
-    type("Person", " a@x.test ");
+    const person = () => screen.getByRole("combobox", { name: "Person" });
+    fireEvent.focus(person());
+    fireEvent.mouseDown(await screen.findByRole("option", { name: /Ada/ }));
     type("Resource ID", "   ");
     m.list.mockResolvedValue({ items: [], total: 0 });
     press("Apply filters");
@@ -108,13 +131,17 @@ describe("AdminAuditLogsPage", () => {
       expect(lastQuery()).toMatchObject({
         severity: "critical",
         action: "auth.login.succeeded",
-        actor: "a@x.test",
+        actor: "user-1",
       }),
     );
     expect(lastQuery()).not.toHaveProperty("resource_id");
-    expect(await screen.findByText("Nothing matches")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No events in this period"),
+    ).toBeInTheDocument();
     press("More filters (3)");
-    expect(screen.getByLabelText("Person")).toHaveValue("a@x.test");
+    expect(person()).toHaveValue("Ada");
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(person()).toHaveValue("");
     fireEvent.click(screen.getAllByRole("button", { name: "Cancel" })[0]);
     press("Remove extra filters");
     await waitFor(() => expect(lastQuery()).not.toHaveProperty("actor"));
@@ -147,8 +174,32 @@ describe("AdminAuditLogsPage", () => {
     expect(table.getByText("info")).toBeInTheDocument();
     unmount();
     m.list.mockResolvedValue({ items: [], total: 0 });
+    const { unmount: leave } = renderWithProviders(<AdminAuditLogsPage />);
+    expect(await screen.findByText("No events in this period")).toBeVisible();
+    leave();
+    setAddress("/admin/security/audit-log?result=failure");
     renderWithProviders(<AdminAuditLogsPage />);
     expect(await screen.findByText("Nothing matches")).toBeVisible();
+    expect(lastQuery()).toMatchObject({ result: "failure" });
+  });
+
+  it("opens with the filters of a link and finds what the system did", async () => {
+    setAddress("/admin/security/audit-log?actor=user-1&request_id=req-9");
+    renderWithProviders(<AdminAuditLogsPage />);
+    await screen.findByText("Chat query completed");
+    expect(lastQuery()).toMatchObject({ actor: "user-1", request_id: "req-9" });
+    press("More filters (2)");
+    expect(screen.getByRole("combobox", { name: "Person" })).toHaveValue("Ada");
+    expect(
+      screen.getByText("Advanced: exact values").parentElement,
+    ).toHaveProperty("open", true);
+    const system = screen.getByLabelText("Only what the system did by itself");
+    fireEvent.click(system);
+    expect(screen.queryByRole("combobox", { name: "Person" })).toBeNull();
+    fireEvent.click(system);
+    fireEvent.click(system);
+    press("Apply filters");
+    await waitFor(() => expect(lastQuery().actor).toBe("system"));
   });
 
   it("shows an error with retry, and a missing endpoint in words", async () => {
@@ -225,24 +276,13 @@ describe("AdminAuditLogsPage", () => {
       Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }),
     );
     m.download.mockRejectedValueOnce(apiError(500, "Too many events"));
+    m.download.mockResolvedValue(new Blob(["x"]));
     renderWithProviders(<AdminAuditLogsPage />);
     await screen.findByText("Chat query completed");
-    press("Export CSV");
-    expect(await screen.findByText("Too many events")).toBeInTheDocument();
-    press("Dismiss");
-    await waitFor(() =>
-      expect(screen.queryByText("Too many events")).toBeNull(),
-    );
-    let finish = (_file: Blob) => {};
-    m.download.mockReturnValue(
-      new Promise<Blob>((resolve) => (finish = resolve)),
-    );
-    press("Export JSON");
-    // One download at a time.
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Export CSV" })).toBeDisabled(),
-    );
-    finish(new Blob(["x"]));
+    press("Download");
+    press("As a table (CSV)");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    press("As data (JSON)");
     await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
     const [format, filters] = m.download.mock.lastCall ?? [];
     expect(format).toBe("json");
@@ -254,6 +294,6 @@ describe("AdminAuditLogsPage", () => {
     m.exports = false;
     renderWithProviders(<AdminAuditLogsPage />);
     await screen.findByText("Chat query completed");
-    expect(screen.queryByRole("button", { name: /Export/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
   });
 });

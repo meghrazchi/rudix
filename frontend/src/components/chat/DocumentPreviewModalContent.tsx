@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { CitedPassage } from "@/components/citations/CitedPassage";
 import { trackFeatureEvent } from "@/lib/analytics";
 import type { AnalyticsEventPayload } from "@/lib/analytics";
 import { downloadDocumentFile, getDocument } from "@/lib/api/documents";
@@ -69,7 +70,6 @@ type Props = {
   onClose: () => void;
 };
 
-const MAX_CITATIONS_TO_RENDER = 12;
 const MAX_SNIPPET_LENGTH = 320;
 const PREVIEW_ROUTE = "/chat";
 
@@ -307,13 +307,8 @@ export function CitationPreviewDrawer({
   onClose,
 }: Props) {
   const t = useTranslations("chat.citationPreview");
-  const visibleCitations = useMemo(
-    () => citations.slice(0, MAX_CITATIONS_TO_RENDER),
-    [citations],
-  );
-  const previewHasMoreCitations = citations.length > visibleCitations.length;
   const [activeIndex, setActiveIndex] = useState(
-    Math.min(initialIndex, Math.max(0, visibleCitations.length - 1)),
+    Math.min(initialIndex, Math.max(0, citations.length - 1)),
   );
   const [copied, setCopied] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -321,11 +316,11 @@ export function CitationPreviewDrawer({
   const failureEventKeyRef = useRef<string | null>(null);
   const sourceMissingEventKeyRef = useRef<string | null>(null);
   const permissionDeniedEventKeyRef = useRef<string | null>(null);
-  const maxIndex = Math.max(0, visibleCitations.length - 1);
+  const maxIndex = Math.max(0, citations.length - 1);
   const safeActiveIndex = Math.min(activeIndex, maxIndex);
   const currentCitation = useMemo(
-    () => visibleCitations[safeActiveIndex] ?? null,
-    [safeActiveIndex, visibleCitations],
+    () => citations[safeActiveIndex] ?? null,
+    [safeActiveIndex, citations],
   );
 
   useEffect(() => {
@@ -349,7 +344,7 @@ export function CitationPreviewDrawer({
     const eventContext = {
       entityId: citation.document_id,
       entityType: citation.chunk_id ? "citation_chunk" : "citation",
-      count: visibleCitations.length,
+      count: citations.length,
       pageKey:
         citation.page_number != null
           ? `page-${citation.page_number}`
@@ -381,7 +376,7 @@ export function CitationPreviewDrawer({
       ...eventContext,
       status: "opened",
     });
-  }, [citation, hasCitation, visibleCitations.length]);
+  }, [citation, hasCitation, citations.length]);
 
   const docQuery = useQuery({
     queryKey: ["citation-preview", "document", citation?.document_id ?? "none"],
@@ -452,6 +447,9 @@ export function CitationPreviewDrawer({
         (citation.page_number != null
           ? `&page=${encodeURIComponent(String(citation.page_number))}`
           : "") +
+        (citation.start_offset != null && citation.end_offset != null
+          ? `&start=${citation.start_offset}&end=${citation.end_offset}`
+          : "") +
         `&back=${encodeURIComponent(PREVIEW_ROUTE)}`
       : null;
 
@@ -464,9 +462,9 @@ export function CitationPreviewDrawer({
       (isApiClientError(docQuery.error) && docQuery.error.status === 404)
     ),
   );
-  const hasSiblings = visibleCitations.length > 1;
+  const hasSiblings = citations.length > 1;
   const canGoPrev = activeIndex > 0;
-  const canGoNext = activeIndex < visibleCitations.length - 1;
+  const canGoNext = activeIndex < citations.length - 1;
 
   const isPermissionDenied =
     isApiClientError(docQuery.error) && docQuery.error.status === 403;
@@ -499,7 +497,7 @@ export function CitationPreviewDrawer({
         citation.page_number != null
           ? `page-${citation.page_number}`
           : undefined,
-      count: visibleCitations.length,
+      count: citations.length,
       dedupeKey: citationKey,
     } satisfies Omit<AnalyticsEventPayload, "surface">;
 
@@ -549,10 +547,10 @@ export function CitationPreviewDrawer({
     isError,
     isNotFound,
     isPermissionDenied,
-    visibleCitations.length,
+    citations.length,
   ]);
 
-  const highlightText = truncateSnippet(citation?.text_snippet ?? "");
+  const excerptText = truncateSnippet(citation?.text_snippet ?? "");
 
   const warningMessages = [
     freshnessState === "stale" || citation.doc_stale_warning
@@ -579,21 +577,17 @@ export function CitationPreviewDrawer({
     citation?.doc_extraction_warning ? t("warnings.extraction") : null,
     citation?.doc_processing_warning ? t("warnings.processing") : null,
   ].filter((message): message is string => Boolean(message));
-  const excerptCard = highlightText ? (
+  const excerptCard = excerptText ? (
     <div className="border-app-border bg-app-surface rounded-lg border p-3">
       <p className="text-app-ink-muted mb-1 text-xs font-semibold">
         {t("citedExcerpt")}
       </p>
       <p
+        dir="auto"
         lang={displayLanguage?.toLowerCase() ?? undefined}
-        className="text-app-ink text-sm leading-relaxed whitespace-pre-wrap"
+        className="text-app-ink text-start text-sm leading-relaxed whitespace-pre-wrap"
       >
-        <mark className="bg-app-warning-soft rounded px-0.5">
-          {highlightText}
-        </mark>
-      </p>
-      <p className="text-app-ink-muted mt-2 text-xs">
-        {t("highlightUnavailable")}
+        {excerptText}
       </p>
     </div>
   ) : null;
@@ -664,9 +658,6 @@ export function CitationPreviewDrawer({
     },
   ];
   const helpTextId = "citation-preview-help";
-  const previewLimitNotice = previewHasMoreCitations
-    ? t("previewLimit", { count: MAX_CITATIONS_TO_RENDER })
-    : null;
 
   async function handleCopySourceLink(link: string): Promise<void> {
     await copyToClipboard(link);
@@ -683,7 +674,7 @@ export function CitationPreviewDrawer({
           citation.page_number != null
             ? `page-${citation.page_number}`
             : undefined,
-        count: visibleCitations.length,
+        count: citations.length,
         dedupeKey: `${citationPreviewKey(citation)}:source-link`,
         status: sourceProviderKey ?? "source",
         source: "citation_preview",
@@ -819,11 +810,6 @@ export function CitationPreviewDrawer({
             >
               {t("keyboardHelp")}
             </p>
-            {previewLimitNotice ? (
-              <p className="text-app-ink-muted mt-1 text-xs">
-                {previewLimitNotice}
-              </p>
-            ) : null}
             {sourceSection ? (
               <p className="text-app-ink-muted mt-2 text-xs">
                 {t("section", { section: sourceSection })}
@@ -852,7 +838,7 @@ export function CitationPreviewDrawer({
               <span className="text-app-ink-muted text-xs font-semibold">
                 {t("position", {
                   current: safeActiveIndex + 1,
-                  total: visibleCitations.length,
+                  total: citations.length,
                 })}
               </span>
               <div className="flex items-center gap-1">
@@ -1069,10 +1055,17 @@ export function CitationPreviewDrawer({
                       </span>
                     ) : null}
                   </div>
-                  {excerptCard ? (
-                    <div className="border-app-border bg-app-surface rounded-lg border p-3">
-                      {excerptCard}
-                    </div>
+                  {citation.chunk_id ? (
+                    <CitedPassage
+                      key={citationPreviewKey(citation)}
+                      documentId={citation.document_id}
+                      chunkId={citation.chunk_id}
+                      start={citation.start_offset}
+                      end={citation.end_offset}
+                      snippet={excerptText}
+                    />
+                  ) : excerptCard ? (
+                    excerptCard
                   ) : (
                     <div className="border-app-border bg-app-surface text-app-ink-muted rounded-lg border p-3 text-sm">
                       {t("states.pageUnavailable")}

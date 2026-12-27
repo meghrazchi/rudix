@@ -8,11 +8,21 @@ import {
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { ChatTurnHandlers } from "@/components/chat/hooks/useChatTurnHandlers";
 import { IconButton } from "@/components/ui/IconButton";
+
+// On demand: the chat is close to the size limit of its page.
+const RepeatQuestionButton = dynamic(
+  () =>
+    import("@/components/automations/chat/RepeatQuestionButton").then(
+      (module) => module.RepeatQuestionButton,
+    ),
+  { ssr: false },
+);
 
 /** Per-turn view state, all primitives so `ChatTurnItem` memoises (R05-11). */
 export type ChatTurnView = {
@@ -117,6 +127,7 @@ export function ChatTurnActions({
             { disabled: view.regenerateDisabled },
           )
         : null}
+      {answered ? <RepeatQuestionButton question={turn.question} /> : null}
       {answered ? (
         <button
           type="button"

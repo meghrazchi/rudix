@@ -932,8 +932,11 @@ describe("quality gates and query analytics clients", () => {
     });
     await qualityGates.getQualityGateRun("r/1");
     expect(last()[0]).toBe("/quality-gates/runs/r%2F1");
-    await qualityGates.getQualityGateReport("r/1");
-    expect(last()[0]).toBe("/quality-gates/runs/r%2F1/report");
+    await qualityGates.downloadQualityGateReport("r/1");
+    expect(last()).toEqual([
+      "/quality-gates/runs/r%2F1/report/download",
+      { responseType: "blob" },
+    ]);
     await qualityGates.overrideQualityGateRun("r/1", { reason: "x" } as never);
     expect(last()).toEqual([
       "/quality-gates/runs/r%2F1/override",

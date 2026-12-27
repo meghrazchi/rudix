@@ -44,6 +44,7 @@ from app.domains.chat.services.retrieved_chunk import (
     _hybrid_to_retrieved_chunk,
     _to_retrieved_chunk,
     _with_original_ranks,
+    retrieval_order,
 )
 from app.domains.documents.services.ai_restriction import (
     excluded_from_search,
@@ -236,10 +237,10 @@ class RetrieveStage:
                 batch_chunks = [_to_retrieved_chunk(c) for c in record.vector_candidates]
             for chunk in batch_chunks:
                 key = str(chunk.chunk_id)
-                if key not in merged or chunk.similarity_score > merged[key].similarity_score:
+                if key not in merged or retrieval_order(chunk) > retrieval_order(merged[key]):
                     merged[key] = chunk
 
-        retrieved = sorted(merged.values(), key=lambda c: c.similarity_score, reverse=True)
+        retrieved = sorted(merged.values(), key=retrieval_order, reverse=True)
         retrieved = await deps.source_provenance_service.filter_active_chunks(
             db_session,
             organization_id=req.organization_id,

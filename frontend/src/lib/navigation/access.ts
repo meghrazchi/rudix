@@ -68,7 +68,7 @@ export function denyReason(
 export type NavVisibility = {
   session: AuthenticatedSession | null;
   permissions?: ReadonlySet<string> | null;
-  /** Organization flags; an unknown flag never hides an entry. */
+  /** Organization flags; an unknown one hides only entries marked `optIn`. */
   flags?: Readonly<Record<string, boolean>>;
 };
 
@@ -82,6 +82,7 @@ export function visibleNavItems({
     (item) =>
       !item.hidden &&
       !(item.flag && flags[item.flag] === false) &&
+      !(item.optIn && item.flag && !flags[item.flag]) &&
       (!item.shownTo ||
         (session !== null && item.shownTo.includes(session.role))) &&
       denyReason(item, session, permissions) === null,

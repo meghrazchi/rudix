@@ -45,6 +45,10 @@ function SourceList({
                   <span>
                     {tc("citationPositionPage", { page: citation.page_number })}
                   </span>
+                ) : citation.source_section ? (
+                  <span dir="auto" className="max-w-full truncate">
+                    {citation.source_section}
+                  </span>
                 ) : null}
                 <span>
                   {tc("citationScoreLower", {
@@ -81,12 +85,10 @@ export function KnowledgeHub({
   const pipelineHref = response ? buildChatPipelineHref(response) : null;
 
   const openCitation = (citation: ChatCitationResponse) => {
-    const siblings = response!.citations.filter(
-      (c) => c.document_id === citation.document_id,
-    );
+    const { citations } = response!;
     setPreviewCitationSet({
-      citations: siblings,
-      initialIndex: siblings.indexOf(citation),
+      citations,
+      initialIndex: citations.indexOf(citation),
     });
     setIsKnowledgeHubOpen(false);
   };

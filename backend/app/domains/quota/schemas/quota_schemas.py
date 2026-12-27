@@ -16,6 +16,7 @@ class QuotaType(StrEnum):
     api_calls = "api_calls"
     connectors = "connectors"
     agent_runs = "agent_runs"
+    automation_runs = "automation_runs"
 
 
 class ResetWindow(StrEnum):
@@ -59,6 +60,7 @@ class UpdateOrgQuotaPolicyRequest(BaseModel):
     api_calls: QuotaLimitConfig | None = None
     connectors: QuotaLimitConfig | None = None
     agent_runs: QuotaLimitConfig | None = None
+    automation_runs: QuotaLimitConfig | None = None
     change_note: str | None = Field(default=None, max_length=1000)
     # 0.9.0 (R09-09): optional chat stages the plan allows (true) or excludes (false).
     # Omitted: unchanged. ``null``: every stage allowed. A mapping replaces the stored one;

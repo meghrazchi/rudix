@@ -20,7 +20,8 @@
       "documents": "Documentos",
       "teamSecurity": "Equipo y seguridad",
       "account": "Cuenta",
-      "other": "Otros"
+      "other": "Otros",
+      "automations": "Automatizaciones"
     },
     "loading": "Loading notifications…",
     "loadError": "Notifications could not be loaded.",
@@ -39,7 +40,8 @@
       "billing_warning": "Avisos de facturación",
       "onboarding_reminder": "Recordatorios de incorporación",
       "email_verification": "Verificación de correo",
-      "password_reset": "Restablecer contraseña"
+      "password_reset": "Restablecer contraseña",
+      "automation_result": "Nuevos resultados de automatizaciones"
     },
     "mandatoryBadge": "Siempre activa",
     "mandatoryHint": "Las invitaciones y alertas de seguridad se envían siempre para que no se pierda cambios de acceso o de cuenta.",
@@ -2570,15 +2572,12 @@
       "bodyPlural": "Estás a punto de eliminar permanentemente {count} documentos. Esto eliminará todos los fragmentos, vectores, archivos almacenados y vistas previas asociados. Los documentos bajo retención legal se omitirán.",
       "bodySingle": "Estás a punto de eliminar permanentemente {filename}. Esto eliminará todos los fragmentos, vectores, archivos almacenados y vistas previas asociados.",
       "warning": "Esta acción no se puede deshacer.",
-      "cancel": "Cancelar",
       "confirm": "Eliminar permanentemente"
     },
     "uploadModal": {
-      "title": "Centro de carga",
+      "title": "Subir documentos",
       "subtitle": "Suelta archivos o haz clic para seleccionar. Compatible: {types}.",
-      "historyAriaLabel": "Historial de carga",
-      "closeAriaLabel": "Cerrar centro de carga",
-      "historyTitle": "Historial de carga (esta sesión)",
+      "historyTitle": "Subidos desde que abriste esta página",
       "historyOk": "correcto",
       "historyFailed": "fallido",
       "historyCanceled": "cancelado",
@@ -2591,25 +2590,35 @@
       "collectionLabel": "Colección",
       "collectionNone": "- Sin colección -",
       "tagsLabel": "Etiquetas",
-      "tagsHint": "(separadas por comas)",
+      "tagsHint": "Separadas por comas",
       "sourceLabel": "Fuente",
       "languageLabel": "Idioma",
       "languageAuto": "- Detectar automáticamente -",
-      "retentionLabel": "Clase de retención",
+      "retentionLabel": "Conservación",
       "retentionDefault": "- Predeterminado -",
       "notesLabel": "Notas",
       "queueTitle": "Cola ({active} activos)",
       "queueProgress": "{done}/{total} completados",
       "cancelAll": "Cancelar todo",
-      "queuedForIndexing": "en cola para indexación",
-      "duplicateQueued": "duplicado - en cola",
-      "uploading": "Subiendo…",
       "retentionClass": {
         "standard": "Estándar",
         "confidential": "Confidencial",
         "legal_hold": "Retención legal",
         "archive": "Archivo",
         "gdpr_restricted": "Restringido por RGPD"
+      },
+      "historyBatch": "{time}, {count, plural, one {# archivo} other {# archivos}}",
+      "sourceHint": "De dónde vienen los archivos, por ejemplo una dirección web",
+      "retryFile": "Subir {name} de nuevo",
+      "cancelFile": "Cancelar la subida de {name}",
+      "state": {
+        "pending": "En espera",
+        "uploading": "Subiendo",
+        "queued": "Subido, en preparación",
+        "queued_duplicate": "Ya existe, en preparación",
+        "success": "Listo",
+        "failed": "Falló",
+        "canceled": "Cancelado"
       }
     },
     "chunkingDiagnostics": {
@@ -2686,7 +2695,7 @@
       "copied": "Copied",
       "back": "Volver a documentos",
       "askInChat": "Preguntar en Chat",
-      "viewPipeline": "Ver canalización",
+      "viewPipeline": "Pasos del proceso",
       "moreActions": "Más acciones",
       "reindex": "Reindexar",
       "reindexQueueing": "Poniendo en cola...",
@@ -2800,7 +2809,7 @@
       },
       "rec": {
         "retryIndexing": "Reintenta la indexación después de validar la disponibilidad del proveedor y el estado de la cola.",
-        "openPipeline": "Abre el Explorador de canalización para inspeccionar los registros de ejecución relacionados con el paso del ciclo de vida que falla.",
+        "openPipeline": "Abre los pasos del proceso para ver dónde se detuvo y por qué.",
         "smallerChunks": "Usa reindexación con un tamaño de fragmento menor para documentos muy grandes y mejorar la calidad de recuperación.",
         "noErrors": "No se detectaron errores bloqueantes activos. El índice actual está en buen estado para la recuperación."
       },
@@ -2829,8 +2838,6 @@
       "qualityWorkflowDescription": "Actualiza el estado que controla la preferencia de recuperación y los avisos de fuentes.",
       "saveQuality": "Guardar calidad",
       "qualityState": "Estado de calidad",
-      "qualityOwnerId": "ID del responsable de calidad",
-      "reviewerId": "ID del revisor",
       "reviewDue": "Revisión pendiente",
       "reviewDate": "Fecha de revisión",
       "expiryDate": "Fecha de caducidad",
@@ -2901,11 +2908,12 @@
         "quarantined": "El archivo está retenido hasta que un administrador lo revise.",
         "blocked": "Una regla de protección de datos bloqueó este archivo.",
         "retained_by_policy": "Una regla de conservación mantiene este archivo. Aún no se puede eliminar."
-      }
+      },
+      "personIdHint": "No puede ver la lista de miembros; escriba el ID de la persona."
     },
     "relations": {
       "title": "Documentos relacionados",
-      "description": "Documentos conectados con este mediante referencias, versiones, duplicados o contenido similar. Solo se muestran los documentos que puede abrir.",
+      "description": "Documentos conectados con este mediante referencias, versiones, copias, adjuntos o contenido similar. Solo se muestran los documentos que puede abrir.",
       "viewLabel": "Vista",
       "viewList": "Lista",
       "viewGraph": "Grafo",
@@ -2915,7 +2923,7 @@
       "forbiddenTitle": "No puede ver las relaciones",
       "forbiddenDescription": "Ver las relaciones de documentos requiere el permiso de ver el grafo. Pida acceso a un administrador.",
       "unavailableTitle": "Las relaciones no están disponibles",
-      "unavailableDescription": "El grafo de relaciones de documentos está desactivado o no se puede acceder a él en este momento.",
+      "unavailableDescription": "Las relaciones están desactivadas o no se pueden leer en este momento.",
       "previous": "Anterior",
       "next": "Siguiente",
       "depthLabel": "Profundidad",
@@ -2945,6 +2953,11 @@
         "similar_content": "Contenido similar",
         "shares_entities": "Comparte entidades",
         "co_cited": "Citados juntos",
+        "amends": "Modifica",
+        "amended_by": "Modificado por",
+        "part_of": "Adjunto a",
+        "has_part": "Adjuntos y partes",
+        "same_number": "Mismo número",
         "related": "Relacionado"
       }
     }
@@ -3053,7 +3066,6 @@
       "citationDetailsTitle": "Detalles de cita",
       "citationPositionMetric": "Posición",
       "citationPositionPage": "Página {page}",
-      "citationPositionChunk": "Fragmento {chunk}",
       "citationRelevanceMetric": "Puntuación de relevancia",
       "citationReferencedContext": "Contexto referenciado",
       "citationFullDocument": "Documento completo",
@@ -3068,7 +3080,6 @@
       "citationReadCollectionInsights": "Todas las fuentes de esta respuesta",
       "citationPage": "• Página {page}",
       "citationPassage": "El pasaje de abajo se recuperó de la base de conocimiento indexada como coincidencia de alta relevancia para tu consulta.",
-      "citationSection": "Sección: {section}",
       "citationSynced": "Sincronizado {date}",
       "snippetUnavailable": "Fragmento no disponible para esta cita.",
       "retrievalScore": "Puntuación de recuperación: {score}.",
@@ -3152,13 +3163,13 @@
       "assistantName": "Rudix AI",
       "explainAnswerShort": "Explicar respuesta",
       "staleCitationsNotice": "Algunas citas proceden de fuentes obsoletas, caducadas o archivadas.",
-      "loadingChunkText": "Cargando el texto del fragmento...",
       "citationScoreLower": "puntuación {score}",
       "chatActions": "Acciones del chat",
       "suggestionsLabel": "Preguntas con respuesta verificada",
       "stoppedNotice": "Has detenido esta respuesta.",
       "askAgain": "Preguntar de nuevo",
-      "offlineNotice": "No tienes conexión. Podrás enviar tu pregunta cuando vuelva."
+      "offlineNotice": "No tienes conexión. Podrás enviar tu pregunta cuando vuelva.",
+      "sourcesFiles": "{count, plural, one {# archivo} other {# archivos}}"
     },
     "composer": {
       "selectScope": "seleccionar alcance",
@@ -3231,9 +3242,7 @@
       "similarity": "Similarity: {score}",
       "score": "Score: {score}",
       "citedExcerpt": "Extracto citado",
-      "highlightUnavailable": "Exact highlight unavailable. Showing the cited excerpt as received.",
       "keyboardHelp": "Use Left and Right arrows to move between citations, Home and End to jump to the first or last citation, and Escape to close. The highlighted excerpt shows the cited evidence.",
-      "previewLimit": "Showing the first {count} citations to keep the preview responsive.",
       "sourceWarning": "This citation references a source that may be stale, expired, deprecated, or still under review.",
       "loading": "Loading",
       "tryAgain": "Reintentar",
@@ -3309,6 +3318,19 @@
         "extraction": "Table extraction",
         "dimensions": "({rows} rows × {columns} columns)",
         "headers": "Headers: {headers}"
+      },
+      "passage": {
+        "failed": "No se pudo abrir la fuente. Esta es la cita tal como se indicó.",
+        "page": "Página {page}",
+        "pageOf": "Página {page} de {total}",
+        "pageImage": "Página {page} de {filename}",
+        "placeUnknown": "No se conoce la frase exacta. Esta es la parte del archivo que usó la respuesta.",
+        "pageUnavailable": "La página no se puede mostrar en este momento.",
+        "mark": {
+          "exact": "La cita está marcada en la página.",
+          "area": "La cita está dentro de la parte marcada de la página. No se pudieron marcar las palabras exactas.",
+          "none": "No se encontró la cita en la imagen de la página, por lo que no hay nada marcado."
+        }
       }
     },
     "trustPanel": {
@@ -3559,7 +3581,8 @@
         "unreviewedSources": "Fuentes sin revisar",
         "deprecatedSources": "Fuentes obsoletas (descontinuadas)",
         "allExcludedFallback": "Alternativa por exclusión total",
-        "ocrLowChunks": "Fragmentos de OCR con baja confianza"
+        "ocrLowChunks": "Fragmentos de OCR con baja confianza",
+        "filesFound": "Archivos con coincidencias"
       },
       "method": {
         "title": "Estrategia de búsqueda",
@@ -3602,10 +3625,6 @@
         "unsupported": "Sin respaldo",
         "removed": "Eliminadas",
         "verifierModel": "Modelo verificador"
-      },
-      "excerpt": {
-        "cited": "Extracto citado",
-        "chunk": "Texto del fragmento citado"
       },
       "depth": {
         "title": "Comprobaciones para esta pregunta",
@@ -3659,6 +3678,10 @@
         "addedPassages": "Pasajes añadidos",
         "superseded": "Fuentes con un reemplazo más reciente",
         "injectionDropped": "Pasajes omitidos por seguridad",
+        "copiesRemoved": "Copias repetidas omitidas",
+        "outdatedReplaced": "La respuesta usa <current>{currentName}</current>, la versión más reciente de {old}.",
+        "outdatedNotice": "Hay una versión más reciente de {old}: <current>{currentName}</current>.",
+        "usedTitle": "Archivos relacionados usados",
         "reasons": {
           "supersedes": "Sustituye a",
           "superseded_by": "Sustituido por",
@@ -3671,6 +3694,11 @@
           "similar_content": "Contenido similar",
           "shares_entities": "Comparte entidades",
           "co_cited": "Citados juntos",
+          "amends": "Modifica",
+          "amended_by": "Modificado por",
+          "part_of": "Adjunto a",
+          "has_part": "Adjuntos y partes",
+          "same_number": "Mismo número",
           "related": "Relacionado"
         }
       }
@@ -3686,7 +3714,6 @@
         "edit": "Editar comentarios",
         "new": "Informar de un problema"
       },
-      "closeAria": "Cerrar el cuadro de comentarios",
       "issueType": "Tipo de problema (opcional)",
       "categoryLegend": "Categoría de comentarios",
       "noneOfAbove": "Ninguna de las anteriores",
@@ -3739,7 +3766,6 @@
       },
       "trust": {
         "title": "Informar de un problema con la respuesta",
-        "closeAria": "Cerrar el cuadro del informe",
         "question": "¿Qué problema tiene esta respuesta?",
         "categoryLegend": "Categoría del problema",
         "otherNotListed": "Otro / no incluido",
@@ -3758,11 +3784,9 @@
         "7d": "7 días",
         "30d": "30 días"
       },
-      "close": "Cerrar",
       "copyLink": "Copiar enlace",
       "revokeLink": "Revocar enlace",
-      "createLink": "Crear enlace",
-      "expiresLabel": "Caduca:",
+      "expiresLabel": "Caduca",
       "generate": "Generar enlace",
       "creating": "Creando...",
       "loadingLinks": "Cargando enlaces para compartir...",
@@ -3780,7 +3804,8 @@
         "userIdsPlaceholder": "uuid-1, uuid-2, ...",
         "requirePassword": "Exigir contraseña",
         "passwordPlaceholder": "Introduzca la contraseña del enlace (mín. 4 caracteres)",
-        "noActive": "No hay enlaces para compartir activos para esta respuesta."
+        "noActive": "No hay enlaces para compartir activos para esta respuesta.",
+        "people": "Personas que pueden abrirlo"
       },
       "sessionModal": {
         "title": "Compartir sesión",
@@ -3802,7 +3827,6 @@
         "sessionForbidden": "Este enlace para compartir no es accesible con su cuenta. Debe ser miembro de la organización que lo creó.",
         "notFound": "Enlace para compartir no encontrado",
         "answerHeading": "Respuesta compartida",
-        "sessionHeading": "Sesión compartida",
         "sessionFallbackTitle": "Sesión compartida",
         "shared": "Compartido el {date}",
         "sharedExpires": "Compartido el {date} · Caduca el {expires}",
@@ -3820,957 +3844,776 @@
         "document": "Documento",
         "pageN": "Página {page}",
         "archived": "Archivado"
-      }
+      },
+      "copied": "Copiado"
     }
   },
   "evaluations": {
-    "title": "Evaluaciones",
-    "description": "Evalúa la calidad de tu canalización RAG",
-    "runEvaluation": "Ejecutar evaluación",
-    "noEvaluations": "Aún no hay evaluaciones",
-    "header": {
-      "title": "Controla la calidad RAG antes de publicar respuestas",
-      "description": "Mide la calidad de recuperación, fundamentación, latencia y regresiones en los conjuntos de evaluación.",
-      "readOnly": "Puedes revisar los resultados, pero solo propietarios y administradores pueden iniciar ejecuciones."
-    },
-    "startRun": "Iniciar evaluación",
-    "newSet": "Nuevo conjunto",
-    "pipelineExplorer": "Explorador de canalización",
-    "actionRestricted": "Esta acción está restringida.",
-    "unavailable": "No disponible",
-    "unavailablePayload": "Esta métrica no está disponible en la respuesta actual.",
-    "active": "Activa",
-    "compare": "Comparar",
-    "comparing": "Comparando",
-    "recentRuns": "Ejecuciones recientes",
-    "selectedSet": "Conjunto seleccionado",
-    "configuredLlm": "LLM: Configurado",
-    "configuredReranker": "Reranker: Configurado",
-    "statuses": {
-      "queued": "En cola",
-      "running": "En ejecución",
-      "completed": "Completada",
+    "status": {
+      "queued": "En espera",
+      "running": "Comprobando",
+      "completed": "Terminada",
       "failed": "Fallida",
-      "cancelled": "Cancelada",
-      "unknown": "Desconocida"
+      "cancelling": "Deteniéndose",
+      "cancelled": "Detenida"
     },
-    "columns": {
-      "name": "Nombre",
-      "author": "Autor",
-      "questions": "Preguntas",
-      "p95Latency": "Latencia P95",
-      "score": "Puntuación",
-      "status": "Estado",
-      "run": "Ejecución",
-      "dataset": "Conjunto de datos",
-      "regressions": "Regresiones",
-      "startedBy": "Iniciada por",
-      "duration": "Duración",
-      "created": "Creada"
+    "outcome": {
+      "completed_with_errors": "Terminada, algunas preguntas fallaron",
+      "budget_exceeded": "Detenida en el límite de coste"
     },
-    "kpis": {
-      "ariaLabel": "Métricas de calidad de evaluación",
-      "hitRateAt10": "Tasa de acierto @ 10",
-      "hitRateHelper": "Fragmentos relevantes recuperados para las preguntas evaluadas",
-      "precision": "Precisión",
-      "precisionHelper": "Precisión de fundamentación de citas",
-      "recall": "Cobertura",
-      "recallHelper": "Cobertura de casos exitosos",
-      "faithfulness": "Fidelidad",
-      "faithfulnessHelper": "Puntuación de fidelidad de fundamentación"
+    "change": {
+      "better": "{count, plural, one {# punto mejor} other {{points} puntos mejor}}",
+      "worse": "{count, plural, one {# punto peor} other {{points} puntos peor}}",
+      "same": "Sin cambios"
     },
-    "sets": {
-      "title": "Conjuntos de evaluación",
-      "emptyTitle": "Aún no hay conjuntos de evaluación",
-      "emptyDescription": "Crea un conjunto para organizar preguntas de prueba y respuestas esperadas."
+    "lastChecked": {
+      "now": "Comprobando ahora",
+      "never": "Aún sin comprobar",
+      "notRecent": "No está entre las comprobaciones recientes",
+      "unknown": "No se pudo cargar"
     },
-    "runs": {
-      "emptyTitle": "Aún no hay ejecuciones",
-      "emptyDescription": "Inicia la primera cuando un conjunto tenga casos de prueba.",
-      "noMatchTitle": "Ninguna ejecución coincide con los filtros",
-      "noMatchDescription": "Restablece o ajusta los filtros para ver ejecuciones.",
-      "viewAll": "Ver todas las ejecuciones",
-      "caption": "Ejecuciones con estado, puntuación, regresiones, responsable, duración y fecha de creación.",
-      "recentEmptyTitle": "No hay ejecuciones recientes",
-      "recentEmptyDescription": "Las ejecuciones recientes aparecerán aquí."
-    },
-    "insights": {
-      "latenciesP95": "Latencias (P95)",
-      "retrieval": "Recuperación",
-      "generation": "Generación",
-      "coldStart": "Inicio en frío",
-      "warm": "En caliente",
-      "context": "Contexto",
-      "hallucinationRisk": "Riesgo de alucinación",
-      "breakdown": "Desglose",
-      "noPriorDelta": "Sin comparación anterior",
-      "decrease": "Disminución {value}%",
-      "increase": "Aumento {value}%",
-      "nextScheduled": "Próxima ejecución programada",
-      "triggerManually": "Activar manualmente",
-      "quickStart": "Iniciar evaluación",
-      "nightlyBaseline": "Línea base nocturna"
-    },
-    "filters": {
-      "ariaLabel": "Filtros de ejecuciones",
-      "searchRuns": "Buscar ejecuciones",
-      "searchPlaceholder": "Nombre o ID",
-      "allStatuses": "Todos los estados",
-      "allDatasets": "Todos los conjuntos",
-      "owner": "Responsable",
-      "allOwners": "Todos los responsables",
-      "dateFrom": "Desde",
-      "dateTo": "Hasta",
-      "sortRuns": "Ordenar ejecuciones",
-      "newest": "Más recientes",
-      "oldest": "Más antiguas",
-      "scoreHigh": "Mayor puntuación",
-      "scoreLow": "Menor puntuación",
-      "statusAz": "Estado A–Z",
-      "reset": "Restablecer filtros"
-    },
-    "inspector": {
-      "title": "Inspector de ejecuciones",
-      "description": "Busca, filtra y compara ejecuciones antes de analizar los casos fallidos.",
-      "runDetail": "Detalle de ejecución",
-      "comparisonView": "Vista comparativa",
-      "selectSecondRun": "Selecciona arriba una segunda ejecución para comparar",
-      "noRunTitle": "Ninguna ejecución seleccionada",
-      "noRunDescription": "Selecciona una ejecución reciente o inicia una nueva para consultar los detalles de calidad."
-    },
-    "onboarding": {
-      "title": "Crea primero tu base de conocimiento",
-      "description": "Sube e indexa documentos y conversa con ellos antes de configurar evaluaciones.",
-      "uploadDocuments": "Subir documentos",
-      "goToChat": "Ir al chat"
-    },
-    "pagination": {
-      "page": "Página",
-      "of": "de",
-      "previous": "Anterior",
-      "next": "Siguiente"
+    "documents": {
+      "search": "Buscar documentos por nombre",
+      "chosen": "Documentos elegidos",
+      "remove": "Quitar {name}",
+      "none": "Ningún documento con este nombre"
     },
     "errors": {
-      "accessRestrictedTitle": "El acceso a evaluaciones está restringido",
-      "accessRestrictedDescription": "Tu rol no permite ver las evaluaciones de esta organización.",
-      "backendUnavailableTitle": "El servicio de evaluaciones no está disponible",
-      "backendUnavailableDescription": "Los endpoints de evaluación no están disponibles temporalmente. Inténtalo de nuevo en breve.",
-      "runPermission": "Solo propietarios y administradores pueden iniciar evaluaciones.",
-      "runRestrictedTitle": "El detalle está restringido",
-      "runRestrictedDescription": "No tienes permiso para inspeccionar esta ejecución.",
-      "runNotFoundTitle": "Ejecución no encontrada o inaccesible",
-      "runNotFoundDescription": "Puede pertenecer a otra organización o haber sido eliminada.",
-      "createSetPermission": "Solo propietarios y administradores pueden crear conjuntos de evaluación.",
-      "setNameRequired": "El nombre del conjunto es obligatorio."
+      "cost_limit_unpriced_model": "Aquí no funciona un límite de coste: un modelo no tiene precio.",
+      "requires_run_engine_v2": "Uno de estos ajustes no está activado en su organización.",
+      "executor_not_allowed": "Esta forma de responder no encaja con el conjunto de preguntas.",
+      "cancel_not_supported": "Esta comprobación no se puede detener.",
+      "retry_not_supported": "Las preguntas fallidas de esta comprobación no se pueden repetir.",
+      "run_not_finished": "La comprobación aún no ha terminado.",
+      "nothing_to_retry": "Ninguna pregunta falló, no hay nada que repetir.",
+      "interval_too_short": "Es demasiado frecuente. Elija un intervalo mayor.",
+      "invalid_cron": "Esta expresión cron no es válida.",
+      "invalid_timezone": "Esta zona horaria no se conoce.",
+      "schedule_limit_reached": "Ha alcanzado el máximo de programaciones. Elimine una primero.",
+      "idempotency_key_reused": "Esta comprobación ya se inició con otros ajustes. Cierre la ventana e inténtelo de nuevo.",
+      "dataset_not_published": "Publique primero el conjunto de preguntas.",
+      "dataset_snapshot_unavailable": "Se eliminaron preguntas de esta versión. Publique el conjunto de nuevo."
     },
-    "chunkingComparison": {
-      "title": "Comparación de estrategias de fragmentación",
-      "description": "Los resultados por pregunta de abajo reflejan el objetivo principal. Este panel compara todos los perfiles configurados con el mismo conjunto de evaluación.",
-      "targets": "{count, plural, one {# objetivo} other {# objetivos}}",
-      "columns": {
-        "profile": "Perfil",
-        "strategy": "Estrategia",
-        "score": "Puntuación",
-        "retrieval": "Recuperación",
-        "citation": "Cita",
-        "faithfulness": "Fidelidad",
-        "chunks": "Fragmentos",
-        "avgTokens": "Tokens medios",
-        "notFound": "No encontrado",
-        "regression": "Regresión"
-      },
-      "targetN": "Objetivo {n}",
-      "versionUnavailable": "Versión no disponible",
-      "unknown": "Desconocido",
-      "clear": "Sin problemas",
-      "metricFallback": "métrica",
-      "bestByDocumentType": "Mejor por tipo de documento",
-      "noDocumentTypes": "No hay desglose por tipo de documento.",
-      "bestByUseCase": "Mejor por caso de uso",
-      "noUseCases": "No hay desglose por caso de uso."
+    "metrics": {
+      "overall": "Resultado",
+      "found": "Fuente correcta encontrada",
+      "foundEarly": "Fuente correcta entre las primeras",
+      "foundAll": "Todas las fuentes necesarias encontradas",
+      "foundOnly": "Fuentes encontradas que sirven",
+      "foundOrder": "Orden de las fuentes",
+      "citations": "Citas correctas",
+      "citationsAll": "Fuentes necesarias citadas",
+      "faithful": "Fiel a las fuentes",
+      "relevant": "Responde a la pregunta",
+      "correct": "Respuesta correcta",
+      "facts": "Datos requeridos mencionados",
+      "likeExpected": "Como la respuesta esperada",
+      "language": "Idioma correcto",
+      "forbidden": "Dijo algo prohibido",
+      "notFound": "Preguntas sin respuesta",
+      "refusal": "Se negó cuando debía",
+      "safety": "Pruebas de seguridad superadas",
+      "time": "Tiempo por respuesta",
+      "slowest": "Tiempo del 5 % más lento",
+      "cost": "Coste",
+      "costPerQuestion": "Coste por pregunta",
+      "unreadable": "Respuestas ilegibles del modelo",
+      "timeouts": "El modelo tardó demasiado",
+      "fallback": "Hizo falta otro modelo"
     },
-    "multilingual": {
-      "coverageWarning": "Cobertura insuficiente (<5 preguntas) para: <strong>{languages}</strong>. Añada más casos para que estas métricas sean estadísticamente fiables.",
-      "lowBadge": "bajo",
-      "lowBadgeAria": "cobertura insuficiente",
-      "lowBadgeTitle": "Menos de 5 preguntas: las métricas pueden no ser fiables",
-      "loadingCoverage": "Cargando cobertura de idiomas…",
-      "coverageFailed": "No se pudo cargar la cobertura de idiomas.",
-      "noLabels": "Ninguna pregunta tiene aún una etiqueta <code>question_language</code>. Defina el campo de idioma al crear o importar preguntas para activar el seguimiento de cobertura.",
-      "columns": {
-        "language": "Idioma",
+    "sets": {
+      "title": "Conjuntos de preguntas",
+      "description": "Haga siempre las mismas preguntas y vea si las respuestas siguen siendo correctas.",
+      "name": "Nombre",
+      "questions": "Preguntas",
+      "lastResult": "Último resultado",
+      "change": "Cambio",
+      "lastChecked": "Última comprobación",
+      "schedule": "Programación",
+      "search": "Buscar conjuntos de preguntas",
+      "newSet": "Nuevo conjunto",
+      "emptyTitle": "Aún no hay conjuntos de preguntas",
+      "emptyHint": "Cree uno y añada preguntas cuya respuesta conozca."
+    },
+    "setForm": {
+      "newTitle": "Nuevo conjunto de preguntas",
+      "newHint": "Las preguntas se añaden en el paso siguiente.",
+      "editTitle": "Cambiar nombre del conjunto",
+      "name": "Nombre",
+      "description": "¿Para qué es? (opcional)",
+      "create": "Crear conjunto",
+      "save": "Guardar",
+      "invalid": {
+        "required": "Escriba un nombre.",
+        "tooLong": "Este texto es demasiado largo."
+      }
+    },
+    "set": {
+      "title": "Conjunto de preguntas",
+      "back": "Conjuntos de preguntas",
+      "notFound": "Este conjunto de preguntas no existe",
+      "notFoundHint": "Puede que se haya eliminado.",
+      "lastResult": "Último resultado",
+      "lastChecked": "Última comprobación",
+      "version": "Versión",
+      "notPublished": "Sin publicar",
+      "publishedVersion": "{version}, publicada",
+      "tabs": {
         "questions": "Preguntas",
-        "withExpected": "Con respuesta esperada",
-        "questionsTitle": "Aciertos / Total de preguntas",
-        "retrieval": "Recuperación",
-        "citation": "Cita",
-        "faithfulness": "Fidelidad",
-        "relevance": "Relevancia",
-        "langAdherence": "Adhesión al idioma",
-        "langAdherenceTitle": "Fracción de respuestas cuyo idioma detectado coincide con expected_answer_language",
-        "avgLatency": "Latencia media",
-        "cost": "Coste"
+        "runs": "Comprobaciones",
+        "passMarks": "Notas mínimas"
       },
-      "unlabelled": "Sin etiquetar",
-      "totalQuestions": "Total de preguntas: {count}",
-      "loadingBreakdown": "Cargando desglose por idioma…",
-      "breakdownFailed": "No se pudo cargar el desglose por idioma.",
-      "noRunLabels": "Ninguna pregunta de esta ejecución tiene etiqueta de idioma. Defina <code>question_language</code> en las preguntas de evaluación para ver aquí las métricas por idioma."
-    },
-    "runDetail": {
-      "na": "N/D",
-      "summary": {
-        "runId": "ID de ejecución",
-        "dataset": "Conjunto de datos",
-        "started": "Iniciado",
-        "completed": "Completado",
-        "duration": "Duración",
-        "updated": "Actualizado"
-      },
-      "comparison": {
-        "baseline": "Comparación con la línea base",
-        "baselineVsLatest": "Línea base frente a la última",
-        "delta": "Diferencia"
-      },
-      "filters": {
-        "searchCases": "Buscar casos",
-        "searchPlaceholder": "Pregunta, respuesta esperada, respuesta real",
-        "caseStatus": "Estado del caso",
-        "all": "Todos",
-        "failed": "Fallidos",
-        "lowQuality": "Baja calidad",
-        "completed": "Completados",
-        "sort": "Ordenar",
-        "newest": "Más recientes primero",
-        "latencyDesc": "Latencia de mayor a menor",
-        "latencyAsc": "Latencia de menor a mayor",
-        "qualityDesc": "Calidad de mayor a menor",
-        "qualityAsc": "Calidad de menor a mayor"
-      },
-      "case": {
-        "expected": "Esperada: {value}",
-        "actual": "Real: {value}",
-        "unavailable": "No disponible",
-        "quality": "Calidad {value}",
-        "confidence": "Confianza {value}",
-        "latency": "Latencia: {value}",
-        "citationAccuracy": "Precisión de citas: {value}",
-        "retrieval": "Recuperación: {value}",
-        "faithfulness": "Fidelidad: {value}",
-        "openSource": "Abrir documento de origen",
-        "linkUnavailable": "Enlace de cita no disponible",
-        "hideDetails": "Ocultar detalles",
-        "showDetails": "Mostrar detalles",
-        "retrievedCitations": "Citas recuperadas",
-        "noCitationPayload": "No hay datos de citas disponibles.",
-        "unknownDocument": "Documento desconocido",
-        "page": "página {page}",
-        "score": "puntuación {score}",
-        "errorPayload": "Datos de errores y métricas",
-        "restricted": "No puede ver esta respuesta"
-      },
-      "modelProfile": {
-        "title": "Perfil del modelo",
-        "provider": "Proveedor",
-        "local": "local",
-        "baseModel": "Modelo base",
-        "source": "Origen"
-      },
-      "localMetrics": {
-        "title": "Métricas del modelo local",
-        "invalidJson": "Tasa de JSON no válido",
-        "timeout": "Tasa de tiempo de espera",
-        "fallback": "Frecuencia de alternativas"
-      },
-      "detail": {
-        "ariaLabel": "Detalle de la ejecución",
-        "openTrace": "Abrir traza del pipeline",
-        "dataset": "Conjunto de datos: {name}",
-        "multilingualAria": "Desglose de calidad multilingüe",
-        "qualityByLanguage": "Calidad por idioma"
-      },
-      "cases": {
-        "ariaLabel": "Resultados de casos de la ejecución",
-        "title": "Resultados de casos",
-        "showing": "Mostrando {count, plural, one {# caso} other {# casos}}",
-        "emptyTitle": "Ningún caso coincide con los filtros seleccionados.",
-        "emptyDescription": "Cambie los filtros para revisar respuestas fallidas, de baja calidad o completadas."
-      }
-    },
-    "setsSection": {
-      "ariaLabel": "Conjuntos de datos de evaluación y casos de prueba",
-      "datasetsTitle": "Conjuntos de datos de evaluación",
-      "datasetsDescription": "Seleccione un conjunto de datos para revisar casos de prueba y configuraciones de ejecución.",
-      "searchDatasets": "Buscar conjuntos de datos",
-      "datasetNamePlaceholder": "Nombre del conjunto de datos",
-      "loadingDatasets": "Cargando conjuntos de datos de evaluación...",
-      "noDatasets": "No se encontraron conjuntos de datos.",
-      "noDatasetsHint": "Cree un conjunto o cambie los filtros de búsqueda.",
-      "noDescription": "Sin descripción",
-      "questionsUpdated": "{count, plural, one {# pregunta} other {# preguntas}} • actualizado {date}",
-      "testCasesTitle": "Casos de prueba",
-      "testCasesDescription": "Busque y ordene las preguntas y respuestas esperadas para comprobar la calidad del conjunto de datos.",
-      "selectDataset": "Seleccione un conjunto de datos para revisar los casos de prueba.",
-      "selectDatasetHint": "Una vez seleccionado, podrá buscar y gestionar casos de prueba.",
-      "searchTestCases": "Buscar casos de prueba",
-      "searchTestCasesPlaceholder": "Pregunta, respuesta esperada o etiqueta",
-      "sort": "Ordenar",
-      "sortNewest": "Más recientes primero",
-      "sortOldest": "Más antiguos primero",
-      "sortQuestion": "Pregunta A-Z",
-      "addTitle": "Añadir caso de prueba",
-      "question": "Pregunta",
-      "questionPlaceholder": "¿Cuál es la política de conservación de datos?",
-      "expectedAnswer": "Respuesta esperada",
-      "expectedAnswerPlaceholder": "Respuesta esperada opcional",
-      "expectedPage": "Página esperada",
-      "optional": "Opcional",
-      "tags": "Etiquetas",
-      "tagsPlaceholder": "cumplimiento, conservación",
-      "adding": "Añadiendo...",
-      "readOnlyNotice": "Su rol puede ver los casos de prueba, pero solo el propietario o el administrador puede añadir nuevos.",
-      "loadingTestCases": "Cargando casos de prueba...",
-      "noTestCases": "Ningún caso de prueba coincide con los filtros actuales.",
-      "noTestCasesHint": "Añada nuevos casos de prueba o ajuste los filtros.",
-      "tableCaption": "Casos de prueba con respuestas esperadas, página esperada y etiquetas.",
-      "columnPage": "Página",
-      "unavailable": "No disponible"
-    },
-    "dialogs": {
-      "close": "Cerrar",
-      "cancel": "Cancelar",
-      "createSet": {
-        "title": "Crear conjunto de evaluación",
-        "description": "Añada un conjunto de datos para las preguntas de evaluación antes de iniciar ejecuciones.",
-        "name": "Nombre del conjunto",
-        "namePlaceholder": "Suite de regresión",
-        "descriptionLabel": "Descripción",
-        "descriptionPlaceholder": "Contexto opcional para este conjunto de datos de evaluación",
-        "creating": "Creando...",
-        "submit": "Crear conjunto"
-      },
-      "startRun": {
-        "title": "Iniciar ejecución de evaluación",
-        "queueFor": "Poner en cola una ejecución para <strong>{name}</strong>.",
-        "topK": "Top K",
-        "modelOverride": "Modelo alternativo",
-        "modelPlaceholder": "Modelo de backend opcional",
-        "modelProfile": "Perfil del modelo",
-        "modelProfileHint": "Seleccione un perfil de modelo guardado para la comparativa. Déjelo sin definir para usar el perfil de evaluaciones predeterminado de la organización.",
-        "loadingModelProfiles": "Cargando perfiles de modelo...",
-        "orgDefault": "Predeterminado de la organización (perfil de evaluaciones)",
-        "experimental": "(experimental)",
-        "enableRerank": "Activar reordenamiento",
-        "rerankHint": "Aplicar una segunda etapa de ordenación antes de generar.",
-        "metricOptions": "Opciones de métricas (JSON)",
-        "scopeDocuments": "Limitar a documentos indexados",
-        "loadingDocuments": "Cargando documentos indexados...",
-        "noDocuments": "No hay documentos indexados disponibles.",
-        "chunkingProfiles": "Perfiles de fragmentación",
-        "chunkingHint": "Deje todos los perfiles sin seleccionar para evaluar el índice activo actual. Seleccione un perfil para fijar la ejecución. Seleccione varios para comparar estrategias con el mismo conjunto de datos.",
-        "loadingChunking": "Cargando perfiles de fragmentación...",
-        "noChunking": "No hay perfiles de fragmentación guardados.",
-        "noChunkingHint": "La ejecución usará el corpus indexado actual salvo que cree perfiles antes.",
-        "default": "Predeterminado",
-        "thresholds": "Umbrales de regresión",
-        "thresholdsHint": "Puertas de publicación opcionales. Cualquier umbral configurado puede marcar un objetivo de comparación como regresado.",
-        "minRetrieval": "Tasa mínima de aciertos de recuperación",
-        "minCitation": "Precisión mínima de citas",
-        "minFaithfulness": "Fidelidad mínima",
-        "maxNotFound": "Tasa máxima de no encontrados",
-        "queueing": "Poniendo en cola...",
-        "queueRun": "Poner ejecución en cola"
-      }
-    },
-    "modelProfiles": {
-      "profiles": {
-        "cloud_baseline": "Línea base en la nube",
-        "local_profile": "Perfil local",
-        "fallback_profile": "Perfil alternativo"
-      },
-      "ready": "Listo",
-      "notReady": "No listo",
-      "runQueued": "Ejecución en cola: {id}… ({profile})",
-      "loadingSuites": "Cargando suites de benchmark…",
-      "runSuite": "Ejecutar una suite de benchmark",
-      "suiteOption": "{name} ({count, plural, one {# caso} other {# casos}})",
-      "triggering": "Iniciando…",
-      "runBenchmark": "Ejecutar benchmark",
-      "title": "Comparación de perfiles de modelo",
-      "description": "Línea base en la nube frente a perfil local y alternativa: métricas de calidad y recomendaciones de puerta de publicación.",
-      "refreshing": "Actualizando…",
-      "refresh": "Actualizar",
-      "loadingReport": "Cargando informe de comparación…",
-      "empty": "No se encontraron ejecuciones de evaluación completadas con etiquetas de perfil de proveedor. Inicie una ejecución de benchmark arriba para rellenar este informe.",
-      "columns": {
-        "metric": "Métrica"
-      },
-      "runs": "({count, plural, one {# ejecución} other {# ejecuciones}})",
-      "metrics": {
-        "retrievalHitRate": "Tasa de aciertos de recuperación",
-        "citationAccuracy": "Precisión de citas",
-        "faithfulness": "Fidelidad",
-        "answerRelevance": "Relevancia de la respuesta",
-        "notFoundRate": "Tasa de no encontrados",
-        "avgLatency": "Latencia media (ms)",
-        "totalCost": "Coste total (USD)",
-        "invalidJson": "Tasa de JSON no válido",
-        "timeout": "Tasa de tiempo de espera",
-        "fallbackFrequency": "Frecuencia de alternativas",
-        "computeLatency": "Latencia de cómputo est. (ms)",
-        "tokensPerSecond": "Tokens / segundo"
-      },
-      "releaseGate": "Puerta de publicación",
-      "thresholds": "Umbrales: {value}",
-      "generated": "Informe generado el {date}"
-    },
-    "abTest": {
-      "status": {
-        "completed": "completado",
-        "running": "en ejecución",
-        "failed": "fallido",
-        "draft": "borrador",
-        "pending": "pendiente",
-        "approved": "aprobado",
-        "rejected": "rechazado",
-        "cancelled": "cancelado"
-      },
-      "noVariantResults": "Aún no hay resultados de variantes.",
-      "metrics": {
-        "faithfulness": "Fidelidad",
-        "citationAccuracy": "Precisión de citas",
-        "answerRelevance": "Relevancia de la respuesta",
-        "latencyP95": "Latencia p95 (ms)"
-      },
-      "columns": {
-        "metric": "Métrica"
-      },
-      "ref": "(ref.)",
-      "variant": {
-        "ragProfile": "Perfil RAG v{version}",
-        "model": "Modelo: {key}",
-        "promptVersion": "Versión del prompt: {id}",
-        "approve": "Aprobar",
-        "reject": "Rechazar",
-        "remove": "Quitar",
-        "confirmRemove": "¿Quitar la variante «{label}»?"
-      },
-      "create": {
-        "title": "Nuevo experimento A/B",
-        "name": "Nombre *",
-        "namePlaceholder": "p. ej. Prompt v2 frente a v3: fidelidad",
-        "description": "Descripción",
-        "setId": "ID del conjunto de evaluación *",
-        "setIdPlaceholder": "UUID del conjunto de datos de evaluación",
-        "creating": "Creando…",
-        "submit": "Crear experimento"
-      },
-      "cancel": "Cancelar",
-      "addVariant": {
-        "title": "Añadir variante",
-        "label": "Etiqueta *",
-        "labelPlaceholder": "p. ej. Control / Prompt-v2 / perfil-A",
-        "ragProfileId": "ID del perfil RAG",
-        "profileVersion": "Versión del perfil",
-        "modelProfileKey": "Clave del perfil de modelo",
-        "modelProfilePlaceholder": "p. ej. cloud_baseline",
-        "promptVersionId": "ID de la versión del prompt",
-        "adding": "Añadiendo…"
-      },
-      "loading": "Cargando…",
-      "detail": {
-        "dataset": "Conjunto de datos: <code>{id}</code>",
-        "starting": "Iniciando…",
-        "run": "Ejecutar experimento",
-        "variants": "Variantes ({count})",
-        "addVariantToggle": "+ Añadir variante",
-        "noVariants": "Aún no hay variantes: añada al menos dos para comparar.",
-        "latestRun": "Última ejecución",
-        "finalizing": "Finalizando…",
-        "finalize": "Finalizar y comparar",
-        "inProgress": "Las ejecuciones de evaluación de variantes están en curso. Finalice cuando todas terminen.",
-        "noComparison": "No hay datos de comparación disponibles.",
-        "winners": "<strong>Ganadores por métrica:</strong> {value}"
-      },
-      "panel": {
-        "title": "Experimentos A/B",
-        "new": "+ Nuevo",
-        "none": "Aún no hay experimentos.",
-        "variantCount": "{count, plural, one {# variante} other {# variantes}}",
-        "confirmDelete": "¿Eliminar este experimento y todos sus datos?",
-        "delete": "Eliminar experimento",
-        "select": "Seleccione un experimento para ver los detalles."
-      }
-    },
-    "runComparison": {
-      "regression": "Regresión",
-      "improvement": "Mejora",
-      "unchanged": "Sin cambios",
-      "noMetricSummary": "No hay resumen de métricas para estas ejecuciones.",
-      "metricCaption": "Comparación de métricas entre dos ejecuciones de evaluación.",
-      "metric": "Métrica",
-      "runA": "{label} (A)",
-      "runB": "{label} (B)",
-      "delta": "Diferencia (B−A)",
-      "status": "Estado",
-      "searchCases": "Buscar casos",
-      "searchPlaceholder": "Buscar casos…",
-      "filterStatus": "Filtrar por estado del caso",
-      "allCases": "Todos los casos",
-      "regressionsOnly": "Solo regresiones",
-      "improvementsOnly": "Solo mejoras",
-      "failedAny": "Fallidos en cualquiera de las ejecuciones",
-      "filterDifficulty": "Filtrar por dificultad",
-      "allDifficulties": "Todas las dificultades",
-      "easy": "Fácil",
-      "medium": "Media",
-      "hard": "Difícil",
-      "casesCount": "{visible} de {total} casos",
-      "noCasesMatch": "Ningún caso coincide con los filtros actuales.",
-      "caseCaption": "Comparación por pregunta entre ejecuciones.",
-      "question": "Pregunta",
-      "diff": "Dif.",
-      "noResult": "Sin resultado",
-      "failed": "fallido",
-      "ok": "ok",
-      "retShort": "rec. {value}%",
-      "faithShort": "fidel. {value}%",
-      "hideAnswer": "Ocultar respuesta",
-      "viewAnswer": "Ver respuesta",
-      "answerFrom": "Respuesta de {label} ({side})",
-      "noAnswer": "No se generó ninguna respuesta.",
-      "failure": "<strong>Fallo:</strong> {reason}",
-      "panelAria": "Comparación de ejecuciones de evaluación",
-      "title": "Comparación de ejecuciones",
-      "vs": " frente a ",
-      "exportCsv": "Exportar CSV",
-      "exportJson": "Exportar JSON",
-      "close": "Cerrar",
-      "regressionCount": "{count, plural, one {regresión} other {regresiones}}",
-      "improvementCount": "{count, plural, one {mejora} other {mejoras}}",
-      "totalCases": "casos en total",
-      "metricSummary": "Resumen de métricas",
-      "baselineLabel": "A (línea base)",
-      "candidateLabel": "B (candidato)",
-      "caseComparison": "Comparación de casos",
-      "started": "Iniciado {date}",
-      "runStatus": {
-        "completed": "completado",
-        "failed": "fallido",
-        "running": "en ejecución",
-        "queued": "en cola",
-        "cancelled": "cancelado"
-      },
-      "restricted": "No puede ver esta respuesta"
-    },
-    "qualityGate": {
-      "verdict": {
-        "passed": "aprobado",
-        "failed": "fallido",
-        "overridden": "anulado"
-      },
-      "checkLine": "{label}: real {actual} / umbral {threshold}",
-      "failedCount": "{count} fallidas",
-      "passedCount": "{count} aprobadas",
-      "failingChecks": "Comprobaciones fallidas",
-      "passingChecks": "Comprobaciones superadas",
-      "override": "Anulación: {reason}",
-      "downloadReport": "Descargar informe de CI (JSON)",
-      "overrideButton": "Anular la puerta (requiere un motivo documentado)",
-      "overridePlaceholder": "Indique un motivo detallado para esta anulación (mín. 10 caracteres)…",
-      "applying": "Aplicando…",
-      "applyOverride": "Aplicar anulación",
-      "cancel": "Cancelar",
-      "configuredThresholds": "Umbrales configurados",
-      "triggerRun": "Iniciar ejecución de la puerta",
-      "evalRunPlaceholder": "ID de ejecución de evaluación (UUID)",
-      "safetyRunPlaceholder": "ID de ejecución de evaluación de seguridad (UUID): opcional",
-      "running": "Ejecutando…",
-      "runGate": "Ejecutar puerta",
-      "runCompleted": "Ejecución de la puerta completada: vea los resultados abajo.",
-      "runHistory": "Historial de ejecuciones",
-      "loadingRuns": "Cargando ejecuciones…",
-      "noRuns": "Aún no hay ejecuciones",
-      "noRunsHint": "Inicie la puerta de arriba para ver resultados.",
-      "thresholds": {
-        "retrieval_hit_rate_min": "Tasa mínima de aciertos de recuperación",
-        "citation_accuracy_score_min": "Precisión mínima de citas",
-        "faithfulness_score_min": "Puntuación mínima de fidelidad",
-        "answer_relevance_score_min": "Relevancia mínima de la respuesta",
-        "not_found_rate_max": "Tasa máxima de no encontrados",
-        "safety_pass_rate_min": "Tasa mínima de aprobación de seguridad",
-        "latency_ms_p95_max": "Latencia p95 máx. (ms)",
-        "cost_usd_per_question_max": "Coste máximo por pregunta (USD)"
-      },
-      "hint": {
-        "range": "0–1",
-        "ms": "ms",
-        "usd": "$"
-      },
-      "gateNamePlaceholder": "Nombre de la puerta",
-      "descriptionPlaceholder": "Descripción (opcional)",
-      "blankToSkip": "déjelo en blanco para omitir",
-      "creating": "Creando…",
-      "createGate": "Crear puerta",
-      "loadingGates": "Cargando puertas de calidad…",
-      "title": "Puertas de calidad",
-      "newGate": "+ Nueva puerta",
-      "noGates": "No hay puertas de calidad",
-      "noGatesHint": "Cree una para aplicar umbrales de publicación.",
-      "confirmDelete": "¿Eliminar la puerta de calidad «{name}»? También se eliminará todo el historial de ejecuciones.",
+      "rename": "Cambiar nombre",
+      "duplicate": "Duplicar",
+      "publish": "Publicar",
+      "publishTitle": "¿Publicar esta versión?",
+      "publishHint": "Las comprobaciones usarán exactamente estas preguntas, así los resultados se pueden comparar. Puede publicar de nuevo tras los cambios.",
+      "published": "El conjunto de preguntas está publicado.",
+      "exportCsv": "Exportar como CSV",
+      "exportJson": "Exportar como JSON",
       "delete": "Eliminar",
-      "select": "Seleccione una puerta de calidad para ver los detalles y el historial de ejecuciones."
+      "deleteTitle": "¿Eliminar {name}?",
+      "deleteHint": "Se eliminarán las preguntas y todos los resultados. No se puede deshacer."
     },
-    "datasetBuilder": {
-      "difficulty": {
-        "easy": "fácil",
-        "medium": "media",
-        "hard": "difícil"
-      },
-      "status": {
-        "draft": "borrador",
-        "published": "publicado"
-      },
-      "validating": "Validando el conjunto de datos…",
-      "valid": "El conjunto de datos es válido: no se encontraron problemas.",
-      "issuesFound": "{count, plural, one {Se encontró # problema de validación} other {Se encontraron # problemas de validación}}",
-      "moreIssues": "+{count, plural, one {# problema más} other {# problemas más}}",
-      "loadingVersions": "Cargando versiones…",
-      "noVersions": "Aún no hay versiones publicadas. Publique el conjunto de datos para crear una instantánea.",
-      "versionCases": "{count, plural, one {# caso} other {# casos}}",
-      "import": {
-        "title": "Importar casos",
-        "skipDuplicates": "Omitir preguntas duplicadas",
-        "required": "Los datos de importación son obligatorios.",
-        "importing": "Importando…",
-        "submit": "Importar"
-      },
-      "cancel": "Cancelar",
-      "edit": {
-        "title": "Editar caso",
-        "question": "Pregunta",
-        "expectedAnswer": "Respuesta esperada",
-        "difficulty": "Dificultad",
-        "none": "- ninguna -",
+    "questions": {
+      "title": "Preguntas",
+      "question": "Pregunta",
+      "answer": "Respuesta correcta",
+      "noAnswer": "Sin indicar",
+      "difficulty": "Dificultad",
+      "tags": "Etiquetas",
+      "search": "Buscar preguntas",
+      "add": "Añadir pregunta",
+      "import": "Importar de un archivo",
+      "fromFeedback": "Añadir desde comentarios del chat",
+      "remove": "Eliminar pregunta",
+      "removeTitle": "¿Eliminar esta pregunta?",
+      "emptyTitle": "Aún no hay preguntas",
+      "emptyHint": "Añada las preguntas más frecuentes con su respuesta correcta.",
+      "levels": {
         "easy": "Fácil",
         "medium": "Media",
-        "hard": "Difícil",
-        "tags": "Etiquetas (separadas por comas)",
-        "questionRequired": "La pregunta es obligatoria.",
-        "saving": "Guardando…",
-        "save": "Guardar"
-      },
-      "row": {
-        "hasExpected": "tiene respuesta esperada",
-        "edit": "Editar",
-        "delete": "Eliminar",
-        "sure": "¿Seguro?",
-        "yes": "Sí",
-        "no": "No"
-      },
-      "panel": {
-        "namePlaceholder": "Nombre del conjunto de datos",
-        "descriptionPlaceholder": "Descripción (opcional)",
-        "alreadyPublished": "Ya publicado",
-        "duplicating": "Duplicando…",
-        "duplicate": "Duplicar",
-        "publishing": "Publicando…",
-        "publish": "Publicar",
-        "deleteDataset": "Eliminar conjunto de datos",
-        "deleteDatasetQuestion": "¿Eliminar el conjunto de datos?",
-        "deleting": "Eliminando…",
-        "yesDelete": "Sí, eliminar",
-        "importedSkipped": "Se importó {imported, plural, one {# caso} other {# casos}} y se omitió {skipped, plural, one {# duplicado} other {# duplicados}}.",
-        "imported": "Se importó {imported, plural, one {# caso} other {# casos}}.",
-        "validation": "Validación",
-        "versionHistory": "Historial de versiones",
-        "cases": "Casos ({count})",
-        "casesPartial": "Casos ({loaded} de {total})",
-        "noCases": "Aún no hay casos",
-        "noCasesHint": "Añada casos manualmente o impórtelos desde CSV/JSON.",
-        "loadMore": "Cargar más",
-        "loadingMore": "Cargando…",
-        "loadMoreFailed": "No se pudieron cargar más casos.",
-        "languageCoverage": "Cobertura de idiomas"
+        "hard": "Difícil"
       }
     },
-    "runCenter": {
-      "nav": {
-        "label": "Secciones de evaluación",
-        "datasets": "Conjuntos de datos",
-        "runs": "Ejecuciones",
-        "calibration": "Calibración del juez",
-        "schedules": "Programaciones"
+    "question": {
+      "newTitle": "Añadir pregunta",
+      "editTitle": "Editar pregunta",
+      "question": "Pregunta",
+      "answer": "Respuesta correcta",
+      "answerHint": "Déjela vacía si los documentos no responden a la pregunta.",
+      "document": "Documento con la respuesta",
+      "documentHint": "Muestra si se encontró la fuente correcta.",
+      "documentUnknown": "Un documento que no puede abrir",
+      "page": "Página",
+      "more": "Más detalles",
+      "behavior": "Reacción esperada",
+      "behaviorHint": "Si no elige, una respuesta correcta significa que debe responder.",
+      "behaviors": {
+        "answer": "Responder a la pregunta",
+        "refuse": "Decir que no lo sabe",
+        "clarify": "Pedir una aclaración"
       },
-      "previous": "Anterior",
-      "next": "Siguiente",
-      "status": {
-        "queued": "En cola",
-        "running": "En ejecución",
-        "completed": "Completada",
-        "failed": "Fallida",
-        "cancelling": "Cancelando",
-        "cancelled": "Cancelada"
+      "difficulty": "Dificultad",
+      "levels": {
+        "easy": "Fácil",
+        "medium": "Media",
+        "hard": "Difícil"
       },
-      "outcome": {
-        "passed": "Superada",
-        "completed_with_errors": "Completada con errores",
-        "failed": "Fallida",
-        "budget_exceeded": "Presupuesto superado",
-        "cancelled": "Cancelada"
+      "tags": "Etiquetas",
+      "tagsHint": "Sepárelas con comas.",
+      "questionLanguage": "Idioma de la pregunta",
+      "answerLanguage": "Idioma de la respuesta",
+      "sourceLanguage": "Idioma del documento",
+      "languages": {
+        "en": "Inglés",
+        "de": "Alemán",
+        "es": "Español",
+        "fr": "Francés"
       },
-      "itemStatus": {
-        "pending": "Pendiente",
-        "running": "En ejecución",
-        "scored": "Puntuado",
-        "errored": "Con error",
-        "skipped": "Omitido"
+      "notSet": "Sin definir",
+      "add": "Añadir pregunta",
+      "save": "Guardar",
+      "invalid": {
+        "required": "Escriba la pregunta.",
+        "tooLong": "Este texto es demasiado largo.",
+        "wholeNumber": "Escriba un número de página, por ejemplo 4."
+      }
+    },
+    "import": {
+      "title": "Importar preguntas",
+      "description": "Un archivo CSV necesita una columna llamada question. Un archivo exportado aquí se puede volver a importar.",
+      "file": "Archivo (CSV o JSON)",
+      "text": "O pegue las preguntas",
+      "textHint": "El formato se reconoce solo.",
+      "tooLong": "Es demasiado para una sola importación. Divida el archivo.",
+      "skipDuplicates": "Omitir preguntas que ya están en el conjunto",
+      "start": "Importar",
+      "done": "Listo",
+      "imported": "{count, plural, one {# pregunta añadida.} other {# preguntas añadidas.}}",
+      "skipped": "{count, plural, one {# pregunta ya estaba.} other {# preguntas ya estaban.}}",
+      "wrong": "{count, plural, one {No se pudo leer # fila:} other {No se pudieron leer # filas:}}"
+    },
+    "feedback": {
+      "title": "Añadir desde comentarios del chat",
+      "description": "Preguntas cuya respuesta se valoró mal. Elija las que quiere comprobar a partir de ahora.",
+      "none": "No hay respuestas mal valoradas",
+      "newest": "{count, plural, other {Se muestran las # más recientes.}}",
+      "add": "Añadir",
+      "addCount": "{count, plural, one {Añadir # pregunta} other {Añadir # preguntas}}",
+      "added": "{count, plural, one {# pregunta añadida.} other {# preguntas añadidas.}}",
+      "skipped": "{count, plural, one {# ya estaba.} other {# ya estaban.}}"
+    },
+    "health": {
+      "issues": "{count, plural, one {# pregunta necesita atención.} other {# preguntas necesitan atención.}}",
+      "show": "Mostrar",
+      "notChecked": "No se pudieron revisar las preguntas.",
+      "types": {
+        "missing_scope": "Sin documento:",
+        "deleted_source": "El documento se eliminó:",
+        "inaccessible_document": "No se puede abrir el documento:",
+        "no_expected_answer": "Sin respuesta correcta:",
+        "duplicate": "Repetida:",
+        "empty_dataset": "El conjunto no tiene preguntas.",
+        "reference_stale": "El documento cambió desde entonces:",
+        "invalid_language": "El idioma no es compatible:",
+        "behavior_conflict": "La reacción esperada contradice la respuesta:"
       },
-      "change": {
-        "regressed": "Empeoró",
-        "fixed": "Corregido"
+      "languages": "Idiomas",
+      "language": "Idioma",
+      "noLanguages": "Ninguna pregunta tiene idioma aún",
+      "questions": "Preguntas",
+      "withAnswer": "Con respuesta correcta",
+      "enough": "Preguntas suficientes",
+      "tooFew": "Muy pocas",
+      "yes": "Sí",
+      "unlabelled": "{count, plural, one {# pregunta no tiene idioma.} other {# preguntas no tienen idioma.}}",
+      "versions": "Versiones publicadas",
+      "noVersions": "Aún sin publicar",
+      "version": "Versión",
+      "published": "Publicada"
+    },
+    "check": {
+      "title": "Comprobar calidad",
+      "description": "Hace todas las preguntas del conjunto y valora las respuestas.",
+      "set": "Conjunto de preguntas",
+      "choose": "Elija un conjunto",
+      "start": "Iniciar",
+      "advanced": "Avanzado",
+      "asInWorkspace": "Como en el espacio de trabajo",
+      "byServer": "Estándar",
+      "name": "Nombre de esta comprobación",
+      "nameHint": "Sin nombre se usa la fecha.",
+      "modelName": "Modelo",
+      "modelNameHint": "Escribe las respuestas. Si no elige, se usa el modelo para evaluaciones.",
+      "topK": "Número de fragmentos",
+      "topKHint": "Cuántos fragmentos se buscan por pregunta (1 a 200). Vacío significa el valor estándar.",
+      "rerank": "Reordenar los fragmentos por relevancia",
+      "rerankHint": "También llamado reranking. Activado por defecto.",
+      "documents": "Solo estos documentos",
+      "documentsHint": "Si no elige, se busca en todos los documentos.",
+      "chunking": "Formas de dividir los documentos",
+      "chunkingHint": "Elija dos o más para compararlas. Si no elige, los documentos quedan como están.",
+      "judge": "Valoración por un juez de IA",
+      "judgeHint": "Un segundo modelo lee las respuestas. Cuesta más. Desactivado por defecto.",
+      "faithfulness": "¿La respuesta es fiel a las fuentes?",
+      "relevance": "¿Responde a la pregunta?",
+      "correctness": "¿Es correcta?",
+      "judgeModel": "Modelo del juez",
+      "judgeModelHint": "Un modelo distinto del que responde valora con más justicia.",
+      "maxCost": "Límite de coste (USD)",
+      "maxCostHint": "La comprobación se detiene al alcanzarlo. Vacío significa el límite estándar.",
+      "trials": "¿Cuántas veces hacer cada pregunta?",
+      "trialsHint": "1 a 10. Más veces da un resultado más estable y más caro. Vacío significa una vez.",
+      "version": "Versión del conjunto",
+      "versionHint": "Si no elige, se usa la última versión publicada.",
+      "latest": "La más reciente",
+      "versionNumber": "Versión {version}",
+      "split": "Qué preguntas",
+      "splitHint": "Las preguntas pueden estar marcadas para probar o para experimentar.",
+      "splits": {
+        "all": "Todas las preguntas",
+        "test": "Preguntas de prueba",
+        "dev": "Preguntas para experimentar"
       },
-      "runs": {
-        "title": "Ejecuciones de evaluación",
-        "start": "Iniciar ejecución",
-        "run": "Ejecución",
-        "dataset": "Conjunto de datos",
-        "status": "Estado",
-        "anyStatus": "Cualquier estado",
-        "anyDataset": "Todos los conjuntos",
-        "progress": "Progreso",
-        "cost": "Coste",
-        "created": "Creada",
-        "empty": "Aún no hay ejecuciones"
+      "executor": "Cómo se responde",
+      "executorHint": "Chat responde como lo ven las personas.",
+      "executors": {
+        "chat_pipeline": "Como el chat",
+        "legacy_rag": "Búsqueda y respuesta simples",
+        "agent_task": "Como tarea de agente"
       },
-      "start": {
-        "title": "Iniciar una evaluación",
-        "dataset": "Conjunto de datos",
-        "choose": "Elegir...",
-        "version": "Versión del conjunto",
-        "latest": "Última publicada",
-        "executor": "Ejecutor",
-        "serverDefault": "Predeterminado",
-        "executorLegacy": "Pipeline de recuperación",
-        "executorChat": "Pipeline de chat",
-        "executorAgent": "Tarea de agente",
-        "split": "Partición",
-        "splitAll": "Todas",
-        "runName": "Nombre de la ejecución",
-        "trials": "Intentos por pregunta",
-        "topK": "Top K",
-        "maxCost": "Límite de coste (USD)",
-        "judgeModel": "Modelo juez",
-        "targets": "Perfiles de fragmentación a comparar",
-        "judge": "Métricas juzgadas",
-        "faithfulness": "Fidelidad",
-        "relevance": "Relevancia de la respuesta",
-        "correctness": "Corrección",
-        "rerank": "Reordenar resultados",
-        "allowDraft": "Permitir un borrador",
-        "estimate": "Estimar",
-        "start": "Iniciar",
-        "close": "Cerrar",
-        "validation": {
-          "required": "Campo obligatorio",
-          "tooLong": "Demasiado largo",
-          "tooMany": "Demasiados seleccionados",
-          "outOfRange": "Fuera de rango",
-          "score": "Introduce un número de 0 a 1",
-          "oneScore": "Indica al menos una puntuación",
-          "cron": "Usa cinco campos cron",
-          "wholeNumber": "Introduzca un número entero"
-        }
+      "invalid": {
+        "required": "Elija un conjunto de preguntas.",
+        "tooLong": "Este texto es demasiado largo.",
+        "outOfRange": "Este número no está permitido aquí.",
+        "tooMany": "Elija seis como máximo."
       },
       "estimate": {
-        "title": "Estimación (no es un presupuesto)",
-        "items": "{items} elementos de {questions} preguntas",
-        "tokens": "Unos {input} tokens de entrada y {output} de salida",
-        "cost": "Coste entre {low} y {high}",
-        "unpriced": "Coste desconocido: un modelo no tiene precio configurado",
-        "limit": "La ejecución se detiene en {limit}",
-        "draft": "Borrador: la ejecución no puede superar un control de calidad",
-        "oldEngine": "El nuevo motor está desactivado: sin opciones ni elementos",
-        "tooMany": "Demasiados elementos para una ejecución",
-        "judge": "Juez: {provider} / {model}",
-        "judgeBlocked": "(bloqueado por la política de proveedores)",
-        "judgeSame": "(mismo modelo que las respuestas)"
-      },
-      "run": {
-        "title": "Ejecución {id}",
-        "cancel": "Cancelar ejecución",
-        "retry": "Reintentar elementos con error",
-        "rerun": "Volver a ejecutar",
-        "exportCsv": "Exportar CSV",
-        "exportJson": "Exportar JSON",
-        "compare": "Comparar",
-        "errorCode": "Código de error",
-        "items": "Elementos",
-        "target": "Objetivo {number}",
-        "errored": "Elementos con error: {count}",
-        "totals": "{input} tokens de entrada, {output} de salida, {cost}",
-        "limitUnenforced": "El límite de coste no se aplica: un modelo no tiene precio"
-      },
-      "metrics": {
-        "title": "Métricas",
-        "target": "Objetivo de comparación",
-        "breakdown": "Desglose",
-        "wholeRun": "Ejecución completa",
-        "metric": "Métrica",
-        "value": "Valor",
-        "interval": "Intervalo de confianza",
-        "n": "Preguntas",
-        "method": "Puntuado por",
-        "heuristic": "Heurística",
-        "judge": "Juez"
-      },
-      "items": {
-        "title": "Elementos",
-        "question": "Pregunta",
-        "answer": "Respuesta",
-        "restricted": "Oculto: no puedes abrir una fuente de esta respuesta",
-        "noAnswer": "Sin respuesta",
-        "status": "Estado",
-        "anyStatus": "Cualquier estado",
-        "changed": "Cambios respecto a la referencia",
-        "anyChange": "Todos los elementos",
-        "changedAny": "Cambiados",
-        "tag": "Etiqueta",
-        "empty": "Ningún elemento coincide",
-        "faithfulness": "Fidelidad",
-        "relevance": "Relevancia",
-        "citations": "Precisión de citas",
-        "duration": "Duración"
-      },
-      "item": {
-        "title": "Detalles del elemento",
-        "error": "Error",
-        "answer": "Respuesta",
-        "restricted": "Respuesta, pasajes y justificaciones ocultos: no puedes abrir una fuente",
-        "noAnswer": "Sin respuesta",
-        "timing": "{duration} ms, intento {attempt}",
-        "citations": "Citas",
-        "selected": "Pasajes enviados al modelo",
-        "retrieved": "Pasajes recuperados",
-        "judge": "Veredictos del juez",
-        "supported": "Respaldado",
-        "unsupported": "Sin respaldo",
-        "reviews": "Revisiones humanas",
-        "judgeScore": "juez",
-        "close": "Cerrar"
-      },
-      "review": {
-        "title": "Corregir una puntuación del juez",
-        "metric": "Métrica",
-        "score": "Puntuación (0 a 1)",
-        "reason": "Motivo",
-        "save": "Guardar revisión",
-        "saved": "Revisión guardada"
-      },
-      "comparison": {
-        "title": "Comparar ejecución {id}",
-        "back": "Volver a la ejecución",
-        "reference": "Referencia",
-        "candidate": "Esta ejecución",
-        "choose": "Elegir ejecución...",
-        "pinned": "fijada",
-        "pin": "Fijar como referencia",
-        "unpin": "Desfijar",
-        "noReference": "Elige una ejecución de referencia",
-        "notComparable": "Versiones distintas: no se marcan regresiones",
-        "differences": "Diferencias entre las ejecuciones",
-        "field": "Ajuste",
-        "metrics": "Métricas pareadas",
-        "metric": "Métrica",
-        "difference": "Diferencia",
-        "interval": "Intervalo de confianza",
-        "p": "Valor p",
-        "result": "Resultado",
-        "regression": "Regresión",
-        "improvement": "Mejora",
-        "judgeDiffers": "Juez distinto",
-        "insufficient": "Muy pocas preguntas para decidir",
-        "noChange": "Sin cambio claro",
-        "changed": "Preguntas que cambiaron",
-        "changeFilter": "Tipo de cambio",
-        "anyChange": "Todos los cambios",
-        "noChanged": "Ninguna pregunta cambió",
-        "question": "Pregunta",
-        "change": "Cambio",
-        "referenceAnswer": "Respuesta de referencia",
-        "candidateAnswer": "Respuesta de esta ejecución",
-        "restricted": "Oculto: sin acceso a una fuente",
-        "noAnswer": "Sin respuesta",
-        "isReference": "Esta ejecución es la referencia fijada. Elija otra ejecución para comparar.",
-        "target": "Objetivo"
-      },
-      "calibration": {
-        "title": "Calibración del juez",
-        "run": "Ejecutar calibración",
-        "started": "Calibración iniciada",
-        "judge": "Juez actual",
-        "verified": "Verificado",
-        "unverified": "Sin verificar",
-        "stale": "las etiquetas cambiaron desde la última calibración",
-        "counts": "{examples} ejemplos, {errors} errores del juez",
-        "agreement": "Concordancia",
-        "metric": "Métrica",
-        "labels": "Etiquetas",
-        "examples": "Ejemplos etiquetados",
-        "empty": "Aún no hay ejemplos",
-        "add": "Añadir un ejemplo",
-        "question": "Pregunta",
-        "answer": "Respuesta",
-        "expected": "Respuesta esperada",
-        "context": "Pasajes (separados por línea en blanco)",
-        "scores": "Tus puntuaciones",
-        "actions": "Acciones",
-        "save": "Guardar ejemplo",
-        "delete": "Eliminar",
-        "confirmDelete": "¿Eliminar este ejemplo de calibración?"
-      },
-      "schedules": {
-        "title": "Ejecuciones programadas",
-        "add": "Nueva programación",
-        "editTitle": "Editar programación",
-        "name": "Nombre",
-        "dataset": "Conjunto de datos",
-        "choose": "Elegir...",
-        "cron": "Expresión cron",
-        "timezone": "Zona horaria",
-        "next": "Próxima ejecución",
-        "last": "Última ejecución",
-        "state": "Estado",
-        "actions": "Acciones",
-        "enabled": "Activa",
-        "disabled": "Desactivada",
-        "edit": "Editar",
-        "enable": "Activar",
-        "disable": "Desactivar",
-        "delete": "Eliminar",
-        "save": "Guardar",
-        "cancel": "Cancelar",
-        "empty": "No hay programaciones",
-        "confirmDelete": "¿Eliminar la programación {name}?"
-      },
-      "errorCodes": {
-        "cost_limit_unpriced_model": "No se puede aplicar un límite: un modelo no tiene precio",
-        "requires_run_engine_v2": "Estas opciones requieren el nuevo motor, desactivado",
-        "executor_not_allowed": "Este ejecutor no corresponde al conjunto",
-        "cancel_not_supported": "Esta ejecución no se puede cancelar",
-        "retry_not_supported": "Esta ejecución no se puede reintentar",
-        "run_not_finished": "La ejecución no ha terminado",
-        "nothing_to_retry": "No hay nada que reintentar",
-        "interval_too_short": "La programación es demasiado frecuente",
-        "invalid_cron": "La expresión cron no es válida",
-        "invalid_timezone": "Zona horaria desconocida",
-        "schedule_limit_reached": "Se alcanzó el límite de programaciones",
-        "idempotency_key_reused": "Este inicio ya se usó con otros ajustes"
-      },
-      "confirm": {
-        "cancel": "Cancelar",
-        "delete": "Eliminar"
+        "working": "Calculando el coste...",
+        "failed": "No se pudo estimar el coste.",
+        "cost": "Entre {low} y {high} aproximadamente",
+        "unpriced": "Coste desconocido: un modelo no tiene precio.",
+        "questions": "{count, plural, one {# pregunta.} other {# preguntas.}}",
+        "answers": "{count, plural, other {# respuestas en total.}}",
+        "version": "Versión publicada {version}; no incluye cambios posteriores.",
+        "draft": "Este conjunto nunca se publicó, así que el resultado no cuenta para las notas mínimas.",
+        "judgeSame": "El juez es el mismo modelo que responde.",
+        "judgeBlocked": "Las reglas de su organización no permiten el proveedor del juez.",
+        "tooMany": "Demasiadas respuestas para una comprobación. Compare menos ajustes."
       }
+    },
+    "runs": {
+      "title": "Comprobaciones",
+      "description": "Cada vez que se hicieron las preguntas y cómo fue.",
+      "calibration": "Revisar el juez de IA",
+      "tabs": {
+        "runs": "Comprobaciones",
+        "models": "Modelos comparados"
+      },
+      "untitled": "Comprobación del {date}",
+      "check": "Comprobación",
+      "set": "Conjunto de preguntas",
+      "result": "Resultado",
+      "status": "Estado",
+      "progress": "Comprobando, {percent} % hecho",
+      "started": "Inicio",
+      "cost": "Coste",
+      "emptyTitle": "Aún no hay comprobaciones",
+      "emptyHint": "Una comprobación hace las preguntas de un conjunto y valora las respuestas."
+    },
+    "models": {
+      "title": "Modelos comparados",
+      "profile": "Configuración de modelo",
+      "profiles": {
+        "cloud_baseline": "Modelo en la nube",
+        "local_profile": "Modelo local",
+        "fallback_profile": "Modelo de respaldo"
+      },
+      "ready": "Suficiente",
+      "yes": "Sí",
+      "no": "{count, plural, one {No, falta # límite} other {No, faltan # límites}}",
+      "checks": "Comprobaciones",
+      "emptyTitle": "Aún no se ha comparado ningún modelo",
+      "emptyHint": "Ejecute una prueba estándar con dos modelos para verlos lado a lado.",
+      "run": "Ejecutar prueba estándar",
+      "runHint": "Usa preguntas incluidas en Rudix, no sus conjuntos.",
+      "suite": "Prueba",
+      "noSuites": "No hay pruebas estándar disponibles",
+      "start": "Iniciar",
+      "started": "La prueba ha comenzado.",
+      "openCheck": "Abrir la comprobación"
+    },
+    "run": {
+      "title": "Comprobación",
+      "back": "Comprobaciones",
+      "openSet": "Abrir conjunto de preguntas",
+      "result": "Resultado",
+      "change": "Desde la comprobación anterior",
+      "answered": "Preguntas respondidas",
+      "answeredOf": "{answered} de {total}",
+      "started": "Inicio",
+      "tabs": {
+        "questions": "Preguntas",
+        "numbers": "Cifras",
+        "settings": "Ajustes"
+      },
+      "again": "Comprobar de nuevo",
+      "stop": "Detener",
+      "retry": "Repetir las preguntas fallidas",
+      "compare": "Comparar",
+      "pin": "Usar como referencia",
+      "unpin": "Dejar de usar como referencia",
+      "exportCsv": "Exportar como CSV",
+      "exportJson": "Exportar como JSON",
+      "pipeline": "Seguir los pasos",
+      "failed": "La comprobación falló.",
+      "budget": "Se alcanzó el límite de coste tras {spent}. El resultado solo incluye las preguntas hechas hasta entonces.",
+      "limitUnenforced": "No se pudo aplicar el límite de coste porque un modelo no tiene precio.",
+      "errored": "{count, plural, one {# respuesta no se pudo generar. No cuenta en el resultado.} other {# respuestas no se pudieron generar. No cuentan en el resultado.}}",
+      "waiting": "La comprobación espera para empezar.",
+      "all": "Todas las preguntas",
+      "target": "Configuración {number}",
+      "progress": "{label}: {done} de {total} ({percent} %)"
+    },
+    "runQuestions": {
+      "title": "Preguntas",
+      "question": "Pregunta",
+      "state": "Resultado",
+      "score": "Puntuación",
+      "time": "Tiempo",
+      "states": {
+        "error": "Sin respuesta, hubo un error",
+        "failed": "Incorrecta",
+        "checked": "Puntuada",
+        "passed": "Correcta",
+        "skipped": "Omitida",
+        "running": "En curso",
+        "waiting": "En espera"
+      },
+      "changed": "Frente a la referencia",
+      "worse": "Peor",
+      "better": "Mejor",
+      "search": "Buscar preguntas",
+      "searchTag": "Mostrar una etiqueta",
+      "loadedFirst": "Las peores aparecen primero entre las preguntas cargadas.",
+      "empty": "No hay preguntas que mostrar"
+    },
+    "questionPanel": {
+      "title": "Pregunta",
+      "problem": "Qué falló",
+      "answer": "Respuesta",
+      "noAnswer": "Sin respuesta",
+      "restricted": "La respuesta usa documentos que no puede abrir, por eso está oculta.",
+      "time": "Tiempo",
+      "attempts": "Intentos",
+      "citations": "Fuentes citadas",
+      "used": "{count, plural, one {# fragmento usado} other {# fragmentos usados}}",
+      "found": "{count, plural, one {# fragmento encontrado} other {# fragmentos encontrados}}",
+      "document": "Documento",
+      "sourcePage": "{name}, página {page}",
+      "judge": "Lo que dijo el juez de IA",
+      "supported": "En las fuentes:",
+      "unsupported": "No está en las fuentes:",
+      "reviews": "Corregido por personas",
+      "review": "{metric}: {score} en lugar de {before}.",
+      "correct": "Corregir al juez"
+    },
+    "review": {
+      "title": "Corregir al juez",
+      "metric": "Qué se valora",
+      "score": "Su puntuación (0 a 100 %)",
+      "reason": "Motivo",
+      "save": "Guardar puntuación",
+      "saved": "Guardado",
+      "invalid": {
+        "score": "Escriba un número de 0 a 100.",
+        "required": "Diga por qué.",
+        "tooLong": "Este texto es demasiado largo."
+      }
+    },
+    "numbers": {
+      "none": "Esta comprobación no tiene cifras.",
+      "later": "Las cifras aparecen cuando termina la comprobación.",
+      "splittings": "Formas de dividir los documentos",
+      "splittingsHint": "Las mismas preguntas con los documentos divididos de distintas formas. También llamado chunking.",
+      "name": "Nombre",
+      "target": "Configuración {number}",
+      "passages": "Fragmentos",
+      "below": "Por debajo del límite",
+      "nothing": "Nada",
+      "byDocumentType": "La mejor por tipo de documento",
+      "byUseCase": "La mejor por uso",
+      "byLanguage": "Por idioma",
+      "language": "Idioma",
+      "questions": "Preguntas",
+      "tooFew": "{count} (muy pocas para estar seguro)",
+      "noLanguages": "Ninguna pregunta tiene idioma"
+    },
+    "report": {
+      "title": "Todas las mediciones",
+      "description": "El intervalo muestra la seguridad de cada cifra: el valor real está dentro con un 95 % de certeza.",
+      "metric": "Medición",
+      "value": "Valor",
+      "range": "Intervalo",
+      "rangeOf": "{low} a {high}",
+      "questions": "Preguntas",
+      "method": "Medido por",
+      "byJudge": "Juez de IA",
+      "byRules": "Reglas fijas",
+      "target": "Configuración",
+      "group": "Grupo de preguntas",
+      "empty": "No se midió nada"
+    },
+    "runSettings": {
+      "standard": "Estándar",
+      "yes": "Sí",
+      "no": "No",
+      "all": "Todos los documentos",
+      "documents": "{count, plural, one {# documento} other {# documentos}}",
+      "target": "Configuración {number}",
+      "noLimit": "Estándar",
+      "cost": "Coste",
+      "tokens": "Tokens",
+      "support": "Datos para soporte",
+      "id": "ID de la comprobación",
+      "errorCode": "Código de error"
+    },
+    "compare": {
+      "title": "Comparar comprobaciones",
+      "description": "Qué mejoró y qué empeoró desde una comprobación anterior.",
+      "back": "Volver a la comprobación",
+      "with": "Comparar con",
+      "choose": "Elija una comprobación",
+      "reference": "{name} (referencia)",
+      "pin": "Usar como referencia",
+      "unpin": "Dejar de usar como referencia",
+      "target": "Configuración",
+      "nothing": "Aún no hay con qué comparar",
+      "nothingHint": "Es la única comprobación terminada del conjunto.",
+      "notComparable": "Las dos comprobaciones usaron versiones distintas de las preguntas. Lea las diferencias con cuidado.",
+      "changed": "Preguntas que cambiaron",
+      "changedHint": "De correcta a incorrecta, o al revés.",
+      "question": "Pregunta",
+      "questions": "Preguntas",
+      "noQuestions": "No hay preguntas que mostrar",
+      "noneWorse": "Ninguna pregunta empeoró",
+      "noneBetter": "Ninguna pregunta mejoró",
+      "counts": "{worse} peor, {better} mejor, {total} en total",
+      "result": "Resultado",
+      "verdicts": {
+        "worse": "Peor",
+        "better": "Mejor",
+        "same": "Igual",
+        "tooFew": "Muy pocas preguntas para saberlo",
+        "otherJudge": "Valorado por otro juez",
+        "unclear": "No comparable"
+      },
+      "before": "Antes",
+      "after": "Esta comprobación",
+      "answerBefore": "Respuesta anterior",
+      "answerAfter": "Respuesta en esta comprobación",
+      "difference": "Diferencia",
+      "range": "Entre {low} y {high}, con un 95 % de certeza",
+      "restricted": "Oculta: usa documentos que no puede abrir",
+      "noAnswer": "Sin respuesta",
+      "notAsked": "No se hizo",
+      "didNotWork": "Error",
+      "numbers": "Cifras",
+      "numbersHint": "Solo se dice mejor o peor cuando la diferencia es más que casualidad.",
+      "number": "Medición",
+      "noNumbers": "No hay cifras que comparar",
+      "settingsDiffer": "{count, plural, one {# ajuste es distinto} other {# ajustes son distintos}}",
+      "settings": "Ajustes distintos",
+      "setting": "Ajuste",
+      "export": {
+        "csv": "Exportar como CSV",
+        "json": "Exportar como JSON"
+      }
+    },
+    "passMarks": {
+      "title": "Notas mínimas",
+      "hint": "Una nota mínima indica lo buena que debe ser una comprobación. Es de toda la organización y sirve para cualquier conjunto.",
+      "new": "Nueva nota mínima",
+      "newTitle": "Nueva nota mínima",
+      "editTitle": "Editar nota mínima",
+      "edit": "Editar",
+      "save": "Guardar",
+      "name": "Nombre",
+      "limits": "Qué debe cumplirse",
+      "limitsHint": "Rellene solo lo que le importe. Un campo vacío no se comprueba.",
+      "minOf": "{name}, como mínimo ({unit})",
+      "maxOf": "{name}, como máximo ({unit})",
+      "atLeast": "{name}: al menos {value}",
+      "atMost": "{name}: como máximo {value}",
+      "units": {
+        "percent": "%",
+        "seconds": "segundos",
+        "usd": "USD"
+      },
+      "emptyTitle": "Aún no hay notas mínimas",
+      "emptyHint": "Con una, verá de un vistazo si una comprobación es suficiente.",
+      "delete": "Eliminar",
+      "deleteTitle": "¿Eliminar {name}?",
+      "deleteHint": "También se eliminan sus resultados, en todos los conjuntos.",
+      "run": "Comprobación terminada de este conjunto",
+      "chooseRun": "Elija una comprobación",
+      "safetyRun": "Prueba de seguridad",
+      "safetyHint": "Esta nota mínima también pide una prueba de seguridad.",
+      "test": "Ver si aprueba",
+      "results": "Resultados",
+      "noResults": "Aún no hay resultados",
+      "verdicts": {
+        "passed": "Aprobada",
+        "failed": "No aprobada",
+        "overridden": "Aceptada de todos modos"
+      },
+      "missed": "{name}: {actual}, el límite es {limit}",
+      "openRun": "Abrir la comprobación",
+      "report": "Descargar informe",
+      "accept": "Aceptar de todos modos",
+      "acceptedBecause": "Aceptada porque:",
+      "reason": "¿Por qué se acepta?",
+      "reasonHint": "Al menos 10 caracteres. El motivo se guarda con su nombre."
+    },
+    "schedules": {
+      "title": "Programaciones",
+      "description": "Compruebe conjuntos de preguntas con regularidad, sin iniciar nada a mano.",
+      "off": "Las comprobaciones programadas están desactivadas en su organización. Nada se ejecuta solo; puede pausar o eliminar las existentes.",
+      "new": "Nueva programación",
+      "newTitle": "Nueva programación",
+      "editTitle": "Editar programación",
+      "name": "Nombre",
+      "nameHint": "Sin nombre se usa el del conjunto de preguntas.",
+      "set": "Conjunto de preguntas",
+      "openSet": "Abrir conjunto de preguntas",
+      "choose": "Elija un conjunto",
+      "howOften": "Con qué frecuencia",
+      "kinds": {
+        "daily": "Cada día",
+        "weekly": "Cada semana",
+        "custom": "Otra cosa"
+      },
+      "weekday": "Día",
+      "time": "Hora",
+      "timeHint": "Zona horaria: {zone}",
+      "timezone": "Zona horaria",
+      "cron": "Expresión cron",
+      "cronHint": "Minuto, hora, día, mes, día de la semana. Ejemplo: 0 3 1 * * es el primer día de cada mes a las 3:00.",
+      "advanced": "Avanzado",
+      "save": "Guardar",
+      "next": "Próxima comprobación",
+      "last": "Última comprobación",
+      "never": "Aún no",
+      "lastFailed": "No se pudo iniciar",
+      "paused": "En pausa",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "delete": "Eliminar",
+      "deleteTitle": "¿Eliminar {name}?",
+      "deleteHint": "Las comprobaciones ya iniciadas se conservan.",
+      "emptyTitle": "Aún no hay programaciones",
+      "emptyHint": "Una comprobación diaria le avisa cuando las respuestas empeoran.",
+      "every": {
+        "daily": "Cada día a las {time}",
+        "weekly": "Cada {day} a las {time}",
+        "custom": "Ritmo propio ({cron})"
+      },
+      "invalid": {
+        "required": "Rellene este campo.",
+        "tooLong": "Este texto es demasiado largo.",
+        "cron": "Escriba cinco partes separadas por espacios."
+      }
+    },
+    "calibration": {
+      "title": "Revisar el juez de IA",
+      "description": "Compara las puntuaciones del juez de IA con las de personas.",
+      "back": "Comprobaciones",
+      "run": "Probar el juez",
+      "started": "La prueba ha comenzado. El resultado aparecerá aquí.",
+      "trust": "¿Es fiable?",
+      "verified": "Sí, coincide con las personas",
+      "unverified": "Aún sin demostrar",
+      "agreement": "Coincidencia: {name}",
+      "agreementOf": "{count, plural, one {{rate} de # ejemplo} other {{rate} de # ejemplos}}",
+      "lastRun": "Última prueba",
+      "stale": "Desactualizada, repita la prueba",
+      "never": "Aún no",
+      "model": "Modelo",
+      "errors": "Ejemplos que no pudo valorar",
+      "examples": "Ejemplos",
+      "examplesHint": "Respuestas con las puntuaciones de personas.",
+      "add": "Añadir ejemplo",
+      "empty": "Aún no hay ejemplos",
+      "question": "Pregunta",
+      "answer": "Respuesta",
+      "expected": "Respuesta correcta",
+      "optional": "Opcional",
+      "context": "Fragmentos de los documentos",
+      "contextHint": "Opcional. Deje una línea vacía entre fragmentos.",
+      "scoresHint": "Valore al menos uno, de 0 a 100 %.",
+      "scoreOf": "{name} (%)",
+      "scores": "Puntuaciones",
+      "save": "Añadir ejemplo",
+      "delete": "Eliminar ejemplo",
+      "deleteTitle": "¿Eliminar este ejemplo?",
+      "invalid": {
+        "required": "Rellene este campo.",
+        "score": "Escriba un número de 0 a 100.",
+        "oneScore": "Dé al menos una puntuación."
+      }
+    },
+    "abTests": {
+      "title": "Pruebas A/B",
+      "description": "Pruebe dos o más configuraciones con las mismas preguntas y quédese con la mejor.",
+      "new": "Nueva prueba A/B",
+      "newHint": "Las variantes se añaden en el paso siguiente.",
+      "name": "Nombre",
+      "set": "Conjunto de preguntas",
+      "chooseSet": "Elija un conjunto",
+      "about": "¿Qué quiere averiguar?",
+      "optional": "Opcional",
+      "create": "Crear prueba",
+      "variants": "Variantes",
+      "state": "Estado",
+      "states": {
+        "draft": "Sin iniciar",
+        "running": "En curso",
+        "completed": "Terminada",
+        "failed": "Fallida"
+      },
+      "created": "Creada",
+      "emptyTitle": "Aún no hay pruebas A/B",
+      "emptyHint": "Cree una para comparar, por ejemplo, dos configuraciones de búsqueda.",
+      "invalid": {
+        "required": "Rellene este campo.",
+        "tooLong": "Este texto es demasiado largo."
+      }
+    },
+    "abTest": {
+      "title": "Prueba A/B",
+      "back": "Pruebas A/B",
+      "set": "Conjunto de preguntas",
+      "openSet": "Abrir conjunto de preguntas",
+      "created": "Creada",
+      "start": "Iniciar prueba",
+      "states": {
+        "draft": "Sin iniciar",
+        "running": "En curso",
+        "completed": "Terminada",
+        "failed": "Fallida"
+      },
+      "delete": "Eliminar prueba",
+      "deleteTitle": "¿Eliminar {name}?",
+      "deleteHint": "Se eliminan las variantes y los resultados. No se puede deshacer.",
+      "variants": "Variantes",
+      "variantsHint": "La primera es la referencia de las demás.",
+      "needTwo": "Añada al menos dos variantes para iniciar la prueba.",
+      "addVariant": "Añadir variante",
+      "noVariants": "Aún no hay variantes",
+      "variant": "Variante",
+      "setup": "Qué cambia",
+      "setups": {
+        "standard": "Como en el espacio de trabajo",
+        "search": "Búsqueda: {name}",
+        "ownSearch": "Otra configuración de búsqueda",
+        "model": "Modelo: {name}",
+        "prompt": "Instrucciones: {name}",
+        "ownPrompt": "Otras instrucciones"
+      },
+      "decision": "Decisión",
+      "decisions": {
+        "pending": "Pendiente",
+        "approved": "Aprobada",
+        "rejected": "Rechazada"
+      },
+      "approve": "Aprobar",
+      "reject": "Rechazar",
+      "remove": "Quitar",
+      "removeTitle": "¿Quitar {name}?",
+      "removeHint": "También se quitan sus resultados en esta prueba.",
+      "result": "Último resultado",
+      "resultHint": "Mejor y peor se refieren a la primera variante.",
+      "noResult": "Aún no hay resultado",
+      "noResultHint": "Aparecerá aquí tras iniciar la prueba.",
+      "nothingStarted": "No se inició ninguna comprobación para estas variantes, así que no hay nada que comparar. Termine la prueba para poder iniciarla de nuevo.",
+      "finish": "Terminar y comparar",
+      "state": "Estado",
+      "check": "Comprobación",
+      "openCheck": "Abrir",
+      "betterThan": "{value}, mejor",
+      "worseThan": "{value}, peor"
+    },
+    "variant": {
+      "title": "Añadir variante",
+      "description": "Cambie una cosa cada vez, así sabrá qué marcó la diferencia.",
+      "name": "Nombre",
+      "namePlaceholder": "Por ejemplo: más fragmentos",
+      "search": "Configuración de búsqueda",
+      "model": "Configuración de modelo",
+      "prompt": "Instrucciones para el modelo",
+      "asInWorkspace": "Como en el espacio de trabajo",
+      "add": "Añadir variante"
     }
   },
   "collections": {
@@ -5507,84 +5350,6 @@
       }
     }
   },
-  "pipeline": {
-    "title": "Canalización RAG",
-    "description": "Configure y monitorear tu recuperación canalización",
-    "loading": "Cargando…",
-    "loadRun": "Cargar ejecución",
-    "refresh": "Actualizar",
-    "run": "Ejecución",
-    "type": "Tipo",
-    "status": "Estado",
-    "filters": {
-      "runId": "ID de ejecución",
-      "document": "Filtro de documentos"
-    },
-    "messages": {
-      "sampleGraph": "Se muestra un grafo de ejemplo. Introduzca un ID de ejecución para cargar datos.",
-      "resolving": "Resolviendo la ejecución desde el recurso vinculado…"
-    },
-    "deepLink": {
-      "document": "Documento: {id}",
-      "chatMessage": "Mensaje de chat: {id}",
-      "evaluationRun": "Ejecución de evaluación: {id}"
-    },
-    "errors": {
-      "runForbidden": "No tiene permiso para ver esta ejecución. Compruebe su rol o el ámbito de la organización.",
-      "graphFallback": "No se pudo cargar el grafo del backend. Se muestran datos de ejemplo.",
-      "nodeForbidden": "No tiene permiso para inspeccionar este nodo.",
-      "nodeFallback": "El detalle del nodo no está disponible. Se muestra una vista previa.",
-      "runNotFound": "Aún no se encontró una ejecución para este recurso. Reintente al finalizar el procesamiento.",
-      "resolveFailed": "No se pudo resolver la ejecución desde este enlace. Introduzca un ID.",
-      "actionBlocked": "Acción bloqueada"
-    },
-    "empty": {
-      "filteredTitle": "El tipo de ejecución está filtrado",
-      "filteredDescription": "El tipo actual ({type}) está filtrado. Actualice el filtro para ver el grafo.",
-      "noNodes": "Ningún nodo coincide con el filtro de documentos."
-    },
-    "node": {
-      "selected": "Nodo seleccionado",
-      "duration": "Duración",
-      "started": "Iniciado",
-      "completed": "Completado",
-      "inputs": "Entradas",
-      "outputs": "Salidas",
-      "config": "Configuración",
-      "metrics": "Métricas",
-      "logs": "Registros",
-      "loading": "Cargando detalle del nodo…",
-      "noLogs": "No hay registros disponibles.",
-      "error": "Error",
-      "noData": "Sin datos.",
-      "fallbackDescription": "Los datos y métricas específicos del nodo aparecen cuando hay eventos de ejecución disponibles.",
-      "executionNode": "Nodo de ejecución"
-    },
-    "sections": {
-      "ingestion": "Ingesta",
-      "query": "Consulta",
-      "evaluation": "Evaluación"
-    },
-    "statuses": {
-      "completed": "Correcto",
-      "running": "Procesando",
-      "failed": "Fallido",
-      "skipped": "Omitido",
-      "pending": "En cola"
-    },
-    "runTypes": {
-      "all": "Todos los tipos",
-      "document": {
-        "process": "Procesamiento de documentos (document.process)"
-      },
-      "chat": {
-        "answer": "Respuesta de chat (chat.answer)"
-      },
-      "evaluation": {
-        "run": "Ejecución de evaluación (evaluation.run)"
-      }
-    }
-  },
   "settings": {
     "title": "Configuración",
     "description": "Gestiona la configuración de tu cuenta, organización, seguridad y facturación.",
@@ -5839,7 +5604,9 @@
         "agentTasks": "Tareas de agente",
         "syncs": "Actualizaciones de fuentes",
         "speed": "Tiempo medio de respuesta",
-        "confidence": "Confianza media"
+        "confidence": "Confianza media",
+        "elsewhere": "Las preguntas, el coste y los tokens tienen su propia página.",
+        "open": "Uso y coste"
       },
       "invoices": {
         "title": "Facturas",
@@ -6073,7 +5840,13 @@
     "redirecting": "Redirigiendo",
     "redirectingDescription": "Aplicando sus reglas de autenticación y autorización.",
     "sessionRequired": "Sesión requerida",
-    "sessionRequiredDescription": "Debe iniciar sesión antes de ver las páginas autenticadas."
+    "sessionRequiredDescription": "Debe iniciar sesión antes de ver las páginas autenticadas.",
+    "serviceStatus": {
+      "incident": "Incidencia",
+      "maintenance": "Mantenimiento",
+      "incidentText": "Estamos investigando un problema con el servicio.",
+      "maintenanceText": "Hay un mantenimiento programado en curso."
+    }
   },
   "errors": {
     "pageNotFound": "Página no encontrada",
@@ -6091,8 +5864,8 @@
     "configIncompleteDescription": "Faltan valores públicos de entorno requeridos o no son válidos. Actualiza el archivo de entorno del frontend y reinicia la app.",
     "startupCheck": "Comprobación de inicio de Rudix",
     "routeBoundary": {
-      "title": "No se puede mostrar esta página",
-      "description": "Un error en tiempo de ejecución interrumpió la carga. Puedes reintentar o volver al chat.",
+      "title": "No se pudo mostrar esta página",
+      "description": "Algo salió mal por nuestra parte. Inténtalo de nuevo o vuelve atrás.",
       "retry": "Reintentar",
       "backToDashboard": "Volver al chat",
       "backHome": "Volver al inicio",
@@ -6126,13 +5899,25 @@
       "aria": "Estado de error",
       "conflict": "Conflicto de solicitud",
       "invalidSession": "La sesión no es válida",
-      "unableToLoad": "No se puede cargar"
+      "unableToLoad": "No se puede cargar",
+      "messages": {
+        "401": "Tu sesión ya no es válida. Vuelve a iniciar sesión.",
+        "403": "No tienes permiso para esto. Cambia de organización o pregunta a un administrador.",
+        "404": "No se encontró. Actualiza la página y comprueba la selección.",
+        "409": "Algo ha cambiado mientras tanto. Actualiza la página e inténtalo de nuevo.",
+        "413": "El archivo es demasiado grande. Reduce su tamaño e inténtalo de nuevo.",
+        "415": "Este tipo de archivo no es compatible. Usa otro tipo de archivo.",
+        "503": "El servicio no está disponible en este momento. Inténtalo en breve.",
+        "server": "Algo ha fallado en el servidor. Inténtalo de nuevo.",
+        "unexpected": "No se pudo mostrar esta parte. Inténtalo de nuevo.",
+        "feature_not_available": "Esta función está desactivada aquí. Pide a un administrador que la active.",
+        "plan_limit_exceeded": "Has llegado al límite de tu plan. Cambia de plan o reduce el uso."
+      }
     },
     "forbidden": {
-      "aria": "Estado de acceso prohibido",
-      "eyebrow": "Control de acceso de Rudix",
-      "title": "Prohibido",
-      "description": "No tiene permiso para completar esta acción.",
+      "aria": "Sin acceso",
+      "title": "No tienes acceso",
+      "description": "Tu rol no incluye esto. Pregunta a un propietario o administrador de tu organización.",
       "backLabel": "Volver al chat"
     },
     "loading": {
@@ -6299,7 +6084,6 @@
     "keyboardShortcutsTitle": "Atajos de teclado",
     "keyboardShortcuts": "Atajos de teclado",
     "helpCenter": "Centro de ayuda",
-    "close": "Cerrar",
     "searchPlaceholder": "Buscar temas de ayuda…",
     "searchAriaLabel": "Buscar temas de ayuda",
     "topicsLabel": "Temas",
@@ -6347,8 +6131,8 @@
         "description": "Agrupa documentos en bases de conocimiento temáticas."
       },
       "evaluations": {
-        "title": "Ejecutar evaluaciones",
-        "description": "Mide la calidad de recuperación y respuesta con conjuntos de evaluación."
+        "title": "Comprobar la calidad de las respuestas",
+        "description": "Haga un conjunto fijo de preguntas, compare el resultado con una comprobación anterior y fije notas mínimas."
       },
       "pipeline": {
         "title": "Pipeline RAG",
@@ -6365,6 +6149,10 @@
       "users": {
         "title": "Gestionar usuarios",
         "description": "Invita miembros, asigna roles y controla el acceso desde la Consola de administración."
+      },
+      "automations": {
+        "title": "Automatizaciones",
+        "description": "Deje que Rudix revise sus fuentes con regularidad: cambios, fechas próximas o la misma pregunta con una respuesta actual."
       }
     }
   },
@@ -6393,7 +6181,8 @@
         "title": "Analíticas",
         "description": "Nos ayuda a entender cómo se usa la aplicación para poder mejorarla. No se comparten datos con redes publicitarias."
       }
-    }
+    },
+    "alwaysOn": "Siempre activas"
   },
   "adminUsage": {
     "intro": "Para qué se usa Rudix y cuánto cuesta. Los costes son estimaciones, no facturas.",
@@ -6472,7 +6261,8 @@
       "agent": "Agentes",
       "evaluation": "Evaluaciones",
       "pipeline": "Procesamiento de documentos",
-      "api": "Llamadas a la API"
+      "api": "Llamadas a la API",
+      "automation": "Automatizaciones"
     },
     "filters": "Filtros",
     "person": "Persona",
@@ -6486,14 +6276,11 @@
     "more": "Más cifras",
     "chatEvents": "Eventos de chat",
     "apiCalls": "Llamadas a la API",
-    "documents": "Documentos",
-    "documentsReady": "Documentos listos para respuestas",
-    "chunks": "Secciones de texto",
     "indexingJobs": "Trabajos de procesamiento",
     "failedJobs": "Trabajos de procesamiento fallidos",
-    "confidence": "Confianza media",
     "topHint": "Elige una fila para ver solo esa persona o ese modelo.",
-    "personHint": "El ID de usuario."
+    "personHint": "El ID de usuario.",
+    "notMeasured": "El tiempo no se midió en este periodo."
   },
   "adminAuditLogs": {
     "restricted": "Registros de auditoría administrativa restringidos",
@@ -6501,8 +6288,6 @@
     "unavailable": "Registros de auditoría no disponibles",
     "unavailableDescription": "Tu rol ya no tiene acceso a los registros de auditoría.",
     "title": "Registros de auditoría",
-    "exportCsv": "Exportar CSV",
-    "exportJson": "Exportar JSON",
     "searchPlaceholder": "Buscar eventos",
     "dateRange": "Intervalo de fechas",
     "actionType": "Tipo de acción",
@@ -6526,8 +6311,6 @@
     "unknown": "Desconocido",
     "entity": "Entidad",
     "resourceId": "ID del recurso",
-    "documentId": "ID del documento",
-    "collectionId": "ID de la colección",
     "ipAddress": "Dirección IP",
     "sessionId": "ID de sesión",
     "requestId": "ID de solicitud",
@@ -6551,7 +6334,12 @@
     "time": "Cuándo",
     "moreFilters": "Más filtros",
     "moreFiltersCount": "Más filtros ({count})",
-    "technicalDetails": "Detalles técnicos"
+    "technicalDetails": "Detalles técnicos",
+    "document": "Documento",
+    "collection": "Colección",
+    "systemOnly": "Solo lo que hizo el sistema por sí mismo",
+    "exactValues": "Avanzado: valores exactos",
+    "personId": "ID de la persona"
   },
   "adminSecurityCenter": {
     "restricted": "Centro de seguridad restringido",
@@ -7377,7 +7165,6 @@
       "legend": "Una marca indica que el rol tiene el permiso. Una marca con * difiere del valor predeterminado de Rudix."
     },
     "access": {
-      "principalPlaceholder": "p. ej., UUID de usuario o nombre de equipo",
       "reasonPlaceholder": "Nota de auditoría opcional"
     },
     "conflicts": {
@@ -7405,14 +7192,22 @@
     "edit": "Editar",
     "rules": {
       "who": "Quién",
-      "whoValue": "ID de usuario o nombre",
       "what": "Qué",
       "idHint": "Déjelo vacío para incluir todos los de este tipo.",
       "allOfThem": "Todos",
       "remove": "Quitar regla",
+      "notApplied": {
+        "label": "No se aplica",
+        "principal_not_supported": "No se admiten equipos ni grupos",
+        "person_not_found": "Esta persona no es miembro",
+        "role_not_found": "Este rol no existe",
+        "full_access": "Los propietarios y administradores siempre tienen acceso",
+        "resource_not_supported": "No es posible para este tipo de recurso",
+        "action_not_supported": "No es posible para esta acción"
+      },
       "grant": {
         "title": "Reglas para permitir",
-        "description": "Dé a una persona, equipo o rol acceso a algo que su rol no incluye.",
+        "description": "Dé a una persona o rol acceso a algo que su rol no incluye.",
         "add": "Añadir regla",
         "formTitle": "Nueva regla para permitir",
         "empty": "No hay reglas para permitir",
@@ -7421,13 +7216,14 @@
       },
       "deny": {
         "title": "Reglas para bloquear",
-        "description": "Bloquee a una persona, equipo o rol, aunque su rol lo permita. Un bloqueo siempre prevalece.",
+        "description": "Bloquee a una persona o rol, aunque su rol lo permita. Un bloqueo siempre prevalece.",
         "add": "Añadir bloqueo",
         "formTitle": "Nueva regla para bloquear",
         "empty": "No hay reglas para bloquear",
         "removeTitle": "¿Quitar este bloqueo?",
         "removeDescription": "Esto devuelve el acceso: {who} podrá hacer de nuevo lo que su rol permite ({action}, {resource})."
-      }
+      },
+      "item": "Cuál (opcional)"
     },
     "principals": {
       "user": "Persona",
@@ -7499,10 +7295,7 @@
       "accessManagement": "Abrir las reglas de acceso"
     },
     "userSearch": {
-      "placeholder": "Buscar por nombre o correo…",
-      "clear": "Borrar selección",
-      "searching": "Buscando…",
-      "empty": "No se encontraron usuarios"
+      "placeholder": "Buscar por nombre o correo…"
     },
     "result": {
       "rule": "Regla",
@@ -7522,8 +7315,9 @@
       "resourceType": "Elemento",
       "action": "Acción",
       "resourceId": "ID del elemento (opcional)",
-      "resourceIdHelp": "Con un ID también se comprueban las reglas de ese elemento.",
-      "simulate": "Comprobar acceso"
+      "simulate": "Comprobar acceso",
+      "item": "Cuál (opcional)",
+      "itemHelp": "Sin elección, solo se comprueban las reglas para todos los elementos de este tipo."
     },
     "errors": {
       "permissionRequired": "Necesita el permiso security_center:view para comprobar accesos."
@@ -7724,16 +7518,14 @@
       "status": "Estado",
       "severity": "Gravedad",
       "reviewerNotes": "Notas",
-      "linkedEvalQuestionId": "ID de la pregunta de prueba",
-      "linkedDocumentId": "ID del documento",
       "created": "Enviada",
       "resolved": "Cerrada",
-      "documentId": "ID del documento",
       "minConfidence": "Confianza desde (%)",
       "maxConfidence": "Confianza hasta (%)",
       "assignee": "Asignado a",
       "by": "De",
-      "time": "Tiempo de respuesta"
+      "time": "Tiempo de respuesta",
+      "document": "Documento"
     },
     "statuses": {
       "new": "Nueva",
@@ -7850,7 +7642,8 @@
       "ai_security_inline_guard": "Comprobaciones de salida",
       "data_scan_policies_v2": "Políticas de análisis de datos",
       "evaluation_run_engine_v2": "Pruebas de calidad que se pueden reanudar",
-      "evaluation_schedules": "Pruebas de calidad programadas"
+      "evaluation_schedules": "Pruebas de calidad programadas",
+      "automations": "Automatizaciones"
     },
     "about": {
       "agents": "Resuelve una tarea en varios pasos y pregunta antes de cambiar algo.",
@@ -7887,7 +7680,8 @@
       "ai_security_inline_guard": "Comprueba si hay datos sensibles o temas restringidos antes de que el contenido salga de Rudix.",
       "data_scan_policies_v2": "Reglas propias para encontrar contenido sensible en los documentos y qué hacer entonces.",
       "evaluation_run_engine_v2": "Ejecuta las pruebas de calidad en pasos pequeños para poder continuar una ejecución detenida.",
-      "evaluation_schedules": "Inicia las pruebas de calidad a horas fijas."
+      "evaluation_schedules": "Inicia las pruebas de calidad a horas fijas.",
+      "automations": "Rudix revisa las fuentes con regularidad y da una respuesta breve cuando hay novedades."
     },
     "groups": {
       "assistants": "Asistentes y herramientas",
@@ -8841,7 +8635,8 @@
       "people": "Personas activas",
       "failed": "Procesamientos con error",
       "todo": "Conviene revisar",
-      "nothing": "Nada requiere tu atención en este periodo."
+      "nothing": "Nada requiere tu atención en este periodo.",
+      "notRecorded": "El servidor no ha registrado cómo se respondieron estas preguntas"
     },
     "loading": "Cargando informes",
     "purposes": {
@@ -8885,7 +8680,8 @@
       "retry": "Se puede reintentar",
       "yes": "Sí",
       "no": "No",
-      "when": "Cuándo"
+      "when": "Cuándo",
+      "notRecorded": "El servidor no ha registrado las fuentes de las respuestas en este periodo"
     },
     "access": {
       "title": "Reglas de acceso contradictorias",
@@ -9342,7 +9138,7 @@
     "typeToConfirm": "Escribe «{text}» para confirmar",
     "loading": "Cargando",
     "noDataYet": "Aún no hay datos",
-    "vsPreviousPeriod": "vs. periodo anterior",
+    "vsPreviousPeriod": "en comparación con el periodo anterior",
     "chart": {
       "showChart": "Mostrar gráfico",
       "showTable": "Mostrar como tabla"
@@ -9368,7 +9164,8 @@
       "unsavedChanges": "Hay cambios sin guardar",
       "discard": "Descartar",
       "save": "Guardar cambios"
-    }
+    },
+    "vsBefore": "vs. antes"
   },
   "nav": {
     "items": {
@@ -9402,6 +9199,11 @@
         "description": "Respuestas que vale la pena reutilizar",
         "synonyms": "tarjetas de conocimiento, favoritos"
       },
+      "automations": {
+        "label": "Automatizaciones",
+        "description": "Rudix revisa sus fuentes y le dice lo importante",
+        "synonyms": "repetir, regular, programar, resumen, informe, recordatorio, alerta, vigilar"
+      },
       "agentTasks": {
         "label": "Tareas de agentes",
         "description": "Delega una tarea de varios pasos",
@@ -9418,9 +9220,19 @@
         "synonyms": "tendencias, analítica"
       },
       "evaluations": {
-        "label": "Evaluaciones",
-        "description": "Mide la calidad con preguntas de prueba",
-        "synonyms": "pruebas, precisión, conjuntos de datos"
+        "label": "Conjuntos de preguntas",
+        "description": "Hacer preguntas fijas y ver si las respuestas siguen siendo correctas",
+        "synonyms": "evaluaciones, pruebas, precisión, conjuntos de datos, calidad"
+      },
+      "evaluationRuns": {
+        "label": "Comprobaciones",
+        "description": "Resultados de cada comprobación de calidad",
+        "synonyms": "ejecuciones, resultados, comparar"
+      },
+      "evaluationSchedules": {
+        "label": "Programaciones",
+        "description": "Comprobar la calidad con regularidad y sin intervención",
+        "synonyms": "regular, nocturna, automática, cron"
       },
       "abTests": {
         "label": "Pruebas A/B",
@@ -9516,6 +9328,11 @@
         "label": "Agentes y herramientas",
         "description": "Presupuestos, herramientas, aprobaciones y agentes externos",
         "synonyms": "política de agentes, MCP, gobernanza, aprobaciones"
+      },
+      "automationSettings": {
+        "label": "Automatizaciones",
+        "description": "Interruptor, presupuesto mensual y todas las automatizaciones de la organización",
+        "synonyms": "programar, informe, presupuesto, límites"
       },
       "bots": {
         "label": "Slack y Teams",
@@ -9648,6 +9465,7 @@
       "connectors": "Conectores",
       "library": "Biblioteca",
       "savedAnswers": "Respuestas guardadas",
+      "automations": "Automatizaciones",
       "agentTasks": "Tareas de agentes",
       "insights": "Análisis",
       "quality": "Calidad",
@@ -9872,7 +9690,7 @@
     }
   },
   "adminOverview": {
-    "description": "Lo que requiere atención, cómo se usa Rudix y dónde cambiarlo.",
+    "description": "Lo que te necesita y cómo se usa Rudix.",
     "details": "Detalles",
     "notLoaded": "No se pudo cargar",
     "period": {
@@ -9892,14 +9710,13 @@
       "questions": "Preguntas realizadas",
       "people": "Personas activas",
       "answered": "Preguntas respondidas",
-      "documents": "Documentos listos",
       "cost": "Coste estimado"
     },
     "empty": {
       "questions": "Aparece tras la primera pregunta en el chat.",
       "people": "Aparece cuando las personas empiezan a usar Rudix.",
-      "documents": "Sube un documento o conecta una fuente.",
-      "cost": "Aparece tras el primer uso de un modelo de pago."
+      "cost": "Aparece tras el primer uso de un modelo de pago.",
+      "notRecorded": "El servidor no ha registrado cómo se respondieron estas preguntas."
     },
     "attention": {
       "title": "Requiere atención",
@@ -9983,8 +9800,8 @@
   },
   "answerQuality": {
     "trust": {
-      "empty": "No hay respuestas en este periodo",
-      "emptyHint": "Las cifras aparecen tras la primera pregunta en el chat.",
+      "empty": "Nada registrado en este periodo",
+      "emptyHint": "El servidor no ha registrado la seguridad de sus respuestas. Las preguntas y valoraciones están en la otra pestaña.",
       "notMeasured": "No medido en este periodo.",
       "answered": "Preguntas respondidas",
       "highTrust": "Confianza alta",
@@ -10173,14 +9990,7 @@
       "aiCalls": "Llamadas de IA",
       "aiTime": "Tiempo por llamada de IA",
       "jobs": "Procesamientos",
-      "jobsDone": "Procesamientos terminados",
       "jobsRunning": "Procesamientos en curso",
-      "jobsFailed": "Procesamientos con error",
-      "documents": "Documentos",
-      "documentsReady": "Documentos listos",
-      "documentsWaiting": "En espera o en curso",
-      "documentsFailed": "Con error o bloqueados",
-      "chunks": "Fragmentos de texto",
       "models": "Modelos más usados",
       "model": "Modelo",
       "failed": "Fallidas"
@@ -10208,7 +10018,7 @@
       "weak": "Respuestas con menos del {share} de confianza",
       "failedTests": "Pruebas fallidas",
       "problems": "Problemas recientes",
-      "problemsHint": "Documentos con error y lo que indican las últimas {count} entradas del registro de actividad en los últimos 30 días.",
+      "problemsHint": "Documentos fallidos y lo que muestran las últimas {count} entradas del registro en este periodo.",
       "empty": "Sin problemas",
       "emptyHint": "Aquí aparecen los documentos con error y las respuestas lentas o poco seguras.",
       "what": "Problema",
@@ -10219,12 +10029,7 @@
         "evaluation": "Prueba fallida",
         "weak": "Respuesta poco segura",
         "slow": "Respuesta lenta"
-      },
-      "averages": "Últimos 30 días",
-      "latency": "Tiempo por respuesta",
-      "confidence": "Confianza media",
-      "cost": "Coste",
-      "events": "Eventos registrados"
+      }
     },
     "tools": {
       "alerts": "Alertas",
@@ -10302,9 +10107,6 @@
       "evaluation_run": "Prueba de calidad",
       "failed_job": "Tarea fallida"
     },
-    "id": "ID",
-    "idHint": "El número largo del elemento, por ejemplo de su dirección web o del registro de auditoría.",
-    "idInvalid": "Introduzca un ID completo, como 123e4567-e89b-12d3-a456-426614174000.",
     "leaveOut": "Omitir",
     "leaveOutHint": "Nunca se incluyen contraseñas, claves ni tokens.",
     "redact": {
@@ -10324,7 +10126,11 @@
     "download": "Descargar archivo",
     "done": "Se descargó el archivo {name}.",
     "audited": "Cada descarga queda en el registro de auditoría.",
-    "notFound": "No se encontró nada con ese tipo e ID en su organización."
+    "notFound": "No se encontró nada con ese tipo e ID en su organización.",
+    "item": "Cuál",
+    "itemHint": "Busque por nombre. Si no está en la lista, pegue su ID del registro de auditoría.",
+    "itemHintChat": "La lista contiene sus propias preguntas recientes. Para la respuesta a otra persona, pegue su ID del registro de auditoría.",
+    "itemMissing": "Elija uno de la lista."
   },
   "adminKit": {
     "actions": "Acciones",
@@ -10349,7 +10155,15 @@
     "lastChange": "Último cambio",
     "discard": "Descartar cambios",
     "numberRange": "Escriba un número de {min} a {max}.",
-    "notApplied": "Su elección se guarda, pero Rudix todavía no la aplica."
+    "notApplied": "Su elección se guarda, pero Rudix todavía no la aplica.",
+    "picker": {
+      "placeholder": "Buscar por nombre…",
+      "searching": "Buscando…",
+      "empty": "No se encontró nada",
+      "failed": "No se pudo cargar la lista.",
+      "clear": "Borrar selección",
+      "useId": "Usar este ID"
+    }
   },
   "adminServiceAccounts": {
     "title": "Cuentas de servicio",
@@ -11503,7 +11317,6 @@
     }
   },
   "protect": {
-    "title": "AI Protect",
     "description": "Vea qué hacen el asistente y los agentes con sus datos y decida qué no pueden hacer.",
     "access": {
       "title": "Sin acceso a AI Protect",
@@ -11524,12 +11337,11 @@
       "settings": "Ajustes"
     },
     "common": {
-      "all": "Todos",
       "unknown": "Desconocido",
       "name": "Nombre",
       "on": "Activada",
       "off": "Desactivada",
-      "editNamed": "Editar {name}"
+      "more": "Más ajustes"
     },
     "severity": {
       "low": "Baja",
@@ -11597,7 +11409,6 @@
       "assistant": "Solo asistente"
     },
     "insights": {
-      "period": "Periodo",
       "lastDays": "{count, plural, one {Último día} other {Últimos # días}}",
       "monitoringOff": "La supervisión de la actividad de IA está desactivada, por lo que no se detectan incidencias nuevas. Un administrador puede activarla en los indicadores de funciones.",
       "issuesTitle": "Incidencias por día",
@@ -11627,11 +11438,9 @@
       "actor": "Persona",
       "firstSeen": "Primera vez",
       "lastSeen": "Última vez",
-      "events": "Eventos: {count}",
       "eventsLabel": "Eventos",
       "emptyTitle": "No se encontraron incidencias",
       "emptyDescription": "Nada coincide con sus políticas y estos filtros.",
-      "clearFilters": "Borrar filtros",
       "resources": "Documentos",
       "outOfScope": "Fuera del ámbito",
       "outOfScopeTag": "Fuera del ámbito",
@@ -11698,6 +11507,13 @@
         "destructive_write": "Cambio destructivo",
         "restricted_topic": "Tema restringido",
         "sensitive_data_in_output": "Salida sensible"
+      },
+      "surface": {
+        "web": "En la aplicación",
+        "api": "Mediante la API",
+        "bot": "En un canal de chat",
+        "mcp": "Mediante una herramienta externa",
+        "automation": "Por una automatización"
       }
     },
     "policies": {
@@ -11714,7 +11530,8 @@
       "range": "De {min} a {max}",
       "scopeTypesHint": "Un tipo por línea, por ejemplo customer. Vacío significa todos.",
       "topicsHint": "Sin selección se incluyen todos los temas.",
-      "noTopics": "Aún no hay detectores de temas."
+      "noTopics": "Aún no hay detectores de temas.",
+      "unavailable": "Lo que vigila esta política no está disponible ahora en este servidor."
     },
     "threshold": {
       "window_minutes": "Periodo en minutos",
@@ -11769,13 +11586,14 @@
       "byCollection": "Documentos afectados por colección",
       "openFindings": "Ver hallazgos",
       "noFindings": "Nada encontrado",
-      "overSharedCount": "Muy compartidos: {count}"
+      "overSharedCount": "Muy compartidos: {count}",
+      "pageTitle": "Contenido sensible",
+      "description": "Dónde hay contenido sensible en tus documentos y cuánto se comparte ampliamente."
     },
     "findings": {
       "description": "Documentos con contenido sensible. Solo se guardan recuentos y lugares, nunca el texto.",
       "detector": "Detector",
       "confidence": "Confianza",
-      "onlyOverShared": "Solo muy compartidos",
       "emptyTitle": "Sin hallazgos",
       "emptyDescription": "Nada coincide con estos filtros o no hay políticas de análisis activas.",
       "hiddenDocument": "Un documento que no puede abrir",
@@ -11786,7 +11604,11 @@
       "overShared": "Muy compartido",
       "restricted": "Excluido de la IA",
       "accept": "Aceptar",
-      "reopen": "Reabrir"
+      "reopen": "Reabrir",
+      "document": "Documento",
+      "found": "Encontrado",
+      "review": "Revisión",
+      "sharing": "Uso compartido"
     },
     "findingStatus": {
       "open": "Abierto",
@@ -11949,5 +11771,489 @@
       "rateLimited": "Demasiadas solicitudes. Espere un momento e inténtelo de nuevo.",
       "generic": "No se guardó. Inténtelo de nuevo."
     }
+  },
+  "pipeline": {
+    "back": "Todos los documentos y preguntas",
+    "columns": {
+      "step": "Paso",
+      "status": "Estado",
+      "duration": "Duración"
+    },
+    "kinds": {
+      "document": {
+        "process": "Documento"
+      },
+      "chat": {
+        "answer": "Pregunta"
+      },
+      "evaluation": {
+        "run": "Prueba de calidad"
+      }
+    },
+    "start": {
+      "description": "Elige un documento o una pregunta para ver cada paso de Rudix y dónde falló alguno.",
+      "documents": "Documentos",
+      "document": "Documento",
+      "status": "Estado",
+      "changed": "Modificado",
+      "searchDocuments": "Buscar documentos",
+      "noDocuments": "Aún no hay documentos",
+      "openDocuments": "Ir a los documentos",
+      "questions": "Tus preguntas",
+      "question": "Pregunta",
+      "asked": "Realizada",
+      "noQuestions": "No hay preguntas en tus chats recientes",
+      "openChat": "Ir al chat"
+    },
+    "run": {
+      "title": "Pasos del proceso",
+      "description": "Abre un paso para ver sus detalles.",
+      "steps": "Pasos",
+      "openDocument": "Abrir documento",
+      "kind": "Tipo",
+      "started": "Inicio",
+      "total": "Tiempo total",
+      "stoppedAt": "Se detuvo en el paso \"{step}\".",
+      "why": "Ver por qué",
+      "missing": "No se registraron pasos",
+      "missingHint": "Puede que siga en espera o que sea más antiguo que los registros guardados.",
+      "noSteps": "Aún no ha empezado ningún paso"
+    },
+    "step": {
+      "started": "Inicio",
+      "completed": "Fin",
+      "duration": "Duración",
+      "metrics": "Mediciones",
+      "inputs": "Entrada",
+      "outputs": "Resultado",
+      "config": "Ajustes usados",
+      "logs": "Registro",
+      "noMore": "No se registró nada más de este paso."
+    },
+    "statuses": {
+      "completed": "Terminado",
+      "running": "En curso",
+      "failed": "Fallido",
+      "skipped": "Omitido",
+      "pending": "En espera",
+      "queued": "En espera"
+    },
+    "steps": {
+      "resolve_document": "Buscar el documento",
+      "extract": "Leer el texto",
+      "detect_ocr": "Buscar páginas escaneadas",
+      "ocr": "Leer páginas escaneadas",
+      "clean": "Limpiar el texto",
+      "index_cleanup": "Quitar la versión anterior de la búsqueda",
+      "chunk": "Dividir en fragmentos",
+      "embed": "Preparar la búsqueda por significado",
+      "index": "Añadir a la búsqueda",
+      "retrieve": "Buscar en las fuentes",
+      "rerank": "Elegir los mejores fragmentos",
+      "build_prompt": "Preparar la pregunta para el modelo",
+      "llm": "Escribir la respuesta",
+      "validate_citations": "Comprobar las fuentes de la respuesta",
+      "persist_response": "Guardar la respuesta",
+      "extract_entities": "Buscar personas, lugares y temas",
+      "delete_index": "Quitar de la búsqueda",
+      "delete_storage": "Eliminar el archivo",
+      "delete_metadata": "Eliminar los datos",
+      "load_set": "Cargar las preguntas de prueba",
+      "run_question": "Responder las preguntas de prueba",
+      "score_metrics": "Evaluar las respuestas",
+      "aggregate_summary": "Resumir los resultados",
+      "persist_results": "Guardar los resultados"
+    }
+  },
+  "automations": {
+    "title": "Automatizaciones",
+    "description": "Rudix revisa sus fuentes y le dice lo importante.",
+    "new": "Nueva automatización",
+    "off": "Las automatizaciones no están activadas en su organización.",
+    "offHint": "Un administrador puede activarlas en Funciones.",
+    "switch": {
+      "disabled_by_admin": "Un administrador desactivó las automatizaciones en su organización. Sus automatizaciones y resultados se conservan.",
+      "paused_by_operator": "Las automatizaciones están detenidas por ahora. Sus automatizaciones y resultados se conservan.",
+      "feature_disabled": "Las automatizaciones no están activadas en su organización. Sus automatizaciones y resultados se conservan."
+    },
+    "tabs": {
+      "results": "Novedades",
+      "mine": "Mis automatizaciones"
+    },
+    "start": {
+      "title": "Nueva automatización",
+      "label": "¿Qué debe hacer Rudix por usted?",
+      "placeholder": "Avísame cuando cambie un documento sobre Acme",
+      "submit": "Continuar",
+      "required": "Escriba lo que necesita.",
+      "ready": "O empiece con una ya preparada",
+      "noMatch": "Parece una pregunta normal. Rudix también puede hacerla con regularidad y mostrarle cada vez una respuesta actual.",
+      "repeat": "Repetir esta pregunta",
+      "ask": "Preguntar una vez en el chat",
+      "noSource": "Conecte primero una fuente."
+    },
+    "recipes": {
+      "weekly_changes": {
+        "name": "Qué ha cambiado",
+        "about": "Documentos nuevos y modificados en sus fuentes, con un breve resumen"
+      },
+      "topic_watch": {
+        "name": "Seguir un tema",
+        "about": "Cuando aparece o cambia un documento sobre él"
+      },
+      "dates_ahead": {
+        "name": "Fechas próximas",
+        "about": "Antes de que venzan o deban revisarse contratos y políticas"
+      },
+      "repeat_question": {
+        "name": "Repetir una pregunta",
+        "about": "La misma pregunta, con una respuesta actual"
+      },
+      "source_problems": {
+        "name": "Problemas con fuentes",
+        "about": "Cuando una fuente conectada deja de funcionar"
+      }
+    },
+    "cost": {
+      "none": "No cuesta nada: no se usa ningún modelo de IA.",
+      "low": "Usa un poco de IA solo cuando hay novedades. Una revisión sin novedades no cuesta nada."
+    },
+    "results": {
+      "name": "Automatización",
+      "result": "Resultado",
+      "when": "Cuándo",
+      "unread": "Nuevo",
+      "filter": "Mostrar",
+      "filterUnread": "Solo nuevos",
+      "late": "con retraso",
+      "emptyTitle": "Aún no hay resultados",
+      "emptyNext": "El primero está previsto para {when}.",
+      "emptyAny": "En cuanto haya novedades, las encontrará aquí.",
+      "emptyPaused": "Todas sus automatizaciones están en pausa."
+    },
+    "counts": {
+      "new": "{count, plural, one {# documento nuevo} other {# documentos nuevos}}",
+      "changed": "{count, plural, one {# modificado} other {# modificados}}",
+      "gained": "{count, plural, one {# ahora visible para usted} other {# ahora visibles para usted}}",
+      "removed": "{count, plural, one {# retirado} other {# retirados}}",
+      "matches": "{count, plural, one {# documento sobre el tema} other {# documentos sobre el tema}}",
+      "maybe": "{count, plural, one {# quizá relacionado} other {# quizá relacionados}}",
+      "dates": "{count, plural, one {# fecha próxima} other {# fechas próximas}}",
+      "problems": "{count, plural, one {# fuente con un problema} other {# fuentes con un problema}}",
+      "answers": "Nueva respuesta",
+      "noAnswer": "No se encontró respuesta en sus fuentes",
+      "some": "Hay novedades",
+      "nothing": "Sin novedades"
+    },
+    "result": {
+      "sources": "Fuentes",
+      "sourcePage": "{name}, página {page}",
+      "useful": "¿Le ha sido útil?",
+      "yes": "Sí",
+      "no": "No",
+      "followUp": "Seguir preguntando",
+      "because": "Lo recibe porque activó «{name}».",
+      "toAutomation": "Abrir la automatización",
+      "allHidden": "Ya no puede abrir las fuentes de este resultado.",
+      "nothing": "En ese momento no había novedades.",
+      "late": "Este resultado llega con retraso: Rudix no estaba disponible a la hora prevista.",
+      "goneTitle": "Este resultado no está disponible",
+      "goneHint": "Se eliminó o pertenece a otra persona."
+    },
+    "parts": {
+      "group": {
+        "new": "Nuevos",
+        "changed": "Modificados",
+        "gained": "Ahora visibles para usted",
+        "match": "Sobre este tema",
+        "maybe": "Quizá también relacionados",
+        "dates": "Fechas",
+        "source_problems": "Fuentes con un problema"
+      },
+      "hidden": "Parte de este resultado está oculta porque ya no puede abrir su fuente.",
+      "notice": {
+        "not_found": "No he encontrado esto en sus fuentes.",
+        "summary_no_budget": "No hay resumen porque el presupuesto mensual está agotado. La lista está completa.",
+        "summary_failed": "El resumen no funcionó esta vez. La lista está completa.",
+        "removed_not_counted": "No se pudieron contar los documentos retirados."
+      },
+      "figure": {
+        "more": "{value, plural, one {Y # más} other {Y # más}}",
+        "removed": "{value, plural, one {Se retiró # documento} other {Se retiraron # documentos}}",
+        "without_date": "{value, plural, one {# documento no tiene fecha y no puede aparecer aquí} other {# documentos no tienen fecha y no pueden aparecer aquí}}",
+        "not_looked_at": "{value, plural, one {# documento modificado más llega con el próximo resultado} other {# documentos modificados más llegan con el próximo resultado}}"
+      },
+      "date": {
+        "expiry": "Vence",
+        "review": "Toca revisar"
+      },
+      "daysLeft": "{count, plural, one {en # día} other {en # días}}",
+      "today": "hoy",
+      "passed": "{count, plural, one {hace # día} other {hace # días}}",
+      "owner": "Responsable: {name}",
+      "isNew": "Nuevo",
+      "uploaded": "Subido",
+      "page": "página {page}",
+      "since": "desde {when}",
+      "fix": "Reparar la conexión",
+      "problem": {
+        "sign_in_needed": "Alguien debe volver a iniciar sesión",
+        "connection_error": "La conexión no funciona",
+        "too_many_requests": "La fuente rechaza solicitudes por ahora",
+        "sync_failed": "La última actualización falló"
+      }
+    },
+    "mine": {
+      "when": "Cuándo",
+      "last": "Último resultado",
+      "state": "Estado",
+      "limits": "{active} de {maximum} activas",
+      "never": "Aún no"
+    },
+    "state": {
+      "on": "Activada",
+      "unread": "Activada, sin leer últimamente",
+      "paused": "En pausa",
+      "ended": "Finalizada",
+      "attention": "Requiere atención"
+    },
+    "detail": {
+      "question": "Pregunta",
+      "topic": "Tema",
+      "days": "Le avisa",
+      "when": "Cuándo",
+      "where": "Dónde",
+      "next": "Próximo resultado",
+      "last": "Último resultado",
+      "cost": "Coste",
+      "email": "Correo",
+      "emailOn": "Sí, con un enlace",
+      "emailOff": "No",
+      "ends": "Termina",
+      "history": "Resultados",
+      "historyEmpty": "Aún no hay resultados.",
+      "more": "Mostrar más",
+      "run": "Ejecutar ahora",
+      "pause": "Pausar",
+      "resume": "Activar",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "deleteTitle": "¿Eliminar «{name}»?",
+      "deleteHint": "Se eliminan la automatización y todos sus resultados. No se puede deshacer.",
+      "missing": "Esta automatización no está disponible",
+      "missingHint": "Se eliminó o pertenece a otra persona.",
+      "toMine": "Ir a mis automatizaciones",
+      "unused": "No ha abierto los últimos resultados. ¿Le sigue siendo útil?",
+      "busy": "Rudix está revisando sus fuentes...",
+      "openResult": "Abrir el resultado"
+    },
+    "reason": {
+      "paused_by_user": "Usted la puso en pausa.",
+      "paused_by_admin": "Un administrador la puso en pausa. Pídale que la active de nuevo.",
+      "ended": "Ha llegado a su fecha final. Actívela para continuar sin fecha final.",
+      "failing": "En pausa porque falló varias veces seguidas. Actívela para intentarlo de nuevo.",
+      "source_removed": "En pausa porque una fuente elegida ya no está conectada. Cambie dónde buscar y actívela.",
+      "place_not_readable": "En pausa porque ya no puede abrir las fuentes elegidas. Cambie dónde buscar y actívela.",
+      "recipe_not_allowed": "En pausa porque su rol no puede usar esta automatización.",
+      "settings_invalid": "En pausa porque los ajustes ya no son válidos. Revíselos y actívela.",
+      "owner_left": "En pausa porque la persona responsable se fue.",
+      "owner_not_allowed": "En pausa porque la persona responsable ya no puede usar automatizaciones.",
+      "taken_over": "Usted se ha hecho cargo de ella. Revise los ajustes y actívela.",
+      "imported": "Importada de otra organización. Revise los ajustes y actívela."
+    },
+    "outcome": {
+      "news": "Nuevo resultado",
+      "nothing_new": "Sin novedades",
+      "budget_reached": "El presupuesto mensual está agotado. Continúa el próximo mes o cuando un administrador lo aumente.",
+      "quota_reached": "Se ha alcanzado el límite de su organización.",
+      "missed": "Omitida porque Rudix no estaba disponible a la hora prevista.",
+      "previous_active": "Omitida porque la ejecución anterior seguía activa.",
+      "failed": "No funcionó. Sus resultados anteriores siguen aquí."
+    },
+    "when": {
+      "daily": "Cada día a las {time}",
+      "weekdays": "De lunes a viernes a las {time}",
+      "weekly": "Cada {day} a las {time}",
+      "monthly": "El día {date} de cada mes a las {time}",
+      "monthly_first": "El primer {day} de cada mes a las {time}",
+      "on_change": {
+        "hourly": "Cuando algo cambia, como máximo una vez por hora",
+        "daily": "Cuando algo cambia, como máximo una vez al día",
+        "weekly": "Cuando algo cambia, como máximo una vez por semana"
+      },
+      "manual": "Solo cuando usted la inicia",
+      "zone": "{when} ({zone})"
+    },
+    "next": {
+      "on_change": "En cuanto algo cambie",
+      "manual": "Cuando usted la inicie",
+      "paused": "Ninguno mientras esté en pausa"
+    },
+    "card": {
+      "editTitle": "Editar automatización",
+      "question": "Pregunta",
+      "topic": "Tema",
+      "topicHint": "Un nombre o unas palabras, como un cliente o un proyecto",
+      "days": "Avisarme",
+      "daysBefore": "{count, plural, one {# día antes} other {# días antes}}",
+      "dates": "Qué fechas",
+      "dateKinds": {
+        "expiry": "Fechas de vencimiento",
+        "review": "Fechas de revisión",
+        "field": "Fechas añadidas por su organización"
+      },
+      "when": "Cuándo",
+      "kinds": {
+        "daily": "Cada día",
+        "weekdays": "De lunes a viernes",
+        "weekly": "Cada semana",
+        "monthly": "Cada mes",
+        "monthly_first": "El primer día elegido de la semana en el mes",
+        "on_change": "Cuando algo cambia",
+        "manual": "Solo cuando la inicio"
+      },
+      "weekday": "Día",
+      "day": "Día del mes",
+      "time": "Hora",
+      "atMost": "Como máximo",
+      "atMostKinds": {
+        "hourly": "Una vez por hora",
+        "daily": "Una vez al día",
+        "weekly": "Una vez por semana"
+      },
+      "where": "Dónde",
+      "places": {
+        "all": "Todas mis fuentes",
+        "collections": "Colecciones",
+        "connections": "Fuentes conectadas",
+        "documents": "Documentos"
+      },
+      "add": "Añadir",
+      "chosen": "Elegidos",
+      "remove": "Quitar {name}",
+      "gone": "Ya no disponible",
+      "advanced": "Más opciones",
+      "name": "Nombre",
+      "timezone": "Zona horaria",
+      "email": "Enviarme también un correo",
+      "emailHint": "Contiene el nombre y un enlace, nunca el contenido.",
+      "empty": "Avisarme también cuando no haya novedades",
+      "language": "Idioma de la respuesta",
+      "languages": {
+        "auto": "Automático",
+        "same_as_question": "El de la pregunta",
+        "workspace_default": "El de la organización",
+        "en": "Inglés",
+        "de": "Alemán",
+        "es": "Español",
+        "fr": "Francés"
+      },
+      "ends": "Termina el",
+      "endsHint": "Vacío: sigue hasta que la ponga en pausa.",
+      "maxCost": "Coste máximo de un resultado en USD",
+      "maxCostHint": "Vacío: el límite de esta instalación.",
+      "adminNote": "Los administradores ven el nombre, no los resultados.",
+      "preview": "Ver vista previa",
+      "skip": "Activar sin vista previa",
+      "turnOn": "Activar",
+      "save": "Guardar",
+      "forgets": "Con otra pregunta, otro tema u otro lugar, el próximo resultado abarca los últimos siete días.",
+      "previewTitle": "Vista previa",
+      "previewBusy": "Revisando sus fuentes...",
+      "previewSlow": "Tarda más de lo habitual. Puede esperar o activarla sin vista previa.",
+      "previewNothing": "Ahora mismo no hay novedades. Puede activarla igualmente.",
+      "previewFailed": "La vista previa no funcionó. Inténtelo de nuevo, o actívela y espere el primer resultado.",
+      "based": "La respuesta de arriba muestra qué esperar. Las nuevas respuestas buscan en todas sus fuentes.",
+      "doneTitle": "Está activada",
+      "doneNext": "Próximo resultado: {when}",
+      "see": "Ver mis automatizaciones",
+      "invalid": {
+        "question": "Escriba una pregunta.",
+        "topic": "Escriba un tema.",
+        "dates": "Elija al menos una.",
+        "time": "Elija una hora.",
+        "day": "Elija un día del 1 al 28.",
+        "place": "Elija al menos uno, o todas sus fuentes.",
+        "name": "Escriba un nombre de hasta 120 caracteres.",
+        "ends": "Elija un día futuro.",
+        "maxCost": "Escriba un importe de 0.01 a 100."
+      },
+      "notes": {
+        "place_not_found": "No encontré el lugar que mencionó. Revise dónde buscar.",
+        "time_not_understood": "No entendí el momento. Revise cuándo.",
+        "not_understood": "No lo entendí todo. Revise los datos."
+      }
+    },
+    "errors": {
+      "automations_disabled": "Las automatizaciones están desactivadas en su organización.",
+      "recipe_not_allowed": "Su rol no puede usar esta automatización.",
+      "automation_not_found": "Esta automatización ya no existe.",
+      "limitPerson": "Tiene {limit} automatizaciones activas. Ponga una en pausa para añadir otra.",
+      "limitOrganization": "Su organización alcanzó su límite de {limit} automatizaciones activas. Consulte a un administrador.",
+      "revision_conflict": "Se cambió en otro lugar. Ciérrela y ábrala de nuevo para ver los ajustes actuales.",
+      "run_active": "Se está ejecutando. El resultado llegará en un momento.",
+      "settings_invalid": "Algunos ajustes no son válidos. Revíselos.",
+      "interval_too_short": "Elija más tiempo entre dos resultados.",
+      "scope_empty": "Elija dónde buscar.",
+      "rate_limited": "Demasiados intentos. Espere un rato y vuelva a intentarlo.",
+      "budget_reached": "El presupuesto mensual está agotado. Consulte a un administrador o espere al próximo mes.",
+      "automation_paused": "Actívela primero.",
+      "paused_by_admin": "Un administrador la puso en pausa. Pídale que la active de nuevo.",
+      "idempotency_conflict": "Ya se envió con otros ajustes. Cierre la tarjeta y empiece de nuevo.",
+      "result_not_found": "Este resultado ya no existe.",
+      "result_hidden": "Ya no puede abrir las fuentes de este resultado.",
+      "result_empty": "No hay nada sobre lo que preguntar.",
+      "owner_active": "La persona responsable sigue aquí y solo ella puede cambiarla.",
+      "already_yours": "Esta automatización ya es suya."
+    },
+    "repeat": {
+      "action": "Repetir esta pregunta"
+    }
+  },
+  "adminAutomations": {
+    "off": "La función está desactivada. No se ejecuta nada y nadie ve automatizaciones.",
+    "features": "Abrir funciones",
+    "operator": "El operador de esta instalación ha detenido todas las automatizaciones.",
+    "reached": "El presupuesto mensual está agotado. Las automatizaciones que usan un modelo de IA continúan el próximo mes o cuando aumente el presupuesto.",
+    "results": "Resultados este mes",
+    "resultsHint": "Los resultados de todas las personas aparecen aquí cuando se ejecuta una automatización.",
+    "cost": "Coste este mes",
+    "costNote": "de {budget}",
+    "settings": "Ajustes",
+    "enabled": "Automatizaciones para esta organización",
+    "enabledHint": "Desactivado: no se ejecuta nada. Automatizaciones y resultados se conservan.",
+    "turnOffTitle": "¿Desactivar las automatizaciones?",
+    "turnOffHint": "No se ejecuta nada hasta que las active de nuevo. Todo se conserva.",
+    "turnOff": "Desactivar",
+    "email": "Correos sobre resultados",
+    "emailHint": "Cada persona lo elige en cada automatización. Un correo contiene el nombre y un enlace, nunca el contenido.",
+    "budget": "Presupuesto mensual en USD",
+    "budgetHint": "Cuando se agota, las automatizaciones que usan un modelo de IA esperan al próximo mes.",
+    "budgetDefault": "Es el valor predeterminado de esta instalación.",
+    "useDefault": "Usar el predeterminado",
+    "save": "Guardar",
+    "saved": "Guardado.",
+    "list": "Todas las automatizaciones",
+    "listHint": "Ve nombres, responsables y coste. Los ajustes y resultados son privados.",
+    "name": "Nombre",
+    "type": "Tipo",
+    "owner": "Responsable",
+    "noOwner": "Nadie",
+    "state": "Estado",
+    "last": "Última ejecución",
+    "runs": "Ejecuciones este mes",
+    "month": "Coste este mes",
+    "show": "Mostrar",
+    "attention": "Requiere atención",
+    "pause": "Pausar",
+    "takeOver": "Hacerse cargo",
+    "pauseTitle": "¿Pausar «{name}»?",
+    "pauseHint": "Se avisa a la persona responsable. Solo un administrador puede activarla de nuevo.",
+    "takeTitle": "¿Hacerse cargo de «{name}»?",
+    "takeHint": "Usted pasa a ser responsable. Sigue en pausa hasta que la active y después usa su acceso. No verá los resultados anteriores.",
+    "taken": "«{name}» ya es suya. Está en pausa hasta que la active.",
+    "openTaken": "Revisar y activar",
+    "emptyTitle": "Aún no hay automatizaciones",
+    "emptyHint": "Aquí aparecen las automatizaciones de todas las personas."
   }
 }

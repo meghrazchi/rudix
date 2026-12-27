@@ -22,6 +22,7 @@ import {
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { Button } from "@/components/ui/Button";
 import type { TableColumn } from "@/components/ui/table/types";
+import { useUrlFilter, useUrlPage } from "@/components/ui/use-url-state";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import {
   bulkRetryFailedJobs,
@@ -62,10 +63,16 @@ function FailedJobs() {
   const t = useTranslations("adminFailedJobs");
   const word = useJobWords();
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<string | null>(null);
-  const [jobType, setJobType] = useState<string | null>(null);
-  const [retryable, setRetryable] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useUrlFilter<string>(
+    "status",
+    JOB_WORDS.statuses,
+  );
+  const [jobType, setJobType] = useUrlFilter<string>(
+    "type",
+    JOB_WORDS.jobTypes,
+  );
+  const [retryable, setRetryable] = useUrlFilter<string>("retryable", ["yes"]);
+  const [page, setPage] = useUrlPage();
   const [openId, setOpenId] = useState<string | null>(null);
 
   const query = {

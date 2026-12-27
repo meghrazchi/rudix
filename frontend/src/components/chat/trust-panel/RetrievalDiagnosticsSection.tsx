@@ -28,6 +28,10 @@ export function RetrievalDiagnosticsSection({
           }
         />
         <StatRow
+          label={t("diag.filesFound")}
+          value={retrievalDiagnostics.retrieved_document_count ?? null}
+        />
+        <StatRow
           label={t("diag.selectedChunks")}
           value={retrievalDiagnostics.selected_count ?? 0}
         />

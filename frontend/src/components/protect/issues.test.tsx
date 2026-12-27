@@ -134,20 +134,27 @@ describe("issue list", () => {
     expect(await screen.findByText("Issue a")).toBeInTheDocument();
     expect(screen.getByText("U-a")).toBeInTheDocument();
     expect(screen.getAllByText("Unknown")).toHaveLength(1);
+    // The source is a column on request.
+    const source = { name: "Source" };
+    expect(screen.queryByRole("columnheader", source)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Columns" }));
+    await user.click(screen.getByRole("checkbox", source));
+    expect(screen.getByRole("columnheader", source)).toBeInTheDocument();
+    await user.keyboard("{Escape}");
     expect(sent("GET /ai-security/issues")[0].query).toMatchObject({
       status: "open",
       limit: 50,
     });
 
     answer("GET /ai-security/issues", { items: [], next_cursor: null });
-    await screen.findByRole("option", { name: "Sharing rule" });
+    await screen.findByRole("option", { name: "Policy: Sharing rule" });
     await user.selectOptions(screen.getByLabelText("Status"), "resolved");
     await user.selectOptions(screen.getByLabelText("Severity"), "low");
     await user.selectOptions(screen.getByLabelText("Type"), "restricted_topic");
     await user.selectOptions(screen.getByLabelText("Source"), "mcp");
     await user.selectOptions(screen.getByLabelText("Policy"), "p1");
     await user.selectOptions(screen.getByLabelText("Last seen"), "7");
-    expect(await screen.findByText("No issues found")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing matches")).toBeInTheDocument();
     await waitFor(() =>
       expect(sent("GET /ai-security/issues").at(-1)?.query).toMatchObject({
         status: "resolved",
@@ -464,7 +471,12 @@ describe("timeline", () => {
           audience_kind: "channel",
           audience_size: 40,
         }),
-        step("e3", { available: false, kind: null, outcome: null }),
+        step("e3", {
+          available: false,
+          kind: null,
+          outcome: null,
+          surface: null,
+        }),
         step("e4", { kind: "teleport" }),
       ],
       next_cursor: null,
@@ -472,11 +484,13 @@ describe("timeline", () => {
     renderProtect(<IssuesPage initialIssueId="a" />);
     expect(
       await screen.findByText(
-        "link to an answer, anyone with the link, Documents: 2, Findings: 5",
+        "In the app, link to an answer, anyone with the link, Documents: 2, Findings: 5",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Stopped")).toBeInTheDocument();
-    expect(screen.getByText("slack.post, People: 40")).toBeInTheDocument();
+    expect(
+      screen.getByText("In the app, slack.post, People: 40"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/deleted after the retention/)).toBeInTheDocument();
     expect(screen.getByText("teleport")).toBeInTheDocument();
   });

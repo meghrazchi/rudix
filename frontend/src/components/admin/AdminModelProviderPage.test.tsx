@@ -92,7 +92,7 @@ beforeEach(() => {
 it("is for owners and admins", () => {
   signIn("member");
   renderWithProviders(<AdminModelProviderPage />);
-  expect(screen.getByText("Forbidden")).toBeInTheDocument();
+  expect(screen.getByText("You do not have access")).toBeInTheDocument();
   expect(m.policy).not.toHaveBeenCalled();
 });
 
@@ -141,7 +141,9 @@ it("asks again after an error of either request, and shows a refusal", async () 
   m.settings.mockRejectedValue(apiError(403));
   const second = renderWithProviders(<AdminModelProviderPage />);
   expect(
-    await screen.findByText("Forbidden", undefined, { timeout: 5000 }),
+    await screen.findByText("You do not have access", undefined, {
+      timeout: 5000,
+    }),
   ).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Change models" })).toBeNull();
   second.unmount();

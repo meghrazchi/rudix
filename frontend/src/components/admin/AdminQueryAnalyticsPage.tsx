@@ -5,10 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { ExportMenu } from "@/components/admin/insights/ExportMenu";
 import { periodWindows } from "@/components/admin/insights/period";
-import {
-  PeriodSelect,
-  usePeriod,
-} from "@/components/admin/insights/PeriodSelect";
+import { usePeriod } from "@/components/admin/insights/PeriodSelect";
 import { useCategoryLabel } from "@/components/admin/insights/use-category-label";
 import { useFigures } from "@/components/admin/insights/use-figures";
 import { GapTable } from "@/components/admin/quality/GapTable";
@@ -32,7 +29,7 @@ export function AdminQueryAnalyticsPage() {
   const t = useTranslations("answerQuality.gaps");
   const { state } = useAuthSession();
   const allowed = canViewAdminUsage(state.session?.role);
-  const [period, setPeriod] = usePeriod();
+  const [period] = usePeriod();
   const { current, previous } = periodWindows(period);
   const summary = useQuery({
     queryKey: queryKeys.queryAnalytics.summary(current),
@@ -59,8 +56,7 @@ export function AdminQueryAnalyticsPage() {
   const { data } = summary;
   return (
     <div className="space-y-6 px-4 py-6 lg:px-8">
-      <div className="flex flex-wrap items-center gap-2">
-        <PeriodSelect value={period} onChange={setPeriod} />
+      <div className="flex justify-end">
         <ExportMenu
           formats={["csv"]}
           fileName="query-analytics"

@@ -57,13 +57,10 @@ describe("CookiePreferencesModal", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows necessary category as always on and disabled", () => {
+  it("shows necessary cookies as always on, without a switch", () => {
     renderModal();
-    const necessaryToggle = screen.getByRole("switch", {
-      name: /necessary/i,
-    });
-    expect(necessaryToggle).toBeDisabled();
-    expect(necessaryToggle).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText("Always on")).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: /necessary/i })).toBeNull();
   });
 
   it("shows functional category as a toggleable switch", () => {

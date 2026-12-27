@@ -276,7 +276,7 @@ describe("CollectionsPage create", () => {
     renderPage();
     await screen.findByText("Beta");
     await userEvent.click(
-      screen.getByRole("button", { name: "New Collection" }),
+      screen.getByRole("button", { name: "New collection" }),
     );
   }
 
@@ -330,10 +330,10 @@ describe("CollectionsPage create", () => {
     await screen.findByText("No collections yet.");
     // The only button: the page header leaves it to the empty state.
     await userEvent.click(
-      screen.getByRole("button", { name: "New Collection" }),
+      screen.getByRole("button", { name: "New collection" }),
     );
     expect(
-      screen.getByRole("heading", { name: "New Collection" }),
+      screen.getByRole("heading", { name: "New collection" }),
     ).toBeInTheDocument();
   });
 
@@ -341,7 +341,7 @@ describe("CollectionsPage create", () => {
     mockAuth.role = "viewer";
     renderPage();
     await screen.findByText("Beta");
-    expect(screen.queryByRole("button", { name: "New Collection" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "New collection" })).toBeNull();
     await userEvent.click(
       screen.getByRole("button", { name: "Actions for Beta" }),
     );
@@ -360,7 +360,7 @@ describe("CollectionsPage edit", () => {
     await screen.findByText("Beta");
     await pick("Beta", "Edit");
     expect(
-      screen.getByRole("heading", { name: "Edit Collection" }),
+      screen.getByRole("heading", { name: "Edit collection" }),
     ).toBeInTheDocument();
     // Editing must not also open the drawer.
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
@@ -384,7 +384,7 @@ describe("CollectionsPage edit", () => {
     });
     expect(mockApi.setCollectionRules).not.toHaveBeenCalled();
     expect(
-      screen.queryByRole("heading", { name: "Edit Collection" }),
+      screen.queryByRole("heading", { name: "Edit collection" }),
     ).not.toBeInTheDocument();
   });
 
@@ -413,7 +413,7 @@ describe("CollectionsPage edit", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(
-      screen.queryByRole("heading", { name: "Edit Collection" }),
+      screen.queryByRole("heading", { name: "Edit collection" }),
     ).not.toBeInTheDocument();
   });
 

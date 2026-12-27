@@ -6,14 +6,17 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useForm } from "react-hook-form";
 
+import { Section } from "@/components/admin/insights/Section";
 import {
-  Card,
-  Field,
-  INPUT,
-  MutationError,
-  PRIMARY_BUTTON,
   QueryView,
-} from "@/components/protect/ui";
+  useChangeError,
+  useFieldError,
+} from "@/components/protect/parts";
+import { ProtectPage } from "@/components/protect/ProtectShell";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
 import { SkeletonBlock } from "@/components/states/SkeletonBlock";
 import {
   getProtectSettings,
@@ -47,6 +50,8 @@ function SettingsForm({
 }) {
   const t = useTranslations("protect.settings");
   const common = useTranslations("common");
+  const changeError = useChangeError();
+  const fieldError = useFieldError();
   const queryClient = useQueryClient();
   const form = useForm<ProtectSettingsFormValues>({
     resolver: zodResolver(protectSettingsFormSchema),
@@ -100,46 +105,34 @@ function SettingsForm({
                     ? t("defaultDays", { count: settings[name] })
                     : t("emptyForDefault")
                 }
-                error={errors[name]?.message}
+                error={fieldError(errors[name]?.message)}
               >
-                {(control) => (
-                  <input
-                    {...control}
-                    {...form.register(name)}
-                    inputMode="numeric"
-                    className={INPUT}
-                  />
-                )}
+                <Input {...form.register(name)} inputMode="numeric" />
               </Field>
             ),
           )}
         </div>
-        <div>
-          <label className="flex items-center gap-2 text-sm font-semibold">
-            <input
-              type="checkbox"
-              {...form.register("show_monitoring_notice")}
-            />
-            {t("showNotice")}
-          </label>
-          <p className="text-app-ink-muted text-xs">{t("showNoticeHint")}</p>
-        </div>
+        <Checkbox
+          label={t("showNotice")}
+          description={t("showNoticeHint")}
+          {...form.register("show_monitoring_notice")}
+        />
       </fieldset>
       {canManage ? (
         <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            className={PRIMARY_BUTTON}
-            disabled={save.isPending}
-          >
+          <Button type="submit" variant="primary" loading={save.isPending}>
             {common("save")}
-          </button>
+          </Button>
           <span role="status" className="text-app-success text-sm">
             {save.isSuccess ? t("saved") : ""}
           </span>
         </div>
       ) : null}
-      <MutationError error={save.error} />
+      {save.error ? (
+        <p role="alert" className="text-app-danger text-sm">
+          {changeError(save.error)}
+        </p>
+      ) : null}
     </form>
   );
 }
@@ -153,15 +146,15 @@ export function ProtectSettingsPage() {
     queryFn: getProtectSettings,
   });
   return (
-    <div className="space-y-6">
-      <Card title={t("title")} description={t("description")}>
+    <ProtectPage page="settings" description={t("description")}>
+      <Section title={t("title")}>
         <QueryView query={query}>
           {(settings) => (
             <SettingsForm settings={settings} canManage={canManage} />
           )}
         </QueryView>
-      </Card>
+      </Section>
       <ScopeLabelsSection canManage={canManage} />
-    </div>
+    </ProtectPage>
   );
 }

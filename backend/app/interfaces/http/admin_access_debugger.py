@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.access_check import check_member_access
 from app.auth.dependencies import require_permission
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.permission_service import PermissionService
@@ -25,16 +26,7 @@ from app.auth.policy_engine import (
     AuthorizationResult,
     DenyReason,
     PermissionResult,
-    PolicyEngine,
-    ResourceContext,
     ResourceType,
-    SubjectContext,
-)
-from app.auth.resource_context_builder import (
-    batch_get_explicit_denies,
-    batch_get_explicit_grants,
-    get_collection_ids_for_document,
-    get_subject_accessible_collection_ids,
 )
 from app.core.logging import get_logger
 from app.db.session import get_db_session
@@ -45,7 +37,6 @@ from app.models.user import User
 
 router = APIRouter(prefix="/admin/access-debugger", tags=["access-debugger"])
 
-_engine = PolicyEngine()
 _perm_svc = PermissionService()
 _audit = AuditLogService()
 _logger = get_logger("events.access_debugger")
@@ -164,6 +155,7 @@ _RULE_TO_LAYER: dict[str, str] = {
     "owner_admin_override": "role",
     "explicit_resource_deny": "document_acl",
     "explicit_resource_allow": "document_acl",
+    "source_access": "connector_acl",
     "collection_allow": "collection_policy",
     "connector_acl": "connector_acl",
     "feature_entitlement": "system_policy",
@@ -211,7 +203,8 @@ def _remediation_from_decision(
         )
     elif deny_reason == DenyReason.connector_acl_denied:
         suggestions.append(
-            "The user is not in the connector ACL. Re-sync the connector or update ACL in the source system."
+            "The source or its connector ACL does not show this item to the user. "
+            "Change the access there and sync again; an allow rule cannot open it."
         )
     elif deny_reason == DenyReason.feature_not_entitled:
         suggestions.append(
@@ -451,67 +444,20 @@ async def simulate_access(
         custom_role_id=member_row.custom_role_id,
     )
 
-    subject = SubjectContext(
-        user_id=payload.subject_user_id,
-        organization_id=str(organization_id),
-        roles=frozenset([member_row.role]),
-        resolved_permissions=resolved_perms,
-    )
-
-    # Build ResourceContext with real DB lookups
-    collection_ids: list[str] = []
-    subject_accessible_collection_ids: list[str] = []
-    explicit_allow_user_ids: list[str] = []
-    explicit_deny_user_ids: list[str] = []
-
-    resource_id_str = payload.resource_id
-    resource_uuid: UUID | None = None
-
-    if resource_id_str:
-        try:
-            resource_uuid = UUID(resource_id_str)
-        except ValueError:
-            resource_uuid = None
-
-        if resource_uuid and rt == ResourceType.document:
-            collection_ids = await get_collection_ids_for_document(db, document_id=resource_uuid)
-
-        # Load explicit grants / denies for this specific resource
-        grants_map = await batch_get_explicit_grants(
-            db,
-            organization_id=organization_id,
-            resource_type=rt,
-            resource_ids=[resource_id_str],
-        )
-        denies_map = await batch_get_explicit_denies(
-            db,
-            organization_id=organization_id,
-            resource_type=rt,
-            resource_ids=[resource_id_str],
-        )
-        explicit_allow_user_ids = grants_map.get(resource_id_str, [])
-        explicit_deny_user_ids = denies_map.get(resource_id_str, [])
-
-    # Subject's accessible collections (for collection_allow rule)
-    subject_accessible_collection_ids = await get_subject_accessible_collection_ids(
+    result = await check_member_access(
         db,
         organization_id=organization_id,
-        user_id=subject_uuid,
-        user_roles=[member_row.role],
-    )
-
-    resource = ResourceContext(
+        member=member_row,
+        action=act,
         resource_type=rt,
-        resource_id=resource_id_str,
-        organization_id=str(organization_id),
-        collection_ids=collection_ids,
-        explicit_allow_user_ids=explicit_allow_user_ids,
-        explicit_deny_user_ids=explicit_deny_user_ids,
-        subject_accessible_collection_ids=subject_accessible_collection_ids,
+        resource_id=payload.resource_id,
+        request_id=rid,
     )
-
-    # Run policy engine
-    result = _engine.authorize(subject, act, resource, request_id=rid)
+    resource_id_str = payload.resource_id
+    try:
+        resource_uuid = UUID(resource_id_str) if resource_id_str else None
+    except ValueError:
+        resource_uuid = None
 
     # Audit-log the simulation
     await _audit.record(

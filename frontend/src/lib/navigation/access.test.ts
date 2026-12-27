@@ -11,6 +11,7 @@ import {
   visibleNavItems,
 } from "@/lib/navigation/access";
 import { navItem } from "@/lib/navigation/definition";
+import { ROLE_PERMISSIONS } from "@/lib/role-permissions";
 
 function session(
   role: AppRole = "member",
@@ -42,7 +43,11 @@ describe("page of a path", () => {
     ["/documents/?tab=1", "documents"],
     ["/documents///", "documents"],
     ["/documents/doc-1#p2", "documents"],
-    ["/evaluations/runs/r1", "evaluations"],
+    ["/evaluations", "evaluations"],
+    ["/evaluations/sets/s1", "evaluations"],
+    ["/evaluations/runs/r1", "evaluationRuns"],
+    ["/evaluations/calibration", "evaluationRuns"],
+    ["/evaluations/schedules", "evaluationSchedules"],
     ["/evaluations/ab-tests", "abTests"],
     ["/user/anything", "profile"],
     ["/connectors", "connectors"],
@@ -135,6 +140,18 @@ describe("listed pages", () => {
     expect(denyReason(navItem("pipeline"), session("member"))).toBeNull();
   });
 
+  it("offers agent tasks to every role that may run agents", () => {
+    // Mirrors `agents:use` in backend/app/models/permissions.py.
+    for (const [role, permissions] of Object.entries(ROLE_PERMISSIONS)) {
+      const mayRun = permissions.has("agents:use");
+      const as = session(role as AppRole);
+      expect(keys({ session: as }).includes("agentTasks"), role).toBe(mayRun);
+      expect(denyReason(navItem("agentTasks"), as) === null, role).toBe(mayRun);
+    }
+    expect(ROLE_PERMISSIONS.reviewer.has("agents:use")).toBe(true);
+    expect(ROLE_PERMISSIONS.developer.has("agents:use")).toBe(true);
+  });
+
   it("hides a page only when its flag is known to be off", () => {
     expect(keys({ session: session(), flags: {} })).toContain("graph");
     expect(
@@ -143,6 +160,23 @@ describe("listed pages", () => {
     expect(
       keys({ session: session(), flags: { graph_explorer: false } }),
     ).not.toContain("graph");
+  });
+
+  it("lists a page that starts off only once its flag is known to be on", () => {
+    const list = (automations?: boolean) =>
+      keys({
+        session: session("admin"),
+        flags: automations === undefined ? {} : { automations },
+      });
+    expect(list()).not.toContain("automations");
+    expect(list(false)).not.toContain("automations");
+    expect(list(true)).toEqual(
+      expect.arrayContaining(["automations", "automationSettings"]),
+    );
+    // Like the server: a reviewer may not have automations.
+    expect(
+      keys({ session: session("reviewer"), flags: { automations: true } }),
+    ).not.toContain("automations");
   });
 
   it("groups by area in sidebar order without empty groups", () => {

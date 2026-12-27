@@ -172,7 +172,7 @@ describe("admin overview for owners and admins", () => {
     expect(links[4]).toHaveTextContent("2 sources have a problem");
   });
 
-  it("shows five figures with their change and a link to the page behind", async () => {
+  it("shows four figures with their change and a link to the page behind", async () => {
     replyWithData();
     render();
     const questions = await screen.findByRole("link", {
@@ -191,9 +191,6 @@ describe("admin overview for owners and admins", () => {
       name: /^Questions answered 90%/,
     });
     expect(answered).toHaveTextContent("+20 points");
-    expect(
-      screen.getByRole("link", { name: /^Documents ready 36/ }),
-    ).toHaveAttribute("href", "/admin/sources/health");
     // Lower cost is shown without judging it.
     const cost = screen.getByRole("link", { name: /^Estimated cost \$6.00/ });
     expect(cost).toHaveTextContent("-25%");
@@ -260,12 +257,31 @@ describe("admin overview for owners and admins", () => {
       await screen.findByText("Nothing needs your attention right now."),
     ).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getAllByText("No data yet")).toHaveLength(5),
+      expect(screen.getAllByText("No data yet")).toHaveLength(4),
     );
+    expect(
+      screen.getAllByText("Appears after the first question in chat."),
+    ).toHaveLength(2);
     expect(screen.queryByRole("region", { name: "Cost over time" })).toBeNull();
     expect(
       await screen.findByText("No open topics right now."),
     ).toBeInTheDocument();
+  });
+
+  it("says that the quality of answers was not recorded, not that nobody asked", async () => {
+    replyWithData();
+    api.current.reply({ "/admin/trust-analytics": { daily_trends: [] } });
+    render();
+    expect(
+      await screen.findByText(
+        "The server has not recorded how these questions were answered.",
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("region", { name: "Answer quality" }),
+      ).toBeNull(),
+    );
   });
 
   it("keeps the page when requests fail and retries only those", async () => {
@@ -287,7 +303,7 @@ describe("admin overview for owners and admins", () => {
     expect(
       within(attention()).getByText("7 new feedback entries"),
     ).toBeInTheDocument();
-    expect(await screen.findAllByText("Could not be loaded")).toHaveLength(5);
+    expect(await screen.findAllByText("Could not be loaded")).toHaveLength(4);
 
     replyWithData();
     await userEvent.click(retryAttention);
@@ -320,10 +336,10 @@ describe("admin overview for owners and admins", () => {
     api.current.reply({ "/admin/usage/dashboard": apiFailure(503) });
     render();
     const tiles = await screen.findAllByText("Could not be loaded");
-    expect(tiles).toHaveLength(3);
+    expect(tiles).toHaveLength(2);
     const chart = screen.getByRole("region", { name: "Cost over time" });
     await userEvent.click(within(chart).getByRole("button", { name: "Retry" }));
-    expect(await screen.findAllByText("Could not be loaded")).toHaveLength(3);
+    expect(await screen.findAllByText("Could not be loaded")).toHaveLength(2);
     replyWithData();
     const tile = screen.getAllByText("Could not be loaded")[0].parentElement!;
     await userEvent.click(within(tile).getByRole("button"));
@@ -367,30 +383,17 @@ describe("admin overview for owners and admins", () => {
 });
 
 describe("links to every page", () => {
-  it("lists every group and page an owner can open", () => {
+  it("does not repeat the navigation for those who see the figures", () => {
     render();
-    const links = screen.getByRole("region", { name: "All settings" });
-    expect(
-      within(links)
-        .getAllByRole("heading", { level: 3 })
-        .map((heading) => heading.textContent),
-    ).toEqual([
-      "People",
-      "Sources",
-      "AI and answers",
-      "Insights",
-      "Security",
-      "Developers",
-      "Organization",
-      "System",
-    ]);
-    expect(
-      within(links).getByRole("link", { name: "Audit log" }),
-    ).toHaveAttribute("href", "/admin/security/audit-log");
+    expect(screen.queryByRole("region", { name: "All settings" })).toBeNull();
   });
 
   it("asks nothing and shows no figure for a role without those pages", async () => {
     render("developer");
+    const links = screen.getByRole("region", { name: "All settings" });
+    expect(
+      within(links).getAllByRole("heading", { level: 3 }).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "API keys" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Members" })).toBeNull();
     expect(screen.queryByText("Needs attention")).toBeNull();
