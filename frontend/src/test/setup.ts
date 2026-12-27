@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
 import { createElement, forwardRef, type AnchorHTMLAttributes } from "react";
-import { afterEach, vi } from "vitest";
+import { afterAll, afterEach, vi } from "vitest";
 
 // findBy*/waitFor give up after 1 s by default, which a loaded CI runner can exceed for a
 // page that is already correct. A passing check still returns as soon as it holds.
@@ -71,6 +71,12 @@ vi.mock("next-intl/navigation", () => {
 
 afterEach(() => {
   cleanup();
+});
+
+// A test may end while a lazily loaded component is still loading. Coverage would then
+// record that file at a wrong position and report covered branches as missing.
+afterAll(async () => {
+  await vi.dynamicImportSettled();
 });
 
 // Provide next-intl translations in test environment using actual English messages.
