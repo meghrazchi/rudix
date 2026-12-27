@@ -14,7 +14,7 @@ import tests.cov_http_helpers  # noqa: F401  (sets required env before app impor
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
 from app.domains.agents.schemas import AgentRuntimeMode, AgentRuntimeRequest, ToolCall
-from app.domains.agents.services import DocumentIntelligenceToolService
+from app.domains.agents.services import DocumentIntelligenceToolService, document_intelligence_tools
 from app.domains.agents.services.runtime_plan import MAX_SELECTED_DOCUMENTS, build_plan
 from app.domains.documents.repositories.documents import DocumentRepository
 from app.domains.documents.services.ai_restriction import search_exclusions
@@ -216,3 +216,10 @@ async def test_without_a_match_the_recent_documents_follow(world: World) -> None
     output = await world.discover(FakeRetrieval([]), query="no such file")
     assert _ids(output) == [str(document)]
     assert output["sort_by"] == "updated_at"
+
+
+def test_an_open_vector_client_is_used_as_it_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = object()
+    monkeypatch.setattr(document_intelligence_tools.qdrant_module, "qdrant_client", client)
+    service = DocumentIntelligenceToolService()
+    assert service._resolve_qdrant_client() is client

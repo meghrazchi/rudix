@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.connectors.services.sync import notices
+from app.domains.connectors.services.sync import notices, writer
 from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
 from app.models.connector import ConnectorConnection
 from app.models.connector_sync import ConnectorSyncRun
@@ -129,3 +129,8 @@ async def test_a_notice_that_cannot_be_written_never_hides_the_failure(
     )
     assert status == "failed"
     assert await _notices(db_session, tenant.org_id) == []
+
+
+def test_an_item_that_was_never_stored_has_no_failure_to_clear() -> None:
+    writer._mark_failed(None)
+    writer._clear_failed(None)
