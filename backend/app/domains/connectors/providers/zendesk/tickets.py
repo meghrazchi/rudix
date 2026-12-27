@@ -1,4 +1,4 @@
-"""Ticket search and the calls that complete a ticket: comments, people, field names."""
+"""Ticket search and the calls that complete a ticket: comments and people."""
 
 from __future__ import annotations
 
@@ -50,16 +50,6 @@ async def _comments(client: ZendeskClient, ticket_id: int) -> list[dict[str, Any
     return comments
 
 
-async def field_names(client: ZendeskClient, settings: Settings) -> dict[str, str]:
-    if not settings.custom_field_ids:
-        return {}
-    names: dict[str, str] = {}
-    async for data in client.pages("/api/v2/ticket_fields"):
-        for field in records(data, "ticket_fields"):
-            names[str(field.get("id"))] = str(field.get("title") or field.get("id"))
-    return names
-
-
 async def complete_tickets(
     client: ZendeskClient, settings: Settings, tickets: Sequence[dict[str, Any]]
 ) -> list[tuple[dict[str, Any], str, ItemAccess]]:
@@ -81,11 +71,10 @@ async def complete_tickets(
         users.update({user.get("id"): user for user in records(data, "users")})
         identities.extend(e for e in data.get("identities") or [] if isinstance(e, dict))
     names = {key: str(user["name"]) for key, user in users.items() if user.get("name")}
-    custom = await field_names(client, settings) if found else {}
     result: list[tuple[dict[str, Any], str, ItemAccess]] = []
     for ticket, comments in found:
         assignee = users.get(ticket.get("assignee_id"))
         reader = person(assignee, identities) if assignee and is_staff(assignee) else None
-        text = ticket_text(ticket, comments, names, settings, custom)
+        text = ticket_text(ticket, comments, names, settings)
         result.append((ticket, text, ticket_access(ticket, reader)))
     return result

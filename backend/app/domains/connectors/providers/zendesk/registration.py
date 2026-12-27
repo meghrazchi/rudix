@@ -13,10 +13,12 @@ from app.models.enums import ConnectorAuthType, ConnectorCapability
 PROVIDER_KEY = "zendesk"
 # One lowercase DNS label: the only part of the host a customer can choose.
 SUBDOMAIN_PATTERN = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
-TICKET_FIELDS = ("status", "priority", "type", "tags", "created")
-DEFAULT_TICKET_FIELDS = ("status", "priority", "type", "tags")
 
-_IDS = {"type": "array", "items": {"type": "string", "pattern": "^[0-9]{1,20}$"}}
+_IDS = {
+    "type": "array",
+    "items": {"type": "string", "pattern": "^[0-9]{1,20}$"},
+    "default": [],
+}
 
 REGISTRATION = ProviderRegistration(
     key=PROVIDER_KEY,
@@ -43,49 +45,51 @@ REGISTRATION = ProviderRegistration(
             "Tickets are readable only by agents who can open them in Zendesk."
         ),
     ),
+    reports_access=True,
+    app_console_url="https://support.zendesk.com/hc/en-us/articles/4408845965210",
     config_schema={
         "type": "object",
         "properties": {
             "subdomain": {
                 "type": "string",
                 "pattern": f"^{SUBDOMAIN_PATTERN}$",
-                "title": "Subdomain",
-                "description": "The 'acme' of acme.zendesk.com.",
+                "title": "Zendesk subdomain",
+                "description": "For acme.zendesk.com, enter acme.",
             },
             "include_articles": {
                 "type": "boolean",
                 "default": True,
-                "title": "Include Help Center articles",
+                "title": "Include help center articles",
             },
             "include_tickets": {"type": "boolean", "default": True, "title": "Include tickets"},
             "include_all_ticket_statuses": {
                 "type": "boolean",
                 "default": False,
-                "title": "Include unsolved tickets",
-                "description": "Off: only solved and closed tickets.",
+                "title": "Include tickets that are not solved yet",
             },
             "include_internal_notes": {
                 "type": "boolean",
                 "default": False,
-                "title": "Include internal notes",
-                "description": "Internal notes become part of the ticket text.",
+                "title": "Include internal notes on tickets",
+                "description": "Notes that only your team sees become part of the ticket text.",
             },
-            "ticket_group_ids": {**_IDS, "title": "Ticket group IDs"},
-            "brand_ids": {**_IDS, "title": "Brand IDs (tickets)"},
             "history_months": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 120,
                 "default": 24,
-                "title": "Ticket history (months)",
+                "title": "Months of ticket history",
             },
-            "ticket_fields": {
-                "type": "array",
-                "items": {"type": "string", "enum": list(TICKET_FIELDS)},
-                "default": list(DEFAULT_TICKET_FIELDS),
-                "title": "Ticket fields in the text",
+            "ticket_group_ids": {
+                **_IDS,
+                "title": "Only these ticket groups",
+                "description": "Group numbers from Zendesk. Leave empty for all groups.",
             },
-            "custom_field_ids": {**_IDS, "title": "Custom ticket field IDs in the text"},
+            "brand_ids": {
+                **_IDS,
+                "title": "Only these brands (tickets)",
+                "description": "Brand numbers from Zendesk. Leave empty for all brands.",
+            },
         },
         "required": ["subdomain"],
         "additionalProperties": False,
@@ -93,8 +97,10 @@ REGISTRATION = ProviderRegistration(
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://{subdomain}.zendesk.com/oauth/authorizations/new",
         token_endpoint="https://{subdomain}.zendesk.com/oauth/tokens",
-        # Zendesk revokes with DELETE, which the shared client does not send.
-        revoke_endpoint=None,
+        revoke_endpoint="https://{subdomain}.zendesk.com/api/v2/oauth/tokens/current",
+        revoke_style="bearer_delete",
+        # Zendesk wants the scope again when the code is exchanged.
+        exchange_sends=("scope",),
         # Search export needs the broad read scope; it grants no write access.
         default_scopes=("read",),
         required_scopes=("read",),

@@ -127,6 +127,7 @@ def test_only_a_verified_primary_address_is_given() -> None:
         identity(verified=True, user_id=2),
         identity(verified=True, type="twitter"),
         identity(verified=True, value=5),
+        identity(verified=True, value="a" * 321),
     ):
         assert verified_email(1, [weak]) is None
 
@@ -364,7 +365,7 @@ async def test_long_conversations_are_cut(monkeypatch: pytest.MonkeyPatch) -> No
         assert len(await tickets._comments(client, 1)) == 2
 
     monkeypatch.setattr(normalizer, "MAX_TEXT_CHARS", 10)
-    text = ticket_text({"id": 1, "subject": "A long subject"}, [], {}, parse_settings({}), {})
+    text = ticket_text({"id": 1, "subject": "A long subject"}, [], {}, parse_settings({}))
     assert text == "A long sub\n[truncated]\n"
 
 
@@ -376,15 +377,13 @@ def test_text_helpers() -> None:
     assert timestamp(None).year == 1970
     assert timestamp("2026-01-01T00:00:00").tzinfo is not None
     assert ticket_title({"id": 4}) == "Ticket 4"
-    settings = parse_settings({"custom_field_ids": ["1", "2"], "ticket_fields": []})
     text = ticket_text(
-        {"id": 4, "custom_fields": [{"id": 1, "value": True}, {"id": 2, "value": False}]},
+        {"id": 4, "tags": [], "priority": None, "status": "open"},
         [{"public": True, "html_body": "<p>hi</p>", "author_id": 9}],
         {},
-        settings,
-        {"1": "Yes", "2": "No"},
+        parse_settings({}),
     )
-    assert "Yes: yes\nNo: no" in text and "Unknown author (1970-01-01 00:00 UTC):\nhi" in text
+    assert text == "Ticket 4\n\nStatus: open\n\nUnknown author (1970-01-01 00:00 UTC):\nhi\n"
 
 
 def test_article_url_falls_back_to_the_account_host() -> None:

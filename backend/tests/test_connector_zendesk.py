@@ -21,6 +21,8 @@ from app.domains.connectors.services.provider_adapter import (
     default_sync_adapter_registry,
 )
 from app.domains.connectors.services.provider_registry import default_provider_registry
+from app.domains.connectors.services.setup_schema import setup_fields
+from tests.connector_contract import setup_problems, shared_state
 from tests.test_connector_zendesk_support import FakeZendesk, article, credential, ticket
 
 ORG = str(uuid4())
@@ -89,11 +91,17 @@ def desk() -> FakeZendesk:
 def test_registration_and_plugin() -> None:
     assert plugin.PROVIDER_KEY == REGISTRATION.key == "zendesk"
     assert isinstance(plugin.ADAPTER, ZendeskConnectorAdapter)
-    assert default_provider_registry.require("zendesk") is REGISTRATION
+    assert default_provider_registry.require("zendesk") == REGISTRATION
     assert default_sync_adapter_registry.require("zendesk") is plugin.ADAPTER
     oauth = REGISTRATION.oauth
     assert oauth is not None
     assert oauth.default_scopes == ("read",)
+    assert oauth.exchange_sends == ("scope",)
+    assert oauth.revoke_style == "bearer_delete"
+    assert REGISTRATION.reports_access and REGISTRATION.source_field is None
+    assert [f.name for f in setup_fields(REGISTRATION) if f.step != "advanced"] == ["subdomain"]
+    assert setup_problems(REGISTRATION, plugin.ADAPTER) == []
+    assert shared_state(plugin.ADAPTER) == []
     assert (
         oauth.resolve_endpoint(oauth.token_endpoint, {"subdomain": "acme"})
         == "https://acme.zendesk.com/oauth/tokens"
@@ -261,29 +269,17 @@ async def test_several_pages(desk: FakeZendesk) -> None:
     assert deleted == {"ticket:14", "ticket:15", "ticket:16"}
 
 
-async def test_filters_and_fields(desk: FakeZendesk) -> None:
+async def test_filters(desk: FakeZendesk) -> None:
     desk.tickets = [
         ticket(11, group_id=5, brand_id=9),
         ticket(12, group_id=6, brand_id=9),
         ticket(13, group_id=5, brand_id=8, status="open"),
     ]
-    cred = credential(
-        history_months=1,
-        ticket_group_ids=["5"],
-        brand_ids=["9"],
-        ticket_fields=["created"],
-        custom_field_ids=["500", "501"],
-    )
+    cred = credential(history_months=1, ticket_group_ids=["5"], brand_ids=["9"])
     adapter = desk.adapter()
     items, _ = await full(adapter, cred)
     assert [key for key in items if key.startswith("ticket")] == ["ticket:11"]
     assert desk.queries[0].endswith("status:solved status:closed group:5 brand:9")
-    result = await adapter.download_file_content(
-        provider_item_id="ticket:11", mime_type=None, decrypted_credential=cred
-    )
-    assert result is not None
-    assert "Created: 2026-12-01T09:00:00Z\nProduct: x, y\n\n" in result[0].decode()
-
     open_too, _ = await full(
         adapter, credential(history_months=1, include_all_ticket_statuses=True)
     )
@@ -335,3 +331,36 @@ async def test_nothing_leaves_the_customer_host(desk: FakeZendesk) -> None:
     assert {request.url.host for request in desk.requests} == {"acme.zendesk.com"}
     assert all(request.method == "GET" for request in desk.requests)
     assert isinstance(desk.requests[0], httpx.Request)
+
+
+async def test_a_long_pause_asks_for_a_full_pass(desk: FakeZendesk) -> None:
+    adapter = desk.adapter()
+    _, cursor = await full(adapter, credential())
+    for started, needed in (("2026-01-01T00:00:00+00:00", True), (cursor["started_at"], False)):
+        flags, state = [], {**cursor, "started_at": started}
+        while True:
+            page = await adapter.delta_sync(
+                **_call(decrypted_credential=credential(), cursor=state)
+            )
+            flags.append(page.full_pass_needed)
+            assert page.next_cursor is not None
+            state = page.next_cursor
+            if not page.has_more:
+                break
+        assert flags[-1] is needed and not any(flags[:-1])
+
+
+async def test_one_adapter_keeps_nothing_between_connections(desk: FakeZendesk) -> None:
+    """Two organizations with the same token each read their own answers, every time."""
+    adapter = desk.adapter()
+    texts = []
+    for scope, body in (("org-a:1", "<p>ours</p>"), ("org-b:2", "<p>theirs</p>")):
+        desk.articles = [article(1, body=body)]
+        result = await adapter.download_file_content(
+            provider_item_id="article:1",
+            mime_type=None,
+            decrypted_credential=credential(connection_scope=scope),
+        )
+        assert result is not None
+        texts.append(result[0])
+    assert texts == [b"Article 1\n\nours\n", b"Article 1\n\ntheirs\n"]

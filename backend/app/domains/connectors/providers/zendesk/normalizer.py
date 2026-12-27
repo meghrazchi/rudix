@@ -20,6 +20,7 @@ from app.models.enums import ExternalItemType, ExternalItemVisibility
 
 MAX_TEXT_CHARS = 1_000_000
 UNKNOWN_AUTHOR = "Unknown author"
+TICKET_FIELDS = ("status", "priority", "type", "tags")
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _BLOCKS = frozenset(
     "address article blockquote br div dl dt dd figure h1 h2 h3 h4 h5 h6 hr li ol p pre "
@@ -98,24 +99,11 @@ def ticket_title(ticket: Mapping[str, Any]) -> str:
 def _value(value: object) -> str | None:
     if isinstance(value, list):
         return ", ".join(sorted(str(entry) for entry in value)) or None
-    if isinstance(value, bool):
-        return "yes" if value else "no"
     return None if value is None else str(value)
 
 
-def _ticket_fields(
-    ticket: Mapping[str, Any], settings: Settings, field_names: Mapping[str, str]
-) -> dict[str, str | None]:
-    keys = {"created": "created_at"}
-    fields = {
-        name.capitalize(): _value(ticket.get(keys.get(name, name)))
-        for name in settings.ticket_fields
-    }
-    values = {str(f.get("id")): f.get("value") for f in ticket.get("custom_fields") or []}
-    for field_id in settings.custom_field_ids:
-        if field_id in field_names:
-            fields[field_names[field_id]] = _value(values.get(field_id))
-    return fields
+def _ticket_fields(ticket: Mapping[str, Any]) -> dict[str, str | None]:
+    return {name.capitalize(): _value(ticket.get(name)) for name in TICKET_FIELDS}
 
 
 def ticket_text(
@@ -123,9 +111,8 @@ def ticket_text(
     comments: Sequence[Mapping[str, Any]],
     names: Mapping[object, str],
     settings: Settings,
-    field_names: Mapping[str, str],
 ) -> str:
-    """Subject, chosen fields, and the comments. Internal notes only when switched on."""
+    """Subject, a few fields, and the comments. Internal notes only when switched on."""
     entries: list[Entry] = []
     for comment in comments:
         public = comment.get("public") is True
@@ -145,7 +132,7 @@ def ticket_text(
     return _clip(
         render_document(
             ticket_title(ticket),
-            fields=_ticket_fields(ticket, settings, field_names),
+            fields=_ticket_fields(ticket),
             entries=entries,
         )
     )

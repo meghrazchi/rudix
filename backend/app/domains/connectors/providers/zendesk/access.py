@@ -50,7 +50,8 @@ def verified_email(user_id: object, identities: Collection[Mapping[str, Any]]) -
             identity.get("verified") is True if method is None else method in _STRONG_VERIFICATION
         )
         value = identity.get("value")
-        return value if verified and isinstance(value, str) else None
+        # A longer value is no address and would fail the principal, naming it in the error.
+        return value if verified and isinstance(value, str) and len(value) <= 320 else None
     return None
 
 

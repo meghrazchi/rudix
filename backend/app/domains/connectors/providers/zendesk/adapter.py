@@ -65,6 +65,8 @@ MAX_SEARCH_RESTARTS = 3
 WINDOW_DAYS = 30
 # The search index lags behind changes; repeats have the same hash and cost little.
 OVERLAP = timedelta(minutes=15)
+# Zendesk lists a deleted ticket for 30 days; an older gap needs a full pass.
+DELETED_LIST_DAYS = 29
 
 Cursor = dict[str, Any]
 
@@ -149,6 +151,7 @@ class ZendeskConnectorAdapter(ConnectorProviderAdapter):
         scope = _scope(organization_id, connection_id, external_source_id)
         state: Cursor = dict(cursor)
         items: list[DeltaItem] = []
+        gap = False
         async with zendesk_client(decrypted_credential, self._transport) as client:
             if state.get("phase", "done") == "done":
                 await _require_staff(client)
@@ -158,9 +161,15 @@ class ZendeskConnectorAdapter(ConnectorProviderAdapter):
             elif state["phase"] == "tickets":
                 items, state = await self._delta_tickets(client, scope, settings, state, page_size)
             else:
+                gap = _missed_deletions(state)
                 items, state = await _delta_deleted(client, state)
         finished = state["phase"] == "done"
-        return DeltaPage(items=items, next_cursor=state, has_more=not finished)
+        return DeltaPage(
+            items=items,
+            next_cursor=state,
+            has_more=not finished,
+            full_pass_needed=finished and gap,
+        )
 
     async def _delta_articles(
         self,
@@ -283,6 +292,11 @@ def _upsert(item: NormalizedExternalItem) -> DeltaItem:
 
 def _to_tickets(state: Cursor) -> Cursor:
     return {"phase": "tickets", "started_at": state["started_at"], "known": state["known"]}
+
+
+def _missed_deletions(state: Cursor) -> bool:
+    age = timestamp(state["started_at"]) - timestamp(state["since"])
+    return age > timedelta(days=DELETED_LIST_DAYS)
 
 
 def _new_cycle(previous: Cursor, settings: Settings) -> Cursor:

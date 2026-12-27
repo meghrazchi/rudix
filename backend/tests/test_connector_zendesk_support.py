@@ -44,7 +44,6 @@ def ticket(number: int, **extra: Any) -> dict[str, Any]:
         "group_id": 5,
         "brand_id": 9,
         "assignee_id": 1,
-        "custom_fields": [{"id": 500, "value": ["y", "x"]}, {"id": 501, "value": None}],
         "created_at": "2026-12-01T09:00:00Z",
         "updated_at": "2026-12-02T09:00:00Z",
         **extra,
@@ -145,8 +144,6 @@ class FakeZendesk:
             wanted = {int(i) for i in request.url.params["ids"].split(",")}
             users = [u for u in self.users if u["id"] in wanted]
             return httpx.Response(200, json={"users": users, "identities": self.identities})
-        if path == "/api/v2/ticket_fields":
-            return self._paged(request, "ticket_fields", [{"id": 500, "title": "Product"}])
         if path.startswith("/api/v2/tickets/"):
             found = [t for t in self.tickets if t["id"] == int(parts[-1])]
             return httpx.Response(200 if found else 404, json={"ticket": next(iter(found), None)})

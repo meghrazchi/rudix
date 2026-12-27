@@ -8,7 +8,7 @@ Provider key `zendesk`. Read only: every request is a `GET` to
 | Zendesk | Rudix item | Text |
 |---|---|---|
 | Help Center article (published) | `wiki_page` `article:<id>` | Title and body |
-| Ticket (solved and closed by default) | `issue` `ticket:<id>` | Subject, chosen fields, comments |
+| Ticket (solved and closed by default) | `issue` `ticket:<id>` | Subject, status, priority, type, tags, comments |
 
 Not synced: drafts, archived articles, attachments, community posts, other translations than
 the one the article list returns, side conversations.
@@ -35,7 +35,8 @@ Zendesk [ends the Incremental APIs for third-party integrations](https://support
 3. Connect with an admin account, giving the subdomain (`acme` for `acme.zendesk.com`).
 
 Such a client works for one Zendesk account. A Rudix deployment that serves several accounts
-needs a global OAuth client, which Zendesk has to approve.
+needs a global OAuth client, which Zendesk has to approve. A user only types the subdomain and
+signs in; there is nothing to pick.
 
 **Scope.** `read`: search export requires it
 ([reference](https://developer.zendesk.com/api-reference/ticketing/ticket-management/search/#export-search-results));
@@ -46,18 +47,16 @@ See also [grant type tokens](https://developer.zendesk.com/api-reference/ticketi
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `subdomain` | required | One lowercase host label |
+| `subdomain` | asked at connect | For `acme.zendesk.com`, `acme` |
 | `include_articles` | on | Help Center articles |
 | `include_tickets` | on | Tickets |
 | `include_all_ticket_statuses` | off | Also unsolved tickets |
 | `include_internal_notes` | off | Internal notes in the ticket text |
-| `ticket_group_ids` | all | Only these ticket groups |
-| `brand_ids` | all | Only tickets of these brands |
 | `history_months` | 24 | Tickets updated in this span (30-day months) |
-| `ticket_fields` | status, priority, type, tags | Also `created` |
-| `custom_field_ids` | none | Custom ticket fields in the text |
+| `ticket_group_ids` | all | Only these ticket groups (numbers) |
+| `brand_ids` | all | Only tickets of these brands (numbers) |
 
-A changed filter or note setting reaches unchanged tickets only with a full pass.
+Changing a setting starts a full pass.
 
 **Internal notes.** Ticket readers are agents only, so the notes are never meant for end
 users. They are still off by default: they often hold the most sensitive remarks, and an
@@ -106,23 +105,25 @@ ticket's group updates the ticket. An article's segment change is reported on th
 - Each ticket costs at least one comment request; ticket pages hold 25.
 - 1000 comments per ticket, 1,000,000 characters per item, 20 MB per answer, 50,000 articles.
 
-## Deletions that a delta can miss
+## Deletions and full passes
 
-A full pass is needed to remove:
+A delta does not see tickets deleted after they were archived, or permanently deleted before
+the next run. The regular full pass (`CONNECTOR_SYNC_FULL_PASS_DAYS`, 7 by default) removes
+them; with that set to 0 only a manual full sync does. A gap of more than 29 days between
+runs asks for a full pass by itself. A full pass reads the comments of every ticket in the
+history span, which takes a while on large accounts.
 
-- tickets deleted after they were archived, or permanently deleted before the next run
-  (the deleted list excludes them);
-- tickets deleted more than 30 days before the next run.
-
-Revocation at Zendesk is not automatic: disconnecting does not delete the token there. Delete
-it in Admin Center.
+Disconnecting revokes the token with `DELETE /api/v2/oauth/tokens/current`
+([reference](https://developer.zendesk.com/api-reference/ticketing/oauth/oauth_tokens/)).
+It is best effort: if Zendesk refuses it for a `read` token, delete the token in Admin Center.
 
 ## What the tests cannot prove
 
 The tests use handwritten answers. Not verified against a live account: that the search
 accepts both `updated>` and `updated<`; that a comment redaction changes the ticket's update
 time; that identities are side-loaded on user lists (without them nobody is matched by email);
-how an expired search cursor is answered (assumed 400 or 422); that `ticket_restriction` and
+how an expired search cursor is answered (assumed 400 or 422); that a `read` token may revoke
+itself; that `ticket_restriction` and
 custom roles behave as documented.
 
 ## Terms

@@ -7,10 +7,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from app.domains.connectors.providers.zendesk.registration import (
-    DEFAULT_TICKET_FIELDS,
-    TICKET_FIELDS,
-)
 from app.domains.connectors.services.provider_adapter import ConnectorPermissionError
 
 DEFAULT_HISTORY_MONTHS = 24
@@ -27,8 +23,6 @@ class Settings:
     group_ids: tuple[str, ...]
     brand_ids: tuple[str, ...]
     history_months: int
-    ticket_fields: tuple[str, ...]
-    custom_field_ids: tuple[str, ...]
 
 
 def _ids(credential: Mapping[str, Any], name: str) -> tuple[str, ...]:
@@ -45,8 +39,6 @@ def parse_settings(credential: Mapping[str, Any]) -> Settings:
     months = credential.get("history_months") or DEFAULT_HISTORY_MONTHS
     if not isinstance(months, int) or not 1 <= months <= 120:
         raise ConnectorPermissionError("Zendesk setting 'history_months' is not valid")
-    fields = credential.get("ticket_fields")
-    chosen = DEFAULT_TICKET_FIELDS if fields is None else fields
     return Settings(
         subdomain=str(credential.get("subdomain") or ""),
         include_articles=credential.get("include_articles") is not False,
@@ -56,8 +48,6 @@ def parse_settings(credential: Mapping[str, Any]) -> Settings:
         group_ids=_ids(credential, "ticket_group_ids"),
         brand_ids=_ids(credential, "brand_ids"),
         history_months=months,
-        ticket_fields=tuple(name for name in TICKET_FIELDS if name in chosen),
-        custom_field_ids=_ids(credential, "custom_field_ids"),
     )
 
 
