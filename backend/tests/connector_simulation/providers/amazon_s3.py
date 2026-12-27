@@ -94,13 +94,12 @@ class AmazonS3(Service):
         super().__init__(name)
         self.auth: AccessKey = AccessKey(name, self.sign_in)
         # What the credential holds after connecting.
-        self.sign_in.keeps["service_account_json"] = self.account()  # type: ignore[assignment]
+        self.sign_in.keeps["service_account_json"] = self.key_fields()  # type: ignore[assignment]
 
-    def account(self) -> dict[str, str]:
-        """What the administrator types in."""
+    def key_fields(self, wrong: str = "") -> dict[str, str]:
         return {
             "access_key_id": self.auth.key_id,
-            "secret_access_key": self.auth.access,
+            "secret_access_key": wrong or self.auth.access,
             "region": _REGION,
             "bucket": self.bucket,
         }
