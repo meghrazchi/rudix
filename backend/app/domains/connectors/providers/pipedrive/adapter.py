@@ -24,6 +24,7 @@ from app.domains.connectors.providers.pipedrive.normalizer import (
 from app.domains.connectors.providers.pipedrive.passes import delta_page, full_page
 from app.domains.connectors.providers.pipedrive.reader import Reader
 from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
     ConnectorPermissionError,
     ConnectorProviderAdapter,
     DeltaPage,
@@ -109,11 +110,13 @@ class PipedriveConnectorAdapter(ConnectorProviderAdapter):
             try:
                 if kind == "file":
                     row = await reader.file_row(key)
-                    there = row is not None and reader.file_links(row) is not None
+                    there = row is not None and await reader.live_links(row) is not None
                 else:
                     there = await reader.record(kind, key) is not None
             except ConnectorPermissionError:
                 there = False
+            except ConnectorContentError:
+                continue  # not readable now, so not known to be gone
             if not there:
                 gone.add(item.provider_item_id)
         return gone
@@ -135,7 +138,7 @@ class PipedriveConnectorAdapter(ConnectorProviderAdapter):
         reader = self._reader(decrypted_credential, organization_id=nobody, connection_id=nobody)
         if kind == "file":
             row = await reader.file_row(key)
-            links = reader.file_links(row) if row is not None else None
+            links = await reader.live_links(row) if row is not None else None
             if row is None or links is None:
                 return None
             access = await reader.access(links)

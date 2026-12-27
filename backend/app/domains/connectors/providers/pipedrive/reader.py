@@ -102,6 +102,7 @@ class Reader:
         self._directory: Directory | None = None
         self._permitted: dict[tuple[str, str], frozenset[int] | None] = {}
         self._names: dict[tuple[str, str], str | None] = {}
+        self._there: dict[tuple[str, str], bool] = {}
         self._lists: dict[str, dict[int, str]] = {}
 
     # -- people and permissions -------------------------------------------------
@@ -120,11 +121,13 @@ class Reader:
 
     async def permitted(self, kind: str, key: str) -> frozenset[int] | None:
         """The users Pipedrive permits to see a record; None when it does not tell."""
+        if kind not in _PLURAL:
+            return None
         if (kind, key) not in self._permitted:
             found: frozenset[int] | None = None
             try:
                 payload = await self.client.get(f"/api/v1/{_PLURAL[kind]}/{key}/permittedUsers")
-            except (PipedriveNotFoundError, ConnectorPermissionError):
+            except (ConnectorContentError, ConnectorPermissionError):
                 payload = {}
             data = payload.get("data")
             if isinstance(data, list) and all(type(value) is int for value in data):
@@ -165,7 +168,7 @@ class Reader:
         if (kind, key) not in self._names:
             try:
                 payload = await self.client.get(f"/api/v2/{_PLURAL[kind]}/{key}")
-            except (PipedriveNotFoundError, ConnectorPermissionError):
+            except (ConnectorContentError, ConnectorPermissionError):
                 payload = {}
             data = payload.get("data")
             name = data.get("name") if isinstance(data, dict) else None
@@ -282,12 +285,27 @@ class Reader:
         ]
         if not links or f"{links[0][0]}s" not in self.config.objects:
             return None
-        if person := record_id("person", row.get("person_id")):
-            links.append(("person", person))
+        # Who sees a product or a project is not known here, so such a file stays closed.
+        for kind in ("person", "product", "project"):
+            if key := record_id(kind, row.get(f"{kind}_id")):
+                links.append((kind, key))
         return links
 
-    async def build_file(self, row: Mapping[str, Any]) -> NormalizedExternalItem | None:
+    async def live_links(self, row: Mapping[str, Any]) -> list[tuple[str, str]] | None:
+        """``file_links``, but None when the record of the file is deleted or converted."""
         links = self.file_links(row)
+        if links is None:
+            return None
+        parent = links[0]
+        if parent not in self._there:
+            try:
+                self._there[parent] = await self.record(*parent) is not None
+            except ConnectorPermissionError:
+                self._there[parent] = True  # it exists; its readers decide
+        return links if self._there[parent] else None
+
+    async def build_file(self, row: Mapping[str, Any]) -> NormalizedExternalItem | None:
+        links = await self.live_links(row)
         if links is None:
             return None
         return file_item(row, links[0], await self.access(links), **self._owner())

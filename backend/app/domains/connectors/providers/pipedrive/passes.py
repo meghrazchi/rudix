@@ -16,7 +16,6 @@ from typing import Any
 
 from app.domains.connectors.providers.pipedrive.client import (
     Params,
-    PipedriveNotFoundError,
 )
 from app.domains.connectors.providers.pipedrive.normalizer import KINDS, parse_time, record_id
 from app.domains.connectors.providers.pipedrive.reader import (
@@ -26,7 +25,9 @@ from app.domains.connectors.providers.pipedrive.reader import (
     page_v1,
     page_v2,
 )
+from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
     ConnectorPermissionError,
     DeltaItem,
     DeltaPage,
@@ -39,6 +40,8 @@ OVERLAP = timedelta(minutes=10)
 # More removals than this in one run are checked by a full pass instead of being believed.
 MAX_DELTA_REMOVALS = 20
 _MAX_FILE_PAGES = 5
+# Most files can be mail attachments: so many list pages are read until one file is wanted.
+_MAX_QUIET_PAGES = 10
 
 # stage -> (object, path, record kind)
 _FULL = (
@@ -117,14 +120,18 @@ async def full_page(reader: Reader, cursor: Mapping[str, Any], page_size: int) -
         return ItemPage(items=[])
     _, path, kind = _FULL[stage]
     at = cursor["at"] if stage == int(cursor["stage"]) else None
-    rows, following = await _list(reader, path, kind, at, page_size)
-    items = []
-    for row in rows:
-        if kind == "file":
-            if item := await reader.build_file(row):
+    items: list[NormalizedExternalItem] = []
+    following: Any = None
+    for _page in range(_MAX_QUIET_PAGES):
+        rows, following = await _list(reader, path, kind, at, page_size)
+        for row in rows:
+            if (kind == "file" or not is_gone(kind, row)) and (
+                item := await _item(reader, kind, row)
+            ):
                 items.append(item)
-        elif not is_gone(kind, row):
-            items.append((await reader.build_record(kind, row))[0])
+        if items or following is None:
+            break
+        at = following
     if following is None:
         upcoming = _next_stage(reader, _FULL, stage + 1)
         if upcoming is None:
@@ -133,6 +140,17 @@ async def full_page(reader: Reader, cursor: Mapping[str, Any], page_size: int) -
     return ItemPage(
         items=items, next_cursor={**cursor, "stage": stage, "at": following}, has_more=True
     )
+
+
+async def _item(reader: Reader, kind: str, row: Mapping[str, Any]) -> NormalizedExternalItem | None:
+    """None for a file that is not wanted, and for something that cannot be read: one such
+    record must not end every run. ``find_gone`` keeps what is still there."""
+    try:
+        if kind == "file":
+            return await reader.build_file(row)
+        return (await reader.build_record(kind, row))[0]
+    except ConnectorContentError:
+        return None
 
 
 async def delta_page(reader: Reader, cursor: Mapping[str, Any], page_size: int) -> DeltaPage:
@@ -179,7 +197,9 @@ async def delta_page(reader: Reader, cursor: Mapping[str, Any], page_size: int) 
         stage = None if upcoming is None else upcoming
     if stage is None:
         done = {"phase": "delta", "since": state["started"], "people": directory.fingerprint}
-        return DeltaPage(items=changes, next_cursor=done, full_pass_needed=state["again"])
+        # Also when people changed since the first page of these changes.
+        again = state["again"] or state["people"] != directory.fingerprint
+        return DeltaPage(items=changes, next_cursor=done, full_pass_needed=again)
     return DeltaPage(
         items=changes, next_cursor={**state, "stage": stage, "at": following}, has_more=True
     )
@@ -190,10 +210,11 @@ async def _changed(reader: Reader, kind: str, row: Mapping[str, Any]) -> list[De
     key = record_id(kind, row.get("id"))
     if key is None:
         return []
-    if is_gone(kind, row):
-        return [DeltaItem(provider_item_id=f"{kind}:{key}", is_deleted=True)]
-    item, _ = await reader.build_record(kind, row)
-    changes = [DeltaItem(provider_item_id=item.provider_item_id, item=item)]
+    changes: list[DeltaItem] = []
+    if gone := is_gone(kind, row):
+        changes.append(DeltaItem(provider_item_id=f"{kind}:{key}", is_deleted=True))
+    elif item := await _item(reader, kind, row):
+        changes.append(DeltaItem(provider_item_id=item.provider_item_id, item=item))
     if kind == "lead" or not reader.config.include_files or not row.get("files_count"):
         return changes
     start: int | None = 0
@@ -203,9 +224,16 @@ async def _changed(reader: Reader, kind: str, row: Mapping[str, Any]) -> list[De
             files, start = await page_v1(
                 reader.client, f"/api/v1/{kind}s/{key}/files", params, start or 0
             )
-        except PipedriveNotFoundError:
+        except ConnectorContentError:
             break  # removed meanwhile; the next run reports it
-        changes += await _file_changes(reader, files)
+        if gone:
+            changes += [
+                DeltaItem(provider_item_id=f"file:{file['id']}", is_deleted=True)
+                for file in files
+                if (links := reader.file_links(file)) and links[0] == (kind, key)
+            ]
+        else:
+            changes += await _file_changes(reader, files)
         if start is None:
             break
     return changes
@@ -216,7 +244,7 @@ async def _file_changes(reader: Reader, rows: list[dict[str, Any]]) -> list[Delt
     for row in rows:
         if row.get("active_flag") is False and (key := record_id("file", row.get("id"))):
             changes.append(DeltaItem(provider_item_id=f"file:{key}", is_deleted=True))
-        elif item := await reader.build_file(row):
+        elif item := await _item(reader, "file", row):
             changes.append(DeltaItem(provider_item_id=item.provider_item_id, item=item))
     return changes
 
@@ -239,9 +267,8 @@ async def _noted(reader: Reader, notes: list[dict[str, Any]]) -> list[DeltaItem]
         # A record that is gone is reported by its own list or by the full pass.
         try:
             row = await reader.record(kind, key)
-        except ConnectorPermissionError:
+        except (ConnectorPermissionError, ConnectorContentError):
             continue  # a note on a record the connected person cannot open
-        if row:
-            item, _ = await reader.build_record(kind, row)
+        if row and (item := await _item(reader, kind, row)):
             changes.append(DeltaItem(provider_item_id=item.provider_item_id, item=item))
     return changes

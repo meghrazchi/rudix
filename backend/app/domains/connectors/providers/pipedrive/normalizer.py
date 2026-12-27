@@ -78,7 +78,11 @@ def html_to_text(value: Any) -> str:
 def money(amount: Any, currency: Any) -> str | None:
     if isinstance(amount, bool) or not isinstance(amount, int | float):
         return None
-    return f"{amount:g} {currency or ''}".strip() if abs(amount) < 1e15 else str(amount)
+    if abs(amount) >= 1e15:
+        return str(amount)
+    # Every digit counts: ``:g`` would round 1234567 to 1.23457e+06.
+    digits = f"{amount:.4f}".rstrip("0").rstrip(".")
+    return f"{digits} {currency or ''}".strip()
 
 
 def title_of(kind: str, row: Mapping[str, Any], key: str) -> str:

@@ -42,11 +42,13 @@ list the members of a visibility group. The connector therefore asks `permittedU
 deal, organization, lead, and linked contact, and trusts only that list.
 
 - **Everyone**: only when every active user of the company is on the list, and the connected
-  person is a global administrator (else the user list might be partial).
+  person is a global administrator (else the user list might be partial). With a single active user
+  nothing is open to everyone, because a private record looks the same there.
 - **Otherwise**: the users on the list, one by one. No groups are used.
 - **Unknown (closed)**: the list cannot be read (403, 404, or an unexpected answer).
 - A file is readable only by people who may see every record it hangs on (deal or lead,
-  organization, contact).
+  organization, contact). A file that also hangs on a product or project stays closed (unknown),
+  because their readers are not asked for. A file goes when its deal or lead is deleted or converted.
 - Note text follows the record that holds it. A note goes to a deal or lead when it is linked to
   one, and to an organization only when it is linked to nothing else.
 
@@ -63,13 +65,14 @@ another address in Pipedrive sees only what everyone may read.
 | Change | Arrives |
 |---|---|
 | New or edited deal, organization, lead, note, or new file | next sync |
-| Deleted deal | next sync |
+| Deleted deal, and its files as far as Pipedrive still lists them | next sync |
 | Visibility of one record changed (and the files of that deal or organization) | next sync, as far as Pipedrive moves `update_time` |
 | Users added, deactivated, or their role or rights changed | the sync after the next one (full pass) |
 | Deleted organization, lead, note, or file; a converted lead; a person moved to another visibility group; a contact's visibility; files of a lead | next full pass (`CONNECTOR_SYNC_FULL_PASS_DAYS`) |
 
 More than 20 removals in one delta run are not believed; a full pass checks them. After a full
-pass every missing item is read by id before it is removed.
+pass every missing item is read by id before it is removed. A record that Pipedrive refuses to
+answer about (400) is passed over and stays as it was.
 
 ## Limits
 
