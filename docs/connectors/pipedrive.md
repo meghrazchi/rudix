@@ -41,10 +41,13 @@ company), but the same number means different things on different plans, and the
 list the members of a visibility group. The connector therefore asks `permittedUsers` for every
 deal, organization, lead, and linked contact, and trusts only that list.
 
-- **Everyone**: only when every active user of the company is on the list, and the connected
-  person is a global administrator (else the user list might be partial). With a single active user
-  nothing is open to everyone, because a private record looks the same there.
-- **Otherwise**: the users on the list, one by one. No groups are used.
+- **All Pipedrive users**: when every active user of the company is on the list, and the connected
+  person is a global administrator (else the user list might be partial). The item names one group;
+  its members are the active users, read after every sync. Nothing is ever `public`: members of the
+  Rudix organization without an active Pipedrive user see nothing.
+- A user who joins later is not in that group until the full pass that follows has asked Pipedrive
+  again. A deactivated user who is activated again is in it at once.
+- **Otherwise**: the users on the list, one by one.
 - **Unknown (closed)**: the list cannot be read (403, 404, or an unexpected answer).
 - A file is readable only by people who may see every record it hangs on (deal or lead,
   organization, contact). A file that also hangs on a product or project stays closed (unknown),
@@ -58,7 +61,7 @@ address is confirmed with a code sent to it, but for single sign-on accounts the
 to the old address. An address opens documents only to the Rudix member it belongs to.
 
 Account linking is not offered: people are matched by their email address. A Rudix member who uses
-another address in Pipedrive sees only what everyone may read.
+another address in Pipedrive sees nothing.
 
 ## When changes arrive
 

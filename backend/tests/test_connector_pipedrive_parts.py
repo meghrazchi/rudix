@@ -176,9 +176,10 @@ async def test_a_file_over_the_limit_is_not_read() -> None:
 def test_who_may_see_a_name() -> None:
     people = {1: User("a", None, True), 2: User("b", None, True), 3: User("c", None, False)}
     directory = Directory(users=people, complete=True, fingerprint="f")
+    everyone = ItemAccess.restricted([AccessPrincipal.group("users:2")])
     two = ItemAccess.restricted([AccessPrincipal.user("2")])
-    assert all_may_read(ItemAccess.public(), frozenset({1, 2}), directory)
-    assert not all_may_read(ItemAccess.public(), frozenset({1}), directory)
+    assert all_may_read(everyone, frozenset({1, 2}), directory)
+    assert not all_may_read(everyone, frozenset({1}), directory)
     assert all_may_read(two, frozenset({2}), directory)
     assert not all_may_read(two, frozenset({1}), directory)
     assert not all_may_read(two, None, directory)

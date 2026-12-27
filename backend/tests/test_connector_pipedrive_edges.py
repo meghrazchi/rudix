@@ -7,10 +7,9 @@ from typing import Any
 import httpx
 import pytest
 
-from app.domains.connectors.providers.pipedrive.access import Directory, User, item_access
 from app.domains.connectors.providers.pipedrive.normalizer import money
 from app.domains.connectors.schemas.access import ItemAccessMode
-from app.domains.connectors.services.provider_adapter import MissingItem
+from app.domains.connectors.services.provider_adapter import ConnectorPermissionError, MissingItem
 from tests.test_connector_pipedrive import IDS, Fake, ok
 
 
@@ -42,12 +41,47 @@ def test_amounts_keep_every_digit(amount: float, text: str) -> None:
     assert money(amount, "EUR") == text
 
 
-def test_one_user_is_not_everyone() -> None:
-    """The private record of the only user looks like one for the whole company."""
-    alone = {1: User("a", "a@acme.example.test", True), 2: User("b", None, False)}
-    access = item_access(frozenset({1}), Directory(alone, complete=True, fingerprint="f"))
-    assert access.mode is ItemAccessMode.restricted
-    assert [reader.provider_id for reader in access.readers] == ["1"]
+async def test_what_all_users_may_read_is_open_to_them_only(fake: Fake) -> None:
+    """Never to members of the Rudix organization without a Pipedrive seat."""
+    service = fake.service
+    items, _ = await fake.full()
+    assert not any(
+        item.access and item.access.mode is ItemAccessMode.public_in_source
+        for item in items.values()
+    )
+    access = items[service.first].access
+    assert access is not None
+    [group] = access.readers
+    assert (group.kind.value, group.provider_id) == ("group", "users:3")
+
+    people = [service._user(number) for number in (1, 2, 3)]
+    people[1]["active_flag"] = False
+    people[2]["activated"] = False
+    # Joined after the listing: nothing says yet that this user may read the record.
+    people.append({**people[0], "id": 4, "is_you": False})
+    fake.on("/api/v1/users", ok(people))
+    asked = [group.provider_id, "users:4", "other"]
+    found = await fake.adapter.fetch_group_members(
+        group_ids=asked, decrypted_credential=fake.credential
+    )
+    assert {entry.group_id: [m.provider_id for m in entry.members] for entry in found} == {
+        "users:3": ["1", "3"],
+        "users:4": ["1", "3", "4"],
+        "other": [],
+    }
+    assert [member.email for member in found[0].members] == [service.person_of(1), None]
+
+
+async def test_no_groups_and_unreadable_users(fake: Fake) -> None:
+    none = await fake.adapter.fetch_group_members(
+        group_ids=[], decrypted_credential=fake.credential
+    )
+    assert none == [] and fake.paths == []
+    fake.on("/api/v1/users", httpx.Response(403))
+    with pytest.raises(ConnectorPermissionError):
+        await fake.adapter.fetch_group_members(
+            group_ids=["users:3"], decrypted_credential=fake.credential
+        )
 
 
 async def test_files_go_with_their_deleted_deal(fake: Fake) -> None:

@@ -13,6 +13,7 @@ from typing import Any, ClassVar
 
 import httpx
 
+from app.domains.connectors.providers.pipedrive.access import group_members
 from app.domains.connectors.providers.pipedrive.client import PipedriveClient
 from app.domains.connectors.providers.pipedrive.config import PipedriveConfig
 from app.domains.connectors.providers.pipedrive.normalizer import (
@@ -23,6 +24,7 @@ from app.domains.connectors.providers.pipedrive.normalizer import (
 )
 from app.domains.connectors.providers.pipedrive.passes import delta_page, full_page
 from app.domains.connectors.providers.pipedrive.reader import Reader
+from app.domains.connectors.schemas.access import GroupMembers
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
@@ -120,6 +122,15 @@ class PipedriveConnectorAdapter(ConnectorProviderAdapter):
             if not there:
                 gone.add(item.provider_item_id)
         return gone
+
+    async def fetch_group_members(
+        self, *, group_ids: Sequence[str], decrypted_credential: dict
+    ) -> list[GroupMembers]:
+        """Active users only; a list of users that cannot be read fails the call."""
+        if not group_ids:
+            return []
+        directory = await self._reader(decrypted_credential).directory()
+        return [group_members(group_id, directory) for group_id in group_ids]
 
     async def download_file_content(
         self,

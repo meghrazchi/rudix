@@ -131,7 +131,7 @@ async def test_full_pass_and_a_repeat_give_the_same(fake: Fake) -> None:
         key: item.content_hash for key, item in again.items()
     }
     first = items[service.first]
-    assert first.access is not None and first.access.mode is ItemAccessMode.public_in_source
+    assert readers(first) == {"users:3"}
     second = items[service.second]
     assert readers(second) == {"1", "2"}
     assert second.access is not None
@@ -195,12 +195,15 @@ async def test_permissions_that_cannot_be_read_close_the_item(
     assert "Pat Buyer" not in await fake.text(items[fake.service.first])
 
 
-async def test_without_a_company_admin_nothing_is_public(fake: Fake) -> None:
+async def test_without_a_company_admin_no_group_is_named(fake: Fake) -> None:
     users = [{**fake.service._user(number), "is_you": False} for number in (1, 2, 3)]
     fake.on("/api/v1/users", ok(users))
     fake.on("/api/v1/users/me", ok({"id": 2, "active_flag": True, "access": []}))
     items, _ = await fake.full()
     assert all(item.access and item.access.mode.value == "restricted" for item in items.values())
+    assert not any(
+        reader.startswith("users") for item in items.values() for reader in readers(item)
+    )
 
 
 async def test_notes_of_other_records_stay_out_of_an_organization(fake: Fake) -> None:
