@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from app.domains.connectors.schemas.access import GroupMembers
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
@@ -73,6 +73,15 @@ class DeltaPage:
     full_pass_needed: bool = False
 
 
+@dataclass(frozen=True)
+class MissingItem:
+    """A stored item that a full pass did not list."""
+
+    provider_item_id: str
+    item_type: str
+    provider_parent_id: str | None = None
+
+
 @dataclass
 class SourcePage:
     """Selectable sources; ``next_cursor`` is None on the last page."""
@@ -87,6 +96,10 @@ class ConnectorProviderAdapter(ABC):
     Each adapter is stateless; all I/O context (connection, decrypted credential,
     source config) is passed per-call so adapters can be reused across organizations.
     """
+
+    # On for a provider whose full listing is not a complete inventory, such as a search: the
+    # engine then removes a missing item only when ``find_gone`` confirms it.
+    listing_may_omit: ClassVar[bool] = False
 
     @abstractmethod
     async def list_items(
@@ -115,6 +128,21 @@ class ConnectorProviderAdapter(ABC):
         page_size: int,
     ) -> DeltaPage:
         """Incremental-sync page fetch.  Return only items changed since cursor."""
+
+    async def find_gone(
+        self,
+        *,
+        items: Sequence[MissingItem],
+        provider_source_id: str | None,
+        decrypted_credential: dict,
+    ) -> set[str]:
+        """Which of the items a full pass did not list are gone; see ``listing_may_omit``.
+
+        Read each one by id. Gone means deleted, in the trash, not shared any more, or outside
+        of what is chosen now. Leave out an item when the answer is unclear; raise when the
+        source does not answer, and the run asks again later.
+        """
+        return {item.provider_item_id for item in items}
 
     async def fetch_attachments(
         self,

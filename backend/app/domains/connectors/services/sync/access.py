@@ -14,11 +14,13 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.logging import get_logger
 from app.domains.connectors.repositories.item_access import ItemAccessRepository
 from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
+from app.domains.connectors.services.deadline import with_deadline
 from app.domains.connectors.services.sync import lease
-from app.domains.connectors.services.sync.context import RunContext
+from app.domains.connectors.services.sync.context import RunContext, finalize_checkpoint
 from app.domains.connectors.services.sync.scope import SyncScope
 from app.models.connector_sync import ConnectorSyncRun
 
@@ -27,6 +29,7 @@ if TYPE_CHECKING:
 
 _logger = get_logger("connectors.sync_engine")
 _GROUPS_PER_CALL = 20
+_GROUPS_DONE = "groups_done"
 
 
 class SyncAccessWriter:
@@ -67,11 +70,18 @@ class SyncAccessWriter:
             group_ids = await self.repository.group_ids(
                 session, organization_id=ctx.organization_id, connection_id=ctx.connection_id
             )
+        # A run that continues in a new task goes on after the last group it saved.
+        done = str(ctx.state.notes.get(_GROUPS_DONE, ""))
+        group_ids = sorted(group_id for group_id in group_ids if group_id > done)
         for start in range(0, len(group_ids), _GROUPS_PER_CALL):
+            ctx.check_budget()
             batch = group_ids[start : start + _GROUPS_PER_CALL]
             try:
-                groups = await ctx.adapter.fetch_group_members(
-                    group_ids=batch, decrypted_credential=ctx.decrypted
+                groups = await with_deadline(
+                    ctx.adapter.fetch_group_members(
+                        group_ids=batch, decrypted_credential=ctx.decrypted
+                    ),
+                    settings.connector_sync_call_timeout_seconds,
                 )
             except Exception as exc:
                 _logger.warning(
@@ -90,6 +100,7 @@ class SyncAccessWriter:
         self, scope: SyncScope, ctx: RunContext, asked: Sequence[str], groups: list[GroupMembers]
     ) -> None:
         now = datetime.now(UTC)
+        notes = {**ctx.state.notes, _GROUPS_DONE: asked[-1]}
         async with scope.transaction() as session:
             for group in groups:
                 if group.group_id not in asked:
@@ -103,5 +114,13 @@ class SyncAccessWriter:
                     now=now,
                 )
             await lease.owned_update(
-                session, run_id=ctx.run_id, owner=ctx.owner, values={"heartbeat_at": now}
+                session,
+                run_id=ctx.run_id,
+                owner=ctx.owner,
+                values={
+                    **lease.progress_values(now),
+                    "checkpoint_cursor": finalize_checkpoint(ctx.state.cursor_after, notes),
+                },
             )
+        ctx.state.notes = notes
+        ctx.advance()

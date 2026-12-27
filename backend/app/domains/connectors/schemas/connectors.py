@@ -71,14 +71,25 @@ class ProviderOAuthConfig(BaseModel):
     use_pkce: bool = False
     # Some providers separate scopes with commas (Slack), in the request and in the answer.
     scope_separator: Literal[" ", ","] = " "
+    # On only where customers define scopes of their own on the app (ServiceNow): the token may
+    # then also carry those the operator named in ``token_scopes`` of the client.
+    accepts_operator_scopes: bool = False
     # Extra parameters the code exchange must repeat (Zendesk: scope, ServiceNow: state).
     exchange_sends: tuple[Literal["scope", "state"], ...] = ()
     # Off for providers that refuse a scope parameter when a token is refreshed (Salesforce).
     refresh_sends_scope: bool = True
+    # Body of the token request (code and refresh). ``form`` is RFC 6749; ``json`` only for
+    # providers that document JSON (Atlassian, Notion).
+    token_request_format: Literal["form", "json"] = "form"
+    # Extra headers the provider asks for on its sign-in addresses (Notion: the API version).
+    token_request_headers: dict[str, str] = Field(default_factory=dict)
     # How a token is given back on disconnect. ``form``: RFC 7009. ``bearer``: the token signs
     # its own revocation (Dropbox: POST, Zendesk: DELETE). ``client``: DELETE with the client's
-    # basic auth and the token as JSON (GitHub; ``{client_id}`` in the endpoint is filled in).
-    revoke_style: Literal["form", "bearer_post", "bearer_delete", "client_delete"] = "form"
+    # basic auth and the token as JSON (GitHub; ``{client_id}`` in the endpoint is filled in),
+    # or POST (Notion).
+    revoke_style: Literal[
+        "form", "bearer_post", "bearer_delete", "client_delete", "client_post"
+    ] = "form"
     # Providers with one host per customer: endpoints contain ``{name}`` and the value comes
     # from the connection's config. Maps each name to the pattern its value must fully match;
     # keep the pattern to a single host label, so nobody can point the sign-in elsewhere.

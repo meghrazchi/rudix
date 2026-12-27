@@ -8,7 +8,8 @@ import httpx
 import pytest
 
 from app.domains.connectors.providers.confluence import adapter as confluence
-from app.domains.connectors.providers.google_drive import adapter as drive
+from app.domains.connectors.providers.google_drive import adapter as drive_adapter
+from app.domains.connectors.providers.google_drive import client as drive
 from app.domains.connectors.providers.google_drive.adapter import GoogleDriveConnectorAdapter
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -38,8 +39,8 @@ def _install(
 
 
 def test_drive_extension_mapping() -> None:
-    assert drive._mime_to_extension("application/pdf") == ".pdf"
-    assert drive._mime_to_extension("application/octet-stream") == ".bin"
+    assert drive_adapter._mime_to_extension("application/pdf") == ".pdf"
+    assert drive_adapter._mime_to_extension("application/octet-stream") == ".bin"
 
 
 @pytest.mark.asyncio
@@ -120,10 +121,10 @@ async def test_drive_list_with_exhausted_queue_returns_empty_page(
         external_source_id=None,
         provider_source_id=None,
         decrypted_credential={"access_token": "t", "folder_ids": []},
-        cursor={"folder_queue": [], "current_folder": None, "page_token": None},
+        cursor={"changes": "5", "folder_queue": [], "current_folder": None},
         page_size=5,
     )
-    assert page.items == [] and page.has_more is False and page.next_cursor is None
+    assert page.items == [] and page.next_cursor == {"changes": "5", "scope": None, "done": True}
 
 
 # ------------------------------------------------------------------ Confluence helpers

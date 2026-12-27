@@ -3,19 +3,31 @@
 Nothing here is an ORM object: every transaction loads the rows it writes, so a run can
 span many sessions. The persisted checkpoint is ``connector_sync_runs.checkpoint_cursor``:
 the provider cursor for the next page, or ``{"_rudix_phase": "finalize", "cursor_after":
-...}`` once paging is done (a resumed full sync then only tombstones and completes).
+...}`` once paging is done (a resumed full sync then only tombstones and completes). The
+finalize checkpoint also keeps what was decided about deletions and how far the groups are.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import time
+from dataclasses import dataclass, field, replace
 from typing import Any
 from uuid import UUID
 
+from app.core.config import settings
+from app.domains.connectors.services.sync.common import SyncRunResult
+from app.domains.connectors.services.sync.errors import is_temporary
+from app.domains.connectors.services.sync.paging import PagingWatch
 from app.models.connector_sync import ConnectorSyncRun
 
 PHASE_KEY = "_rudix_phase"
 PHASE_FINALIZE = "finalize"
+_TASK = "connectors.sync.run"
+_MIN_BUDGET_SECONDS = 60
+
+
+class BudgetSpentError(Exception):
+    """This task worked long enough: the run continues from its checkpoint in a new one."""
 
 
 @dataclass
@@ -28,9 +40,14 @@ class LoopState:
     paging_done: bool = False
     cursor_after: dict = field(default_factory=dict)
     resumed: bool = False
+    items_skipped: int = 0
+    watch: PagingWatch = field(default_factory=PagingWatch)
+    # Decisions of the finalize phase that a resumed run must not take again.
+    notes: dict[str, Any] = field(default_factory=dict)
 
     def counters(self) -> dict[str, int]:
         return {
+            "items_skipped": self.items_skipped,
             "items_seen": self.items_seen,
             "items_upserted": self.items_upserted,
             "items_deleted": self.items_deleted,
@@ -49,15 +66,32 @@ class LoopState:
             items_deleted=run.items_deleted or 0,
             pages_committed=run.pages_committed or 0,
             resumed=True,
+            items_skipped=run.items_skipped or 0,
+            watch=PagingWatch.load(run.paging_state),
         )
         if checkpoint.get(PHASE_KEY) == PHASE_FINALIZE:
             state.paging_done = True
             state.cursor_after = dict(checkpoint.get("cursor_after") or {})
+            state.notes = dict(checkpoint.get("notes") or {})
         return state
 
 
-def finalize_checkpoint(cursor_after: dict) -> dict:
-    return {PHASE_KEY: PHASE_FINALIZE, "cursor_after": dict(cursor_after)}
+def finalize_checkpoint(cursor_after: dict, notes: dict[str, Any] | None = None) -> dict:
+    checkpoint = {PHASE_KEY: PHASE_FINALIZE, "cursor_after": dict(cursor_after)}
+    return {**checkpoint, "notes": dict(notes)} if notes else checkpoint
+
+
+def task_budget_seconds() -> float:
+    """How long one task may take new pages: the setting, less when the soft time limit of the
+    task leaves no room for the longest page after it."""
+    limit = settings.celery_task_time_limits.get(_TASK)
+    soft = limit.soft if limit else settings.celery_task_default_soft_time_limit
+    longest_page = (
+        2 * settings.connector_sync_call_timeout_seconds
+        + settings.connector_sync_page_download_seconds
+    )
+    room = max(soft - longest_page, _MIN_BUDGET_SECONDS)
+    return min(settings.connector_sync_run_budget_seconds, room)
 
 
 @dataclass
@@ -77,6 +111,52 @@ class RunContext:
     state: LoopState
     # Set when the provider refused a download for now; the rest of the page waits.
     downloads_paused: bool = False
+    # Monotonic times: when this task started, and when it last committed something.
+    started: float = field(default_factory=time.monotonic)
+    progressed: float = field(default_factory=time.monotonic)
+    steps: int = 0
+    # None: the caller holds the session and wants the whole run in one go.
+    budget_seconds: float | None = None
+    # Monotonic time after which the page leaves its downloads to the end of the run.
+    downloads_until: float = 0.0
+    download_error: Exception | None = None
+    failed_downloads: int = 0
+
+    def advance(self) -> None:
+        """Something was committed."""
+        self.progressed = time.monotonic()
+        self.steps += 1
+
+    def check_budget(self) -> None:
+        """Raise ``BudgetSpentError`` when the task's time is over; every task does one step."""
+        if self.budget_seconds is None or self.steps == 0:
+            return
+        if time.monotonic() - self.started >= self.budget_seconds:
+            raise BudgetSpentError
+
+    def download_failed(self, exc: Exception) -> None:
+        self.download_error = exc
+        self.state = replace(self.state, items_skipped=self.state.items_skipped + 1)
+
+    def count_download(self) -> None:
+        """After each download: how many in a row failed because the source did not answer."""
+        error, self.download_error = self.download_error, None
+        self.failed_downloads = self.failed_downloads + 1 if error and is_temporary(error) else 0
+
+    def result(
+        self, status: str, *, error_message: str | None = None, requeue: int | None = None
+    ) -> SyncRunResult:
+        return SyncRunResult(
+            sync_run_id=self.run_id,
+            status=status,
+            items_seen=self.state.items_seen,
+            items_upserted=self.state.items_upserted,
+            items_deleted=self.state.items_deleted,
+            cursor_after={},
+            error_message=error_message,
+            requeue_after_seconds=requeue,
+            pages_committed=self.state.pages_committed,
+        )
 
     @property
     def mode(self) -> str:

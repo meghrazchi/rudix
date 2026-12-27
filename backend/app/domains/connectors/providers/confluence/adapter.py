@@ -19,13 +19,13 @@ cloud_id is discovered automatically via the accessible-resources endpoint durin
 OAuth callback and stored in credential metadata.  All Confluence API calls go through
 https://api.atlassian.com/ex/confluence/{cloud_id}/wiki/rest/api/...
 
-Cursor shape for full sync:    {"start": 0}
-Cursor shape for delta sync:   {"since": "2024-01-01T00:00:00+00:00", "start": 0}
+Cursor of a full pass:   {"began", "scope", "cursor", "list": "comments"}
+Position for a delta:    {"since": "2024-01-01T00:00:00+00:00", "scope"}
+The names are explained in ``search.py``.
 """
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import UUID
 
@@ -38,9 +38,15 @@ from app.domains.connectors.providers.confluence.normalizer import (
     normalize_comment,
     normalize_page,
 )
+from app.domains.connectors.providers.confluence.search import (
+    Found,
+    raise_for_status,
+    read_page,
+    scope_of,
+    walk,
+)
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.memory import ScopedMemory
-from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorProviderAdapter,
@@ -51,11 +57,8 @@ from app.domains.connectors.services.provider_adapter import (
 )
 
 _ATLASSIAN_API_BASE = "https://api.atlassian.com/ex/confluence"
-_CONFLUENCE_EXPAND = "body.storage,version,space,ancestors,metadata.labels,history"
-_COMMENT_EXPAND = "body.storage,version"
 _ATTACHMENT_EXPAND = "version"
 _DEFAULT_TIMEOUT = 30.0
-_MAX_COMMENTS_PER_PAGE = 25
 
 
 async def _discover_cloud_id(access_token: str) -> str:
@@ -105,41 +108,6 @@ def _bearer_headers(access_token: str) -> dict[str, str]:
     }
 
 
-def _build_cql(
-    space_keys: list[str] | None,
-    cql_filter: str | None,
-    *,
-    since: str | None = None,
-) -> str:
-    parts: list[str] = ['type = "page"']
-
-    if space_keys:
-        keys_csv = ", ".join(f'"{k}"' for k in space_keys)
-        parts.append(f"space.key in ({keys_csv})")
-
-    if since:
-        parts.append(f'lastModified >= "{since}"')
-
-    if cql_filter:
-        parts.append(f"({cql_filter})")
-
-    return " AND ".join(parts) + " ORDER BY lastModified ASC"
-
-
-def _raise_for_status(response: httpx.Response) -> None:
-    """Map Confluence HTTP errors to connector error types."""
-    raise_for_rate_limit(response.status_code, dict(response.headers))
-    if response.status_code in (401, 403):
-        raise ConnectorAuthError(
-            f"Confluence returned {response.status_code}: credential is invalid or has insufficient scope."
-        )
-    if response.status_code >= 500:
-        raise ConnectorProviderUnavailableError(
-            f"Confluence returned {response.status_code}: provider unavailable."
-        )
-    response.raise_for_status()
-
-
 def _resolve_space_keys(
     provider_source_id: str | None,
     credential: dict[str, Any],
@@ -156,6 +124,11 @@ def _resolve_space_keys(
     return None
 
 
+def _body_of(entry: dict[str, Any]) -> tuple[str, str]:
+    body = ((entry.get("body") or {}).get("storage") or {}).get("value")
+    return _storage_html_to_text(body), str(entry.get("title") or entry["id"])
+
+
 class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
     """Confluence Cloud adapter: full sync + delta sync via CQL, optional comments and attachments.
 
@@ -165,11 +138,8 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
 
     def __init__(self, *, timeout: float = _DEFAULT_TIMEOUT) -> None:
         self._timeout = timeout
-        # Cache page bodies fetched during list_items/delta_sync so
-        # download_file_content can return them without a second HTTP call.
-        # Confluence Cloud's v1 GET /content/{id} returns 410 for some pages
-        # even though the CQL search endpoint serves them fine.
-        # page_id -> (body_text, title), per connection: page IDs repeat between sites.
+        # Bodies from list_items/delta_sync, so that download_file_content needs no second call.
+        # item id -> (body_text, title), per connection: page IDs repeat between sites.
         self._page_body_cache: ScopedMemory[tuple[str, str]] = ScopedMemory()
 
     # ------------------------------------------------------------------
@@ -187,61 +157,15 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         cursor: dict,
         page_size: int,
     ) -> ItemPage:
-        """Full sync: fetch all pages matching the configured CQL."""
-        cloud_id = await _require_cloud_id(decrypted_credential)
-        site_url = _site_url_for_display(decrypted_credential, cloud_id)
-        access_token = decrypted_credential.get("access_token", "")
-        space_keys = _resolve_space_keys(provider_source_id, decrypted_credential)
-        cql_filter = decrypted_credential.get("cql_filter")
-        include_comments = bool(decrypted_credential.get("include_comments", False))
-
-        cql = _build_cql(space_keys, cql_filter)
-        start = int(cursor.get("start", 0))
-
-        org_uuid = UUID(organization_id)
-        conn_uuid = UUID(connection_id)
-        ext_src_uuid = UUID(external_source_id) if external_source_id else None
-
-        pages, has_next = await self._search_pages(
-            credential=decrypted_credential,
-            cloud_id=cloud_id,
-            access_token=access_token,
-            cql=cql,
-            start=start,
-            limit=page_size,
+        """Full sync: all pages matching the configured CQL, then their comments."""
+        if cursor.get("since"):
+            # The empty last page: this cursor is where the next delta starts.
+            return ItemPage(items=[], next_cursor=None, has_more=False)
+        found = await self._walk(provider_source_id, decrypted_credential, cursor, page_size)
+        items = self._normalize(
+            found, decrypted_credential, organization_id, connection_id, external_source_id
         )
-
-        items: list[NormalizedExternalItem] = []
-        for page in pages:
-            page_item = normalize_page(
-                page,
-                organization_id=org_uuid,
-                connection_id=conn_uuid,
-                external_source_id=ext_src_uuid,
-                site_url=site_url,
-                sync_version=1,
-            )
-            items.append(page_item)
-
-            if include_comments:
-                items.extend(
-                    await self._extract_comments(
-                        page,
-                        cloud_id=cloud_id,
-                        access_token=access_token,
-                        site_url=site_url,
-                        organization_id=org_uuid,
-                        connection_id=conn_uuid,
-                        external_source_id=ext_src_uuid,
-                    )
-                )
-
-        next_start = start + len(pages)
-        return ItemPage(
-            items=items,
-            next_cursor={"start": next_start} if has_next else None,
-            has_more=has_next,
-        )
+        return ItemPage(items=items, next_cursor=found.following or found.position, has_more=True)
 
     async def delta_sync(
         self,
@@ -254,90 +178,85 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         cursor: dict,
         page_size: int,
     ) -> DeltaPage:
-        """Incremental sync: fetch pages modified since cursor['since']."""
-        cloud_id = await _require_cloud_id(decrypted_credential)
-        site_url = _site_url_for_display(decrypted_credential, cloud_id)
-        access_token = decrypted_credential.get("access_token", "")
+        """Pages and comments modified since the last pass, looked for one day further back."""
         space_keys = _resolve_space_keys(provider_source_id, decrypted_credential)
-        cql_filter = decrypted_credential.get("cql_filter")
-        include_comments = bool(decrypted_credential.get("include_comments", False))
-
+        scope = scope_of(
+            space_keys,
+            decrypted_credential.get("cql_filter"),
+            bool(decrypted_credential.get("include_comments", False)),
+        )
         since = cursor.get("since")
-        start = int(cursor.get("start", 0))
-        cql = _build_cql(space_keys, cql_filter, since=since)
-
-        org_uuid = UUID(organization_id)
-        conn_uuid = UUID(connection_id)
-        ext_src_uuid = UUID(external_source_id) if external_source_id else None
-
-        pages, has_next = await self._search_pages(
-            credential=decrypted_credential,
-            cloud_id=cloud_id,
-            access_token=access_token,
-            cql=cql,
-            start=start,
-            limit=page_size,
+        # ``start`` marks a cursor from before the search was paged with cursors.
+        if not since or "start" in cursor or cursor.get("scope", scope) != scope:
+            return DeltaPage(full_pass_needed=True)
+        found = await self._walk(
+            provider_source_id, decrypted_credential, cursor, page_size, since=str(since)
+        )
+        items = self._normalize(
+            found, decrypted_credential, organization_id, connection_id, external_source_id
+        )
+        return DeltaPage(
+            items=[
+                DeltaItem(provider_item_id=item.provider_item_id, is_deleted=False, item=item)
+                for item in items
+            ],
+            next_cursor={**found.following, "since": since} if found.following else found.position,
+            has_more=found.following is not None,
         )
 
-        delta_items: list[DeltaItem] = []
-        latest_modified = since
+    async def _walk(
+        self,
+        provider_source_id: str | None,
+        credential: dict[str, Any],
+        cursor: dict[str, Any],
+        page_size: int,
+        *,
+        since: str | None = None,
+    ) -> Found:
+        cloud_id = await _require_cloud_id(credential)
 
-        for page in pages:
-            page_item = normalize_page(
-                page,
-                organization_id=org_uuid,
-                connection_id=conn_uuid,
-                external_source_id=ext_src_uuid,
-                site_url=site_url,
-                sync_version=1,
-            )
-            delta_items.append(
-                DeltaItem(
-                    provider_item_id=page_item.provider_item_id,
-                    is_deleted=False,
-                    item=page_item,
+        async def search(
+            cql: str, expand: str, token: str | None, limit: int
+        ) -> tuple[list[dict[str, Any]], str | None]:
+            return await self._search(credential, cloud_id, cql, expand, token, limit)
+
+        return await walk(
+            search,
+            cursor=cursor,
+            space_keys=_resolve_space_keys(provider_source_id, credential),
+            cql_filter=credential.get("cql_filter"),
+            include_comments=bool(credential.get("include_comments", False)),
+            size=page_size,
+            since=since,
+        )
+
+    def _normalize(
+        self,
+        found: Found,
+        credential: dict[str, Any],
+        organization_id: str,
+        connection_id: str,
+        external_source_id: str | None,
+    ) -> list[NormalizedExternalItem]:
+        site_url = _site_url_for_display(credential, str(credential.get("cloud_id")))
+        shared: dict[str, Any] = {
+            "organization_id": UUID(organization_id),
+            "connection_id": UUID(connection_id),
+            "external_source_id": UUID(external_source_id) if external_source_id else None,
+            "sync_version": 1,
+        }
+        items = []
+        for page in found.pages:
+            items.append(normalize_page(page, site_url=site_url, **shared))
+            self._cache_body(credential, items[-1].provider_item_id, page)
+        for comment in found.comments:
+            page = comment["container"]
+            items.append(
+                normalize_comment(
+                    comment, page_id=str(page["id"]), page_url=_page_url(site_url, page), **shared
                 )
             )
-
-            if include_comments:
-                for comment_item in await self._extract_comments(
-                    page,
-                    cloud_id=cloud_id,
-                    access_token=access_token,
-                    site_url=site_url,
-                    organization_id=org_uuid,
-                    connection_id=conn_uuid,
-                    external_source_id=ext_src_uuid,
-                ):
-                    delta_items.append(
-                        DeltaItem(
-                            provider_item_id=comment_item.provider_item_id,
-                            is_deleted=False,
-                            item=comment_item,
-                        )
-                    )
-
-            last_modified_field = (page.get("version") or {}).get("when", "")
-            if last_modified_field and (
-                latest_modified is None or last_modified_field > latest_modified
-            ):
-                latest_modified = last_modified_field
-
-        next_start = start + len(pages)
-        new_cursor: dict[str, Any] = {
-            "since": latest_modified or datetime.now(UTC).isoformat(),
-            "start": next_start if has_next else 0,
-        }
-        return DeltaPage(
-            items=delta_items,
-            next_cursor=new_cursor
-            if has_next
-            else {
-                "since": new_cursor["since"],
-                "start": 0,
-            },
-            has_more=has_next,
-        )
+        return items
 
     async def fetch_attachments(
         self,
@@ -391,87 +310,59 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         mime_type: str | None,
         decrypted_credential: dict,
     ) -> tuple[bytes, str, str] | None:
-        """Return a Confluence page body as plain text bytes.
+        """Return the body of a page as plain text bytes.
 
-        Prefers the body already cached from list_items/delta_sync to avoid a
-        second HTTP call. Confluece Cloud's v1 GET /content/{id} returns 410
-        for some pages even though the CQL search endpoint serves them fine.
-        Falls back to an API fetch only on a cache miss (e.g. test scenarios).
+        Prefers the body remembered from list_items/delta_sync; after a restart it is searched
+        again, since Confluence Cloud no longer has ``GET /content/{id}``.
         """
         del mime_type
         cached = self._page_body_cache.pop(decrypted_credential, provider_item_id)
-        if cached is not None:
-            body_text, title = cached
-            if not body_text.strip():
-                return None
-            filename = f"{title[:200]}.txt"
-            return body_text.encode("utf-8"), filename, "text/plain"
-
-        # Cache miss: fetch the page body directly.
-        cloud_id = await _require_cloud_id(decrypted_credential)
-        access_token = decrypted_credential.get("access_token", "")
-        url = f"{_api_base(cloud_id)}/content/{provider_item_id}"
-        params: dict[str, str] = {"expand": "body.storage,title,version,space"}
-        async with httpx.AsyncClient(timeout=self._timeout) as client:
-            response = await client.get(
-                url,
-                params=params,
-                headers=_bearer_headers(access_token),
+        if cached is None:
+            cloud_id = await _require_cloud_id(decrypted_credential)
+            found, _ = await self._search(
+                decrypted_credential, cloud_id, f"id = {provider_item_id}", "body.storage", None, 1
             )
-        _raise_for_status(response)
-        page = cast(dict[str, Any], response.json())
-        title = str(page.get("title") or provider_item_id)
-        body_html = (page.get("body") or {}).get("storage", {}).get("value", "")
-        body_text = _storage_html_to_text(body_html)
+            if not found:
+                return None
+            cached = _body_of(found[0])
+        body_text, title = cached
         if not body_text.strip():
             return None
-        filename = f"{title[:200]}.txt"
-        return body_text.encode("utf-8"), filename, "text/plain"
+        return body_text.encode("utf-8"), f"{title[:200]}.txt", "text/plain"
 
-    def _cache_page_body(self, credential: dict[str, Any], page: dict[str, Any]) -> None:
-        page_id = page.get("id", "")
-        if not page_id:
-            return
-        body_html = (page.get("body") or {}).get("storage", {}).get("value", "")
-        body_text = _storage_html_to_text(body_html)
-        title = page.get("title") or page_id
-        self._page_body_cache.put(credential, page_id, (body_text, title))
+    def _cache_body(self, credential: dict[str, Any], item_id: str, entry: dict[str, Any]) -> None:
+        self._page_body_cache.put(credential, item_id, _body_of(entry))
 
     # ------------------------------------------------------------------
     # Private HTTP helpers
     # ------------------------------------------------------------------
 
-    async def _search_pages(
+    async def _search(
         self,
-        *,
         credential: dict[str, Any],
         cloud_id: str,
-        access_token: str,
         cql: str,
-        start: int,
+        expand: str,
+        token: str | None,
         limit: int,
-    ) -> tuple[list[dict[str, Any]], bool]:
-        """Return (pages, has_next) from a CQL content search."""
-        url = f"{_api_base(cloud_id)}/content/search"
-        params: dict[str, str | int] = {
-            "cql": cql,
-            "start": start,
-            "limit": limit,
-            "expand": _CONFLUENCE_EXPAND,
-        }
-        async with httpx.AsyncClient(timeout=self._timeout) as client:
-            response = await client.get(
-                url,
-                params=params,
-                headers=_bearer_headers(access_token),
-            )
-        _raise_for_status(response)
-        data = cast(dict[str, Any], response.json())
-        pages = cast(list[dict[str, Any]], data.get("results", []))
-        for page in pages:
-            self._cache_page_body(credential, page)
-        has_next = "_links" in data and "next" in (data.get("_links") or {})
-        return pages, has_next
+    ) -> tuple[list[dict[str, Any]], str | None]:
+        """One page of a CQL content search and the cursor of the next one."""
+        params: dict[str, str | int] = {"cql": cql, "limit": limit, "expand": expand}
+        if token:
+            params["cursor"] = token
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                response = await client.get(
+                    f"{_api_base(cloud_id)}/content/search",
+                    params=params,
+                    headers=_bearer_headers(str(credential.get("access_token") or "")),
+                )
+        except httpx.TransportError as exc:
+            raise ConnectorProviderUnavailableError(
+                f"Confluence could not be reached ({type(exc).__name__})."
+            ) from exc
+        raise_for_status(response)
+        return read_page(response, token)
 
     async def _get_page_attachments(
         self,
@@ -489,57 +380,6 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
                 params=params,
                 headers=_bearer_headers(access_token),
             )
-        _raise_for_status(response)
+        raise_for_status(response)
         data = cast(dict[str, Any], response.json())
         return cast(list[dict[str, Any]], data.get("results", []))
-
-    async def _get_page_comments(
-        self,
-        *,
-        cloud_id: str,
-        access_token: str,
-        page_id: str,
-        limit: int = _MAX_COMMENTS_PER_PAGE,
-    ) -> list[dict[str, Any]]:
-        url = f"{_api_base(cloud_id)}/content/{page_id}/child/comment"
-        params: dict[str, str | int] = {"expand": _COMMENT_EXPAND, "limit": limit}
-        async with httpx.AsyncClient(timeout=self._timeout) as client:
-            response = await client.get(
-                url,
-                params=params,
-                headers=_bearer_headers(access_token),
-            )
-        _raise_for_status(response)
-        data = cast(dict[str, Any], response.json())
-        return cast(list[dict[str, Any]], data.get("results", []))
-
-    async def _extract_comments(
-        self,
-        page: dict[str, Any],
-        *,
-        cloud_id: str,
-        access_token: str,
-        site_url: str,
-        organization_id: UUID,
-        connection_id: UUID,
-        external_source_id: UUID | None,
-    ) -> list[NormalizedExternalItem]:
-        page_id = page["id"]
-        url = _page_url(site_url, page)
-        comments = await self._get_page_comments(
-            cloud_id=cloud_id,
-            access_token=access_token,
-            page_id=page_id,
-        )
-        return [
-            normalize_comment(
-                c,
-                page_id=page_id,
-                page_url=url,
-                organization_id=organization_id,
-                connection_id=connection_id,
-                external_source_id=external_source_id,
-                sync_version=1,
-            )
-            for c in comments
-        ]

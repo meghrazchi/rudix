@@ -1054,7 +1054,9 @@ nested headers are not measured.
 |---|---|---|
 | `rudix_connector_sync_pages_total` | `provider`, `mode` | Pages committed by connector sync runs (`full`, `incremental`). |
 | `rudix_connector_sync_rate_limited_total` | `provider`, `outcome` | Provider rate limits: `inline` (slept up to `CONNECTOR_SYNC_MAX_INLINE_BACKOFF_SECONDS`, same page retried) or `requeued` (checkpoint kept, run re-enqueued with the Retry-After countdown). |
-| `rudix_connector_sync_deferred_total` | `reason` | Runs held back or re-enqueued: `org_cap`, `connection_cap`, `lease_held`, `lease_lost`, `rate_limit`, `stale` (re-enqueued by `connectors.sync.reap`). |
+| `rudix_connector_sync_deferred_total` | `reason` | Runs held back or re-enqueued: `org_cap`, `connection_cap`, `lease_held`, `lease_lost`, `rate_limit`, `error` (a temporary error, tried again later), `budget` (the task's time is used up, a new one continues), `time_limit`, `stale` (re-enqueued by `connectors.sync.reap`). |
+| `rudix_connector_sync_stopped_total` | `code` | Runs that failed, by error code. |
+| `rudix_connector_sync_stalled_runs` | `state` | Gauge set by `connectors.sync.reap`: unfinished runs without a committed step for longer than `CONNECTOR_SYNC_STALL_SECONDS` (`running`, `queued`, `waiting`). |
 
 - Sync run rows report progress: `pages_committed`, `checkpoint_at`, `heartbeat_at`, and the
   counters move with every page commit.
@@ -1063,6 +1065,8 @@ nested headers are not measured.
   `connector.sync.lease_lost`, `connector.sync.cap_deferred`, `connector.sync.requeued`,
   `connector.sync.stale_runs_requeued`, and `connector.sync.item.tenant_mismatch`. They carry
   run, organisation, and provider ids and counters, never item content or credentials.
+- Alerts (`rules/connectors.yml`): `RudixConnectorSyncStalled` (30 minutes),
+  `RudixConnectorSyncWaitingLong` (6 hours), `RudixConnectorSyncLoopStopped`.
 - Alert ideas: `requeued` rate limits rising for one provider (quota too small or caps too
   high); `stale` deferrals rising (workers dying or the stale threshold below the page time);
   `lease_lost` above zero (stale threshold too low).

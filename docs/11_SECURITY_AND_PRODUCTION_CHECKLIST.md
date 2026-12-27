@@ -460,6 +460,11 @@ Connector operations must also enforce:
   when the rollout is disabled
 - connector isolation: an adapter keeps data in memory only in `ScopedMemory` (keyed by organization
   and connection); `test_connector_registry_contract.py` must pass for every connector
+- `Check connection` (`POST /connectors/{id}/check`) is for owners and admins of the organization, is
+  rate limited, stores nothing except a renewed token, and answers without titles, texts, or tokens
+- mass deletions are confirmed by a second full pass (`CONNECTOR_SYNC_DELETE_GUARD_PERCENT`, 0 = off):
+  while they are held, items that lost their source stay searchable for some minutes longer; use
+  disconnect to remove a source at once
 - source access: connections with the policy `enforced` hide a synced document from members the
   source does not show it to, and unknown access stays closed (`docs/22`, "Source Access"). Review
   the report (`GET /connectors/{id}/source-access`) before switching an older connection. Rolling

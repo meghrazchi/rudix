@@ -47,8 +47,8 @@ Provider-specific signals are derived from:
 
 Sync runs (0.6.0, R06-11) also report progress while they run:
 `GET /api/v1/connectors/sync-runs/{id}` returns `pages_committed` and `checkpoint_at` (the
-last page commit), next to `items_seen`, `items_upserted`, and `items_deleted`. A
-`running` run whose `checkpoint_at` stops moving is stalled or waiting for a Retry-After.
+last page commit), next to `items_seen`, `items_upserted`, and `items_deleted`. The `progress`
+object says in one sentence what the run does, what it waits for, or why it stopped.
 
 Worker metrics (on the worker metrics port):
 
@@ -56,7 +56,9 @@ Worker metrics (on the worker metrics port):
 | --- | --- | --- |
 | `rudix_connector_sync_pages_total` | `provider`, `mode` | Pages committed (`full`, `incremental`) |
 | `rudix_connector_sync_rate_limited_total` | `provider`, `outcome` | Provider rate limits: `inline` (slept, same page retried) or `requeued` (checkpointed, re-enqueued) |
-| `rudix_connector_sync_deferred_total` | `reason` | Runs held back or re-enqueued: `org_cap`, `connection_cap`, `lease_held`, `lease_lost`, `rate_limit`, `stale` |
+| `rudix_connector_sync_deferred_total` | `reason` | Runs held back or re-enqueued: `org_cap`, `connection_cap`, `lease_held`, `lease_lost`, `rate_limit`, `error`, `budget`, `time_limit`, `stale` |
+| `rudix_connector_sync_stopped_total` | `code` | Runs that failed, by error code |
+| `rudix_connector_sync_stalled_runs` | `state` | Unfinished runs without progress for longer than `CONNECTOR_SYNC_STALL_SECONDS`: `running`, `queued`, `waiting` |
 | `rudix_worker_tenant_mismatch_total` | `task` | Items an adapter returned for another organization or connection (skipped) |
 
 Structured logs: `connector.sync.page_committed`, `connector.sync.rate_limited`,
@@ -111,8 +113,9 @@ it was read writes a new one. The notice names the connection, not the error.
   rising is waiting for the provider's Retry-After; it resumes on its own. Lower
   `CONNECTOR_SYNC_MAX_CONCURRENT_PER_CONNECTION` if one connection keeps hitting limits.
 - `error_details.code` on a failed run: `auth_error` (token refresh failed; reconnect),
-  `permission_denied`, `connection_not_active`, `adapter_not_found`, `sync_error`, or
-  `task_terminal_failure` (the task gave up after its retries).
+  `permission_denied`, `connection_not_active`, `adapter_not_found`, `setup_incomplete`,
+  `sync_error`, `task_terminal_failure` (the task gave up after its retries), or one of the codes
+  in the next section.
 - A run stuck in `queued` with `rudix_connector_sync_deferred_total{reason=~".*_cap"}`
   rising is held back by a concurrency cap and retried every
   `CONNECTOR_SYNC_CAP_RETRY_SECONDS`.
@@ -120,6 +123,35 @@ it was read writes a new one. The notice names the connection, not the error.
   is re-enqueued by `connectors.sync.reap` (beat, every
   `CONNECTOR_SYNC_REAP_INTERVAL_SECONDS`); check that beat and a worker on the
   connector sync queue are up.
+
+### A sync makes no progress
+
+No run stays silent: it goes on, shows what it waits for, or ends with a code.
+
+| What people see | Meaning | Ends |
+| --- | --- | --- |
+| Waiting until another sync has finished | A concurrency cap | When a place is free |
+| The source asked to wait | Rate limit | After `CONNECTOR_SYNC_MAX_DEFERRALS` waits without progress: `rate_limited_too_long` |
+| Trying again (attempt x of y) | Temporary error of the source or the database | After `CONNECTOR_SYNC_MAX_RETRIES` tries: `source_unavailable`, `source_timeout`, `database_unavailable`, or `no_progress` |
+| Interrupted | The worker stopped; the sweep continues the run | After `CONNECTOR_SYNC_MAX_RESUMES` interruptions at the same place: `worker_lost` |
+| Checking whether missing items are really gone | See below | With the second full pass |
+
+- `paging_loop`: the source sent a cursor again, or `CONNECTOR_SYNC_MAX_IDLE_PAGES` pages without a
+  new item. `listing_incomplete`: it said there is more but not where. Nothing was removed. Read
+  everything again; when it repeats, the connector has a defect.
+- `too_many_bad_items`: more than `CONNECTOR_SYNC_MAX_SKIPPED_ITEMS` items (or a tenth) could not be
+  used. The audit log names them (`sync_item_skipped` with the error type).
+- **Many items are missing.** When a full pass misses at least
+  `CONNECTOR_SYNC_DELETE_GUARD_MIN_ITEMS` items and `CONNECTOR_SYNC_DELETE_GUARD_PERCENT` of the
+  source, nothing is removed (`deletions_held` on the run). A second full pass starts after
+  `CONNECTOR_SYNC_DELETE_CONFIRM_SECONDS` and removes only what is missing from both.
+- **A page that is gone from Notion is still in Rudix.** A run confirms at most
+  `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` missing pages; the log event
+  `connector.sync.missing_items_left` counts the others. Start a full sync again or raise the value.
+- `Check connection` on the connector page (`POST /api/v1/connectors/{id}/check`) signs in, lists
+  one page, and reads one item without storing it. Use it first.
+- Alerts: `RudixConnectorSyncStalled`, `RudixConnectorSyncWaitingLong`,
+  `RudixConnectorSyncLoopStopped` (`infra/observability/prometheus/rules/connectors.yml`).
 
 ### Cancelling and resuming a large sync
 

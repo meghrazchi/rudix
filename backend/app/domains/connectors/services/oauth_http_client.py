@@ -9,7 +9,11 @@ import httpx
 from app.core.config import ConnectorOAuthClientSettings, settings
 from app.domains.connectors.schemas.connectors import ProviderOAuthConfig
 from app.domains.connectors.schemas.credentials import OAuthTokenResponse
-from app.domains.connectors.services.oauth_lifecycle import OAuthLifecycleError, find_oauth_client
+from app.domains.connectors.services.oauth_lifecycle import (
+    OAuthLifecycleError,
+    OAuthUnavailableError,
+    find_oauth_client,
+)
 from app.domains.connectors.services.provider_registry import (
     ProviderRegistry,
     default_provider_registry,
@@ -147,7 +151,7 @@ class HttpOAuthTokenClient:
             response = await client.send(
                 _revoke_request(
                     client,
-                    provider.oauth.revoke_style,
+                    provider.oauth,
                     endpoint,
                     client_config,
                     token=token,
@@ -173,12 +177,15 @@ class HttpOAuthTokenClient:
         *,
         basic_auth: str | None = None,
     ) -> OAuthTokenResponse:
-        headers = {"Accept": "application/json"}
+        headers = {"Accept": "application/json", **oauth.token_request_headers}
         if basic_auth:
             headers["Authorization"] = f"Basic {basic_auth}"
         async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
             try:
-                response = await client.post(token_endpoint, data=payload, headers=headers)
+                if oauth.token_request_format == "json":
+                    response = await client.post(token_endpoint, json=payload, headers=headers)
+                else:
+                    response = await client.post(token_endpoint, data=payload, headers=headers)
                 response.raise_for_status()
             except httpx.HTTPStatusError as exc:
                 status_code = exc.response.status_code if exc.response is not None else None
@@ -187,6 +194,10 @@ class HttpOAuthTokenClient:
                 )
                 if status_code is None:
                     raise OAuthLifecycleError("OAuth token endpoint rejected the request") from exc
+                if status_code >= 500 or status_code in (408, 429):
+                    raise OAuthUnavailableError(
+                        f"OAuth token endpoint is unavailable (HTTP {status_code})"
+                    ) from exc
                 if provider_error is not None:
                     raise OAuthLifecycleError(
                         f"OAuth token endpoint rejected the request (HTTP {status_code}: {provider_error})"
@@ -195,8 +206,11 @@ class HttpOAuthTokenClient:
                     f"OAuth token endpoint rejected the request (HTTP {status_code})"
                 ) from exc
             except httpx.RequestError as exc:
-                raise OAuthLifecycleError("OAuth token endpoint is unreachable") from exc
-            data = response.json()
+                raise OAuthUnavailableError("OAuth token endpoint is unreachable") from exc
+            try:
+                data = response.json()
+            except ValueError as exc:
+                raise OAuthUnavailableError("OAuth token endpoint sent no JSON") from exc
         if not isinstance(data, dict):
             raise OAuthLifecycleError("OAuth token endpoint returned an invalid payload")
         # Some providers (Slack, GitHub) report a rejected code with HTTP 200.
@@ -209,7 +223,7 @@ class HttpOAuthTokenClient:
 
 def _revoke_request(
     client: httpx.AsyncClient,
-    style: str,
+    oauth: ProviderOAuthConfig,
     endpoint: str,
     client_config: ConnectorOAuthClientSettings,
     *,
@@ -217,18 +231,20 @@ def _revoke_request(
     token_type_hint: str,
 ) -> httpx.Request:
     client_id = client_config.client_id or ""
+    style = oauth.revoke_style
     if style in ("bearer_post", "bearer_delete"):
         method = "POST" if style == "bearer_post" else "DELETE"
         return client.build_request(method, endpoint, headers={"Authorization": f"Bearer {token}"})
-    if style == "client_delete":
+    if style in ("client_delete", "client_post"):
         return client.build_request(
-            "DELETE",
+            "DELETE" if style == "client_delete" else "POST",
             endpoint.replace("{client_id}", quote(client_id, safe="")),
             headers={
                 "Authorization": f"Basic {_basic_auth_header(client_config)}",
                 "Accept": "application/json",
+                **oauth.token_request_headers,
             },
-            json={"access_token": token},
+            json={"access_token" if style == "client_delete" else "token": token},
         )
     return client.build_request(
         "POST",

@@ -4890,7 +4890,8 @@
         "lastSyncFailed": "Falló la última sincronización",
         "paused": "En pausa",
         "noSchedule": "Sin programación",
-        "healthy": "Correcto"
+        "healthy": "Correcto",
+        "waiting": "En espera"
       },
       "time": {
         "never": "Nunca",
@@ -4898,7 +4899,7 @@
         "dueNow": "Pendiente ahora"
       },
       "currentJob": {
-        "inProgress": "{trigger, select, scheduled {Sincronización programada} other {Sincronización manual}} en curso",
+        "inProgress": "{trigger, select, scheduled {Sincronización programada} confirm {Segunda comprobación} other {Sincronización manual}} en curso",
         "counts": "{done} de {seen} elementos"
       },
       "credentials": {
@@ -5050,7 +5051,8 @@
       },
       "triggers": {
         "manual": "Manual",
-        "scheduled": "Programada"
+        "scheduled": "Programada",
+        "confirm": "Segunda comprobación"
       },
       "confirm": {
         "fullResyncTitle": "¿Volver a leer todo?",
@@ -5080,6 +5082,64 @@
           "empty": "Esta cuenta no tiene nada que elegir.",
           "noMatch": "No se encontró nada.",
           "selected": "{count, plural, =0 {Nada seleccionado} one {# seleccionado} other {# seleccionados}}"
+        }
+      },
+      "progress": {
+        "syncing": "Sincronizando, {count, plural, one {# elemento} other {# elementos}} hasta ahora",
+        "lastProgress": "Último avance <when></when>",
+        "queued": "Esperando un lugar libre para empezar",
+        "waiting_for_other_syncs": "Esperando a que termine otra sincronización",
+        "waiting_for_source": "La fuente pidió esperar. Continúa a las {time}",
+        "retrying": "Nuevo intento a las {time} tras un error (intento {attempt} de {max})",
+        "confirming": "Faltaban muchos elementos. A las {time} se comprueba de nuevo antes de quitar nada",
+        "interrupted": "La sincronización se interrumpió. Continúa por sí sola",
+        "skipped": "{count, plural, one {# elemento no se pudo leer} other {# elementos no se pudieron leer}}",
+        "held": "{count, plural, one {# elemento que faltaba se conserva} other {# elementos que faltaban se conservan}} hasta una segunda comprobación",
+        "reasons": {
+          "auth_error": "La fuente rechazó el inicio de sesión.",
+          "connection_not_active": "La conexión no está activa.",
+          "permission_denied": "La cuenta no puede leer esta fuente.",
+          "setup_incomplete": "Aún no se ha elegido qué sincronizar.",
+          "paging_loop": "La fuente envió la misma página una y otra vez.",
+          "listing_incomplete": "La fuente envió una lista incompleta. No se quitó nada.",
+          "too_many_bad_items": "Demasiados elementos no se pudieron leer.",
+          "worker_lost": "La sincronización se interrumpió varias veces en el mismo punto.",
+          "rate_limited_too_long": "La fuente pidió esperar una y otra vez.",
+          "source_unavailable": "La fuente no respondió.",
+          "source_timeout": "La fuente tardó demasiado en responder.",
+          "no_progress": "La sincronización no avanzó.",
+          "database_unavailable": "Nuestra base de datos no respondió."
+        },
+        "next": {
+          "signIn": "Inicia sesión de nuevo con \"Volver a conectar\".",
+          "access": "Da acceso a la cuenta y sincroniza de nuevo.",
+          "choose": "Elige qué sincronizar en \"Ajustes\".",
+          "again": "Usa \"Volver a leer todo\". Si vuelve a ocurrir, contacta con soporte.",
+          "later": "La próxima sincronización lo intentará de nuevo."
+        }
+      },
+      "check": {
+        "title": "Conexión",
+        "description": "Inicia sesión, lista una página y lee un elemento. No se guarda nada.",
+        "action": "Comprobar conexión",
+        "checking": "Comprobando…",
+        "allGood": "La conexión funciona.",
+        "problem": "La conexión tiene un problema.",
+        "steps": {
+          "sign_in": "Iniciar sesión",
+          "list": "Listar elementos",
+          "read": "Leer un elemento"
+        },
+        "status": {
+          "ok": "Funciona",
+          "failed": "Falló",
+          "skipped": "Sin comprobar"
+        },
+        "notes": {
+          "nothing_found": "Aún no hay nada que sincronizar.",
+          "nothing_to_read": "No había nada que leer.",
+          "item_not_readable": "El primer elemento no tiene texto.",
+          "rate_limit": "La fuente está ocupada. Inténtalo más tarde."
         }
       }
     },
@@ -5128,11 +5188,11 @@
           },
           "include_comments": {
             "label": "Incluir comentarios de página",
-            "description": "Importa los comentarios como elementos que se pueden buscar."
+            "description": "Los comentarios solo se listan. Todavía no se pueden buscar ni usar en las respuestas."
           },
           "include_attachments": {
             "label": "Incluir archivos adjuntos",
-            "description": "Descarga e indexa los archivos, imágenes y PDF adjuntos."
+            "description": "Los archivos de las páginas todavía no se leen. Este ajuste no tiene efecto."
           },
           "max_page_depth": {
             "label": "Profundidad máxima de bloques",

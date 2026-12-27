@@ -9,6 +9,8 @@ query before each page and every ``CONNECTOR_SYNC_CANCEL_CHECK_ITEMS`` items.
 
 from __future__ import annotations
 
+import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
@@ -29,6 +31,7 @@ from app.domains.connectors.services.provider_adapter import (
 from app.domains.connectors.services.sync import lease
 from app.domains.connectors.services.sync.common import source_id_str
 from app.domains.connectors.services.sync.context import LoopState, RunContext, finalize_checkpoint
+from app.domains.connectors.services.sync.errors import SyncStoppedError, is_temporary
 from app.domains.connectors.services.sync.scope import SyncScope
 from app.models.connector import ConnectorConnection, ExternalItem
 from app.models.connector_sync import ConnectorSyncRun
@@ -38,6 +41,8 @@ if TYPE_CHECKING:
     from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
 
 _logger = get_logger("connectors.sync_engine")
+# Downloads of a page that fail in a row before the others wait for the end of the run.
+_OUTAGE_DOWNLOADS = 3
 
 
 @dataclass
@@ -74,6 +79,16 @@ async def is_cancelled_now(scope: SyncScope, ctx: RunContext) -> bool:
     return status == ConnectorSyncRunStatus.cancelled.value
 
 
+def _check_skipped(state: LoopState) -> None:
+    """A few unusable items are normal, many mean that the connector or the source broke."""
+    allowed = max(settings.connector_sync_max_skipped_items, state.items_seen // 10)
+    if state.items_skipped > allowed:
+        raise SyncStoppedError(
+            "too_many_bad_items",
+            f"{state.items_skipped} items could not be read. Nothing was removed.",
+        )
+
+
 class SyncPager:
     def __init__(self, engine: ConnectorSyncEngine) -> None:
         self.engine = engine
@@ -81,15 +96,23 @@ class SyncPager:
     async def run_pages(self, scope: SyncScope, ctx: RunContext) -> bool:
         """Page until the provider has no more pages; False when the run was cancelled."""
         while not ctx.state.paging_done:
+            ctx.check_budget()
             if await is_cancelled_now(scope, ctx):
                 return False
             fetch_cursor = dict(ctx.state.cursor)
             page = await self._fetch(scope, ctx, fetch_cursor)
+            if page.has_more and page.next_cursor is None:
+                # Taken for the end, a full pass would remove every item on the missing pages.
+                raise SyncStoppedError(
+                    "listing_incomplete",
+                    "The source said there is more but not where. Nothing was removed.",
+                )
             async with scope.transaction() as session:
                 new_state, cancelled = await self._write_page(session, ctx, page, fetch_cursor)
             ctx.state = new_state
             if cancelled:
                 return False
+            ctx.advance()
             record_connector_sync_page(ctx.provider_key, ctx.mode)
         return True
 
@@ -103,22 +126,30 @@ class SyncPager:
             )
 
     async def _fetch(self, scope: SyncScope, ctx: RunContext, cursor: dict) -> Any:
+        return await self.call_provider(
+            scope, ctx, lambda: self.engine.fetcher.fetch_page(ctx, cursor)
+        )
+
+    async def call_provider(
+        self, scope: SyncScope, ctx: RunContext, call: Callable[[], Awaitable[Any]]
+    ) -> Any:
+        """One provider call with its waits; ``call`` reads ``ctx.decrypted`` each time."""
         fetcher = self.engine.fetcher
 
         async def beat() -> None:
             await self.heartbeat(scope, ctx)
 
         try:
-            return await fetcher.fetch_with_backoff(ctx, cursor, beat)
+            return await fetcher.with_backoff(ctx, call, beat)
         except ConnectorAuthError:
-            # OAuth connections: refresh the token once and retry the same page.
+            # OAuth connections: refresh the token once and retry the same call.
             if not ctx.has_credential:
                 raise
             refreshed = await self.refresh_credential(scope, ctx)
             if refreshed is None:
                 raise
             ctx.decrypted = refreshed
-            return await fetcher.fetch_with_backoff(ctx, cursor, beat)
+            return await fetcher.with_backoff(ctx, call, beat)
 
     async def refresh_credential(self, scope: SyncScope, ctx: RunContext) -> dict | None:
         engine = self.engine
@@ -143,6 +174,8 @@ class SyncPager:
         run = await load_run(session, ctx)
         connection = run.connection
         ctx.downloads_paused = False
+        ctx.failed_downloads = 0
+        ctx.downloads_until = time.monotonic() + settings.connector_sync_page_download_seconds
         items = list(page.items)
         check_every = settings.connector_sync_cancel_check_items
         seen: list[Any] = []
@@ -164,7 +197,9 @@ class SyncPager:
             total.upserted += part.upserted
             total.deleted += part.deleted
             processed += len(chunk)
-        await self.engine.differ.mark_seen(session, run, [item.provider_item_id for item in seen])
+        seen_ids = [item.provider_item_id for item in seen]
+        new_items = await self.engine.differ.count_new_to_run(session, run, seen_ids)
+        await self.engine.differ.mark_seen(session, run, seen_ids)
         await self.engine.access.record_page(session, run, seen)
 
         state = replace(
@@ -176,8 +211,14 @@ class SyncPager:
         now = datetime.now(UTC)
         values: dict[str, Any] = {**state.counters(), "heartbeat_at": now}
         if not cancelled:
+            _check_skipped(state)
             state.pages_committed += 1
-            if page.has_more and page.next_cursor is not None:
+            if page.has_more:
+                state.watch = state.watch.after_page(
+                    fetched=fetch_cursor,
+                    following=page.next_cursor,
+                    brought_news=new_items > 0 or total.deleted > 0,
+                )
                 state.cursor = dict(page.next_cursor)
                 checkpoint = state.cursor
             else:
@@ -189,9 +230,11 @@ class SyncPager:
                     state.cursor_after = {}
                 checkpoint = finalize_checkpoint(state.cursor_after)
             values.update(
+                lease.progress_values(now),
                 checkpoint_cursor=checkpoint,
                 checkpoint_at=now,
                 pages_committed=state.pages_committed,
+                paging_state=state.watch.dump(),
             )
         await lease.owned_update(session, run_id=ctx.run_id, owner=ctx.owner, values=values)
         _logger.info(
@@ -233,10 +276,11 @@ class SyncPager:
         connection: ConnectorConnection,
         item: Any,
     ) -> None:
-        """Ingest one item. A rate limit or an expired sign-in leaves this and the other items
-        of the page to the end of the run (``pending.py``), which can wait or sign in again."""
+        """Ingest one item. A rate limit, an expired sign-in, a source that stopped answering,
+        or a page that already took long leaves this and the other items of the page to the end
+        of the run (``pending.py``), which can wait or sign in again."""
         engine = self.engine
-        if ctx.downloads_paused:
+        if ctx.downloads_paused or time.monotonic() > ctx.downloads_until:
             await engine.writer.mark_ingest_pending(session, run, item)
             return
         try:
@@ -247,13 +291,59 @@ class SyncPager:
                 adapter=ctx.adapter,
                 norm_item=item,
                 decrypted_credential=ctx.decrypted,
+                on_failure=ctx.download_failed,
             )
         except (ConnectorRateLimitError, ConnectorAuthError):
             ctx.downloads_paused = True
             await engine.writer.mark_ingest_pending(session, run, item)
             return
+        ctx.count_download()
+        ctx.downloads_paused = ctx.failed_downloads >= _OUTAGE_DOWNLOADS
         if pending is not None:
             await engine.writer.enqueue_document(session, run, *pending)
+
+    async def _store_chunk(
+        self,
+        session: AsyncSession,
+        ctx: RunContext,
+        run: ConnectorSyncRun,
+        items: list[Any],
+        known: dict[str, ExternalItem],
+    ) -> list[tuple[Any, bool]]:
+        """(item, changed) of a slice; when it cannot be stored, item by item without the bad
+        ones. Items left out still count as seen: a bad item is not a deleted one."""
+        differ = self.engine.differ
+        try:
+            async with session.begin_nested():
+                return await differ.apply_full_chunk(session, run, items, known)
+        except Exception as exc:
+            if is_temporary(exc):
+                raise
+        known.clear()  # rows of the undone part
+        stored: list[tuple[Any, bool]] = []
+        for item in items:
+            try:
+                async with session.begin_nested():
+                    stored.extend(await differ.apply_full_chunk(session, run, [item], known))
+            except Exception as exc:
+                if is_temporary(exc):
+                    raise
+                known.clear()
+                stored.append((item, False))
+                await self._skip_item(session, ctx, run, item, exc)
+        return stored
+
+    async def _skip_item(
+        self,
+        session: AsyncSession,
+        ctx: RunContext,
+        run: ConnectorSyncRun,
+        item: Any,
+        exc: Exception,
+    ) -> None:
+        ctx.state = replace(ctx.state, items_skipped=ctx.state.items_skipped + 1)
+        reason = "content_error" if isinstance(exc, ConnectorContentError) else type(exc).__name__
+        await self._record_content_skip(session, run, item, reason=reason)
 
     async def _apply_full_chunk(
         self,
@@ -267,7 +357,7 @@ class SyncPager:
     ) -> _Chunk:
         part = _Chunk()
         items = [bound for item in chunk if (bound := self._tenant_item(ctx, item)) is not None]
-        for item, changed in await self.engine.differ.apply_full_chunk(session, run, items, known):
+        for item, changed in await self._store_chunk(session, ctx, run, items, known):
             seen.append(item)
             if changed:
                 part.upserted += 1
@@ -297,15 +387,19 @@ class SyncPager:
                 continue
             seen.append(item)
             try:
-                if await engine._upsert_item_if_changed(session, run, item):
+                async with session.begin_nested():
+                    changed = await engine._upsert_item_if_changed(session, run, item)
+                if changed:
                     part.upserted += 1
                     await self._ingest(session, ctx, run, connection, item)
-            except ConnectorContentError:
-                await self._record_content_skip(session, run, item)
+            except Exception as exc:
+                if is_temporary(exc):
+                    raise
+                await self._skip_item(session, ctx, run, item, exc)
         return part
 
     async def _record_content_skip(
-        self, session: AsyncSession, run: ConnectorSyncRun, item: Any
+        self, session: AsyncSession, run: ConnectorSyncRun, item: Any, *, reason: str
     ) -> None:
         await self.engine._audit(
             session,
@@ -320,7 +414,7 @@ class SyncPager:
                 "external_source_id": source_id_str(run),
                 "provider_key": item.provider_key,
                 "provider_item_id": item.provider_item_id,
-                "reason": "content_error",
+                "reason": reason,
             },
         )
         log_connector_event(
@@ -331,5 +425,5 @@ class SyncPager:
             external_item_id=None,
             sync_run_id=str(run.id),
             organization_id=str(run.organization_id),
-            reason="content_error",
+            reason=reason,
         )

@@ -1949,6 +1949,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connectors/{connection_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Connection
+         * @description Sign in, list one page, and read one item, without storing any of it.
+         */
+        post: operations["check_connection_api_v1_connectors__connection_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connectors/{connection_id}/sync-jobs": {
         parameters: {
             query?: never;
@@ -14155,6 +14175,23 @@ export interface components {
              */
             status: "passed" | "warning" | "failed" | "skipped";
         };
+        /** CheckStepResponse */
+        CheckStepResponse: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "sign_in" | "list" | "read";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "failed" | "skipped";
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
         /** CheckoutSessionRequest */
         CheckoutSessionRequest: {
             /** Plan Key */
@@ -15169,6 +15206,15 @@ export interface components {
             preferred_document_ids?: string[];
             /** Conflict Summary */
             conflict_summary?: string | null;
+        };
+        /** ConnectionCheckResponse */
+        ConnectionCheckResponse: {
+            /** Connection Id */
+            connection_id: string;
+            /** Ok */
+            ok: boolean;
+            /** Steps */
+            steps: components["schemas"]["CheckStepResponse"][];
         };
         /** ConnectorConnectionDetailResponse */
         ConnectorConnectionDetailResponse: {
@@ -27647,6 +27693,41 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * SyncRunProgress
+         * @description What the run is doing now. ``state``: queued, waiting_for_other_syncs, syncing,
+         *     waiting_for_source, retrying, confirming, interrupted, completed, failed, cancelled.
+         */
+        SyncRunProgress: {
+            /** State */
+            state: string;
+            /** Message */
+            message: string;
+            /** Items Seen */
+            items_seen: number;
+            /**
+             * Items Skipped
+             * @default 0
+             */
+            items_skipped: number;
+            /**
+             * Deletions Held
+             * @default 0
+             */
+            deletions_held: number;
+            /** Last Progress At */
+            last_progress_at?: string | null;
+            /** Resume At */
+            resume_at?: string | null;
+            /** Attempt */
+            attempt?: number | null;
+            /** Max Attempts */
+            max_attempts?: number | null;
+            /** Reason Code */
+            reason_code?: string | null;
+            /** Next Step */
+            next_step?: string | null;
+        };
         /** SyncRunResponse */
         SyncRunResponse: {
             /** Id */
@@ -27700,6 +27781,7 @@ export interface components {
              * @default 0
              */
             pages_committed: number;
+            progress?: components["schemas"]["SyncRunProgress"] | null;
         };
         /** SyncRunsListResponse */
         SyncRunsListResponse: {
@@ -34354,6 +34436,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SelectableSourceListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_connection_api_v1_connectors__connection_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionCheckResponse"];
                 };
             };
             /** @description Validation Error */

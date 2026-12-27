@@ -1,6 +1,7 @@
 """Enums and nested settings models shared by the Settings mixins."""
 
 from enum import StrEnum
+from typing import Annotated
 
 from pydantic import AnyHttpUrl, BaseModel, Field, SecretStr, field_validator, model_validator
 
@@ -225,6 +226,11 @@ class ConnectorOAuthClientSettings(BaseModel):
     client_id: str = Field(min_length=1, max_length=255)
     client_secret: SecretStr
     redirect_uri: AnyHttpUrl | None = None
+    # Names of the scopes the operator defined on the app at the provider. Only ServiceNow has
+    # scopes of one's own; for every other provider this changes nothing.
+    token_scopes: list[Annotated[str, Field(pattern=r"^[^\s,]{1,128}$")]] = Field(
+        default_factory=list, max_length=20
+    )
 
     @field_validator("provider_key")
     @classmethod

@@ -97,7 +97,7 @@ Adapters must emit `NormalizedExternalItem` records with:
 
 The same contract represents:
 
-- Confluence pages, comments, and attachments
+- Confluence pages and comments (comments are stored as items only, never as searchable documents)
 - Google Drive files and folders
 
 Comments and attachments must include `provider_parent_id`. Collection-visible
@@ -159,6 +159,11 @@ stale-run sweep), and `scope` (transaction scopes).
    deletes and permission revocations are tombstoned as they arrive. Completion writes
    `cursor_after`, `job.cursor_json`, and the success audit.
 
+   Some listings are no complete inventory (the search of Notion). Such an adapter sets
+   `listing_may_omit`: each missing item is read by id (`find_gone`), only what is gone is removed,
+   and the rest counts as seen. One run asks about `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` items,
+   those asked about longest ago first; the others stay until the next full pass.
+
    Before that, downloads that failed or had to wait are tried again (see below).
 
 **Waiting downloads.** An item whose download or ingestion failed keeps
@@ -189,8 +194,18 @@ has done, frees the lease, and stops. Committed pages and the checkpoint stay.
 heartbeat at least every 15 seconds, and the same page is retried up to
 `CONNECTOR_SYNC_MAX_INLINE_RETRIES` times (default 5). A longer one (or exhausted retries)
 keeps the checkpoint, leaves the run `running` with no lease owner and `heartbeat_at` set to
-the resume time, and re-enqueues `connectors.sync.run` with `countdown = retry_after`. The
-run is not failed.
+the resume time, and re-enqueues `connectors.sync.run` with `countdown = retry_after` (at most
+`CONNECTOR_SYNC_MAX_WAIT_SECONDS`). Only `CONNECTOR_SYNC_MAX_DEFERRALS` waits in a row without
+progress fail the run.
+
+**No run stalls.** `pulse` writes the heartbeat beside the work and stops a run without a committed
+step for `CONNECTOR_SYNC_STALL_SECONDS`; `deadline` ends a provider call that takes too long;
+`paging` ends a listing that goes in circles; `errors` tells temporary from permanent errors by
+type; `releases` gives a run back with its checkpoint (rate limit, temporary error, used up task
+time) and counts tries without progress; `deletions` holds removals back when far too many items are
+missing until a second full pass confirms them; `status` puts all of it in one sentence. A bad item
+is undone with its savepoint, counted in `items_skipped`, and the page goes on. Limits:
+`docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md`, "A sync makes no progress".
 
 **Caps.** `CONNECTOR_SYNC_MAX_CONCURRENT_PER_ORG` and
 `CONNECTOR_SYNC_MAX_CONCURRENT_PER_CONNECTION` (default 0, no cap) limit runs per
@@ -212,11 +227,8 @@ is deprecated; documents are dispatched through the outbox.
 
 Known limits: file downloads and the ingestion bridge (malware scan, object storage
 upload) still run inside the page transaction, as in 0.5, so a page of large files holds a
-database connection for the whole page. The heartbeat moves only when a page commits (and
-during Retry-After sleeps): a page that takes longer than `CONNECTOR_SYNC_STALE_SECONDS`
-is released by `connectors.sync.reap`, rolled back, and fetched again by the new owner.
-Keep `CONNECTOR_SYNC_PAGE_SIZE` small enough for file-heavy providers that a page commits
-well within that window. Real provider rate limits are a staging check.
+database connection for up to `CONNECTOR_SYNC_PAGE_DOWNLOAD_SECONDS`; the rest of its files follow at
+the end of the run, each in a transaction of its own. Real provider rate limits are a staging check.
 
 ## Observability and Rollout Controls
 

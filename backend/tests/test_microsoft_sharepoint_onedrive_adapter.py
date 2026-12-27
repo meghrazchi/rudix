@@ -72,7 +72,7 @@ def _patch_graph_client(
     def _factory(*_: object, **__: object) -> _FakeGraphClient:
         return client
 
-    import app.domains.connectors.providers.microsoft_sharepoint_onedrive.adapter as module
+    import app.domains.connectors.providers.microsoft_sharepoint_onedrive.http as module
 
     monkeypatch.setattr(module.httpx, "AsyncClient", _factory)
     return client

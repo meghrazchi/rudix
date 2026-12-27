@@ -4,6 +4,7 @@ import type { SyncJob, SyncRun } from "@/lib/api/connector-sync";
 export type SyncState =
   | "running"
   | "queued"
+  | "waiting"
   | "disconnected"
   | "needsAttention"
   | "lastSyncFailed"
@@ -11,6 +12,13 @@ export type SyncState =
   | "noSchedule"
   | "healthy";
 
+/** The source, another sync or a planned time holds these up, not a free worker. */
+const WAITING_STATES = [
+  "waiting_for_other_syncs",
+  "waiting_for_source",
+  "retrying",
+  "confirming",
+];
 const CREDENTIAL_PROBLEMS = ["error", "expired", "revoked"];
 const DEFAULT_INTERVAL_MINUTES = 60;
 /** The server keeps every interval between 5 minutes and one week. */
@@ -35,7 +43,12 @@ export function syncState({
   latestRun: SyncRun | undefined;
   job: SyncJob | undefined;
 }): SyncState {
-  if (activeRun) return activeRun.status === "queued" ? "queued" : "running";
+  if (activeRun) {
+    if (WAITING_STATES.includes(activeRun.progress?.state ?? "")) {
+      return "waiting";
+    }
+    return activeRun.status === "queued" ? "queued" : "running";
+  }
   if (connectionStatus === "revoked" || connectionStatus === "disabled") {
     return "disconnected";
   }

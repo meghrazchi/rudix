@@ -33,7 +33,8 @@ A user connects, signs in, picks from a list, and is done. So:
 
 `ProviderOAuthConfig` covers a proof key (`use_pkce`), commas between scopes (`scope_separator`),
 a code exchange that repeats scope or state (`exchange_sends`), a refresh without scopes
-(`refresh_sends_scope`), and four ways to give a token back (`revoke_style`). Do not add a client
+(`refresh_sends_scope`), token requests as JSON (`token_request_format`, only when the provider
+documents it) or with extra headers (`token_request_headers`), and several ways to give a token back (`revoke_style`). Do not add a client
 of your own for these.
 
 ### Memory
@@ -49,6 +50,9 @@ token, a workspace id, or an item id alone as a key.
 - `list_items` is the full pass. `delta_sync` returns changes since the cursor. A run without a
   stored cursor is a full pass; items it does not see are removed, so an incomplete full pass
   must raise instead of ending early.
+- When the full listing is a search or another list the provider does not call complete, set
+  `listing_may_omit = True` and write `find_gone`: it reads the missing items by id and names those
+  that are really gone.
 - After a full pass the next cursor is the cursor of its **last page request**. Put what the
   first delta needs in every full cursor (for example `started_at`), and make the delta accept
   it. When a full pass has one page its cursor is empty and the next run is a full pass again;
@@ -84,6 +88,28 @@ finds them. Say which in the provider's page.
 | One unreadable item | `ConnectorContentError` |
 | A paging token that repeats, or a page without a needed field | An error, never an endless loop or a silent stop |
 
+The type decides what happens next, never the text, so do not raise a plain `RuntimeError` or
+`ValueError`:
+
+- **Temporary**: `ConnectorProviderUnavailableError`, `ConnectorRateLimitError`, network errors of
+  `httpx`, HTTP 408, 425, 429 and 5xx, an answer that is no JSON. The run keeps its checkpoint, waits,
+  and tries again, up to `CONNECTOR_SYNC_MAX_RETRIES` times without progress. Some sources answer a
+  quota with 403: read the reason and raise `ConnectorRateLimitError`.
+- **Permanent**: `ConnectorAuthError`, `ConnectorPermissionError`, and every other error. The run
+  fails at once. People read the message of the connector errors, so write one plain sentence.
+- **About one item**: `ConnectorContentError`. The item is left out and counted, the run goes on.
+
+Paging rules the engine enforces:
+
+- `has_more=True` needs a `next_cursor`. Without one the run fails with `listing_incomplete`.
+- A cursor must not repeat within a run (`paging_loop`). Empty pages are fine, but only
+  `CONNECTOR_SYNC_MAX_IDLE_PAGES` in a row without an item the run has not seen.
+- One call (a page, a file, a batch of groups) must end within `CONNECTOR_SYNC_CALL_TIMEOUT_SECONDS`.
+  It is cancelled after that, so return smaller pages instead of looping over many requests, and do
+  not catch `asyncio.CancelledError`.
+- A longer pause belongs to the engine: raise `ConnectorRateLimitError` instead of sleeping more
+  than a few seconds in the adapter.
+
 Messages and logs never hold tokens, item text, titles, people, or full addresses.
 
 ## 5. Security
@@ -106,6 +132,27 @@ Messages and logs never hold tokens, item text, titles, people, or full addresse
 - access: public, restricted, a group, a removed member, and an answer without permissions
   (`unknown`);
 - a hostile next link, a redirect, an oversized file, and a bad host value.
+
+### Simulated service
+
+Every connector also needs `backend/tests/connector_simulation/providers/<name>.py`: a small
+simulated service. Without it the suite fails. The same scenarios then run for the new connector
+through the real path, from the sign-in to the stored document: changes, a stop at every page,
+outages, limits, lost sign-ins, endless lists, two organizations, names in other scripts, and more.
+
+- Write it from the provider's current API documentation, not from your adapter, and name the pages
+  in `docs`. Only then does it find a wrong address, parameter, or scope.
+- Be strict: declare every query parameter of a route, `check` values and headers, and let `paging`
+  hand out the tokens. Anything else fails the test.
+- Subclass `Service`: `seed` fills the account and `expected`, `edit`, `new`, `rename`, `move`,
+  `delete`, and `access_lost` change it, `add_odd` and `add_sparse` add strange items. Say in
+  `arrives` when a change must arrive, and in `unsupported` why something does not apply.
+- `box.py` is a good first example, `zendesk.py` one with a host per customer.
+
+Run `make connector-check`, then `make connector-coverage` to write
+[the table](./connectors/TEST_COVERAGE.md) anew.
+
+### Page
 
 Write one page `docs/connectors/<name>.md`: what is synced, setup at the provider, scopes and
 why, access rules, limits, and what the tests cannot prove.

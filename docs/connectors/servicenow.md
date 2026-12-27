@@ -32,7 +32,14 @@ separate fields of article templates. Comments keep the author line ServiceNow p
 The connector asks for no scope: ServiceNow sets scopes on the application. To make the token
 read-only, link a [REST API Auth Scope][scope] for the `GET` method of the Table API to the
 application, and avoid `useraccount`, which opens every API the account can use. An account without
-write roles is the stronger limit. Sign-in uses `oauth_auth.do` and `oauth_token.do`
+write roles is the stronger limit. Rudix accepts a token whose answer names no scope or
+`useraccount`. Name a scope of your own in the entry of the client, or the sign-in is refused:
+
+```text
+{"provider_key":"servicenow","client_id":"...","client_secret":"...","token_scopes":["<scope>"]}
+```
+
+Sign-in uses `oauth_auth.do` and `oauth_token.do`
 ([authorization code flow][flow]). By default access tokens live 30 minutes and refresh tokens 100
 days, so the connection must be signed in again when the refresh token ends.
 

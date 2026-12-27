@@ -51,15 +51,20 @@ Number 33 is not used.
 What each connector reads, who can see it, how to set it up, and what is not yet proven:
 
 - [Box](./connectors/box.md)
+- [Confluence](./connectors/confluence.md)
 - [Dropbox](./connectors/dropbox.md)
 - [GitHub](./connectors/github.md)
 - [HubSpot](./connectors/hubspot.md)
 - [Jira](./connectors/jira.md)
 - [Microsoft Teams](./connectors/microsoft_teams.md)
+- [Notion](./connectors/notion.md)
 - [Salesforce](./connectors/salesforce.md)
 - [ServiceNow](./connectors/servicenow.md)
 - [Slack](./connectors/slack.md)
 - [Zendesk](./connectors/zendesk.md)
+
+Tests: [what is tested for each connector](./connectors/TEST_COVERAGE.md) without any account, and an
+[optional live check](./connectors/LIVE_CHECK.md) with a real one.
 
 ## Architecture Decision Records
 

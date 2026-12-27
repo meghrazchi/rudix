@@ -127,7 +127,9 @@ def _confluence_provider() -> ProviderRegistration:
                 "include_comments": {
                     "type": "boolean",
                     "title": "Include page comments",
-                    "description": "Import page comments as searchable items.",
+                    "description": (
+                        "Comments are only listed. They cannot be searched or used in answers yet."
+                    ),
                     "default": False,
                 },
             },
@@ -136,8 +138,11 @@ def _confluence_provider() -> ProviderRegistration:
         oauth=ProviderOAuthConfig(
             authorization_endpoint="https://auth.atlassian.com/authorize",
             token_endpoint="https://auth.atlassian.com/oauth/token",
-            revoke_endpoint="https://auth.atlassian.com/oauth/token/revoke",
+            revoke_endpoint="https://auth.atlassian.com/oauth/revoke",
             accessible_resources_endpoint="https://api.atlassian.com/oauth/token/accessible-resources",
+            # The body as Atlassian documents it: JSON, and no scope in a refresh.
+            token_request_format="json",
+            refresh_sends_scope=False,
             default_scopes=(
                 "read:confluence-content.all",
                 "read:confluence-space.summary",
@@ -159,7 +164,7 @@ def _confluence_provider() -> ProviderRegistration:
                 "readonly:content.attachment:confluence",
                 "offline_access",
             ),
-            additional_authorization_params={"audience": "api.atlassian.com"},
+            additional_authorization_params={"audience": "api.atlassian.com", "prompt": "consent"},
         ),
     )
 
@@ -370,13 +375,15 @@ def _notion_provider() -> ProviderRegistration:
                 "include_comments": {
                     "type": "boolean",
                     "title": "Include page comments",
-                    "description": "Import page-level comments as searchable items.",
+                    "description": (
+                        "Comments are only listed. They cannot be searched or used in answers yet."
+                    ),
                     "default": False,
                 },
                 "include_attachments": {
                     "type": "boolean",
                     "title": "Include file attachments",
-                    "description": "Download and ingest file/image/PDF blocks attached to pages.",
+                    "description": "Files on pages are not read yet. This setting has no effect.",
                     "default": False,
                 },
                 "max_page_depth": {
@@ -393,7 +400,12 @@ def _notion_provider() -> ProviderRegistration:
         oauth=ProviderOAuthConfig(
             authorization_endpoint="https://api.notion.com/v1/oauth/authorize",
             token_endpoint="https://api.notion.com/v1/oauth/token",
-            revoke_endpoint=None,
+            revoke_endpoint="https://api.notion.com/v1/oauth/revoke",
+            revoke_style="client_post",
+            token_request_format="json",
+            refresh_sends_scope=False,
+            token_request_headers={"Notion-Version": "2026-12-01"},
+            token_metadata_fields={"workspace_id": "workspace_id"},
             # Notion requires HTTP Basic Auth (client_id:secret) for token exchange.
             token_endpoint_auth_method="client_secret_basic",
             default_scopes=(),

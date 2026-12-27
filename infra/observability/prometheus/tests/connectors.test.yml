@@ -1,0 +1,32 @@
+# promtool unit tests. CI runs them in the deploy-config job, not on a development machine.
+rule_files:
+- ../rules/connectors.yml
+evaluation_interval: 1m
+tests:
+- name: a stalled run is reported after 30 minutes, a waiting one is not
+  interval: 1m
+  input_series:
+  - series: rudix_connector_sync_stalled_runs{state="queued"}
+    values: 1x60
+  - series: rudix_connector_sync_stalled_runs{state="running"}
+    values: 0x60
+  - series: rudix_connector_sync_stalled_runs{state="waiting"}
+    values: 1x60
+  alert_rule_test:
+  - eval_time: 20m
+    alertname: RudixConnectorSyncStalled
+    exp_alerts: []
+  - eval_time: 40m
+    alertname: RudixConnectorSyncWaitingLong
+    exp_alerts: []
+  - eval_time: 40m
+    alertname: RudixConnectorSyncStalled
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: connectors
+        state: queued
+      exp_annotations:
+        summary: Connector syncs are queued without progress
+        description: 'At least one unfinished run committed nothing for longer than CONNECTOR_SYNC_STALL_SECONDS, and the sweep did not get it going. queued: check that worker-sync is up and how long its queue is. running: check the workers'' logs for connector.sync.interrupted and connector.sync.heartbeat_failed.'
+        runbook: docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md#a-sync-makes-no-progress

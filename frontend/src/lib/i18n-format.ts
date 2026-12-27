@@ -39,6 +39,16 @@ export function formatDateTime(
   }).format(d);
 }
 
+/** The time of day alone, for something that happens within hours. */
+export function formatTime(
+  date: Date | string | number,
+  locale: SupportedLocale,
+): string {
+  return new Intl.DateTimeFormat(locale, LOCALE_TIME_OPTIONS[locale]).format(
+    new Date(date),
+  );
+}
+
 export function formatRelativeTime(
   date: Date | string | number,
   locale: SupportedLocale,

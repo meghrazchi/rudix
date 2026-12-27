@@ -71,7 +71,7 @@ def _breadcrumb(page: dict[str, Any]) -> list[str]:
 
 
 def _page_content_hash(page: dict[str, Any]) -> str:
-    body_html = (page.get("body") or {}).get("storage", {}).get("value", "")
+    body_html = ((page.get("body") or {}).get("storage") or {}).get("value", "")
     body_text = _storage_html_to_text(body_html)
     version = page.get("version") or {}
     payload = {
@@ -85,7 +85,7 @@ def _page_content_hash(page: dict[str, Any]) -> str:
 
 
 def _comment_content_hash(comment: dict[str, Any]) -> str:
-    body_html = (comment.get("body") or {}).get("storage", {}).get("value", "")
+    body_html = ((comment.get("body") or {}).get("storage") or {}).get("value", "")
     body_text = _storage_html_to_text(body_html)
     version = comment.get("version") or {}
     payload = {
@@ -183,7 +183,7 @@ def normalize_comment(
     comment_id = comment["id"]
     version = comment.get("version") or {}
     author = version.get("by") or {}
-    body_html = (comment.get("body") or {}).get("storage", {}).get("value", "")
+    body_html = ((comment.get("body") or {}).get("storage") or {}).get("value", "")
     body_text = _storage_html_to_text(body_html)
 
     author_name = author.get("displayName") or "Unknown"

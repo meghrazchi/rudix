@@ -28,6 +28,8 @@ from app.domains.connectors.services.credential_vault import (
     ConnectorCredentialError,
     ConnectorCredentialVault,
 )
+from app.domains.connectors.services.deadline import with_deadline
+from app.domains.connectors.services.provider_adapter import ConnectorProviderUnavailableError
 from app.domains.connectors.services.provider_registry import (
     ProviderRegistry,
     ProviderRegistryError,
@@ -50,6 +52,10 @@ _TOKEN_RESPONSE_IGNORED_SCOPES: frozenset[str] = frozenset(
 )
 
 
+# The connection row is locked while the token is exchanged.
+_REFRESH_DEADLINE_SECONDS = 60
+
+
 class OAuthLifecycleError(ValueError):
     """Base safe error for connector OAuth lifecycle failures."""
 
@@ -60,6 +66,14 @@ class OAuthStateValidationError(OAuthLifecycleError):
 
 class OAuthRefreshError(OAuthLifecycleError):
     """Raised when OAuth refresh fails and the connector must stop syncing."""
+
+
+class OAuthUnavailableError(OAuthLifecycleError):
+    """The token endpoint did not answer: nothing is known about the sign-in."""
+
+
+class OAuthRefreshUnavailableError(OAuthRefreshError):
+    """The token could not be refreshed now; the credential stays as it is."""
 
 
 class ConnectorSyncBlockedError(OAuthLifecycleError):
@@ -366,12 +380,18 @@ class ConnectorOAuthLifecycleService:
 
         try:
             refresh_key = await self._provider_key(session, connection)
-            token_response = await self.token_client.refresh(
-                provider_key=refresh_key,
-                refresh_token=payload.refresh_token,
-                scopes=list(credential.scopes_json or payload.scopes),
-                **self._endpoint_config(refresh_key, credential.metadata_json),
+            token_response = await with_deadline(
+                self.token_client.refresh(
+                    provider_key=refresh_key,
+                    refresh_token=payload.refresh_token,
+                    scopes=list(credential.scopes_json or payload.scopes),
+                    **self._endpoint_config(refresh_key, credential.metadata_json),
+                ),
+                _REFRESH_DEADLINE_SECONDS,
             )
+        except (OAuthUnavailableError, ConnectorProviderUnavailableError) as exc:
+            # The connection must not stop working because of a short outage.
+            raise OAuthRefreshUnavailableError("the sign-in service did not answer") from exc
         except Exception as exc:
             await self._mark_refresh_failed(
                 session,
@@ -399,6 +419,7 @@ class ConnectorOAuthLifecycleService:
                 provider_key,
                 token_response.resolved_scopes(list(credential.scopes_json or payload.scopes)),
                 fallback_scopes=list(credential.scopes_json or payload.scopes),
+                operator_scopes=self._operator_scopes(provider_key),
             )
         except ProviderRegistryError as exc:
             await self._mark_refresh_failed(
@@ -733,6 +754,7 @@ class ConnectorOAuthLifecycleService:
                 oauth_state.provider_key,
                 token_response.resolved_scopes(list(oauth_state.requested_scopes_json or [])),
                 fallback_scopes=list(oauth_state.requested_scopes_json or []),
+                operator_scopes=self._operator_scopes(oauth_state.provider_key),
             )
         except ProviderRegistryError as exc:
             raise OAuthLifecycleError(str(exc)) from exc
@@ -984,6 +1006,10 @@ class ConnectorOAuthLifecycleService:
             metadata=metadata,
         )
 
+    def _operator_scopes(self, provider_key: str) -> list[str]:
+        client = find_oauth_client(self.oauth_client_settings, provider_key)
+        return list(client.token_scopes) if client is not None else []
+
     def _require_oauth_client(self, provider_key: str) -> ConnectorOAuthClientSettings:
         normalized_provider_key = provider_key.strip().lower()
         client_config = find_oauth_client(self.oauth_client_settings, normalized_provider_key)
@@ -1062,6 +1088,7 @@ def _resolve_effective_oauth_scopes(
     token_scopes: list[str] | tuple[str, ...] | None,
     *,
     fallback_scopes: list[str] | tuple[str, ...] | None,
+    operator_scopes: Iterable[str] = (),
 ) -> list[str]:
     provider = provider_registry.require(provider_key)
     if provider.oauth is None:
@@ -1090,7 +1117,10 @@ def _resolve_effective_oauth_scopes(
             f"requested OAuth scopes are missing required scopes: {missing_text}"
         )
 
-    unsupported = set(effective_scopes).difference(provider.oauth.allowed_scopes)
+    allowed = set(provider.oauth.allowed_scopes)
+    if provider.oauth.accepts_operator_scopes:
+        allowed.update(operator_scopes)
+    unsupported = set(effective_scopes).difference(allowed)
     if unsupported:
         unsupported_text = ", ".join(sorted(unsupported))
         raise ProviderRegistryError(

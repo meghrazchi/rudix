@@ -515,7 +515,10 @@ operator steps: `docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md`.
   `connectors.sync.schedule_poll` (beat) claims due jobs with one `FOR UPDATE SKIP LOCKED`
   query on `connector_sync_jobs.next_run_at`; `connectors.sync.reap` (beat, every
   `CONNECTOR_SYNC_REAP_INTERVAL_SECONDS`, `maintenance_session()`) releases and re-enqueues
-  `running` runs whose heartbeat is older than `CONNECTOR_SYNC_STALE_SECONDS`.
+  `running` runs whose heartbeat is older than `CONNECTOR_SYNC_STALE_SECONDS`, runs whose wait is
+  over and that nobody continued, and `queued` runs no worker took (after
+  `CONNECTOR_SYNC_QUEUED_RESEND_SECONDS`, then after twice as long each time). A second message is
+  harmless: the lease lets one run.
 - **Transactions.** A lease transaction, then one transaction per provider page; no
   transaction is open during the provider call. Each page commit carries its checkpoint, its
   counters, the heartbeat, and the outbox rows of the documents it created, and is published
@@ -532,8 +535,16 @@ operator steps: `docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md`.
   `CONNECTOR_SYNC_CAP_RETRY_SECONDS` (60), `CONNECTOR_SYNC_MAX_INLINE_BACKOFF_SECONDS` (60),
   `CONNECTOR_SYNC_MAX_INLINE_RETRIES` (5), `CONNECTOR_SYNC_TOMBSTONE_BATCH_SIZE` (500),
   `CONNECTOR_SYNC_REAP_INTERVAL_SECONDS` (120), `CONNECTOR_SYNC_FULL_PASS_DAYS` (7, 0 = never),
-  `CONNECTOR_INGEST_MAX_ATTEMPTS` (5). Set the stale threshold above the longest
-  page (provider call plus downloads), or a slow page is taken over and rolled back.
+  `CONNECTOR_INGEST_MAX_ATTEMPTS` (5).
+- **Time.** The heartbeat is written every 15 seconds beside the work, so a slow call keeps its
+  lease. One call ends after `CONNECTOR_SYNC_CALL_TIMEOUT_SECONDS` (300), a run without a committed
+  step after `CONNECTOR_SYNC_STALL_SECONDS` (900). A task takes no new page after
+  `CONNECTOR_SYNC_RUN_BUDGET_SECONDS` (700, less when its soft time limit is lower) and hands the
+  run to a new task. The soft time limit inside a page gives the run back at its checkpoint.
+- **Limits without progress.** `CONNECTOR_SYNC_MAX_RESUMES` (5), `CONNECTOR_SYNC_MAX_RETRIES` (6,
+  pauses from `CONNECTOR_SYNC_RETRY_BASE_SECONDS` 60 to `_MAX_SECONDS` 1800),
+  `CONNECTOR_SYNC_MAX_DEFERRALS` (24, each at most `CONNECTOR_SYNC_MAX_WAIT_SECONDS` 3600). Every
+  committed step sets the counts back to 0.
 - **Tenancy.** The task runs bound to its `organization_id`; every query is scoped by the
   run's organization and connection; adapter items naming another organization or
   connection are skipped and counted in `rudix_worker_tenant_mismatch_total`.
@@ -543,7 +554,8 @@ operator steps: `docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md`.
 | Run `running`, `checkpoint_at` not moving, `lease_owner` empty | Waiting for a provider Retry-After (`heartbeat_at` is the resume time) | None; it is re-enqueued with the countdown. |
 | Run `running`, heartbeat old, `lease_owner` set | Worker died | `connectors.sync.reap` re-enqueues it; check beat and the connector sync worker. |
 | Run `queued`, `rudix_connector_sync_deferred_total{reason=~".*_cap"}` rising | Concurrency cap | Wait, or raise the cap. |
-| `connector.sync.lease_lost` | A slow page outlived `CONNECTOR_SYNC_STALE_SECONDS` and another worker took over | Raise the stale threshold; the page is rolled back and done again by the new owner. |
+| `connector.sync.lease_lost` | The worker could not write its heartbeat for `CONNECTOR_SYNC_STALE_SECONDS` and another worker took over | Check the database connection of the worker; the page is rolled back and done again by the new owner. |
+| Run `failed`, `error_details.code` `worker_lost` | The worker died `CONNECTOR_SYNC_MAX_RESUMES` times at the same page | Check the worker's memory limit and its last log lines. |
 | Documents of a sync stay `pending_scan` | Outbox rows pending (broker outage) | `outbox.relay` publishes them (`rudix_outbox_messages_total{task="documents.process"}`). |
 
 Rollback: none is needed for data (no migration in R06-11; the columns came with
