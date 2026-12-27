@@ -251,7 +251,9 @@ test.describe("Automations", () => {
     await expect(page.getByRole("dialog", { name: "It is on" })).toBeVisible();
     await page.getByRole("button", { name: "See my automations" }).click();
     await expect(page).toHaveURL(/\/automations\?tab=mine$/);
-    await expect(page.getByRole("button", { name: NAME })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: NAME, exact: true }),
+    ).toBeVisible();
   });
 
   test("open a result from a link and ask a follow-up", async ({ page }) => {
