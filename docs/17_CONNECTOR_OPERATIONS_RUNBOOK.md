@@ -150,6 +150,9 @@ No run stays silent: it goes on, shows what it waits for, or ends with a code.
   `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (7 days) without a successful read, a sync empties the
   group in Rudix. Give the connected account the right to read the group again; the next sync
   restores the members.
+- **"Connector key ends soon".** A key with an end does not renew itself. Create a new one at the
+  provider and choose Reconnect. The notice comes `CONNECTOR_KEY_EXPIRY_NOTICE_DAYS` (3) before, once
+  per person and key.
 - **`remote_revoke_failed` on a disconnect.** The connection is closed in Rudix and its tokens are
   forgotten, but the provider did not answer. Remove Rudix from the connected apps there.
 - **A page that is gone from Notion is still in Rudix.** A run confirms at most

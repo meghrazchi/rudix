@@ -5,6 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
@@ -159,6 +160,13 @@ class ConnectorProviderAdapter(ABC):
         source does not answer, and the run asks again later.
         """
         return {item.provider_item_id for item in items}
+
+    def key_expires_at(self, credential: dict) -> datetime | None:
+        """Optional: when a key or token an admin typed in ends, if the key itself says so.
+
+        The admins are told before. Called with a key the source just accepted.
+        """
+        return None
 
     async def fetch_attachments(
         self,

@@ -73,6 +73,8 @@ class ConnectorsSettings(BaseModel):
     connector_sync_missing_checks_per_run: int = Field(default=200, ge=1, le=10_000)
     # Members of a group the source no longer lets us read count this long after the last read.
     connector_group_members_max_age_seconds: int = Field(default=604_800, ge=3600, le=7_776_000)
+    # Admins are told this many days before a key they typed in ends.
+    connector_key_expiry_notice_days: int = Field(default=3, ge=1, le=90)
     # Each step of "Check connection".
     connector_check_timeout_seconds: int = Field(default=20, ge=1, le=60)
 

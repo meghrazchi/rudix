@@ -19,6 +19,7 @@ from app.domains.connectors.services.ingestion_bridge import ConnectorIngestionB
 from app.domains.connectors.services.oauth_http_client import HttpOAuthTokenClient
 from app.domains.connectors.services.oauth_lifecycle import ConnectorOAuthLifecycleService
 from app.domains.connectors.services.sync.errors import describe, is_temporary
+from app.domains.connectors.services.sync.expiry import notify_expiring_keys
 from app.domains.connectors.services.sync.lease import (
     count_stalled_runs,
     give_back,
@@ -152,6 +153,10 @@ async def _poll_schedule_async() -> dict[str, Any]:
             },
         )
         dispatched_count += 1
+
+    # On its own, after the runs are sent: a problem here never holds up a sync.
+    async with maintenance_session() as session, session.begin():
+        await notify_expiring_keys(session, now=datetime.now(UTC))
 
     if dispatched_count:
         _logger.info(
