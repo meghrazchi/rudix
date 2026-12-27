@@ -666,4 +666,6 @@ export const OCR_LANGUAGES: ReadonlyArray<{
   { code: "de", label: "German", tesseract: "deu" },
   { code: "es", label: "Spanish", tesseract: "spa" },
   { code: "fr", label: "French", tesseract: "fra" },
+  { code: "ar", label: "Arabic", tesseract: "ara" },
+  { code: "fa", label: "Persian", tesseract: "fas" },
 ];

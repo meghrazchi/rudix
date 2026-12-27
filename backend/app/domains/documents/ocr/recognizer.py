@@ -161,6 +161,13 @@ def _is_noise(line: Line) -> bool:
     return line.confidence < limit
 
 
+def _mostly_sideways(words: list[Word]) -> bool:
+    """Whether the longer words stand on end: Tesseract reads them, but in the wrong order."""
+    long_words = [word.box for word in words if len(word.text) >= 4]
+    standing = sum(y1 - y0 > x1 - x0 for x0, y0, x1, y1 in long_words)
+    return 2 * standing > len(long_words)
+
+
 class PageRecognizer:
     """Reads pages of one document; remembers the language that worked for the last page."""
 
@@ -198,6 +205,11 @@ class PageRecognizer:
         if known is not None and not known.parts:
             return known
         reading = self._recognize(image, rulings, self._languages)
+        if _mostly_sideways(reading.words):
+            # Many alike lines (a form, a price list) form columns that look like text lines.
+            other_way = 0.0 if abs(rotation) > 45 else 90.0
+            image, rulings = self._prepare(page, dpi, other_way, region, hide)
+            reading = self._recognize(image, rulings, self._languages)
         if picture and reading.confidence < _DOUBTFUL and not _fills(page, region):
             self._remember(key, Recognized(languages=reading.languages))
             return self._known[key]

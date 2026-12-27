@@ -1,8 +1,16 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
-_SUPPORTED_LANGUAGES: frozenset[str] = frozenset({"en", "de", "es", "fr"})
+_SUPPORTED_LANGUAGES: frozenset[str] = frozenset({"en", "de", "es", "fr", "ar", "fa"})
+
+# Arabic script, and the letters that only one of the two languages uses. Arabic keyboards type
+# kaf and yeh as other characters than Persian ones.
+_ARABIC_SCRIPT = re.compile(r"[\u0620-\u064a\u066e-\u06d3\ufb50-\ufdff\ufe70-\ufefc]")
+_FA_ONLY = re.compile(r"[\u067e\u0686\u0698\u06af\u06a9\u06cc]")
+_AR_ONLY = re.compile(r"[\u0629\u0643\u064a\u0649]")
+_MIN_SCRIPT_SHARE = 0.3
 
 # Minimum sample length for reliable detection.
 _MIN_SAMPLE_LENGTH = 20
@@ -54,6 +62,10 @@ def detect_language_from_text(
     if length < _MIN_SAMPLE_LENGTH:
         return LanguageDetectionResult(language_code=None, confidence=0.0)
 
+    script = _detect_arabic_script(sample, effective_supported)
+    if script is not None:
+        return script
+
     de_count = sum(1 for ch in sample if ch in _DE_CHARS)
     es_count = sum(1 for ch in sample if ch in _ES_CHARS)
     fr_count = sum(1 for ch in sample if ch in _FR_CHARS)
@@ -88,6 +100,23 @@ def detect_language_from_text(
         )
 
     return LanguageDetectionResult(language_code=None, confidence=0.0)
+
+
+def _detect_arabic_script(
+    sample: str, supported_languages: frozenset[str]
+) -> LanguageDetectionResult | None:
+    """Arabic or Persian when enough letters are Arabic script; the script itself is the signal."""
+    letters = sum(1 for ch in sample if ch.isalpha())
+    script_letters = len(_ARABIC_SCRIPT.findall(sample))
+    share = script_letters / letters if letters else 0.0
+    if share < _MIN_SCRIPT_SHARE:
+        return None
+    persian, arabic = len(_FA_ONLY.findall(sample)), len(_AR_ONLY.findall(sample))
+    language = "fa" if persian > arabic else "ar"
+    if language not in supported_languages:
+        return LanguageDetectionResult(language_code=None, confidence=0.0)
+    certainty = max(persian, arabic) / (persian + arabic) if persian + arabic else 0.5
+    return LanguageDetectionResult(language_code=language, confidence=round(share * certainty, 3))
 
 
 def confidence_bucket(confidence: float) -> str:
