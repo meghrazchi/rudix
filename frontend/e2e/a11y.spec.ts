@@ -204,8 +204,12 @@ test.describe("accessibility: AI Protect", () => {
       await installProtectBackend(page);
       await seedProtectSession(page);
       await page.goto(pagePath);
+      // The data is there: a list page shows its table, the others a section.
       await expect(
-        page.getByRole("heading", { level: 2 }).first(),
+        page
+          .getByRole("heading", { level: 2 })
+          .or(page.getByRole("table"))
+          .first(),
       ).toBeVisible();
       await audit(page, pagePath);
     });
