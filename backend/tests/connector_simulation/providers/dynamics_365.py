@@ -690,6 +690,7 @@ class Dynamics(Service):
         row = {
             "teamid": self.team,
             "teamtype": 0,
+            "_businessunitid_value": self.west,
             "teamroles_association": [{"roleid": self.own_role}],
             "teammembership_association": [{"systemuserid": self.nils}],
         }

@@ -7,12 +7,13 @@ depth gives nothing, and people who are disabled, unlicensed, or no persons are 
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 from app.domains.connectors.providers.dynamics_365.client import (
     DynamicsClient,
+    DynamicsTooLargeError,
     Row,
     build_query,
     checked_id,
@@ -25,6 +26,7 @@ _DEPTHS = frozenset({BASIC, LOCAL, DEEP, GLOBAL})
 # Access modes of people who work with records: Read-Write and Read.
 _ACCESS_MODES = (0, 2)
 _ACCESS_TEAM = 1
+MAX_SMALL_PAGES = 500
 
 _UNITS = (
     "businessunits",
@@ -46,7 +48,7 @@ _USERS = (
 _TEAMS = (
     "teams",
     build_query(
-        select="teamid,teamtype",
+        select="teamid,teamtype,_businessunitid_value",
         filter=f"teamtype ne {_ACCESS_TEAM}",
         expand="teamroles_association($select=roleid),"
         "teammembership_association($select=systemuserid)",
@@ -166,16 +168,41 @@ async def check_readable(client: DynamicsClient) -> None:
     await client.rows("roleprivilegescollection", query, "odata.maxpagesize=1")
 
 
+def _working_units(enabled: set[str], children: Mapping[str, set[str]]) -> set[str]:
+    """Enabled units below enabled units only: a disabled one disables all below it."""
+    found: set[str] = set()
+    waiting = [""]
+    while waiting:
+        new = (children.get(waiting.pop(), set()) & enabled) - found
+        found |= new
+        waiting.extend(new)
+    return found
+
+
+async def _team_rows(client: DynamicsClient) -> list[Row]:
+    """All teams with their members; in small pages when many large teams are too much at once."""
+    try:
+        return [row async for row in client.all_rows(*_TEAMS, "odata.maxpagesize=100")]
+    except DynamicsTooLargeError:
+        return [
+            row
+            async for row in client.all_rows(
+                *_TEAMS, "odata.maxpagesize=10", max_pages=MAX_SMALL_PAGES
+            )
+        ]
+
+
 async def load_directory(
     client: DynamicsClient, privileges: Sequence[str], *, trust_all_emails: bool
 ) -> Directory:
-    active_units: set[str] = set()
+    enabled: set[str] = set()
     children: defaultdict[str, set[str]] = defaultdict(set)
     async for row in client.all_rows(*_UNITS, "odata.maxpagesize=5000"):
         unit = checked_id(row.get("businessunitid"))
         children[str(row.get("_parentbusinessunitid_value") or "").lower()].add(unit)
         if row.get("isdisabled") is False:
-            active_units.add(unit)
+            enabled.add(unit)
+    active_units = _working_units(enabled, children)
     roles = {
         checked_id(row.get("roleid")): Role(
             str(row.get("_businessunitid_value") or "").lower(),
@@ -189,9 +216,11 @@ async def load_directory(
         select=_PRIVILEGE_COLUMNS, filter=" or ".join(f"privilegeid eq {p}" for p in privileges)
     )
     async for row in client.all_rows("roleprivilegescollection", query, "odata.maxpagesize=5000"):
-        depth = row.get("privilegedepthmask")
-        if depth in _DEPTHS and "recordfilterid" in row and row["recordfilterid"] is None:
-            depths[checked_id(row.get("roleid")), checked_id(row.get("privilegeid"))] = depth
+        depth: Any = row.get("privilegedepthmask")
+        clear = depth in _DEPTHS and "recordfilterid" in row and row["recordfilterid"] is None
+        key = checked_id(row.get("roleid")), checked_id(row.get("privilegeid"))
+        # An unclear row counts as nothing, so that the root role is not used in its place.
+        depths[key] = min(depths.get(key, GLOBAL), depth if clear else 0)
     people: dict[str, str | None] = {}
     user_roles: dict[str, set[str]] = {}
     async for row in client.all_rows(*_USERS, "odata.maxpagesize=500"):
@@ -208,9 +237,12 @@ async def load_directory(
         user_roles[user] = _ids(row.get("systemuserroles_association"), "roleid")
     team_roles: dict[str, set[str]] = {}
     team_members: dict[str, set[str]] = {}
-    async for row in client.all_rows(*_TEAMS, "odata.maxpagesize=100"):
+    for row in await _team_rows(client):
         team = checked_id(row.get("teamid"))
         members = _ids(row.get("teammembership_association"), "systemuserid")
+        assigned = _ids(row.get("teamroles_association"), "roleid")
+        if str(row.get("_businessunitid_value") or "").lower() not in active_units:
+            continue  # nobody can work through a team of a disabled unit
         team_members[team] = members & people.keys()
-        team_roles[team] = _ids(row.get("teamroles_association"), "roleid")
+        team_roles[team] = assigned
     return Directory(people, user_roles, team_roles, team_members, roles, children, depths)

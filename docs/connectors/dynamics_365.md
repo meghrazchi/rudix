@@ -71,7 +71,10 @@ security roles after every sync:
 - A record **with notes** is shown only to those of them who may also read **all** notes (organization
   level), because a note has its own owner and privilege. When your roles give less, turn notes off.
 - Counted are only people who are enabled, licensed, in an enabled business unit, and in the access mode
-  Read-Write or Read. Application users never count.
+  Read-Write or Read. Application users never count. A disabled unit disables all units below it,
+  and a team of such a unit gives nobody access.
+- A role whose own privilege row has a record filter or an unknown depth gives nothing, also when its
+  root role is without one. Of several rows the smallest depth counts.
 - Not used, which can only close something: record sharing, access teams, manager and position
   hierarchies, and roles with a record filter (preview). `RetrieveSharedPrincipalsAndAccess` would need
   a call for each record, and a share that ends does not mark the record as changed.
@@ -106,7 +109,8 @@ security roles after every sync:
 - An answer may have 20 MB. A larger one is asked for in halves. A single record that is still larger
   comes without its long texts, and a record with more than 2,000 notes with some of them; the text
   says so.
-- Users with their roles, teams with their members: at most 50 pages each. Dataverse returns at most
+- Users with their roles: at most 25,000 enabled users. Teams with their members: at most 5,000 teams,
+  asked for again in smaller pages when an answer is too large. Dataverse returns at most
   5,000 members of a team this way; the others get no access through it.
 
 ## What the tests cannot prove
@@ -149,7 +153,7 @@ All below `https://learn.microsoft.com/en-us/`:
 - Change tracking: `power-apps/developer/data-platform/use-change-tracking-synchronize-data-external-systems`
 - Limits: `power-apps/developer/data-platform/api-limits`
 - Security: `power-platform/admin/security-roles-privileges`, `power-platform/admin/wp-security-cds`,
-  `power-apps/developer/data-platform/security-access-coding`
+  `power-apps/developer/data-platform/security-access-coding`, `power-platform/admin/delete-business-unit`
 - Tables: `power-apps/developer/data-platform/reference/entities/knowledgearticle` (and `incident`,
   `account`, `opportunity`, `annotation`, `roleprivileges`), and
   `power-apps/developer/data-platform/webapi/reference/role` (and `team`, `systemuser`, `entitymetadata`,

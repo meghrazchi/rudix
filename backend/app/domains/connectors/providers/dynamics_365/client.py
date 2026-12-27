@@ -131,9 +131,11 @@ class DynamicsClient:
             self._own_query(data.get("@odata.deltaLink"), entity_set),
         )
 
-    async def all_rows(self, entity_set: str, query: str, *prefer: str) -> AsyncIterator[Row]:
+    async def all_rows(
+        self, entity_set: str, query: str, *prefer: str, max_pages: int | None = None
+    ) -> AsyncIterator[Row]:
         """Every row; never ends early without an error."""
-        for _ in range(MAX_PAGES):
+        for _ in range(max_pages or MAX_PAGES):
             page = await self.rows(entity_set, query, *prefer)
             for row in page.rows:
                 yield row
