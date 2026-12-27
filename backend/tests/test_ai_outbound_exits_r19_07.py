@@ -94,6 +94,7 @@ CONNECTOR_CLIENTS = {
         "dropbox",
         "figma",
         "freshdesk",
+        "front",
         "github",
         "google_cloud_storage",
         "gitlab",
