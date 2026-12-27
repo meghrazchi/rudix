@@ -17,7 +17,7 @@ from app.domains.connectors.repositories.connectors import (
     new_external_item,
     refresh_external_item_fields,
 )
-from app.domains.connectors.services.provider_adapter import DeltaItem
+from app.domains.connectors.services.provider_adapter import DeltaItem, MissingItem
 from app.domains.connectors.services.sync.common import source_id_str
 from app.models.connector import ExternalItem
 from app.models.connector_source import SourceDocument
@@ -268,6 +268,51 @@ class SyncDiffer:
             )
         await session.flush()
         return len(items)
+
+    async def unseen_items(
+        self,
+        session: AsyncSession,
+        run: ConnectorSyncRun,
+        *,
+        limit: int,
+        also_unseen_by: UUID | None = None,
+    ) -> list[MissingItem]:
+        """Live items this full sync did not see, those written longest ago first: an item
+        that was asked about counts as written then."""
+        rows = await session.execute(
+            select(
+                ExternalItem.provider_item_id,
+                ExternalItem.item_type,
+                ExternalItem.provider_parent_id,
+            )
+            .where(*self._live(run), *self._unseen(run, also_unseen_by))
+            .order_by(ExternalItem.updated_at, ExternalItem.id)
+            .limit(limit)
+        )
+        return [MissingItem(*row) for row in rows]
+
+    async def tombstone_gone(
+        self, session: AsyncSession, *, run: ConnectorSyncRun, provider_item_ids: set[str]
+    ) -> int:
+        """Tombstone the unseen items that the provider confirmed as gone."""
+        if not provider_item_ids:
+            return 0
+        items = await session.scalars(
+            select(ExternalItem).where(
+                *self._live(run),
+                *self._unseen(run, None),
+                ExternalItem.provider_item_id.in_(provider_item_ids),
+            )
+        )
+        now = datetime.now(UTC)
+        removed = 0
+        for item in items.all():
+            await self.tombstone_external_item(
+                session, run=run, item=item, now=now, reason="confirmed_gone"
+            )
+            removed += 1
+        await session.flush()
+        return removed
 
     async def tombstone_external_item(
         self,

@@ -78,6 +78,7 @@ class WatchedAdapter(ConnectorProviderAdapter):
 
     def __init__(self, adapter: ConnectorProviderAdapter) -> None:
         self.adapter = adapter
+        self.listing_may_omit = adapter.listing_may_omit  # type: ignore[misc]
         self.pages = 0
         self.downloads: list[str] = []
         self.stop_before_page = 0
@@ -100,6 +101,9 @@ class WatchedAdapter(ConnectorProviderAdapter):
     async def download_file_content(self, **kwargs: Any) -> Any:
         self.downloads.append(kwargs["provider_item_id"])
         return await self.adapter.download_file_content(**kwargs)
+
+    async def find_gone(self, **kwargs: Any) -> Any:
+        return await self.adapter.find_gone(**kwargs)
 
     async def fetch_group_members(self, **kwargs: Any) -> Any:
         return await self.adapter.fetch_group_members(**kwargs)

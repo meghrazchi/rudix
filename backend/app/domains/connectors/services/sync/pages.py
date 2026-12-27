@@ -10,6 +10,7 @@ query before each page and every ``CONNECTOR_SYNC_CANCEL_CHECK_ITEMS`` items.
 from __future__ import annotations
 
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
@@ -125,22 +126,30 @@ class SyncPager:
             )
 
     async def _fetch(self, scope: SyncScope, ctx: RunContext, cursor: dict) -> Any:
+        return await self.call_provider(
+            scope, ctx, lambda: self.engine.fetcher.fetch_page(ctx, cursor)
+        )
+
+    async def call_provider(
+        self, scope: SyncScope, ctx: RunContext, call: Callable[[], Awaitable[Any]]
+    ) -> Any:
+        """One provider call with its waits; ``call`` reads ``ctx.decrypted`` each time."""
         fetcher = self.engine.fetcher
 
         async def beat() -> None:
             await self.heartbeat(scope, ctx)
 
         try:
-            return await fetcher.fetch_with_backoff(ctx, cursor, beat)
+            return await fetcher.with_backoff(ctx, call, beat)
         except ConnectorAuthError:
-            # OAuth connections: refresh the token once and retry the same page.
+            # OAuth connections: refresh the token once and retry the same call.
             if not ctx.has_credential:
                 raise
             refreshed = await self.refresh_credential(scope, ctx)
             if refreshed is None:
                 raise
             ctx.decrypted = refreshed
-            return await fetcher.fetch_with_backoff(ctx, cursor, beat)
+            return await fetcher.with_backoff(ctx, call, beat)
 
     async def refresh_credential(self, scope: SyncScope, ctx: RunContext) -> dict | None:
         engine = self.engine

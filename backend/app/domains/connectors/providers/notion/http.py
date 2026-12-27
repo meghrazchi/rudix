@@ -23,6 +23,10 @@ DEFAULT_RETRIES = 2
 MAX_PAGE_SIZE = 100
 
 
+class NotionNotFoundError(ConnectorContentError):
+    """The entry does not exist or is not shared with Rudix."""
+
+
 def _auth_headers(access_token: str) -> dict[str, str]:
     return {
         "Authorization": f"Bearer {access_token}",
@@ -46,7 +50,7 @@ def _raise_for_status(response: httpx.Response) -> None:
         # A missing capability, such as reading comments; the sign-in itself still works.
         raise ConnectorPermissionError("Notion API returned 403: this is not shared with Rudix.")
     if status == 404:
-        raise ConnectorContentError("Notion API could not find the requested resource")
+        raise NotionNotFoundError("Notion API could not find the requested resource")
     if status >= 500:
         raise ConnectorProviderUnavailableError(
             f"Notion API returned {status}: provider unavailable."

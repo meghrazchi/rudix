@@ -69,13 +69,16 @@ class SyncFetcher:
         )
         return await with_deadline(page, settings.connector_sync_call_timeout_seconds)
 
-    async def fetch_with_backoff(
-        self, ctx: RunContext, cursor: dict, heartbeat: Callable[[], Awaitable[None]]
+    async def with_backoff(
+        self,
+        ctx: RunContext,
+        call: Callable[[], Awaitable[Any]],
+        heartbeat: Callable[[], Awaitable[None]],
     ) -> Any:
-        """Fetch a page, honouring ``Retry-After`` inside the run.
+        """One provider call, tried again after a short limit or outage.
 
         A rate limit of at most ``CONNECTOR_SYNC_MAX_INLINE_BACKOFF_SECONDS`` is slept (with
-        heartbeats) and the same page retried, up to ``CONNECTOR_SYNC_MAX_INLINE_RETRIES``
+        heartbeats) and the same call retried, up to ``CONNECTOR_SYNC_MAX_INLINE_RETRIES``
         times; anything longer raises ``RateLimitDeferred`` so the run checkpoints and is
         re-enqueued with the provider's countdown instead of failing.
 
@@ -86,7 +89,7 @@ class SyncFetcher:
         outages = 0
         while True:
             try:
-                return await self.fetch_page(ctx, cursor)
+                return await call()
             except ConnectorRateLimitError as exc:
                 retry_after = max(int(exc.retry_after_seconds), 0)
                 inline = (

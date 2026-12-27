@@ -115,7 +115,7 @@ class SyncRunner:
         self.engine = engine
         self.pager = SyncPager(engine)
         self.pending = PendingDownloads(engine, self.pager)
-        self.deletions = SyncDeletions(engine)
+        self.deletions = SyncDeletions(engine, self.pager)
         self.releases = SyncReleases(engine)
 
     async def run_sync(

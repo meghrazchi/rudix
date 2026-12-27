@@ -32,6 +32,7 @@ class Notion(Service):
         f"{_DOCS}/search-optimizations-and-limitations",
         f"{_DOCS}/get-block-children",
         f"{_DOCS}/list-comments",
+        f"{_DOCS}/retrieve-a-page",
         f"{_DOCS}/versioning",
         f"{_DOCS}/request-limits",
         "https://developers.notion.com/page/changelog",
@@ -78,6 +79,8 @@ class Notion(Service):
         self.entries: dict[str, dict[str, Any]] = {}
         self.blocks: dict[str, list[dict[str, Any]]] = {}
         self.comments: dict[str, list[dict[str, Any]]] = {}
+        # Search is documented to leave out entries that are shared all the same.
+        self.left_out: set[str] = set()
         self.seeded = False
         self.first = self._page("Handbook", self.own("How we work"))
         self.second = self._page("Holidays", self.own("Thirty days"))
@@ -228,9 +231,27 @@ class Notion(Service):
         check(body.get("sort") in (None, _SORT), "an unknown order")
         chosen = body.get("filter")
         check(chosen in (None, {"in_trash": True}), "an unknown filter")
-        rows = [entry for entry in self.entries.values() if entry["in_trash"] == bool(chosen)]
+        rows = [
+            entry
+            for entry in self.entries.values()
+            if entry["in_trash"] == bool(chosen) and entry["id"] not in self.left_out
+        ]
         rows.sort(key=lambda entry: str(entry["last_edited_time"]), reverse=True)
         return self._list(f"search {chosen}", rows, body, main=not chosen)
+
+    def _read_entry(self, kind: str, entry_id: str) -> Answer:
+        entry = self.entries.get(entry_id)
+        if entry is None or entry["object"] != kind:
+            return _error(404, "object_not_found")
+        return Answer(200, json=entry)
+
+    @route("GET", "/v1/pages/{page}")
+    def _get_page(self, call: Call, page: str) -> Answer:
+        return self._read_entry("page", page)
+
+    @route("GET", "/v1/databases/{database}")
+    def _get_database(self, call: Call, database: str) -> Answer:
+        return self._read_entry("database", database)
 
     @route("GET", "/v1/blocks/{block}/children", optional=("start_cursor", "page_size"))
     def _children(self, call: Call, block: str) -> Answer:

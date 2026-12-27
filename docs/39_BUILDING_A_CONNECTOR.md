@@ -49,6 +49,9 @@ token, a workspace id, or an item id alone as a key.
 - `list_items` is the full pass. `delta_sync` returns changes since the cursor. A run without a
   stored cursor is a full pass; items it does not see are removed, so an incomplete full pass
   must raise instead of ending early.
+- When the full listing is a search or another list the provider does not call complete, set
+  `listing_may_omit = True` and write `find_gone`: it reads the missing items by id and names those
+  that are really gone.
 - After a full pass the next cursor is the cursor of its **last page request**. Put what the
   first delta needs in every full cursor (for example `started_at`), and make the delta accept
   it. When a full pass has one page its cursor is empty and the next run is a full pass again;

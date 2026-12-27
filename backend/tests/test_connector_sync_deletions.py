@@ -185,7 +185,7 @@ async def test_a_run_without_its_job_row_is_decided_alone(db: SqliteDb) -> None:
         run = await session.scalar(select(ConnectorSyncRun))
         assert run is not None
         assert await session.get(ConnectorSyncJob, tenant.job_id) is not None
-        guard = deletions.SyncDeletions(make_engine(AsyncMock()))
+        guard = deletions.SyncDeletions(make_engine(AsyncMock()), AsyncMock())
         assert await guard._review(session, run, None) == (
             {"remove": True, "also_unseen_by": None},
             0,

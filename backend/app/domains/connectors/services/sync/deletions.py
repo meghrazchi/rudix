@@ -4,6 +4,7 @@ A listing can be cut short without an error: a source answers with an empty firs
 filter breaks, an account loses its view. When a full pass misses at least
 ``CONNECTOR_SYNC_DELETE_GUARD_PERCENT`` of the live items (and more than a handful), nothing is
 removed. A second full pass follows, and only items missing from both are removed.
+Providers whose listing is no complete inventory are asked about each item (``missing.py``).
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from app.core.config import settings
 from app.core.logging import get_logger
 from app.domains.connectors.services.sync import lease
 from app.domains.connectors.services.sync.context import RunContext, finalize_checkpoint
-from app.domains.connectors.services.sync.pages import is_cancelled_now, load_run
+from app.domains.connectors.services.sync.missing import MissingItems
+from app.domains.connectors.services.sync.pages import SyncPager, is_cancelled_now, load_run
 from app.domains.connectors.services.sync.scope import SyncScope
 from app.models.connector_sync import ConnectorSyncJob, ConnectorSyncRun
 
@@ -37,8 +39,9 @@ def _too_many(missing: int, live: int) -> bool:
 
 
 class SyncDeletions:
-    def __init__(self, engine: ConnectorSyncEngine) -> None:
+    def __init__(self, engine: ConnectorSyncEngine, pager: SyncPager) -> None:
         self.engine = engine
+        self.missing = MissingItems(engine, pager)
 
     async def run(self, scope: SyncScope, ctx: RunContext) -> bool:
         """Remove what may be removed; False when the run was cancelled."""
@@ -48,6 +51,8 @@ class SyncDeletions:
             await self._decide(scope, ctx)
         decision = ctx.state.notes[_DECISION]
         earlier = UUID(decision["also_unseen_by"]) if decision["also_unseen_by"] else None
+        if decision["remove"] and getattr(ctx.adapter, "listing_may_omit", False) is True:
+            return await self.missing.run(scope, ctx, earlier)
         batch = settings.connector_sync_tombstone_batch_size
         while decision["remove"]:
             if await is_cancelled_now(scope, ctx):

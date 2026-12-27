@@ -141,6 +141,9 @@ No run stays silent: it goes on, shows what it waits for, or ends with a code.
   `CONNECTOR_SYNC_DELETE_GUARD_MIN_ITEMS` items and `CONNECTOR_SYNC_DELETE_GUARD_PERCENT` of the
   source, nothing is removed (`deletions_held` on the run). A second full pass starts after
   `CONNECTOR_SYNC_DELETE_CONFIRM_SECONDS` and removes only what is missing from both.
+- **A page that is gone from Notion is still in Rudix.** A run confirms at most
+  `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` missing pages; the log event
+  `connector.sync.missing_items_left` counts the others. Start a full sync again or raise the value.
 - `Check connection` on the connector page (`POST /api/v1/connectors/{id}/check`) signs in, lists
   one page, and reads one item without storing it. Use it first.
 - Alerts: `RudixConnectorSyncStalled`, `RudixConnectorSyncWaitingLong`,

@@ -22,8 +22,9 @@ Delta-sync cursor: the same with "since"; "trash" marks the second list, of tras
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, datetime
-from typing import Any, NamedTuple
+from typing import Any, ClassVar, NamedTuple
 from uuid import UUID
 
 from app.domains.connectors.providers.notion.http import (
@@ -40,6 +41,7 @@ from app.domains.connectors.providers.notion.normalizer import (
     normalize_page,
     render_blocks_to_text,
 )
+from app.domains.connectors.providers.notion.presence import NotionPresence, is_trashed
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -50,6 +52,7 @@ from app.domains.connectors.services.provider_adapter import (
     DeltaItem,
     DeltaPage,
     ItemPage,
+    MissingItem,
 )
 
 _DEFAULT_MAX_DEPTH = 5
@@ -93,10 +96,6 @@ def _scope_of(credential: dict[str, Any], provider_source_id: str | None) -> str
     return f"pages {','.join(pages)} databases {','.join(databases)}"
 
 
-def _is_trashed(entry: dict[str, Any]) -> bool:
-    return bool(entry.get("in_trash") or entry.get("archived"))
-
-
 def _shared(
     organization_id: str, connection_id: str, external_source_id: str | None
 ) -> dict[str, Any]:
@@ -122,6 +121,8 @@ class NotionConnectorAdapter(NotionHttp, ConnectorProviderAdapter):
     so the sync engine fetches their block content and routes it through the
     document ingestion pipeline.  Databases are returned as folder items.
     """
+
+    listing_may_omit: ClassVar[bool] = True
 
     # ------------------------------------------------------------------
     # ConnectorProviderAdapter contract
@@ -197,6 +198,26 @@ class NotionConnectorAdapter(NotionHttp, ConnectorProviderAdapter):
             },
             has_more=following is not None,
         )
+
+    async def find_gone(
+        self,
+        *,
+        items: Sequence[MissingItem],
+        provider_source_id: str | None,
+        decrypted_credential: dict,
+    ) -> set[str]:
+        if _scoped_page_ids(decrypted_credential, provider_source_id) or _scoped_database_ids(
+            decrypted_credential
+        ):
+            # Chosen pages and databases are read one by one: the list is complete, and what is
+            # not on it is gone or was taken out of the choice.
+            return {item.provider_item_id for item in items}
+        presence = NotionPresence(
+            self,
+            _require_access_token(decrypted_credential),
+            include_comments=bool(decrypted_credential.get("include_comments", False)),
+        )
+        return await presence.gone(items)
 
     async def fetch_attachments(
         self,
@@ -332,7 +353,7 @@ class NotionConnectorAdapter(NotionHttp, ConnectorProviderAdapter):
         for result in results:
             if result.get("object") not in ("page", "database"):
                 continue
-            if _is_trashed(result):
+            if is_trashed(result):
                 gone.append(result["id"])
                 continue
             if result["object"] == "database":

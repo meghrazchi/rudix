@@ -159,6 +159,11 @@ stale-run sweep), and `scope` (transaction scopes).
    deletes and permission revocations are tombstoned as they arrive. Completion writes
    `cursor_after`, `job.cursor_json`, and the success audit.
 
+   Some listings are no complete inventory (the search of Notion). Such an adapter sets
+   `listing_may_omit`: each missing item is read by id (`find_gone`), only what is gone is removed,
+   and the rest counts as seen. One run asks about `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` items,
+   those asked about longest ago first; the others stay until the next full pass.
+
    Before that, downloads that failed or had to wait are tried again (see below).
 
 **Waiting downloads.** An item whose download or ingestion failed keeps

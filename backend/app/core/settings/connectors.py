@@ -68,6 +68,9 @@ class ConnectorsSettings(BaseModel):
     connector_sync_delete_guard_min_items: int = Field(default=20, ge=1, le=1_000_000)
     connector_sync_delete_guard_percent: int = Field(default=50, ge=0, le=100)
     connector_sync_delete_confirm_seconds: int = Field(default=300, ge=0, le=86_400)
+    # Items a full pass reads by id before it removes them, for sources whose listing may leave
+    # out what still exists (Notion). The others wait for the next full pass.
+    connector_sync_missing_checks_per_run: int = Field(default=200, ge=1, le=10_000)
     # Each step of "Check connection".
     connector_check_timeout_seconds: int = Field(default=20, ge=1, le=60)
 
