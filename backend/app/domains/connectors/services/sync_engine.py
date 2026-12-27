@@ -287,6 +287,7 @@ class ConnectorSyncEngine:
         adapter: Any,
         norm_item: Any,
         decrypted_credential: dict,
+        on_failure: Callable[[Exception], None] | None = None,
     ) -> tuple[str, str] | None:
         return await self.writer.maybe_ingest_file_item(
             session,
@@ -295,6 +296,7 @@ class ConnectorSyncEngine:
             adapter=adapter,
             norm_item=norm_item,
             decrypted_credential=decrypted_credential,
+            on_failure=on_failure,
         )
 
     async def _complete_run(

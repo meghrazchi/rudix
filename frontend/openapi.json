@@ -6267,6 +6267,48 @@
         }
       }
     },
+    "/api/v1/connectors/{connection_id}/check": {
+      "post": {
+        "tags": ["connectors"],
+        "summary": "Check Connection",
+        "description": "Sign in, list one page, and read one item, without storing any of it.",
+        "operationId": "check_connection_api_v1_connectors__connection_id__check_post",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionCheckResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/connectors/{connection_id}/sync-jobs": {
       "post": {
         "tags": ["connectors"],
@@ -43457,6 +43499,31 @@
         "required": ["name", "status"],
         "title": "CheckResult"
       },
+      "CheckStepResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": ["sign_in", "list", "read"],
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ok", "failed", "skipped"],
+            "title": "Status"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": ["name", "status", "code", "message"],
+        "title": "CheckStepResponse"
+      },
       "CheckoutSessionRequest": {
         "properties": {
           "plan_key": {
@@ -46559,6 +46626,28 @@
         "type": "object",
         "title": "ConflictStatusRecord",
         "description": "Source conflict detection results."
+      },
+      "ConnectionCheckResponse": {
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "title": "Connection Id"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/CheckStepResponse"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": ["connection_id", "ok", "steps"],
+        "title": "ConnectionCheckResponse"
       },
       "ConnectorConnectionDetailResponse": {
         "properties": {
@@ -80399,6 +80488,102 @@
         "required": ["items", "total"],
         "title": "SyncJobsListResponse"
       },
+      "SyncRunProgress": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "items_seen": {
+            "type": "integer",
+            "title": "Items Seen"
+          },
+          "items_skipped": {
+            "type": "integer",
+            "title": "Items Skipped",
+            "default": 0
+          },
+          "deletions_held": {
+            "type": "integer",
+            "title": "Deletions Held",
+            "default": 0
+          },
+          "last_progress_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Progress At"
+          },
+          "resume_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume At"
+          },
+          "attempt": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt"
+          },
+          "max_attempts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Attempts"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "next_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Step"
+          }
+        },
+        "type": "object",
+        "required": ["state", "message", "items_seen"],
+        "title": "SyncRunProgress",
+        "description": "What the run is doing now. ``state``: queued, waiting_for_other_syncs, syncing,\nwaiting_for_source, retrying, confirming, interrupted, completed, failed, cancelled."
+      },
       "SyncRunResponse": {
         "properties": {
           "id": {
@@ -80523,6 +80708,16 @@
             "type": "integer",
             "title": "Pages Committed",
             "default": 0
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncRunProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

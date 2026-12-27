@@ -9,7 +9,11 @@ import httpx
 from app.core.config import ConnectorOAuthClientSettings, settings
 from app.domains.connectors.schemas.connectors import ProviderOAuthConfig
 from app.domains.connectors.schemas.credentials import OAuthTokenResponse
-from app.domains.connectors.services.oauth_lifecycle import OAuthLifecycleError, find_oauth_client
+from app.domains.connectors.services.oauth_lifecycle import (
+    OAuthLifecycleError,
+    OAuthUnavailableError,
+    find_oauth_client,
+)
 from app.domains.connectors.services.provider_registry import (
     ProviderRegistry,
     default_provider_registry,
@@ -187,6 +191,10 @@ class HttpOAuthTokenClient:
                 )
                 if status_code is None:
                     raise OAuthLifecycleError("OAuth token endpoint rejected the request") from exc
+                if status_code >= 500 or status_code in (408, 429):
+                    raise OAuthUnavailableError(
+                        f"OAuth token endpoint is unavailable (HTTP {status_code})"
+                    ) from exc
                 if provider_error is not None:
                     raise OAuthLifecycleError(
                         f"OAuth token endpoint rejected the request (HTTP {status_code}: {provider_error})"
@@ -195,8 +203,11 @@ class HttpOAuthTokenClient:
                     f"OAuth token endpoint rejected the request (HTTP {status_code})"
                 ) from exc
             except httpx.RequestError as exc:
-                raise OAuthLifecycleError("OAuth token endpoint is unreachable") from exc
-            data = response.json()
+                raise OAuthUnavailableError("OAuth token endpoint is unreachable") from exc
+            try:
+                data = response.json()
+            except ValueError as exc:
+                raise OAuthUnavailableError("OAuth token endpoint sent no JSON") from exc
         if not isinstance(data, dict):
             raise OAuthLifecycleError("OAuth token endpoint returned an invalid payload")
         # Some providers (Slack, GitHub) report a rejected code with HTTP 200.

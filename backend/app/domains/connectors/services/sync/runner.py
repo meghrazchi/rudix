@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
+from celery.exceptions import SoftTimeLimitExceeded  # type: ignore[import-untyped]
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -21,19 +22,24 @@ from app.core.config import settings
 from app.core.logging import get_logger, log_connector_event
 from app.core.metrics_workers import record_connector_sync_deferred
 from app.domains.connectors.audit import ConnectorAuditAction
-from app.domains.connectors.services.provider_adapter import (
-    ConnectorAdapterNotFoundError,
-    ConnectorAuthError,
-    ConnectorPermissionError,
-)
+from app.domains.connectors.services.provider_adapter import ConnectorAdapterNotFoundError
 from app.domains.connectors.services.provider_registry import ProviderRegistry
 from app.domains.connectors.services.setup_schema import missing_settings
 from app.domains.connectors.services.sync import lease
 from app.domains.connectors.services.sync.common import SyncRunResult, source_id_str
-from app.domains.connectors.services.sync.context import LoopState, RunContext
+from app.domains.connectors.services.sync.context import (
+    BudgetSpentError,
+    LoopState,
+    RunContext,
+    task_budget_seconds,
+)
+from app.domains.connectors.services.sync.deletions import SyncDeletions
+from app.domains.connectors.services.sync.errors import SyncStoppedError, describe, is_temporary
 from app.domains.connectors.services.sync.fetcher import RateLimitDeferred, provider_source_id
-from app.domains.connectors.services.sync.pages import SyncPager, is_cancelled_now, load_run
+from app.domains.connectors.services.sync.pages import SyncPager, load_run
 from app.domains.connectors.services.sync.pending import PendingDownloads
+from app.domains.connectors.services.sync.pulse import Pulse
+from app.domains.connectors.services.sync.releases import SyncReleases
 from app.domains.connectors.services.sync.schedule import full_pass_requested
 from app.domains.connectors.services.sync.scope import SessionFactory, SyncScope, make_scope
 from app.domains.realtime.events import connector_sync_event
@@ -51,27 +57,6 @@ if TYPE_CHECKING:
 
 _logger = get_logger("connectors.sync_engine")
 _FINISHED = (ConnectorSyncRunStatus.completed.value, ConnectorSyncRunStatus.failed.value)
-
-
-def _result(
-    ctx: RunContext,
-    status: str,
-    *,
-    error_message: str | None = None,
-    requeue_after_seconds: int | None = None,
-) -> SyncRunResult:
-    state = ctx.state
-    return SyncRunResult(
-        sync_run_id=ctx.run_id,
-        status=status,
-        items_seen=state.items_seen,
-        items_upserted=state.items_upserted,
-        items_deleted=state.items_deleted,
-        cursor_after={},
-        error_message=error_message,
-        requeue_after_seconds=requeue_after_seconds,
-        pages_committed=state.pages_committed,
-    )
 
 
 def _run_result(
@@ -130,6 +115,8 @@ class SyncRunner:
         self.engine = engine
         self.pager = SyncPager(engine)
         self.pending = PendingDownloads(engine, self.pager)
+        self.deletions = SyncDeletions(engine)
+        self.releases = SyncReleases(engine)
 
     async def run_sync(
         self,
@@ -154,7 +141,7 @@ class SyncRunner:
                 sync_run_id=str(sync_run_id),
                 organization_id=str(organization_id),
             )
-            return _result(started, "lease_lost", error_message="lease taken by another worker")
+            return started.result("lease_lost", error_message="lease taken by another worker")
 
     # -- start ----------------------------------------------------------------------
 
@@ -181,6 +168,8 @@ class SyncRunner:
         if cap is not None:
             record_connector_sync_deferred(cap)
             _logger.info("connector.sync.cap_deferred", sync_run_id=str(run.id), reason=cap)
+            pause = timedelta(seconds=settings.connector_sync_cap_retry_seconds)
+            await lease.hold_for_cap(session, run_id=run.id, until=now + pause)
             return _run_result(
                 run,
                 run.status,
@@ -193,6 +182,13 @@ class SyncRunner:
             return _run_result(run, run.status, error_message="run is leased by another worker")
         await session.refresh(run)
         await _record_sync_status(session, run)
+        if run.resume_count > settings.connector_sync_max_resumes:
+            return await engine._fail_run(
+                session,
+                run,
+                f"The sync was interrupted {run.resume_count} times at the same place.",
+                error_code="worker_lost",
+            )
         if was_queued:
             await engine._audit(
                 session,
@@ -303,52 +299,46 @@ class SyncRunner:
 
     async def _execute(self, scope: SyncScope, ctx: RunContext) -> SyncRunResult:
         try:
-            if not await self.pager.run_pages(scope, ctx):
-                return await self._cancelled(scope, ctx)
-            if not ctx.incremental and not await self._tombstone_unseen(scope, ctx):
-                return await self._cancelled(scope, ctx)
-            await self.engine.access.refresh_groups(scope, ctx)
-            if not await self.pending.run(scope, ctx):
-                return await self._cancelled(scope, ctx)
-            return await self._complete(scope, ctx)
-        except lease.LeaseLostError:
-            raise
-        except RateLimitDeferred as deferred:
-            return await self._defer(scope, ctx, deferred.retry_after_seconds)
-        except ConnectorAuthError as exc:
-            return await self._fail(scope, ctx, str(exc), "auth_error", mark_connection=True)
-        except ConnectorPermissionError as exc:
-            return await self._fail(
-                scope,
-                ctx,
-                str(exc)[:200] or "permission denied",
-                "permission_denied",
-                details={"reason": exc.__class__.__name__},
-            )
+            if not scope.shared:
+                ctx.budget_seconds = task_budget_seconds()
+            async with Pulse(scope, ctx):
+                finished = await self._work(scope, ctx)
+            if finished:
+                return await self._complete(scope, ctx)
+            result: SyncRunResult | None = None
+        except (lease.LeaseLostError, SoftTimeLimitExceeded):
+            raise  # the task gives the run back
         except Exception as exc:
-            return await self._fail(scope, ctx, str(exc), "sync_error")
+            result = await self._interrupted(scope, ctx, exc)
+        return result or await self._cancelled(scope, ctx)
 
-    async def _tombstone_unseen(self, scope: SyncScope, ctx: RunContext) -> bool:
-        """Tombstone, in batches, live items this full sync never marked seen."""
-        batch = settings.connector_sync_tombstone_batch_size
-        while True:
-            if await is_cancelled_now(scope, ctx):
-                return False
-            async with scope.transaction() as session:
-                run = await load_run(session, ctx)
-                count = await self.engine.differ.tombstone_unseen_batch(
-                    session, run=run, limit=batch
-                )
-                deleted = ctx.state.items_deleted + count
-                await lease.owned_update(
-                    session,
-                    run_id=ctx.run_id,
-                    owner=ctx.owner,
-                    values={"items_deleted": deleted, "heartbeat_at": datetime.now(UTC)},
-                )
-            ctx.state.items_deleted = deleted
-            if count < batch:
-                return True
+    async def _work(self, scope: SyncScope, ctx: RunContext) -> bool:
+        """Everything before the completion; False when the run was cancelled."""
+        if not await self.pager.run_pages(scope, ctx):
+            return False
+        if not ctx.incremental and not await self.deletions.run(scope, ctx):
+            return False
+        await self.engine.access.refresh_groups(scope, ctx)
+        return await self.pending.run(scope, ctx)
+
+    async def _interrupted(
+        self, scope: SyncScope, ctx: RunContext, exc: Exception
+    ) -> SyncRunResult | None:
+        """Continue later when that can help, fail when it cannot; None when cancelled."""
+        try:
+            if isinstance(exc, BudgetSpentError):
+                return await self.releases.handed_over(scope, ctx)
+            if isinstance(exc, RateLimitDeferred):
+                return await self.releases.rate_limited(scope, ctx, exc.retry_after_seconds)
+            if is_temporary(exc):
+                return await self.releases.failed_for_now(scope, ctx, exc)
+        except SyncStoppedError as stopped:
+            exc = stopped
+        code, message = describe(exc)
+        details = {"reason": type(exc).__name__} if code == "permission_denied" else None
+        return await self._fail(
+            scope, ctx, message, code, details=details, mark_connection=code == "auth_error"
+        )
 
     async def _complete(self, scope: SyncScope, ctx: RunContext) -> SyncRunResult:
         engine = self.engine
@@ -356,7 +346,7 @@ class SyncRunner:
         async with scope.transaction() as session:
             run = await load_run(session, ctx)
             if run.status == ConnectorSyncRunStatus.cancelled.value:
-                return _result(ctx, "cancelled", error_message="Cancelled mid-sync")
+                return ctx.result("cancelled", error_message="Cancelled mid-sync")
             if run.lease_owner != ctx.owner:
                 raise lease.LeaseLostError(str(ctx.run_id))
             result = await engine._complete_run(
@@ -371,6 +361,8 @@ class SyncRunner:
             if job is not None and not ctx.incremental and not full_pass_requested(job):
                 job.last_full_run_at = datetime.now(UTC)
             await self._record_success(session, run=run, job=job, result=result)
+            if job is not None and not ctx.incremental:
+                engine.scheduler.plan_confirmation(session, job, run)
         return result
 
     async def _record_success(
@@ -434,63 +426,7 @@ class SyncRunner:
             pages_committed=ctx.state.pages_committed,
             items_seen=ctx.state.items_seen,
         )
-        return _result(ctx, "cancelled", error_message="Cancelled mid-sync")
-
-    async def _defer(self, scope: SyncScope, ctx: RunContext, retry_after: int) -> SyncRunResult:
-        """Long ``Retry-After``: keep the checkpoint, free the lease, re-enqueue later.
-
-        The heartbeat is set to the resume time so the stale-run sweep leaves the run
-        alone while it waits; the re-enqueued task leases it (no owner) and resumes.
-        """
-        async with scope.transaction() as session:
-            run = await load_run(session, ctx)
-            cancelled = run.status == ConnectorSyncRunStatus.cancelled.value
-            if not cancelled:
-                await self._release_for_retry(session, ctx, run, retry_after)
-        if cancelled:
-            return await self._cancelled(scope, ctx)
-        record_connector_sync_deferred("rate_limit")
-        log_connector_event(
-            event="connector.sync.retry_scheduled",
-            provider_key=ctx.provider_key,
-            connection_id=str(ctx.connection_id),
-            external_source_id=str(ctx.external_source_id) if ctx.external_source_id else None,
-            sync_run_id=str(ctx.run_id),
-            organization_id=str(ctx.organization_id),
-            retry_after_seconds=retry_after,
-        )
-        return _result(
-            ctx,
-            ConnectorSyncRunStatus.running.value,
-            error_message="rate limited; re-enqueued",
-            requeue_after_seconds=retry_after,
-        )
-
-    async def _release_for_retry(
-        self, session: AsyncSession, ctx: RunContext, run: ConnectorSyncRun, retry_after: int
-    ) -> None:
-        resume_at = datetime.now(UTC) + timedelta(seconds=retry_after)
-        await lease.owned_update(
-            session,
-            run_id=ctx.run_id,
-            owner=ctx.owner,
-            values={"lease_owner": None, "heartbeat_at": resume_at},
-        )
-        await self.engine._audit(
-            session,
-            organization_id=ctx.organization_id,
-            user_id=None,
-            action=ConnectorAuditAction.sync_retry_scheduled.value,
-            resource_type="connector_sync_run",
-            resource_id=ctx.run_id,
-            metadata={
-                "sync_job_id": str(ctx.sync_job_id),
-                "connection_id": str(ctx.connection_id),
-                "external_source_id": source_id_str(run),
-                "error_code": "rate_limit",
-                "retry_after_seconds": retry_after,
-            },
-        )
+        return ctx.result("cancelled", error_message="Cancelled mid-sync")
 
     async def _fail(
         self,
@@ -506,7 +442,7 @@ class SyncRunner:
         async with scope.transaction() as session:
             run = await load_run(session, ctx)
             if run.status == ConnectorSyncRunStatus.cancelled.value:
-                return _result(ctx, "cancelled", error_message="Cancelled mid-sync")
+                return ctx.result("cancelled", error_message="Cancelled mid-sync")
             if mark_connection:
                 await engine._mark_connection_error(session, run.connection, message)
             return await engine._fail_run(

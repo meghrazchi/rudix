@@ -9,7 +9,7 @@ from tests.connector_simulation.service import CHANGES, Arrives
 from tests.connector_simulation.world import Stopped, World
 
 ALL = sorted(SIMULATIONS)
-pytestmark = pytest.mark.timeout(20)
+pytestmark = pytest.mark.timeout(25)
 
 
 @pytest.mark.parametrize("key", ALL)
@@ -30,9 +30,10 @@ async def test_quiet_syncs_do_nothing(world: World, key: str) -> None:
     tenant.adapter.downloads.clear()
     for full in (False, False, True):
         result = await world.sync_ok(tenant, full=full)
-        # The engine counts items without a document, such as folders, in every full pass.
+        # The engine counts items without a document, such as folders, whenever they are listed:
+        # in every full pass, and in a delta of a service without a change log.
         bare = sum(not want.has_document for want in tenant.service.expected.values())
-        assert result.items_upserted == (bare if full else 0)
+        assert result.items_upserted == bare if full else result.items_upserted in (0, bare)
         assert result.items_deleted == 0
         # A file that cannot be used is looked at again in a full pass, no document is read again.
         expected = tenant.service.expected

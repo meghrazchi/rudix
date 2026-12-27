@@ -12,6 +12,7 @@ import pytest
 from app.domains.connectors.providers.google_drive import client as drive
 from app.domains.connectors.providers.google_drive.adapter import GoogleDriveConnectorAdapter
 from app.domains.connectors.services.provider_adapter import (
+    ConnectorAuthError,
     ConnectorContentError,
     ConnectorPermissionError,
     ConnectorProviderUnavailableError,
@@ -169,7 +170,9 @@ def _error(status: int, reason: str, **headers: str) -> httpx.Response:
     ("answer", "error"),
     [
         (_error(403, "userRateLimitExceeded"), ConnectorRateLimitError),
-        (_error(403, "insufficientFilePermissions"), ConnectorPermissionError),
+        (_error(403, "insufficientFilePermissions"), ConnectorContentError),
+        (_error(403, "insufficientPermissions"), ConnectorAuthError),
+        (_error(403, "domainPolicy"), ConnectorPermissionError),
         (httpx.Response(403, content=b"<html>"), ConnectorPermissionError),
         (httpx.Response(503), ConnectorProviderUnavailableError),
         (httpx.Response(418), ConnectorContentError),

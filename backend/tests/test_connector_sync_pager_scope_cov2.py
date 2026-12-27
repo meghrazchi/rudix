@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
@@ -59,8 +59,11 @@ async def test_delta_chunk_skips_items_of_another_organization() -> None:
         DeltaItem(provider_item_id="gone", is_deleted=True),
         DeltaItem(provider_item_id="mine", item=_item(ORG, "mine")),
     ]
+    session = AsyncMock()
+    session.begin_nested = MagicMock()
+    session.begin_nested.return_value.__aexit__.return_value = False
     part = await pager._apply_delta_chunk(
-        AsyncMock(), _ctx(), SimpleNamespace(), SimpleNamespace(), chunk, seen
+        session, _ctx(), SimpleNamespace(), SimpleNamespace(), chunk, seen
     )
     assert [item.provider_item_id for item in seen] == ["mine"]
     assert part.deleted == 1 and part.upserted == 0

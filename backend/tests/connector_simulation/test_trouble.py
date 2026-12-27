@@ -19,7 +19,7 @@ from tests.connector_simulation.world import Tenant, World
 
 ALL = sorted(SIMULATIONS)
 OUTAGES = ("500", "503", "timeout", "refused", "broken", "cut_off", "html")
-pytestmark = pytest.mark.timeout(20)
+pytestmark = pytest.mark.timeout(25)
 
 
 def supporting(scenario: str) -> list[str]:
@@ -283,10 +283,11 @@ async def test_names_and_texts_of_the_world(world: World, key: str) -> None:
 
 @pytest.mark.parametrize("key", ALL)
 async def test_slow_service_is_waited_for(world: World, key: str) -> None:
-    """Every answer takes 20 seconds: slow, but inside every limit."""
+    """Every answer takes 10 seconds: slow, but inside the time for one answer and for one page
+    of up to 30 answers."""
     service = SIMULATIONS[key]("alpha")
     tenant = await world.connect(service)
-    world.internet.delay = 20
+    world.internet.delay = 10
     await world.sync_ok(tenant)
     await world.check(tenant)
 

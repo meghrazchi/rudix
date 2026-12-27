@@ -252,7 +252,7 @@ async def test_refused_again_after_signing_in(
         pending, "_ingest_once", AsyncMock(side_effect=[ConnectorAuthError("a")] * 2)
     )
     refused = AsyncMock()
-    monkeypatch.setattr(pending, "_refused", refused)
+    monkeypatch.setattr(pending, "_left_out", refused)
     monkeypatch.setattr(pending.pager, "refresh_credential", AsyncMock(return_value={"t": 1}))
     ctx = SimpleNamespace(has_credential=True, decrypted={})
     await pending._ingest(None, ctx, item.id)  # type: ignore[arg-type]

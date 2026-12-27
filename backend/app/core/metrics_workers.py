@@ -390,6 +390,20 @@ CONNECTOR_SYNC_PAGES_TOTAL = Counter(
     ["provider", "mode"],
     registry=registry,
 )
+CONNECTOR_SYNC_STOPPED_TOTAL = Counter(
+    "rudix_connector_sync_stopped_total",
+    "Connector sync runs that failed, by error code",
+    ["code"],
+    registry=registry,
+)
+# Set by connectors.sync.reap (state: running, waiting, queued).
+CONNECTOR_SYNC_STALLED_RUNS = Gauge(
+    "rudix_connector_sync_stalled_runs",
+    "Unfinished connector sync runs without progress for longer than the stall limit, by state",
+    ["state"],
+    registry=registry,
+    multiprocess_mode="mostrecent",
+)
 
 
 def record_connector_sync_rate_limited(provider: str | None, outcome: str) -> None:
@@ -402,3 +416,12 @@ def record_connector_sync_deferred(reason: str) -> None:
 
 def record_connector_sync_page(provider: str | None, mode: str) -> None:
     _inc(CONNECTOR_SYNC_PAGES_TOTAL, provider=provider or "unknown", mode=mode)
+
+
+def record_connector_sync_stopped(code: str) -> None:
+    _inc(CONNECTOR_SYNC_STOPPED_TOTAL, code=code)
+
+
+def set_connector_sync_stalled(state: str, count: int) -> None:
+    if is_metrics_enabled():
+        CONNECTOR_SYNC_STALLED_RUNS.labels(state=state).set(count)

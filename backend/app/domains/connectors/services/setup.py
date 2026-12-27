@@ -121,18 +121,34 @@ class ConnectorSetupService:
         page_size: int,
     ) -> SourcePage:
         """What the signed-in person can choose from. Raises the adapter's errors."""
+        registration, decrypted = await self.credential_for_call(
+            session,
+            organization_id=organization_id,
+            connection_id=connection_id,
+            lifecycle=lifecycle,
+        )
+        # The provider call can be slow: give the database connection back first.
+        await session.commit()
+        return await self.adapter_registry.require(registration.key).discover_sources(
+            decrypted_credential=decrypted, query=query, cursor=cursor, page_size=page_size
+        )
+
+    async def credential_for_call(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        connection_id: UUID,
+        lifecycle: ConnectorOAuthLifecycleService,
+    ) -> tuple[ProviderRegistration, dict[str, Any]]:
+        """The credential an adapter gets, with a token that is still valid."""
         _, registration, credential = await self._load(session, organization_id, connection_id)
         if credential.auth_type == ConnectorAuthType.oauth2.value:
             await lifecycle.get_valid_oauth_payload(
                 session, organization_id=organization_id, connection_id=connection_id
             )
             _, _, credential = await self._load(session, organization_id, connection_id)
-        decrypted = self.vault.decrypt(credential)
-        # The provider call can be slow: give the database connection back first.
-        await session.commit()
-        return await self.adapter_registry.require(registration.key).discover_sources(
-            decrypted_credential=decrypted, query=query, cursor=cursor, page_size=page_size
-        )
+        return registration, self.vault.decrypt(credential)
 
     async def _load(
         self, session: AsyncSession, organization_id: UUID, connection_id: UUID

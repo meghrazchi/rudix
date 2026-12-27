@@ -80,7 +80,7 @@ async def test_reaper_locks_candidate_rows_with_skip_locked_on_postgres() -> Non
     session = _RecordingSession("postgresql", rows=[])
     assert await lease.reap_stale_runs(session, now=NOW, limit=5) == []  # type: ignore[arg-type]
     sql = str(session.statements[0].compile(dialect=postgresql.dialect()))
-    assert "FOR UPDATE SKIP LOCKED" in sql
+    assert "FOR UPDATE OF connector_sync_runs SKIP LOCKED" in sql
     assert len(session.statements) == 1  # nothing to release
 
     plain = _RecordingSession("sqlite", rows=[])

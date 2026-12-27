@@ -4920,7 +4920,8 @@
         "lastSyncFailed": "Last sync failed",
         "paused": "Paused",
         "noSchedule": "No schedule",
-        "healthy": "Healthy"
+        "healthy": "Healthy",
+        "waiting": "Waiting"
       },
       "time": {
         "never": "Never",
@@ -4928,7 +4929,7 @@
         "dueNow": "Due now"
       },
       "currentJob": {
-        "inProgress": "{trigger, select, scheduled {Scheduled sync} other {Manual sync}} in progress",
+        "inProgress": "{trigger, select, scheduled {Scheduled sync} confirm {Second check} other {Manual sync}} in progress",
         "counts": "{done} of {seen} items"
       },
       "credentials": {
@@ -5080,7 +5081,8 @@
       },
       "triggers": {
         "manual": "Manual",
-        "scheduled": "Scheduled"
+        "scheduled": "Scheduled",
+        "confirm": "Second check"
       },
       "confirm": {
         "fullResyncTitle": "Read everything again?",
@@ -5110,6 +5112,64 @@
           "empty": "This account has nothing to choose from.",
           "noMatch": "Nothing found.",
           "selected": "{count, plural, =0 {Nothing selected} one {# selected} other {# selected}}"
+        }
+      },
+      "progress": {
+        "syncing": "Syncing, {count, plural, one {# item} other {# items}} so far",
+        "lastProgress": "Last progress <when></when>",
+        "queued": "Waiting for a free place to start",
+        "waiting_for_other_syncs": "Waiting until another sync has finished",
+        "waiting_for_source": "The source asked us to wait. Continues at {time}",
+        "retrying": "Trying again at {time} after an error (attempt {attempt} of {max})",
+        "confirming": "Many items were missing. At {time} we check again before anything is removed",
+        "interrupted": "The sync was interrupted. It continues by itself",
+        "skipped": "{count, plural, one {# item} other {# items}} could not be read",
+        "held": "{count, plural, one {# missing item was} other {# missing items were}} kept until a second check",
+        "reasons": {
+          "auth_error": "The source refused the sign-in.",
+          "connection_not_active": "The connection is not active.",
+          "permission_denied": "The account may not read this source.",
+          "setup_incomplete": "It is not chosen yet what to sync.",
+          "paging_loop": "The source kept sending the same page.",
+          "listing_incomplete": "The source sent an incomplete list. Nothing was removed.",
+          "too_many_bad_items": "Too many items could not be read.",
+          "worker_lost": "The sync was interrupted several times at the same place.",
+          "rate_limited_too_long": "The source kept asking us to wait.",
+          "source_unavailable": "The source did not answer.",
+          "source_timeout": "The source took too long to answer.",
+          "no_progress": "The sync made no progress.",
+          "database_unavailable": "Our database did not answer."
+        },
+        "next": {
+          "signIn": "Sign in again with \"Reconnect\".",
+          "access": "Give the account access, then sync again.",
+          "choose": "Choose what to sync under \"Settings\".",
+          "again": "Use \"Read everything again\". If it happens again, contact support.",
+          "later": "The next sync tries again."
+        }
+      },
+      "check": {
+        "title": "Connection",
+        "description": "Signs in, lists one page and reads one item. Nothing is saved.",
+        "action": "Check connection",
+        "checking": "Checking…",
+        "allGood": "The connection works.",
+        "problem": "The connection has a problem.",
+        "steps": {
+          "sign_in": "Sign in",
+          "list": "List items",
+          "read": "Read an item"
+        },
+        "status": {
+          "ok": "Works",
+          "failed": "Failed",
+          "skipped": "Not checked"
+        },
+        "notes": {
+          "nothing_found": "There is nothing to sync yet.",
+          "nothing_to_read": "There was nothing to read.",
+          "item_not_readable": "The first item has no text.",
+          "rate_limit": "The source is busy. Try again later."
         }
       }
     },

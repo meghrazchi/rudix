@@ -46,7 +46,7 @@ REVIEWED_JSON_COLUMNS: dict[str, frozenset[str]] = {
     "connector_sync_conflicts": frozenset(["conflict_detail"]),
     "connector_sync_jobs": frozenset(["cursor", "schedule"]),
     "connector_sync_runs": frozenset(
-        ["checkpoint_cursor", "cursor_after", "cursor_before", "error_details"]
+        ["checkpoint_cursor", "cursor_after", "cursor_before", "error_details", "paging_state"]
     ),
     "document_chunks": frozenset(["table_metadata"]),
     "document_metadata": frozenset(["value_json"]),

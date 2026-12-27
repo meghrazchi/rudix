@@ -8,6 +8,7 @@ import {
   isActiveRun,
   runTone,
 } from "@/components/connectors/detail/connection-format";
+import { RunProgress } from "@/components/connectors/detail/RunProgress";
 import { StopSyncButton } from "@/components/connectors/detail/StopSyncButton";
 import { SyncLog } from "@/components/connectors/detail/SyncLog";
 import type { LogEntry } from "@/components/connectors/detail/use-sync-log";
@@ -57,6 +58,9 @@ function CurrentSync({ run }: { run: SyncRun }) {
           style={{ width: `${percent ?? 5}%` }}
         />
       </div>
+      <div className="text-app-ink-muted">
+        <RunProgress run={run} />
+      </div>
       <StopSyncButton run={run} />
     </section>
   );
@@ -93,11 +97,9 @@ function RunRow({
           }
           tone={runTone(run.status)}
         />
-        {run.error_message ? (
-          <p className="mt-0.5 max-w-md text-xs break-words">
-            {run.error_message}
-          </p>
-        ) : null}
+        <div className="mt-0.5 max-w-md text-xs">
+          <RunProgress run={run} />
+        </div>
         <p className="mt-0.5 text-xs lg:hidden">{counts}</p>
       </PlainCell>
       <PlainCell className={FROM_SM}>

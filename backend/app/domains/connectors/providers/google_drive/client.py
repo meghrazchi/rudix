@@ -25,6 +25,14 @@ _FILE = (
 )
 # Drive also tells of a rate limit with 403 and one of these reasons.
 _LIMIT_REASONS = {"rateLimitExceeded", "userRateLimitExceeded", "dailyLimitExceeded"}
+# Other reasons of a 403 are about one file, or about a scope that was not approved.
+_FILE_REASONS = {
+    "cannotDownloadFile",
+    "exportSizeLimitExceeded",
+    "fileNotDownloadable",
+    "fileNotExportable",
+    "insufficientFilePermissions",
+}
 
 
 class DriveTokenRejectedError(ConnectorContentError):
@@ -48,15 +56,18 @@ def raise_for_status(response: httpx.Response) -> None:
     if status == 200:
         return
     raise_for_rate_limit(status, dict(response.headers))
-    if status == 401:
+    reasons = _reasons(response) if status == 403 else set()
+    if status == 401 or "insufficientPermissions" in reasons:
         raise ConnectorAuthError(
-            "Google Drive returned 401: credential is invalid or has insufficient scope."
+            f"Google Drive returned {status}: credential is invalid or has insufficient scope."
         )
-    if status == 403 and _reasons(response) & _LIMIT_REASONS:
+    if reasons & _LIMIT_REASONS:
         seconds = parse_retry_after(dict(response.headers))
         raise ConnectorRateLimitError(
             f"Google Drive asks to wait {seconds}s", retry_after_seconds=seconds
         )
+    if reasons & _FILE_REASONS:
+        raise ConnectorContentError("Google Drive does not allow this file to be read.")
     if status == 403:
         raise ConnectorPermissionError("Google Drive returned 403: no access to this file.")
     if status >= 500:

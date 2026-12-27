@@ -58,6 +58,7 @@ from tests.conftest import _configure_sqlite_connection
 from tests.connector_simulation.oauth import CLIENT_ID, CLIENT_SECRET, REDIRECT_URI
 from tests.connector_simulation.service import NOT_REPORTED, PUBLIC, UNKNOWN, Service
 from tests.connector_simulation.wire import Hung, Internet, install
+from tests.connector_sync_support import _manual_transactions
 
 MAX_PAGES = 60
 
@@ -361,6 +362,10 @@ def _virtual_default_sleep(patch: pytest.MonkeyPatch, real: Any, virtual: Any) -
                     patch.setattr(function, "__kwdefaults__", changed)
 
 
+def _begin_writing(connection: Any) -> None:
+    connection.exec_driver_sql("BEGIN IMMEDIATE")
+
+
 @asynccontextmanager
 async def open_world(
     template: Path, tmp_path: Path, patch: pytest.MonkeyPatch, keys: list[str]
@@ -399,6 +404,10 @@ async def open_world(
     shutil.copyfile(template, path)
     database = create_async_engine(f"sqlite+aiosqlite:///{path}")
     event.listen(database.sync_engine, "connect", _configure_sqlite_connection)
+    # Transactions begin at once, as on PostgreSQL, and wait for each other instead of failing:
+    # SQLite cannot turn a reader into a writer after somebody else has written.
+    event.listen(database.sync_engine, "connect", _manual_transactions)
+    event.listen(database.sync_engine, "begin", _begin_writing)
     try:
         yield World(
             sessions=async_sessionmaker(bind=database, expire_on_commit=False),

@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -20,10 +20,12 @@ from app.core.logging import get_logger
 from app.domains.connectors.repositories.connectors import normalized_item
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
+    ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
 from app.domains.connectors.services.sync import lease
 from app.domains.connectors.services.sync.context import RunContext
+from app.domains.connectors.services.sync.errors import is_temporary
 from app.domains.connectors.services.sync.fetcher import RateLimitDeferred
 from app.domains.connectors.services.sync.pages import SyncPager, is_cancelled_now, load_run
 from app.domains.connectors.services.sync.scope import SyncScope
@@ -35,6 +37,8 @@ if TYPE_CHECKING:
 
 _logger = get_logger("connectors.sync_engine")
 _BATCH = 50
+# Downloads that fail in a row before the source counts as not available.
+_OUTAGE_DOWNLOADS = 5
 
 
 class PendingDownloads:
@@ -49,7 +53,13 @@ class PendingDownloads:
             if await is_cancelled_now(scope, ctx):
                 return False
             for item_id in item_ids:
+                ctx.check_budget()
                 await self._ingest(scope, ctx, item_id)
+                ctx.count_download()
+                if ctx.failed_downloads >= _OUTAGE_DOWNLOADS:
+                    raise ConnectorProviderUnavailableError(
+                        "The source stopped answering while files were read."
+                    )
             after = item_ids[-1]
         return True
 
@@ -84,10 +94,17 @@ class PendingDownloads:
         try:
             await self._ingest_once(scope, ctx, item_id)
             return
+        except (lease.LeaseLostError, RateLimitDeferred):
+            raise
         except ConnectorAuthError:
             refreshed = (
                 await self.pager.refresh_credential(scope, ctx) if ctx.has_credential else None
             )
+        except Exception as exc:
+            if is_temporary(exc):
+                raise
+            await self._left_out(scope, ctx, item_id, type(exc).__name__)
+            return
         if refreshed is not None:
             ctx.decrypted = refreshed
             try:
@@ -95,25 +112,48 @@ class PendingDownloads:
                 return
             except ConnectorAuthError:
                 pass
-        await self._refused(scope, ctx, item_id)
+        await self._left_out(scope, ctx, item_id, "ConnectorAuthError")
 
-    async def _refused(self, scope: SyncScope, ctx: RunContext, item_id: UUID) -> None:
-        """The listing worked but this item needs another sign-in: count it and go on."""
+    async def _left_out(
+        self, scope: SyncScope, ctx: RunContext, item_id: UUID, reason: str
+    ) -> None:
+        """The listing worked but this item needs another sign-in or cannot be stored: count
+        it and go on."""
         async with scope.transaction() as session:
-            item = await session.get_one(ExternalItem, item_id)
-            item.ingest_attempts += 1
-            item.ingest_pending_at = datetime.now(UTC)
+            await session.execute(
+                update(ExternalItem)
+                .where(ExternalItem.id == item_id)
+                .values(
+                    ingest_attempts=ExternalItem.ingest_attempts + 1,
+                    ingest_pending_at=datetime.now(UTC),
+                )
+            )
+            ctx.state.items_skipped += 1
+            await self._advance(session, ctx)
+        ctx.advance()
         _logger.warning(
             "connector.sync.download_refused",
             sync_run_id=str(ctx.run_id),
             organization_id=str(ctx.organization_id),
             provider_key=ctx.provider_key,
+            reason=reason,
         )
+
+    async def _advance(self, session: AsyncSession, ctx: RunContext) -> None:
+        values = {
+            **lease.progress_values(datetime.now(UTC)),
+            "items_skipped": ctx.state.items_skipped,
+        }
+        if ctx.download_error is not None:
+            # Not a progress: a source that is down must reach the limit of tries.
+            values = {k: values[k] for k in ("heartbeat_at", "items_skipped")}
+        await lease.owned_update(session, run_id=ctx.run_id, owner=ctx.owner, values=values)
 
     async def _ingest_once(self, scope: SyncScope, ctx: RunContext, item_id: UUID) -> None:
         try:
             async with scope.transaction() as session:
                 await self._write(session, ctx, item_id)
+            ctx.advance()
         except ConnectorRateLimitError as exc:
             raise RateLimitDeferred(max(int(exc.retry_after_seconds), 1)) from exc
 
@@ -127,15 +167,11 @@ class PendingDownloads:
             adapter=ctx.adapter,
             norm_item=normalized_item(item, provider_key=ctx.provider_key or ""),
             decrypted_credential=ctx.decrypted,
+            on_failure=ctx.download_failed,
         )
         if pending is not None:
             await self.engine.writer.enqueue_document(session, run, *pending)
-        await lease.owned_update(
-            session,
-            run_id=ctx.run_id,
-            owner=ctx.owner,
-            values={"heartbeat_at": datetime.now(UTC)},
-        )
+        await self._advance(session, ctx)
         _logger.info(
             "connector.sync.download_retried",
             sync_run_id=str(ctx.run_id),

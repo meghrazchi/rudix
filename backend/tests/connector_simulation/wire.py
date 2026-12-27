@@ -123,6 +123,9 @@ class Clock:
         patch.setattr(asyncio, "sleep", self.sleep)
 
     async def sleep(self, seconds: float, result: Any = None) -> Any:
+        if getattr(asyncio.current_task().get_coro(), "__qualname__", "") == "Pulse._run":
+            # The heartbeat waits beside the work: it sees time pass, it does not make it pass.
+            return await _pause(seconds, result)
         self.slept.append(float(seconds))
         await self.pass_time(seconds)
         return result
