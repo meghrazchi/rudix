@@ -417,6 +417,62 @@
     ],
     "total_tokens": 3999
    },
+   "structured": {
+    "chunk_count": 5,
+    "chunks": [
+     {
+      "chars": 3922,
+      "chunk_hash": "1c717b22cbecfcc98ac7a7fcf7aba1bef15ea1ff5c83529392581a5690d1115c",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 672
+     },
+     {
+      "chars": 3922,
+      "chunk_hash": "cc0248db904b3f34b803ff3d25076261931f4e74e9e6dbfd4919a0344b55fb22",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 672
+     },
+     {
+      "chars": 3922,
+      "chunk_hash": "1c717b22cbecfcc98ac7a7fcf7aba1bef15ea1ff5c83529392581a5690d1115c",
+      "chunk_index": 2,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 672
+     },
+     {
+      "chars": 3922,
+      "chunk_hash": "cc0248db904b3f34b803ff3d25076261931f4e74e9e6dbfd4919a0344b55fb22",
+      "chunk_index": 3,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 672
+     },
+     {
+      "chars": 3922,
+      "chunk_hash": "1c717b22cbecfcc98ac7a7fcf7aba1bef15ea1ff5c83529392581a5690d1115c",
+      "chunk_index": 4,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 672
+     }
+    ],
+    "total_tokens": 3360
+   },
    "token_fixed": {
     "chunk_count": 6,
     "chunks": [
