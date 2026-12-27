@@ -33,6 +33,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.agents.run_submission import approved_tool_name
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.permission_service import PermissionService
 from app.core.config import settings
@@ -179,9 +180,8 @@ async def _apply_approval(session: AsyncSession, run: AgentRun, approval_id: UUI
     )
     if approval is None or approval.status != AgentApprovalStatus.approved.value:
         return False
-    payload = approval.request_payload_json or {}
-    tool_name = payload.get("tool_name") or (run.observations_json or {}).get("pending_tool_name")
-    if not isinstance(tool_name, str) or not tool_name:
+    tool_name = approved_tool_name(run, approval)
+    if tool_name is None:
         return False
     snapshot = dict(run.request_snapshot or {})
     request = dict(snapshot.get("request") or {})
@@ -383,7 +383,7 @@ async def _run_in_session(
             raise TenantMismatchError()
         return "not_found"
     if not isinstance(run.request_snapshot, dict):
-        return "not_runnable"  # an inline run: nothing to execute here
+        return "not_runnable"  # an inline run that never paused: nothing to execute here
     if approval_id is not None and not await _apply_approval(session, run, approval_id):
         await session.rollback()
         return "not_runnable"

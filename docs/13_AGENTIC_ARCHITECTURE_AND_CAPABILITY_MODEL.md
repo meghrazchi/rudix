@@ -104,14 +104,13 @@ stateDiagram-v2
   queued --> planning
   planning --> running
   running --> waiting_approval
-  waiting_approval --> running
   running --> completed
   running --> failed
   queued --> cancelled
   planning --> cancelled
   running --> cancelled
   waiting_approval --> cancelled
-  waiting_approval --> queued: approved (worker mode)
+  waiting_approval --> queued: approved
   running --> queued: lease expired (reaper)
   running --> failed: worker_lost / principal_revoked
 ```
@@ -121,7 +120,7 @@ Inline mode (`AGENT_RUN_EXECUTION=inline`, the default) moves through `planning`
 the run's lease and moves it to `running`. A run is `running` only while a task holds the
 lease (`lease_owner`, `lease_expires_at`); on exit the lease is cleared and the run is
 `completed`, `failed`, `cancelled`, or `waiting_approval`. An approval puts a waiting run
-back to `queued`; the reaper puts a run whose lease expired back to `queued`
+back to `queued` in both modes, and a worker continues it; the reaper puts a run whose lease expired back to `queued`
 (`resume_count + 1`) or fails it with `worker_lost` after `AGENT_RUN_MAX_RESUMES`.
 
 ## Worker Execution (R06-13)
@@ -306,13 +305,13 @@ Safe errors may contain a request ID and sanitized details, but never secrets or
    - `agent.approval.requested`
    - `agent.approval.approved`
    - `agent.approval.rejected`
-6. Resume (R06-13): in worker mode, approving a `waiting_approval` run moves it back to
-   `queued` and writes an outbox row for `agents.run.resume` (dedupe key: the approval id)
+6. Resume (R06-13): approving a `waiting_approval` run moves it back to `queued` and writes an outbox row for `agents.run.resume` (dedupe key: the approval id)
    in the decision's transaction. The resume task checks the approval is `approved`, adds it
    to the snapshot's `approval_ids` under its tool name, takes the lease, and continues the
-   run from the waiting step; the executor's approval check then passes. Inline mode keeps
-   the 0.5.0 behaviour (resubmit with `request.approval_ids`). Rejected and expired
-   approvals fail the run in both modes.
+   run from the waiting step; the executor's approval check then passes. An inline run stores its request only when it
+   pauses and continues the same way, in a worker. A waiting run that cannot continue (paused
+   by an earlier release, or an approval that names no tool) fails with `run_not_resumable`.
+   Rejected and expired approvals fail the run in both modes.
 
 ### Prompt-Injection Defenses
 
@@ -723,11 +722,10 @@ Guardrails and policy on every step (1.3.0, R13-05):
 - Approvals bind to their tool. An approval authorizes only the tool named in its
   `request_payload.tool_name`; an approval without one (created by hand through
   `POST /agent-runs/{id}/approvals` with no `tool_name`) authorizes no tool call.
-- Approvals need worker execution. Only the worker resumes a `tool_loop` run paused for an
-  approval (`AGENT_RUN_EXECUTION=worker`). With the default `inline` execution, `tool_loop`
-  selection does not offer a tool that needs approval (its own flag or the organization's
-  override; reason `approval_inline`), so an inline run cannot pause on an approval that
-  nothing would resume.
+- `tool_loop` offers tools that need approval only with worker execution
+  (`AGENT_RUN_EXECUTION=worker`). With the default `inline` execution, selection leaves out a
+  tool that needs approval (its own flag or the organization's override; reason
+  `approval_inline`). A `plan` run pauses and continues in both modes.
 - Chat capability overrides are advisory in 1.3.0. The agent policy endpoints accept the
   chat capability names and the chat pipeline records the decision in trust metadata, but
   retrieval and graph context still run whatever the decision; the upsert response says so

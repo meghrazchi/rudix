@@ -931,8 +931,9 @@ as `queued` with `request_snapshot` and an outbox row for `agents.run.execute`, 
 Approval: approving a `waiting_approval` run moves it to `queued` and writes an outbox row
 for `agents.run.resume` (dedupe key: the approval id). The resume task adds the approval to
 the snapshot's `approval_ids` and continues like `agents.run.execute`. Rejected and expired
-approvals fail the run as in 0.5.0. Runs submitted inline (no `request_snapshot`) are never
-picked up by a worker, even after the setting changes.
+approvals fail the run as in 0.5.0. A run submitted inline stores its `request_snapshot` when
+it pauses for an approval, so the same task continues it; with `inline` too, the pool that
+consumes `CELERY_QUEUE_AGENTS` must run. Other inline runs are never picked up by a worker.
 
 ### Reaper
 
@@ -960,7 +961,7 @@ fails the run with `worker_lost`. Inline runs never hold a lease and are never r
 | Runs stay `queued` | No worker consumes `CELERY_QUEUE_AGENTS`, or the outbox row is pending | Start the pool; check `outbox_messages` for `agents.run.execute` rows and `outbox.relay` logs. |
 | Runs fail with `worker_lost` | The task died `AGENT_RUN_MAX_RESUMES` times (time limit, OOM) | Check worker logs for the run id; raise the task time limit (`CELERY_TASK_TIME_LIMITS`, below the consumer timeout) if steps are slow. |
 | Runs fail with `principal_revoked` | The user was removed, deactivated, or downgraded before the task ran | Expected; the user (or an admin) starts a new run. |
-| `waiting_approval` runs do not continue after approval | Run submitted inline, or the approval was decided while the setting was `inline` | Resubmit with `request.approval_ids`, as in 0.5.0. |
+| A run fails with `run_not_resumable` after its approval | An earlier release paused it inline without storing its request, or the approval names no tool | Start the run again. |
 | Stream clients only get updates every second | Redis unavailable (`agent.stream.redis_fallback`) or `publish_failed` | Fix Redis; the database fallback keeps the stream correct meanwhile. |
 
 Not verified here (no broker or Redis in CI): a real worker restart mid-run and live Redis

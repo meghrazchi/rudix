@@ -3459,12 +3459,14 @@ Notes:
 - `status` must be `approved` or `rejected`.
 - Non-pending approvals return `409`.
 - Cross-organization runs/approvals return safe `404`.
-- Worker mode (R06-13): approving a run that waits for this approval moves it back to
+- Approving a run that waits for this approval (R06-13, both execution modes) moves it back to
   `queued` and writes an outbox row for `agents.run.resume` (dedupe key: the approval id)
   in the decision's transaction; the worker continues the run with the approval, so
-  clients no longer resubmit with `request.approval_ids`. Inline mode keeps the 0.5.0
-  behaviour (the run is marked `running`; resubmit with `approval_ids`). A rejection fails
-  the run in both modes.
+  clients do not resubmit. A waiting run that cannot continue (paused by an earlier release,
+  or an approval that names no tool) fails with `error_details.code = run_not_resumable`. A
+  rejection fails the run.
+- Deciding an approval after its `expires_at` answers `409 approval_expired` and stores the
+  approval as `expired`.
 
 ## Admin endpoints
 

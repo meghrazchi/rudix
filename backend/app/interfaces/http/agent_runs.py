@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.application import outbox
-from app.application.agents import run_stream_http, run_submission
+from app.application.agents import approval_decision, run_stream_http, run_submission
 from app.application.agents.run_access import visible_run_or_404
 from app.application.ai_security.activity_sources import SharedContent, emit_share
 from app.application.ai_security.outbound_points import check_share
@@ -477,6 +477,15 @@ async def create_agent_run(
             },
         ) from exc
 
+    if run_result.status == AgentRunStatus.waiting_approval.value:
+        await run_submission.remember_request(
+            db_session,
+            run_id=UUID(run_result.run_id),
+            principal=principal,
+            organization_id=organization_id,
+            request=payload.request,
+            request_id=request_id,
+        )
     await plan_enforcement_service.record_usage(
         db_session,
         organization_id=organization_id,
@@ -847,7 +856,8 @@ async def decide_agent_run_approval(
             agent_run_id=run_uuid,
             status="expired",
         )
-        await db_session.flush()
+        # The error response rolls the session back; agents.approvals.expire ends the run.
+        await db_session.commit()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
@@ -881,33 +891,9 @@ async def decide_agent_run_approval(
             status_code=status.HTTP_404_NOT_FOUND, detail="Agent approval not found"
         )
 
-    # Transition run status based on decision outcome.
-    resume_in_worker = payload.status == "approved" and run_submission.can_resume(run)
-    if resume_in_worker:
-        # R06-13: back to queued; agents.run.resume continues the run with this approval.
-        await run_submission.queue_resume(db_session, run=run, approval_id=approval_uuid)
-    elif run.status == AgentRunStatus.waiting_approval.value:
-        if payload.status == "approved":
-            await agent_run_repository.update_agent_run(
-                db_session,
-                agent_run_id=run_uuid,
-                organization_id=organization_id,
-                status=AgentRunStatus.running.value,
-            )
-        elif payload.status == "rejected":
-            rejection_msg = (
-                f"Approval rejected: {payload.reason}"
-                if payload.reason
-                else "Approval request rejected."
-            )
-            await agent_run_repository.update_agent_run(
-                db_session,
-                agent_run_id=run_uuid,
-                organization_id=organization_id,
-                status=AgentRunStatus.failed.value,
-                error_message=rejection_msg,
-            )
-        # changes_requested: run stays in waiting_approval — no transition needed.
+    resumes = await approval_decision.apply_decision(
+        db_session, run=run, approval=updated, reason=payload.reason
+    )
 
     await audit_log_service.record(
         db_session,
@@ -948,7 +934,7 @@ async def decide_agent_run_approval(
         approval_id=str(approval_uuid),
     )
     await db_session.commit()
-    if resume_in_worker:
+    if resumes:
         await outbox.publish_after_commit(db_session)
     return _to_approval_response(updated)
 
