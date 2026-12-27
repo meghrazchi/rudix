@@ -94,6 +94,7 @@ CONNECTOR_CLIENTS = {
         "google_cloud_storage",
         "gitlab",
         "hubspot",
+        "intercom",
         "jira",
         "linear",
         "microsoft_teams",
