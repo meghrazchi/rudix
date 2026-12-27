@@ -10,10 +10,10 @@ import {
   SetupGuide,
 } from "@/components/connectors/setup/SetupGuide";
 
-export function NotionSetupGuide() {
+export function NotionSetupGuide({ defaultOpen }: { defaultOpen?: boolean }) {
   const t = useTranslations("connectors.setup.notionGuide");
   return (
-    <SetupGuide guide="notionGuide">
+    <SetupGuide guide="notionGuide" defaultOpen={defaultOpen}>
       <GuideStep
         title={t("step1Title")}
         link={{

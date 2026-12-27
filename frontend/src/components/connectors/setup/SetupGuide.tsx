@@ -1,15 +1,17 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
-import { ChevronDown, Copy } from "lucide-react";
+import type { ReactNode } from "react";
+import { Copy } from "lucide-react";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
 
+import { Disclosure } from "@/components/connectors/setup/Disclosure";
 import type { OAuthScope } from "@/components/connectors/setup/oauthScopes";
 import { IconButton } from "@/components/ui/IconButton";
 import { getFrontendRuntimeConfig } from "@/lib/runtime-config";
 
 type GuideKey =
+  | "appGuide"
   | "confluenceGuide"
   | "googleDriveGuide"
   | "microsoftGuide"
@@ -31,46 +33,31 @@ function callbackUrl(): string {
 /** One-time preparation at the provider; closed until someone needs it. */
 export function SetupGuide({
   guide,
+  provider,
+  defaultOpen,
   children,
 }: {
   guide: GuideKey;
+  /** Name of the source, for the guide that fits all of them. */
+  provider?: string;
+  defaultOpen?: boolean;
   /** GuideStep elements. */
   children: ReactNode;
 }) {
   const t = useTranslations(`connectors.setup.${guide}`);
-  const [isOpen, setIsOpen] = useState(false);
-  const panelId = useId();
+  const names = { provider: provider ?? "" };
   return (
-    <section className="border-app-border border-y text-sm">
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? panelId : undefined}
-        onClick={() => setIsOpen((open) => !open)}
-        className="app-focus flex w-full items-start justify-between gap-3 rounded py-3 text-start"
-      >
-        <span>
-          <span className="text-app-ink block font-medium">{t("title")}</span>
-          <span className="text-app-ink-muted block">{t("subtitle")}</span>
-        </span>
-        <ChevronDown
-          aria-hidden="true"
-          className={clsx(
-            "text-app-ink-subtle mt-0.5 h-4 w-4 shrink-0 transition-transform",
-            isOpen && "rotate-180",
-          )}
-        />
-      </button>
-      {isOpen ? (
-        <div id={panelId} className="text-app-ink space-y-4 pb-5">
-          <p>{t("introduction")}</p>
-          <ol className="marker:text-app-ink-subtle list-decimal space-y-4 ps-5">
-            {children}
-          </ol>
-          <p className="text-app-ink-muted">{t("readOnlyNote")}</p>
-        </div>
-      ) : null}
-    </section>
+    <Disclosure
+      title={t("title", names)}
+      subtitle={t("subtitle", names)}
+      defaultOpen={defaultOpen}
+    >
+      <p>{t("introduction", names)}</p>
+      <ol className="marker:text-app-ink-subtle list-decimal space-y-4 ps-5">
+        {children}
+      </ol>
+      <p className="text-app-ink-muted">{t("readOnlyNote", names)}</p>
+    </Disclosure>
   );
 }
 
@@ -131,7 +118,7 @@ export function ScopeList({
   guide,
   scopes,
 }: {
-  guide: Exclude<GuideKey, "notionGuide">;
+  guide: Exclude<GuideKey, "appGuide" | "notionGuide">;
   scopes: OAuthScope[];
 }) {
   const t = useTranslations(`connectors.setup.${guide}`);

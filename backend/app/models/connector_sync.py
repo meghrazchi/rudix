@@ -73,6 +73,12 @@ class ConnectorSyncJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # 0.6.0 (migration 20261128_0002): when the job is next due; chain D maintains it.
     next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    # When a full pass last completed; the schedule repeats one every
+    # ``CONNECTOR_SYNC_FULL_PASS_DAYS`` (migration 20261227_0003).
+    last_full_run_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     organization = relationship("Organization")
     connection = relationship("ConnectorConnection", back_populates="sync_jobs")
     external_source = relationship("ExternalSource", back_populates="sync_jobs")

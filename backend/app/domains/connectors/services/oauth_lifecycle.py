@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import secrets
 from collections.abc import Iterable
@@ -42,6 +43,8 @@ from app.models.enums import (
 _logger = get_logger("connectors.oauth_lifecycle")
 
 _ATLASSIAN_PROVIDER_KEYS: frozenset[str] = frozenset({"confluence", "jira"})
+# Encrypted proof key in the stored sign-in state; never copied to the credential.
+_PKCE_KEY = "pkce_verifier_encrypted"
 _TOKEN_RESPONSE_IGNORED_SCOPES: frozenset[str] = frozenset(
     {"offline_access", "openid", "profile", "email"}
 )
@@ -169,6 +172,15 @@ class ConnectorOAuthLifecycleService:
             await self.platform_service.require_connection(session, organization_id, connection_id)
 
         state = secrets.token_urlsafe(32)
+        extra_params = dict(provider.oauth.additional_authorization_params)
+        proof: dict[str, str] = {}
+        if provider.oauth.use_pkce:
+            verifier = secrets.token_urlsafe(64)
+            extra_params |= {
+                "code_challenge": _pkce_challenge(verifier),
+                "code_challenge_method": "S256",
+            }
+            proof[_PKCE_KEY] = self.vault.cipher.encrypt(verifier).ciphertext
         current_time = now or datetime.now(tz=UTC)
         expires_at = current_time + timedelta(seconds=self.state_ttl_seconds)
         await self.repository.create_oauth_state(
@@ -188,6 +200,7 @@ class ConnectorOAuthLifecycleService:
                 "client_id_set": bool(client_config.client_id),
                 "redirect_uri": effective_redirect_uri,
                 **(config or {}),
+                **proof,
             },
         )
         await self._audit(
@@ -211,7 +224,8 @@ class ConnectorOAuthLifecycleService:
                 redirect_uri=effective_redirect_uri,
                 scopes=scopes,
                 client_id=client_config.client_id,
-                additional_params=provider.oauth.additional_authorization_params,
+                additional_params=extra_params,
+                scope_separator=provider.oauth.scope_separator,
             ),
             expires_at=expires_at,
             scopes=scopes,
@@ -319,13 +333,21 @@ class ConnectorOAuthLifecycleService:
         organization_id: UUID,
         connection_id: UUID,
         now: datetime | None = None,
+        used_access_token: str | None = None,
     ) -> OAuthCredentialPayload:
+        """Exchange the refresh token for a new one, one worker at a time.
+
+        Many providers accept a refresh token once, so a second use would end the connection.
+        ``used_access_token`` is the token the caller has: when the stored one is already
+        another, somebody else refreshed it while this caller waited, and that one is returned.
+        """
         current_time = now or datetime.now(tz=UTC)
         if self.token_client is None:
             raise OAuthRefreshError("OAuth token client is not configured")
         connection = await self.platform_service.require_connection(
             session, organization_id, connection_id
         )
+        await self.repository.lock_connection(session, connection_id=connection.id)
         credential, payload = await self.vault.load_current(
             session,
             organization_id=organization_id,
@@ -339,6 +361,8 @@ class ConnectorOAuthLifecycleService:
                 reason="missing_refresh_token",
             )
             raise OAuthRefreshError("connector credential cannot be refreshed")
+        if used_access_token is not None and payload.access_token != used_access_token:
+            return payload
 
         try:
             refresh_key = await self._provider_key(session, connection)
@@ -667,7 +691,8 @@ class ConnectorOAuthLifecycleService:
         user_id: UUID | None,
         now: datetime,
     ) -> ConnectorConnection:
-        del state
+        state_config = dict(oauth_state.config_json or {})
+        encrypted_proof = state_config.pop(_PKCE_KEY, None)
         if error is not None:
             await self.repository.consume_oauth_state(
                 session,
@@ -699,7 +724,8 @@ class ConnectorOAuthLifecycleService:
             code=code.strip(),
             redirect_uri=oauth_state.redirect_uri,
             scopes=list(oauth_state.requested_scopes_json or []),
-            **self._endpoint_config(oauth_state.provider_key, oauth_state.config_json),
+            **self._endpoint_config(oauth_state.provider_key, state_config),
+            **self._exchange_proof(oauth_state.provider_key, state, encrypted_proof),
         )
         try:
             scopes = _resolve_effective_oauth_scopes(
@@ -748,7 +774,7 @@ class ConnectorOAuthLifecycleService:
                 "provider_key": oauth_state.provider_key,
                 "oauth_flow": "callback",
                 "has_refresh_token": token_response.refresh_token is not None,
-                **(oauth_state.config_json or {}),
+                **state_config,
                 **token_response.metadata,
                 **resource_metadata,
             },
@@ -905,6 +931,18 @@ class ConnectorOAuthLifecycleService:
         revoked_tokens += 1
         return revoked_tokens
 
+    def _exchange_proof(
+        self, provider_key: str, state: str, encrypted_proof: str | None
+    ) -> dict[str, Any]:
+        """Extra arguments of the code exchange, only for providers that ask for them."""
+        extra: dict[str, Any] = {}
+        if encrypted_proof is not None:
+            extra["code_verifier"] = self.vault.cipher.decrypt(encrypted_proof)
+        provider = self.provider_registry.get(provider_key)
+        if provider and provider.oauth and "state" in provider.oauth.exchange_sends:
+            extra["state"] = state
+        return extra
+
     def _endpoint_config(self, provider_key: str, config: dict | None) -> dict[str, Any]:
         """``config=`` for the token client, only for providers with a host per customer."""
         provider = self.provider_registry.get(provider_key)
@@ -973,6 +1011,11 @@ def _hash_state(state: str) -> str:
     return hashlib.sha256(state.encode("utf-8")).hexdigest()
 
 
+def _pkce_challenge(verifier: str) -> str:
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
 def _authorization_url(
     *,
     authorization_endpoint: str,
@@ -981,11 +1024,12 @@ def _authorization_url(
     scopes: list[str],
     client_id: str | None,
     additional_params: dict[str, str],
+    scope_separator: str = " ",
 ) -> str:
     query = {
         "response_type": "code",
         "redirect_uri": redirect_uri,
-        "scope": " ".join(scopes),
+        "scope": scope_separator.join(scopes),
         "state": state,
         **additional_params,
     }

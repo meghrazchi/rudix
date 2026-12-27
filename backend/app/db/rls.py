@@ -259,6 +259,14 @@ RLS_STRICT_TABLES_1_9_0: tuple[str, ...] = (
     "ai_security_daily_stats",
 )
 
+# Connector expansion (C0a): migration 20261227_0002 created them (who sees a synced item).
+RLS_STRICT_TABLES_CONNECTOR_ACCESS: tuple[str, ...] = (
+    "external_principals",
+    "external_group_members",
+    "external_item_access",
+    "external_item_readers",
+)
+
 RLS_STRICT_TABLES: tuple[str, ...] = (
     RLS_STRICT_TABLES_0_4_0
     + RLS_STRICT_TABLES_0_6_0
@@ -270,6 +278,7 @@ RLS_STRICT_TABLES: tuple[str, ...] = (
     + RLS_STRICT_TABLES_1_8_0_REFERENCE
     + RLS_STRICT_TABLES_1_8_0_SCHEDULE
     + RLS_STRICT_TABLES_1_9_0
+    + RLS_STRICT_TABLES_CONNECTOR_ACCESS
 )
 
 # Tables that carry a tenant column but no policy yet (0.6.0, R06-09). Existing rows are
