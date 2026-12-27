@@ -83,6 +83,15 @@ class GraphSettings(BaseModel):
             "DEPENDS_ON",
         ]
     )
+    # Relations between documents (versions, copies, references, amendments, tickets and their
+    # files), stored in PostgreSQL. No model call and no Neo4j: ``ENTERPRISE_GRAPH_ENABLED``
+    # adds entities, similarity and a copy of the relations in Neo4j.
+    document_relations_enabled: bool = True
+    # Use them in chat: prefer the current version, leave out copies, and bring in the
+    # amendment or the attached file. The context never grows beyond what retrieval selected.
+    chat_relation_context_enabled: bool = True
+    # Documents indexed before relations existed are filled in by the repair task, per run.
+    graph_relations_catch_up_batch_size: int = Field(default=500, ge=1, le=5000)
     # Document relationship graph (1.4.0, R14-03): metadata relations, no model calls.
     # Event-driven syncs (collection, taxonomy, trust, version, connector move, citations)
     # are collapsed to at most one per document per debounce interval (seconds).
@@ -102,7 +111,7 @@ class GraphSettings(BaseModel):
     # environment. No model call unless ``graph_reference_utility_resolution`` is on.
     graph_references_enabled: bool = True
     graph_reference_identifier_patterns: list[str] = Field(
-        default_factory=lambda: [r"\b[A-Z]{2,6}-\d{2,6}\b"]
+        default_factory=lambda: [r"\b[A-Z][A-Z0-9]{1,9}-\d{1,7}\b"]
     )
     # Characters of a document's chunks scanned for references, and mentions kept per scan.
     graph_reference_max_text_chars: int = Field(default=500_000, ge=1_000, le=5_000_000)
@@ -236,6 +245,11 @@ class GraphSettings(BaseModel):
                 "neo4j_uri must start with bolt://, neo4j://, bolt+s://, or neo4j+s://"
             )
         return cleaned
+
+
+def document_relations_on(settings: Settings) -> bool:
+    """Relations between documents are built and read (in PostgreSQL, Neo4j, or both)."""
+    return settings.document_relations_enabled or settings.enterprise_graph_enabled
 
 
 def validate_enterprise_graph(settings: Settings) -> None:

@@ -190,6 +190,9 @@ class WorkersSettings(BaseModel):
     keyword_search_multilingual: bool = False
     keyword_search_tenant_column: Literal["auto", "on", "off"] = "auto"
     keyword_search_candidate_limit: int = Field(default=1000, ge=0, le=100_000)
+    # A question rarely shares every word with its answer: when fewer than top_k chunks hold
+    # all words, a second search fills the rest with chunks that hold any of them.
+    keyword_search_any_word_fallback: bool = False
     # R06-10: graph rows per UNWIND write transaction, and extraction LLM batches in flight
     # per document (1 keeps the sequential behaviour).
     graph_write_batch_size: int = Field(default=200, ge=1, le=10_000)

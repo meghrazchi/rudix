@@ -10,7 +10,7 @@ referenced by the exported organization's members. `set after import` values are
 on every imported row whose secret was redacted or reissued. Secret columns are
 dropped, redacted, or reissued; secrets are never exported.
 
-Tables: 171. By scope: ephemeral 8, identity 4, instance 11, tenant 126, tenant_child 22. By policy: export 131, reference_only 5, skip 35.
+Tables: 173. By scope: ephemeral 8, identity 4, instance 11, tenant 128, tenant_child 22. By policy: export 131, reference_only 5, skip 37.
 
 | Table | Scope | Policy | Parent path | Column rules |
 |---|---|---|---|---|
@@ -82,10 +82,12 @@ Tables: 171. By scope: ephemeral 8, identity 4, instance 11, tenant 126, tenant_
 | `data_scope_labels` | tenant | export | - | remap_user: `created_by_id` |
 | `data_scope_metadata_rules` | tenant | export | - | - |
 | `document_chunks` | tenant_child | export | `document_id` -> `documents` | `fts_vector`: drop<br>`organization_id`: target_org<br>`qdrant_point_id`: drop<br>`text_search_vector`: drop |
+| `document_link_keys` | tenant | skip | - | - |
 | `document_metadata` | tenant | export | - | - |
 | `document_pages` | tenant_child | export | `document_id` -> `documents` | - |
 | `document_processing_stages` | tenant | export | - | - |
 | `document_references` | tenant | export | - | remap_user: `reviewer_id` |
+| `document_relations` | tenant | skip | - | - |
 | `document_stage_artifacts` | tenant | export | - | - |
 | `document_versions` | tenant | export | - | remap_user: `created_by_user_id` |
 | `documents` | tenant | export | - | `storage_bucket`: object_ref<br>`storage_object_key`: object_ref<br>remap_user: `review_owner_id`, `trusted_by_id`, `uploaded_by_user_id` |

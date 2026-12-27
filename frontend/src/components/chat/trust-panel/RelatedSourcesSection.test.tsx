@@ -12,6 +12,7 @@ function record(
     applied: true,
     unavailable: false,
     added_chunk_count: 0,
+    copies_removed_count: 0,
     superseded_document_ids: [],
     injection_dropped_count: 0,
     sources: [],
@@ -54,6 +55,7 @@ describe("RelatedSourcesSection", () => {
       <RelatedSourcesSection
         relatedSources={record({
           added_chunk_count: 3,
+          copies_removed_count: 2,
           superseded_document_ids: ["old-1"],
           injection_dropped_count: 1,
           sources: [
@@ -84,6 +86,7 @@ describe("RelatedSourcesSection", () => {
     expect(screen.getByText("Supersedes")).toBeInTheDocument();
     expect(screen.getByText("Related")).toBeInTheDocument();
     expect(screen.getByText("Passages added")).toBeInTheDocument();
+    expect(screen.getByText("Repeated copies left out")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(
       screen.getByText("Sources with a newer replacement"),

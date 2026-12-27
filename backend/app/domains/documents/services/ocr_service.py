@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import threading
 import time
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -14,6 +15,8 @@ if TYPE_CHECKING:
 # Minimum character count to consider a completed OCR page as high-quality.
 _HIGH_QUALITY_CHAR_THRESHOLD = 100
 _MEDIUM_QUALITY_CHAR_THRESHOLD = 30
+PYMUPDF = "pymupdf"
+TESSERACT = "tesseract"
 
 
 def _char_density_confidence(text: str) -> float:
@@ -46,8 +49,14 @@ class OcrPageResult:
     status: Literal["completed", "failed", "skipped"]
     warning: str | None = None
     confidence: float | None = None
-    # Tesseract's own mean word confidence (0-1); only the docproc engine reports it (R15-04).
+    # Tesseract's own mean word confidence (0-1); the PyMuPDF engine does not report it.
     tesseract_confidence: float | None = None
+    # JSON-ready, only from the word-level engine: lines or table rows in text order
+    # ({"text", "bbox"}, page fractions), tables ({"rows", "row_boxes", "bbox", "confidence"}),
+    # and the text of pictures ({"bbox", "parts", "tables", "chart"}).
+    blocks: list[dict[str, Any]] = field(default_factory=list)
+    tables: list[dict[str, Any]] = field(default_factory=list)
+    pictures: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -99,6 +108,40 @@ def recognize_page(doc: Any, page_number: int, *, languages: list[str], dpi: int
         return failed_page(page_number, languages, f"OCR failed on page {page_number}: {exc}")
 
 
+@dataclass(frozen=True)
+class OcrJob:
+    """What to recognize with, JSON-ready (it is sent to the page worker processes).
+
+    ``recognizer``: ``pymupdf`` (built-in Tesseract, one text block per page) or
+    ``tesseract`` (the program: columns, rotation, tables, word confidence). ``pictures``
+    reads only the pictures of pages that have a text layer.
+    """
+
+    languages: list[str]
+    dpi: int
+    recognizer: str = PYMUPDF
+    fixed_languages: bool = False
+    pictures: bool = False
+    page_timeout_seconds: float = 0
+
+
+def page_reader(doc: Any, job: OcrJob) -> Callable[[int], OcrPageResult]:
+    if job.recognizer == PYMUPDF:
+        return lambda number: recognize_page(doc, number, languages=job.languages, dpi=job.dpi)
+    from app.domains.documents.ocr.page_reader import WordLevelReader
+
+    return WordLevelReader(doc, job)
+
+
+def choose_recognizer(setting: str) -> str:
+    """``auto`` is the Tesseract program when it is installed, else PyMuPDF."""
+    if setting != "auto":
+        return setting
+    from app.domains.documents.ocr.tesseract_cli import installed_languages
+
+    return TESSERACT if installed_languages() else PYMUPDF
+
+
 def failed_page(page_number: int, languages: list[str], warning: str) -> OcrPageResult:
     return OcrPageResult(
         page_number=page_number,
@@ -120,12 +163,14 @@ def document_result(
     if failed > 0:
         overall = "partial" if completed else "failed"
     confidences = [p.confidence for p in completed if p.confidence is not None]
+    words = [p.tesseract_confidence for p in completed if p.tesseract_confidence is not None]
     return OcrDocumentResult(
         status=overall,
         pages=pages,
         duration_ms=int((time.monotonic() - started_at) * 1000),
         languages=languages,
         avg_confidence=round(sum(confidences) / len(confidences), 3) if confidences else None,
+        avg_tesseract_confidence=round(sum(words) / len(words), 3) if words else None,
     )
 
 
@@ -138,11 +183,14 @@ def run_ocr(
     page_timeout_seconds: int = 60,
     max_pages: int = 100,
     cancelled: threading.Event | None = None,
+    recognizer: str = PYMUPDF,
+    fixed_languages: bool = False,
+    pictures: bool = False,
 ) -> OcrDocumentResult:
-    """Run OCR using PyMuPDF's built-in Tesseract integration, one page at a time.
+    """Run OCR one page at a time in this process (see ``OcrJob`` for the engines).
 
-    Calls Tesseract's C API directly (no subprocess) so it works safely inside
-    Celery's forked daemon worker processes on macOS and Linux. ``content`` may be a file
+    The default is PyMuPDF's built-in Tesseract, the reference of the docproc parity corpus;
+    the extract stage passes the engine ``OCR_RECOGNIZER`` selects. ``content`` may be a file
     path (R06-02): each candidate page is then loaded and rendered on its own. The page
     timeout cannot be enforced in this process, so it has no effect;
     ``cancelled`` stops the run before the next page.
@@ -167,11 +215,13 @@ def run_ocr(
         return result
 
     ocr_pages: list[OcrPageResult] = []
+    job = OcrJob(lang_list, dpi, recognizer, fixed_languages, pictures)
     try:
+        read = page_reader(doc, job)
         for page_number in limited_pages:
             if cancelled is not None and cancelled.is_set():
                 break
-            ocr_pages.append(recognize_page(doc, page_number, languages=lang_list, dpi=dpi))
+            ocr_pages.append(read(page_number))
     finally:
         doc.close()
     return document_result(ocr_pages, languages=lang_list, started_at=started_at)

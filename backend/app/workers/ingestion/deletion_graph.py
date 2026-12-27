@@ -1,6 +1,7 @@
 """The graph part of a document deletion (R14-04).
 
-``remove_document_graph`` clears the document's entity facts and removes its ``Document``
+``remove_stored_relations`` deletes the document's relations and link keys in PostgreSQL.
+``remove_document_graph`` calls it, and clears the document's entity facts and removes its ``Document``
 node, chunks, extraction runs and every document relation (``GraphService``). It never
 blocks the deletion: the graph is derived data, a failure is logged as the ``delete_graph``
 stage with the exception class only, and the R14-01 consistency check reports what is left.
@@ -25,6 +26,10 @@ from app.domains.graph.repositories.document_graph_versions import (
     bump_document_graph_versions,
 )
 from app.domains.graph.repositories.document_vector_repository import DocumentVectorRepository
+from app.domains.graph.repositories.stored_relation_repository import (
+    related_document_ids,
+    remove_document_relations,
+)
 
 logger = get_logger("worker.ingestion")
 
@@ -45,6 +50,24 @@ async def remove_document_vector(document: Any) -> None:
             document_id=str(document.id),
             error_type=type(exc).__name__,
         )
+
+
+async def remove_stored_relations(deps: Any, document: Any) -> list[UUID]:
+    """Delete the document's relations in PostgreSQL; returns the related documents."""
+    try:
+        async with deps.SessionLocal() as session:
+            related = await related_document_ids(session, document)
+            await remove_document_relations(session, document)
+            await session.commit()
+    except Exception as exc:
+        logger.warning(
+            "graph.stored_relations.delete_failed",
+            organization_id=str(document.organization_id),
+            document_id=str(document.id),
+            error_type=type(exc).__name__,
+        )
+        return []
+    return related
 
 
 async def remove_document_graph(
@@ -68,8 +91,9 @@ async def remove_document_graph(
             stage_status="failed",
             error_type=error_type,
         )
-        return []
+        return related
 
+    related = await remove_stored_relations(deps, document)
     await remove_document_vector(document)
     try:
         result = await deps.graph_service.clear_document_graph_facts(
@@ -82,12 +106,13 @@ async def remove_document_graph(
     outcome: dict[str, Any] = result if isinstance(result, dict) else {}
     if outcome.get("document_graph_delete_failed"):
         return failed("GraphDeleteFailed")
-    related: list[UUID] = []
     for value in outcome.get("related_document_ids") or []:
         try:
-            related.append(UUID(str(value)))
+            found = UUID(str(value))
         except ValueError:
             continue
+        if found not in related:
+            related.append(found)
     # R14-07: orphan cached relation reads of the document and of its former neighbours.
     await bump_document_graph_versions(document.organization_id, [document.id, *related])
     return related

@@ -50,7 +50,8 @@ def test_upgrade_and_downgrade_on_sqlite_match_the_model() -> None:
             assert "reference_links" in {c["name"] for c in inspector.get_columns("documents")}
             created = {c["name"]: c for c in inspector.get_columns("document_references")}
             model = DocumentReference.__table__
-            assert set(created) == {c.name for c in model.columns}
+            # ``intent`` came with 20261228_0002.
+            assert set(created) == {c.name for c in model.columns} - {"intent"}
             assert {n for n, c in created.items() if not c["nullable"]} == {
                 c.name for c in model.columns if not c.nullable
             }

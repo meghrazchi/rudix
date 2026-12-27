@@ -601,6 +601,8 @@ export interface components {
              * @default 0
              */
             retrieval_candidate_count: number;
+            /** Retrieved Document Count */
+            retrieved_document_count?: number | null;
             /** Retrieval Count */
             retrieval_count: number;
             /** Selected Count */
@@ -2677,6 +2679,8 @@ export interface components {
              * @default 0
              */
             retrieval_candidate_count: number;
+            /** Retrieved Document Count */
+            retrieved_document_count?: number | null;
             /**
              * Retrieval Count
              * @default 0

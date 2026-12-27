@@ -174,13 +174,9 @@ export function SharedSessionPage({ token }: Props) {
     citations: ChatCitationResponse[],
     citation: ChatCitationResponse,
   ) => {
-    const siblings = citations.filter(
-      (c) => c.document_id === citation.document_id,
-    );
-    // `citation` comes from `citations`, so it is always one of its siblings.
     setPreviewCitationSet({
-      citations: siblings,
-      initialIndex: siblings.indexOf(citation),
+      citations,
+      initialIndex: citations.indexOf(citation),
     });
   };
 

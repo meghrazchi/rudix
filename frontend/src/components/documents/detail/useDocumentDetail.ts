@@ -41,6 +41,11 @@ import {
 } from "@/components/documents/detail/detail-lifecycle";
 import { useDocumentDetailMutations } from "@/components/documents/detail/useDocumentDetailMutations";
 
+/** A citation offset of the deep link; null when it is missing or not a number. */
+function offsetParam(value: string | null): number | null {
+  return value !== null && /^\d{1,9}$/.test(value) ? Number(value) : null;
+}
+
 /** State, queries, mutations, and derived view data of the document detail page. */
 export function useDocumentDetail(documentId: string) {
   const td = useTranslations("documents.detail");
@@ -74,6 +79,8 @@ export function useDocumentDetail(documentId: string) {
   const searchParams = useSearchParams();
   const highlightedChunkId = searchParams.get("chunk_id");
   const highlightedSnippet = searchParams.get("snippet");
+  const highlightedStart = offsetParam(searchParams.get("start"));
+  const highlightedEnd = offsetParam(searchParams.get("end"));
   const { state } = useAuthSession();
   const capabilities = resolveDocumentCapabilities(state.session?.role);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
@@ -380,6 +387,8 @@ export function useDocumentDetail(documentId: string) {
     noChunkMessages,
     highlightedChunkId,
     highlightedSnippet,
+    highlightedStart,
+    highlightedEnd,
     capabilities,
     actionFeedback,
     setActionFeedback,

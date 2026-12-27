@@ -69,7 +69,12 @@ DOCUMENT_RELATIONSHIP_TYPES: tuple[str, ...] = (
     "SIMILAR_TO",
     "SHARES_ENTITY",
     "CO_CITED_WITH",
+    "AMENDS",
+    "PART_OF",
+    "SHARES_IDENTIFIER",
 )
+# Types migration 0005 knew; the later ones have their own migration.
+_TYPES_0005 = DOCUMENT_RELATIONSHIP_TYPES[:-3]
 
 # Labels whose nodes are keyed by ``(organization_id, <key property>)``. Neo4j Community has
 # no node-key constraints (D9): uniqueness is enforced by MERGE on the key, and the
@@ -238,13 +243,22 @@ FOR (c:Chunk) ON (c.organization_id, c.source_document_id)""",
             *[
                 f"""CREATE INDEX {rel_type.lower()}_relation_id_idx IF NOT EXISTS
 FOR ()-[r:{rel_type}]-() ON (r.relation_id)"""
-                for rel_type in DOCUMENT_RELATIONSHIP_TYPES
+                for rel_type in _TYPES_0005
             ],
             # --- Full-text lookup; queries add the organization_id predicate afterwards ---
             """CREATE FULLTEXT INDEX entity_name_ft IF NOT EXISTS
 FOR (n:Entity|EntityAlias) ON EACH [n.canonical_name, n.normalized_name]""",
             """CREATE FULLTEXT INDEX document_title_ft IF NOT EXISTS
 FOR (d:Document) ON EACH [d.title]""",
+        ],
+    ),
+    GraphMigration(
+        version="0006",
+        description="relation_id indexes of AMENDS, PART_OF and SHARES_IDENTIFIER",
+        statements=[
+            f"""CREATE INDEX {rel_type.lower()}_relation_id_idx IF NOT EXISTS
+FOR ()-[r:{rel_type}]-() ON (r.relation_id)"""
+            for rel_type in DOCUMENT_RELATIONSHIP_TYPES[-3:]
         ],
     ),
 ]

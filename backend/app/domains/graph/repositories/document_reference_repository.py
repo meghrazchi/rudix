@@ -18,7 +18,10 @@ from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from app.domains.documents.extraction.reference_extractor import normalize_url
+from app.domains.documents.extraction.document_names import canonical_url
+from app.domains.graph.repositories.stored_relation_repository import without_link_keys
+from app.domains.graph.schemas.document_relations import DocumentRelationType
+from app.domains.graph.services.link_keys import SourceItem, key_hash, titles_of
 from app.domains.graph.services.reference_resolution import TargetDoc
 from app.models.connector import ExternalItem
 from app.models.document import Document, DocumentChunk
@@ -27,8 +30,19 @@ from app.models.document_reference import (
     ReferenceMatchKind,
     ReferenceStatus,
 )
+from app.models.document_relation import (
+    DocumentLinkKey,
+    LinkKind,
+    LinkRole,
+    StoredDocumentRelation,
+)
 
 _ACTIVE_EDGE_STATUSES = (ReferenceStatus.resolved.value, ReferenceStatus.approved.value)
+_SAME_DOCUMENT = (
+    DocumentRelationType.VERSION_OF.value,
+    DocumentRelationType.SUPERSEDES.value,
+    DocumentRelationType.DUPLICATE_OF.value,
+)
 
 
 @dataclass(frozen=True)
@@ -44,6 +58,7 @@ class DesiredReference:
     confidence: float
     candidate_count: int
     status: str
+    intent: str | None = None
 
 
 @dataclass(frozen=True)
@@ -62,18 +77,43 @@ class DocumentReferenceRepository:
         exclude_id: UUID,
         inactive: Sequence[str],
         limit: int,
+        hashes: Sequence[str] = (),
     ) -> list[TargetDoc]:
+        """Documents called one of the names in ``hashes``, and those without keys yet.
+
+        A document indexed before the link keys existed is read by its file name until its
+        first relation sync has written them.
+        """
+        called = select(DocumentLinkKey.document_id).where(
+            DocumentLinkKey.organization_id == organization_id,
+            DocumentLinkKey.key_hash.in_(list(hashes)),
+            DocumentLinkKey.role == LinkRole.name.value,
+        )
         rows = await session.execute(
-            select(Document.id, Document.filename)
+            select(Document.id, Document.filename, ExternalItem.title, ExternalItem.metadata_json)
+            .outerjoin(ExternalItem, ExternalItem.id == Document.connector_external_item_id)
             .where(
                 Document.organization_id == organization_id,
                 Document.id != exclude_id,
                 Document.status.not_in(inactive),
+                or_(Document.id.in_(called), without_link_keys()),
             )
             .order_by(Document.created_at.desc(), Document.id)
             .limit(limit)
         )
-        return [TargetDoc(str(doc_id), name) for doc_id, name in rows.all()]
+        targets: list[TargetDoc] = []
+        for doc_id, name, title, metadata in rows.all():
+            item = SourceItem(title or "", "", metadata or {}) if title else None
+            issue_key = item.metadata.get("issue_key") if item is not None else None
+            targets.append(
+                TargetDoc(
+                    str(doc_id),
+                    name,
+                    titles=tuple(titles_of(name, item)[1:]),
+                    identifiers=(issue_key,) if isinstance(issue_key, str) else (),
+                )
+            )
+        return targets
 
     async def load_url_targets(
         self,
@@ -85,35 +125,83 @@ class DocumentReferenceRepository:
         urls: set[str],
         limit: int,
     ) -> dict[str, set[str]]:
-        """Normalized link -> ids of the organization's documents that live at it.
+        """Canonical link -> ids of the organization's documents that live at it.
 
         A document lives at the source URL of its connector item or at its ``source``.
         """
-        hosts = {host for url in urls if (host := _host(url))}
-        found: dict[str, set[str]] = {}
-        for host in sorted(hosts):
-            pattern = f"%{_escape_like(host)}%"
-            rows = await session.execute(
-                select(Document.id, ExternalItem.source_url, Document.source)
-                .outerjoin(ExternalItem, ExternalItem.id == Document.connector_external_item_id)
-                .where(
-                    Document.organization_id == organization_id,
-                    Document.id != exclude_id,
-                    Document.status.not_in(inactive),
-                    or_(
-                        ExternalItem.source_url.ilike(pattern, escape="\\"),
-                        Document.source.ilike(pattern, escape="\\"),
-                    ),
-                )
-                .order_by(Document.id)
-                .limit(limit)
+        by_hash = {key_hash(LinkKind.url, url): url for url in urls}
+        active = [
+            Document.organization_id == organization_id,
+            Document.id != exclude_id,
+            Document.status.not_in(inactive),
+        ]
+        keyed = await session.execute(
+            select(DocumentLinkKey.key_hash, DocumentLinkKey.document_id)
+            .join(Document, Document.id == DocumentLinkKey.document_id)
+            .where(
+                DocumentLinkKey.organization_id == organization_id,
+                DocumentLinkKey.key_hash.in_(list(by_hash)),
+                DocumentLinkKey.role == LinkRole.name.value,
+                *active,
             )
-            for doc_id, item_url, source in rows.all():
-                for candidate in (item_url, source):
-                    normalized = normalize_url(candidate) if candidate else None
-                    if normalized in urls:
-                        found.setdefault(normalized, set()).add(str(doc_id))
+            .order_by(DocumentLinkKey.document_id)
+            .limit(limit)
+        )
+        found: dict[str, set[str]] = {}
+        for digest, doc_id in keyed.all():
+            found.setdefault(by_hash[digest], set()).add(str(doc_id))
+        rows = await session.execute(
+            select(Document.id, ExternalItem.source_url, Document.source)
+            .outerjoin(ExternalItem, ExternalItem.id == Document.connector_external_item_id)
+            .where(
+                *active,
+                without_link_keys(),
+                or_(ExternalItem.source_url.is_not(None), Document.source.is_not(None)),
+            )
+            .order_by(Document.id)
+            .limit(limit)
+        )
+        for doc_id, item_url, source in rows.all():
+            for candidate in (item_url, source):
+                canonical = canonical_url(candidate) if candidate else None
+                if canonical in urls:
+                    found.setdefault(canonical, set()).add(str(doc_id))
         return found
+
+    async def current_of(
+        self, session: AsyncSession, organization_id: UUID, ids: Sequence[str]
+    ) -> str | None:
+        """The current one when all documents are versions or copies of one document."""
+        wanted = [UUID(value) for value in ids]
+        rows = await session.execute(
+            select(
+                StoredDocumentRelation.relation_type,
+                StoredDocumentRelation.from_document_id,
+                StoredDocumentRelation.to_document_id,
+            ).where(
+                StoredDocumentRelation.organization_id == organization_id,
+                StoredDocumentRelation.relation_type.in_(_SAME_DOCUMENT),
+                StoredDocumentRelation.from_document_id.in_(wanted),
+                StoredDocumentRelation.to_document_id.in_(wanted),
+            )
+        )
+        group = {doc_id: doc_id for doc_id in wanted}
+
+        def root(doc_id: UUID) -> UUID:
+            while group[doc_id] != doc_id:
+                doc_id = group[doc_id]
+            return doc_id
+
+        outdated: set[UUID] = set()
+        for relation_type, start, end in rows.all():
+            group[root(start)] = root(end)
+            # A copy points at its original, a newer version at the older one.
+            copy = relation_type == DocumentRelationType.DUPLICATE_OF.value
+            outdated.add(start if copy else end)
+        current = [doc_id for doc_id in wanted if doc_id not in outdated]
+        if len({root(doc_id) for doc_id in wanted}) != 1 or len(current) != 1:
+            return None
+        return str(current[0])
 
     async def chunk_texts(
         self, session: AsyncSession, document_id: UUID, *, max_chars: int
@@ -191,9 +279,11 @@ class DocumentReferenceRepository:
                             confidence=item.confidence,
                             candidate_count=item.candidate_count,
                             status=item.status,
+                            intent=item.intent,
                         )
                     )
                     continue
+                row.intent = item.intent
                 row.anchor, row.page_number, row.chunk_id = (
                     item.anchor,
                     item.page_number,
@@ -360,13 +450,3 @@ def _active_pair(
         source.status.not_in(inactive),
         target.status.not_in(inactive),
     ]
-
-
-def _host(url: str) -> str | None:
-    from urllib.parse import urlsplit
-
-    return urlsplit(url).hostname
-
-
-def _escape_like(value: str) -> str:
-    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

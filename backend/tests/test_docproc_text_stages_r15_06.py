@@ -236,7 +236,14 @@ async def test_the_shadow_python_fingerprint_runs_off_the_event_loop(
 
 
 @pytest.fixture
-def env(ingestion_env: IngestionEnv) -> IngestionEnv:  # noqa: F811
+def env(
+    ingestion_env: IngestionEnv,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> IngestionEnv:
+    # docproc runs the earlier strategies; the default one stays on Python.
+    monkeypatch.setattr(
+        document_tasks, "_chunking_service", ChunkingService(strategy="token_recursive")
+    )
     return ingestion_env
 
 

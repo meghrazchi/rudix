@@ -41,10 +41,13 @@ describe("queryKeys (C2 documents and collections factories)", () => {
       "members",
       "policy-picker",
     ]);
-    expect(queryKeys.citationChunk("doc-1", "chunk-1")).toEqual([
-      "citation-chunk",
+    expect(queryKeys.documents.passage("doc-1", "chunk-1", 3, 9)).toEqual([
+      "documents",
+      "passage",
       "doc-1",
       "chunk-1",
+      3,
+      9,
     ]);
   });
 

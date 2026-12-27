@@ -2905,7 +2905,7 @@
     },
     "relations": {
       "title": "Verwandte Dokumente",
-      "description": "Dokumente, die über Verweise, Versionen, Duplikate oder ähnliche Inhalte mit diesem verbunden sind. Es werden nur Dokumente angezeigt, die Sie öffnen dürfen.",
+      "description": "Dokumente, die über Verweise, Versionen, Kopien, Anhänge oder ähnliche Inhalte mit diesem verbunden sind. Es werden nur Dokumente angezeigt, die Sie öffnen dürfen.",
       "viewLabel": "Ansicht",
       "viewList": "Liste",
       "viewGraph": "Graph",
@@ -2915,7 +2915,7 @@
       "forbiddenTitle": "Sie können keine Beziehungen ansehen",
       "forbiddenDescription": "Für Dokumentbeziehungen ist die Berechtigung zum Anzeigen des Graphen nötig. Bitten Sie eine Administratorin oder einen Administrator um Zugriff.",
       "unavailableTitle": "Beziehungen sind nicht verfügbar",
-      "unavailableDescription": "Der Dokumentbeziehungsgraph ist ausgeschaltet oder derzeit nicht erreichbar.",
+      "unavailableDescription": "Beziehungen sind ausgeschaltet oder derzeit nicht lesbar.",
       "previous": "Zurück",
       "next": "Weiter",
       "depthLabel": "Tiefe",
@@ -2945,6 +2945,11 @@
         "similar_content": "Ähnlicher Inhalt",
         "shares_entities": "Gemeinsame Entitäten",
         "co_cited": "Gemeinsam zitiert",
+        "amends": "Ändert",
+        "amended_by": "Geändert durch",
+        "part_of": "Angehängt an",
+        "has_part": "Anhänge und Teile",
+        "same_number": "Gleiche Nummer",
         "related": "Verwandt"
       }
     }
@@ -3053,7 +3058,6 @@
       "citationDetailsTitle": "Zitationsdetails",
       "citationPositionMetric": "Position",
       "citationPositionPage": "Seite {page}",
-      "citationPositionChunk": "Chunk {chunk}",
       "citationRelevanceMetric": "Relevanzwert",
       "citationReferencedContext": "Referenzierter Kontext",
       "citationFullDocument": "Ganzes Dokument",
@@ -3068,7 +3072,6 @@
       "citationReadCollectionInsights": "Alle Quellen dieser Antwort",
       "citationPage": "• Seite {page}",
       "citationPassage": "Der folgende Abschnitt wurde als hochrelevante Übereinstimmung aus der indizierten Wissensdatenbank abgerufen.",
-      "citationSection": "Abschnitt: {section}",
       "citationSynced": "Synchronisiert {date}",
       "snippetUnavailable": "Snippet für diese Zitation nicht verfügbar.",
       "retrievalScore": "Abrufbewertung: {score}.",
@@ -3152,13 +3155,13 @@
       "assistantName": "Rudix AI",
       "explainAnswerShort": "Antwort erklären",
       "staleCitationsNotice": "Einige Zitate stammen aus veralteten, abgelaufenen oder archivierten Quellen.",
-      "loadingChunkText": "Abschnittstext wird geladen ...",
       "citationScoreLower": "Wert {score}",
       "chatActions": "Chat-Aktionen",
       "suggestionsLabel": "Fragen mit geprüfter Antwort",
       "stoppedNotice": "Sie haben diese Antwort gestoppt.",
       "askAgain": "Erneut fragen",
-      "offlineNotice": "Sie sind offline. Sie können Ihre Frage senden, sobald die Verbindung wieder da ist."
+      "offlineNotice": "Sie sind offline. Sie können Ihre Frage senden, sobald die Verbindung wieder da ist.",
+      "sourcesFiles": "{count, plural, one {# Datei} other {# Dateien}}"
     },
     "composer": {
       "scopeCollection": "Sammlung",
@@ -3231,9 +3234,7 @@
       "similarity": "Similarity: {score}",
       "score": "Score: {score}",
       "citedExcerpt": "Zitierter Auszug",
-      "highlightUnavailable": "Exact highlight unavailable. Showing the cited excerpt as received.",
       "keyboardHelp": "Use Left and Right arrows to move between citations, Home and End to jump to the first or last citation, and Escape to close. The highlighted excerpt shows the cited evidence.",
-      "previewLimit": "Showing the first {count} citations to keep the preview responsive.",
       "sourceWarning": "This citation references a source that may be stale, expired, deprecated, or still under review.",
       "loading": "Loading",
       "tryAgain": "Erneut versuchen",
@@ -3309,6 +3310,19 @@
         "extraction": "Table extraction",
         "dimensions": "({rows} rows × {columns} columns)",
         "headers": "Headers: {headers}"
+      },
+      "passage": {
+        "failed": "Die Quelle konnte nicht geöffnet werden. Dies ist das Zitat, wie es angegeben wurde.",
+        "page": "Seite {page}",
+        "pageOf": "Seite {page} von {total}",
+        "pageImage": "Seite {page} von {filename}",
+        "placeUnknown": "Der genaue Satz ist nicht bekannt. Dies ist der Teil der Datei, den die Antwort verwendet hat.",
+        "pageUnavailable": "Die Seite kann gerade nicht angezeigt werden.",
+        "mark": {
+          "exact": "Das Zitat ist auf der Seite markiert.",
+          "area": "Das Zitat steht im markierten Teil der Seite. Der genaue Wortlaut konnte nicht markiert werden.",
+          "none": "Das Zitat wurde im Seitenbild nicht gefunden, daher ist dort nichts markiert."
+        }
       }
     },
     "trustPanel": {
@@ -3559,7 +3573,8 @@
         "unreviewedSources": "Ungeprüfte Quellen",
         "deprecatedSources": "Veraltete (abgelöste) Quellen",
         "allExcludedFallback": "Rückfall bei vollständigem Ausschluss",
-        "ocrLowChunks": "OCR-Abschnitte mit geringer Sicherheit"
+        "ocrLowChunks": "OCR-Abschnitte mit geringer Sicherheit",
+        "filesFound": "Dateien mit Treffern"
       },
       "method": {
         "title": "Suchstrategie",
@@ -3602,10 +3617,6 @@
         "unsupported": "Nicht belegt",
         "removed": "Entfernt",
         "verifierModel": "Prüfmodell"
-      },
-      "excerpt": {
-        "cited": "Zitierter Auszug",
-        "chunk": "Text des zitierten Abschnitts"
       },
       "depth": {
         "title": "Prüfungen für diese Frage",
@@ -3659,6 +3670,10 @@
         "addedPassages": "Hinzugefügte Passagen",
         "superseded": "Quellen mit neuerem Ersatz",
         "injectionDropped": "Aus Sicherheitsgründen ausgelassene Passagen",
+        "copiesRemoved": "Ausgelassene Kopien",
+        "outdatedReplaced": "Die Antwort nutzt <current>{currentName}</current>, die neuere Version von {old}.",
+        "outdatedNotice": "Von {old} gibt es eine neuere Version: <current>{currentName}</current>.",
+        "usedTitle": "Verwendete verwandte Dateien",
         "reasons": {
           "supersedes": "Ersetzt",
           "superseded_by": "Ersetzt durch",
@@ -3671,6 +3686,11 @@
           "similar_content": "Ähnlicher Inhalt",
           "shares_entities": "Gemeinsame Entitäten",
           "co_cited": "Gemeinsam zitiert",
+          "amends": "Ändert",
+          "amended_by": "Geändert durch",
+          "part_of": "Angehängt an",
+          "has_part": "Anhänge und Teile",
+          "same_number": "Gleiche Nummer",
           "related": "Verwandt"
         }
       }

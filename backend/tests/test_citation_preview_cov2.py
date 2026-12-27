@@ -99,7 +99,7 @@ async def test_connector_preview_refuses_untrusted_sources(
 
 
 @pytest.mark.asyncio
-async def test_preview_reports_index_time_and_default_highlight_offsets(
+async def test_preview_reports_index_time_and_no_made_up_highlight(
     citation_client: AsyncClient, db_session: AsyncSession
 ) -> None:
     org, user = await _seed_org_user(db_session)
@@ -129,8 +129,9 @@ async def test_preview_reports_index_time_and_default_highlight_offsets(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["document_last_indexed_at"].startswith("2031-03-04T05:06:07")
-    assert body["highlight_start_offset"] == 0
-    assert body["highlight_end_offset"] == len(citation.text_snippet)
+    # Without stored offsets the place of the quote is not known, so nothing is marked.
+    assert body["highlight_start_offset"] is None
+    assert body["highlight_end_offset"] is None
 
 
 @pytest.mark.asyncio

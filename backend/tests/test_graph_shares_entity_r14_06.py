@@ -313,6 +313,7 @@ async def test_repair_queues_failed_and_partial_documents(
 
     monkeypatch.setattr(tasks, "maintenance_session", lambda: FakeMaintenance())
     monkeypatch.setattr(tasks, "request_relation_sync", fake_request)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     monkeypatch.setattr(settings, "graph_similarity_repair_batch_size", 10)
     monkeypatch.setattr(settings, "enterprise_graph_enabled", False)
     assert await tasks._queue_failed_syncs() == 0
@@ -348,6 +349,7 @@ async def test_repair_respects_batch_limit_and_oldest_first(
 
     monkeypatch.setattr(tasks, "maintenance_session", lambda: FakeMaintenance())
     monkeypatch.setattr(tasks, "request_relation_sync", fake_request)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     monkeypatch.setattr(settings, "graph_similarity_repair_batch_size", 2)
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
     monkeypatch.setattr(db_session, "begin", lambda: _NoTransaction(), raising=False)

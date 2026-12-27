@@ -8,7 +8,7 @@ reranking.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -102,11 +102,12 @@ class TableRetrievalService:
         updated: list = []
         for chunk in chunks:
             if getattr(chunk, "chunk_type", "text") == "table":
-                new_score = chunk.similarity_score * boost_multiplier
-                from dataclasses import replace as _replace
-
+                scores = {"similarity_score": chunk.similarity_score * boost_multiplier}
+                hybrid = getattr(chunk, "hybrid_score", None)
+                if hybrid is not None:
+                    scores["hybrid_score"] = hybrid * boost_multiplier
                 try:
-                    updated.append(_replace(chunk, similarity_score=new_score))
+                    updated.append(replace(chunk, **scores))
                 except TypeError:
                     updated.append(chunk)
                     continue

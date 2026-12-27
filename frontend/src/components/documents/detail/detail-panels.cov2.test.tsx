@@ -19,6 +19,12 @@ vi.mock("@/components/help/ContextualHelpLink", () => ({
   ),
 }));
 
+vi.mock("@/components/citations/CitedPassage", () => ({
+  CitedPassage: (props: Record<string, unknown>) => (
+    <div data-testid="cited-passage">{JSON.stringify(props)}</div>
+  ),
+}));
+
 describe("CitationEvidenceCallout", () => {
   it("renders nothing without a highlighted chunk", () => {
     const { container } = render(
@@ -32,11 +38,21 @@ describe("CitationEvidenceCallout", () => {
     const ctl = makeCtl({
       highlightedChunkId: "chunk-0123456789abcdefXYZ",
       highlightedSnippet: "quoted text",
+      highlightedStart: 5,
+      highlightedEnd: 16,
       highlightedChunk: { page_number: 7 },
       setPreviewCitationSet,
     });
     render(<CitationEvidenceCallout ctl={ctl} detail={makeDetail()} />);
-    expect(screen.getByText("quoted text")).toBeInTheDocument();
+    expect(
+      JSON.parse(screen.getByTestId("cited-passage").textContent!),
+    ).toEqual({
+      documentId: "doc-1",
+      chunkId: "chunk-0123456789abcdefXYZ",
+      start: 5,
+      end: 16,
+      snippet: "quoted text",
+    });
     expect(
       screen.getByText('chunkIdShort{"id":"chunk-0123456789"}'),
     ).toHaveAttribute(
@@ -52,6 +68,8 @@ describe("CitationEvidenceCallout", () => {
           filename: "report.pdf",
           page_number: 7,
           text_snippet: "quoted text",
+          start_offset: 5,
+          end_offset: 16,
           score: null,
           similarity_score: null,
           rerank_score: null,

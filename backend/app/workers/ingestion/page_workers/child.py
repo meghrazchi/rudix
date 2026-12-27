@@ -22,7 +22,7 @@ from typing import IO, Any
 import fitz  # type: ignore[import-untyped]
 
 from app.domains.documents.extraction.pdf_engine import PdfExtractionStream
-from app.domains.documents.services.ocr_service import recognize_page
+from app.domains.documents.services.ocr_service import OcrJob, page_reader
 from app.workers.ingestion.page_workers.codec import encode_ocr_page, encode_pdf_page
 
 OCR = "ocr"
@@ -36,10 +36,8 @@ def open_job(job: dict[str, Any]) -> PageHandler:
     path = Path(job["path"])
     if job["kind"] == OCR:
         document = fitz.open(path)
-        languages, dpi = list(job["languages"]), int(job["dpi"])
-        return lambda number: encode_ocr_page(
-            recognize_page(document, number, languages=languages, dpi=dpi)
-        )
+        read = page_reader(document, OcrJob(**job["ocr"]))
+        return lambda number: encode_ocr_page(read(number))
     stream = PdfExtractionStream(path, **job["options"])
     return lambda number: encode_pdf_page(stream.extract_page(number))
 

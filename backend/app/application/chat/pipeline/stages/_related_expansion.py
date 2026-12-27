@@ -105,6 +105,11 @@ async def _allowed_documents(ctx: ChatContext) -> list[str] | None:
     return readable
 
 
+def rag_profile_config(ctx: ChatContext) -> RagProfileConfig:
+    """The run's RAG profile, or the defaults without one."""
+    return _profile(ctx) or RagProfileConfig()
+
+
 async def _relation_hits(ctx: ChatContext, seeds: list[str]) -> list[RelationHit]:
     reads = ctx.deps.document_relation_read_service
     allowed = await _allowed_documents(ctx)
@@ -126,7 +131,7 @@ async def _relation_hits(ctx: ChatContext, seeds: list[str]) -> list[RelationHit
     ]
 
 
-async def _keyword_candidates(
+async def keyword_candidates(
     ctx: ChatContext, session: AsyncSession, document_ids: list[UUID], per_document: int
 ) -> list[RetrievedChunk]:
     req = ctx.request
@@ -168,7 +173,7 @@ async def _keyword_candidates(
     )
 
 
-async def _excluded_documents(
+async def profile_excluded_documents(
     ctx: ChatContext, session: AsyncSession, document_ids: list[UUID], profile: RagProfileConfig
 ) -> frozenset[str]:
     """Related documents the freshness rules exclude; their trust data joins the run's map."""
@@ -208,8 +213,8 @@ async def _candidates(
     missing = [UUID(doc_id) for doc_id in related_ids if doc_id not in found_docs]
     async with ctx.sessions.short() as session:
         if missing:
-            pool += await _keyword_candidates(ctx, session, missing, per_document)
-        excluded = await _excluded_documents(
+            pool += await keyword_candidates(ctx, session, missing, per_document)
+        excluded = await profile_excluded_documents(
             ctx, session, [UUID(doc_id) for doc_id in related_ids], profile
         )
     pool = [chunk for chunk in pool if str(chunk.document_id) not in excluded]

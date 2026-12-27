@@ -271,6 +271,7 @@ def _build_retrieval_diagnostics_payload(
     parallel_branches = _build_parallel_branch_records(parallel_result)
     return {
         "retrieval_candidate_count": len(retrieved_chunks),
+        "retrieved_document_count": len({str(chunk.document_id) for chunk in retrieved_chunks}),
         "retrieval_count": len(retrieved_chunks),
         "selected_count": len(selected_chunks),
         "top_k": final_top_k,

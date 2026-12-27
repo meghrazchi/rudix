@@ -151,6 +151,9 @@ class FeaturesSettings(BaseModel):
     # PDF extraction pipeline (F237).
     feature_enable_advanced_pdf_extraction: bool = True
     pdf_extraction_enable_tables: bool = True
+    # Tables without ruling lines and complete names for columns under a merged header. The
+    # docproc PDF engine has neither: turn this off for a parity (shadow) run.
+    pdf_extraction_aligned_tables: bool = True
     pdf_extraction_enable_images: bool = True
     pdf_extraction_max_pages: int = Field(default=500, ge=1, le=5000)
     pdf_extraction_scanned_coverage_threshold: float = Field(default=0.05, ge=0.0, le=1.0)
