@@ -8,6 +8,7 @@ import pytest
 
 from app.domains.evaluations.services import schedule_times
 from app.shared import scheduling
+from app.shared.scheduling import cron as cron_module
 from app.shared.scheduling import next_run_after
 
 BERLIN = "Europe/Berlin"
@@ -74,3 +75,9 @@ def test_first_monday_and_the_old_import_path() -> None:
     )
     for name in schedule_times.__all__:
         assert getattr(schedule_times, name) is getattr(scheduling, name)
+
+
+def test_a_time_beyond_the_horizon_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cron_module, "_HORIZON_DAYS", 5)
+    with pytest.raises(scheduling.ScheduleTimeError, match="never fires"):
+        next_run_after("0 8 29 2 *", BERLIN, datetime(2026, 1, 1, tzinfo=UTC))
