@@ -6981,7 +6981,17 @@
     "type": "Type",
     "custom": "Custom",
     "customBasedOn": "Custom, based on {role}",
-    "emptyList": "No roles"
+    "emptyList": "No roles",
+    "builtInDescriptions": {
+      "owner": "Full access to every feature, including billing and roles. Cannot be changed.",
+      "admin": "Full access except billing. Can manage people, roles, security, and all content.",
+      "member": "Can upload documents, use chat, and see collections.",
+      "viewer": "Can read documents and collections and use chat.",
+      "reviewer": "Like Viewer, and can also run evaluations and read the audit log.",
+      "developer": "Like Member, and can also manage API keys and webhooks and create agents.",
+      "securityAdmin": "Can set up single sign-on, read the audit log, and manage security policies.",
+      "billingAdmin": "Can see and manage billing, without access to content."
+    }
   },
   "adminPermissions": {
     "title": "Access Management",

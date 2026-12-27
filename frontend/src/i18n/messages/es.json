@@ -7108,7 +7108,17 @@
     "type": "Tipo",
     "custom": "Personalizado",
     "customBasedOn": "Personalizado, basado en {role}",
-    "emptyList": "No hay roles"
+    "emptyList": "No hay roles",
+    "builtInDescriptions": {
+      "owner": "Acceso completo a todas las funciones, incluidas la facturación y los roles. No se puede cambiar.",
+      "admin": "Acceso completo salvo la facturación. Puede gestionar personas, roles, seguridad y todo el contenido.",
+      "member": "Puede subir documentos, usar el chat y ver colecciones.",
+      "viewer": "Puede leer documentos y colecciones y usar el chat.",
+      "reviewer": "Como Visualizador, y además puede ejecutar evaluaciones y leer el registro de auditoría.",
+      "developer": "Como Miembro, y además puede gestionar claves de API y webhooks y crear agentes.",
+      "securityAdmin": "Puede configurar el inicio de sesión único, leer el registro de auditoría y gestionar las políticas de seguridad.",
+      "billingAdmin": "Puede ver y gestionar la facturación, sin acceso al contenido."
+    }
   },
   "adminPermissions": {
     "title": "Gestión de acceso",
