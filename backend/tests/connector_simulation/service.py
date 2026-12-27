@@ -177,6 +177,12 @@ class Service(ABC):
                     return entry.name
         return ""
 
+    # -- a key instead of the browser ----------------------------------------------------
+
+    def key_fields(self, wrong: str = "") -> dict[str, str]:
+        """What the admin types in, or the same with ``wrong`` as the secret."""
+        raise NotImplementedError
+
     # -- the provider's own forms --------------------------------------------------------
 
     def is_signed_in(self, call: Call) -> bool:

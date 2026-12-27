@@ -30,7 +30,7 @@ class Scenario(NamedTuple):
     case: str = ""
 
 
-_SIGN_IN = "Sign-in: address, scopes, state, PKCE, and code"
+_SIGN_IN = "Sign-in: address, scopes, state, PKCE, and code, or a key"
 GROUPS: dict[str, list[Scenario]] = {
     "Sign-in and setup": [
         Scenario(_SIGN_IN, test_customers.test_sign_in_and_sign_out),
@@ -38,7 +38,7 @@ GROUPS: dict[str, list[Scenario]] = {
             "Disconnect gives the token back", test_customers.test_sign_in_and_sign_out, "revoke"
         ),
         Scenario(
-            "A refused code makes no connection",
+            "A refused code or key makes no connection",
             test_customers.test_refused_code_makes_no_connection,
         ),
         Scenario("Sources to choose from", test_customers.test_sources_to_choose_from, "sources"),

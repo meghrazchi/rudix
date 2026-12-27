@@ -19,98 +19,101 @@ have a time limit, and no token, name, or text may be in the logs.
 
 ## Sign-in and setup
 
-| Scenario | Asana | Azure DevOps | Box | Confluence | DocuSign | Dropbox | Figma | GitHub | GitLab | Google Cloud Storage | Google Drive | HubSpot | Jira | Linear | Microsoft SharePoint / OneDrive | Microsoft Teams | monday.com | Notion | Salesforce | ServiceNow | Slack | Zendesk | Zoom |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Sign-in: address, scopes, state, PKCE, and code | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Disconnect gives the token back | yes | no [1] | yes | yes | no [1] | yes | no [2] | yes | yes | yes | yes | yes | yes | yes | no [1] | no [1] | yes | yes | yes | no [1] | yes | yes | yes |
-| A refused code makes no connection | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Sources to choose from | yes | yes | yes | no [3] | no [3] | yes | yes | yes | yes | yes | no [3] | no [3] | yes | yes | no [3] | yes | yes | no [3] | no [3] | no [3] | yes | no [3] | no [3] |
-| Expired token: refreshed once, sync goes on | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no [4] | yes | yes |
-| Token about to expire: refreshed before use | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no [5] | no [5] | yes | no [4] | yes | yes |
-| Access revoked: clear message, nothing lost, works after a new sign-in | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Check connection: healthy | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Check connection: revoked | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Check connection: service in trouble | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Check connection: service is busy | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Scenario | Amazon S3 | Asana | Azure DevOps | Box | Confluence | DocuSign | Dropbox | Figma | GitHub | GitLab | Google Cloud Storage | Google Drive | HubSpot | Jira | Linear | Microsoft SharePoint / OneDrive | Microsoft Teams | monday.com | Notion | Salesforce | ServiceNow | Slack | Zendesk | Zoom |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sign-in: address, scopes, state, PKCE, and code, or a key | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Disconnect gives the token back | no [1] | yes | no [1] | yes | yes | no [1] | yes | no [2] | yes | yes | yes | yes | yes | yes | yes | no [1] | no [1] | yes | yes | yes | no [1] | yes | yes | yes |
+| A refused code or key makes no connection | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Sources to choose from | no [3] | yes | yes | yes | no [3] | no [3] | yes | yes | yes | yes | yes | no [3] | no [3] | yes | yes | no [3] | yes | yes | no [3] | no [3] | no [3] | yes | no [3] | no [3] |
+| Expired token: refreshed once, sync goes on | no [4] | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no [5] | yes | yes |
+| Token about to expire: refreshed before use | no [4] | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no [6] | no [6] | yes | no [5] | yes | yes |
+| Access revoked: clear message, nothing lost, works after a new sign-in | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Check connection: healthy | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Check connection: revoked | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Check connection: service in trouble | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Check connection: service is busy | no [7] | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 
 ## What is synced
 
-| Scenario | Asana | Azure DevOps | Box | Confluence | DocuSign | Dropbox | Figma | GitHub | GitLab | Google Cloud Storage | Google Drive | HubSpot | Jira | Linear | Microsoft SharePoint / OneDrive | Microsoft Teams | monday.com | Notion | Salesforce | ServiceNow | Slack | Zendesk | Zoom |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| First sync over several pages: items, texts, files, readers | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Second sync without changes: nothing written or read again | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Changed text | yes | yes | yes | yes | no [6] | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| New item | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| New name | yes | yes | yes | yes | no [7] | yes | yes | yes | yes | yes (second) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Moved item | yes | yes | yes | yes (full) | no [8] | yes (second) | yes | yes | yes | yes (second) | yes | no [9] | yes (full) | yes | yes | no [10] | yes | no [11] | yes | yes | yes | yes | no [12] |
-| Deleted item | yes (full) | yes | yes | yes (full) | yes (full) | yes (second) | yes | yes (full) | yes (full) | yes (second) | yes | yes | yes (full) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Lost permission | yes | yes | yes (second) | no [13] | no [14] | yes | yes | yes | yes | no [15] | no [16] | yes | yes | yes (second) | no [16] | yes | yes | no [13] | yes | yes | yes | yes | yes |
-| Closed to some readers between the listing and the download | yes | no [17] | no [17] | no [17] | no [17] | no [17] | no [17] | yes | yes | no [17] | no [17] | no [17] | yes | yes | no [17] | no [17] | no [17] | no [17] | no [17] | no [17] | no [17] | no [17] | no [17] |
-| Two organizations at the same time | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Arabic, Persian, emoji, and long names | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Missing optional fields | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Unreadable, too large, and odd items | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Scenario | Amazon S3 | Asana | Azure DevOps | Box | Confluence | DocuSign | Dropbox | Figma | GitHub | GitLab | Google Cloud Storage | Google Drive | HubSpot | Jira | Linear | Microsoft SharePoint / OneDrive | Microsoft Teams | monday.com | Notion | Salesforce | ServiceNow | Slack | Zendesk | Zoom |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| First sync over several pages: items, texts, files, readers | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Second sync without changes: nothing written or read again | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Changed text | yes | yes | yes | yes | yes | no [8] | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| New item | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| New name | yes (second) | yes | yes | yes | yes | no [9] | yes | yes | yes | yes | yes (second) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Moved item | yes (second) | yes | yes | yes | yes (full) | no [10] | yes (second) | yes | yes | yes | yes (second) | yes | no [11] | yes (full) | yes | yes | no [12] | yes | no [13] | yes | yes | yes | yes | no [14] |
+| Deleted item | yes (second) | yes (full) | yes | yes | yes (full) | yes (full) | yes (second) | yes | yes (full) | yes (full) | yes (second) | yes | yes | yes (full) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Lost permission | no [15] | yes | yes | yes (second) | no [16] | no [17] | yes | yes | yes | yes | no [18] | no [19] | yes | yes | yes (second) | no [19] | yes | yes | no [16] | yes | yes | yes | yes | yes |
+| Closed to some readers between the listing and the download | no [20] | yes | no [20] | no [20] | no [20] | no [20] | no [20] | no [20] | yes | yes | no [20] | no [20] | no [20] | yes | yes | no [20] | no [20] | no [20] | no [20] | no [20] | no [20] | no [20] | no [20] | no [20] |
+| Two organizations at the same time | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Arabic, Persian, emoji, and long names | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Missing optional fields | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Unreadable, too large, and odd items | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 
 ## Interruptions
 
-| Scenario | Asana | Azure DevOps | Box | Confluence | DocuSign | Dropbox | Figma | GitHub | GitLab | Google Cloud Storage | Google Drive | HubSpot | Jira | Linear | Microsoft SharePoint / OneDrive | Microsoft Teams | monday.com | Notion | Salesforce | ServiceNow | Slack | Zendesk | Zoom |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Worker stopped before every page: goes on from the cursor | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| The same, with changes in between | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| HTTP 500 | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| HTTP 503 | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Timeout | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Connection refused | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Connection broken | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Answer cut off | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| HTML page instead of an answer | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| One short outage does not fail the run | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| 503 at every kind of call | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Rate limit at every kind of call | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Short rate limit: waited out | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no [18] | yes | yes | yes | yes |
-| Long rate limit: the run is put off | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Very slow answers | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| An answer that never ends | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Scenario | Amazon S3 | Asana | Azure DevOps | Box | Confluence | DocuSign | Dropbox | Figma | GitHub | GitLab | Google Cloud Storage | Google Drive | HubSpot | Jira | Linear | Microsoft SharePoint / OneDrive | Microsoft Teams | monday.com | Notion | Salesforce | ServiceNow | Slack | Zendesk | Zoom |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Worker stopped before every page: goes on from the cursor | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| The same, with changes in between | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| HTTP 500 | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| HTTP 503 | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Timeout | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Connection refused | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Connection broken | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Answer cut off | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| HTML page instead of an answer | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| One short outage does not fail the run | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| 503 at every kind of call | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Rate limit at every kind of call | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Short rate limit: waited out | no [7] | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no [21] | yes | yes | yes | yes |
+| Long rate limit: the run is put off | no [7] | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| Very slow answers | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| An answer that never ends | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 
 ## Strange lists
 
-| Scenario | Asana | Azure DevOps | Box | Confluence | DocuSign | Dropbox | Figma | GitHub | GitLab | Google Cloud Storage | Google Drive | HubSpot | Jira | Linear | Microsoft SharePoint / OneDrive | Microsoft Teams | monday.com | Notion | Salesforce | ServiceNow | Slack | Zendesk | Zoom |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| The same page again and again | yes | no [19] | yes | yes | yes | yes | no [20] | no [21] | yes | yes | yes | no [22] | yes | yes | yes | yes | yes | yes | yes | no [23] | no [24] | yes | yes |
-| An empty page with a next page | yes | no [19] | yes | yes | no [25] | yes | no [20] | no [26] | yes | yes | yes | no [22] | yes | yes | yes | yes | yes | yes | yes | no [27] | no [24] | yes | yes |
-| One item on two pages | yes | no [19] | yes | yes | no [28] | yes | no [20] | yes | yes | yes | yes | no [22] | yes | yes | yes | yes | yes | yes | no [29] | no [23] | no [24] | yes | yes |
+| Scenario | Amazon S3 | Asana | Azure DevOps | Box | Confluence | DocuSign | Dropbox | Figma | GitHub | GitLab | Google Cloud Storage | Google Drive | HubSpot | Jira | Linear | Microsoft SharePoint / OneDrive | Microsoft Teams | monday.com | Notion | Salesforce | ServiceNow | Slack | Zendesk | Zoom |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| The same page again and again | yes | yes | no [22] | yes | yes | yes | yes | no [23] | no [24] | yes | yes | yes | no [25] | yes | yes | yes | yes | yes | yes | yes | no [26] | no [27] | yes | yes |
+| An empty page with a next page | yes | yes | no [22] | yes | yes | no [28] | yes | no [23] | no [29] | yes | yes | yes | no [25] | yes | yes | yes | yes | yes | yes | yes | no [30] | no [27] | yes | yes |
+| One item on two pages | yes | yes | no [22] | yes | yes | no [31] | yes | no [23] | yes | yes | yes | yes | no [25] | yes | yes | yes | yes | yes | yes | no [32] | no [26] | no [27] | yes | yes |
 
 ## Reasons
 
 1. The provider documents no address that takes a token back.
 2. Figma documents no call that gives a token back.
 3. The choices are typed in, there is no list to choose from.
-4. A bot token does not expire; renewing tokens is a choice of the Slack app.
-5. The provider does not say when a token expires.
-6. A completed envelope cannot be changed, and only completed ones are synced.
-7. The subject of a completed envelope cannot be changed.
-8. Folders are personal and are not synced.
-9. Records are in no folder.
-10. A post cannot be moved to another channel.
-11. A move changes only the parent, which Rudix does not show.
-12. A Zoom recording is in no folder; it belongs to the host of its meeting.
-13. The connector does not report who may open a page.
-14. The recipients of a completed envelope cannot be changed.
-15. The connector does not know who may open a file; every file stays closed.
-16. The connector does not report who may open a file.
-17. The connector does not ask for the readers again when it reads the text, so a restriction in that moment arrives with a later sync.
-18. Salesforce has a daily allowance only; the run is put off for an hour.
-19. A query has no pages: the connector asks for the numbers above the last one.
-20. Figma sends each list in one answer, there are no pages.
-21. Pages are plain numbers that the connector counts itself; it stops after 1,000 without a newer issue.
-22. The connector asks for ids above the last one, so it uses no paging token.
-23. The connector goes on from the last record; there is no paging token.
-24. The connector asks for messages before the oldest one it has, without a paging token.
-25. Pages are positions in the list, so an empty one is an error.
-26. Pages are plain numbers that the connector counts itself.
-27. Part of every test here: a page of records the account may not see.
-28. Pages are positions in the list.
-29. Each answer names its number of rows; one with other rows is refused.
+4. An access key does not expire and has no refresh.
+5. A bot token does not expire; renewing tokens is a choice of the Slack app.
+6. The provider does not say when a token expires.
+7. S3 answers 503 Slow Down without a time, so the connector always waits a minute.
+8. A completed envelope cannot be changed, and only completed ones are synced.
+9. The subject of a completed envelope cannot be changed.
+10. Folders are personal and are not synced.
+11. Records are in no folder.
+12. A post cannot be moved to another channel.
+13. A move changes only the parent, which Rudix does not show.
+14. A Zoom recording is in no folder; it belongs to the host of its meeting.
+15. S3 does not say which people may read a file; every item stays closed.
+16. The connector does not report who may open a page.
+17. The recipients of a completed envelope cannot be changed.
+18. The connector does not know who may open a file; every file stays closed.
+19. The connector does not report who may open a file.
+20. The connector does not ask for the readers again when it reads the text, so a restriction in that moment arrives with a later sync.
+21. Salesforce has a daily allowance only; the run is put off for an hour.
+22. A query has no pages: the connector asks for the numbers above the last one.
+23. Figma sends each list in one answer, there are no pages.
+24. Pages are plain numbers that the connector counts itself; it stops after 1,000 without a newer issue.
+25. The connector asks for ids above the last one, so it uses no paging token.
+26. The connector goes on from the last record; there is no paging token.
+27. The connector asks for messages before the oldest one it has, without a paging token.
+28. Pages are positions in the list, so an empty one is an error.
+29. Pages are plain numbers that the connector counts itself.
+30. Part of every test here: a page of records the account may not see.
+31. Pages are positions in the list.
+32. Each answer names its number of rows; one with other rows is refused.
 
 ## What these tests cannot prove
 
@@ -124,6 +127,7 @@ The optional [live check](./LIVE_CHECK.md) answers the first three for one real 
 
 ## Documentation the simulations follow
 
+- Amazon S3: <https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectsV2.html>, <https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html>, <https://docs.aws.amazon.com/AmazonS3/latest/API/API_Object.html>, <https://docs.aws.amazon.com/AmazonS3/latest/API/API_Error.html>, <https://docs.aws.amazon.com/general/latest/gr/s3.html>, <https://docs.aws.amazon.com/AmazonS3/latest/userguide/VirtualHosting.html>, <https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_sigv-create-signed-request.html>
 - Asana: <https://github.com/Asana/openapi/blob/master/defs/asana_oas.yaml>, <https://developers.asana.com/docs/pagination>, <https://developers.asana.com/docs/rate-limits>, <https://developers.asana.com/docs/errors>, <https://developers.asana.com/docs/oauth-scopes>, <https://developers.asana.com/docs/oauth>
 - Azure DevOps: <https://learn.microsoft.com/en-us/rest/api/azure/devops/?view=azure-devops-rest-7.1>, <https://learn.microsoft.com/en-us/azure/devops/integrate/concepts/rate-limits>, <https://learn.microsoft.com/en-us/azure/devops/integrate/get-started/authentication/entra-oauth>, <https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow>, <https://learn.microsoft.com/en-us/graph/auth-v2-user>
 - Box: <https://developer.box.com/reference/get-folders-id-items>, <https://developer.box.com/reference/get-events>, <https://developer.box.com/reference/get-folders-id-collaborations>, <https://developer.box.com/reference/get-files-id-content>, <https://developer.box.com/reference/get-groups-id-memberships>, <https://developer.box.com/guides/api-calls/permissions-and-errors/rate-limits>, <https://developer.box.com/reference/get-authorize>, <https://developer.box.com/reference/post-oauth2-token--refresh>

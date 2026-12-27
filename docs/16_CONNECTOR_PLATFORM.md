@@ -60,6 +60,10 @@ Connector credentials are separated from normal connection metadata:
 - `ConnectorOAuthLifecycleService` owns OAuth state validation, callback handling,
   shared token refresh, revoke/disconnect, and safe diagnostics for all OAuth
   providers.
+- `KeySignInService` does the same for sources that take a key or token (`sign_in` of the
+  registration): it checks the declared fields, tries the key once within
+  `CONNECTOR_CHECK_TIMEOUT_SECONDS`, and stores it in the vault. There is nothing to refresh; a new
+  key is entered with "Reconnect".
 - `ConnectorCredentialVault` owns encryption/decryption and returns plaintext
   only to connector adapter code that is about to call the provider.
 

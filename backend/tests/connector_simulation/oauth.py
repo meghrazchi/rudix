@@ -232,6 +232,9 @@ class SignInServer:
         self.access = "revoked"
         self.refuse_refresh = True
 
+    def renew(self) -> None:
+        """Before signing in again: another key; the browser needs nothing."""
+
     def revoke(self, call: Call) -> Answer:
         spec = self.spec.revoke
         assert spec is not None

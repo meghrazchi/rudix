@@ -63,6 +63,7 @@ from app.interfaces.http import (
     collections,
     connector_access,
     connector_discovery,
+    connector_key_sign_in,
     connector_platform,
     connector_setup,
     connector_sync,
@@ -173,6 +174,7 @@ protected_router.include_router(connector_platform.router)
 protected_router.include_router(connector_discovery.router)
 protected_router.include_router(connectors.router)
 protected_router.include_router(connector_access.router)
+protected_router.include_router(connector_key_sign_in.router)
 protected_router.include_router(connector_setup.router)
 protected_router.include_router(connector_sync.router)
 protected_router.include_router(chat.router)

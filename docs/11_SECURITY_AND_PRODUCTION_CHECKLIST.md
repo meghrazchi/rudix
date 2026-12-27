@@ -450,6 +450,10 @@ Connector operations must also enforce:
 - same-organization validation before linking an external item to a `documents` row
 - source-reference snapshots must record provider, deep link, ACL metadata, sync version, and last synced timestamp
 - encrypted credential storage with raw secrets limited to connector adapter execution
+- keys and tokens that an admin types in go only through `POST /connectors/key/connect` and
+  `PUT /connectors/{id}/key`: owners and admins, rate limited, tried once before they are stored in
+  the vault, absent from answers, audit rows, logs, and validation errors. Request bodies of these
+  two routes must not be logged by a proxy either
 - hashed, TTL-bound, single-use OAuth state validation
 - provider-specific least-privilege OAuth scope allowlists
 - token refresh before sync and local sync blocking after revoke/disconnect

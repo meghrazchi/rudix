@@ -21,15 +21,19 @@ export CONNECTOR_LIVE_SETTINGS='{"repositories": ["my-org/my-repo"]}'
 PYTHONPATH=. .venv/bin/python scripts/connector_live_check.py --provider github --items 3
 ```
 
+A source without OAuth, such as Amazon S3, takes `CONNECTOR_LIVE_KEY` instead of the token: a JSON
+object with the fields of its page.
+
 It lists a few items, reads at most as many, and prints one line per step with `ok` or `failed` and
 an error code. It prints no token, name, or text, and stores nothing. The file has the form
-`{"access_token": "...", "settings": {...}}`. Remove the variables and revoke the token afterwards.
+`{"access_token": "...", "settings": {...}}`, or `"key": {...}` instead of the token. Remove the
+variables and revoke the token or key afterwards.
 
 | Exit code | Meaning |
 | --- | --- |
 | 0 | Every step worked |
 | 1 | A step failed; the code says which kind: `auth_error`, `permission_denied`, `rate_limit`, `source_timeout`, `source_unavailable`, `sync_error` |
-| 2 | Not started: token or settings are missing |
+| 2 | Not started: token, key, or settings are missing |
 
 Use an account made for this, with a few harmless items: one text, one file, one item only a
 second person may open.
@@ -38,6 +42,7 @@ second person may open.
 
 | Provider | Free account to test with | Good to know |
 | --- | --- | --- |
+| Amazon S3 | An AWS account | Requests and traffic can cost a little |
 | Box | [Free developer account](https://developer.box.com/guides/getting-started/first-application) | Uses an email address without a Box account |
 | Confluence, Jira | [Free developer instance](https://developer.atlassian.com/platform/marketplace/getting-started/) with both products | Few users, no support, Atlassian may delete it |
 | Dropbox | Any free Dropbox account and an app in the [App Console](https://www.dropbox.com/developers/console/apps) | Team spaces need a team plan |
@@ -55,6 +60,13 @@ second person may open.
 
 "Settings" are what `CONNECTOR_LIVE_SETTINGS` needs at least. The scopes of the app are in the page
 of each connector, or in its registration for those without a page.
+
+### Amazon S3
+
+Create a bucket with a few files and a key as in [the Amazon S3 page](./amazon_s3.md).
+
+`CONNECTOR_LIVE_KEY`: `{"access_key_id": "...", "secret_access_key": "...", "region": "...", "bucket": "..."}`.
+Settings: `{}` or `{"prefix": "<folder>"}`
 
 ### Box
 

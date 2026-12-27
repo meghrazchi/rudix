@@ -1905,6 +1905,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connectors/key/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect With Key
+         * @description Try the key at the source once, then store it encrypted with a new connection.
+         */
+        post: operations["connect_with_key_api_v1_connectors_key_connect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/{connection_id}/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reconnect With Key
+         * @description Replace the key of a connection; its settings, schedule, and documents stay.
+         */
+        put: operations["reconnect_with_key_api_v1_connectors__connection_id__key_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connectors/{connection_id}/setup": {
         parameters: {
             query?: never;
@@ -20568,6 +20608,30 @@ export interface components {
         JobAcceptedResponse: {
             job: components["schemas"]["PortabilityJobResponse"];
         };
+        /** KeyConnectRequest */
+        KeyConnectRequest: {
+            /** Provider Key */
+            provider_key: string;
+            /** Credentials */
+            credentials: {
+                [key: string]: string;
+            };
+            /** Display Name */
+            display_name?: string | null;
+            /** Collection Id */
+            collection_id?: string | null;
+            /** Config */
+            config?: {
+                [key: string]: unknown;
+            };
+        };
+        /** KeyReconnectRequest */
+        KeyReconnectRequest: {
+            /** Credentials */
+            credentials: {
+                [key: string]: string;
+            };
+        };
         /** KnowledgeGapListResponse */
         KnowledgeGapListResponse: {
             /** Items */
@@ -23609,6 +23673,24 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /**
+         * ProviderKeySignIn
+         * @description ``api_token``: one field of that name. ``service_account``: any fields, stored together
+         *     as ``service_account_json``.
+         */
+        ProviderKeySignIn: {
+            /** Fields */
+            fields: components["schemas"]["SignInField"][];
+            /**
+             * Settings
+             * @default []
+             */
+            settings: string[];
+            /** Instruction */
+            instruction: string;
+            /** Policy */
+            policy?: string | null;
+        };
         /** ProviderObservabilityRange */
         ProviderObservabilityRange: {
             /**
@@ -23735,6 +23817,7 @@ export interface components {
             app_console_url?: string | null;
             /** App Scopes */
             app_scopes?: string[];
+            sign_in?: components["schemas"]["ProviderKeySignIn"] | null;
         };
         /** ProvidersListResponse */
         ProvidersListResponse: {
@@ -27057,6 +27140,27 @@ export interface components {
             messages: components["schemas"]["ChatSessionMessageResponse"][];
             /** Total Messages */
             total_messages: number;
+        };
+        /** SignInField */
+        SignInField: {
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Help */
+            help?: string | null;
+            /**
+             * Secret
+             * @default false
+             */
+            secret: boolean;
+            /** Pattern */
+            pattern?: string | null;
+            /**
+             * Max Length
+             * @default 256
+             */
+            max_length: number;
         };
         /** SimulateAccessRequest */
         SimulateAccessRequest: {
@@ -34335,6 +34439,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceAccessPolicyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_with_key_api_v1_connectors_key_connect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyConnectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorConnectionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconnect_with_key_api_v1_connectors__connection_id__key_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyReconnectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorConnectionResponse"];
                 };
             };
             /** @description Validation Error */

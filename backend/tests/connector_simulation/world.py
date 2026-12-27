@@ -23,6 +23,7 @@ from uuid import UUID, uuid4
 
 import aiosqlite
 import pytest
+from pydantic import SecretStr
 from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -31,6 +32,7 @@ from app.domains.connectors import providers
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services import ingestion_bridge as bridge_module
 from app.domains.connectors.services.ingestion_bridge import ConnectorIngestionBridge
+from app.domains.connectors.services.key_sign_in import KeySignInService
 from app.domains.connectors.services.oauth_http_client import HttpOAuthTokenClient
 from app.domains.connectors.services.oauth_lifecycle import ConnectorOAuthLifecycleService
 from app.domains.connectors.services.provider_adapter import (
@@ -38,6 +40,7 @@ from app.domains.connectors.services.provider_adapter import (
     SyncAdapterRegistry,
     default_sync_adapter_registry,
 )
+from app.domains.connectors.services.provider_registry import default_provider_registry
 from app.domains.connectors.services.setup import ConnectorSetupService
 from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
 from app.domains.documents.services.malware_scan import MalwareScanResult, MalwareScanService
@@ -175,12 +178,40 @@ class World:
             session.add(user)
             await session.flush()
             session.add(OrganizationMember(organization_id=org.id, user_id=user.id, role="admin"))
-            started = await self.lifecycle.begin_connect(
+        connection_id = await self._sign_in(service, org.id, user.id, code=code)
+        async with self.sessions() as session, session.begin():
+            await self.setup.change(
                 session,
                 organization_id=org.id,
+                connection_id=connection_id,
+                user_id=user.id,
+                settings=dict(service.settings),
+            )
+            assert await self.setup.is_complete(
+                session, organization_id=org.id, connection_id=connection_id
+            ), "setup is not complete"
+        return Tenant(service, org.id, user.id, connection_id, self.adapters[service.key])
+
+    async def _sign_in(
+        self,
+        service: Service,
+        org_id: UUID,
+        user_id: UUID,
+        *,
+        code: str = "",
+        connection_id: UUID | None = None,
+    ) -> UUID:
+        """In the browser, or with the key the provider's page asks for."""
+        if default_provider_registry.require(service.key).sign_in is not None:
+            return await self._type_key(service, org_id, user_id, code, connection_id)
+        async with self.sessions() as session, session.begin():
+            started = await self.lifecycle.begin_connect(
+                session,
+                organization_id=org_id,
                 provider_key=service.key,
                 redirect_uri=REDIRECT_URI,
-                user_id=user.id,
+                user_id=user_id,
+                connection_id=connection_id,
                 config=dict(service.connect),
             )
         state, right_code = service.auth.approve(started.authorization_url)
@@ -188,17 +219,41 @@ class World:
             connection = await self.lifecycle.complete_callback_public(
                 session, state=state, code=code or right_code
             )
-            await self.setup.change(
+            return connection.id
+
+    async def _type_key(
+        self,
+        service: Service,
+        org_id: UUID,
+        user_id: UUID,
+        wrong: str,
+        connection_id: UUID | None,
+    ) -> UUID:
+        sign_in = default_provider_registry.require(service.key).sign_in
+        assert sign_in is not None
+        keys = KeySignInService(setup=self.setup, planner=self.engine.planner)
+        fields = {name: SecretStr(value) for name, value in service.key_fields(wrong).items()}
+        async with self.sessions() as session:
+            if connection_id is not None:
+                await keys.reconnect(
+                    session,
+                    organization_id=org_id,
+                    user_id=user_id,
+                    connection_id=connection_id,
+                    credentials=fields,
+                )
+                await session.commit()
+                return connection_id
+            connection = await keys.connect(
                 session,
-                organization_id=org.id,
-                connection_id=connection.id,
-                user_id=user.id,
-                settings=dict(service.settings),
+                organization_id=org_id,
+                user_id=user_id,
+                provider_key=service.key,
+                credentials=fields,
+                config={k: v for k, v in service.settings.items() if k in sign_in.settings},
             )
-            assert await self.setup.is_complete(
-                session, organization_id=org.id, connection_id=connection.id
-            ), "setup is not complete"
-        return Tenant(service, org.id, user.id, connection.id, self.adapters[service.key])
+            await session.commit()
+            return connection.id
 
     def name_token_scopes(self, key: str, scopes: list[str]) -> None:
         """The operator names the scopes of the app in ``CONNECTOR_OAUTH_CLIENTS``."""
@@ -208,19 +263,10 @@ class World:
         ]
 
     async def sign_in_again(self, tenant: Tenant) -> None:
-        async with self.sessions() as session, session.begin():
-            started = await self.lifecycle.begin_connect(
-                session,
-                organization_id=tenant.org_id,
-                provider_key=tenant.service.key,
-                redirect_uri=REDIRECT_URI,
-                user_id=tenant.user_id,
-                connection_id=tenant.connection_id,
-                config=dict(tenant.service.connect),
-            )
-        state, code = tenant.service.auth.approve(started.authorization_url)
-        async with self.sessions() as session, session.begin():
-            await self.lifecycle.complete_callback_public(session, state=state, code=code)
+        tenant.service.auth.renew()
+        await self._sign_in(
+            tenant.service, tenant.org_id, tenant.user_id, connection_id=tenant.connection_id
+        )
 
     # -- runs --------------------------------------------------------------------------------
 

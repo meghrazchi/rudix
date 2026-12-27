@@ -64,7 +64,11 @@ vi.mock("next/navigation", async () =>
 const detail = {
   id: "conn-1",
   provider_key: "confluence",
-  provider: { key: "confluence", display_name: "Confluence" },
+  provider: {
+    key: "confluence",
+    display_name: "Confluence",
+    capabilities: { auth_type: "oauth2" },
+  },
   display_name: "Engineering Docs",
   external_account_id: null,
   status: "active",
@@ -388,6 +392,27 @@ describe("ConnectorConnectionDetailPage actions", () => {
     expect(
       screen.queryByRole("button", { name: /reconnect/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("opens the page for a new key when the source uses one", async () => {
+    const connection = await api.getConnectorConnection();
+    api.getConnectorConnection.mockResolvedValue({
+      ...connection,
+      provider_key: "amazon_s3",
+      provider: {
+        ...connection.provider,
+        capabilities: {
+          ...connection.provider.capabilities,
+          auth_type: "service_account",
+        },
+      },
+    });
+    renderPage();
+    await openMenu();
+    expect(screen.getByRole("link", { name: /reconnect/i })).toHaveAttribute(
+      "href",
+      "/connectors/new/amazon_s3?connection=conn-1",
+    );
   });
 
   it("queues a full resync", async () => {
