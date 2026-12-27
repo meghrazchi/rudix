@@ -223,7 +223,10 @@ describe("schedules of a connection", () => {
     renderPage();
     const section = await schedules();
     expect(
-      await section.findByRole("heading", { level: 2, name: "Forbidden" }),
+      await section.findByRole("heading", {
+        level: 2,
+        name: "You do not have access",
+      }),
     ).toBeInTheDocument();
     expect(section.queryByRole("button", { name: /retry/i })).toBeNull();
   });
