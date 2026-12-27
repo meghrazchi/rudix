@@ -8,6 +8,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   docusign: "DocuSign",
   dropbox: "Dropbox",
   figma: "Figma",
+  freshdesk: "Freshdesk",
   github: "GitHub",
   google_cloud_storage: "Google Cloud Storage",
   gitlab: "GitLab",
