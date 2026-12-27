@@ -263,8 +263,8 @@ class FreshdeskConnectorAdapter(ConnectorProviderAdapter):
                         )
                 except FreshdeskNotFoundError:
                     keep = False
-                except ConnectorPermissionError:
-                    continue  # unclear
+                except (ConnectorPermissionError, ConnectorContentError):
+                    continue  # refused or too large to read, so not known to be gone
                 if not keep:
                     gone.add(item.provider_item_id)
         return gone

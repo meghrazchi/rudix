@@ -18,6 +18,7 @@ from app.domains.connectors.sdk.content_hash import hash_text
 from app.domains.connectors.sdk.transcript import Entry, render_document
 from app.models.enums import ExternalItemType, ExternalItemVisibility
 
+UNREAD_NOTE = "\n[Some of the conversation could not be read.]\n"
 MAX_TEXT_CHARS = 1_000_000
 STATUS_NAMES = {2: "Open", 3: "Pending", 4: "Resolved", 5: "Closed"}
 PRIORITY_NAMES = {1: "Low", 2: "Medium", 3: "High", 4: "Urgent"}
@@ -101,10 +102,14 @@ def ticket_title(ticket: Mapping[str, Any]) -> str:
 
 
 def ticket_text(
-    ticket: Mapping[str, Any], conversations: Sequence[Mapping[str, Any]], settings: Settings
+    ticket: Mapping[str, Any],
+    conversations: Sequence[Mapping[str, Any]],
+    settings: Settings,
+    *,
+    is_complete: bool = True,
 ) -> str:
     """Subject, a few fields, the question, and the replies. No names or addresses of people;
-    private notes only when switched on."""
+    private notes only when switched on. A note at the end tells when replies are missing."""
     entries: list[Entry] = []
     for entry in conversations:
         # Anything not clearly public counts as private.
@@ -127,7 +132,7 @@ def ticket_text(
         "Type": str(ticket["type"]) if ticket.get("type") else None,
         "Tags": ", ".join(sorted(str(tag) for tag in tags)) if isinstance(tags, list) else None,
     }
-    return _clip(
+    text = _clip(
         render_document(
             ticket_title(ticket),
             fields=fields,
@@ -135,6 +140,7 @@ def ticket_text(
             entries=entries,
         )
     )
+    return text if is_complete else text + UNREAD_NOTE
 
 
 def _item(

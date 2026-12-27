@@ -7,9 +7,12 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.domains.connectors.providers.freshdesk import adapter as adapter_module
+from app.domains.connectors.providers.freshdesk import client as client_module
+from app.domains.connectors.providers.freshdesk import tickets as tickets_module
 from app.domains.connectors.providers.freshdesk.registration import REGISTRATION
 from app.domains.connectors.providers.freshdesk.tickets import iso
 from app.domains.connectors.schemas.access import ItemAccessMode
+from app.domains.connectors.sdk.content_hash import hash_text
 from app.domains.connectors.sdk.testing import run_adapter_contract_suite
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
@@ -373,3 +376,42 @@ async def test_removed_tickets_over_several_pages(desk: FakeFreshdesk) -> None:
     _, removed, cursor, needed = await delta(adapter, secrets, cursor, page_size=1)
     assert removed == {"ticket:1", "ticket:2", "ticket:3"} and not needed
     assert cursor["tickets"] == [4, 5, 6, 7, 8, 9]
+
+
+@pytest.mark.parametrize("large", [1, 2])
+async def test_one_too_large_conversation_page_keeps_the_ticket(
+    desk: FakeFreshdesk, monkeypatch: pytest.MonkeyPatch, large: int
+) -> None:
+    monkeypatch.setattr(tickets_module, "PAGE_SIZE", 1)
+    chosen = credential(include_tickets=True, include_private_notes=True)
+    whole, cursor = await full(desk.adapter(), chosen)
+    monkeypatch.setattr(client_module, "MAX_RESPONSE_BYTES", 100_000)
+    desk.conversations[11][large - 1]["body_text"] = "x" * 100_000
+    items, _ = await full(desk.adapter(), chosen)
+    assert set(items) == set(whole)
+    assert items["ticket:11"].content_hash != whole["ticket:11"].content_hash
+    assert items["ticket:12"].content_hash == whole["ticket:12"].content_hash
+    desk.tickets[11]["updated_at"] = recent(0)
+    changed, removed, _, _ = await delta(desk.adapter(), chosen, cursor)
+    assert removed == set()
+    assert changed["ticket:11"].content_hash == items["ticket:11"].content_hash
+    found = await desk.adapter().download_file_content(
+        provider_item_id="ticket:11", mime_type=None, decrypted_credential=chosen
+    )
+    assert found is not None
+    text = found[0].decode()
+    assert hash_text(text) == items["ticket:11"].content_hash
+    assert "Question 11" in text and "could not be read" in text
+    assert ("Still broken" in text) is (large == 2)
+
+
+async def test_a_too_large_item_is_not_gone(
+    desk: FakeFreshdesk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(client_module, "MAX_RESPONSE_BYTES", 2)
+    gone = await desk.adapter().find_gone(
+        items=missing("ticket:11", "article:1"),
+        provider_source_id=None,
+        decrypted_credential=credential(include_tickets=True),
+    )
+    assert gone == set()
