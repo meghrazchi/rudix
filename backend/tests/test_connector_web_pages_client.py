@@ -150,11 +150,23 @@ async def test_sizes(website: Website) -> None:
     assert len(await get(website, packed(bomb), limit=100_000, cut=True)) == 100_000
 
 
+async def test_every_part_of_a_packed_answer_is_read(website: Website) -> None:
+    """The first part alone would look like a page or sitemap that lost its end."""
+    parts = gzip.compress(b"one, ") + gzip.compress(b"two")
+    assert await get(website, packed(parts)) == b"one, two"
+    assert await get(website, packed(parts, b"\0\0")) == b"one, two"
+    with pytest.raises(UnreadableAnswerError, match="too large"):
+        await get(website, packed(gzip.compress(b"a" * 600) * 2))
+    assert len(await get(website, packed(gzip.compress(b"a" * 600) * 2), cut=True)) == 1000
+
+
 async def test_damaged_answers(website: Website) -> None:
     with pytest.raises(UnreadableAnswerError, match="damaged"):
         await get(website, packed(b"no gzip"))
     with pytest.raises(UnreadableAnswerError, match="not complete"):
         await get(website, packed(gzip.compress(b"small")[:-9]))
+    with pytest.raises(UnreadableAnswerError, match="too many parts"):
+        await get(website, packed(gzip.compress(b"") * 200), limit=100_000)
     with pytest.raises(UnreadableAnswerError, match="nobody asked"):
         await get(website, packed(b"x", how="br"))
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -16,11 +17,14 @@ _MAX_TITLE = 500
 _CHARSET = re.compile(
     rb"<meta[^>]{0,200}?charset\s*=\s*[\"']?\s*([A-Za-z0-9_:.\-]+)", re.IGNORECASE
 )
+# Not made for pages; their decoders take hours for a page of some megabytes.
+_NOT_FOR_PAGES = frozenset({"idna", "punycode"})
 _HEADER_CHARSET = re.compile(r"charset\s*=\s*[\"']?([A-Za-z0-9_:.\-]+)", re.IGNORECASE)
 _SPACE = re.compile(r"[ \t\r\n\f\v\xa0]+")
 # A line and a paragraph while the text is put together; ``_CONTROL`` keeps both out of pages.
 _LINE, _PARAGRAPH = "\x01", "\x02"
-_BREAKS = re.compile(r"[ \n]*[\x01\x02][\x01\x02 \n]*")
+# Looks at a run of spaces once, from its beginning: a page can have a million of them.
+_BREAKS = re.compile(r"(?<![ \n])[ \n]*[\x01\x02][\x01\x02 \n]*")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _HIDDEN = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden", re.IGNORECASE)
 _NEVER_TEXT = frozenset(
@@ -71,6 +75,8 @@ def _decoded(body: bytes, content_type: str) -> str:
         names.insert(0, "utf-8-sig" if body.startswith(b"\xef") else "utf-16")
     for name in filter(None, names):
         try:
+            if codecs.lookup(name).name in _NOT_FOR_PAGES:
+                continue
             return body.decode(name)
         except (LookupError, ValueError):
             continue

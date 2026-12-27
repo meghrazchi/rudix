@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Any
 
 import httpx
@@ -11,6 +12,7 @@ import pytest
 from app.domains.connectors.providers.web_pages import site as site_module
 from app.domains.connectors.providers.web_pages import walk as walk_module
 from app.domains.connectors.providers.web_pages.addresses import item_id
+from app.domains.connectors.providers.web_pages.robots import RobotsRules
 from app.domains.connectors.sdk.testing import run_adapter_contract_suite
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -35,6 +37,7 @@ from tests.test_connector_web_pages_fake import (
 )
 
 DOWN = httpx.Response(500)
+SLEEP = asyncio.sleep  # the pretend website replaces it
 SIGN_IN = html("<input type=password>Sign in")
 
 
@@ -247,6 +250,31 @@ async def test_many_broken_pages_are_an_outage(website: Website) -> None:
         await full_page(adapter, cred, page.next_cursor)
 
 
+async def test_one_broken_folder_does_not_stop_the_rest(website: Website) -> None:
+    broken = [f"/a/{number:02}" for number in range(12)]
+    good = [f"/b/{number:02}" for number in range(15)]
+    website.replies["/sitemap.xml"] = sitemap(*broken, *good)
+    website.replies |= dict.fromkeys(broken, DOWN) | dict.fromkeys(good, html("Text", title="G"))
+    adapter, cred = website.adapter(), credential()
+    items, _ = await full_pass(adapter, cred)
+    assert len(items) == 15
+    assert await gone(adapter, cred, *broken) == set()
+
+
+async def test_a_version_that_does_not_fit_into_a_header(website: Website) -> None:
+    """Sent back as it is, it would end every later sync."""
+
+    def reply(request: httpx.Request) -> httpx.Response:
+        head = [(b"content-type", b"text/html"), (b"etag", '"\u00e9"'.encode())]
+        return httpx.Response(200, headers=head, content=b"<p>Text a</p>")
+
+    website.replies["/a"] = reply
+    adapter, cred = website.adapter(), credential()
+    _, cursor = await full_pass(adapter, cred)
+    page = await delta_page(adapter, cred, cursor)
+    assert len(page.items) == 2 and not page.has_more
+
+
 async def test_a_limit_keeps_what_was_read(website: Website) -> None:
     adapter, cred = website.adapter(), credential()
     website.replies["/b"] = httpx.Response(429, headers={"retry-after": "9"})
@@ -369,6 +397,45 @@ async def test_a_missing_part_leaves_its_pages(website: Website) -> None:
     items, _ = await full_pass(adapter, cred)
     assert titles(items) == ["A"]
     assert await gone(adapter, cred, "/b", "/x") == {"/x"}
+
+
+async def test_a_part_on_another_host_leaves_its_pages(website: Website) -> None:
+    """It is not read, but it can name pages of this website."""
+    website.replies["/b"] = html("Still there")
+    cred = credential()
+    website.replies["/sitemap.xml"] = sitemap("/one.xml", "https://files.test/two.xml", index=True)
+    website.replies["/one.xml"] = sitemap("/a")
+    assert await gone(website.adapter(), cred, "/b", "/x") == {"/x"}
+    website.replies["/robots.txt"] = httpx.Response(
+        200, text=f"Sitemap: https://{HOST}/one.xml\nSitemap: https://files.test/two.xml"
+    )
+    whole = credential(f"https://{HOST}/")
+    assert await gone(website.adapter(), whole, "/b", "/x") == {"/x"}
+
+
+async def test_a_start_page_with_a_broken_base(website: Website) -> None:
+    website.replies["/start/"] = html(
+        '<a href="one">1</a>', title="Start", head='<base href="http://[broken">'
+    )
+    website.replies["/start/one"] = html("Text", title="One")
+    del website.replies["/sitemap.xml"]
+    assert await listed(website, f"https://{HOST}/start/") == ["Start", "One"]
+
+
+async def test_many_entries_and_rules_end_in_time(
+    website: Website, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def slow(self: RobotsRules, address: str) -> bool:
+        time.sleep(0.001)
+        return "/no/" not in address
+
+    website.replies["/sitemap.xml"] = sitemap(*(f"/no/{number}" for number in range(1000)))
+    monkeypatch.setattr(RobotsRules, "allows", slow)
+    monkeypatch.setattr(asyncio, "sleep", SLEEP)
+    monkeypatch.setattr(walk_module, "_PAUSE", 0.0)
+    monkeypatch.setattr(site_module, "_LISTING_SECONDS", 0.3)
+    with pytest.raises(ConnectorProviderUnavailableError, match="too slow"):
+        await full_pass(website.adapter(), credential())
 
 
 @pytest.mark.parametrize(
