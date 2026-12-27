@@ -49,6 +49,7 @@ from app.domains.connectors.providers.gitlab.settings import (
     GitLabSettings,
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.deletions import is_too_much_missing
 from app.domains.connectors.services.provider_adapter import ConnectorContentError
 
 # Repeated at the start of a delta: clocks differ, and lists lag behind writes.
@@ -311,9 +312,10 @@ class Walker:
         }
         after = run["at"].get("after")
         if after is None:
-            page.items += [
-                (wiki_item_id(project.id, slug), None) for slug in known if slug not in pages
-            ]
+            missing = [slug for slug in known if slug not in pages]
+            if is_too_much_missing(len(missing), len(known)):
+                raise FullPassNeeded
+            page.items += [(wiki_item_id(project.id, slug), None) for slug in missing]
         rest = sorted(slug for slug in pages if after is None or slug > after)
         for slug in rest[: self.page_size]:
             item = wiki_item(self.organization_id, project, pages[slug])

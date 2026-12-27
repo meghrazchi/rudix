@@ -279,13 +279,33 @@ async def test_a_removed_file_is_deleted(monkeypatch: pytest.MonkeyPatch) -> Non
     assert (await account.full())[1]["files"] == {}
 
 
+async def test_many_missing_docs_ask_for_a_full_pass() -> None:
+    account = Account()
+    service = account.service
+    names = [str(number) for number in range(2100, 2130)]
+    for name in names:
+        service._doc(name, f"Doc {name}", "text")
+    files = [{"__typename": "FileDocValue", "object_id": name} for name in names]
+    value = service._value("files", "Files", "file", "", __typename="FileValue")
+    service.items[service.first]["column_values"].append(value | {"files": files})
+    found, cursor = await account.full()
+    assert f"doc:{names[-1]}" in found
+    service.texts = {}
+    changes, last = await account.delta(cursor, page_size=10)
+    assert changes == {} and last.full_pass_needed
+
+
 async def test_docs_that_are_gone() -> None:
     account = Account()
     _, cursor = await account.full()
     del account.service.texts[CONCEPT]
     changes, last = await account.delta(cursor)
     assert changes[f"doc:{CONCEPT}"].is_deleted
-    assert last.next_cursor["doc_sigs"] == {}
+    assert last.next_cursor["doc_sigs"] == {} and "missing_docs" not in last.next_cursor
+    # Its item still names it, and is read again.
+    account.service._touch(account.service.first)
+    changes, _ = await account.delta(last.next_cursor)
+    assert set(changes) == {f"item:{account.service.first}"}, "deleted twice"
 
 
 @pytest.mark.parametrize("cursor", [{}, {"phase": "full"}, {"phase": "done"}])

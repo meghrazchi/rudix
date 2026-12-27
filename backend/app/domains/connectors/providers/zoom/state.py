@@ -11,6 +11,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 from typing import Any
 
+from app.domains.connectors.sdk.deletions import is_too_much_missing
+
 VERSION = 1
 # Zoom accepts a range of up to a month.
 WINDOW_DAYS = 28
@@ -65,8 +67,10 @@ class SyncState:
         self.stale = earlier.stale
 
     def take_gone(self) -> list[str]:
-        """Meetings that are gone; none when the lists are not complete."""
+        """Meetings that are gone; none when the lists are not complete, or miss far too much."""
         gone = [] if self.stale else sorted(set(self.known) - set(self.seen))
+        if is_too_much_missing(len(gone), len(self.known)):
+            gone, self.stale = [], True
         self.known = []
         return gone
 

@@ -35,6 +35,7 @@ from app.domains.connectors.providers.figma.walk import (
     is_finished,
     new_state,
 )
+from app.domains.connectors.sdk.deletions import is_too_much_missing
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderAdapter,
@@ -44,10 +45,6 @@ from app.domains.connectors.services.provider_adapter import (
     ItemPage,
     SourcePage,
 )
-
-# A delta that misses this many files and folders, and at least half, asks for a full pass:
-# the engine then checks twice before it removes that much.
-_MANY = 20
 
 
 def _done(state: dict[str, Any]) -> dict[str, Any]:
@@ -157,7 +154,7 @@ class FigmaConnectorAdapter(ConnectorProviderAdapter):
         if not is_finished(state):
             return DeltaPage(items=items, next_cursor=state, has_more=True)
         missing = sorted(known.difference(state["seen"]))
-        if len(missing) >= _MANY and len(missing) * 2 >= len(known):
+        if is_too_much_missing(len(missing), len(known)):
             return DeltaPage(items=items, full_pass_needed=True)
         for item_id in missing:
             items.append(DeltaItem(item_id, is_deleted=True))

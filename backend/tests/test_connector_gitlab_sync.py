@@ -366,6 +366,16 @@ async def test_issue_removed_during_the_pass() -> None:
     assert (await delta(gitlab, CRED, cursor))[0]["issue:7#1"] is None
 
 
+async def test_a_wiki_that_lost_most_pages_needs_a_full_pass() -> None:
+    project = FakeProject()
+    for number in range(30):
+        project.page(f"page-{number}", "text")
+    gitlab = FakeGitLab(project)
+    _, cursor = await full(gitlab, CRED)
+    project.wiki = {}
+    assert await needs_full_pass(gitlab, CRED, cursor)
+
+
 async def test_large_wiki_waits_for_the_full_pass_with_deletions(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

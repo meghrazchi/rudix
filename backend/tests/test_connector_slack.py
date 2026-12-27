@@ -152,6 +152,24 @@ async def test_rate_limit_after_every_call_still_makes_progress(method: str) -> 
     }
 
 
+async def test_much_missing_asks_for_a_full_pass() -> None:
+    slack = workspace()
+    for number in range(1, 31):
+        parent = at(3, number)
+        slack.posts["C01"] += [message(parent, "Thread"), reply(parent, at(2, number), "Yes")]
+    adapter = make_adapter(slack)
+    _, cursor = await full(adapter)
+    slack.posts["C01"] = []
+    removed: list[Any] = []
+    while True:
+        page = await adapter.delta_sync(**arguments(cursor))
+        removed += page.items
+        if not page.has_more:
+            break
+        cursor = page.next_cursor or {}
+    assert removed == [] and page.full_pass_needed
+
+
 async def test_change_run_finds_new_edited_deleted_and_nothing_else() -> None:
     slack = workspace()
     slack.posts["C01"].append(message(at(4), "Lonely"))

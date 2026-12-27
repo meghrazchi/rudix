@@ -59,6 +59,11 @@ token, a workspace id, or an item id alone as a key.
   return a page with `has_more=True` first when that must be avoided.
 - When a change list has expired or is incomplete, return `DeltaPage(full_pass_needed=True)`: the
   next run reads everything. Full passes also run every `CONNECTOR_SYNC_FULL_PASS_DAYS` days.
+- The engine holds back mass deletions of a full pass, but believes a delta. A delta that compares
+  what was known with what is listed now asks `is_too_much_missing` (`sdk/deletions.py`) first,
+  and returns `full_pass_needed` instead of those deletions.
+- Pages without items end a run after `CONNECTOR_SYNC_MAX_IDLE_PAGES`. Go on inside the page until
+  there is an item or about ten calls were made, so that many quiet projects are no problem.
 - `content_hash` covers only text that is embedded. A status, access, or reaction change must
   not change it unless that text is in the document.
 - `download_file_content` returns the text of a page, issue, thread, or record as

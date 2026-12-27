@@ -47,6 +47,7 @@ from app.domains.connectors.providers.zendesk.normalizer import (
 from app.domains.connectors.providers.zendesk.tickets import complete_tickets, search_query
 from app.domains.connectors.schemas.access import GroupMembers
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.deletions import is_too_much_missing
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
@@ -62,6 +63,8 @@ ARTICLE_PAGE_SIZE = 100
 TICKET_PAGE_SIZE = 25
 MAX_ARTICLES = 50_000
 MAX_SEARCH_RESTARTS = 3
+# The last phase of a delta that only a full pass can finish.
+_MUCH_MISSING = "much_missing"
 WINDOW_DAYS = 30
 # The search index lags behind changes; repeats have the same hash and cost little.
 OVERLAP = timedelta(minutes=15)
@@ -163,6 +166,8 @@ class ZendeskConnectorAdapter(ConnectorProviderAdapter):
             else:
                 gap = _missed_deletions(state)
                 items, state = await _delta_deleted(client, state)
+        if state["phase"] == _MUCH_MISSING:
+            return DeltaPage(items=items, full_pass_needed=True)
         finished = state["phase"] == "done"
         return DeltaPage(
             items=items,
@@ -189,6 +194,8 @@ class ZendeskConnectorAdapter(ConnectorProviderAdapter):
             return items, {**state, "after": after}
         # Only now is the listing complete, so only now can an article count as gone.
         gone = sorted(set(state["known"]) - set(state["seen"]))
+        if is_too_much_missing(len(gone), len(state["known"])):
+            return items, {**state, "phase": _MUCH_MISSING}
         items += [DeltaItem(f"article:{value}", is_deleted=True) for value in gone]
         phase = "tickets" if settings.include_tickets else "done"
         return items, {

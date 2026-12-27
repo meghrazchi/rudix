@@ -43,6 +43,7 @@ from app.domains.connectors.providers.monday.reader import (
     read_items,
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.deletions import is_too_much_missing
 from app.domains.connectors.services.provider_adapter import DeltaItem, DeltaPage
 
 ITEMS_PER_READ = 25
@@ -94,6 +95,13 @@ async def delta_page(reader: Reader, cursor: dict[str, Any], page_size: int) -> 
         items = _upserts(records) + _deletes(gone)
     elif state["docs"]:
         items = await _changed_docs(reader, state, page_size)
+        if not state["docs"]:
+            missing = state.pop("missing_docs", [])
+            if is_too_much_missing(len(missing), len(state["doc_sigs"])):
+                return DeltaPage(items=items, full_pass_needed=True)
+            for object_id in missing:
+                del state["doc_sigs"][object_id]
+            items += _deletes([f"doc:{object_id}" for object_id in missing])
     else:
         return DeltaPage(next_cursor=finished(state))
     return DeltaPage(items=items, next_cursor=state, has_more=True)
@@ -247,8 +255,8 @@ async def _changed_docs(reader: Reader, state: State, page_size: int) -> list[De
     for object_id in batch:
         record = found.get(object_id)
         if record is None:
-            state["doc_sigs"].pop(object_id, None)
-            result += _deletes([f"doc:{object_id}"])
+            if object_id in state["doc_sigs"]:
+                state.setdefault("missing_docs", []).append(object_id)
         elif state["doc_sigs"].get(object_id) != doc_signature(record):
             state["doc_sigs"][object_id] = doc_signature(record)
             result += _upserts([record])

@@ -150,6 +150,19 @@ async def test_another_account_replaces_the_first_one() -> None:
     assert not page.full_pass_needed
 
 
+async def test_much_missing_asks_for_a_full_pass() -> None:
+    fake = FakeZoom(*(f"m{number}" for number in range(40)))
+    _, cursor = await full_pass(fake)
+    listed = dict(fake.meetings)
+    fake.meetings = {}
+    changes, page = await delta_run(fake, cursor)
+    assert changes == [] and page.full_pass_needed, "an empty answer removes nothing by itself"
+    # Fewer than half are believed.
+    fake.meetings = dict(list(listed.items())[19:])
+    changes, page = await delta_run(fake, cursor)
+    assert sum(change.is_deleted for change in changes) == 19 and not page.full_pass_needed
+
+
 async def test_changed_settings_restart_a_full_pass_and_forget_nothing() -> None:
     fake = FakeZoom("a", "b")
     fake.size = 1

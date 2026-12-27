@@ -73,7 +73,7 @@ be read again, and the one after it is a full pass, which removes what is no lon
   a full pass.
 - **Wiki:** GitLab lists pages without times, so the whole wiki is read in every sync and compared
   by content. Deleted pages are noticed at once in wikis of up to 500 pages, otherwise in the next full
-  pass. The time of a wiki page is the start of the project, because GitLab does not tell the real one.
+  pass, also when at least 20 pages and at least half of them are missing at once. The time of a wiki page is the start of the project, because GitLab does not tell the real one.
 - **Deleted or moved issues and merge requests** are in no list. The regular full pass
   (`CONNECTOR_SYNC_FULL_PASS_DAYS`) or a manual re-sync removes them.
 

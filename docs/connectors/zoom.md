@@ -56,6 +56,8 @@ There is nothing to pick: signing in is the whole setup.
 - The cursor holds the ids of the meetings of the last run. A meeting that is gone (deleted, in the
   trash, transcript deleted, too old) is removed with the **next** run. Above 3000 meetings this list
   is not kept, and every second run is a full pass that removes them.
+- When at least 20 meetings and at least half of them are missing at once, a change run removes none
+  and a full pass follows, which checks twice before it removes that much.
 - A page token works for 15 minutes. After a longer pause the 28 days are listed again.
 - After signing in with another Zoom account, the recordings of the first account are removed.
 

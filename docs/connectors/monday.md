@@ -82,6 +82,8 @@ monday.com keeps for it.
 - Later runs ask once per board for items by "last updated", new comments and replies (they do
   not change that time), and the activity log, which names removed and moved items. Docs are
   compared by their time of change.
+- When at least 20 docs and at least half of them are missing at once, a change run removes none
+  and a full pass follows, which checks twice before it removes that much.
 - A renamed board, group, or column, and changed readers write the board again.
 - A full pass is asked for when changes cannot show everything: an archived or deleted group, a
   removal without an item id, 1,000 or more log entries, a break of more than six days, or an
