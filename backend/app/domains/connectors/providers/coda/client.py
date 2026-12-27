@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -44,6 +44,14 @@ class CodaMissingError(CodaRefusedError):
     """HTTP 404 or 410."""
 
 
+class CodaTooLargeError(CodaRefusedError):
+    """The answer is there, but larger than Rudix reads at once."""
+
+
+class CodaDeniedError(ConnectorPermissionError):
+    """HTTP 403: the token may not read this one thing."""
+
+
 class CodaClient:
     def __init__(
         self, http: httpx.AsyncClient, credential: Mapping[str, Any], pace: Pace, token: str
@@ -70,7 +78,7 @@ class CodaClient:
                 async for chunk in response.aiter_bytes():
                     body.extend(chunk)
                     if len(body) > MAX_ANSWER_BYTES:
-                        raise CodaRefusedError("The answer of Coda is too large.")
+                        raise CodaTooLargeError("The answer of Coda is too large.")
         except httpx.HTTPError as exc:
             raise ConnectorProviderUnavailableError("Coda could not be reached.") from exc
         _check(response)
@@ -93,15 +101,21 @@ class CodaClient:
             raise ConnectorProviderUnavailableError("Coda repeated a page.")
         return items, following
 
-    async def every(self, path: str, query: Mapping[str, str]) -> list[dict[str, Any]]:
-        """A whole list; never a part of one."""
+    async def every(
+        self,
+        path: str,
+        query: Mapping[str, str],
+        *,
+        enough: Callable[[list[dict[str, Any]]], bool] = lambda _: False,
+    ) -> list[dict[str, Any]]:
+        """A whole list; never a part of one, unless ``enough`` says that the rest is not used."""
         found: list[dict[str, Any]] = []
         token: str | None = None
         seen: set[str] = set()
         for _ in range(MAX_LIST_PAGES):
             items, token = await self.page(path, query, token)
             found += items
-            if token is None:
+            if token is None or enough(found):
                 return found
             if token in seen:
                 break
@@ -127,7 +141,7 @@ def _check(response: httpx.Response) -> None:
     if status == 401:
         raise ConnectorAuthError("Coda refused the API token. Connect again.")
     if status == 403:
-        raise ConnectorPermissionError(
+        raise CodaDeniedError(
             "Coda denied access. Check that the API token can read the chosen docs."
         )
     if status in (404, 410):

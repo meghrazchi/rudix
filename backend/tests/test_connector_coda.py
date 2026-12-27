@@ -207,8 +207,12 @@ def test_a_refusal_never_widens() -> None:
     person = grant("none", type="email", email="gino@example.test")
     assert readers([*shared, person]) == {"olga@example.test"}
     group = grant("none", type="group", groupId="grp-1")
-    assert "grp-1" not in readers([*shared, group])
-    assert "domain:example.test" in readers([*shared, group, grant("none", type="anyone")])
+    # The members of the refused group can also be people of the domain.
+    people = {"olga@example.test", "gino@example.test"}
+    assert readers([*shared, group]) == people
+    unnamed = grant("none", type="group", groupId="../x")
+    assert readers([*shared, unnamed]) == people
+    assert "domain:example.test" in readers([*shared, grant("none", type="anyone")])
 
 
 @pytest.mark.parametrize("entry", [{}, {"principal": "x", "access": "write"}, {"principal": {}}])

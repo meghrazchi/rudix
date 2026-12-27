@@ -54,27 +54,29 @@ def person(address: object) -> AccessPrincipal | None:
 def doc_access(permissions: Sequence[Mapping[str, Any]], owner: object) -> ItemAccess:
     """Unknown when an entry cannot be understood as far as its principal and level.
 
-    An entry with the level ``none`` takes access away. Rudix cannot subtract one person from a
-    group, so beside such an entry for a person no group counts.
+    An entry with the level ``none`` takes access away. Rudix cannot subtract people from a
+    group, so beside such an entry for anybody but "anyone with the link" no group counts.
     """
     granted: list[AccessPrincipal] = []
     denied: set[str] = set()
+    somebody_denied = False
     for entry in permissions:
         principal = entry.get("principal")
         level = entry.get("access")
         if not isinstance(principal, Mapping) or not isinstance(level, str):
             return ItemAccess.unknown()
         found = _principal(principal)
-        if level == "none" and found is not None:
-            denied.add(found.provider_id)
+        if level == "none":
+            somebody_denied |= principal.get("type") != "anyone"
+            if found is not None:
+                denied.add(found.provider_id)
         elif level in READING and found is not None:
             granted.append(found)
     if (owning := person(owner)) is not None:
         granted.append(owning)
-    person_denied = any("@" in name for name in denied)
     return ItemAccess.restricted(
         reader
         for reader in granted
         if reader.provider_id not in denied
-        and not (person_denied and reader.kind is AccessPrincipalKind.group)
+        and not (somebody_denied and reader.kind is AccessPrincipalKind.group)
     )

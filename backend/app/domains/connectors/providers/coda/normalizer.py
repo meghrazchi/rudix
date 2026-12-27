@@ -101,6 +101,15 @@ def page_text(
     return title, _cut(render_document(title, fields=fields, body="\n".join(body)))
 
 
+def is_enough_text(lines: Sequence[Mapping[str, Any]]) -> bool:
+    """More than a document holds, so what comes after these lines would be cut off."""
+    size = 0
+    for line in lines:
+        content = line.get("itemContent")
+        size += len(str(content.get("content") or "")) if isinstance(content, Mapping) else 0
+    return size > MAX_TEXT_CHARS
+
+
 def read_columns(entries: Sequence[Mapping[str, Any]]) -> tuple[Column, ...]:
     """The columns with values; buttons hold none."""
     found = []
