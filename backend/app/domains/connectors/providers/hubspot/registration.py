@@ -1,0 +1,97 @@
+"""What Rudix knows about HubSpot before a connection exists. No I/O."""
+
+from __future__ import annotations
+
+from app.domains.connectors.schemas.connectors import (
+    ProviderCapabilities,
+    ProviderExportFormat,
+    ProviderOAuthConfig,
+    ProviderRateLimit,
+    ProviderRegistration,
+)
+from app.models.enums import ConnectorAuthType, ConnectorCapability
+
+OBJECT_TYPES = ("companies", "deals", "tickets")
+MAX_HISTORY_MONTHS = 240
+
+_DEFAULT_SCOPES = (
+    "oauth",
+    "crm.objects.companies.read",
+    "crm.objects.deals.read",
+    "crm.objects.tickets.read",
+    "crm.objects.owners.read",
+    "crm.objects.users.read",
+)
+# Not requested unless an admin adds them: older apps, and accounts where notes need them.
+_EXTRA_SCOPES = ("tickets", "settings.users.read", "crm.objects.contacts.read")
+
+
+def _names(title: str, description: str) -> dict[str, object]:
+    return {
+        "type": "array",
+        "items": {"type": "string"},
+        "title": title,
+        "description": description,
+    }
+
+
+_EXTRA_HELP = "Internal property names to add. Sensitive properties are refused."
+
+REGISTRATION = ProviderRegistration(
+    key="hubspot",
+    display_name="HubSpot",
+    capabilities=ProviderCapabilities(
+        auth_type=ConnectorAuthType.oauth2,
+        capabilities=frozenset(
+            {
+                ConnectorCapability.comments,
+                ConnectorCapability.acls,
+                ConnectorCapability.delta_sync,
+                ConnectorCapability.rate_limits,
+            }
+        ),
+        rate_limits=(
+            ProviderRateLimit(name="oauth_app", max_requests=110, window_seconds=10),
+            ProviderRateLimit(name="search", max_requests=5, window_seconds=1),
+        ),
+        export_formats=(ProviderExportFormat(format="text", mime_type="text/plain"),),
+        max_page_size=100,
+    ),
+    config_schema={
+        "type": "object",
+        "properties": {
+            "objects": {
+                "type": "array",
+                "items": {"type": "string", "enum": list(OBJECT_TYPES)},
+                "title": "Objects",
+                "description": "Which records to sync. Leave blank for all three.",
+            },
+            "company_properties": _names("Extra company properties", _EXTRA_HELP),
+            "deal_properties": _names("Extra deal properties", _EXTRA_HELP),
+            "ticket_properties": _names("Extra ticket properties", _EXTRA_HELP),
+            "history_months": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": MAX_HISTORY_MONTHS,
+                "title": "History (months)",
+                "description": "Only records changed in this many months. 0 means all.",
+            },
+            "include_notes": {
+                "type": "boolean",
+                "title": "Include notes",
+                "description": "Add the notes of each record to its text. On by default.",
+            },
+        },
+        "additionalProperties": False,
+    },
+    oauth=ProviderOAuthConfig(
+        authorization_endpoint="https://app.hubspot.com/oauth/authorize",
+        token_endpoint="https://api.hubapi.com/oauth/2026-09/token",
+        revoke_endpoint="https://api.hubapi.com/oauth/2026-09/token/revoke",
+        default_scopes=_DEFAULT_SCOPES,
+        required_scopes=("oauth",),
+        optional_scopes=(*_DEFAULT_SCOPES[1:], *_EXTRA_SCOPES),
+        token_metadata_fields={"hub_id": "hub_id"},
+        account_id_field="hub_id",
+    ),
+)
