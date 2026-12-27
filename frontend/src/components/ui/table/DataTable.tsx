@@ -98,7 +98,11 @@ export function DataTable<Row>({
   const selection = useRowSelection(ids);
   const narrowed =
     Boolean(search?.value) ||
-    Boolean(filters?.some((filter) => filter.value !== null));
+    Boolean(
+      filters?.some(
+        (filter) => filter.value !== null && filter.value !== filter.initial,
+      ),
+    );
 
   return (
     <div>

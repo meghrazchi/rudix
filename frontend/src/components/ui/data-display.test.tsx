@@ -71,6 +71,11 @@ describe("StatTile", () => {
     expect(screen.getByText("0%")).toHaveClass("text-app-ink-subtle");
   });
 
+  it("says what the number is part of", () => {
+    render(<StatTile label="Scanned" value="18" note="of 20 documents" />);
+    expect(screen.getByText("of 20 documents")).toBeInTheDocument();
+  });
+
   it("never invents a number", () => {
     const { rerender } = render(
       <StatTile label="Cost" value={null} emptyHint="Ask a question" />,

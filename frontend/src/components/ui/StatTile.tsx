@@ -25,6 +25,8 @@ export type StatTileProps = {
   href?: string;
   loading?: boolean;
   icon?: ReactNode;
+  /** What the value is part of, for example "of 40 documents". */
+  note?: string;
 };
 
 const CHANGE_ICON = {
@@ -60,6 +62,7 @@ export function StatTile({
   href,
   loading = false,
   icon,
+  note,
 }: StatTileProps) {
   const t = useTranslations("ui");
   const ChangeIcon = CHANGE_ICON[change?.direction ?? "flat"];
@@ -113,6 +116,9 @@ export function StatTile({
               </svg>
             ) : null}
           </div>
+          {note ? (
+            <p className="text-app-ink-subtle mt-1 text-sm">{note}</p>
+          ) : null}
           {change ? (
             <p
               className={clsx(
