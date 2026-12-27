@@ -7048,7 +7048,17 @@
     "type": "Type",
     "custom": "Personnalisé",
     "customBasedOn": "Personnalisé, basé sur {role}",
-    "emptyList": "Aucun rôle"
+    "emptyList": "Aucun rôle",
+    "builtInDescriptions": {
+      "owner": "Accès complet à toutes les fonctions, y compris la facturation et les rôles. Non modifiable.",
+      "admin": "Accès complet sauf la facturation. Peut gérer les personnes, les rôles, la sécurité et tous les contenus.",
+      "member": "Peut importer des documents, utiliser le chat et voir les collections.",
+      "viewer": "Peut lire les documents et les collections et utiliser le chat.",
+      "reviewer": "Comme Lecteur, et peut aussi lancer des évaluations et lire le journal d'audit.",
+      "developer": "Comme Membre, et peut aussi gérer les clés API et les webhooks et créer des agents.",
+      "securityAdmin": "Peut configurer l'authentification unique, lire le journal d'audit et gérer les règles de sécurité.",
+      "billingAdmin": "Peut voir et gérer la facturation, sans accès aux contenus."
+    }
   },
   "adminPermissions": {
     "title": "Gestion des accès",

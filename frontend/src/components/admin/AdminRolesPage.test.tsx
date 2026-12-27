@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminRolesPage } from "@/components/admin/AdminRolesPage";
 import { StepUpCancelledError } from "@/lib/auth/step-up";
 import { apiError } from "@/test/api-error";
+import en from "@/i18n/messages/en.json";
 import { renderWithProviders } from "@/test/render";
 import { chooseRowAction } from "@/test/row-menu";
 
@@ -113,11 +114,26 @@ describe("role list", () => {
     expect(within(row).getByText("2")).toBeInTheDocument();
     expect(screen.getByText("Custom")).toBeInTheDocument();
     expect(screen.getByText("Built-in")).toBeInTheDocument();
-    expect(screen.getByText("Reads documents")).toBeInTheDocument();
+    // The text comes from the message files, so it can be translated.
+    expect(
+      screen.getByText(en.adminRoles.builtInDescriptions.viewer),
+    ).toBeInTheDocument();
     // Built-in roles cannot be edited or deleted here.
     expect(
       screen.getAllByRole("button", { name: /^Actions for/ }),
     ).toHaveLength(2);
+  });
+
+  it("keeps the texts of the server for a built-in role it does not know", async () => {
+    m.list.mockResolvedValueOnce({
+      custom_roles: [],
+      builtin_roles: [
+        { ...builtin, role: "site_guide", label: "Guide", description: "New" },
+      ],
+    });
+    renderWithProviders(<AdminRolesPage />);
+    expect(await screen.findByText("Guide")).toBeInTheDocument();
+    expect(screen.getByText("New")).toBeInTheDocument();
   });
 
   it("sorts by the number of permissions", async () => {
