@@ -92,6 +92,7 @@ CONNECTOR_CLIENTS = {
         "clickup",
         "docusign",
         "dropbox",
+        "dynamics_365",
         "figma",
         "freshdesk",
         "freshservice",
