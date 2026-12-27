@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { TabPage } from "@/components/admin/kit/AdminPage";
 import { AdminTable } from "@/components/admin/kit/AdminTable";
 import { PermissionChecklist } from "@/components/admin/roles/PermissionChecklist";
+import { useBuiltInRoleTexts } from "@/components/admin/roles/use-built-in-role-texts";
 import {
   QUERY_ROLES,
   RoleFormDrawer,
@@ -47,6 +48,7 @@ type Panel =
 
 export function AdminRolesPage() {
   const t = useTranslations("adminRoles");
+  const inOwnLanguage = useBuiltInRoleTexts();
   const { hasPermission } = usePermissions();
   const canView = hasPermission("roles:view");
   const canManage = hasPermission("roles:manage");
@@ -84,14 +86,16 @@ export function AdminRolesPage() {
         ...role,
         custom: role,
       })),
-      ...(rolesQuery.data?.builtin_roles ?? []).map((role) => ({
-        ...role,
-        id: role.role,
-        name: role.label,
-        custom: null,
-      })),
+      ...(rolesQuery.data?.builtin_roles ?? [])
+        .map(inOwnLanguage)
+        .map((role) => ({
+          ...role,
+          id: role.role,
+          name: role.label,
+          custom: null,
+        })),
     ],
-    [rolesQuery.data],
+    [rolesQuery.data, inOwnLanguage],
   );
   const columns = useMemo<TableColumn<RoleRow>[]>(
     () => [

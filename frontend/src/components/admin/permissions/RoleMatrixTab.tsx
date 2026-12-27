@@ -13,6 +13,7 @@ import {
   PermissionChecklist,
   togglePermission,
 } from "@/components/admin/roles/PermissionChecklist";
+import { useBuiltInRoleTexts } from "@/components/admin/roles/use-built-in-role-texts";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -32,6 +33,7 @@ import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 /** All built-in roles side by side; a role is edited in a drawer. */
 export function RoleMatrixTab({ canManage }: { canManage: boolean }) {
   const t = useTranslations("adminPermissions");
+  const inOwnLanguage = useBuiltInRoleTexts();
   const [editing, setEditing] = useState<RoleMatrixEntry | null>(null);
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: queryKeys.adminPermissions.roleMatrix,
@@ -48,7 +50,7 @@ export function RoleMatrixTab({ canManage }: { canManage: boolean }) {
       />
     );
   }
-  const roles = data?.roles ?? [];
+  const roles = (data?.roles ?? []).map(inOwnLanguage);
   const allPermissions = data?.all_permissions ?? [];
   const groups = Object.entries(groupByCategory(allPermissions));
   const headCell = "bg-app-surface sticky top-0 z-10 px-2 py-2.5 align-bottom";

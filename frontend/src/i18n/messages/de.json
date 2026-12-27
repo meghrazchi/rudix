@@ -7041,7 +7041,17 @@
     "type": "Art",
     "custom": "Eigene",
     "customBasedOn": "Eigene, basiert auf {role}",
-    "emptyList": "Keine Rollen"
+    "emptyList": "Keine Rollen",
+    "builtInDescriptions": {
+      "owner": "Voller Zugriff auf alle Funktionen, auch Abrechnung und Rollen. Nicht änderbar.",
+      "admin": "Voller Zugriff außer Abrechnung. Kann Personen, Rollen, Sicherheit und alle Inhalte verwalten.",
+      "member": "Kann Dokumente hochladen, den Chat nutzen und Sammlungen sehen.",
+      "viewer": "Kann Dokumente und Sammlungen lesen und den Chat nutzen.",
+      "reviewer": "Wie Betrachter, kann außerdem Auswertungen starten und das Audit-Protokoll lesen.",
+      "developer": "Wie Mitglied, kann außerdem API-Schlüssel und Webhooks verwalten und Agenten erstellen.",
+      "securityAdmin": "Kann Single Sign-on einrichten, das Audit-Protokoll lesen und Sicherheitsrichtlinien verwalten.",
+      "billingAdmin": "Kann die Abrechnung sehen und verwalten, ohne Zugriff auf Inhalte."
+    }
   },
   "adminPermissions": {
     "title": "Zugriffsverwaltung",
