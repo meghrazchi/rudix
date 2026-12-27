@@ -7136,9 +7136,18 @@
       "idHint": "Déjelo vacío para incluir todos los de este tipo.",
       "allOfThem": "Todos",
       "remove": "Quitar regla",
+      "notApplied": {
+        "label": "No se aplica",
+        "principal_not_supported": "No se admiten equipos ni grupos",
+        "person_not_found": "Esta persona no es miembro",
+        "role_not_found": "Este rol no existe",
+        "full_access": "Los propietarios y administradores siempre tienen acceso",
+        "resource_not_supported": "No es posible para este tipo de recurso",
+        "action_not_supported": "No es posible para esta acción"
+      },
       "grant": {
         "title": "Reglas para permitir",
-        "description": "Dé a una persona, equipo o rol acceso a algo que su rol no incluye.",
+        "description": "Dé a una persona o rol acceso a algo que su rol no incluye.",
         "add": "Añadir regla",
         "formTitle": "Nueva regla para permitir",
         "empty": "No hay reglas para permitir",
@@ -7147,14 +7156,13 @@
       },
       "deny": {
         "title": "Reglas para bloquear",
-        "description": "Bloquee a una persona, equipo o rol, aunque su rol lo permita. Un bloqueo siempre prevalece.",
+        "description": "Bloquee a una persona o rol, aunque su rol lo permita. Un bloqueo siempre prevalece.",
         "add": "Añadir bloqueo",
         "formTitle": "Nueva regla para bloquear",
         "empty": "No hay reglas para bloquear",
         "removeTitle": "¿Quitar este bloqueo?",
         "removeDescription": "Esto devuelve el acceso: {who} podrá hacer de nuevo lo que su rol permite ({action}, {resource})."
       },
-      "whoName": "Nombre del equipo o grupo",
       "item": "Cuál (opcional)"
     },
     "principals": {

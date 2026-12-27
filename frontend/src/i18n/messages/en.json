@@ -7009,9 +7009,18 @@
       "idHint": "Leave empty to cover all of this kind.",
       "allOfThem": "All",
       "remove": "Remove rule",
+      "notApplied": {
+        "label": "Not applied",
+        "principal_not_supported": "Teams and groups are not supported",
+        "person_not_found": "This person is not a member",
+        "role_not_found": "This role does not exist",
+        "full_access": "Owners and admins always have access",
+        "resource_not_supported": "Not possible for this kind of resource",
+        "action_not_supported": "Not possible for this action"
+      },
       "grant": {
         "title": "Allow rules",
-        "description": "Give a person, team or role access to something their role does not include.",
+        "description": "Give a person or role access to something their role does not include.",
         "add": "Add allow rule",
         "formTitle": "New allow rule",
         "empty": "No allow rules",
@@ -7020,14 +7029,13 @@
       },
       "deny": {
         "title": "Block rules",
-        "description": "Block a person, team or role, even if their role would allow it. A block always wins.",
+        "description": "Block a person or role, even if their role would allow it. A block always wins.",
         "add": "Add block rule",
         "formTitle": "New block rule",
         "empty": "No block rules",
         "removeTitle": "Remove this block rule?",
         "removeDescription": "This gives access back: {who} may do what their role allows again ({action}, {resource})."
       },
-      "whoName": "Name of the team or group",
       "item": "Which one (optional)"
     },
     "principals": {

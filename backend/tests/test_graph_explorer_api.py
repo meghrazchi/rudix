@@ -233,7 +233,7 @@ def test_entity_detail_returns_provenance_and_connections(
         ),
     )
     monkeypatch.setattr(graph_http, "_graph_service", lambda: fake_service)
-    app.dependency_overrides[get_current_principal] = _principal_override("member")
+    app.dependency_overrides[get_current_principal] = _principal_override("owner")
 
     client = TestClient(app)
     response = client.get("/api/v1/graph/entities/entity-1")

@@ -1572,7 +1572,7 @@ async def download_document(
     request: Request,
     document_id: str,
     principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
-    document: Annotated[Document, Depends(require_document_policy_access(Action.view))],
+    document: Annotated[Document, Depends(require_document_policy_access(Action.export))],
 ) -> Response:
     del document_id
     request_id = _request_id_from_request(request)

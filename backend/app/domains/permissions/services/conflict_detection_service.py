@@ -5,8 +5,9 @@ conflicts. Writes new AuthorizationConflict rows for each novel conflict found.
 
 Detected conflict types
 -----------------------
-1. role_allow_resource_deny          — active grant + active deny on same
-                                       principal / resource / action triple
+1. role_allow_resource_deny          - an allow rule and a block rule in force
+                                       that meet in person or role, resource and
+                                       action
 2. orphaned_acl_mapping              — SourceAclMapping whose connector_connection_id
                                        no longer has any active connector row
 3. stale_grant_removed_connector     — active grant for connector resource_type
@@ -57,15 +58,17 @@ from uuid import UUID
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.policy_engine import ResourceType
+from app.auth.access_rules import allowed_actions, blocked_actions, normal_id
+from app.auth.policy_engine import Action, RuleEffect
 from app.auth.resource_context_builder import (
     batch_get_collection_ids_for_documents,
     batch_get_connection_ids_for_external_items,
-    batch_get_explicit_denies,
+    build_document_resource_contexts_batch,
 )
 from app.domains.graph.repositories.evidence_repository import EvidenceRepository
 from app.domains.permissions.repositories.conflicts import ConflictsRepository
 from app.domains.permissions.schemas.conflicts import ScanResult
+from app.domains.permissions.services.access_rule_service import RuleState, rule_states
 from app.models.authorization import (
     ResourceAccessDeny,
     ResourceAccessGrant,
@@ -185,20 +188,24 @@ class ConflictDetectionService:
         stats.acl_scanned = len(acls)
 
         # ── 1. role_allow_resource_deny ──────────────────────────────────────
-        deny_index: dict[tuple[str, str, str | None, str], ResourceAccessDeny] = {
-            (d.principal_type, d.principal_value, d.resource_id, d.action): d for d in denies
-        }
+        # Rules without an effect cannot be in conflict; expired ones have none.
+        states = await rule_states(db, organization_id=organization_id, rows=[*grants, *denies])
+        denies_in_force = [d for d in denies if states[d.id].applies]
         for grant in grants:
-            key = (grant.principal_type, grant.principal_value, grant.resource_id, grant.action)
-            matching_deny = deny_index.get(key)
-            if matching_deny and grant.resource_type == matching_deny.resource_type:
+            if not states[grant.id].applies:
+                continue
+            matching_deny = next(
+                (d for d in denies_in_force if _blocks(d, states[d.id], grant, states[grant.id])),
+                None,
+            )
+            if matching_deny:
                 stats.conflicts_detected += 1
                 created = await self._upsert_conflict(
                     db,
                     organization_id=organization_id,
                     subject_type=grant.principal_type,
                     subject_value=grant.principal_value,
-                    user_id=grant.user_id,
+                    user_id=states[grant.id].user_id,
                     role_name=grant.role_name,
                     resource_type=grant.resource_type,
                     resource_id=grant.resource_id,
@@ -601,12 +608,29 @@ class ConflictDetectionService:
                     if conn_id_str and UUID(conn_id_str) in revoked_connections:
                         revoked_document_ids.add(doc.id)
 
-        denies_by_doc = await batch_get_explicit_denies(
+        contexts = await build_document_resource_contexts_batch(
             db,
+            documents=list(documents),
             organization_id=organization_id,
-            resource_type=ResourceType.document,
-            resource_ids=[str(d) for d in doc_ids],
+            subject_accessible_collection_ids=[],
         )
+        rules_by_doc = {context.resource_id: context.access_rules for context in contexts}
+        member_roles = {
+            user_id: role
+            for user_id, role in await db.execute(
+                select(OrganizationMember.user_id, OrganizationMember.role).where(
+                    OrganizationMember.organization_id == organization_id
+                )
+            )
+        }
+
+        def blocked(document_id: UUID, user_id: UUID) -> bool:
+            role = member_roles.get(user_id)
+            return role not in _ADMIN_ROLE_NAMES and any(
+                rule.effect is RuleEffect.deny
+                and rule.matches(str(user_id), frozenset({role} if role else ()), Action.view)
+                for rule in rules_by_doc[str(document_id)]
+            )
 
         for citation_id, document_id, citing_user_id in rows:
             if document_id not in existing_document_ids or citing_user_id is None:
@@ -614,7 +638,7 @@ class ConflictDetectionService:
             reason: str | None = None
             if document_id in revoked_document_ids:
                 reason = "connector_revoked"
-            elif str(citing_user_id) in denies_by_doc.get(str(document_id), []):
+            elif blocked(document_id, citing_user_id):
                 reason = "explicit_deny"
             if reason is None:
                 continue
@@ -778,6 +802,30 @@ class ConflictDetectionService:
             context=context,
         )
         return True
+
+
+def _blocks(
+    deny: ResourceAccessDeny, blocked: RuleState, grant: ResourceAccessGrant, allowed: RuleState
+) -> bool:
+    """Whether a block rule leaves nothing of what the allow rule gives for an action."""
+    # A block for one person, or on one document, is a normal exception to a wider allow rule.
+    same_who = (
+        blocked.user_id == allowed.user_id
+        if blocked.user_id is not None
+        else blocked.role == allowed.role
+    )
+    return (
+        same_who
+        and deny.resource_type == grant.resource_type
+        and (
+            deny.resource_id is None
+            or (
+                grant.resource_id is not None
+                and normal_id(deny.resource_id) == normal_id(grant.resource_id)
+            )
+        )
+        and not blocked_actions(deny.action).isdisjoint(allowed_actions(grant.action))
+    )
 
 
 def _is_valid_uuid(value: str | None) -> bool:

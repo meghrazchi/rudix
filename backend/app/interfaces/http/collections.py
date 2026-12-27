@@ -11,7 +11,8 @@ from app.application.ai_security.membership import document_moved
 from app.application.documents.listable_documents import (
     collection_document_counts,
     listable_ids,
-    lists_every_member,
+    listing_principal,
+    lists_every_document,
 )
 from app.auth.authorization_service import AuthorizationService
 from app.auth.credential_scopes import (
@@ -283,6 +284,7 @@ async def list_collections(
         organization_id=organization_id,
         user_id=user_id,
         user_roles=principal.roles,
+        with_allow_rules=True,
         name_query=name_query,
         review_status=freshness_filter.value if freshness_filter is not None else None,
         limit=limit,
@@ -293,6 +295,7 @@ async def list_collections(
         organization_id=organization_id,
         user_id=user_id,
         user_roles=principal.roles,
+        with_allow_rules=True,
         name_query=name_query,
         review_status=freshness_filter.value if freshness_filter is not None else None,
     )
@@ -396,6 +399,7 @@ async def get_collection(
         organization_id=organization_id,
         user_id=user_id,
         user_roles=principal.roles,
+        with_allow_rules=True,
     )
     if collection is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Collection not found")
@@ -692,13 +696,14 @@ async def list_collection_documents(
         organization_id=organization_id,
         user_id=user_id,
         user_roles=principal.roles,
+        with_allow_rules=True,
     )
     if collection is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Collection not found")
 
     review_status = freshness_filter.value if freshness_filter is not None else None
     only_ids: set[UUID] | None = None
-    if not lists_every_member(principal):
+    if not lists_every_document(principal):
         members = await _collection_repo.list_member_access_rows(
             db,
             organization_id=organization_id,
@@ -707,7 +712,7 @@ async def list_collection_documents(
         )
         only_ids = await listable_ids(
             db,
-            principal=principal,
+            principal=listing_principal(principal),
             organization_id=organization_id,
             user_id=user_id,
             rows=[row for _, row in members],

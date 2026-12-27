@@ -42,9 +42,10 @@ export function ResourceAccessTab({
   const { resourceName, actionName } = useAccessWords();
   const { nameOf } = usePeople();
   const ruleName = (rule: ResourceAccessEntry) =>
-    rule.principal_type === "user"
+    rule.principal_label ??
+    (rule.principal_type === "user"
       ? nameOf(rule.principal_value)
-      : rule.principal_value;
+      : rule.principal_value);
   const queryClient = useQueryClient();
   const [resourceType, setResourceType] = useUrlState<string>(
     `${kind}_resource`,
@@ -101,11 +102,7 @@ export function ResourceAccessTab({
         header: t("rules.who"),
         cell: (rule) => (
           <>
-            <span className="block break-words">
-              {rule.principal_type === "user"
-                ? nameOf(rule.principal_value)
-                : rule.principal_value}
-            </span>
+            <span className="block break-words">{ruleName(rule)}</span>
             <span className="text-app-ink-subtle block text-[13px] font-normal">
               {PRINCIPALS.has(rule.principal_type)
                 ? t(`principals.${rule.principal_type}`)
@@ -142,6 +139,12 @@ export function ResourceAccessTab({
         cell: (rule) => (
           <>
             <span className="block">{statusName(rule.status)}</span>
+            {rule.status === "active" && rule.not_applied_reason ? (
+              <span className="text-app-warning block text-[13px]">
+                {t("rules.notApplied.label")}:{" "}
+                {t(`rules.notApplied.${rule.not_applied_reason}`)}
+              </span>
+            ) : null}
             {rule.expires_at ? (
               <span className="text-app-ink-subtle block text-[13px]">
                 {t("columns.expires")} <When value={rule.expires_at} />
@@ -248,7 +251,7 @@ export function ResourceAccessTab({
           open
           title={t(`rules.${kind}.removeTitle`)}
           description={t(`rules.${kind}.removeDescription`, {
-            who: revokeTarget.principal_value,
+            who: ruleName(revokeTarget),
             action: actionName(revokeTarget.action),
             resource: resourceName(revokeTarget.resource_type),
           })}
