@@ -49,6 +49,8 @@ find the content (too little, never too much).
 
 - Nothing is ever public. **Published sheets** add no readers: a published address is not a share.
 - People outside your account are readers when the sheet is shared with their address.
+- People are matched by the address Smartsheet shows. Its documentation does not say whether the
+  address was verified.
 - Groups are read with their members; a deleted group has none.
 - Shares that cannot be read: the sheet is `unknown`, so nobody finds it.
 - A change of shares arrives with the next sync.

@@ -100,6 +100,8 @@ Every item carries `access` (`schemas/access.py`): `public()`, `restricted(reade
 `unknown()`. In doubt return `unknown()`: it is closed. Never return `public()` because a call
 failed or a field was missing. Send groups by id and return their people from
 `fetch_group_members`. Give an `email` only when the provider verified it.
+When its documentation does not say so, write that on the page of the connector: an address opens
+documents only to the Rudix member it belongs to.
 
 Access can change between the listing and the download. When `download_file_content` reads the
 item again, return a `Download` with the access that this answer shows. The engine then stores
