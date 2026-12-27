@@ -94,8 +94,8 @@ to user groups, is not read unless Miro lists those people as board members.
 - Only `GET` requests. The token goes to `api.miro.com` only, and redirects are not followed.
 - Files are read without the token from the short-lived address Miro names, and only from hosts
   ending in `.miro.com`, over HTTPS. A file served from another host is left out.
-- Disconnecting deletes the token in Rudix. It does not revoke it at Miro: remove the app from
-  the team there.
+- Disconnecting revokes the token at Miro and deletes it in Rudix. The app stays installed in the
+  team until it is removed there.
 
 ## Terms
 

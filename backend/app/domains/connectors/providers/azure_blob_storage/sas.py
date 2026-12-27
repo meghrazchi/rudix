@@ -47,6 +47,7 @@ class Sas:
     # The only container it is for, or None when it opens all of the account.
     container: str | None
     parameters: tuple[tuple[str, str], ...] = field(repr=False)
+    expires_at: datetime
 
     def opens(self, container: str) -> bool:
         return self.container in (None, container)
@@ -89,9 +90,10 @@ def parse_sas(credential: dict[str, Any]) -> Sas:
             "The SAS must have the permissions Read and List and no other; create a new one"
         )
     # The key behind a user delegation SAS has an end of its own.
-    if min(_moment(values[name]) for name in ("se", "ske") if name in values) <= datetime.now(UTC):
+    ends = min(_moment(values[name]) for name in ("se", "ske") if name in values)
+    if ends <= datetime.now(UTC):
         raise ConnectorAuthError("The SAS has expired; connect again with a new SAS URL")
-    return Sas(host=host, container=container, parameters=tuple(pairs))
+    return Sas(host=host, container=container, parameters=tuple(pairs), expires_at=ends)
 
 
 def _check_what_it_opens(values: dict[str, str], container: str | None) -> None:

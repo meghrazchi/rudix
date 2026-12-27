@@ -4865,10 +4865,20 @@
         "connected": "Verbunden",
         "addAnother": "Weitere hinzufügen",
         "connect": "Verbinden",
-        "genericDesc": "Inhalte aus {name} mit Rudix synchronisieren.",
         "empty": "In dieser Umgebung sind keine Konnektoren verfügbar.",
         "connectTo": "{name} verbinden",
-        "addAnotherOf": "Weitere Verbindung zu {name}"
+        "addAnotherOf": "Weitere Verbindung zu {name}",
+        "airtableDesc": "Datensätze der ausgewählten Bases durchsuchen.",
+        "azureBlobStorageDesc": "Dokumente in den ausgewählten Containern durchsuchen.",
+        "bitbucketDesc": "Pull Requests und Dokumentation in Ihren Repositorys durchsuchen.",
+        "clickupDesc": "Aufgaben, Kommentare und Dokumente in den ausgewählten Spaces durchsuchen.",
+        "freshdeskDesc": "Hilfeartikel und auf Wunsch Support-Tickets durchsuchen.",
+        "gongDesc": "Antworten in den Transkripten Ihrer aufgezeichneten Gespräche finden.",
+        "intercomDesc": "Hilfeartikel und auf Wunsch Unterhaltungen durchsuchen.",
+        "miroDesc": "Texte und Dateien auf den ausgewählten Boards durchsuchen.",
+        "smartsheetDesc": "Zeilen und Kommentare der ausgewählten Sheets durchsuchen.",
+        "trelloDesc": "Karten, Kommentare und Dateien auf den ausgewählten Boards durchsuchen.",
+        "genericDesc": "Inhalte aus {name} mit Rudix synchronisieren."
       },
       "attention": "{count, plural, one {# Quelle braucht Aufmerksamkeit} other {# Quellen brauchen Aufmerksamkeit}}"
     },
@@ -5258,6 +5268,32 @@
             "label": "Ordner (optional)",
             "description": "Nur diesen Ordner synchronisieren, zum Beispiel handbook/2026. Leer lassen für den ganzen Bucket."
           }
+        },
+        "azure_blob_storage": {
+          "sas_url": {
+            "label": "SAS-URL",
+            "description": "Azure zeigt sie nur einmal, als Blob-SAS-URL. Geben Sie nie einen Kontoschlüssel ein."
+          }
+        },
+        "freshdesk": {
+          "subdomain": {
+            "label": "Freshdesk-Subdomain",
+            "description": "Bei acme.freshdesk.com geben Sie acme ein."
+          },
+          "api_key": {
+            "label": "API-Schlüssel",
+            "description": "In Ihren Freshdesk-Profileinstellungen, unter View API key."
+          }
+        },
+        "trello": {
+          "api_key": {
+            "label": "API-Schlüssel",
+            "description": "Von Ihrem eigenen Power-Up, unter API key."
+          },
+          "api_token": {
+            "label": "Token",
+            "description": "Mit scope=read erstellt, für das Konto, das die Boards öffnet."
+          }
         }
       },
       "confluenceGuide": {
@@ -5360,6 +5396,18 @@
         "amazon_s3": {
           "description": "Liest die Dokumente eines Buckets oder Ordners in Amazon S3.",
           "instruction": "Erstellen Sie einen IAM-Benutzer ohne Konsolenzugriff, geben Sie ihm die Richtlinie unten mit dem Namen Ihres Buckets und erstellen Sie einen Zugriffsschlüssel für ihn."
+        },
+        "azure_blob_storage": {
+          "description": "Liest die Dokumente ausgewählter Container in Azure Blob Storage.",
+          "instruction": "Öffnen Sie im Azure-Portal den Container und wählen Sie SAS generieren. Erlauben Sie nur Lesen und Auflisten, legen Sie ein Ablaufdatum fest und kopieren Sie die Blob-SAS-URL. Nach dem Ablauf ist eine neue nötig."
+        },
+        "freshdesk": {
+          "description": "Liest die Hilfeartikel und auf Wunsch die Tickets eines Freshdesk-Kontos.",
+          "instruction": "Melden Sie sich in Freshdesk als Administrator an, der alle Tickets sehen kann, öffnen Sie Ihre Profileinstellungen und kopieren Sie den API-Schlüssel."
+        },
+        "trello": {
+          "description": "Liest die offenen Karten ausgewählter Trello-Boards.",
+          "instruction": "Erstellen Sie ein Power-Up und seinen API-Schlüssel. Öffnen Sie dann https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=Rudix&key=YOUR_API_KEY mit Ihrem Schlüssel anstelle von YOUR_API_KEY, erlauben Sie den Zugriff und kopieren Sie das Token."
         }
       },
       "connect": {

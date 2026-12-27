@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 import pytest
 
+from app.domains.connectors.providers.azure_blob_storage.adapter import (
+    AzureBlobStorageAdapter,
+)
 from app.domains.connectors.providers.azure_blob_storage.config import parse_config
 from app.domains.connectors.providers.azure_blob_storage.registration import REGISTRATION
 from app.domains.connectors.providers.azure_blob_storage.sas import parse_sas
@@ -23,6 +27,23 @@ from tests.test_connector_azure_blob_storage_fake import (
     listing,
     sas_url,
 )
+
+# -- the end of the key ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("changes", "ends"),
+    [
+        ({"se": "2999-03-01"}, datetime(2999, 3, 1, tzinfo=UTC)),
+        ({"se": "2999-03-01T10:00:00Z"}, datetime(2999, 3, 1, 10, tzinfo=UTC)),
+        # The key behind it ends first.
+        ({"se": "2999-03-01", "ske": "2999-02-01T00:00Z"}, datetime(2999, 2, 1, tzinfo=UTC)),
+    ],
+)
+def test_admins_can_be_told_when_the_sas_ends(changes: dict[str, str], ends: datetime) -> None:
+    adapter = AzureBlobStorageAdapter()
+    assert adapter.key_expires_at(credential(sas_url("docs", **changes))) == ends
+
 
 # -- the SAS ----------------------------------------------------------------------------------
 

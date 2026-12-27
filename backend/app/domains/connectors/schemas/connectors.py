@@ -88,7 +88,8 @@ class ProviderOAuthConfig(BaseModel):
     # its own revocation (Dropbox: POST, Zendesk: DELETE). ``client``: DELETE with the client's
     # basic auth and the token as JSON (GitHub; ``{client_id}`` in the endpoint is filled in),
     # or POST (Notion). ``client_form``: a form with only the token, and the client's basic auth
-    # (Zoom). ``json``: the fields of ``form`` as JSON (monday.com).
+    # (Zoom). ``json``: the fields of ``form`` as JSON (monday.com). ``access_json``: JSON with
+    # ``accessToken``, ``clientId``, and ``clientSecret`` (Miro).
     revoke_style: Literal[
         "form",
         "bearer_post",
@@ -97,6 +98,7 @@ class ProviderOAuthConfig(BaseModel):
         "client_post",
         "client_form",
         "json",
+        "access_json",
     ] = "form"
     # Providers with one host per customer: endpoints contain ``{name}`` and the value comes
     # from the connection's config. Maps each name to the pattern its value must fully match;

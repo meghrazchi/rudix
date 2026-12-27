@@ -6,7 +6,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from tests.connector_simulation.oauth import SignIn
+from tests.connector_simulation.oauth import Revoke, SignIn
 from tests.connector_simulation.service import Arrives, Expect, Service, iso
 from tests.connector_simulation.wire import Answer, Call, check, route
 
@@ -35,6 +35,9 @@ class Miro(Service):
         scopes=("boards:read",),
         rotates=True,
         expires_in=3599,
+        revoke=Revoke(
+            "POST", "https://api.miro.com/v2/oauth/revoke", "access_json", gives_back=("access",)
+        ),
         answer=lambda: {
             "team_id": _TEAM,
             "user_id": "1001",

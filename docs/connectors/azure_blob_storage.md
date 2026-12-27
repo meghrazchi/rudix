@@ -46,7 +46,8 @@ choose the containers. Nothing is stored when Azure refuses the SAS.
 | Account key | As long as you set it. Only a new account key ends it earlier. Refused by accounts that disallow Shared Key |
 | User delegation key | At most seven days. The person who makes it needs **Storage Blob Data Reader** and the right to get a user delegation key |
 
-**A SAS does not renew itself.** When it expires, syncs stop, the connection asks for a new sign-in, and
+**A SAS does not renew itself.** Owners and admins get a notice before it ends
+(`CONNECTOR_KEY_EXPIRY_NOTICE_DAYS`, three days). When it expires, syncs stop, the connection asks for a new sign-in, and
 documents stay as they are. Choose Reconnect and paste a new SAS URL. The next sync is a full pass.
 
 ### Several containers

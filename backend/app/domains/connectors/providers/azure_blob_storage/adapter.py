@@ -7,6 +7,7 @@ every run that is not a full pass asks for one next.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -44,6 +45,9 @@ class AzureBlobStorageAdapter(ConnectorProviderAdapter):
 
     def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
+
+    def key_expires_at(self, credential: dict) -> datetime | None:
+        return parse_sas(credential).expires_at
 
     async def list_items(
         self,

@@ -4863,10 +4863,20 @@
         "connected": "متصل",
         "addAnother": "افزودن مورد دیگر",
         "connect": "اتصال",
-        "genericDesc": "محتوای {name} را با Rudix همگام کنید.",
         "empty": "در این محیط اتصال‌دهنده‌ای در دسترس نیست.",
         "connectTo": "اتصال {name}",
-        "addAnotherOf": "افزودن {name} دیگر"
+        "addAnotherOf": "افزودن {name} دیگر",
+        "airtableDesc": "در رکوردهای پایگاه‌هایی که انتخاب می‌کنید جست‌وجو کنید.",
+        "azureBlobStorageDesc": "در سندهای کانتینرهایی که انتخاب می‌کنید جست‌وجو کنید.",
+        "bitbucketDesc": "در پول‌ریکوئست‌ها و مستندات مخزن‌های خود جست‌وجو کنید.",
+        "clickupDesc": "در وظایف، دیدگاه‌ها و سندهای فضاهایی که انتخاب می‌کنید جست‌وجو کنید.",
+        "freshdeskDesc": "در مقاله‌های راهنما و، اگر فعال کنید، تیکت‌های پشتیبانی جست‌وجو کنید.",
+        "gongDesc": "پاسخ‌ها را در متن تماس‌های ضبط‌شدهٔ خود پیدا کنید.",
+        "intercomDesc": "در مقاله‌های راهنما و، اگر فعال کنید، گفت‌وگوها جست‌وجو کنید.",
+        "miroDesc": "در متن و فایل‌های بوردهایی که انتخاب می‌کنید جست‌وجو کنید.",
+        "smartsheetDesc": "در ردیف‌ها و دیدگاه‌های شیت‌هایی که انتخاب می‌کنید جست‌وجو کنید.",
+        "trelloDesc": "در کارت‌ها، دیدگاه‌ها و فایل‌های بوردهایی که انتخاب می‌کنید جست‌وجو کنید.",
+        "genericDesc": "محتوای {name} را با Rudix همگام کنید."
       },
       "attention": "{count, plural, other {# منبع نیاز به توجه دارد}}"
     },
@@ -5256,6 +5266,32 @@
             "label": "پوشه (اختیاری)",
             "description": "فقط این پوشه همگام شود، برای نمونه handbook/2026. برای کل باکت خالی بگذارید."
           }
+        },
+        "azure_blob_storage": {
+          "sas_url": {
+            "label": "نشانی SAS",
+            "description": "Azure آن را فقط یک بار، با نام Blob SAS URL، نشان می‌دهد. هرگز کلید حساب را وارد نکنید."
+          }
+        },
+        "freshdesk": {
+          "subdomain": {
+            "label": "زیردامنهٔ Freshdesk",
+            "description": "برای acme.freshdesk.com بنویسید acme."
+          },
+          "api_key": {
+            "label": "کلید API",
+            "description": "در تنظیمات نمایهٔ Freshdesk، بخش View API key."
+          }
+        },
+        "trello": {
+          "api_key": {
+            "label": "کلید API",
+            "description": "متعلق به Power-Up خودتان، بخش API key."
+          },
+          "api_token": {
+            "label": "توکن",
+            "description": "با scope=read ساخته شده، برای حسابی که بوردها را باز می‌کند."
+          }
         }
       },
       "confluenceGuide": {
@@ -5358,6 +5394,18 @@
         "amazon_s3": {
           "description": "اسناد یک باکت یا پوشه در Amazon S3 را می‌خواند.",
           "instruction": "یک کاربر IAM بدون دسترسی به کنسول بسازید، خط‌مشی زیر را با نام باکت خود به او بدهید و برایش یک کلید دسترسی بسازید."
+        },
+        "azure_blob_storage": {
+          "description": "سندهای کانتینرهای انتخاب‌شدهٔ Azure Blob Storage را می‌خواند.",
+          "instruction": "در پورتال Azure کانتینر را باز کنید و Generate SAS را انتخاب کنید. فقط Read و List را مجاز کنید، تاریخ انقضا بگذارید و Blob SAS URL را کپی کنید. پس از انقضا نشانی تازه‌ای لازم است."
+        },
+        "freshdesk": {
+          "description": "مقاله‌های راهنما و، اگر فعال کنید، تیکت‌های یک حساب Freshdesk را می‌خواند.",
+          "instruction": "در Freshdesk با حساب مدیری که همهٔ تیکت‌ها را می‌بیند وارد شوید، تنظیمات نمایهٔ خود را باز کنید و کلید API را کپی کنید."
+        },
+        "trello": {
+          "description": "کارت‌های باز بوردهای انتخاب‌شدهٔ Trello را می‌خواند.",
+          "instruction": "یک Power-Up و کلید API آن را بسازید. سپس https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=Rudix&key=YOUR_API_KEY را با کلید خودتان به جای YOUR_API_KEY باز کنید، دسترسی را مجاز کنید و توکن را کپی کنید."
         }
       },
       "connect": {

@@ -63,13 +63,13 @@ class SharedAccess(SignInServer):
         return base64.b64encode(signed.digest()).decode()
 
     def secrets(self) -> list[str]:
-        # Azure takes a SAS in the address and nowhere else. There it is percent-encoded, and the
-        # "=" at its end keeps this form out; ``check_call`` looks at every other place.
         return list(self.issued)
 
 
 class AzureBlobStorage(Service):
     key = "azure_blob_storage"
+    # Azure takes a SAS there and nowhere else; ``check_call`` looks at every other place.
+    key_in_address = True
     docs = (
         f"{_API}/list-blobs",
         f"{_API}/list-containers2",
