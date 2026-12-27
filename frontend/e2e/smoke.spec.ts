@@ -459,6 +459,11 @@ async function installApiMocks(page: Page): Promise<void> {
       return;
     }
 
+    if (path === "/evaluations/runs" && request.method() === "GET") {
+      await fulfillJson(route, { items: [], total: 0, limit: 200, offset: 0 });
+      return;
+    }
+
     if (path === "/evaluations/run" && request.method() === "POST") {
       await fulfillJson(
         route,
@@ -847,33 +852,24 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await waitForSessionBootstrap(page);
 
     await expect(
-      page.getByRole("heading", {
-        name: "Track RAG quality before shipping answers",
-      }),
+      page.getByRole("heading", { level: 1, name: "Question sets" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Evaluation datasets" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Regression Set", exact: true }),
+      page.getByRole("link", { name: "Regression Set", exact: true }),
     ).toBeVisible();
 
-    await page
-      .getByRole("button", { name: "Start evaluation run", exact: true })
-      .click();
-    await expect(
-      page.getByRole("heading", { name: "Start evaluation run" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Queue run" }).click();
+    await page.getByRole("button", { name: "Check quality" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Question set").selectOption("set-1");
+    await dialog.getByRole("button", { name: "Start", exact: true }).click();
 
     await expect(page).toHaveURL(/\/evaluations\/runs\/run-e2e-1$/, {
       timeout: 15_000,
     });
-    // "Run detail" is both a view toggle button and the panel heading.
     await expect(
-      page.getByRole("heading", { name: "Run detail" }),
+      page.getByRole("heading", { level: 1, name: "E2E evaluation run" }),
     ).toBeVisible();
-    await expect(page.getByText("Case results")).toBeVisible();
+    await expect(page.getByText("What is the SLA?")).toBeVisible();
   });
 
   test("shows upload failure notification and deep-links to document", async ({
