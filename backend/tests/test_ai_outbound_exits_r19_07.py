@@ -84,6 +84,7 @@ CONNECTOR_CLIENTS = {
     for provider in (
         "asana",
         "box",
+        "docusign",
         "dropbox",
         "figma",
         "github",

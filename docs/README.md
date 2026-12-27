@@ -53,6 +53,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Asana](./connectors/asana.md)
 - [Box](./connectors/box.md)
 - [Confluence](./connectors/confluence.md)
+- [DocuSign](./connectors/docusign.md)
 - [Dropbox](./connectors/dropbox.md)
 - [Figma](./connectors/figma.md)
 - [GitHub](./connectors/github.md)
