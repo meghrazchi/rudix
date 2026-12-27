@@ -198,7 +198,8 @@ class HttpOAuthTokenClient:
                 )
                 if status_code is None:
                     raise OAuthLifecycleError("OAuth token endpoint rejected the request") from exc
-                if status_code >= 500 or status_code in (408, 429):
+                # 409: the same token is being refreshed right now (Airtable).
+                if status_code >= 500 or status_code in (408, 409, 429):
                     raise OAuthUnavailableError(
                         f"OAuth token endpoint is unavailable (HTTP {status_code})"
                     ) from exc

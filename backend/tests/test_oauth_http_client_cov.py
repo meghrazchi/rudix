@@ -153,6 +153,10 @@ async def test_token_endpoint_error_mapping(monkeypatch: pytest.MonkeyPatch) -> 
     assert str(exc.value).endswith("(HTTP 500)")
     assert "secret" not in str(exc.value)
 
+    _patch_transport(monkeypatch, lambda r: httpx.Response(409, json={"error": "conflict"}))
+    with pytest.raises(OAuthUnavailableError, match=r"\(HTTP 409\)"):
+        await call()
+
     _patch_transport(monkeypatch, lambda r: httpx.Response(400, json={"error": " invalid_grant "}))
     with pytest.raises(OAuthLifecycleError, match=r"\(HTTP 400: invalid_grant\)"):
         await call()
