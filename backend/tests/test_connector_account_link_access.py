@@ -193,9 +193,10 @@ async def test_postgres_cascades_and_unique_accounts(pg_session: AsyncSession) -
     assert not await links.add(pg_session, _link(tenant, ann.id, "1002"))
     assert await links.add(pg_session, _link(tenant, bob.id, "1002"))
     # Only members can have a link, and leaving removes it.
-    outsider = User(external_auth_id=f"x-{uuid4()}", email=f"{uuid4()}@example.test")
-    pg_session.add(outsider)
-    await pg_session.flush()
+    elsewhere = await seed_tenant(pg_session)
+    outsider, _ = await seed_user(
+        pg_session, await pg_session.get_one(Organization, elsewhere.org_id)
+    )
     with pytest.raises(IntegrityError):
         async with pg_session.begin_nested():
             pg_session.add(_link(tenant, outsider.id, "1003"))
