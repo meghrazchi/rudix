@@ -3,6 +3,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   asana: "Asana",
   azure_devops: "Azure DevOps",
   amazon_s3: "Amazon S3",
+  bitbucket: "Bitbucket",
   box: "Box",
   confluence: "Confluence",
   docusign: "DocuSign",
