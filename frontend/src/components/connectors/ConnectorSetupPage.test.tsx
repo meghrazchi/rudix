@@ -1,329 +1,162 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConnectorSetupPage } from "@/components/connectors/ConnectorSetupPage";
 import type { ProviderSummary } from "@/lib/api/connector-providers";
+import { renderWithProviders } from "@/test/render";
 
-const mockApi = vi.hoisted(() => ({
+const api = vi.hoisted(() => ({
   getProvider: vi.fn(),
-  beginConnectorOAuthConnect: vi.fn(),
-  createConnectorConnection: vi.fn(),
+  connect: vi.fn(),
+  create: vi.fn(),
+  list: vi.fn(),
+  push: vi.fn(),
 }));
 
-vi.mock("@/lib/api/connector-providers", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/lib/api/connector-providers")>();
-  return {
-    ...actual,
-    getProvider: (...args: unknown[]) => mockApi.getProvider(...args),
-  };
-});
-
-vi.mock("@/lib/api/connectors", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/api/connectors")>();
-  return {
-    ...actual,
-    beginConnectorOAuthConnect: (...args: unknown[]) =>
-      mockApi.beginConnectorOAuthConnect(...args),
-    createConnectorConnection: (...args: unknown[]) =>
-      mockApi.createConnectorConnection(...args),
-  };
-});
-
-const routerPush = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: routerPush }),
+vi.mock("@/lib/api/connector-providers", () => ({
+  getProvider: api.getProvider,
 }));
+vi.mock("@/lib/api/connectors", () => ({
+  beginConnectorOAuthConnect: api.connect,
+  createConnectorConnection: api.create,
+  listConnectorConnections: api.list,
+}));
+vi.mock("@/lib/runtime-config", () => ({
+  getFrontendRuntimeConfig: () => ({ apiUrl: "https://api.example.com/" }),
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: api.push }) }));
 
-function makeProvider(): ProviderSummary {
+function provider(changes: Partial<ProviderSummary> = {}): ProviderSummary {
   return {
-    key: "linear",
-    display_name: "Linear",
+    key: "demo",
+    display_name: "Demo",
     enabled_by_default: true,
-    has_oauth: false,
+    has_oauth: true,
+    is_prepared: true,
+    connect_fields: [],
+    app_console_url: "https://console.demo.test/apps",
+    app_scopes: ["read"],
     capabilities: {
-      auth_type: "api_token",
-      capabilities: ["delta_sync", "comments", "rate_limits"],
+      auth_type: "oauth2",
+      capabilities: [],
       rate_limits: [],
       export_formats: [],
       max_page_size: null,
-      notes: "API token based provider.",
+      notes: null,
     },
     config_schema: {
       type: "object",
       properties: {
-        api_token: { type: "string", title: "API token" },
-        base_url: { type: "string", format: "uri", title: "Base URL" },
+        site: { type: "string", title: "Demo address" },
+        rooms: { type: "array", title: "Rooms" },
       },
-      required: ["api_token", "base_url"],
-      additionalProperties: false,
     },
+    ...changes,
   };
 }
 
-function makeConfluenceProvider(): ProviderSummary {
-  return {
-    key: "confluence",
-    display_name: "Confluence",
-    enabled_by_default: true,
-    has_oauth: true,
-    capabilities: {
-      auth_type: "oauth2",
-      capabilities: ["attachments", "comments", "acls", "delta_sync"],
-      rate_limits: [],
-      export_formats: [],
-      max_page_size: 100,
-      notes: "Confluence Cloud.",
-    },
-    config_schema: {
-      type: "object",
-      properties: {
-        site_url: {
-          type: "string",
-          format: "uri",
-          title: "Confluence site URL",
-        },
-        space_keys: {
-          type: "array",
-          items: { type: "string" },
-          title: "Space keys",
-        },
-        cql_filter: {
-          type: "string",
-          title: "CQL filter",
-        },
-        include_comments: {
-          type: "boolean",
-          title: "Include page comments",
-        },
-      },
-      required: ["site_url"],
-      additionalProperties: false,
-    },
-  };
-}
-
-function makeMicrosoftProvider(): ProviderSummary {
-  return {
-    key: "microsoft-sharepoint-onedrive",
-    display_name: "SharePoint / OneDrive",
-    enabled_by_default: true,
-    has_oauth: true,
-    capabilities: {
-      auth_type: "oauth2",
-      capabilities: ["files", "deletions", "deep_links", "acls", "delta_sync"],
-      rate_limits: [],
-      export_formats: [],
-      max_page_size: 200,
-      notes:
-        "Connect a Microsoft 365 tenant and choose sites, libraries, drives, and folders.",
-    },
-    config_schema: {
-      type: "object",
-      properties: {
-        site_ids: {
-          type: "array",
-          items: { type: "string" },
-          title: "SharePoint site IDs",
-        },
-        drive_ids: {
-          type: "array",
-          items: { type: "string" },
-          title: "Drive IDs",
-        },
-        folder_ids: {
-          type: "array",
-          items: { type: "string" },
-          title: "Folder IDs",
-        },
-        allowed_file_types: {
-          type: "array",
-          items: { type: "string" },
-          title: "Allowed file types",
-        },
-        sync_frequency_minutes: {
-          type: "integer",
-          title: "Sync frequency (minutes)",
-        },
-        permission_import_behavior: {
-          type: "string",
-          title: "Permission import behavior",
-        },
-      },
-      required: ["site_ids", "drive_ids"],
-      additionalProperties: false,
-    },
-  };
-}
+const signIn = () => screen.findByRole("button", { name: "Sign in to Demo" });
 
 describe("ConnectorSetupPage", () => {
+  const assign = vi.fn();
+
   beforeEach(() => {
     vi.clearAllMocks();
-    mockApi.getProvider.mockResolvedValue(makeProvider());
-    mockApi.beginConnectorOAuthConnect.mockResolvedValue({
-      state: "state-1",
-      authorization_url: "https://auth.example.test/authorize",
-      expires_at: new Date().toISOString(),
-      scopes: ["read:confluence-content.all"],
-    });
-    mockApi.createConnectorConnection.mockResolvedValue({
-      id: "conn-linear-1",
-      provider_key: "linear",
-      provider: makeProvider(),
-      display_name: "Linear Cloud",
-      external_account_id: "linear-account",
-      collection_id: null,
-      status: "active",
-      auth_config: {
-        provider_key: "linear",
-        api_token: "token-123",
-        base_url: "https://linear.example.test",
-      },
-      last_sync_at: null,
-      error_message: null,
-      source_count: 0,
-      sync_job_count: 0,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    });
+    vi.stubGlobal("location", { ...window.location, assign });
+    api.getProvider.mockResolvedValue(provider());
+    api.list.mockResolvedValue({ items: [], total: 0 });
+    api.connect.mockResolvedValue({ authorization_url: "https://demo/auth" });
   });
+  afterEach(() => vi.unstubAllGlobals());
 
-  it("renders provider-driven fields and creates a non-oauth connection", async () => {
-    const user = userEvent.setup();
-    render(<ConnectorSetupPage providerKey="linear" />);
-
-    await waitFor(() => {
-      expect(screen.getByText("Connect Linear")).toBeInTheDocument();
-    });
-    expect(screen.getByText("API token")).toBeInTheDocument();
-    expect(screen.getByText("Incremental sync")).toHaveAttribute(
-      "title",
-      "Only changed items are fetched after the first full sync",
-    );
-
-    await user.clear(screen.getByLabelText(/Connection name/i));
-    await user.type(screen.getByLabelText(/Connection name/i), "Linear Cloud");
-
-    await user.click(screen.getByRole("button", { name: /next/i }));
-    await waitFor(() => {
-      expect(screen.getByLabelText(/API token/i)).toBeInTheDocument();
-    });
-
-    await user.type(screen.getByLabelText(/API token/i), "token-123");
-    await user.type(
-      screen.getByLabelText(/Base URL/i),
-      "https://linear.example.test",
-    );
-
-    await user.click(screen.getByRole("button", { name: /next/i }));
-    await waitFor(() =>
-      expect(
-        screen.getByTestId("permission-review-confirm"),
-      ).toBeInTheDocument(),
-    );
-    await user.click(screen.getByTestId("permission-review-confirm"));
-    await user.click(screen.getByRole("button", { name: /next/i }));
-    await user.click(
-      screen.getByRole("button", { name: /complete connection/i }),
-    );
-
-    await waitFor(() => {
-      expect(mockApi.createConnectorConnection).toHaveBeenCalledWith(
-        expect.objectContaining({
-          provider_key: "linear",
-          display_name: "Linear Cloud",
-          config: {
-            api_token: "token-123",
-            base_url: "https://linear.example.test",
-          },
-        }),
-      );
-      expect(routerPush).toHaveBeenCalledWith("/connectors/conn-linear-1");
-    });
-  });
-
-  it("renders confluence fields and starts the OAuth flow with config", async () => {
-    mockApi.getProvider.mockResolvedValue(makeConfluenceProvider());
-    const user = userEvent.setup();
-    render(<ConnectorSetupPage providerKey="confluence" />);
-
-    await waitFor(() => {
-      expect(screen.getByText("Connect Confluence")).toBeInTheDocument();
-    });
-
-    await user.clear(screen.getByLabelText(/Connection name/i));
-    await user.type(
-      screen.getByLabelText(/Connection name/i),
-      "Confluence Knowledge Base",
-    );
-
-    await user.click(screen.getByRole("button", { name: /next/i }));
-    await waitFor(() => {
-      expect(screen.getByLabelText(/Confluence site URL/i)).toBeInTheDocument();
-    });
-
-    await user.type(
-      screen.getByLabelText(/Confluence site URL/i),
-      "https://acme.atlassian.net",
-    );
-    await user.type(screen.getByLabelText(/Space keys/i), "docs, eng");
-    await user.type(screen.getByLabelText(/CQL filter/i), 'label = "docs"');
-    await user.click(screen.getByLabelText(/Include page comments/i));
-
-    await user.click(screen.getByRole("button", { name: /next/i }));
-    await waitFor(() =>
-      expect(
-        screen.getByTestId("permission-review-confirm"),
-      ).toBeInTheDocument(),
-    );
-    await user.click(screen.getByTestId("permission-review-confirm"));
-    await user.click(screen.getByRole("button", { name: /next/i }));
-    await user.click(
-      screen.getByRole("button", { name: /complete connection/i }),
-    );
-
-    await waitFor(() => {
-      expect(mockApi.beginConnectorOAuthConnect).toHaveBeenCalledWith(
-        expect.objectContaining({
-          provider_key: "confluence",
-          redirect_uri:
-            "http://localhost:8000/api/v1/connectors/oauth/callback",
-          display_name: "Confluence Knowledge Base",
-          config: {
-            site_url: "https://acme.atlassian.net",
-            space_keys: ["DOCS", "ENG"],
-            cql_filter: 'label = "docs"',
-            include_comments: true,
-          },
-        }),
-      );
-    });
-  });
-
-  it("renders the Microsoft setup guide and provider-driven fields", async () => {
-    mockApi.getProvider.mockResolvedValue(makeMicrosoftProvider());
-    const user = userEvent.setup();
-    render(<ConnectorSetupPage providerKey="microsoft-sharepoint-onedrive" />);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText("Connect SharePoint / OneDrive"),
-      ).toBeInTheDocument();
-    });
-
+  it("connects with one click and no question", async () => {
+    renderWithProviders(<ConnectorSetupPage providerKey="demo" />);
+    const button = await signIn();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(
-      screen.getByText("Microsoft 365 tenant setup required"),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText("Tenant / account ID")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /next/i }));
-    await waitFor(() => {
-      expect(screen.getByLabelText(/SharePoint site IDs/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/Drive IDs/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/Folder IDs/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/Allowed file types/i)).toBeInTheDocument();
+      screen.getByRole("button", { name: /Preparation for Demo/ }),
+    ).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(button);
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith("https://demo/auth"),
+    );
+    expect(api.connect).toHaveBeenCalledWith({
+      provider_key: "demo",
+      display_name: "Demo",
+      external_account_id: null,
+      config: {},
+      redirect_uri: "https://api.example.com/connectors/oauth/callback",
     });
+  });
+
+  it("asks for the address only when the sign-in needs it", async () => {
+    api.getProvider.mockResolvedValue(provider({ connect_fields: ["site"] }));
+    api.connect.mockRejectedValue(new Error("not a valid address"));
+    renderWithProviders(<ConnectorSetupPage providerKey="demo" />);
+    const button = await signIn();
+    expect(button).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/Demo address/), " acme ");
+    await userEvent.click(button);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(api.connect.mock.calls[0][0].config).toEqual({ site: "acme" });
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("asks for a name when the source is connected already", async () => {
+    api.list.mockResolvedValue({ items: [{ provider_key: "demo" }], total: 1 });
+    renderWithProviders(<ConnectorSetupPage providerKey="demo" />);
+    const name = await screen.findByLabelText(/Connection name/);
+    await userEvent.clear(name);
+    expect(await signIn()).toBeDisabled();
+    await userEvent.type(name, "Second");
+    await userEvent.click(await signIn());
+    await waitFor(() =>
+      expect(api.connect.mock.calls[0][0].display_name).toBe("Second"),
+    );
+  });
+
+  it("opens the guide when the server is not prepared", async () => {
+    api.getProvider.mockResolvedValue(
+      provider({ key: "notion", is_prepared: false }),
+    );
+    renderWithProviders(<ConnectorSetupPage providerKey="notion" />);
+    expect(await signIn()).toBeDisabled();
+    expect(
+      screen.getByText("One preparation step is missing"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Notion integration setup/ }),
+    ).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("creates the connection when there is no sign-in page", async () => {
+    const base = provider();
+    api.getProvider.mockResolvedValue(
+      provider({
+        has_oauth: false,
+        connect_fields: undefined,
+        capabilities: { ...base.capabilities, auth_type: "none" },
+      }),
+    );
+    api.create.mockResolvedValue({ id: "c1" });
+    renderWithProviders(<ConnectorSetupPage providerKey="demo" />);
+    await userEvent.click(await signIn());
+    await waitFor(() =>
+      expect(api.push).toHaveBeenCalledWith("/connectors/c1"),
+    );
+    expect(screen.queryByText(/Preparation for/)).not.toBeInTheDocument();
+  });
+
+  it("offers another try when the source cannot be loaded", async () => {
+    api.getProvider.mockRejectedValueOnce(new Error("down"));
+    renderWithProviders(<ConnectorSetupPage providerKey="demo" />);
+    expect(
+      await screen.findByRole("heading", {
+        name: "This source could not be loaded",
+      }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /retry|again/i }));
+    expect(await signIn()).toBeInTheDocument();
   });
 });

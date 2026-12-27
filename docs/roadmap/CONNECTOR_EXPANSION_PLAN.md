@@ -1,6 +1,6 @@
 # Connector Expansion Plan
 
-Status: proposed, not started. Date: 2026-12-26. Code facts below were read on `develop`
+Status: in progress since 2026-12-27 (shared base and wave 1 built). Date: 2026-12-26. Code facts below were read on `develop`
 (`bda3d535`). Provider limits marked "check" must be confirmed in the provider's current
 documentation before that package starts.
 
@@ -30,6 +30,33 @@ and shows ranks without percentages.
 Jira is placed before Teams although it ranks lower on its own: its suite ranks sixth and much
 of the work can be restored. Other high-ranked apps (AI assistants, Zoom, browsers, design and
 cloud consoles) hold little text that helps answers, or need separate features.
+
+### Fifty connectors in five waves (decided 2026-12-27)
+
+Ten connectors are built at a time, one branch and one pull request each. The next wave starts
+when the previous one is merged. Zoom, Figma, AWS, Google Cloud, Canva and DocuSign are placed by
+the usage ranking above; that ranking ends at place 30, so the order below it is a judgement of
+how much useful text an app holds, not a measured rank.
+
+| Wave | Connectors |
+|---|---|
+| 1 | Slack, GitHub, Jira, Microsoft Teams, Salesforce, Zendesk, ServiceNow, HubSpot, Dropbox, Box |
+| 2 | Zoom, Figma, Amazon S3, Google Cloud Storage, DocuSign, Asana, monday.com, GitLab, Linear, Azure DevOps |
+| 3 | Airtable, Intercom, Trello, ClickUp, Bitbucket, Freshdesk, Gong, Miro, Smartsheet, Azure Blob Storage |
+| 4 | Freshservice, Guru, Coda, Canva, Dynamics 365, Pipedrive, Front, Egnyte, Stack Overflow Internal, web pages (sitemap) |
+| 5 | Zoho CRM, Help Scout, Productboard, Aha!, Basecamp, Wrike, Contentful, GitBook, Discourse, Shortcut |
+
+Gmail and Outlook stay out until the privacy decision about personal mail is made. Slack is built
+but must not be offered to customers before its API terms are cleared (see
+`docs/connectors/slack.md`).
+
+### Decisions made while building the base
+
+- Readers are stored in new tables (`external_principals`, `external_group_members`,
+  `external_item_access`, `external_item_readers`), not in `source_acl_mappings`: rows there switch
+  on the older connection-wide rule.
+- The switch is per connection (`source_access_policy`), not one flag per organization, so an admin
+  can check the report of one source and enforce it alone.
 
 ## 3. What has to change first (package C0)
 

@@ -6,12 +6,13 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.domains.connectors.audit import ConnectorAuditAction
-from app.domains.connectors.services.sync.common import SyncEngineError
+from app.domains.connectors.services.sync.common import FULL_PASS_NOW, SyncEngineError
+from app.domains.connectors.services.sync.schedule import cursor_for_next_run
 from app.models.connector import ConnectorConnection
 from app.models.connector_sync import ConnectorSyncJob, ConnectorSyncRun
 from app.models.enums import (
@@ -296,6 +297,22 @@ class SyncPlanner:
         )
         return run
 
+    async def require_full_pass(
+        self, session: AsyncSession, *, organization_id: UUID, connection_id: UUID
+    ) -> None:
+        """The next scheduled run of every job of the connection is a full pass.
+
+        The date is used, not the cursor: a run that is active now stores its own cursor.
+        """
+        await session.execute(
+            update(ConnectorSyncJob)
+            .where(
+                ConnectorSyncJob.organization_id == organization_id,
+                ConnectorSyncJob.connection_id == connection_id,
+            )
+            .values(last_full_run_at=FULL_PASS_NOW)
+        )
+
     # -- runs ---------------------------------------------------------------
 
     async def cancel_run(
@@ -356,7 +373,7 @@ class SyncPlanner:
             sync_version=int(datetime.now(UTC).timestamp()),
             external_source_id=job.external_source_id,
             status=ConnectorSyncRunStatus.queued.value,
-            cursor_before=dict(job.cursor_json or {}),
+            cursor_before=cursor_for_next_run(job, datetime.now(UTC)),
         )
         run.trigger_type = trigger_type
         await session.flush()

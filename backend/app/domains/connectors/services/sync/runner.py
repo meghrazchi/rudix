@@ -26,11 +26,15 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorPermissionError,
 )
+from app.domains.connectors.services.provider_registry import ProviderRegistry
+from app.domains.connectors.services.setup_schema import missing_settings
 from app.domains.connectors.services.sync import lease
 from app.domains.connectors.services.sync.common import SyncRunResult, source_id_str
 from app.domains.connectors.services.sync.context import LoopState, RunContext
 from app.domains.connectors.services.sync.fetcher import RateLimitDeferred, provider_source_id
 from app.domains.connectors.services.sync.pages import SyncPager, is_cancelled_now, load_run
+from app.domains.connectors.services.sync.pending import PendingDownloads
+from app.domains.connectors.services.sync.schedule import full_pass_requested
 from app.domains.connectors.services.sync.scope import SessionFactory, SyncScope, make_scope
 from app.domains.realtime.events import connector_sync_event
 from app.models.connector import ConnectorConnection
@@ -113,10 +117,19 @@ async def _record_sync_status(session: AsyncSession, run: ConnectorSyncRun) -> N
     )
 
 
+def _missing_setup(registry: ProviderRegistry, provider_key: str, settings_: dict) -> list[str]:
+    """What the admin has not chosen yet; only for connectors with a list to choose from."""
+    registration = registry.get(provider_key)
+    if registration is None or registration.source_field is None:
+        return []
+    return missing_settings(registration, settings_)
+
+
 class SyncRunner:
     def __init__(self, engine: ConnectorSyncEngine) -> None:
         self.engine = engine
         self.pager = SyncPager(engine)
+        self.pending = PendingDownloads(engine, self.pager)
 
     async def run_sync(
         self,
@@ -238,6 +251,14 @@ class SyncRunner:
         except ConnectorAdapterNotFoundError as exc:
             return await engine._fail_run(session, run, str(exc), error_code="adapter_not_found")
 
+        missing = _missing_setup(engine.provider_registry, connection.provider.key, decrypted)
+        if missing:
+            return await engine._fail_run(
+                session,
+                run,
+                f"Choose what to sync first ({', '.join(missing)}).",
+                error_code="setup_incomplete",
+            )
         cursor_before = dict(run.cursor_before_json or {})
         incremental = bool(cursor_before) and hasattr(adapter, "delta_sync")
         state = LoopState.from_run(run, start_cursor=cursor_before if incremental else {})
@@ -286,6 +307,9 @@ class SyncRunner:
                 return await self._cancelled(scope, ctx)
             if not ctx.incremental and not await self._tombstone_unseen(scope, ctx):
                 return await self._cancelled(scope, ctx)
+            await self.engine.access.refresh_groups(scope, ctx)
+            if not await self.pending.run(scope, ctx):
+                return await self._cancelled(scope, ctx)
             return await self._complete(scope, ctx)
         except lease.LeaseLostError:
             raise
@@ -297,7 +321,7 @@ class SyncRunner:
             return await self._fail(
                 scope,
                 ctx,
-                "permission denied",
+                str(exc)[:200] or "permission denied",
                 "permission_denied",
                 details={"reason": exc.__class__.__name__},
             )
@@ -344,6 +368,8 @@ class SyncRunner:
                 cursor_after=state.cursor_after,
             )
             job = await session.get(ConnectorSyncJob, run.sync_job_id)
+            if job is not None and not ctx.incremental and not full_pass_requested(job):
+                job.last_full_run_at = datetime.now(UTC)
             await self._record_success(session, run=run, job=job, result=result)
         return result
 

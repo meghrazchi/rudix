@@ -27,7 +27,13 @@ _COMMENT = {
 
 
 def _credential(**extra: object) -> dict[str, object]:
-    return {"cloud_id": "cloud-1", "access_token": "tok", "site_url": "https://acme.test", **extra}
+    return {
+        "connection_scope": "org:connection",
+        "cloud_id": "cloud-1",
+        "access_token": "tok",
+        "site_url": "https://acme.test",
+        **extra,
+    }
 
 
 def _handler(request: httpx.Request) -> httpx.Response:
@@ -87,19 +93,21 @@ async def test_attachments_need_valid_org_and_connection_ids(
 
 async def test_cached_blank_body_downloads_as_nothing_and_idless_pages_are_not_cached() -> None:
     adapter = confluence.ConfluenceConnectorAdapter()
-    adapter._cache_page_body({"title": "no id"})
-    assert adapter._page_body_cache == {}
-    adapter._cache_page_body({"id": "7", "title": "Blank", "body": {"storage": {"value": "  "}}})
+    adapter._cache_page_body(_credential(), {"title": "no id"})
+    assert not adapter._page_body_cache._entries
+    adapter._cache_page_body(
+        _credential(), {"id": "7", "title": "Blank", "body": {"storage": {"value": "  "}}}
+    )
     assert (
         await adapter.download_file_content(
-            provider_item_id="7", mime_type=None, decrypted_credential={}
+            provider_item_id="7", mime_type=None, decrypted_credential=_credential()
         )
         is None
     )
-    assert "7" not in adapter._page_body_cache  # consumed by the download
-    adapter._cache_page_body(_PAGE)
+    assert adapter._page_body_cache.get(_credential(), "7") is None  # consumed by the download
+    adapter._cache_page_body(_credential(), _PAGE)
     body = await adapter.download_file_content(
-        provider_item_id="100", mime_type=None, decrypted_credential={}
+        provider_item_id="100", mime_type=None, decrypted_credential=_credential()
     )
     assert body == (b"Restart the service", "Runbook.txt", "text/plain")
 
