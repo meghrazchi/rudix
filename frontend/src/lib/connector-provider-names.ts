@@ -15,6 +15,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   servicenow: "ServiceNow",
   slack: "Slack",
   zendesk: "Zendesk",
+  zoom: "Zoom",
 };
 
 /** The name to show for a provider key, readable even for an unknown one. */

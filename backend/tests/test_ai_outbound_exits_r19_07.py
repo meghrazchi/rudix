@@ -93,6 +93,7 @@ CONNECTOR_CLIENTS = {
         "servicenow",
         "slack",
         "zendesk",
+        "zoom",
     )
 }
 _CONNECTS = re.compile(

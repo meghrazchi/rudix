@@ -63,6 +63,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [ServiceNow](./connectors/servicenow.md)
 - [Slack](./connectors/slack.md)
 - [Zendesk](./connectors/zendesk.md)
+- [Zoom](./connectors/zoom.md)
 
 Tests: [what is tested for each connector](./connectors/TEST_COVERAGE.md) without any account, and an
 [optional live check](./connectors/LIVE_CHECK.md) with a real one.
