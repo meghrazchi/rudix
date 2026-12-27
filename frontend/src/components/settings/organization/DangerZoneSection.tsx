@@ -5,11 +5,11 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { PersonPicker } from "@/components/admin/access/PersonPicker";
+import type { PickerOption } from "@/components/admin/kit/SearchPicker";
 import { Notice } from "@/components/admin/kit/Notice";
 import { Section } from "@/components/admin/kit/Section";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import type { OrgMemberResult } from "@/lib/api/access-debugger";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import {
   archiveOrganization,
@@ -31,7 +31,7 @@ export function DangerZoneSection({
 }) {
   const t = useTranslations("adminDangerZone");
   const [asking, setAsking] = useState<Task | null>(null);
-  const [newOwner, setNewOwner] = useState<OrgMemberResult | null>(null);
+  const [newOwner, setNewOwner] = useState<PickerOption | null>(null);
   const tasks = (
     [
       ["export", capabilities.exportEnabled],
@@ -49,7 +49,7 @@ export function DangerZoneSection({
         return (await exportOrganizationData()).download_url ?? null;
       }
       // The button is only enabled with a chosen person.
-      if (task === "transfer") await transferOwnership(newOwner!.user_id);
+      if (task === "transfer") await transferOwnership(newOwner!.id);
       else if (task === "archive") await archiveOrganization();
       else await deleteOrganization();
       return null;
@@ -89,7 +89,11 @@ export function DangerZoneSection({
               }
             >
               {task === "transfer" ? (
-                <PersonPicker value={newOwner} onSelect={setNewOwner} />
+                <PersonPicker
+                  required
+                  value={newOwner}
+                  onSelect={setNewOwner}
+                />
               ) : null}
             </TaskRow>
           ))}
@@ -123,7 +127,7 @@ export function DangerZoneSection({
           open
           title={t(`${asking}.confirmTitle`, {
             name: typedName,
-            person: newOwner?.email ?? "",
+            person: newOwner?.detail ?? "",
           })}
           description={t(`${asking}.confirmText`)}
           confirmLabel={t(`${asking}.action`)}

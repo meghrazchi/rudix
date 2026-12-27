@@ -1,5 +1,6 @@
 "use client";
 
+import { Copy, Download, Info } from "lucide-react";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -22,6 +23,8 @@ import {
   copyToClipboard,
 } from "@/lib/export-utils";
 import type { ChatCitationResponse } from "@/lib/api/chat";
+import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 type Props = {
   token: string;
@@ -233,64 +236,37 @@ export function SharedSessionPage({ token }: Props) {
 
   return (
     <section className="flex h-full min-h-0 flex-col gap-4 px-4 py-4 lg:px-8 lg:py-6">
-      <header className="border-app-border bg-app-surface rounded-lg border px-4 py-4 lg:px-5">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="min-w-0">
-            <p className="text-app-ink-muted mb-1 text-xs font-semibold">
-              {t("sessionHeading")}
-            </p>
-            <h1 className="text-app-ink truncate text-xl font-semibold lg:text-2xl">
-              {sessionTitle}
-            </h1>
-            <p className="text-app-ink-muted mt-1 text-xs">
-              {t("sharedMessages", {
-                date: formatDate(data.shared_at),
-                count: data.total_messages,
-              })}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+      <PageHeader
+        title={sessionTitle}
+        description={t("sharedMessages", {
+          date: formatDate(data.shared_at),
+          count: data.total_messages,
+        })}
+        actions={
+          <>
+            <Button
+              icon={<Copy aria-hidden="true" className="h-4 w-4" />}
               onClick={() => void handleCopyAll()}
-              className="border-app-border text-app-ink hover:bg-app-subtle inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold"
             >
-              <span
-                className="material-symbols-outlined text-[16px]"
-                aria-hidden="true"
-              >
-                content_copy
-              </span>
               {t("copyAll")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="primary"
+              icon={<Download aria-hidden="true" className="h-4 w-4" />}
               onClick={handleDownload}
-              className="bg-app-accent text-app-on-accent hover:bg-app-accent-hover inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold"
             >
-              <span
-                className="material-symbols-outlined text-[16px]"
-                aria-hidden="true"
-              >
-                download
-              </span>
               {t("downloadMd")}
-            </button>
-          </div>
-        </div>
-      </header>
+            </Button>
+          </>
+        }
+      />
 
       <div className="border-app-border bg-app-surface min-h-0 flex-1 rounded-lg border">
         <div className="hide-scrollbar h-full overflow-y-auto p-4">
-          <div className="border-app-warning/25 bg-app-warning-soft text-app-warning mb-4 rounded-lg border px-3 py-2 text-xs">
-            <span
-              className="material-symbols-outlined me-1 align-middle text-[14px]"
-              aria-hidden="true"
-            >
-              info
-            </span>
+          <p className="text-app-ink-muted mb-4 flex items-start gap-2 text-sm">
+            <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
             {t("aiNoticeSession")}
-          </div>
+          </p>
           {turns.some((turn) =>
             turn.citations.some(
               (citation) =>
@@ -299,7 +275,7 @@ export function SharedSessionPage({ token }: Props) {
                 citation.doc_is_excluded_status,
             ),
           ) ? (
-            <div className="border-app-warning/25 bg-app-warning-soft text-app-warning mb-4 rounded-lg border px-3 py-2 text-xs">
+            <div className="border-app-warning/25 bg-app-warning-soft text-app-warning mb-4 rounded-lg border px-3 py-2 text-sm">
               {t("staleSession")}
             </div>
           ) : null}
@@ -332,14 +308,7 @@ export function SharedSessionPage({ token }: Props) {
                     </div>
                     <article className="border-app-border bg-app-subtle max-w-[92%] flex-1 rounded-lg border px-4 py-3">
                       <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className="bg-app-subtle text-app-success inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold">
-                          <span
-                            className="material-symbols-outlined text-xs"
-                            aria-hidden="true"
-                            style={{ fontVariationSettings: "'FILL' 1" }}
-                          >
-                            check_circle
-                          </span>
+                        <span className="text-app-ink-muted text-xs font-medium">
                           {t("aiAnswer")}
                         </span>
                         <span className="text-app-ink-muted font-mono text-xs">
@@ -365,7 +334,7 @@ export function SharedSessionPage({ token }: Props) {
                         )}
                       />
                       {turn.citations.length > 0 && (
-                        <div className="mt-3 grid grid-cols-2 gap-2">
+                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
                           {turn.citations.map((citation, ci) => (
                             <CitationCard
                               key={`${citation.document_id}:${citation.chunk_id}:${ci}`}

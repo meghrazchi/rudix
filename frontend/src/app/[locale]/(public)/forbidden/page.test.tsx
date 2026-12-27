@@ -14,7 +14,7 @@ describe("ForbiddenPage", () => {
     render(page);
 
     expect(
-      screen.getByRole("heading", { name: "Forbidden" }),
+      screen.getByRole("heading", { name: "You do not have access" }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Requested route/i)).not.toBeInTheDocument();
     expect(

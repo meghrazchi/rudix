@@ -9,11 +9,15 @@ import { renderWithProviders } from "@/test/render";
 const m = vi.hoisted(() => ({
   allowed: true,
   search: vi.fn(),
+  collections: vi.fn(),
   simulate: vi.fn(),
 }));
 vi.mock("next/navigation", () => import("@/test/live-navigation"));
 vi.mock("@/lib/use-permissions", () => ({
   usePermissions: () => ({ hasPermission: () => m.allowed }),
+}));
+vi.mock("@/lib/api/collections", () => ({
+  listCollections: (options: unknown) => m.collections(options),
 }));
 vi.mock("@/lib/api/access-debugger", () => ({
   searchOrgUsers: (params: unknown) => m.search(params),
@@ -63,6 +67,7 @@ const result = (over: Record<string, unknown> = {}) => ({
 });
 
 const picker = () => screen.getByRole("combobox", { name: /^Person/ });
+const which = () => screen.getByRole("combobox", { name: /^Which one/ });
 const check = () => screen.getByRole("button", { name: "Check access" });
 async function pickAda() {
   fireEvent.focus(picker());
@@ -98,14 +103,14 @@ describe("person picker", () => {
     expect(m.search).not.toHaveBeenCalled();
     fireEvent.change(picker(), { target: { value: "ad" } });
     expect(screen.getByRole("status")).toHaveTextContent("Searching");
+    await waitFor(() =>
+      expect(m.search).toHaveBeenCalledWith({ q: "ad", limit: 10 }),
+    );
     await pickAda();
-    expect(m.search).toHaveBeenCalledWith({ q: "ad", limit: 10 });
     expect(picker()).toHaveValue("Ada");
     expect(screen.getByText("ada@example.com")).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /Ada/ })).toBeNull();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Clear user selection" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
     expect(picker()).toHaveValue("");
     expect(check()).toBeDisabled();
   });
@@ -136,7 +141,7 @@ describe("person picker", () => {
     m.search.mockResolvedValue({ items: [], total: 0 });
     renderWithProviders(<AdminAccessDebuggerPage />);
     fireEvent.focus(picker());
-    expect(await screen.findByText("No users found")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing found")).toBeInTheDocument();
     fireEvent.keyDown(picker(), { key: "ArrowDown" });
     fireEvent.keyDown(picker(), { key: "Escape" });
     expect(picker()).toHaveAttribute("aria-expanded", "false");
@@ -156,16 +161,21 @@ describe("result", () => {
     fireEvent.change(screen.getByLabelText("Item"), {
       target: { value: "collection" },
     });
-    fireEvent.change(screen.getByLabelText(/^Item ID/), {
-      target: { value: " doc-1 " },
+    m.collections.mockResolvedValue({
+      items: [{ collection_id: "col-1", name: "Contracts" }],
     });
+    fireEvent.focus(which());
+    fireEvent.mouseDown(
+      await screen.findByRole("option", { name: "Contracts" }),
+    );
+    expect(which()).toHaveValue("Contracts");
     fireEvent.click(check());
     const panel = within(await screen.findByTestId("result-panel"));
     expect(m.simulate).toHaveBeenCalledWith({
       subject_user_id: "u1",
       resource_type: "collection",
       action: "export",
-      resource_id: "doc-1",
+      resource_id: "col-1",
     });
     expect(
       panel.getByRole("heading", { name: "No access" }),
@@ -182,6 +192,29 @@ describe("result", () => {
     expect(href("Open the audit log")).toBe("/admin/security/audit-log");
     expect(href("Open access rules")).toBe("/admin/people/roles?tab=access");
     expect(href("Open document")).toBe("/documents/doc-1");
+  });
+
+  it("takes an ID for kinds without a list, and none by default", async () => {
+    renderWithProviders(<AdminAccessDebuggerPage />);
+    await pickAda();
+    fireEvent.change(screen.getByLabelText("Item"), {
+      target: { value: "api_key" },
+    });
+    const id = screen.getByLabelText(/^Item ID/);
+    fireEvent.change(id, { target: { value: " key-1 " } });
+    fireEvent.click(check());
+    await waitFor(() =>
+      expect(m.simulate).toHaveBeenLastCalledWith(
+        expect.objectContaining({ resource_id: "key-1" }),
+      ),
+    );
+    fireEvent.change(id, { target: { value: "" } });
+    fireEvent.click(check());
+    await waitFor(() =>
+      expect(m.simulate).toHaveBeenLastCalledWith(
+        expect.objectContaining({ resource_id: null }),
+      ),
+    );
   });
 
   it("stays short when there is nothing to explain", async () => {
@@ -253,7 +286,7 @@ describe("link from the access report", () => {
     expect(m.search).toHaveBeenCalledWith({ q: "u1", limit: 1 });
     expect(screen.getByLabelText("Item")).toHaveValue("collection");
     expect(screen.getByLabelText("Action")).toHaveValue("manage");
-    expect(screen.getByLabelText(/^Item ID/)).toHaveValue("c9");
+    expect(which()).toHaveValue("c9");
   });
 
   it("takes the first match, and stays empty without one or on an error", async () => {

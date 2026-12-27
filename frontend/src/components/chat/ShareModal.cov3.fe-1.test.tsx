@@ -97,7 +97,7 @@ describe("ShareModal", () => {
     renderModal();
     await screen.findByText("No active share links for this session.");
 
-    fireEvent.change(screen.getByLabelText("Expires:"), {
+    fireEvent.change(screen.getByLabelText("Expires"), {
       target: { value: option },
     });
     fireEvent.click(screen.getByRole("button", { name: "Generate link" }));
@@ -155,6 +155,18 @@ describe("ShareModal", () => {
     expect(mockedRevoke).toHaveBeenCalledWith("session-1", "share-2");
   });
 
+  it("says when a link could not be revoked", async () => {
+    mockedList.mockResolvedValue(list([share()]));
+    mockedRevoke.mockRejectedValue(
+      normalizeApiError({ status: 429, payload: {} }),
+    );
+    renderModal();
+    fireEvent.click(await screen.findByRole("button", { name: "Revoke link" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Too many requests were sent\./,
+    );
+  });
+
   it("marks a copied link for two seconds", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
@@ -169,7 +181,7 @@ describe("ShareModal", () => {
     await act(async () => {
       fireEvent.click(copy);
     });
-    expect(copy).toHaveTextContent("check");
+    expect(copy).toHaveAccessibleName("Copied");
     expect(writeText).toHaveBeenCalledWith(
       `${window.location.origin}/chat/shared/tok%2F1`,
     );
@@ -177,7 +189,7 @@ describe("ShareModal", () => {
     act(() => {
       vi.advanceTimersByTime(2000);
     });
-    expect(copy).toHaveTextContent("content_copy");
+    expect(copy).toHaveAccessibleName("Copy link");
   });
 
   it("ignores an unavailable clipboard", async () => {
@@ -195,12 +207,14 @@ describe("ShareModal", () => {
     });
 
     expect(writeText).toHaveBeenCalledTimes(1);
-    expect(copy).toHaveTextContent("content_copy");
+    expect(copy).toHaveAccessibleName("Copy link");
   });
 
   it("closes from Escape, the close button and the backdrop only", () => {
     const onClose = renderModal();
-    const dialog = screen.getByRole("dialog", { name: "Share session" });
+    expect(
+      screen.getByRole("dialog", { name: "Share session" }),
+    ).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: "Enter" });
     fireEvent.click(screen.getByText("Leave chat"));
@@ -208,7 +222,7 @@ describe("ShareModal", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    fireEvent.click(dialog);
+    fireEvent.click(screen.getByTestId("overlay-backdrop"));
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 });

@@ -44,6 +44,10 @@ describe("StatTile", () => {
     );
     expect(screen.getByRole("link")).toHaveTextContent("1,204");
     expect(screen.getByText("+12%")).toHaveClass("text-app-success");
+    expect(screen.getByText("vs. before")).toHaveAttribute(
+      "title",
+      "compared with the period before",
+    );
     expect(container.querySelector("polyline")).not.toBeNull();
   });
 
@@ -65,6 +69,11 @@ describe("StatTile", () => {
       />,
     );
     expect(screen.getByText("0%")).toHaveClass("text-app-ink-subtle");
+  });
+
+  it("says what the number is part of", () => {
+    render(<StatTile label="Scanned" value="18" note="of 20 documents" />);
+    expect(screen.getByText("of 20 documents")).toBeInTheDocument();
   });
 
   it("never invents a number", () => {
@@ -174,7 +183,7 @@ describe("SectionState", () => {
       </SectionState>,
     );
     expect(
-      screen.getByRole("heading", { level: 2, name: "Forbidden" }),
+      screen.getByRole("heading", { level: 2, name: "You do not have access" }),
     ).toBeInTheDocument();
     rerender(
       <SectionState isLoading={false} isEmpty emptyTitle="Nothing yet">

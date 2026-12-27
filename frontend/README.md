@@ -7,7 +7,6 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
 - Next.js App Router
 - React + TypeScript
 - Tailwind CSS v4
-- React Flow (`@xyflow/react`)
 - TanStack Query
 - React Hook Form + Zod
 - Vitest + Testing Library
@@ -59,7 +58,7 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
     - history loads newest page first (`GET /chat/sessions/{id}/messages?order=desc`, `NEXT_PUBLIC_CHAT_HISTORY_PAGE_SIZE` messages, default `100`, max `500`); scrolling to the top (or "Load earlier messages") loads the next older page by cursor and keeps the scroll position (`chat-history.ts`, `useChatHistoryPages`, `useThreadScroll`). The view follows new content only while the user is at the bottom, and never smooth-scrolls per token
     - reconnect (R05-13): after an unexpected close during a run, `ChatWSClient` reconnects with exponential backoff and full jitter (500 ms base, 15 s cap, 8 attempts; `reconnect` option), a fresh ticket per attempt, and sends `chat.resume` with the `message_id` and last `stream_sequence`; the hook discards events whose `(message_id, stream_sequence)` it already applied and any second terminal event. Close codes `4401`, `4403`, `4503` and `1008` are not retried. The composer shows "Reconnecting..." meanwhile; `resume_unavailable`, `provider_busy` and `connection_lost` have translated messages (`chat-ws-errors.ts`)
     - `useChatSettings` stores under `rudix.chat.settings.v1:<organizationId>:<userId>` from the auth session; the old global `rudix.chat.settings.v1` key is never read and is deleted on first read (it may belong to another user of the browser)
-  - `/evaluations`
+  - `/evaluations` question sets, checks, pass marks, schedules and A/B tests (see [Evaluations](#evaluations))
   - `/reports` with one period for all reports and only the reports a role may open
   - `/rag-pipeline` Pipeline Explorer
   - `/connectors`: connected sources, read only, for everyone who may see documents
@@ -166,14 +165,6 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - step-level raw payloads are intentionally hidden from UI to avoid sensitive data exposure
   - answer language selector supports `en`, `de`, `es`, `fr`, plus auto and match-question modes
   - contextual help links surface multilingual guidance from the chat composer, profile language setting, and document language/OCR sections
-- Evaluations page behavior:
-  - modular dashboard layout with header/actions, KPI cards, run filters, run list, run detail, and case-inspection sections
-  - primary CTA for starting a run and secondary CTA for evaluation set creation (owner/admin visibility)
-  - run filters for status, dataset, owner, date range, search query, and sort order
-  - run detail section with run metrics, baseline-comparison placeholder, failed-case focus, citation/source links when available, and pipeline deep-linking
-  - test-case section with dataset search, test-case filters/sort, and permission-aware add-case flow
-  - resilient fallback rendering for missing backend fields (for example comparison deltas, cost/owner fields, or citation payloads)
-  - explicit loading, empty, unavailable-backend, error, and forbidden states with safe request-id rendering
 - Former settings page (the sections now live on `/user/profile`, `/admin/organization`, `/admin/security/policy`, `/admin/organization/billing`, `/admin/organization/defaults` and `/admin/sources/processing`):
   - Profile tab: display name and email from `/me`, personal preferences from `/me/preferences`, sign-out-all-devices, and account deletion; each action shows an unavailable state when its endpoint is not configured
   - Profile language setting updates the browser locale and links to multilingual help content
@@ -215,10 +206,9 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - MCP endpoint status panel showing configured transport, auth, and rate-limit posture
   - typed API client integration with `/admin/governance` and explicit loading/empty/error/forbidden states
 - Pipeline Explorer remains fully functional within the shared shell:
-  - run loading from backend API
-  - run type and document filters
-  - node status visualization
-  - node detail side panel
+  - starts from a document or one of the person's recent questions
+  - list of steps with status and duration, refreshed while running
+  - details of a step in a drawer
   - loading/error and permission-aware states
 - Public marketing foundation:
   - reusable marketing header, mobile navigation, footer, and CTA components
@@ -456,9 +446,6 @@ other packages or not in scope for `0.7.0`):
 - `components/connectors/`: `ConnectorConnectionDetailPage`, `ConnectorsPage`.
 - `components/documents/`: `DocumentDetailPage`, `DocumentsPage`,
   `DocumentsUploadModal`, `DocumentMetadataPanel`.
-- `components/evaluations/`: `EvaluationsPage`, `evaluation-ui`, `dataset-builder`,
-  `ab-test-panel`, `evaluation-view-model`, `run-comparison`, `evaluation-run-detail`,
-  `quality-gate-panel`, `evaluation-dialogs`, `model-profile-comparison`.
 - Other components: `collections/CollectionsPage`, `workspace/AgentWorkspacePage`,
   `workspace/AgentTraceReplayPage`, `dashboard/DashboardPage`, `layout/AppShell`,
   `chat/DocumentPreviewModal`, `chat/SourceScopeSelector`, `pipeline/RagPipelinePage`,
@@ -486,8 +473,7 @@ CI fails when a route's first-load JavaScript grows past its budget.
   for the ordinary ones (9 KB above) and 344.1 KB for `/chat` (the largest).
 - Lazy modules (same module path and export name; the module is a `next/dynamic`
   wrapper over a `*Content.tsx` or `*Charts.tsx` sibling): `DocumentPreviewModal`,
-  `TrustPanelModal`, the recharts blocks of the seven report and admin dashboards, the
-  `@xyflow/react` canvas of the pipeline explorer (`PipelineFlowCanvas.tsx`), and the
+  `TrustPanelModal`, the recharts blocks of the seven report and admin dashboards, and the
   Organization, Security and Billing settings tabs.
 - `React.lazy` modules (no `next/dynamic` loader on these routes): the Web Vitals collector
   (`WebVitalsReporter`, mounted only with the flag and analytics consent), and on
@@ -520,7 +506,7 @@ CI fails when a route's first-load JavaScript grows past its budget.
 
 - `experimental.optimizePackageImports`: nothing added. `lucide-react` and `recharts` are
   already optimised by default; a build with `zod`, `@tanstack/react-query`,
-  `react-hook-form`, `@xyflow/react`, `next-intl`, `clsx` and `tailwind-merge` added
+  `react-hook-form`, `next-intl`, `clsx` and `tailwind-merge` added
   produced identical sizes on every route.
 - Removed unused dependencies `zustand`, `motion`, `@tanstack/react-table` and
   `class-variance-authority` (no imports in `src`) and five unreferenced default SVGs from
@@ -563,8 +549,8 @@ No list silently stops at one page: each shows a count ("Showing 20 of 45") or a
   dialogs), every file under 500 lines, with the original exports kept
   (`AssignCollectionsDialog` is still exported from `CollectionsPage`). Their ad-hoc
   query keys moved into `queryKeys` after `// anchor: C` and return the same arrays.
-- Remaining `limit: 200` in `src`: `components/evaluations/dataset-builder.tsx` (owned by
-  another package) and the `collectionViews.allDocuments` cache key. The chat
+- Remaining `limit: 200` in `src`: the recent checks behind "Last result" on
+  `/evaluations` (one request for all rows) and the `collectionViews.allDocuments` cache key. The chat
   `NEXT_PUBLIC_CHAT_MAX_INDEXED_DOCS` request is a validation cache with its `total`, not
   a displayed list.
 
@@ -580,9 +566,7 @@ scope selector files, `DocumentPreviewModal*`, `TrustPanelModal*`). Icon-font
 glyph names such as `open_in_new` (lowercase snake case) are not flagged. That
 exemption also lets a lone lowercase word through (for example `run` or `of`),
 so check those by hand in review; any other non-UI literal needs an
-`eslint-disable-next-line` with a reason. Case-list cache: the dataset builder
-and the evaluations page share `queryKeys.evaluations.setQuestions(setId)`;
-invalidate it without params so every page size of the set refreshes.
+`eslint-disable-next-line` with a reason.
 
 - Keys live in the existing namespaces: `chat.trustPanel.*`, `chat.feedback.*`,
   `chat.share.*`, `chat.activity.*`, `evaluations.<panel>.*` and the new
@@ -596,7 +580,6 @@ invalidate it without params so every page size of the set refreshes.
 - Pure helpers (`trust-badges.ts`, `trust-format.ts`, `trust-warnings.ts`,
   `agreementLevelLabel`) take a translator argument instead of returning
   English strings.
-- Dataset builder: the case list pages by offset (`DATASET_CASES_PAGE_SIZE`, 50) with a count and a "Load more" button.
 - Browsers: set `PLAYWRIGHT_EXTRA_BROWSERS=true` (CI does) to add Firefox and
   WebKit projects that run the smoke, public SEO and responsive specs. Install
   them once with `npx playwright install firefox webkit`.
@@ -606,10 +589,8 @@ invalidate it without params so every page size of the set refreshes.
 What remains untranslated: admin, connectors, settings and verified-answers
 screens (deferred), public marketing and legal pages (owner decision), the scope
 selector and document preview files (other packages), server-supplied text
-(comparison messages from `evaluation-view-model.ts`, release-gate
-recommendations, backend error messages), the percentage placeholder `N/A` in
-`trust-format.ts` (`pct`, `score`), and language names from
-`EVAL_LANGUAGE_OPTIONS`. In the trust panel, preselecting a category in the
+(release-gate recommendations, backend error messages), and the percentage
+placeholder `N/A` in `trust-format.ts` (`pct`, `score`). In the trust panel, preselecting a category in the
 report dialog matches warning text against English keywords, so it only works
 for English warnings.
 
@@ -889,16 +870,35 @@ for prompts and answers. The backend checks all three again.
 - **Packages that add a page add it to `PUBLIC_PAGES` or `APP_PAGES` in `e2e/a11y.spec.ts`**
   and fix or allowlist (with a reason) what axe reports.
 
-### Evaluation runs (1.8.0, R18-10)
+### Evaluations
 
-`/evaluations/runs` (list and start dialog), `/evaluations/runs/[runId]` (progress, cancel,
-retry, rerun, export, metrics, items and review), `.../compare`, `/evaluations/calibration`
-and `/evaluations/schedules`. Code is in `src/components/evaluations/run-center/`; layout and
-colours live in `ui.tsx`. Progress follows the `evaluation.run` realtime event and polls when
-the stream is not connected. Owners and admins see the actions; others read. A hidden answer
-is shown as restricted. Runs of the single task engine show the earlier detail view. Run
-history comes from the server; the old browser-storage key is removed. Browser flows:
-`e2e/evaluation-runs.spec.ts`, whose mocks refuse query parameters the API does not declare.
+| Address                                                   | Content                                                                                       |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `/evaluations`                                            | Question sets with last result, change and schedule; `?runId=` of older links opens the check |
+| `/evaluations/sets/[setId]`                               | Questions (with import, chat feedback, problems, languages, versions), Runs, Pass marks       |
+| `/evaluations/runs`                                       | All checks, and models compared                                                               |
+| `/evaluations/runs/[runId]`                               | Result, the questions that went wrong first, numbers, settings                                |
+| `/evaluations/runs/[runId]/compare`                       | This check beside the reference or an earlier one                                             |
+| `/evaluations/schedules`                                  | Checks that start on their own                                                                |
+| `/evaluations/calibration`                                | The AI judge beside ratings of people; linked from Runs                                       |
+| `/evaluations/ab-tests`, `/evaluations/ab-tests/[testId]` | A/B tests                                                                                     |
+
+Code is in `src/components/evaluations/`, one folder per page, with common parts in `shared/`.
+**Check quality** (`check/`) is the only way to start a check; it asks the server for the cost
+(`dry_run`) before Start, and its closed Advanced part names every default.
+
+- "Last result" is `summary.overall_score` and "Change" is the difference to the finished check
+  before it. Both come from one `GET /evaluations/runs?limit=200` for all rows. A set whose last
+  check is older than those says so instead of showing a number.
+- Both run engines work. Cancel, retry, reference, question filters on the server and the
+  statistical comparison need `FEATURE_ENABLE_EVALUATION_RUN_ENGINE_V2`: they are shown by the
+  `engine` of a check, and settings that need it are hidden while the flag is off.
+- "Schedules" is not in the navigation while `FEATURE_ENABLE_EVALUATION_SCHEDULES` is off. The page
+  still opens, so that earlier schedules can be paused or deleted.
+- Owners and admins see the actions; others read. A hidden answer is shown as hidden.
+- Progress follows the `evaluation.run` realtime event and polls when the stream is not connected.
+- Browser flows: `e2e/evaluation-runs.spec.ts`, whose mocks refuse query parameters the API does
+  not declare.
 
 ## Overview pages
 
@@ -1100,8 +1100,6 @@ NEXT_PUBLIC_CHAT_AGENTIC_ENABLED=true
 NEXT_PUBLIC_CHAT_AGENTIC_DEFAULT=false
 NEXT_PUBLIC_AGENT_RUN_POLL_INTERVAL_MS=3000
 NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB=25
-NEXT_PUBLIC_EVALUATION_TOP_K_DEFAULT=5
-NEXT_PUBLIC_EVALUATION_LOW_SCORE_THRESHOLD=0.5
 NEXT_PUBLIC_AUTH_PROVIDER=app
 NEXT_PUBLIC_FEATURE_DEVELOPER_MODE=false
 NEXT_PUBLIC_FEATURE_EXPORTS_ENABLED=true

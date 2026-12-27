@@ -272,6 +272,15 @@ export function isApiClientError(error: unknown): error is ApiClientError {
   return error instanceof ApiClientError;
 }
 
+/** True when the error has the English text of its status or code. */
+export function hasStandardMessage(error: ApiClientError): boolean {
+  return (
+    error.userMessage ===
+    (CODE_ERROR_META[error.code]?.userMessage ??
+      resolveErrorMeta(error.status).userMessage)
+  );
+}
+
 export function getApiErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
     if (error.actionMessage) {
@@ -280,7 +289,12 @@ export function getApiErrorMessage(error: unknown): string {
     return error.userMessage;
   }
 
-  if (error instanceof Error && error.message.trim()) {
+  // A failed schema check carries its issues as JSON in the message.
+  if (
+    error instanceof Error &&
+    error.name !== "ZodError" &&
+    error.message.trim()
+  ) {
     return error.message;
   }
 

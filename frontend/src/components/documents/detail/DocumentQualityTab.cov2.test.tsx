@@ -1,11 +1,23 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DocumentQualityTab } from "@/components/documents/detail/DocumentQualityTab";
 import {
   makeCtl,
   makeDetail,
 } from "@/components/documents/detail/tests/fake-ctl";
+import { listTeamMembers } from "@/lib/api/team";
+import { renderWithProviders } from "@/test/render";
+
+vi.mock("@/lib/api/team", async (original) => ({
+  ...(await original<object>()),
+  listTeamMembers: vi.fn(),
+}));
+
+beforeEach(() => {
+  vi.mocked(listTeamMembers).mockReset();
+  vi.mocked(listTeamMembers).mockRejectedValue(new Error("not allowed"));
+});
 
 function renderCard(
   ctlOver: Record<string, unknown> = {},
@@ -37,7 +49,9 @@ function renderCard(
     ...setters,
     ...ctlOver,
   });
-  render(<DocumentQualityTab ctl={ctl} detail={makeDetail(detailOver)} />);
+  renderWithProviders(
+    <DocumentQualityTab ctl={ctl} detail={makeDetail(detailOver)} />,
+  );
   return { setters, saveQualityMetadata };
 }
 
@@ -78,11 +92,11 @@ describe("DocumentQualityTab editor", () => {
       target: { value: "verified" },
     });
     expect(setters.setQualityStateDraft).toHaveBeenCalledWith("verified");
-    fireEvent.change(screen.getByLabelText("qualityOwnerId"), {
+    fireEvent.change(screen.getByLabelText(/^qualityOwner/), {
       target: { value: "owner-1" },
     });
     expect(setters.setQualityOwnerDraft).toHaveBeenCalledWith("owner-1");
-    fireEvent.change(screen.getByLabelText("reviewerId"), {
+    fireEvent.change(screen.getByLabelText(/^reviewer/), {
       target: { value: "rev-1" },
     });
     expect(setters.setQualityReviewerDraft).toHaveBeenCalledWith("rev-1");
@@ -110,6 +124,19 @@ describe("DocumentQualityTab editor", () => {
       target: { value: "looks good" },
     });
     expect(setters.setQualityNotesDraft).toHaveBeenCalledWith("looks good");
+  });
+
+  it("offers the members by name and keeps someone who has left", async () => {
+    vi.mocked(listTeamMembers).mockResolvedValue({
+      items: [{ user_id: "u-ada", name: "Ada Lovelace" }],
+    } as never);
+    const { setters } = renderCard({ qualityReviewerDraft: "gone-1234-5678" });
+    const owner = await screen.findByRole("combobox", { name: "qualityOwner" });
+    fireEvent.change(owner, { target: { value: "u-ada" } });
+    expect(setters.setQualityOwnerDraft).toHaveBeenCalledWith("u-ada");
+    expect(
+      screen.getByRole("combobox", { name: "reviewer" }),
+    ).toHaveDisplayValue("gone-123");
   });
 
   it("saves quality metadata and shows the pending state", () => {

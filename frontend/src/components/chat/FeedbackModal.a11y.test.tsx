@@ -31,10 +31,7 @@ describe("FeedbackModal accessibility", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog).toHaveAttribute("aria-labelledby", "feedback-modal-title");
-    expect(document.getElementById("feedback-modal-title")).toHaveTextContent(
-      /report an issue/i,
-    );
+    expect(dialog).toHaveAccessibleName(/report an issue/i);
   });
 
   it("uses aria-labelledby pointing to dialog heading when editing", () => {
@@ -43,15 +40,13 @@ describe("FeedbackModal accessibility", () => {
       existingCategory: null,
       existingComment: "test",
     });
-    expect(document.getElementById("feedback-modal-title")).toHaveTextContent(
-      /edit feedback/i,
-    );
+    expect(screen.getByRole("dialog")).toHaveAccessibleName(/edit feedback/i);
   });
 
   it("close button has accessible label", () => {
     renderModal();
     const closeBtn = screen.getByRole("button", {
-      name: /close feedback dialog/i,
+      name: "Close",
     });
     expect(closeBtn).toBeInTheDocument();
   });
@@ -109,10 +104,8 @@ describe("FeedbackModal accessibility", () => {
   it("calling onClose closes the modal when clicking the backdrop", async () => {
     const onClose = vi.fn();
     const user = userEvent.setup();
-    const { container } = renderModal({ onClose });
-    // The outermost div is the backdrop
-    const backdrop = container.firstChild as HTMLElement;
-    await user.click(backdrop);
+    renderModal({ onClose });
+    await user.click(screen.getByTestId("overlay-backdrop"));
     expect(onClose).toHaveBeenCalled();
   });
 });

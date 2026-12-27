@@ -624,7 +624,7 @@ describe("answer quality report", () => {
     });
     fireEvent.click(retry);
     expect(
-      await screen.findByText("No answers in this period"),
+      await screen.findByText("Nothing recorded in this period"),
     ).toBeInTheDocument();
     expect(screen.queryByText("Reasons for negative ratings")).toBeNull();
   });

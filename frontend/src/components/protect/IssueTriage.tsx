@@ -4,12 +4,10 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 
-import {
-  Field,
-  INPUT,
-  MutationError,
-  SECONDARY_BUTTON,
-} from "@/components/protect/ui";
+import { MutationError } from "@/components/protect/parts";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Select, Textarea } from "@/components/ui/Input";
 import { addAiIssueNote, updateAiIssue } from "@/lib/api/ai-security";
 import { protectKeys } from "@/lib/api/protect-keys";
 import { listTeamMembers } from "@/lib/api/team";
@@ -82,68 +80,56 @@ export function IssueTriage({
 
   return (
     <section className="bg-app-subtle space-y-4 rounded-xl p-4">
-      <h3 className="font-bold">{t("issues.triage")}</h3>
+      <h3 className="font-semibold">{t("issues.triage")}</h3>
       {canManage ? (
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label={t("issues.status")}>
-            {(control) => (
-              <select
-                {...control}
-                className={INPUT}
-                value={issue.status}
-                disabled={update.isPending}
-                onChange={(event) =>
-                  update.mutate({ status: event.target.value as IssueStatus })
-                }
-              >
-                {ISSUE_STATUSES.map((key) => (
-                  <option key={key} value={key}>
-                    {t(`status.${key}`)}
-                  </option>
-                ))}
-              </select>
-            )}
+            <Select
+              value={issue.status}
+              disabled={update.isPending}
+              onChange={(event) =>
+                update.mutate({ status: event.target.value as IssueStatus })
+              }
+            >
+              {ISSUE_STATUSES.map((key) => (
+                <option key={key} value={key}>
+                  {t(`status.${key}`)}
+                </option>
+              ))}
+            </Select>
           </Field>
           <Field label={t("issues.severity")}>
-            {(control) => (
-              <select
-                {...control}
-                className={INPUT}
-                value={issue.severity}
-                disabled={update.isPending}
-                onChange={(event) =>
-                  update.mutate({ severity: event.target.value as Severity })
-                }
-              >
-                {SEVERITIES.map((key) => (
-                  <option key={key} value={key}>
-                    {t(`severity.${key}`)}
-                  </option>
-                ))}
-              </select>
-            )}
+            <Select
+              value={issue.severity}
+              disabled={update.isPending}
+              onChange={(event) =>
+                update.mutate({ severity: event.target.value as Severity })
+              }
+            >
+              {SEVERITIES.map((key) => (
+                <option key={key} value={key}>
+                  {t(`severity.${key}`)}
+                </option>
+              ))}
+            </Select>
           </Field>
           <Field label={t("issues.assignee")}>
-            {(control) => (
-              <select
-                {...control}
-                className={INPUT}
-                value={issue.assignee?.user_id ?? ""}
-                disabled={update.isPending}
-                onChange={(event) =>
-                  update.mutate({
-                    assignee_user_id: event.target.value || null,
-                  })
-                }
-              >
-                <option value="">{t("issues.unassigned")}</option>
-                {[...people].map(([userId, name]) => (
-                  <option key={userId} value={userId}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            )}
+            <Select
+              value={issue.assignee?.user_id ?? ""}
+              disabled={update.isPending}
+              onChange={(event) =>
+                update.mutate({
+                  assignee_user_id: event.target.value || null,
+                })
+              }
+            >
+              <option value="">{t("issues.unassigned")}</option>
+              {[...people].map(([userId, name]) => (
+                <option key={userId} value={userId}>
+                  {name}
+                </option>
+              ))}
+            </Select>
           </Field>
         </div>
       ) : (
@@ -161,27 +147,23 @@ export function IssueTriage({
           }}
         >
           <Field label={t("issues.resolutionNote")}>
-            {(control) => (
-              <textarea
-                {...control}
-                className={INPUT}
-                rows={2}
-                maxLength={2000}
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-              />
-            )}
+            <Textarea
+              rows={2}
+              maxLength={2000}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
           </Field>
-          <button
+          <Button
             type="submit"
+            size="sm"
             disabled={
               update.isPending ||
               reason.trim() === (issue.resolution_note ?? "")
             }
-            className={SECONDARY_BUTTON}
           >
             {t("issues.saveResolution")}
-          </button>
+          </Button>
         </form>
       ) : issue.resolution_note ? (
         <p className="text-sm break-words">
@@ -190,14 +172,14 @@ export function IssueTriage({
       ) : null}
       <MutationError error={update.error} />
 
-      <h4 className="text-sm font-bold">{t("issues.notes")}</h4>
+      <h4 className="text-sm font-semibold">{t("issues.notes")}</h4>
       {issue.notes.length === 0 ? (
         <p className="text-app-ink-muted text-sm">{t("issues.noNotes")}</p>
       ) : (
         <ul className="space-y-2">
           {issue.notes.map((item) => (
             <li key={item.id} className="bg-app-surface rounded-lg p-3 text-sm">
-              <p className="text-app-ink-muted text-xs">
+              <p className="text-app-ink-subtle text-sm">
                 {item.author?.display_name ?? t("common.unknown")},{" "}
                 {format.dateTime(new Date(item.created_at), {
                   dateStyle: "medium",
@@ -218,24 +200,20 @@ export function IssueTriage({
           }}
         >
           <Field label={t("issues.newNote")}>
-            {(control) => (
-              <textarea
-                {...control}
-                className={INPUT}
-                rows={3}
-                maxLength={4000}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-              />
-            )}
+            <Textarea
+              rows={3}
+              maxLength={4000}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
           </Field>
-          <button
+          <Button
             type="submit"
+            size="sm"
             disabled={addNote.isPending || !note.trim()}
-            className={SECONDARY_BUTTON}
           >
             {t("issues.addNote")}
-          </button>
+          </Button>
           <MutationError error={addNote.error} />
         </form>
       ) : null}

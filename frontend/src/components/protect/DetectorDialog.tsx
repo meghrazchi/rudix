@@ -5,7 +5,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 
-import { Field, FormActions, INPUT, Overlay } from "@/components/protect/ui";
+import { FormDrawer } from "@/components/admin/kit/FormDrawer";
+import { useChangeError, useFieldError } from "@/components/protect/parts";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Field } from "@/components/ui/Field";
+import { Input, Select, Textarea } from "@/components/ui/Input";
 import { saveContentDetector } from "@/lib/api/content-protection";
 import { protectKeys } from "@/lib/api/protect-keys";
 import type {
@@ -84,6 +88,9 @@ export function DetectorDialog({
   onClose: () => void;
 }) {
   const t = useTranslations("protect");
+  const common = useTranslations("common");
+  const changeError = useChangeError();
+  const fieldError = useFieldError();
   const queryClient = useQueryClient();
   const form = useForm<Form>({
     // The union validates the fields of one kind and drops the others.
@@ -107,85 +114,57 @@ export function DetectorDialog({
   });
 
   return (
-    <Overlay
+    <FormDrawer
       title={detector ? t("detectors.edit") : t("detectors.create")}
+      submitLabel={common("save")}
+      canSubmit
+      pending={save.isPending}
+      error={changeError(save.error)}
+      onSubmit={() => void form.handleSubmit((values) => save.mutate(values))()}
       onClose={onClose}
     >
-      <form
-        className="space-y-4"
-        noValidate
-        onSubmit={form.handleSubmit((values) => save.mutate(values))}
-      >
-        {detector ? null : (
-          <Field label={t("detectors.kind")} hint={t(`kindHelp.${kind}`)}>
-            {(control) => (
-              <select {...control} {...form.register("kind")} className={INPUT}>
-                {CREATABLE.map((key) => (
-                  <option key={key} value={key}>
-                    {t(`kind.${key}`)}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-        )}
-        <Field label={t("common.name")} error={errors.name?.message}>
-          {(control) => (
-            <input {...control} {...form.register("name")} className={INPUT} />
+      {detector ? null : (
+        <Field label={t("detectors.kind")} hint={t(`kindHelp.${kind}`)}>
+          <Select {...form.register("kind")}>
+            {CREATABLE.map((key) => (
+              <option key={key} value={key}>
+                {t(`kind.${key}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
+      <Field label={t("common.name")} error={fieldError(errors.name?.message)}>
+        <Input {...form.register("name")} />
+      </Field>
+      {FIELDS[kind].map(({ name, rows }) => (
+        <Field
+          key={name}
+          label={t(`detectorField.${name}`)}
+          hint={t(`detectorFieldHint.${name}`)}
+          error={fieldError(errors[name]?.message)}
+        >
+          {rows ? (
+            <Textarea {...form.register(name)} rows={rows} />
+          ) : (
+            <Input {...form.register(name)} />
           )}
         </Field>
-        {FIELDS[kind].map(({ name, rows }) => (
-          <Field
-            key={name}
-            label={t(`detectorField.${name}`)}
-            hint={t(`detectorFieldHint.${name}`)}
-            error={errors[name]?.message}
-          >
-            {(control) =>
-              rows ? (
-                <textarea
-                  {...control}
-                  {...form.register(name)}
-                  rows={rows}
-                  className={INPUT}
-                />
-              ) : (
-                <input
-                  {...control}
-                  {...form.register(name)}
-                  className={INPUT}
-                />
-              )
-            }
-          </Field>
-        ))}
-        {kind === "regex" ? (
-          <label className="flex items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" {...form.register("ignore_case")} />
-            {t("detectorField.ignore_case")}
-          </label>
-        ) : null}
-        {kind === "topic" ? (
-          <div>
-            <label className="flex items-center gap-2 text-sm font-semibold">
-              <input type="checkbox" {...form.register("blocks_answers")} />
-              {t("detectors.blocksAnswers")}
-            </label>
-            <p className="text-app-ink-muted text-xs">
-              {t("detectors.blocksAnswersHint")}
-            </p>
-          </div>
-        ) : null}
-        <label className="flex items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" {...form.register("enabled")} />
-          {t("detectors.enabled")}
-        </label>
-        <FormActions
-          pending={save.isPending}
-          error={save.error}
-          onCancel={onClose}
+      ))}
+      {kind === "regex" ? (
+        <Checkbox
+          label={t("detectorField.ignore_case")}
+          {...form.register("ignore_case")}
         />
-      </form>
-    </Overlay>
+      ) : null}
+      {kind === "topic" ? (
+        <Checkbox
+          label={t("detectors.blocksAnswers")}
+          description={t("detectors.blocksAnswersHint")}
+          {...form.register("blocks_answers")}
+        />
+      ) : null}
+      <Checkbox label={t("detectors.enabled")} {...form.register("enabled")} />
+    </FormDrawer>
   );
 }

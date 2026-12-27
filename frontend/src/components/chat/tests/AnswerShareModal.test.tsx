@@ -48,6 +48,9 @@ function render(onClose = vi.fn()) {
 // ─── server ──────────────────────────────────────────────────────────────────
 
 const server = setupServer(
+  http.get(`${apiBaseUrl}/team/members`, () =>
+    HttpResponse.json({ detail: "No" }, { status: 403 }),
+  ),
   http.get(`${apiBaseUrl}/chat/messages/:id/shares`, () =>
     HttpResponse.json({ items: [], total: 0 }),
   ),
@@ -130,8 +133,9 @@ describe("AnswerShareModal", () => {
   it("shows specific_users textarea when Specific users access mode is selected", async () => {
     render();
     await screen.findByRole("dialog");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Specific users" }),
+    await userEvent.selectOptions(
+      screen.getByLabelText("Access"),
+      "specific_users",
     );
     expect(screen.getByPlaceholderText(/uuid-1, uuid-2/)).toBeInTheDocument();
   });
@@ -139,8 +143,9 @@ describe("AnswerShareModal", () => {
   it("disables Generate link when specific_users mode has empty user list", async () => {
     render();
     await screen.findByRole("dialog");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Specific users" }),
+    await userEvent.selectOptions(
+      screen.getByLabelText("Access"),
+      "specific_users",
     );
     const btn = screen.getByRole("button", { name: "Generate link" });
     expect(btn).toBeDisabled();
@@ -150,16 +155,14 @@ describe("AnswerShareModal", () => {
     render();
     await screen.findByRole("dialog");
     await userEvent.click(screen.getByRole("checkbox"));
-    expect(
-      screen.getByPlaceholderText(/Enter link password/),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Enter link password/)).toBeInTheDocument();
   });
 
   it("disables Generate link when password enabled but too short", async () => {
     render();
     await screen.findByRole("dialog");
     await userEvent.click(screen.getByRole("checkbox"));
-    const passwordInput = screen.getByPlaceholderText(/Enter link password/);
+    const passwordInput = screen.getByLabelText(/Enter link password/);
     await userEvent.type(passwordInput, "ab");
     expect(
       screen.getByRole("button", { name: "Generate link" }),

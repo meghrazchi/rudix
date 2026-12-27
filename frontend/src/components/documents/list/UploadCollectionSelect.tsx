@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 
 import type { CollectionListItemResponse } from "@/lib/api/collections";
 import type { CollectionSearchList } from "@/components/collections/useCollectionSearchList";
+import { Field } from "@/components/ui/Field";
+import { Select } from "@/components/ui/Input";
 import { LoadMoreFooter } from "@/components/pagination/LoadMoreFooter";
 import { PickerSearchInput } from "@/components/pagination/PickerSearchInput";
 
@@ -47,9 +49,6 @@ export function UploadCollectionSelect({
 
   return (
     <div className="sm:col-span-2">
-      <label className="text-app-ink-muted mb-1 block text-xs font-semibold">
-        {t("collectionLabel")}
-      </label>
       {collectionSearch ? (
         <PickerSearchInput
           className="mb-2"
@@ -60,23 +59,24 @@ export function UploadCollectionSelect({
           disabled={disabled}
         />
       ) : null}
-      <select
-        value={value}
-        onChange={(e) => {
-          const nextId = e.target.value;
-          setPicked(options.find((c) => c.collection_id === nextId) ?? null);
-          onChange(nextId);
-        }}
-        className="border-app-border-control bg-app-surface text-app-ink focus:ring-app-accent/20 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2"
-        disabled={disabled}
-      >
-        <option value="">{t("collectionNone")}</option>
-        {options.map((c) => (
-          <option key={c.collection_id} value={c.collection_id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
+      <Field label={t("collectionLabel")}>
+        <Select
+          value={value}
+          onChange={(e) => {
+            const nextId = e.target.value;
+            setPicked(options.find((c) => c.collection_id === nextId) ?? null);
+            onChange(nextId);
+          }}
+          disabled={disabled}
+        >
+          <option value="">{t("collectionNone")}</option>
+          {options.map((c) => (
+            <option key={c.collection_id} value={c.collection_id}>
+              {c.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
       {collectionSearch ? (
         <LoadMoreFooter
           shown={collections.length}

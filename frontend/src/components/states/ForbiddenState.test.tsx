@@ -8,7 +8,7 @@ describe("ForbiddenState", () => {
     render(<ForbiddenState />);
 
     expect(
-      screen.getByRole("heading", { name: "Forbidden" }),
+      screen.getByRole("heading", { name: "You do not have access" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to chat" })).toHaveAttribute(
       "href",
@@ -64,20 +64,5 @@ describe("ForbiddenState", () => {
     } finally {
       process.env = originalEnv;
     }
-  });
-
-  it("lets a page override the translated eyebrow, region and trace labels", () => {
-    render(
-      <ForbiddenState
-        requestId="req-403-abc"
-        eyebrow="Custom eyebrow"
-        ariaLabel="Custom region"
-        traceIdLabel="Trace:"
-      />,
-    );
-
-    expect(screen.getByText("Custom eyebrow")).toBeInTheDocument();
-    expect(screen.getByLabelText("Custom region")).toBeInTheDocument();
-    expect(screen.getByText("Trace:")).toBeInTheDocument();
   });
 });

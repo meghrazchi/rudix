@@ -130,12 +130,12 @@ export function ResetPasswordForm() {
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               {...form.register("password")}
-              className={`${inputClassName} pr-24`}
+              className={`${inputClassName} pe-24`}
             />
             <button
               type="button"
               onClick={() => setShowPassword((value) => !value)}
-              className="text-site-ink-muted absolute top-1/2 right-2.5 -translate-y-1/2 text-xs font-semibold"
+              className="text-site-ink-muted absolute end-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold"
             >
               {showPassword ? common("hidePassword") : common("showPassword")}
             </button>

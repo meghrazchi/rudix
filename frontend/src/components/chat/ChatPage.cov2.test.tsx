@@ -221,7 +221,7 @@ describe("ChatPage overlays", () => {
     h.overlays.isShareModalOpen = true;
     renderPage();
     await userEvent.click(
-      screen.getByRole("button", { name: "close share s1 Title" }),
+      await screen.findByRole("button", { name: "close share s1 Title" }),
     );
     expect(h.overlays.setIsShareModalOpen).toHaveBeenCalledWith(false);
   });

@@ -160,7 +160,7 @@ describe("CollectionsPage", () => {
     expect(screen.getAllByText("Org-wide").length).toBeGreaterThan(0);
   });
 
-  it("opens create dialog when 'New Collection' button is clicked", async () => {
+  it("opens create dialog when 'New collection' button is clicked", async () => {
     mockCollectionsApi.listCollections.mockResolvedValue(EMPTY_LIST);
 
     renderWithProviders(<CollectionsPage />, { queryClient });
@@ -174,7 +174,7 @@ describe("CollectionsPage", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: "New Collection" }),
+      screen.getByRole("heading", { name: "New collection" }),
     ).toBeInTheDocument();
     expect(
       screen.getByPlaceholderText("e.g. Engineering Handbook"),

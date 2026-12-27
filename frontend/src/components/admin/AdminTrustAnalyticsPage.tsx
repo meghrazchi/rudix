@@ -5,10 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { FactList } from "@/components/admin/insights/FactList";
 import { periodWindows } from "@/components/admin/insights/period";
-import {
-  PeriodSelect,
-  usePeriod,
-} from "@/components/admin/insights/PeriodSelect";
+import { usePeriod } from "@/components/admin/insights/PeriodSelect";
 import { Section } from "@/components/admin/insights/Section";
 import { useFigures } from "@/components/admin/insights/use-figures";
 import { shares, trendRows } from "@/components/admin/quality/quality-data";
@@ -26,7 +23,7 @@ import { isForbiddenError } from "@/lib/forbidden";
 /** How far answers can be trusted (tab of the answer quality page). */
 export function AdminTrustAnalyticsPage() {
   const t = useTranslations("answerQuality.trust");
-  const [period, setPeriod] = usePeriod();
+  const [period] = usePeriod();
   const { current, previous } = periodWindows(period);
   const now = useQuery({
     queryKey: queryKeys.admin.trustAnalytics(current),
@@ -47,7 +44,6 @@ export function AdminTrustAnalyticsPage() {
   }
   return (
     <div className="space-y-6 px-4 py-6 lg:px-8">
-      <PeriodSelect value={period} onChange={setPeriod} />
       <SectionState
         isLoading={now.isPending}
         error={now.error}

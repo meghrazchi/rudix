@@ -23,10 +23,6 @@ export type QualityGateRunListResponse = Served<
   Schemas["QualityGateRunListResponse"]
 >;
 
-export type QualityGateReportResponse = Served<
-  Schemas["QualityGateReportResponse"]
->;
-
 export type CreateQualityGateRequest = Schemas["CreateQualityGateRequest"];
 
 export type UpdateQualityGateRequest = Schemas["UpdateQualityGateRequest"];
@@ -105,14 +101,6 @@ export async function getQualityGateRun(
   );
 }
 
-export async function getQualityGateReport(
-  gateRunId: string,
-): Promise<QualityGateReportResponse> {
-  return apiRequest<QualityGateReportResponse>(
-    `/quality-gates/runs/${encodeURIComponent(gateRunId)}/report`,
-  );
-}
-
 export async function overrideQualityGateRun(
   gateRunId: string,
   payload: QualityGateOverrideRequest,
@@ -120,5 +108,14 @@ export async function overrideQualityGateRun(
   return apiRequest<QualityGateRunResponse>(
     `/quality-gates/runs/${encodeURIComponent(gateRunId)}/override`,
     { method: "POST", json: payload },
+  );
+}
+
+export async function downloadQualityGateReport(
+  gateRunId: string,
+): Promise<Blob> {
+  return apiRequest<Blob>(
+    `/quality-gates/runs/${encodeURIComponent(gateRunId)}/report/download`,
+    { responseType: "blob" },
   );
 }

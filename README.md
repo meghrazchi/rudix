@@ -149,17 +149,13 @@ Supported document types include:
 
 ## RAG Pipeline Explorer UI (`/rag-pipeline`)
 
-![Rudix Pipeline Explorer screenshot showing RAG document ingestion and query stage diagnostics](docs/screenshots/pipeline_explorer.png)
+The page shows what happened to one document, question or quality test:
 
-The Pipeline Explorer page gives users a live view of the RAG execution flow and node-level diagnostics:
-
-- Visual graph of ingestion and query stages (`Upload`, `Extract`, `Chunk`, `Embed`, `Upsert`, `Retrieve`, `Rerank`, `LLM`)
-- Distinct node statuses (`queued`, `processing`, `success`, `failed`) for fast operational triage
-- Run controls for loading a specific pipeline run with optional run/document/organization context
-- Right-side details panel for the selected node: inputs, outputs, config, metrics, and logs
+- Choose a document (with search) or one of your recent questions; no run numbers to type
+- One row per step with its status and duration, refreshed while the run is in progress
+- The step that failed is named first, with its reason
+- Details of a step on request: measurements, inputs, results, settings and log lines
 - Permission-aware and error-safe behavior for protected run data
-
-This page is designed for debugging pipeline behavior, validating processing progress, and inspecting failures without querying raw backend logs directly.
 
 ---
 
@@ -171,7 +167,6 @@ This page is designed for debugging pipeline behavior, validating processing pro
 - React
 - TypeScript
 - Tailwind CSS
-- React Flow
 - TanStack Query
 - Zustand
 - React Hook Form

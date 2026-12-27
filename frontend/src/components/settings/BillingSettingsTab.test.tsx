@@ -283,8 +283,17 @@ describe("limits", () => {
 });
 
 describe("usage", () => {
+  it("sends those who have the usage page there", async () => {
+    open("owner");
+    const part = await section("Usage");
+    expect(
+      within(part).getByRole("link", { name: "Usage and cost" }),
+    ).toHaveAttribute("href", "/admin/insights/usage");
+    expect(api.current.callsTo(ENDPOINTS.USAGE)).toHaveLength(0);
+  });
+
   it("shows the figures and loads another period", async () => {
-    open();
+    open("billing_admin");
     const part = await section("Usage");
     expect(await within(part).findByText("$109.40")).toBeInTheDocument();
     expect(within(part).getByText("4,321")).toBeInTheDocument();
@@ -306,7 +315,7 @@ describe("usage", () => {
         avg_latency_ms: null,
       }),
     });
-    open();
+    open("billing_admin");
     expect(await screen.findByText("No cost was recorded")).toBeInTheDocument();
   });
 });
@@ -371,7 +380,7 @@ describe("errors", () => {
         [...paths, "/billing/plans"].map((path) => [path, apiFailure(503)]),
       ),
     );
-    open();
+    open("billing_admin");
     for (const [name, path] of [
       ["Plans", "/billing/plans"],
       ["Your plan", ENDPOINTS.PLAN],

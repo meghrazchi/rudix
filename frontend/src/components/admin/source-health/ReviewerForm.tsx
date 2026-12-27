@@ -5,10 +5,10 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { PersonPicker } from "@/components/admin/access/PersonPicker";
+import type { PickerOption } from "@/components/admin/kit/SearchPicker";
 import { FormDrawer } from "@/components/admin/kit/FormDrawer";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
-import type { OrgMemberResult } from "@/lib/api/access-debugger";
 import { updateCollection } from "@/lib/api/collections";
 import { updateDocumentTrustStatus } from "@/lib/api/documents";
 import { getApiErrorMessage } from "@/lib/api/errors";
@@ -25,21 +25,16 @@ export function ReviewerForm({
   onSaved: () => void;
 }) {
   const t = useTranslations("adminSourceHealth");
-  const [person, setPerson] = useState<OrgMemberResult | null>(
+  const [person, setPerson] = useState<PickerOption | null>(
     row.owner_id
-      ? {
-          user_id: row.owner_id,
-          email: "",
-          display_name: row.owner_name ?? row.owner_id,
-          role: "",
-        }
+      ? { id: row.owner_id, name: row.owner_name ?? row.owner_id }
       : null,
   );
   const [dueDate, setDueDate] = useState("");
   const mutation = useMutation({
     mutationFn: async () => {
       const review = {
-        review_owner_id: person?.user_id ?? null,
+        review_owner_id: person?.id ?? null,
         review_due_date: dueDate || null,
       };
       if (row.source_type === "collection") {

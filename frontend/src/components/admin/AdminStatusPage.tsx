@@ -18,6 +18,7 @@ import { PageContainer } from "@/components/templates/PageContainer";
 import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/table/DataTable";
 import type { TableColumn } from "@/components/ui/table/types";
+import { useUrlFilter, useUrlPage } from "@/components/ui/use-url-state";
 import {
   getStatusSnapshot,
   listIncidents,
@@ -41,9 +42,15 @@ export function AdminStatusPage() {
   const t = useTranslations("adminStatus");
   const nav = useTranslations("nav.items.incidents");
   const allowed = canViewAdminUsage(useAuthSession().state.session?.role);
-  const [status, setStatus] = useState<string | null>(null);
-  const [severity, setSeverity] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useUrlFilter<string>("status", [
+    OPEN,
+    ...INCIDENT_STATUSES,
+  ]);
+  const [severity, setSeverity] = useUrlFilter<string>(
+    "severity",
+    INCIDENT_SEVERITIES,
+  );
+  const [page, setPage] = useUrlPage();
   const [opened, setOpened] = useState<IncidentSummary | null>(null);
   const [reporting, setReporting] = useState(false);
   const query: IncidentsQuery = {

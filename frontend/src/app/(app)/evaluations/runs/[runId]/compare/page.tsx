@@ -1,16 +1,8 @@
-import { ComparePage } from "@/components/evaluations/run-center/ComparePage";
+import { ComparePage } from "@/components/evaluations/compare/ComparePage";
 
-type CompareRoutePageProps = {
-  params: Promise<{ runId: string }>;
-  searchParams: Promise<{ reference?: string }>;
-};
+type Props = { params: Promise<{ runId: string }> };
 
-export default async function EvaluationRunCompareRoutePage({
-  params,
-  searchParams,
-}: CompareRoutePageProps) {
+export default async function EvaluationCompareRoutePage({ params }: Props) {
   const { runId } = await params;
-  const { reference } = await searchParams;
-
-  return <ComparePage runId={runId} initialReference={reference} />;
+  return <ComparePage runId={runId} />;
 }

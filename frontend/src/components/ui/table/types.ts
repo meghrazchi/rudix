@@ -26,6 +26,8 @@ export type TableFilter = {
   options: readonly { value: string; label: string }[];
   /** Null means "no filter". */
   value: string | null;
+  /** Value the list starts with; an empty list then is not "no matches". */
+  initial?: string;
   onChange: (value: string | null) => void;
 };
 

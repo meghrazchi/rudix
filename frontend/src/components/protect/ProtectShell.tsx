@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import clsx from "clsx";
 import { useTranslations } from "next-intl";
 
 import { ForbiddenState } from "@/components/states/ForbiddenState";
+import { PageContainer } from "@/components/templates/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useEffectivePermissions } from "@/lib/use-permissions";
 
@@ -30,60 +31,84 @@ export const PROTECT_GROUPS = [
   { key: "setup", pages: [["settings", "/protect/settings"]] },
 ] as const;
 
-/** Heading, sub-navigation, and access check around every Protect page. */
+type ProtectPageKey = (typeof PROTECT_GROUPS)[number]["pages"][number][0];
+
+/** Checks the permission for the whole area. */
 export function ProtectShell({ children }: { children: ReactNode }) {
   const t = useTranslations("protect");
-  const pathname = usePathname();
   const { hasPermission } = useEffectivePermissions();
-
-  if (!hasPermission("ai_security:view")) {
-    return (
-      <section className="px-4 py-5 lg:px-8 lg:py-8">
-        <ForbiddenState
-          title={t("access.title")}
-          description={t("access.description")}
-        />
-      </section>
-    );
-  }
+  if (hasPermission("ai_security:view")) return <>{children}</>;
   return (
-    <section className="space-y-6 px-4 py-5 lg:px-8 lg:py-8">
-      <PageHeader title={t("title")} description={t("description")} />
-      <nav
-        aria-label={t("nav.label")}
-        className="border-app-border flex flex-wrap gap-x-8 gap-y-3 border-b pb-3"
-      >
-        {PROTECT_GROUPS.map((group) => (
-          <div key={group.key}>
-            <p className="text-app-ink-muted mb-1 text-xs font-semibold">
-              {t(`nav.${group.key}`)}
-            </p>
-            <ul className="flex flex-wrap gap-1">
-              {group.pages.map(([page, href]) => {
-                const active =
-                  pathname === href ||
-                  (href !== "/protect" && pathname.startsWith(`${href}/`));
-                return (
-                  <li key={page}>
-                    <Link
-                      href={href}
-                      aria-current={active ? "page" : undefined}
-                      className={`block rounded-lg px-3 py-1.5 text-sm font-semibold ${
-                        active
-                          ? "bg-app-accent-soft text-app-accent"
-                          : "text-app-ink-muted hover:bg-app-muted"
-                      }`}
-                    >
-                      {t(`nav.${page}`)}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
+    <PageContainer>
+      <ForbiddenState
+        title={t("access.title")}
+        description={t("access.description")}
+      />
+    </PageContainer>
+  );
+}
+
+function ProtectNav({ current }: { current: ProtectPageKey }) {
+  const t = useTranslations("protect.nav");
+  return (
+    <nav
+      aria-label={t("label")}
+      className="border-app-border flex flex-wrap gap-x-8 gap-y-3 border-b pb-3"
+    >
+      {PROTECT_GROUPS.map((group) => (
+        <div key={group.key}>
+          <p className="text-app-ink-subtle mb-1 text-xs font-medium">
+            {t(group.key)}
+          </p>
+          <ul className="-ms-3 flex flex-wrap gap-1">
+            {group.pages.map(([page, href]) => (
+              <li key={page}>
+                <Link
+                  href={href}
+                  aria-current={page === current ? "page" : undefined}
+                  className={clsx(
+                    "app-focus block rounded-lg px-3 py-1.5 text-sm font-medium",
+                    page === current
+                      ? "bg-app-accent-soft text-app-accent"
+                      : "text-app-ink-muted hover:bg-app-muted",
+                  )}
+                >
+                  {t(page)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+/** One page of AI Protect: title and actions, the area's pages, content. */
+export function ProtectPage({
+  page,
+  title,
+  description,
+  actions,
+  children,
+}: {
+  page: ProtectPageKey;
+  /** The name in the navigation is used when left out. */
+  title?: string;
+  description: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const t = useTranslations("protect.nav");
+  return (
+    <PageContainer>
+      <PageHeader
+        title={title ?? t(page)}
+        description={description}
+        actions={actions}
+      />
+      <ProtectNav current={page} />
       {children}
-    </section>
+    </PageContainer>
   );
 }

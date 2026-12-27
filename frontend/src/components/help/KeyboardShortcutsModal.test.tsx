@@ -1,35 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { NextIntlClientProvider } from "next-intl";
 
 import { KeyboardShortcutsModal } from "@/components/help/KeyboardShortcutsModal";
-
-const messages = {
-  help: {
-    keyboardShortcutsTitle: "Keyboard shortcuts",
-    close: "Close",
-    shortcuts: {
-      search: "Open global search",
-      openShortcuts: "Open keyboard shortcuts",
-      submitMessage: "Send chat message",
-      closeOverlay: "Close overlay or menu",
-      focusNext: "Move focus forward",
-      focusPrevious: "Move focus backward",
-      groups: {
-        navigation: "Navigation",
-        chat: "Chat",
-        overlays: "Overlays & Focus",
-      },
-    },
-  },
-};
+import { renderWithProviders } from "@/test/render";
 
 function renderModal(isOpen: boolean, onClose: () => void = vi.fn()) {
-  return render(
-    <NextIntlClientProvider locale="en" messages={messages}>
-      <KeyboardShortcutsModal isOpen={isOpen} onClose={onClose} />
-    </NextIntlClientProvider>,
+  return renderWithProviders(
+    <KeyboardShortcutsModal isOpen={isOpen} onClose={onClose} />,
   );
 }
 
@@ -64,10 +42,9 @@ describe("KeyboardShortcutsModal", () => {
 
   it("calls onClose when backdrop is clicked", async () => {
     const onClose = vi.fn();
-    const { container } = renderModal(true, onClose);
+    renderModal(true, onClose);
 
-    const backdrop = container.firstChild as HTMLElement;
-    await userEvent.click(backdrop);
+    await userEvent.click(screen.getByTestId("overlay-backdrop"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

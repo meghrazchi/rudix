@@ -173,7 +173,7 @@ describe("AdminVectorIndexPage", () => {
     mocks.getVectorIndexStatus.mockRejectedValue(apiError(403));
     renderPage();
 
-    await screen.findByRole("region", { name: "Forbidden state" });
+    await screen.findByRole("region", { name: "No access" });
     expect(
       screen.queryByRole("heading", { name: "Search index" }),
     ).not.toBeInTheDocument();
@@ -183,7 +183,7 @@ describe("AdminVectorIndexPage", () => {
     mocks.authState = session("member");
     renderPage();
 
-    await screen.findByRole("region", { name: "Forbidden state" });
+    await screen.findByRole("region", { name: "No access" });
     expect(
       screen.queryByRole("heading", { name: "Search index" }),
     ).not.toBeInTheDocument();

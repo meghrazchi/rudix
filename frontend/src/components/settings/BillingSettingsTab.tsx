@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { Section } from "@/components/admin/insights/Section";
 import { ContactSection } from "@/components/settings/billing/ContactSection";
 import { InvoiceSection } from "@/components/settings/billing/InvoiceSection";
 import {
@@ -15,7 +16,7 @@ import { PlanSection } from "@/components/settings/billing/PlanSection";
 import { UsageSection } from "@/components/settings/billing/UsageSection";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { PageContainer } from "@/components/templates/PageContainer";
-import { buttonClass } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import {
   getBillingCapabilities,
@@ -23,7 +24,9 @@ import {
   getBillingSubscription,
 } from "@/lib/api/billing";
 import { queryKeys } from "@/lib/api/query";
+import { canViewAdminUsage } from "@/lib/dashboard";
 import { publicEnv } from "@/lib/public-env";
+import { useAuthSession } from "@/lib/use-auth-session";
 import { usePermissions } from "@/lib/use-permissions";
 
 /** Payments, plan, limits, usage, invoices and the billing contact. */
@@ -31,6 +34,8 @@ export function BillingSettingsTab() {
   const t = useTranslations("settings.billing");
   const tNav = useTranslations("nav.items.billing");
   const { hasPermission } = usePermissions();
+  // Owners and admins have a page for usage; these figures would repeat it.
+  const hasUsagePage = canViewAdminUsage(useAuthSession().state.session?.role);
   const canManage = hasPermission("billing:manage");
   const canView = canManage || hasPermission("billing:view");
   const capabilities = getBillingCapabilities();
@@ -103,7 +108,17 @@ export function BillingSettingsTab() {
         ) : plan.data ? (
           <PlanLimits plan={plan.data} />
         ) : null}
-        {capabilities.usageEnabled ? <UsageSection /> : null}
+        {!capabilities.usageEnabled ? null : hasUsagePage ? (
+          <Section
+            title={t("usage.title")}
+            description={t("usage.elsewhere")}
+            actions={
+              <Button href="/admin/insights/usage">{t("usage.open")}</Button>
+            }
+          />
+        ) : (
+          <UsageSection />
+        )}
         {capabilities.invoicesEnabled ? (
           <InvoiceSection estimated={withoutProvider} />
         ) : null}

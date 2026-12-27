@@ -36,7 +36,7 @@ beforeEach(() => {
 it("is closed for people who are not admins", () => {
   m.state = { status: "anonymous", session: null };
   renderWithProviders(<AdminChatToolsPage />);
-  expect(screen.getByText("Forbidden")).toBeInTheDocument();
+  expect(screen.getByText("You do not have access")).toBeInTheDocument();
   expect(m.load).not.toHaveBeenCalled();
 });
 

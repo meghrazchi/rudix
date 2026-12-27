@@ -101,10 +101,6 @@ describe("trust in answers", () => {
         isNow(call) ? trust() : trust({ avg_confidence_score: 0.75 }),
     });
     render();
-    fireEvent.change(screen.getByRole("combobox", { name: "Period" }), {
-      target: { value: "7d" },
-    });
-    expect(replace.mock.calls[0][0]).toBe("/admin/insights/quality?period=7d");
     expect(await screen.findByText("+5 points")).toBeInTheDocument();
     expect(
       screen.getByText("90% answered, 60% with high trust."),
@@ -149,13 +145,14 @@ describe("trust in answers", () => {
   it("explains an empty period, a refusal and a failure", async () => {
     api.current.reply({ [TRUST]: trust({ total_answers: 0 }) });
     const empty = render();
-    expect(await screen.findByText("No answers in this period")).toBeVisible();
+    expect(
+      await screen.findByText("Nothing recorded in this period"),
+    ).toBeVisible();
     empty.unmount();
     api.current.reply({ [TRUST]: apiFailure(403) });
     const refused = render();
-    await waitFor(() =>
-      expect(screen.queryByRole("combobox", { name: "Period" })).toBeNull(),
-    );
+    await waitFor(() => expect(api.current.callsTo(TRUST)).not.toHaveLength(0));
+    expect(await screen.findByLabelText("No access")).toBeVisible();
     refused.unmount();
     api.current.reply({ [TRUST]: apiFailure(500) });
     render();

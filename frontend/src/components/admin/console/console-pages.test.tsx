@@ -293,6 +293,20 @@ describe("admin pages made of tabs", () => {
     }
   });
 
+  it.each([
+    [AnswerQualityPage, "gaps", null],
+    [SystemHealthPage, "services", "components"],
+  ])("puts the period of %o at the top right", async (Page, tab, without) => {
+    state.tab = tab;
+    const view = render(<Page />);
+    expect(screen.getByLabelText("Period")).toBeInTheDocument();
+    view.unmount();
+    if (!without) return;
+    state.tab = without;
+    render(<Page />);
+    expect(screen.queryByLabelText("Period")).toBeNull();
+  });
+
   it("shows the keys tab only with its own permission", async () => {
     state.permissions = new Set(["model_credentials:view"]);
     state.tab = "keys";

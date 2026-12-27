@@ -15,7 +15,13 @@ import {
   toThresholds,
   type ThresholdValue,
 } from "@/components/protect/thresholds";
-import { Field, FormActions, INPUT, Overlay } from "@/components/protect/ui";
+import { FormDrawer } from "@/components/admin/kit/FormDrawer";
+import { Disclosure } from "@/components/admin/kit/Section";
+import { useChangeError, useFieldError } from "@/components/protect/parts";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Field } from "@/components/ui/Field";
+import { Input, Select } from "@/components/ui/Input";
+import { Drawer } from "@/components/ui/Overlay";
 import { saveAiPolicy } from "@/lib/api/ai-security";
 import { protectKeys } from "@/lib/api/protect-keys";
 import {
@@ -60,17 +66,23 @@ function initialValues(
   };
 }
 
-function PolicyFormFields({
+function PolicyEditor({
   policy,
-  detector,
+  available,
+  first,
   onClose,
 }: {
   policy: AiPolicy | null;
-  detector: PolicyDetector;
+  available: PolicyDetector[];
+  first: PolicyDetector;
   onClose: () => void;
 }) {
   const t = useTranslations("protect");
+  const common = useTranslations("common");
+  const changeError = useChangeError();
+  const fieldError = useFieldError();
   const queryClient = useQueryClient();
+  const [detector, setDetector] = useState(first);
   const fields = useMemo(() => thresholdFields(detector), [detector]);
   const form = useForm<PolicyForm>({
     resolver: zodResolver(
@@ -102,50 +114,44 @@ function PolicyFormFields({
     ? [...new Set([...detector.actions, policy.action])]
     : detector.actions;
 
+  function chooseDetector(key: string) {
+    const next = available.find((item) => item.key === key) as PolicyDetector;
+    setDetector(next);
+    form.reset({
+      ...initialValues(null, next),
+      name: form.getValues("name"),
+    });
+  }
+
   return (
-    <form
-      className="space-y-4"
-      noValidate
-      onSubmit={form.handleSubmit((data) => save.mutate(data))}
+    <FormDrawer
+      title={policy ? t("policies.edit") : t("policies.create")}
+      submitLabel={common("save")}
+      canSubmit
+      pending={save.isPending}
+      error={changeError(save.error)}
+      onSubmit={() => void form.handleSubmit((data) => save.mutate(data))()}
+      onClose={onClose}
     >
-      <Field label={t("common.name")} error={errors.name?.message}>
-        {(control) => (
-          <input {...control} {...form.register("name")} className={INPUT} />
-        )}
+      <Field label={t("common.name")} error={fieldError(errors.name?.message)}>
+        <Input {...form.register("name")} />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("issues.severity")}>
-          {(control) => (
-            <select
-              {...control}
-              {...form.register("severity")}
-              className={INPUT}
-            >
-              {SEVERITIES.map((key) => (
-                <option key={key} value={key}>
-                  {t(`severity.${key}`)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label={t("policies.appliesTo")}>
-          {(control) => (
-            <select
-              {...control}
-              {...form.register("applies_to")}
-              className={INPUT}
-            >
-              {POLICY_TARGETS.map((key) => (
-                <option key={key} value={key}>
-                  {t(`target.${key}`)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <ThresholdInputs fields={fields} form={form} />
-      </div>
+      <Field
+        label={t("policies.detector")}
+        hint={t(`detectorHelp.${detector.key}`)}
+      >
+        <Select
+          value={detector.key}
+          disabled={policy !== null}
+          onChange={(event) => chooseDetector(event.target.value)}
+        >
+          {available.map((item) => (
+            <option key={item.key} value={item.key}>
+              {t(`detector.${item.key}`)}
+            </option>
+          ))}
+        </Select>
+      </Field>
       <Field
         label={t("policies.action")}
         hint={
@@ -154,27 +160,48 @@ function PolicyFormFields({
             : t("policies.actionLimited")
         }
       >
-        {(control) => (
-          <select {...control} {...form.register("action")} className={INPUT}>
-            {actions.map((key) => (
-              <option key={key} value={key}>
-                {t(`action.${key}`)}
-              </option>
-            ))}
-          </select>
-        )}
+        <Select {...form.register("action")}>
+          {actions.map((key) => (
+            <option key={key} value={key}>
+              {t(`action.${key}`)}
+            </option>
+          ))}
+        </Select>
       </Field>
-      <label className="flex items-center gap-2 text-sm font-semibold">
-        <input type="checkbox" {...form.register("enabled")} />
-        {t("policies.enabled")}
-      </label>
       <PolicyPreview detector={detector.key} values={values} />
-      <FormActions
-        pending={save.isPending}
-        error={save.error}
-        onCancel={onClose}
-      />
-    </form>
+      <Disclosure
+        label={t("common.more")}
+        defaultOpen={policy !== null || Boolean(errors.thresholds)}
+      >
+        <div className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("issues.severity")}>
+              <Select {...form.register("severity")}>
+                {SEVERITIES.map((key) => (
+                  <option key={key} value={key}>
+                    {t(`severity.${key}`)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label={t("policies.appliesTo")}>
+              <Select {...form.register("applies_to")}>
+                {POLICY_TARGETS.map((key) => (
+                  <option key={key} value={key}>
+                    {t(`target.${key}`)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <ThresholdInputs fields={fields} form={form} />
+          </div>
+          <Checkbox
+            label={t("policies.enabled")}
+            {...form.register("enabled")}
+          />
+        </div>
+      </Disclosure>
+    </FormDrawer>
   );
 }
 
@@ -188,46 +215,24 @@ export function PolicyDialog({
   list: PolicyList;
   onClose: () => void;
 }) {
-  const t = useTranslations("protect");
+  const t = useTranslations("protect.policies");
   const available = list.detectors.filter((item) => item.available);
-  const [key, setKey] = useState<string>(policy?.detector ?? available[0]?.key);
-  const detector = available.find((item) => item.key === key);
-
+  const first = policy
+    ? available.find((item) => item.key === policy.detector)
+    : available[0];
+  if (!first) {
+    return (
+      <Drawer open title={t(policy ? "edit" : "create")} onClose={onClose}>
+        <p>{t("unavailable")}</p>
+      </Drawer>
+    );
+  }
   return (
-    <Overlay
-      title={policy ? t("policies.edit") : t("policies.create")}
+    <PolicyEditor
+      policy={policy}
+      available={available}
+      first={first}
       onClose={onClose}
-    >
-      <div className="space-y-4">
-        <Field
-          label={t("policies.detector")}
-          hint={detector ? t(`detectorHelp.${detector.key}`) : undefined}
-        >
-          {(control) => (
-            <select
-              {...control}
-              value={key}
-              disabled={policy !== null}
-              onChange={(event) => setKey(event.target.value)}
-              className={INPUT}
-            >
-              {available.map((item) => (
-                <option key={item.key} value={item.key}>
-                  {t(`detector.${item.key}`)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        {detector ? (
-          <PolicyFormFields
-            key={detector.key}
-            policy={policy}
-            detector={detector}
-            onClose={onClose}
-          />
-        ) : null}
-      </div>
-    </Overlay>
+    />
   );
 }

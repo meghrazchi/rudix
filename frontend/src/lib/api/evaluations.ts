@@ -50,7 +50,6 @@ export type CreateEvaluationQuestionRequest = Omit<
   translation_notes?: string | null;
 };
 type BaseEvaluationRunConfig = Schemas["EvaluationRunConfig"];
-type BaseRunEvaluationRequest = Schemas["RunEvaluationRequest"];
 // The generated types mark defaulted fields as required; older fixtures and callers omit them.
 type Defaulted<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 export type RunEvaluationResponse = Defaulted<
@@ -92,14 +91,6 @@ export type EvaluationRunConfig = Omit<
   regression_thresholds?: EvaluationRegressionThresholds | null;
   /** UUID of an OrgModelProfile to use for this run. When omitted the org's evaluations task profile is resolved at runtime. */
   model_profile_id?: string | null;
-};
-
-export type RunEvaluationRequest = Omit<
-  BaseRunEvaluationRequest,
-  "config" | "dry_run"
-> & {
-  config?: EvaluationRunConfig;
-  dry_run?: boolean;
 };
 
 export type UpdateEvaluationSetRequest = Schemas["UpdateEvaluationSetRequest"];
@@ -227,6 +218,19 @@ export async function listDatasetVersions(
   );
 }
 
+export type ExportDatasetResponse = Served<Schemas["ExportCasesResponse"]>;
+
+/** The questions as text, in the same shape the import reads. */
+export async function exportEvaluationSet(
+  evaluationSetId: string,
+  format: "csv" | "json",
+): Promise<ExportDatasetResponse> {
+  return apiRequest<ExportDatasetResponse>(
+    `/evaluation-sets/${encodeURIComponent(evaluationSetId)}/export`,
+    { query: { format } },
+  );
+}
+
 export async function convertFeedbackToCases(
   payload: ConvertFeedbackToCasesRequest,
 ): Promise<ConvertFeedbackToCasesResponse> {
@@ -291,30 +295,6 @@ export async function deleteEvaluationQuestion(
   );
 }
 
-export async function runEvaluation(
-  payload: RunEvaluationRequest,
-): Promise<RunEvaluationResponse> {
-  return apiRequest<RunEvaluationResponse>("/evaluations/run", {
-    method: "POST",
-    json: payload,
-  });
-}
-
-export async function getEvaluationRun(
-  evaluationRunId: string,
-  params: { limit?: number; offset?: number } = {},
-): Promise<EvaluationRunDetailResponse> {
-  return apiRequest<EvaluationRunDetailResponse>(
-    `/evaluations/runs/${encodeURIComponent(evaluationRunId)}`,
-    {
-      query: {
-        limit: params.limit,
-        offset: params.offset,
-      },
-    },
-  );
-}
-
 export type LocalModelMetrics = Served<Schemas["LocalModelMetrics"]>;
 
 export type EvaluationRunSummaryResponse = Served<
@@ -338,24 +318,6 @@ export type CompareRunsParams = {
   failure_type?: string | null;
 };
 
-export async function listEvaluationRuns(
-  params: {
-    evaluation_set_id?: string;
-    status?: string;
-    limit?: number;
-    offset?: number;
-  } = {},
-): Promise<EvaluationRunListResponse> {
-  return apiRequest<EvaluationRunListResponse>("/evaluations/runs", {
-    query: {
-      evaluation_set_id: params.evaluation_set_id,
-      status: params.status,
-      limit: params.limit,
-      offset: params.offset,
-    },
-  });
-}
-
 export async function compareEvaluationRuns(
   runAId: string,
   runBId: string,
@@ -373,24 +335,20 @@ export async function compareEvaluationRuns(
   });
 }
 
-export function buildComparisonExportUrl(
+export async function exportComparison(
   runAId: string,
   runBId: string,
-  format: "csv" | "json" = "csv",
-): string {
-  const params = new URLSearchParams({
-    run_a: runAId,
-    run_b: runBId,
-    format,
+  format: "csv" | "json",
+): Promise<Blob> {
+  return apiRequest<Blob>("/evaluations/compare/export", {
+    query: { run_a: runAId, run_b: runBId, format },
+    responseType: "blob",
   });
-  return `/api/v1/evaluations/compare/export?${params.toString()}`;
 }
 
 // ---------------------------------------------------------------------------
 // F226 — Benchmark suites and model-profile comparison
 // ---------------------------------------------------------------------------
-
-export type BenchmarkSuite = Served<Schemas["BenchmarkSuiteResponse"]>;
 
 export type BenchmarkSuiteListResponse = Served<
   Schemas["BenchmarkSuiteListResponse"]
@@ -459,16 +417,6 @@ export type LanguageCoverageItem = Served<Schemas["LanguageCoverageItem"]>;
 export type LanguageCoverageResponse = Served<
   Schemas["LanguageCoverageResponse"]
 >;
-
-export const EVAL_LANGUAGE_OPTIONS: {
-  value: EvalLanguageCode;
-  label: string;
-}[] = [
-  { value: "en", label: "English" },
-  { value: "de", label: "German" },
-  { value: "es", label: "Spanish" },
-  { value: "fr", label: "French" },
-];
 
 export async function getLanguageBreakdown(
   evaluationRunId: string,

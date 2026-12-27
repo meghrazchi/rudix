@@ -69,18 +69,22 @@ export function SourcesReport() {
           {...trustState}
           label={t("stale")}
           value={
-            trust ? figures.number(trust.warnings.stale_source_count) : null
+            trust?.total_answers
+              ? figures.number(trust.warnings.stale_source_count)
+              : null
           }
+          emptyHint={t("notRecorded")}
           href="/admin/sources/health"
         />
         <FigureTile
           {...trustState}
           label={t("citations")}
           value={
-            trust
+            trust?.total_answers
               ? figures.number(trust.warnings.citation_validation_failed_count)
               : null
           }
+          emptyHint={t("notRecorded")}
         />
       </div>
       <ChartFrame

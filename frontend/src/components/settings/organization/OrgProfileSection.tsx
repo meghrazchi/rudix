@@ -36,7 +36,7 @@ import {
 } from "@/lib/api/organization";
 import { queryKeys } from "@/lib/api/query";
 import { formatDate } from "@/lib/i18n-format";
-import { orgAvatarColor, orgInitials } from "@/lib/workspace";
+import { orgInitials } from "@/lib/workspace";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -128,7 +128,6 @@ function ProfileForm({
     },
   });
   const name = form.watch("name").trim();
-  const colors = orgAvatarColor(name);
   return (
     <FormTemplate
       {...useHeading()}
@@ -148,8 +147,7 @@ function ProfileForm({
         <div className="flex items-end gap-4">
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-semibold"
-            style={{ backgroundColor: colors.bg, color: colors.text }}
+            className="bg-app-accent-soft text-app-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-semibold"
           >
             {name ? orgInitials(name) : "?"}
           </span>

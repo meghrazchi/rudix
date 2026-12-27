@@ -60,6 +60,7 @@ test("creates a policy after correcting a threshold", async ({ page }) => {
   await page.getByRole("button", { name: "New policy" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill("Slow down deletions");
+  await dialog.getByText("More settings").click();
   await dialog.getByLabel("Allowed changes").fill("0");
   await dialog.getByLabel("Action").selectOption("require_approval");
   await dialog.getByRole("button", { name: "Save" }).click();
@@ -89,12 +90,12 @@ test("filters findings and accepts one", async ({ page }) => {
   const backend = await installProtectBackend(page);
   await page.goto("/protect/findings");
   await expect(page.getByText("Meeting notes.docx")).toBeVisible();
-  await page.getByLabel("Only widely shared").check();
+  await page.getByLabel("Sharing").selectOption("widely");
   await expect(page.getByText("Meeting notes.docx")).toHaveCount(0);
   await expect(page.getByText("Supplier contract.pdf")).toBeVisible();
   await page.getByRole("button", { name: "Accept" }).click();
   // Accepted findings leave the list of open ones.
-  await expect(page.getByText("No findings", { exact: true })).toBeVisible();
+  await expect(page.getByText("Nothing matches")).toBeVisible();
   expect(
     backend.requests.find((call) => call.method === "PATCH")?.body,
   ).toEqual({ status: "accepted" });

@@ -288,7 +288,7 @@ describe("CookiePreferencesModal analytics row", () => {
 
   it("closes when the backdrop is clicked", () => {
     const onClose = vi.fn();
-    const { container } = renderWithProviders(
+    renderWithProviders(
       <CookiePreferencesModal
         isOpen
         decisions={{ functional: false, analytics: false }}
@@ -298,9 +298,7 @@ describe("CookiePreferencesModal analytics row", () => {
         onSave={vi.fn()}
       />,
     );
-    const backdrop = container.querySelector("div[aria-hidden='true']");
-    expect(backdrop).not.toBeNull();
-    fireEvent.click(backdrop as Element);
+    fireEvent.click(screen.getByTestId("overlay-backdrop"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

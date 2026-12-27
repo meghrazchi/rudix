@@ -8,13 +8,16 @@ import { useForm, useWatch } from "react-hook-form";
 import { useCollectionSearchList } from "@/components/collections/useCollectionSearchList";
 import { LoadMoreFooter } from "@/components/pagination/LoadMoreFooter";
 import { PickerSearchInput } from "@/components/pagination/PickerSearchInput";
+import { FormDrawer } from "@/components/admin/kit/FormDrawer";
+import { Disclosure } from "@/components/admin/kit/Section";
 import {
-  Field,
-  FormActions,
-  INPUT,
-  Overlay,
   QueryView,
-} from "@/components/protect/ui";
+  useChangeError,
+  useFieldError,
+} from "@/components/protect/parts";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Field } from "@/components/ui/Field";
+import { Input, Select } from "@/components/ui/Input";
 import {
   listContentDetectors,
   saveScanPolicy,
@@ -76,30 +79,25 @@ function CollectionChoice({
         ariaLabel={t("searchCollections")}
       />
       {/* Chosen collections that are not on this page stay chosen. */}
-      <p className="text-app-ink-muted text-xs">
+      <p className="text-app-ink-subtle text-sm">
         {t("chosen", { count: selected.length })}
       </p>
       <QueryView query={list.query}>
         {() => (
-          <div className="max-h-48 overflow-y-auto" tabIndex={0}>
+          <div className="max-h-48 space-y-2 overflow-y-auto" tabIndex={0}>
             {list.items.map((item) => (
-              <label
+              <Checkbox
                 key={item.collection_id}
-                className="flex items-center gap-2 text-sm"
-              >
-                <input
-                  type="checkbox"
-                  checked={selected.includes(item.collection_id)}
-                  onChange={(event) =>
-                    onChange(
-                      event.target.checked
-                        ? [...selected, item.collection_id]
-                        : selected.filter((id) => id !== item.collection_id),
-                    )
-                  }
-                />
-                {item.name}
-              </label>
+                label={item.name}
+                checked={selected.includes(item.collection_id)}
+                onChange={(event) =>
+                  onChange(
+                    event.target.checked
+                      ? [...selected, item.collection_id]
+                      : selected.filter((id) => id !== item.collection_id),
+                  )
+                }
+              />
             ))}
             <LoadMoreFooter
               shown={list.items.length}
@@ -123,6 +121,9 @@ export function ScanPolicyDialog({
   onClose: () => void;
 }) {
   const t = useTranslations("protect");
+  const common = useTranslations("common");
+  const changeError = useChangeError();
+  const fieldError = useFieldError();
   const queryClient = useQueryClient();
   const detectors = useQuery({
     queryKey: protectKeys.detectors,
@@ -153,134 +154,110 @@ export function ScanPolicyDialog({
   const scopes = SCAN_SCOPES.filter(
     (key) => key !== "connector_sources" || policy?.scope === key,
   );
-  const fieldError = (message: string | undefined) =>
+  const choiceError = (message: string | undefined) =>
     message ? (
-      <p className="text-app-danger text-xs">{t(`validation.${message}`)}</p>
+      <p role="alert" className="text-app-danger text-sm">
+        {fieldError(message)}
+      </p>
     ) : null;
 
   return (
-    <Overlay
+    <FormDrawer
       title={policy ? t("policies.edit") : t("policies.create")}
+      submitLabel={common("save")}
+      canSubmit
+      pending={save.isPending}
+      error={changeError(save.error)}
+      onSubmit={() => void form.handleSubmit((values) => save.mutate(values))()}
       onClose={onClose}
     >
-      <form
-        className="space-y-4"
-        noValidate
-        onSubmit={form.handleSubmit((values) => save.mutate(values))}
-      >
-        <Field label={t("common.name")} error={errors.name?.message}>
-          {(control) => (
-            <input {...control} {...form.register("name")} className={INPUT} />
-          )}
-        </Field>
-        <fieldset className="space-y-1">
-          <legend className="text-sm font-semibold">
-            {t("scan.detectors")}
-          </legend>
-          <QueryView query={detectors}>
-            {(items) =>
-              items.map((item) => (
-                <label
-                  key={item.id}
-                  className="flex items-center gap-2 text-sm"
-                >
-                  <input
-                    type="checkbox"
-                    checked={chosenDetectors.includes(item.id)}
-                    onChange={(event) =>
-                      form.setValue(
-                        "detector_ids",
-                        event.target.checked
-                          ? [...chosenDetectors, item.id]
-                          : chosenDetectors.filter((id) => id !== item.id),
-                        { shouldValidate: form.formState.isSubmitted },
-                      )
-                    }
-                  />
-                  {item.name}
-                </label>
-              ))
-            }
-          </QueryView>
-          {fieldError(errors.detector_ids?.message)}
-        </fieldset>
-        <Field label={t("scan.scope")}>
-          {(control) => (
-            <select {...control} {...form.register("scope")} className={INPUT}>
-              {scopes.map((key) => (
-                <option key={key} value={key}>
-                  {t(`scanScope.${key}`)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        {scope === "collections" ? (
-          <CollectionChoice
-            selected={chosenCollections}
-            onChange={(ids) =>
-              form.setValue("collection_ids", ids, {
-                shouldValidate: form.formState.isSubmitted,
-              })
-            }
-          />
-        ) : null}
-        {fieldError(errors.collection_ids?.message)}
-        <Field
-          label={t("policies.action")}
-          hint={t(`scanActionHelp.${action}`)}
-        >
-          {(control) => (
-            <select {...control} {...form.register("action")} className={INPUT}>
-              {SCAN_ACTIONS.map((key) => (
-                <option key={key} value={key}>
-                  {t(`scanAction.${key}`)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label={t("scan.minFindings")}
-            error={errors.min_findings?.message}
-          >
-            {(control) => (
-              <input
-                {...control}
-                {...form.register("min_findings")}
-                inputMode="numeric"
-                className={INPUT}
+      <Field label={t("common.name")} error={fieldError(errors.name?.message)}>
+        <Input {...form.register("name")} />
+      </Field>
+      <fieldset className="space-y-2">
+        <legend className="text-app-ink text-sm font-medium">
+          {t("scan.detectors")}
+        </legend>
+        <QueryView query={detectors}>
+          {(items) =>
+            items.map((item) => (
+              <Checkbox
+                key={item.id}
+                label={item.name}
+                checked={chosenDetectors.includes(item.id)}
+                onChange={(event) =>
+                  form.setValue(
+                    "detector_ids",
+                    event.target.checked
+                      ? [...chosenDetectors, item.id]
+                      : chosenDetectors.filter((id) => id !== item.id),
+                    { shouldValidate: form.formState.isSubmitted },
+                  )
+                }
               />
-            )}
-          </Field>
-          <Field label={t("threshold.min_confidence")}>
-            {(control) => (
-              <select
-                {...control}
-                {...form.register("min_confidence")}
-                className={INPUT}
-              >
+            ))
+          }
+        </QueryView>
+        {choiceError(errors.detector_ids?.message)}
+      </fieldset>
+      <Field label={t("scan.scope")}>
+        <Select {...form.register("scope")}>
+          {scopes.map((key) => (
+            <option key={key} value={key}>
+              {t(`scanScope.${key}`)}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      {scope === "collections" ? (
+        <CollectionChoice
+          selected={chosenCollections}
+          onChange={(ids) =>
+            form.setValue("collection_ids", ids, {
+              shouldValidate: form.formState.isSubmitted,
+            })
+          }
+        />
+      ) : null}
+      {choiceError(errors.collection_ids?.message)}
+      <Field label={t("policies.action")} hint={t(`scanActionHelp.${action}`)}>
+        <Select {...form.register("action")}>
+          {SCAN_ACTIONS.map((key) => (
+            <option key={key} value={key}>
+              {t(`scanAction.${key}`)}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <p className="text-app-ink-subtle text-sm">{t("scan.rescanHint")}</p>
+      <Disclosure
+        label={t("common.more")}
+        defaultOpen={policy !== null || Boolean(errors.min_findings)}
+      >
+        <div className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label={t("scan.minFindings")}
+              error={fieldError(errors.min_findings?.message)}
+            >
+              <Input {...form.register("min_findings")} inputMode="numeric" />
+            </Field>
+            <Field label={t("threshold.min_confidence")}>
+              <Select {...form.register("min_confidence")}>
                 {(["medium", "high"] as const).map((key) => (
                   <option key={key} value={key}>
                     {t(`confidence.${key}`)}
                   </option>
                 ))}
-              </select>
-            )}
-          </Field>
+              </Select>
+            </Field>
+          </div>
+          <Checkbox
+            label={t("policies.enabled")}
+            {...form.register("enabled")}
+          />
         </div>
-        <label className="flex items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" {...form.register("enabled")} />
-          {t("policies.enabled")}
-        </label>
-        <p className="text-app-ink-muted text-xs">{t("scan.rescanHint")}</p>
-        <FormActions
-          pending={save.isPending}
-          error={save.error}
-          onCancel={onClose}
-        />
-      </form>
-    </Overlay>
+      </Disclosure>
+    </FormDrawer>
   );
 }

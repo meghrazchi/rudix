@@ -44,6 +44,8 @@ const WORKSPACE = [
   "connectors",
   "documents",
   "evaluations",
+  "evaluationRuns",
+  "evaluationSchedules",
   "graph",
   "insights",
   "pipeline",

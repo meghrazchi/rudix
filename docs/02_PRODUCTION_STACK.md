@@ -45,7 +45,6 @@ Use Next.js for the customer-facing app.
 | Forms | React Hook Form + Zod |
 | API calls | TanStack Query |
 | Tables | TanStack Table |
-| Diagrams | React Flow |
 | Auth UI | Clerk or Supabase Auth helpers |
 | Charts | Recharts |
 | Toasts | Sonner |

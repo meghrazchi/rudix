@@ -4,10 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { periodWindows } from "@/components/admin/insights/period";
-import {
-  PeriodSelect,
-  usePeriod,
-} from "@/components/admin/insights/PeriodSelect";
+import { usePeriod } from "@/components/admin/insights/PeriodSelect";
 import { HealthFigures } from "@/components/admin/system-health/HealthFigures";
 import { HealthTab } from "@/components/admin/system-health/HealthTab";
 import { ProviderHealth } from "@/components/admin/system-health/ProviderHealth";
@@ -21,7 +18,7 @@ import { useAuthSession } from "@/lib/use-auth-session";
 export function AdminObservabilityPage() {
   const t = useTranslations("systemHealth");
   const allowed = canViewAdminUsage(useAuthSession().state.session?.role);
-  const [period, setPeriod] = usePeriod();
+  const [period] = usePeriod();
   const { current } = periodWindows(period);
   const snapshot = useQuery({
     queryKey: queryKeys.admin.observability(current),
@@ -29,11 +26,7 @@ export function AdminObservabilityPage() {
     enabled: allowed,
   });
   return (
-    <HealthTab
-      queries={[snapshot]}
-      allowed={allowed}
-      controls={<PeriodSelect value={period} onChange={setPeriod} />}
-    >
+    <HealthTab queries={[snapshot]} allowed={allowed}>
       <SectionState
         isLoading={snapshot.isPending}
         error={snapshot.error}

@@ -94,14 +94,7 @@ export function HealthFigures({ data }: { data: ObservabilitySnapshot }) {
             fact("aiCalls", ai.total_events),
             { label: t("aiTime"), value: time(ai.avg_latency_ms) },
             fact("jobs", jobs.total_jobs),
-            fact("jobsDone", jobs.succeeded_jobs),
             fact("jobsRunning", jobs.in_progress_jobs),
-            fact("jobsFailed", jobs.failed_jobs),
-            fact("documents", storage.total_documents),
-            fact("documentsReady", storage.indexed_documents),
-            fact("documentsWaiting", storage.pending_documents),
-            fact("documentsFailed", storage.failed_documents),
-            fact("chunks", storage.total_chunks),
           ]}
         />
       </Section>

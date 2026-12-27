@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { DeleteConfirmModal } from "@/components/documents/DeleteConfirmModal";
@@ -27,13 +27,15 @@ describe("DeleteConfirmModal", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it("names a single file and focuses the cancel button", () => {
+  it("names a single file and focuses the cancel button", async () => {
     setup();
 
     expect(
       screen.getByRole("dialog", { name: "Delete document?" }),
     ).toHaveTextContent("You are about to permanently delete report.pdf.");
-    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus(),
+    );
   });
 
   it("counts the files for a bulk delete and confirms", () => {
@@ -62,7 +64,7 @@ describe("DeleteConfirmModal", () => {
 
     fireEvent.click(screen.getByText("This action cannot be undone."));
     expect(onCancel).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("dialog"));
+    fireEvent.click(screen.getByTestId("overlay-backdrop"));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });

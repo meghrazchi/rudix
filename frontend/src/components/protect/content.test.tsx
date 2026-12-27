@@ -78,7 +78,7 @@ describe("content overview", () => {
     renderProtect(<ContentInsightsPage />);
     expect(await screen.findByText(/Last full scan/)).toBeInTheDocument();
     const failed = screen.getByText("Could not be scanned").parentElement;
-    expect(failed).toHaveTextContent("5 in the last full scan");
+    expect(failed).toHaveTextContent(/5\s*in the last full scan/);
     expect(screen.getByText("Cards")).toBeInTheDocument();
     expect(screen.getByText("Sales")).toBeInTheDocument();
     const start = screen.getByRole("button", { name: /Scan all documents/ });
@@ -205,14 +205,15 @@ describe("findings", () => {
     const user = userEvent.setup();
     renderProtect(<FindingsPage />);
     expect(await screen.findByText("File a.pdf")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Accept" }),
+    ).not.toBeInTheDocument();
     answer(LIST, page([]));
-    await screen.findByRole("option", { name: "Detector d1" });
+    await screen.findByRole("option", { name: "Detector: Detector d1" });
     await user.selectOptions(screen.getByLabelText("Detector"), "d1");
     await user.selectOptions(screen.getByLabelText("Confidence"), "high");
     await user.selectOptions(screen.getByLabelText("Status"), "");
-    const shared = screen.getByLabelText("Only widely shared");
-    await user.click(shared);
+    await user.selectOptions(screen.getByLabelText("Sharing"), "widely");
     await waitFor(() =>
       expect(sent(LIST).at(-1)?.query).toMatchObject({
         detector_id: "d1",
@@ -221,8 +222,8 @@ describe("findings", () => {
         status: undefined,
       }),
     );
-    expect(await screen.findByText("No findings")).toBeInTheDocument();
-    await user.click(shared);
+    expect(await screen.findByText("Nothing matches")).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Sharing"), "");
     await waitFor(() =>
       expect(sent(LIST).at(-1)?.query?.over_shared).toBeUndefined(),
     );
@@ -350,7 +351,7 @@ describe("detectors", () => {
     answer("PUT /content-detectors/p", apiError(409, "detector_changed"));
     const user = userEvent.setup();
     renderProtect(<DetectorsPage />);
-    let dialog = await open("Edit Detector k");
+    let dialog = await open("Detector k");
     expect(within(dialog).queryByLabelText("Kind")).not.toBeInTheDocument();
     expect(within(dialog).getByLabelText("Terms")).toHaveValue("alpha\nbeta");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -367,7 +368,7 @@ describe("detectors", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
 
-    dialog = await open("Edit Detector p");
+    dialog = await open("Detector p");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "Someone else changed this",
@@ -478,13 +479,13 @@ describe("scan policies", () => {
     answer(LIST, { enforced: false, items: [policy("a", { enabled: false })] });
     const { unmount } = renderProtect(<ScanPoliciesPage />);
     expect(await screen.findByText("Rule a")).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent("Scan policies are off");
+    expect(screen.getByText(/Scan policies are off/)).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     unmount();
     answer(LIST, { enforced: true, items: [] });
     renderProtect(<ScanPoliciesPage />);
     expect(await screen.findByText("No policies yet")).toBeInTheDocument();
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Scan policies are off/)).not.toBeInTheDocument();
   });
 
   it("creates a policy for chosen collections", async () => {
@@ -563,9 +564,7 @@ describe("scan policies", () => {
     answer("PUT /data-scan/policies/b", policy("b"));
     const user = userEvent.setup();
     renderProtect(<ScanPoliciesPage />);
-    await user.click(
-      await screen.findByRole("button", { name: "Edit Rule a" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Rule a" }));
     let dialog = await findDialog();
     expect(within(dialog).getByLabelText("Documents")).toHaveValue(
       "connector_sources",
@@ -582,7 +581,7 @@ describe("scan policies", () => {
     });
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
 
-    await user.click(screen.getByRole("button", { name: "Edit Rule b" }));
+    await user.click(screen.getByRole("button", { name: "Rule b" }));
     dialog = await findDialog();
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() =>

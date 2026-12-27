@@ -104,7 +104,7 @@ it("is for signed-in owners and admins", () => {
   ]) {
     m.state = state;
     const { unmount } = renderWithProviders(<AdminAIResponsePolicyPage />);
-    expect(screen.getByText("Forbidden")).toBeInTheDocument();
+    expect(screen.getByText("You do not have access")).toBeInTheDocument();
     unmount();
   }
   expect(m.list).not.toHaveBeenCalled();
@@ -130,7 +130,7 @@ it("lists the rules, their state and what they ask for", async () => {
 it("covers the refused, failed and empty list", async () => {
   m.list.mockRejectedValueOnce(apiError(403));
   const first = renderWithProviders(<AdminAIResponsePolicyPage />);
-  expect(await screen.findByText("Forbidden")).toBeInTheDocument();
+  expect(await screen.findByText("You do not have access")).toBeInTheDocument();
   first.unmount();
   m.list
     .mockRejectedValueOnce(apiError(500))

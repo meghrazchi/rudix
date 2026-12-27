@@ -412,9 +412,9 @@ test.describe("Admin bots and email (R09-04, R09-05, R09-06)", () => {
     for (const path of ["/admin/ai/bots", "/admin/organization/email"]) {
       await page.goto(path);
       await waitForApp(page);
-      await expect(
-        page.getByRole("region", { name: "Forbidden state" }),
-      ).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("region", { name: "No access" })).toBeVisible(
+        { timeout: 15_000 },
+      );
     }
     expect(state.requests.some((r) => r.path.startsWith("/admin/"))).toBe(
       false,

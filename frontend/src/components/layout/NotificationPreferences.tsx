@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -71,7 +72,7 @@ function PreferenceRow({
       />
       <span className="flex-1">{label}</span>
       {item.mandatory ? (
-        <span className="text-app-accent text-[10px] font-semibold">
+        <span className="text-app-accent text-xs font-semibold">
           {t("mandatoryBadge")}
         </span>
       ) : null}
@@ -137,10 +138,10 @@ export function NotificationPreferences({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           onClick={onClose}
-          className="text-app-ink-subtle hover:bg-app-subtle rounded p-0.5"
+          className="app-focus text-app-ink-subtle hover:bg-app-subtle rounded p-1"
           aria-label={t("closePreferences")}
         >
-          <span className="material-symbols-outlined text-[16px]">close</span>
+          <X aria-hidden="true" className="h-4 w-4" />
         </button>
       </div>
       <p className="text-app-ink-subtle text-xs">
@@ -164,7 +165,7 @@ export function NotificationPreferences({ onClose }: { onClose: () => void }) {
       ) : (
         groups.map((group) => (
           <div key={group.labelKey}>
-            <p className="text-app-accent mb-1 text-[10px] font-semibold tracking-[0.12em] uppercase">
+            <p className="text-app-ink-muted mb-1 text-xs font-medium">
               {t(`groups.${group.labelKey}`)}
             </p>
             <div className="space-y-1">
@@ -188,7 +189,7 @@ export function NotificationPreferences({ onClose }: { onClose: () => void }) {
       {items.some((item) => item.mandatory) ? (
         <p
           id="notification-mandatory-hint"
-          className="bg-app-subtle text-app-ink-subtle rounded-md px-3 py-2 text-[10px]"
+          className="bg-app-subtle text-app-ink-subtle rounded-md px-3 py-2 text-xs"
         >
           {t("mandatoryHint")}
         </p>

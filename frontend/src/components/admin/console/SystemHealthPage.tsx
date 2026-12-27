@@ -4,6 +4,10 @@ import dynamic from "next/dynamic";
 
 import { ConsoleLoading } from "@/components/admin/console/ConsoleLoading";
 import { ConsoleTabs } from "@/components/admin/console/ConsoleTabs";
+import {
+  PeriodSelect,
+  usePeriod,
+} from "@/components/admin/insights/PeriodSelect";
 
 const AdminObservabilityPage = dynamic(
   () =>
@@ -29,12 +33,18 @@ const AdminSystemHealthPage = dynamic(
 
 /** Services, speed, errors and components. */
 export function SystemHealthPage() {
+  const [value, onChange] = usePeriod();
+  const period = <PeriodSelect value={value} onChange={onChange} />;
   return (
     <ConsoleTabs
       page="health"
       tabs={[
-        { id: "overview", content: <AdminObservabilityPage /> },
-        { id: "services", content: <AdminMonitoringPage /> },
+        {
+          id: "overview",
+          content: <AdminObservabilityPage />,
+          actions: period,
+        },
+        { id: "services", content: <AdminMonitoringPage />, actions: period },
         { id: "components", content: <AdminSystemHealthPage /> },
       ]}
     />

@@ -109,7 +109,17 @@ async function mockApi(page: Page, state: State) {
     }
     if (path === "/evaluation-sets") {
       return fulfillJson(route, {
-        items: [{ evaluation_set_id: SET_ID, name: "Policies" }],
+        items: [
+          {
+            evaluation_set_id: SET_ID,
+            name: "Policies",
+            description: null,
+            question_count: 4,
+            status: "published",
+            created_at: WHEN,
+            updated_at: WHEN,
+          },
+        ],
         total: 1,
       });
     }
@@ -118,6 +128,21 @@ async function mockApi(page: Page, state: State) {
     }
     if (path === `/evaluation-sets/${SET_ID}/reference-run`) {
       return fulfillJson(route, { reference_run_id: BASE_ID });
+    }
+    if (path === "/evaluations/run" && request.postDataJSON()?.dry_run) {
+      return fulfillJson(route, {
+        dry_run: true,
+        questions: 4,
+        targets: 1,
+        trials: 1,
+        items: 4,
+        item_limit: 5000,
+        within_item_limit: true,
+        dataset_version: null,
+        draft: false,
+        estimate: { cost_usd_low: 0.1, cost_usd_high: 0.2, unpriced: false },
+        judge: null,
+      });
     }
     if (path === "/evaluations/run") {
       state.started = true;
@@ -211,59 +236,66 @@ test.describe("Evaluation runs", () => {
     expect(rejected).toEqual([]);
   });
 
-  test("start a run, follow its progress and read its results", async ({
+  test("check quality, follow the progress and read the answers", async ({
     page,
   }) => {
     const state: State = { status: "queued", done: 0, started: false };
     await mockApi(page, state);
 
-    await page.goto("/evaluations/runs");
-    await page.getByRole("button", { name: "Start run" }).click();
+    await page.goto("/evaluations");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Question sets" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Check quality" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog
-      .getByRole("combobox", { name: /^Dataset(?! version)/ })
-      .selectOption(SET_ID);
+    await dialog.getByLabel("Question set").selectOption(SET_ID);
+    await expect(dialog.getByText("4 questions.")).toBeVisible();
     await dialog.getByRole("button", { name: "Start", exact: true }).click();
 
     await expect(page).toHaveURL(new RegExp(`/evaluations/runs/${RUN_ID}$`));
-    await expect(page.getByText("Items: 1/4 (25%)")).toBeVisible();
+    await expect(page.getByText("All questions: 1 of 4 (25%)")).toBeVisible();
     state.status = "completed";
     state.done = 4;
-    await expect(page.getByText("Items: 4/4 (100%)")).toBeVisible({
-      timeout: 40_000,
-    });
-    await page.getByRole("button", { name: "How many days of leave?" }).click();
-    await expect(
-      page.getByRole("region", { name: "Item details" }),
-    ).toContainText("Twenty days.");
+    await expect(page.getByRole("button", { name: "Check again" })).toBeVisible(
+      { timeout: 40_000 },
+    );
+    await page.getByText("How many days of leave?").click();
+    await expect(page.getByRole("dialog")).toContainText("Twenty days.");
   });
 
-  test("cancel a running run", async ({ page }) => {
+  test("stop a running check", async ({ page }) => {
     const state: State = { status: "running", done: 2, started: true };
     await mockApi(page, state);
 
     await page.goto(`/evaluations/runs/${RUN_ID}`);
-    await page.getByRole("button", { name: "Cancel run" }).click();
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
 
-    await expect(page.getByRole("button", { name: "Run again" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Cancel run" })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("button", { name: "Check again" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Stop", exact: true }),
+    ).toHaveCount(0);
   });
 
-  test("compare against the pinned reference run", async ({ page }) => {
+  test("compare with the reference, worse answers first", async ({ page }) => {
     const state: State = { status: "completed", done: 4, started: true };
     await mockApi(page, state);
 
-    await page.goto(`/evaluations/runs/${RUN_ID}`);
-    await page.getByRole("link", { name: "Compare" }).click();
-
-    await expect(page.getByText("Regression", { exact: true })).toBeVisible();
-    await expect(page.getByRole("cell", { name: "Ten days." })).toBeVisible();
-    const filtered = page.waitForRequest((request) =>
+    // Links of earlier releases still lead to the check.
+    await page.goto(`/evaluations?runId=${RUN_ID}`);
+    await expect(page).toHaveURL(new RegExp(`/evaluations/runs/${RUN_ID}$`));
+    const worse = page.waitForRequest((request) =>
       request.url().includes("change=regressed"),
     );
-    await page.getByLabel("Kind of change").selectOption("regressed");
-    await filtered;
+    await page.getByRole("link", { name: "Compare" }).click();
+    await worse;
+
+    await expect(page.getByRole("cell", { name: "Ten days." })).toBeVisible();
+    const better = page.waitForRequest((request) =>
+      request.url().includes("change=fixed"),
+    );
+    await page.getByLabel("Result", { exact: true }).selectOption("fixed");
+    await better;
   });
 });

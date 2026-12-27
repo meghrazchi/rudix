@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -19,6 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Tabs } from "@/components/ui/Tabs";
+import { useUrlFilter } from "@/components/ui/use-url-state";
 import { exportUsageAdoption } from "@/lib/api/usage-adoption";
 import type { AppRole } from "@/lib/auth-session";
 import { canViewAdminUsage } from "@/lib/dashboard";
@@ -57,7 +57,7 @@ function AdoptionReport() {
   const nav = useTranslations("nav.items.adoption");
   const roleLabel = useRoleLabel();
   const dates = useDateWindow();
-  const [role, setRole] = useState<string | null>(null);
+  const [role, setRole] = useUrlFilter<string>("role", ROLES);
   const { window, previous } = dates;
 
   const roleSelect = (

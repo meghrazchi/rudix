@@ -96,7 +96,7 @@ function ConfigErrorBanner({ errors }: { errors: string[] }) {
           Required public environment values are missing or invalid. Update your
           frontend environment file and restart the app.
         </p>
-        <ul className="text-app-ink-muted mt-4 list-disc space-y-1 pl-5 text-sm">
+        <ul className="text-app-ink-muted mt-4 list-disc space-y-1 ps-5 text-sm">
           {errors.map((error) => (
             <li key={error}>{error}</li>
           ))}

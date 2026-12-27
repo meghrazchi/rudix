@@ -165,9 +165,6 @@ describe("AdminUsagePage overview", () => {
       screen.getByText("gpt-x causes 100% of the model cost."),
     ).toBeVisible();
     expect(screen.getByText("Chat causes 75% of the activity.")).toBeVisible();
-    expect(
-      screen.getByText("Average confidence").nextSibling,
-    ).toHaveTextContent("81%");
     expect(api.current.callsTo(USAGE).map((call) => call.query)).toEqual([
       {
         from: "2026-11-26",
@@ -192,11 +189,10 @@ describe("AdminUsagePage overview", () => {
           : apiFailure(500),
     });
     render();
-    expect(await screen.findByText(/Most in the week of/)).toBeInTheDocument();
-    expect(screen.getAllByText("No data yet")).toHaveLength(3);
+    expect(await screen.findAllByText("No data yet")).toHaveLength(3);
     expect(
-      screen.getByText("Average confidence").nextSibling,
-    ).toHaveTextContent("-");
+      screen.getByText("The time was not measured in this period."),
+    ).toBeInTheDocument();
     expect(api.current.callsTo(USAGE)[0].query.granularity).toBe("week");
   });
 

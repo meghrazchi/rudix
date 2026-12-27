@@ -11,6 +11,7 @@ import { StateText } from "@/components/admin/kit/StateText";
 import { roleKey } from "@/components/admin/team/teamShared";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { TableColumn } from "@/components/ui/table/types";
+import { useUrlState } from "@/components/ui/use-url-state";
 import {
   deleteToolPolicy,
   type AgentPolicyResponse,
@@ -36,7 +37,7 @@ export function AgentTools({
   const t = useTranslations("adminAgents");
   const tTeam = useTranslations("adminTeam");
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlState("q", "");
   const [open, setOpen] = useState<{
     kind: "edit" | "reset";
     tool: ToolPolicyOverrideState;

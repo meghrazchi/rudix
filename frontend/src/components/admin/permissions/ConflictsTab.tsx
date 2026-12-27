@@ -21,6 +21,7 @@ import {
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { Button } from "@/components/ui/Button";
 import type { TableColumn } from "@/components/ui/table/types";
+import { useUrlFilter } from "@/components/ui/use-url-state";
 import {
   listConflicts,
   scanForConflicts,
@@ -39,22 +40,31 @@ export function ConflictsTab({ canManage }: { canManage: boolean }) {
   const t = useTranslations("adminPermissions");
   const { resourceName } = useAccessWords();
   const queryClient = useQueryClient();
-  const [severity, setSeverity] = useState<ConflictSeverity | "">("");
-  const [status, setStatus] = useState<ConflictStatus | "">("");
-  const [resourceType, setResourceType] = useState("");
+  const [severity, setSeverity] = useUrlFilter<ConflictSeverity>(
+    "conflict_severity",
+    SEVERITIES,
+  );
+  const [status, setStatus] = useUrlFilter<ConflictStatus>(
+    "conflict_status",
+    CONFLICT_STATUSES,
+  );
+  const [resourceType, setResourceType] = useUrlFilter<string>(
+    "conflict_resource",
+    RESOURCE_TYPES,
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: queryKeys.adminPermissions.conflictList(
-      severity,
-      status,
-      resourceType,
+      severity ?? "",
+      status ?? "",
+      resourceType ?? "",
     ),
     queryFn: () =>
       listConflicts({
-        severity: severity || undefined,
-        status: status || undefined,
-        resource_type: resourceType || undefined,
+        severity: severity ?? undefined,
+        status: status ?? undefined,
+        resource_type: resourceType ?? undefined,
       }),
   });
   const scanMutation = useMutation({
@@ -143,8 +153,8 @@ export function ConflictsTab({ canManage }: { canManage: boolean }) {
           {
             id: "status",
             label: t("columns.status"),
-            value: status || null,
-            onChange: (value) => setStatus((value ?? "") as ConflictStatus),
+            value: status,
+            onChange: (value) => setStatus(value as ConflictStatus | null),
             options: CONFLICT_STATUSES.map((value) => ({
               value,
               label: t(`conflictStatuses.${value}`),
@@ -153,8 +163,8 @@ export function ConflictsTab({ canManage }: { canManage: boolean }) {
           {
             id: "severity",
             label: t("columns.severity"),
-            value: severity || null,
-            onChange: (value) => setSeverity((value ?? "") as ConflictSeverity),
+            value: severity,
+            onChange: (value) => setSeverity(value as ConflictSeverity | null),
             options: SEVERITIES.map((value) => ({
               value,
               label: t(`severities.${value}`),
@@ -165,8 +175,8 @@ export function ConflictsTab({ canManage }: { canManage: boolean }) {
           {
             id: "resource",
             label: t("columns.resource"),
-            value: resourceType || null,
-            onChange: (value) => setResourceType(value ?? ""),
+            value: resourceType,
+            onChange: setResourceType,
             options: RESOURCE_TYPES.map((value) => ({
               value,
               label: resourceName(value),

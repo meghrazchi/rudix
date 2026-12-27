@@ -4,13 +4,15 @@ import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { ItemPicker } from "@/components/admin/access/ItemPicker";
+import type { PickerOption } from "@/components/admin/kit/SearchPicker";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { PageContainer } from "@/components/templates/PageContainer";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { FormSection } from "@/components/ui/FormSection";
-import { Input, Select } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getApiErrorMessage, isApiClientError } from "@/lib/api/errors";
 import {
@@ -34,7 +36,6 @@ const LEAVE_OUT = [
   "redact_source_content",
   "redact_pii",
 ] as const satisfies readonly (keyof BundleRedactionConfig)[];
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -56,16 +57,16 @@ export function AdminTroubleshootingBundlePage() {
   const tNav = useTranslations("nav.items.troubleshooting");
   const { hasPermission, isLoading } = useEffectivePermissions();
   const [kind, setKind] = useState<BundleSourceType>("chat_message");
-  const [id, setId] = useState("");
-  const [idError, setIdError] = useState(false);
+  const [item, setItem] = useState<PickerOption | null>(null);
+  const [isMissing, setIsMissing] = useState(false);
   const [format, setFormat] = useState<"json" | "md">("json");
   const [rules, setRules] = useState(DEFAULT_REDACTION_CONFIG);
 
   const collect = useMutation({
-    mutationFn: async () => {
+    mutationFn: async ({ id }: PickerOption) => {
       const blob = await exportTroubleshootingBundle({
         source_type: kind,
-        source_id: id.trim(),
+        source_id: id,
         include_markdown: format === "md",
         redaction: rules,
       });
@@ -85,9 +86,8 @@ export function AdminTroubleshootingBundlePage() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const valid = UUID.test(id.trim());
-    setIdError(!valid);
-    if (valid) collect.mutate();
+    setIsMissing(!item);
+    if (item) collect.mutate(item);
   };
   const setRule = (key: keyof BundleRedactionConfig, value: boolean) =>
     setRules((current) => ({ ...current, [key]: value }));
@@ -100,9 +100,11 @@ export function AdminTroubleshootingBundlePage() {
           <Field label={t("kind")}>
             <Select
               value={kind}
-              onChange={(event) =>
-                setKind(event.target.value as BundleSourceType)
-              }
+              onChange={(event) => {
+                setKind(event.target.value as BundleSourceType);
+                setItem(null);
+                collect.reset();
+              }}
             >
               {KINDS.map((option) => (
                 <option key={option} value={option}>
@@ -111,23 +113,15 @@ export function AdminTroubleshootingBundlePage() {
               ))}
             </Select>
           </Field>
-          <Field
-            label={t("id")}
-            hint={t("idHint")}
-            error={idError ? t("idInvalid") : null}
+          <ItemPicker
+            kind={kind}
+            label={t("item")}
+            hint={t(kind === "chat_message" ? "itemHintChat" : "itemHint")}
+            error={isMissing && !item ? t("itemMissing") : null}
             required
-          >
-            <Input
-              dir="ltr"
-              autoComplete="off"
-              spellCheck={false}
-              value={id}
-              onChange={(event) => {
-                setId(event.target.value);
-                setIdError(false);
-              }}
-            />
-          </Field>
+            value={item}
+            onSelect={setItem}
+          />
         </FormSection>
         <FormSection title={t("leaveOut")} description={t("leaveOutHint")}>
           <div className="space-y-3">

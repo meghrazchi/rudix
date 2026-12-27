@@ -2,18 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import type { InfiniteData } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import {
-  Badge,
-  Card,
-  PRIMARY_BUTTON,
-  QueryView,
-  SECONDARY_BUTTON,
-} from "@/components/protect/ui";
-import { LoadMoreFooter } from "@/components/pagination/LoadMoreFooter";
-import { EmptyState } from "@/components/states/EmptyState";
+import { Section } from "@/components/admin/insights/Section";
+import { Button, DataTable } from "@/components/ui";
 import { listScopeLabels } from "@/lib/api/content-protection";
 import { protectKeys } from "@/lib/api/protect-keys";
 import { useInfiniteList } from "@/lib/pagination/useInfiniteList";
@@ -33,7 +25,6 @@ const PAGE_SIZE = 50;
 /** Whose data is whose: the labels that cross-scope detection compares. */
 export function ScopeLabelsSection({ canManage }: { canManage: boolean }) {
   const t = useTranslations("protect");
-  const common = useTranslations("common");
   // An id, "new", or nothing open.
   const [editing, setEditing] = useState<string | null>(null);
   const list = useInfiniteList<ScopeLabelPage, ScopeLabel>({
@@ -42,81 +33,67 @@ export function ScopeLabelsSection({ canManage }: { canManage: boolean }) {
     fetchPage: ({ cursor }) => listScopeLabels({ cursor, limit: PAGE_SIZE }),
   });
   return (
-    <Card
+    <Section
       title={t("scopes.title")}
       description={t("scopes.description")}
-      action={
+      actions={
         canManage ? (
-          <button
-            type="button"
-            className={PRIMARY_BUTTON}
-            onClick={() => setEditing("new")}
-          >
+          <Button onClick={() => setEditing("new")}>
             {t("scopes.create")}
-          </button>
+          </Button>
         ) : null
       }
     >
-      <QueryView<InfiniteData<ScopeLabelPage>> query={list.query}>
-        {({ pages }) =>
-          pages[0].items.length === 0 ? (
-            <EmptyState
-              title={t("scopes.emptyTitle")}
-              description={t("scopes.emptyDescription")}
-            />
-          ) : (
-            <>
-              <ul className="divide-app-border divide-y">
-                {list.items.map((label) => (
-                  <li
-                    key={label.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-semibold break-words">
-                        {label.display_name}
-                      </p>
-                      <p className="text-app-ink-muted text-sm break-words">
-                        {label.scope_type}: {label.scope_value}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {label.is_active ? null : (
-                        <Badge>{t("common.off")}</Badge>
-                      )}
-                      {canManage ? (
-                        <button
-                          type="button"
-                          className={SECONDARY_BUTTON}
-                          aria-label={t("common.editNamed", {
-                            name: label.display_name,
-                          })}
-                          onClick={() => setEditing(label.id)}
-                        >
-                          {common("edit")}
-                        </button>
-                      ) : null}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              <LoadMoreFooter
-                shown={list.items.length}
-                total={null}
-                hasMore={list.hasMore}
-                isLoadingMore={list.isLoadingMore}
-                onLoadMore={list.loadMore}
-              />
-            </>
-          )
-        }
-      </QueryView>
+      <DataTable
+        label={t("scopes.title")}
+        columns={[
+          {
+            id: "name",
+            header: t("common.name"),
+            cell: (label) => (
+              <span className="break-words">{label.display_name}</span>
+            ),
+          },
+          {
+            id: "type",
+            header: t("scopes.type"),
+            cell: (label) => label.scope_type,
+          },
+          {
+            id: "value",
+            hideOnPhone: true,
+            header: t("scopes.value"),
+            cell: (label) => label.scope_value,
+          },
+          {
+            id: "status",
+            header: t("issues.status"),
+            cell: (label) => t(label.is_active ? "common.on" : "common.off"),
+          },
+        ]}
+        columnChoice={false}
+        rows={list.items}
+        rowId={(label) => label.id}
+        onRowOpen={canManage ? (label) => setEditing(label.id) : undefined}
+        paging={{
+          kind: "more",
+          shown: list.items.length,
+          hasMore: list.hasMore,
+          isLoadingMore: list.isLoadingMore,
+          onLoadMore: list.loadMore,
+        }}
+        isLoading={list.query.isPending}
+        error={list.query.data ? null : list.query.error}
+        onRetry={() => void list.query.refetch()}
+        emptyTitle={t("scopes.emptyTitle")}
+        emptyDescription={t("scopes.emptyDescription")}
+      />
       {editing ? (
         <ScopeLabelDialog
           labelId={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
         />
       ) : null}
-    </Card>
+    </Section>
   );
 }

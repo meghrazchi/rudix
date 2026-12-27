@@ -304,41 +304,6 @@ describe("evaluations client", () => {
   });
 
   it("covers run, comparison and benchmark endpoints", async () => {
-    await evaluations.runEvaluation({ evaluation_set_id: "s" } as never);
-    expect(last()).toEqual([
-      "/evaluations/run",
-      { method: "POST", json: { evaluation_set_id: "s" } },
-    ]);
-    await evaluations.getEvaluationRun("r/1", { limit: 3, offset: 6 });
-    expect(last()).toEqual([
-      "/evaluations/runs/r%2F1",
-      { query: { limit: 3, offset: 6 } },
-    ]);
-    await evaluations.getEvaluationRun("r/1");
-    expect(last()[1]).toEqual({
-      query: { limit: undefined, offset: undefined },
-    });
-    await evaluations.listEvaluationRuns({
-      evaluation_set_id: "s",
-      status: "done",
-      limit: 1,
-      offset: 2,
-    });
-    expect(last()).toEqual([
-      "/evaluations/runs",
-      {
-        query: { evaluation_set_id: "s", status: "done", limit: 1, offset: 2 },
-      },
-    ]);
-    await evaluations.listEvaluationRuns();
-    expect(last()[1]).toEqual({
-      query: {
-        evaluation_set_id: undefined,
-        status: undefined,
-        limit: undefined,
-        offset: undefined,
-      },
-    });
     await evaluations.compareEvaluationRuns("a", "b", {
       difficulty: "hard",
       tags: "t",
@@ -375,6 +340,19 @@ describe("evaluations client", () => {
     });
     await evaluations.compareEvaluationRuns("a", "b");
     expect((last()[1] as { query: { run_a: string } }).query.run_a).toBe("a");
+    await evaluations.exportComparison("a", "b", "csv");
+    expect(last()).toEqual([
+      "/evaluations/compare/export",
+      {
+        query: { run_a: "a", run_b: "b", format: "csv" },
+        responseType: "blob",
+      },
+    ]);
+    await evaluations.exportEvaluationSet("s/1", "json");
+    expect(last()).toEqual([
+      "/evaluation-sets/s%2F1/export",
+      { query: { format: "json" } },
+    ]);
     await evaluations.listBenchmarkSuites();
     expect(last()[0]).toBe("/evaluations/benchmark-suites");
     await evaluations.triggerBenchmarkRun("s/1", { top_k: 3 } as never);

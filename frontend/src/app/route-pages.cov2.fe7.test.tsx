@@ -67,8 +67,8 @@ vi.mock("@/components/reports/ReportSectionPage", () => ({
 vi.mock("@/components/chat/ChatPage", () => ({
   ChatPage: () => <div data-testid="chat" />,
 }));
-vi.mock("@/components/evaluations/ab-test-panel", () => ({
-  AbTestPanel: () => <div data-testid="ab-panel" />,
+vi.mock("@/components/evaluations/ab-tests/AbTestsPage", () => ({
+  AbTestsPage: () => <div data-testid="ab-tests" />,
 }));
 vi.mock("@/components/workspace/AgentWorkspacePage", () => ({
   AgentWorkspacePage: () => <div data-testid="agent-workspace" />,
@@ -129,18 +129,11 @@ describe("app route pages", () => {
   it.each([
     ["reports overview", ReportsOverviewPage, "report-section"],
     ["chat", ChatRoutePage, "chat"],
+    ["A/B tests", AbTestsPage, "ab-tests"],
     ["agent workspace", AgentWorkspaceRoutePage, "agent-workspace"],
   ])("renders the %s route", (_name, Page, testId) => {
     render(<Page />);
     expect(screen.getByTestId(testId)).toBeInTheDocument();
-  });
-
-  it("renders the A/B tests route with its heading", () => {
-    render(<AbTestsPage />);
-    expect(
-      screen.getByRole("heading", { name: "A/B Testing" }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("ab-panel")).toBeInTheDocument();
   });
 });
 

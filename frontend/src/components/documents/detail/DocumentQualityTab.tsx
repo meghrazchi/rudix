@@ -1,7 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
+import { usePeople } from "@/components/admin/insights/use-people";
 import { qualityTone } from "@/components/documents/detail/detail-format";
 import type { DetailSectionProps } from "@/components/documents/detail/useDocumentDetail";
 import { StatusText } from "@/components/documents/StatusText";
@@ -36,6 +38,7 @@ export function DocumentQualityTab({
   detail,
 }: Omit<DetailSectionProps, "currentStatus">) {
   const { td, qualityMutation } = ctl;
+  const { nameOf } = usePeople();
   const state = detail.quality_state ?? "unreviewed";
   const day = (value: string | null | undefined) =>
     value ? new Date(value).toLocaleDateString() : "-";
@@ -52,9 +55,11 @@ export function DocumentQualityTab({
             </span>
           </Fact>
           <Fact label={td("qualityOwner")}>
-            {detail.review_owner_id ?? "-"}
+            {detail.review_owner_id ? nameOf(detail.review_owner_id) : "-"}
           </Fact>
-          <Fact label={td("reviewer")}>{detail.trusted_by_id ?? "-"}</Fact>
+          <Fact label={td("reviewer")}>
+            {detail.trusted_by_id ? nameOf(detail.trusted_by_id) : "-"}
+          </Fact>
           <Fact label={td("reviewDue")}>{day(detail.review_due_date)}</Fact>
           <Fact label={td("expiryDate")}>{day(detail.expiry_date)}</Fact>
           <Fact label={td("trustLevel")}>{detail.trust_level ?? "-"}</Fact>
@@ -113,22 +118,16 @@ export function DocumentQualityTab({
                 }
               />
             </Field>
-            <Field label={td("qualityOwnerId")}>
-              <Input
-                value={ctl.qualityOwnerDraft}
-                onChange={(event) =>
-                  ctl.setQualityOwnerDraft(event.target.value)
-                }
-              />
-            </Field>
-            <Field label={td("reviewerId")}>
-              <Input
-                value={ctl.qualityReviewerDraft}
-                onChange={(event) =>
-                  ctl.setQualityReviewerDraft(event.target.value)
-                }
-              />
-            </Field>
+            <PersonField
+              label={td("qualityOwner")}
+              value={ctl.qualityOwnerDraft}
+              onChange={ctl.setQualityOwnerDraft}
+            />
+            <PersonField
+              label={td("reviewer")}
+              value={ctl.qualityReviewerDraft}
+              onChange={ctl.setQualityReviewerDraft}
+            />
             <Field label={td("reviewDate")}>
               <Input
                 type="date"
@@ -177,5 +176,44 @@ export function DocumentQualityTab({
         </form>
       ) : null}
     </div>
+  );
+}
+
+/** A member by name; an ID only where the list of members is not open to you. */
+function PersonField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const td = useTranslations("documents.detail");
+  const { people, nameOf } = usePeople();
+  if (people.length === 0) {
+    return (
+      <Field label={label} hint={td("personIdHint")}>
+        <Input
+          dir="ltr"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </Field>
+    );
+  }
+  const known = !value || people.some(({ id }) => id === value);
+  return (
+    <Field label={label}>
+      <Select value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">-</option>
+        {known ? null : <option value={value}>{nameOf(value)}</option>}
+        {people.map(({ id, name }) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </Select>
+    </Field>
   );
 }

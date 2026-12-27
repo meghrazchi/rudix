@@ -14,6 +14,11 @@ import { Popover } from "@/components/ui/Popover";
 import { DataTable } from "@/components/ui/table/DataTable";
 import type { TableColumn } from "@/components/ui/table/types";
 import {
+  useUrlFilter,
+  useUrlPage,
+  useUrlState,
+} from "@/components/ui/use-url-state";
+import {
   EMAIL_DELIVERY_STATUSES,
   getEmailStatus,
   listEmailDeliveryLogs,
@@ -45,12 +50,16 @@ export function DeliveryLog() {
   const t = useTranslations("adminEmail.logs");
   const { eventLabel } = useEmailLabels();
   const figures = useFigures();
-  const [status, setStatus] = useState<EmailDeliveryStatus | null>(null);
-  const [event, setEvent] = useState<EmailEventType | null>(null);
+  const [status, setStatus] = useUrlFilter<EmailDeliveryStatus>(
+    "status",
+    EMAIL_DELIVERY_STATUSES,
+  );
+  const [event, setEvent] = useUrlFilter<EmailEventType>("event", EVENT_TYPES);
+  // An email address stays out of the address of the page.
   const [recipient, setRecipient] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [page, setPage] = useState(1);
+  const [from, setFrom] = useUrlState("from", "");
+  const [to, setTo] = useUrlState("to", "");
+  const [page, setPage] = useUrlPage();
   const typed = useDebouncedValue(recipient.trim());
   const filters: EmailDeliveryLogFilters = {
     status: status ?? "",

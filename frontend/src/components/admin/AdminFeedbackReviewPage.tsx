@@ -12,6 +12,7 @@ import {
   currentStatus,
   type FeedbackFilters,
 } from "@/components/admin/feedback-review/feedback-values";
+import { useFeedbackFilters } from "@/components/admin/feedback-review/use-feedback-filters";
 import { ExportMenu } from "@/components/admin/insights/ExportMenu";
 import { RelativeDate } from "@/components/admin/insights/RelativeDate";
 import { useCategoryLabel } from "@/components/admin/insights/use-category-label";
@@ -20,6 +21,7 @@ import { ListTemplate } from "@/components/templates/ListTemplate";
 import { PageContainer } from "@/components/templates/PageContainer";
 import { DataTable } from "@/components/ui/table/DataTable";
 import type { TableColumn } from "@/components/ui/table/types";
+import { useUrlPage } from "@/components/ui/use-url-state";
 import { CreateVerifiedAnswerModal } from "@/components/verified-answers/CreateVerifiedAnswerModal";
 import { getFeedbackMetrics } from "@/lib/api/feedback";
 import {
@@ -44,8 +46,8 @@ export function AdminFeedbackReviewPage() {
   const queryClient = useQueryClient();
   const role = useAuthSession().state.session?.role;
   const allowed = canViewFeedbackReview(role);
-  const [filters, setFilters] = useState<FeedbackFilters>({});
-  const [page, setPage] = useState(1);
+  const [filters, setFilters] = useFeedbackFilters();
+  const [page, setPage] = useUrlPage();
   const [opened, setOpened] = useState<FeedbackReviewItemResponse | null>(null);
   const [next, setNext] = useState<"test" | "answer" | null>(null);
   const query = {
@@ -70,7 +72,7 @@ export function AdminFeedbackReviewPage() {
     );
   }
   const change = (changed: FeedbackFilters) => {
-    setFilters((before) => ({ ...before, ...changed }));
+    setFilters(changed);
     setPage(1);
   };
 

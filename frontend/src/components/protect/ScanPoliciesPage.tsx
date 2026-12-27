@@ -5,15 +5,9 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import {
-  Badge,
-  Card,
-  Note,
-  PRIMARY_BUTTON,
-  QueryView,
-  SECONDARY_BUTTON,
-} from "@/components/protect/ui";
-import { EmptyState } from "@/components/states/EmptyState";
+import { Notice } from "@/components/admin/kit/Notice";
+import { ProtectPage } from "@/components/protect/ProtectShell";
+import { Button, DataTable, type TableColumn } from "@/components/ui";
 import { listScanPolicies } from "@/lib/api/content-protection";
 import { protectKeys } from "@/lib/api/protect-keys";
 import type { ScanPolicy } from "@/lib/schemas/content-protection";
@@ -27,7 +21,6 @@ const ScanPolicyDialog = dynamic(() =>
 
 export function ScanPoliciesPage() {
   const t = useTranslations("protect");
-  const common = useTranslations("common");
   const { hasPermission } = useEffectivePermissions();
   const canManage = hasPermission("ai_security:manage");
   const [editing, setEditing] = useState<ScanPolicy | "new" | null>(null);
@@ -35,75 +28,64 @@ export function ScanPoliciesPage() {
     queryKey: protectKeys.scanPolicies,
     queryFn: listScanPolicies,
   });
+  const columns: TableColumn<ScanPolicy>[] = [
+    {
+      id: "name",
+      header: t("common.name"),
+      cell: (policy) => <span className="break-words">{policy.name}</span>,
+    },
+    {
+      id: "action",
+      hideOnPhone: true,
+      header: t("policies.action"),
+      cell: (policy) => t(`scanAction.${policy.action}`),
+    },
+    {
+      id: "scope",
+      hideOnPhone: true,
+      header: t("scan.scope"),
+      cell: (policy) => t(`scanScope.${policy.scope}`),
+    },
+    {
+      id: "enabled",
+      header: t("issues.status"),
+      cell: (policy) => t(policy.enabled ? "common.on" : "common.off"),
+    },
+  ];
   return (
-    <Card
-      title={t("nav.scanPolicies")}
+    <ProtectPage
+      page="scanPolicies"
       description={t("scan.description")}
-      action={
+      actions={
         canManage ? (
-          <button
-            type="button"
-            className={PRIMARY_BUTTON}
-            onClick={() => setEditing("new")}
-          >
+          <Button variant="primary" onClick={() => setEditing("new")}>
             {t("policies.create")}
-          </button>
+          </Button>
         ) : null
       }
     >
-      <QueryView query={query}>
-        {(data) => (
-          <div className="space-y-4">
-            {data.enforced ? null : <Note>{t("scan.notEnforced")}</Note>}
-            {data.items.length === 0 ? (
-              <EmptyState
-                title={t("policies.empty")}
-                description={t("scan.emptyDescription")}
-              />
-            ) : (
-              <ul className="divide-app-border divide-y">
-                {data.items.map((policy) => (
-                  <li
-                    key={policy.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-semibold break-words">{policy.name}</p>
-                      <p className="text-app-ink-muted text-sm">
-                        {t(`scanAction.${policy.action}`)},{" "}
-                        {t(`scanScope.${policy.scope}`)}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge>
-                        {policy.enabled ? t("common.on") : t("common.off")}
-                      </Badge>
-                      {canManage ? (
-                        <button
-                          type="button"
-                          className={SECONDARY_BUTTON}
-                          aria-label={t("common.editNamed", {
-                            name: policy.name,
-                          })}
-                          onClick={() => setEditing(policy)}
-                        >
-                          {common("edit")}
-                        </button>
-                      ) : null}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-      </QueryView>
+      {query.data && !query.data.enforced ? (
+        <Notice tone="warning">{t("scan.notEnforced")}</Notice>
+      ) : null}
+      <DataTable
+        label={t("nav.scanPolicies")}
+        columns={columns}
+        columnChoice={false}
+        rows={query.data?.items ?? []}
+        rowId={(policy) => policy.id}
+        onRowOpen={canManage ? setEditing : undefined}
+        isLoading={query.isPending}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        emptyTitle={t("policies.empty")}
+        emptyDescription={t("scan.emptyDescription")}
+      />
       {editing ? (
         <ScanPolicyDialog
           policy={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
         />
       ) : null}
-    </Card>
+    </ProtectPage>
   );
 }

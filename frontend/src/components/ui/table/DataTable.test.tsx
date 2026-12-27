@@ -264,6 +264,31 @@ describe("DataTable", () => {
     expect(screen.getByText("No people yet")).toBeInTheDocument();
   });
 
+  it("does not count the starting value of a filter as narrowed", () => {
+    const filter = {
+      id: "status",
+      label: "Status",
+      options: [
+        { value: "open", label: "Open" },
+        { value: "closed", label: "Closed" },
+      ],
+      initial: "open",
+      onChange: vi.fn(),
+    };
+    const view = (value: string) => (
+      <DataTable
+        {...BASE}
+        rows={[]}
+        emptyTitle="Nothing open"
+        filters={[{ ...filter, value }]}
+      />
+    );
+    const { rerender } = render(view("open"));
+    expect(screen.getByText("Nothing open")).toBeInTheDocument();
+    rerender(view("closed"));
+    expect(screen.getByText("Nothing matches")).toBeInTheDocument();
+  });
+
   it("pages by number", async () => {
     const onPageChange = vi.fn();
     const paging = { kind: "pages" as const, pageSize: 3, onPageChange };

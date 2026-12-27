@@ -3,7 +3,7 @@
 Frontend stack:
 
 ```text
-Next.js + React + Tailwind CSS + React Flow + Recharts
+Next.js + React + Tailwind CSS + Recharts
 ```
 
 ## Main pages
@@ -281,11 +281,11 @@ Sources:
 
 Features:
 
-- Create evaluation set.
-- Add test questions.
-- Run evaluation.
-- View metric dashboard.
-- Inspect failed examples.
+- List of question sets with the last result and the change to the check before.
+- Add questions by hand, from a file or from chat feedback.
+- "Check quality": one dialog with the cost before the start and a closed Advanced part.
+- One check: the result first, then the questions that went wrong.
+- Compare two checks, plan checks, set pass marks.
 
 Metrics:
 
@@ -301,151 +301,18 @@ Average Latency
 Average Cost
 ```
 
-## RAG pipeline explorer
+## Processing steps (`/rag-pipeline`)
 
-Route:
+Purpose: show what happened to one document, question or quality test, and where it stopped.
 
-```text
-/rag-pipeline
-```
-
-Purpose:
-
-Show the full RAG workflow as a clickable interactive diagram.
-
-Use React Flow.
-
-## RAG pipeline explorer diagram
-
-```mermaid
-flowchart TD
-    Upload[Upload] --> Store[MinIO Storage]
-    Store --> Extract[Extract Text]
-    Extract --> Clean[Clean Text]
-    Clean --> Chunk[Chunking]
-    Chunk --> Embed[Embed Chunks]
-    Embed --> Qdrant[Qdrant Vector Store]
-
-    Query[User Query] --> QueryEmbed[Embed Query]
-    QueryEmbed --> Retrieve[Retrieve Top-K]
-    Qdrant --> Retrieve
-    Retrieve --> Rerank[Rerank]
-    Rerank --> Prompt[Prompt Builder]
-    Prompt --> LLM[LLM Call]
-    LLM --> Answer[Answer + Citations]
-    Answer --> Eval[Evaluation]
-```
-
-## Pipeline node details
-
-When user clicks a node, show a side panel.
-
-### Upload node
-
-Show:
-
-- Filename.
-- File size.
-- File type.
-- MinIO bucket.
-- Object key.
-- Upload timestamp.
-
-### Extract node
-
-Show:
-
-- Extractor used.
-- Number of pages.
-- Character count.
-- Failed pages.
-- Extraction logs.
-
-### Chunking node
-
-Show:
-
-- Chunking method.
-- Chunk size.
-- Overlap.
-- Number of chunks.
-- Average token count.
-
-### Embedding node
-
-Show:
-
-- Embedding model.
-- Number of chunks embedded.
-- Token count.
-- Cost estimate.
-- Retry count.
-
-### Qdrant node
-
-Show:
-
-- Collection name.
-- Vector count.
-- Payload fields.
-- Index version.
-- Search filters.
-
-### Retrieve node
-
-Show:
-
-- Query.
-- Top-k.
-- Similarity scores.
-- Retrieved chunks.
-
-### Rerank node
-
-Show:
-
-- Reranker type.
-- Before ranking.
-- After ranking.
-- Final selected chunks.
-
-### Prompt node
-
-Show:
-
-- Prompt template.
-- Context size.
-- Included chunks.
-- Safety rules.
-
-### LLM node
-
-Show:
-
-- Model name.
-- Latency.
-- Input tokens.
-- Output tokens.
-- Cost.
-- Raw response preview.
-
-### Answer node
-
-Show:
-
-- Final answer.
-- Citations.
-- Confidence score.
-- Not-found status.
-
-### Evaluation node
-
-Show:
-
-- Retrieval score.
-- Faithfulness.
-- Citation accuracy.
-- Answer relevance.
+- Start: a searchable list of documents and a list of the person's own recent questions. Nobody
+  types the number of a run, and the page never shows sample data.
+- Run: status, total time, and one table row per step with its status and duration. A running
+  process refreshes itself every five seconds. A failed step is named above the table.
+- Step: a drawer with times, the error, and closed sections with measurements, inputs, results,
+  settings and log lines from `GET /pipeline/runs/{run_id}/nodes/{node_id}`.
+- Links from documents, chat and evaluation runs keep working (`run_id`, `document_id`,
+  `chat_message_id`, `evaluation_run_id`, `run_type`).
 
 ## React component structure
 

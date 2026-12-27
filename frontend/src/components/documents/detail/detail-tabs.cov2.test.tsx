@@ -348,7 +348,7 @@ describe("DocumentDetailTabs", () => {
   });
 
   it("renders the quality body", () => {
-    render(
+    renderWithProviders(
       <DocumentDetailTabs
         ctl={makeCtl({ activeTab: "quality" })}
         detail={detail}
