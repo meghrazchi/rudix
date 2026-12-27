@@ -9,6 +9,7 @@ token the documentation does not know. No account, key, or network is needed. Th
 tests include the suite, so it also runs in CI.
 
 - `yes`: tested, and it must pass. For changes: it arrives with the next sync.
+- `yes (second)`: it arrives with the sync after the next one.
 - `yes (full)`: the change arrives with the next full pass, because the service or the connector
   does not tell it earlier.
 - `no [n]`: does not apply or is not covered, for the reason with that number.

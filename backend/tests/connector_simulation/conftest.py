@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import logging
+import os
+from collections import Counter
 from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 import pytest_asyncio
@@ -41,3 +44,28 @@ def leaks(world: World, logged: str) -> list[str]:
         if f" {service.name}" in logged:
             found.append(f"a name or text of {service.key} was logged")
     return found
+
+
+def pytest_terminal_summary(terminalreporter: Any) -> None:
+    """One line per connector, for ``make connector-check``."""
+    if not os.environ.get("CONNECTOR_CHECK_SUMMARY"):
+        return
+    counts = {key: Counter[str]() for key in sorted(SIMULATIONS)}
+    failed: dict[str, list[str]] = {}
+    for outcome in ("passed", "failed", "error", "skipped"):
+        for report in terminalreporter.stats.get(outcome, []):
+            name = report.nodeid.rsplit("::", 1)[-1]
+            for key in counts:
+                if f"[{key}]" in name or f"[{key}-" in name:
+                    counts[key]["failed" if outcome == "error" else outcome] += 1
+                    if outcome in ("failed", "error"):
+                        failed.setdefault(key, []).append(name)
+    terminalreporter.section("connectors")
+    for key, count in counts.items():
+        state = "FAILED" if count["failed"] else "ok" if count["passed"] else "not run"
+        terminalreporter.write_line(
+            f"{state:8} {key:32} {count['passed']:3} passed, {count['failed']} failed, "
+            f"{count['skipped']} do not apply"
+        )
+        for name in dict.fromkeys(failed.get(key, [])):
+            terminalreporter.write_line(f"           {name}")

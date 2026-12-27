@@ -129,5 +129,26 @@ Messages and logs never hold tokens, item text, titles, people, or full addresse
   (`unknown`);
 - a hostile next link, a redirect, an oversized file, and a bad host value.
 
+### Simulated service
+
+Every connector also needs `backend/tests/connector_simulation/providers/<name>.py`: a small
+simulated service. Without it the suite fails. The same scenarios then run for the new connector
+through the real path, from the sign-in to the stored document: changes, a stop at every page,
+outages, limits, lost sign-ins, endless lists, two organizations, names in other scripts, and more.
+
+- Write it from the provider's current API documentation, not from your adapter, and name the pages
+  in `docs`. Only then does it find a wrong address, parameter, or scope.
+- Be strict: declare every query parameter of a route, `check` values and headers, and let `paging`
+  hand out the tokens. Anything else fails the test.
+- Subclass `Service`: `seed` fills the account and `expected`, `edit`, `new`, `rename`, `move`,
+  `delete`, and `access_lost` change it, `add_odd` and `add_sparse` add strange items. Say in
+  `arrives` when a change must arrive, and in `unsupported` why something does not apply.
+- `box.py` is a good first example, `zendesk.py` one with a host per customer.
+
+Run `make connector-check`, then `make connector-coverage` to write
+[the table](./connectors/TEST_COVERAGE.md) anew.
+
+### Page
+
 Write one page `docs/connectors/<name>.md`: what is synced, setup at the provider, scopes and
 why, access rules, limits, and what the tests cannot prove.

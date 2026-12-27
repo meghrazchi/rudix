@@ -14,6 +14,7 @@ import shutil
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from functools import cache
 from importlib import import_module
 from pathlib import Path
 from typing import Any
@@ -61,6 +62,8 @@ from tests.connector_simulation.wire import Hung, Internet, install
 from tests.connector_sync_support import _manual_transactions
 
 MAX_PAGES = 60
+
+_REAL_SLEEP = asyncio.sleep
 
 
 class Stopped(BaseException):
@@ -350,16 +353,25 @@ async def _readers(session: Any, connection_id: UUID) -> dict[UUID, frozenset[st
     return found
 
 
-def _virtual_default_sleep(patch: pytest.MonkeyPatch, real: Any, virtual: Any) -> None:
-    """Connector code that took ``asyncio.sleep`` as a default argument before the test."""
+@cache
+def _functions_with_default_sleep() -> list[Any]:
+    """Connector code that took ``asyncio.sleep`` as a default argument when it was loaded."""
+    found = []
     for info in pkgutil.walk_packages(providers.__path__, f"{providers.__name__}."):
         for owner in vars(import_module(info.name)).values():
             functions = vars(owner).values() if inspect.isclass(owner) else [owner]
             for function in functions:
                 defaults = getattr(function, "__kwdefaults__", None) or {}
-                if any(value is real for value in defaults.values()):
-                    changed = {k: virtual if v is real else v for k, v in defaults.items()}
-                    patch.setattr(function, "__kwdefaults__", changed)
+                if any(value is _REAL_SLEEP for value in defaults.values()):
+                    found.append(function)
+    return found
+
+
+def _virtual_default_sleep(patch: pytest.MonkeyPatch, virtual: Any) -> None:
+    for function in _functions_with_default_sleep():
+        defaults = function.__kwdefaults__
+        changed = {k: virtual if v is _REAL_SLEEP else v for k, v in defaults.items()}
+        patch.setattr(function, "__kwdefaults__", changed)
 
 
 def _begin_writing(connection: Any) -> None:
@@ -370,10 +382,9 @@ def _begin_writing(connection: Any) -> None:
 async def open_world(
     template: Path, tmp_path: Path, patch: pytest.MonkeyPatch, keys: list[str]
 ) -> AsyncIterator[World]:
-    real_sleep = asyncio.sleep
     internet = install(patch)
     internet.clock.install(patch)
-    _virtual_default_sleep(patch, real_sleep, internet.clock.sleep)
+    _virtual_default_sleep(patch, internet.clock.sleep)
     clients = [
         ConnectorOAuthClientSettings(
             provider_key=key, client_id=CLIENT_ID, client_secret=CLIENT_SECRET

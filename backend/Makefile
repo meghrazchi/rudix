@@ -57,6 +57,15 @@ test:
 test-verbose:
 	$(PYTEST) -vv --timeout=60 --tb=short
 
+.PHONY: connector-check connector-coverage
+# Every connector against a simulated service of its provider: no account, key, or network.
+# -coverage writes docs/connectors/TEST_COVERAGE.md anew.
+connector-check:
+	CONNECTOR_CHECK_SUMMARY=1 $(PYTEST) -q --no-cov --tb=short tests/connector_simulation
+
+connector-coverage:
+	PYTHONPATH=. $(PYTHON_VENV) -W ignore -c "import tests.conftest; from tests.connector_simulation import coverage; coverage.write()"
+
 .PHONY: token-accounting token-accounting-update
 # Offline token counts per stage (docs/roadmap/TOKEN_EFFICIENCY_PLAN.md): canned answers, so
 # tokens and calls only, never answer quality. -update records the CI budget anew.
