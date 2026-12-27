@@ -75,6 +75,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Miro](./connectors/miro.md)
 - [monday.com](./connectors/monday.md)
 - [Notion](./connectors/notion.md)
+- [Pipedrive](./connectors/pipedrive.md)
 - [Salesforce](./connectors/salesforce.md)
 - [ServiceNow](./connectors/servicenow.md)
 - [Slack](./connectors/slack.md)
