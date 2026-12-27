@@ -89,8 +89,8 @@ theirs.
 - It ends at once when the member removes it or leaves the organization, or when the source is
   disconnected, deleted, or signed in to another tenant or workspace. Cached answers end with it.
 - Links are not part of an organization export; members link again after a move.
-- Linking is offered for `enforced` connections of GitHub, GitLab, Jira, Microsoft Teams, Slack,
-  Zendesk, Box, Dropbox, monday.com, Salesforce, and ServiceNow.
+- Linking is offered for `enforced` connections of GitHub, GitLab, Bitbucket, Jira, Microsoft Teams,
+  Slack, Zendesk, Box, Dropbox, monday.com, Miro, Salesforce, and ServiceNow.
 
 Tables: `external_principals`, `external_group_members`, `external_item_access`,
 `external_item_readers`, `connector_account_links` (strict row level security). They are not

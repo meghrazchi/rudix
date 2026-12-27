@@ -60,8 +60,10 @@ in another Workspace are synced but stay closed (`unknown`). Connect a second so
 
 - Deactivated and not yet confirmed members are left out.
 - Workspace admins who open private boards only through a paid plan are not included.
-- Trello gives no email addresses of other members, so nobody is matched by email. People have to
-  link their Trello account.
+- Trello gives no email addresses of other members, so nobody is matched by email. Linking an
+  own account is not offered: this connector uses a key and token instead of an OAuth sign-in, and a
+  typed token is not accepted as proof. Closed boards are open to owners and admins of the
+  organization only, unless an admin opens the source for everybody.
 - Workspace members are read again after each sync, board members with each sync of the cards.
 - The text and the files of a card are downloaded with the readers of that moment.
 

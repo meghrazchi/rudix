@@ -76,7 +76,8 @@ same readers. They are stored as one group per base, read again at the end of ev
 - A base is never public in Rudix, whatever share links it has.
 - Airtable's API names the address of every collaborator but does not say whether the person has
   confirmed it. Rudix uses it as it is. A wrong address can only give access to the Rudix user who
-  owns that address, to a base somebody shared with that address.
+  owns that address, to a base somebody shared with that address. Because every collaborator has an
+  address, linking an own account is not offered.
 - When a base can no longer be read, its members in Rudix are emptied after
   `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS`.
 

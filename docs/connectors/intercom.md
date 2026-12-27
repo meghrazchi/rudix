@@ -97,7 +97,11 @@ Customers, leads, and visitors are never readers.
   show. The assigned one [can always open it](https://www.intercom.com/help/en/articles/176-teammate-permissions-how-to-control-workspace-access).
 - Emails: Intercom says only for the connected teammate whether the address is verified, and
   [warns about unverified ones](https://developers.intercom.com/docs/references/rest-api/api.intercom.io/admins/identifyadmin).
-  So only that one is used. Other teammates have to link their Intercom account.
+  So only that one is used. Other teammates find nothing that is
+  closed, unless an admin of Rudix opens the source for everybody.
+- Linking an own account is not offered. Intercom ties the permission of an app to the workspace, and
+  [giving a token back uninstalls the app](https://developers.intercom.com/docs/build-an-integration/learn-more/authentication/installing-uninstalling-apps)
+  there, so the sign-in of one teammate could end the connection.
 - The audience and the assigned teammate are read again with each text of an article or conversation. A changed audience
   arrives with the next run.
 

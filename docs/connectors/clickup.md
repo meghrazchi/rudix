@@ -49,7 +49,9 @@ on it or above it.
 
 A full member is an owner, admin, or member with a built-in role. Guests, limited members, people
 with a custom role, and people whose role ClickUp does not report find only what has an entry for
-them. An address is used only for a person who has accepted the invitation.
+them. An address is used only for a person who has accepted the invitation. ClickUp names an
+address for each of them, so linking an own account is not offered; its tokens do not end and cannot
+be given back.
 
 A task is never "public": guests would count as everybody.
 
