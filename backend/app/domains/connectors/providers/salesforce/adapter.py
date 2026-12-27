@@ -1,32 +1,32 @@
 """Salesforce connector adapter (REST API, read-only).
 
 Full pass: one task per object, pages in id order. Delta: changed records by SystemModstamp,
-then articles that are no longer published, deleted records, and objects no longer chosen.
+then articles that are no longer published, and deleted records.
 See ``docs/connectors/salesforce.md``.
 """
 
 from __future__ import annotations
 
-from collections import OrderedDict
 from collections.abc import Sequence
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 
 from app.domains.connectors.providers.salesforce.access import (
-    SHARE_TABLES,
     SHARING_PRIVATE,
+    AccessSnapshot,
+    Directory,
     GroupReference,
     group_people,
     parse_time,
 )
 from app.domains.connectors.providers.salesforce.client import SalesforceClient
-from app.domains.connectors.providers.salesforce.config import OBJECT_CHOICES, SalesforceConfig
+from app.domains.connectors.providers.salesforce.config import SalesforceConfig
 from app.domains.connectors.providers.salesforce.normalizer import RenderedRecord, render_record
 from app.domains.connectors.providers.salesforce.org import (
-    load_directory,
+    extend_directory,
     load_emails,
     load_plans,
     load_shares,
@@ -42,15 +42,13 @@ from app.domains.connectors.providers.salesforce.plan import (
     record_query,
 )
 from app.domains.connectors.providers.salesforce.state import (
-    FULL_RESYNC_NEEDED,
     PassState,
     Task,
     start_delta,
     start_full,
 )
 from app.domains.connectors.schemas.access import AccessPrincipal, GroupMembers
-from app.domains.connectors.sdk.content_hash import hash_dict
-from app.domains.connectors.sdk.models import ExternalSource
+from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorProviderAdapter,
@@ -58,13 +56,25 @@ from app.domains.connectors.services.provider_adapter import (
     DeltaItem,
     DeltaPage,
     ItemPage,
-    SourcePage,
 )
 
 _MAX_PAGE_SIZE = 200
 _IDS_PER_PAGE = 200
 _MAX_CACHED_CONNECTIONS = 8
+_TEXTS_SECONDS = 900
+# Long enough for the many calls at the end of one run, too short to serve the next one.
+_PEOPLE_SECONDS = 240
 _NO_ID = "00000000-0000-0000-0000-000000000000"
+
+
+@dataclass
+class _OrgView:
+    """Permissions and people of one org, read once for a group refresh."""
+
+    plans: dict[str, ObjectPlan]
+    snapshot: AccessSnapshot
+    directory: Directory = field(default_factory=Directory)
+    emails: dict[str, str] | None = None
 
 
 class SalesforceConnectorAdapter(ConnectorProviderAdapter):
@@ -72,7 +82,13 @@ class SalesforceConnectorAdapter(ConnectorProviderAdapter):
         self._transport = transport
         # Texts of the newest page of a connection. The engine asks for each text right after
         # the page; one request per record would use up the customer's daily allowance.
-        self._texts: OrderedDict[str, dict[str, bytes]] = OrderedDict()
+        self._texts: ScopedMemory[dict[str, bytes]] = ScopedMemory(
+            max_entries=_MAX_CACHED_CONNECTIONS, ttl_seconds=_TEXTS_SECONDS
+        )
+        # The engine asks for members of a few groups at a time.
+        self._views: ScopedMemory[_OrgView] = ScopedMemory(
+            max_entries=_MAX_CACHED_CONNECTIONS, ttl_seconds=_PEOPLE_SECONDS
+        )
 
     # -- passes -----------------------------------------------------------------------
 
@@ -87,7 +103,7 @@ class SalesforceConnectorAdapter(ConnectorProviderAdapter):
         cursor: dict,
         page_size: int,
     ) -> ItemPage:
-        config = SalesforceConfig.parse(decrypted_credential, provider_source_id)
+        config = self._begin(decrypted_credential)
         async with SalesforceClient(config, self._transport) as client:
             state = PassState.from_cursor(cursor)
             if state is None or state.mode != "full":
@@ -118,12 +134,14 @@ class SalesforceConnectorAdapter(ConnectorProviderAdapter):
         cursor: dict,
         page_size: int,
     ) -> DeltaPage:
-        config = SalesforceConfig.parse(decrypted_credential, provider_source_id)
+        config = self._begin(decrypted_credential)
         async with SalesforceClient(config, self._transport) as client:
             state = PassState.from_cursor(cursor)
             if state is None or state.mode != "delta":
                 plans, _ = await load_plans(client, config, await resolve_objects(client, config))
                 state = start_delta(state, plans, config.history_months, datetime.now(UTC))
+                if state is None:
+                    return DeltaPage(full_pass_needed=True)
                 return DeltaPage(next_cursor=state.to_cursor(), has_more=True)
             task = state.task
             if task is None:
@@ -138,12 +156,20 @@ class SalesforceConnectorAdapter(ConnectorProviderAdapter):
                     for entry in rendered
                 ]
             elif task.kind == "deleted":
-                removed, following = await _deleted_page(client, state, task)
+                deletions = await _deleted_page(client, state, task)
+                if deletions is None:
+                    return DeltaPage(full_pass_needed=True)
+                removed, following = deletions
                 items = _deletions(removed)
             else:
                 removed, following = await _gone_page(client, state, task)
                 items = _deletions(removed)
         return DeltaPage(items=items, next_cursor=following.to_cursor(), has_more=True)
+
+    def _begin(self, credential: dict) -> SalesforceConfig:
+        """Settings for a page; permissions kept from an earlier run are forgotten."""
+        self._views.pop(credential, "view")
+        return SalesforceConfig.parse(credential)
 
     async def _records_page(
         self,
@@ -177,7 +203,8 @@ class SalesforceConnectorAdapter(ConnectorProviderAdapter):
     async def download_file_content(
         self, *, provider_item_id: str, mime_type: str | None, decrypted_credential: dict
     ) -> tuple[bytes, str, str] | None:
-        known = self._texts.get(_cache_key(decrypted_credential), {}).get(provider_item_id)
+        page = self._texts.get(decrypted_credential, "page") or {}
+        known = page.get(provider_item_id)
         if known is None:
             known = await self._read_one(provider_item_id, decrypted_credential)
         return None if known is None else (known, "record.txt", "text/plain")
@@ -185,69 +212,81 @@ class SalesforceConnectorAdapter(ConnectorProviderAdapter):
     async def _read_one(self, provider_item_id: str, credential: dict) -> bytes | None:
         name, _, rest = provider_item_id.partition(":")
         record_id, _, language = rest.partition(":")
-        if not _is_supported(name):
-            raise ConnectorContentError("Salesforce item id is not valid")
         config = SalesforceConfig.parse(credential)
         async with SalesforceClient(config, self._transport) as client:
-            plans, _ = await load_plans(client, config, [name])
-            records = await client.query(record_query(plans[name], record_id, language))
-            if not records:
-                return None
-            # Only the text is used; the access of the item was stored with the item.
-            entry = render_record(
-                plans[name],
-                records[0],
-                (),
-                organization_id=_NO_ID,
-                connection_id=_NO_ID,
-                origin=config.origin,
-            )
+            view = await self._view(client, config, credential)
+            if name not in view.plans:
+                raise ConnectorContentError("Salesforce item is not part of the chosen content")
+            plan = view.plans[name]
+            records = await client.query(record_query(plan, record_id, language))
+        if not records:
+            return None
+        # Only the text is used; the access of the item was stored with the item.
+        entry = render_record(
+            plan,
+            records[0],
+            (),
+            organization_id=_NO_ID,
+            connection_id=_NO_ID,
+            origin=config.origin,
+        )
         return entry.content
 
     def _remember(self, credential: dict, rendered: list[RenderedRecord]) -> None:
-        key = _cache_key(credential)
-        self._texts[key] = {entry.item.provider_item_id: entry.content for entry in rendered}
-        self._texts.move_to_end(key)
-        while len(self._texts) > _MAX_CACHED_CONNECTIONS:
-            self._texts.popitem(last=False)
+        texts = {entry.item.provider_item_id: entry.content for entry in rendered}
+        self._texts.put(credential, "page", texts)
 
-    # -- people and sources -----------------------------------------------------------
+    # -- people -----------------------------------------------------------------------
+
+    async def _view(
+        self, client: SalesforceClient, config: SalesforceConfig, credential: dict
+    ) -> _OrgView:
+        view = self._views.get(credential, "view")
+        if view is None:
+            plans, snapshot = await load_plans(
+                client, config, await resolve_objects(client, config)
+            )
+            view = _OrgView(plans, snapshot)
+            self._views.put(credential, "view", view)
+        return view
 
     async def fetch_group_members(
         self, *, group_ids: Sequence[str], decrypted_credential: dict
     ) -> list[GroupMembers]:
-        """People of the groups, from permissions read now.
+        """People of the groups, from permissions read in this run.
 
         A group made under other fields or sharing rules gets no members: its text may hold a
         field that a new reader must not see. The next sync gives those items new groups.
         """
-        self._texts.pop(_cache_key(decrypted_credential), None)
-        if not group_ids:
-            return []
+        self._texts.pop(decrypted_credential, "page")
         config = SalesforceConfig.parse(decrypted_credential)
-        references = {group_id: GroupReference.parse(group_id) for group_id in group_ids}
         async with SalesforceClient(config, self._transport) as client:
-            named = {ref.object_name for ref in references.values() if ref is not None}
-            supported = sorted(name for name in named if _is_supported(name))
-            if not supported:
-                return [GroupMembers(group_id=group_id) for group_id in group_ids]
-            plans, snapshot = await load_plans(client, config, supported)
+            view = await self._view(client, config, decrypted_credential)
             current = {
-                group_id: ref
-                for group_id, ref in references.items()
-                if ref is not None
-                and ref.object_name in plans
-                and plans[ref.object_name].digest == ref.digest
+                group_id: reference
+                for group_id in group_ids
+                if (reference := GroupReference.parse(group_id)) is not None
+                and reference.object_name in view.plans
+                and view.plans[reference.object_name].digest == reference.digest
             }
-            directory = await load_directory(
+            await extend_directory(
                 client,
+                view.directory,
                 [str(r.principal_id) for r in current.values() if r.kind == "group"],
             )
-            people = {
-                group_id: group_people(ref, plans[ref.object_name].sharing, snapshot, directory)
-                for group_id, ref in current.items()
-            }
-            emails = await load_emails(client, set().union(*people.values()))
+            if view.emails is None:
+                readers = {user for name in view.plans for user in view.snapshot.readers(name)}
+                view.emails = await load_emails(client, readers)
+        people = {
+            group_id: group_people(
+                reference,
+                view.plans[reference.object_name].sharing,
+                view.snapshot,
+                view.directory,
+            )
+            for group_id, reference in current.items()
+        }
+        emails = view.emails
         return [
             GroupMembers(
                 group_id=group_id,
@@ -258,29 +297,6 @@ class SalesforceConnectorAdapter(ConnectorProviderAdapter):
             )
             for group_id in group_ids
         ]
-
-    async def discover_sources(
-        self,
-        *,
-        decrypted_credential: dict,
-        query: str | None = None,
-        cursor: str | None = None,
-        page_size: int = 50,
-    ) -> SourcePage:
-        """The supported objects this sign-in can read."""
-        config = SalesforceConfig.parse(decrypted_credential)
-        async with SalesforceClient(config, self._transport) as client:
-            available = await client.object_names()
-        sources = [
-            ExternalSource(provider_source_id=key, name=label, source_type="object")
-            for key, label in OBJECT_CHOICES.items()
-            if (query or "").strip().lower() in label.lower()
-            and (
-                label in available
-                or (key == "knowledge" and any(n.endswith(ARTICLE_SUFFIX) for n in available))
-            )
-        ]
-        return SourcePage(sources=sources)
 
 
 async def _render(
@@ -309,8 +325,8 @@ async def _render(
 
 async def _deleted_page(
     client: SalesforceClient, state: PassState, task: Task
-) -> tuple[list[str], PassState]:
-    """Items of deleted records; raises when Salesforce no longer knows all of them."""
+) -> tuple[list[str], PassState] | None:
+    """Items of deleted records; None when Salesforce no longer knows all of them."""
     plan = state.plans[task.object_name]
     start = task.since_time or parse_time(state.started_at)
     source = plan.article_parent if plan.is_article else plan.name
@@ -321,7 +337,7 @@ async def _deleted_page(
     except ValueError:
         raise ConnectorProviderUnavailableError("Salesforce deletion list is incomplete") from None
     if available_from > start:
-        raise ConnectorContentError(FULL_RESYNC_NEEDED)
+        return None
     ids = [checked_id(entry.get("id")) for entry in answer["deletedRecords"]]
     until = min(covered_until, parse_time(state.deletions_until))
     following = replace(state.moved(after=None), deletions_until=until.isoformat())
@@ -331,25 +347,18 @@ async def _deleted_page(
 async def _gone_page(
     client: SalesforceClient, state: PassState, task: Task
 ) -> tuple[list[str], PassState]:
-    """Articles that are no longer published, or records of an object no longer chosen."""
-    name = task.object_name
-    source = name.removesuffix("v") if name.endswith(ARTICLE_SUFFIX) else name
+    """Articles that are no longer published."""
+    plan = state.plans[task.object_name]
     rows = await client.query(
-        id_query(source, since=task.since_time, after=state.after, limit=_IDS_PER_PAGE)
+        id_query(plan.article_parent, since=task.since_time, after=state.after, limit=_IDS_PER_PAGE)
     )
     ids = [checked_id(row.get("Id")) for row in rows]
-    removed = _item_ids(name, ids, state.languages)
-    if task.kind == "gone" and ids:
-        online = {
-            f"{name}:{row['KnowledgeArticleId']}:{row['Language']}"
-            for row in await client.query(online_query(state.plans[name], ids))
-        }
-        removed = [item for item in removed if item not in online]
+    online = {
+        f"{plan.name}:{row['KnowledgeArticleId']}:{row['Language']}"
+        for row in (await client.query(online_query(plan, ids)) if ids else ())
+    }
+    removed = [item for item in _item_ids(plan.name, ids, state.languages) if item not in online]
     return removed, state.moved(after=_next_id(rows, state.after, _IDS_PER_PAGE))
-
-
-def _is_supported(name: str) -> bool:
-    return name.endswith(ARTICLE_SUFFIX) or name in SHARE_TABLES
 
 
 def _item_ids(name: str, ids: list[str], languages: tuple[str, ...]) -> list[str]:
@@ -370,7 +379,3 @@ def _next_id(records: list[dict[str, Any]], after: str, limit: int) -> str | Non
     if last == after:
         raise ConnectorProviderUnavailableError("Salesforce paging does not move on")
     return last
-
-
-def _cache_key(credential: dict) -> str:
-    return hash_dict(credential)

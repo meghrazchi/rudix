@@ -13,7 +13,6 @@ from typing import Any, Literal
 
 from app.domains.connectors.providers.salesforce.access import parse_time
 from app.domains.connectors.providers.salesforce.plan import ObjectPlan
-from app.domains.connectors.services.provider_adapter import ConnectorContentError
 
 VERSION = 1
 # Records can be committed some minutes after the time they are stamped with.
@@ -22,13 +21,10 @@ OVERLAP = timedelta(minutes=15)
 RECHECK_EVERY = timedelta(hours=24)
 # Salesforce lists deletions for 15 days; one day is kept in reserve.
 DELETIONS_KEPT = timedelta(days=14)
-FULL_RESYNC_NEEDED = (
-    "Salesforce no longer lists all deletions since the last sync; start a full resync"
-)
 # Only these get older than the chosen history.
 _WITH_HISTORY = frozenset({"Case", "Opportunity"})
 
-TaskKind = Literal["records", "deleted", "gone", "drop"]
+TaskKind = Literal["records", "deleted", "gone"]
 
 
 @dataclass(frozen=True)
@@ -51,6 +47,7 @@ class PassState:
     deletions_until: str
     # Oldest record kept, fixed until the next full pass; None keeps everything.
     cutoff: str | None = None
+    history_months: int = 0
     languages: tuple[str, ...] = ()
     plans: dict[str, ObjectPlan] = field(default_factory=dict)
     digests: dict[str, str] = field(default_factory=dict)
@@ -108,6 +105,7 @@ def start_full(plans: dict[str, ObjectPlan], months: int, now: datetime) -> Pass
         checked_at=_text(now),
         deletions_until=_text(now),
         cutoff=cutoff,
+        history_months=months,
         plans=plans,
         digests={name: plan.digest for name, plan in plans.items()},
         tasks=tuple(Task("records", name, record_floor(name, cutoff)) for name in plans),
@@ -116,46 +114,40 @@ def start_full(plans: dict[str, ObjectPlan], months: int, now: datetime) -> Pass
 
 def start_delta(
     previous: PassState | None, plans: dict[str, ObjectPlan], months: int, now: datetime
-) -> PassState:
-    """Changes since the last pass; everything again for an object whose rules changed."""
-    if previous is None:
-        # Not a cursor of ours: read everything, and all deletions that are still listed.
-        full = start_full(plans, months, now)
-        previous = replace(
-            full, digests={}, deletions_until=_text(now - DELETIONS_KEPT + 2 * OVERLAP)
-        )
-    if parse_time(previous.deletions_until) - OVERLAP < now - DELETIONS_KEPT:
-        raise ConnectorContentError(FULL_RESYNC_NEEDED)
+) -> PassState | None:
+    """Changes since the last pass; everything again for an object whose rules changed.
 
-    wanted = _history_start(months, now)
-    longer = previous.cutoff is not None and (wanted is None or wanted < previous.cutoff)
-    cutoff = wanted if longer else previous.cutoff
-    recheck = longer or now - parse_time(previous.checked_at) >= RECHECK_EVERY
+    None when changes cannot show everything that has to go: the cursor is not ours, an object
+    or a part of the history is no longer wanted, or the list of deletions is too short.
+    """
+    if (
+        previous is None
+        or not previous.digests.keys() <= plans.keys()
+        or previous.history_months != months
+        or parse_time(previous.deletions_until) - OVERLAP < now - DELETIONS_KEPT
+    ):
+        return None
+    recheck = now - parse_time(previous.checked_at) >= RECHECK_EVERY
     changed_since = _text(parse_time(previous.started_at) - OVERLAP)
     deleted_since = _text(parse_time(previous.deletions_until) - OVERLAP)
-
     tasks: list[Task] = []
     for name, plan in plans.items():
         everything = recheck or previous.digests.get(name) != plan.digest
-        floor = record_floor(name, cutoff)
+        floor = record_floor(name, previous.cutoff)
         tasks.append(Task("records", name, floor if everything else changed_since))
         if plan.is_article:
             tasks.append(Task("gone", name, None if everything else changed_since))
         if plan.lists_deleted:
             tasks.append(Task("deleted", name, deleted_since))
-    tasks += [
-        Task("drop", name, record_floor(name, cutoff))
-        for name in previous.digests
-        if name not in plans
-    ]
-    return PassState(
+    return replace(
+        previous,
         mode="delta",
         started_at=_text(now),
         checked_at=_text(now) if recheck else previous.checked_at,
         deletions_until=_text(now),
-        cutoff=cutoff,
-        languages=previous.languages,
         plans=plans,
         digests={name: plan.digest for name, plan in plans.items()},
         tasks=tuple(tasks),
+        step=0,
+        after="",
     )

@@ -3,19 +3,16 @@
 Read-only. Package: `backend/app/domains/connectors/providers/salesforce/`, key `salesforce`,
 REST API `v64.0`.
 
-> **Not ready for new Salesforce apps.** Salesforce requires PKCE for new apps that use the web
-> server flow, and the shared sign-in of Rudix does not send it yet. Only an app that is allowed
-> to work without PKCE can be connected. See "Open points".
-
 ## What is synced
 
 | Setting value | Salesforce object | Item |
 |---|---|---|
-| `knowledge` (default) | every `...__kav` object, `PublishStatus = 'Online'` | one per article and language |
+| `knowledge` | every `...__kav` object, `PublishStatus = 'Online'` | one per article and language |
 | `case` | `Case` | one per case |
 | `account` | `Account` | one per account |
 | `opportunity` | `Opportunity` | one per opportunity |
 
+All four are synced by default. Kinds that the integration user cannot read are left out.
 Each item is a `record` with one `Field label: value` line per filled field, so answers can name
 the field. Articles include all custom text area fields, because the customer names the body.
 Not synced: case comments, emails, files, feed posts, names of owners and related records, and
@@ -24,13 +21,17 @@ the reader may not open.
 
 ## Settings
 
-| Field | Meaning |
-|---|---|
-| `my_domain` | The part before `.my.salesforce.com`: `acme`, or `acme--uat.sandbox` for a sandbox |
-| `objects` | Any of the values above |
-| `extra_fields` | API names such as `Case.Root_Cause__c` or `Knowledge.Answer__c` |
-| `history_months` | Cases and opportunities changed in this period; default 12, `0` means all. A shorter period takes effect with the next full resync |
-| `api_usage_stop_percent` | Pause at this share of the daily API requests of the whole org; default 60 |
+Only `my_domain` is asked. The others are under "Advanced".
+
+| Setting | Step | Default | Meaning |
+|---|---|---|---|
+| `my_domain` | connect | - | The part before `.my.salesforce.com`: `acme`, or `acme--uat.sandbox` for a sandbox |
+| `objects` | advanced | all four | What to sync |
+| `extra_fields` | advanced | none | API names such as `Case.Root_Cause__c` or `Knowledge.Answer__c` |
+| `history_months` | advanced | 12 | Cases and opportunities changed in this period; `0` means all |
+| `api_usage_stop_percent` | advanced | 60 | Pause at this share of the daily API requests of the whole org |
+
+A removed object or another history period leads to a full pass.
 
 ## Setup in Salesforce
 
@@ -41,7 +42,7 @@ the reader may not open.
    - "Manage MFA in API", used only to read whether a user confirmed their email address.
      Without it no reader has an address, and nobody is matched by email.
 2. In Setup, open **External Client App Manager** and create an app with OAuth enabled, the
-   Rudix callback address, and the scopes below. New connected apps are off by default.
+   Rudix callback address, and the scopes below. Keep "Require Proof Key for Code Exchange" on. New connected apps are off by default.
 3. Connect in Rudix and sign in **as the integration user**.
 
 | Scope | Why |
@@ -89,24 +90,24 @@ are read again every 24 hours in a delta run.
 - Changes: `SystemModstamp` since the start of the last run, minus 15 minutes.
 - Deletions: the deleted-records call. Salesforce documents 15 days (not 30). When the last sync is
   older than 14 days, or Salesforce has already purged newer deletions (for example after a hard
-  delete or an emptied recycle bin), the run fails with "start a full resync" instead of keeping
-  deleted records silently.
+  delete or an emptied recycle bin), the connector asks for a full pass, which finds them. An org
+  that hard-deletes often gets full passes often.
 - Unpublished articles: the article parents changed since the last run, and all of them every 24
   hours, are compared with the published versions.
-- Objects removed from the settings are removed from Rudix in the next run.
 
 ## Limits
 
 The allowance is shared with the customer's other tools. `Sforce-Limit-Info` is read on every
 answer. At the configured share the run pauses for an hour and continues at the same page.
 A page is 1 request (2 for private objects) for up to 200 records, and texts are taken from it.
-Reading permissions costs about 10 to 20 requests per run, more with thousands of users.
+Permissions are read at the start of a run and once more for the people at its end: about 20 to 30
+requests, more with thousands of users.
 
 ## What the tests cannot prove
 
 Tests use a handwritten org. A trial with a test org must confirm:
 
-- sign-in, refresh, and token rotation with a real app;
+- sign-in with the proof key, refresh without `scope`, and token rotation with a real app;
 - the values of `InternalSharingModel`, also for Knowledge with and without standard sharing;
 - that every assignment has `IsActive = true`, and that the permission set of a group already has
   its muted permissions removed;
@@ -115,12 +116,6 @@ Tests use a handwritten org. A trial with a test org must confirm:
 - that unpublishing changes the article parent's `SystemModstamp` (otherwise it takes up to 24
   hours), and that a deleted article is reported for the parent object;
 - request counts in a large org.
-
-## Open points
-
-- PKCE is missing in the shared sign-in.
-- The shared token refresh sends `scope`. Users report that Salesforce answers with "scope
-  parameter not supported"; if so, every refresh fails.
 
 ## Sources
 
@@ -137,4 +132,4 @@ were checked through search extracts and must be read once by a person before la
 - [FieldPermissions](https://developer.salesforce.com/docs/platform/object-reference/references/standard-objects/object-fieldpermissions.html) and [PermissionSetAssignment](https://developer.salesforce.com/docs/platform/object-reference/references/standard-objects/object-permissionsetassignment.html)
 - [Knowledge articles](https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_knowledge__kav.htm) and [data category visibility](https://help.salesforce.com/s/articleView?id=000382931&language=en_US&type=1)
 - [Confirmed email mark](https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_twofactormethodsinfo.htm)
-- [Report about `scope` on refresh](https://www.servicenow.com/community/developer-forum/getting-refresh-token-from-salesforce-causing-invalid-request/m-p/2873598)
+- [Report that a refresh with `scope` is refused](https://www.servicenow.com/community/developer-forum/getting-refresh-token-from-salesforce-causing-invalid-request/m-p/2873598)

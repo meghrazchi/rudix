@@ -21,6 +21,9 @@ _HOST = "https://{my_domain}.my.salesforce.com/services/oauth2"
 REGISTRATION = ProviderRegistration(
     key="salesforce",
     display_name="Salesforce",
+    reports_access=True,
+    # The setup home of the org the operator signs in to; the app manager is one search away.
+    app_console_url="https://login.salesforce.com/lightning/setup/SetupOneHome/home",
     capabilities=ProviderCapabilities(
         auth_type=ConnectorAuthType.oauth2,
         capabilities=frozenset(
@@ -51,10 +54,9 @@ REGISTRATION = ProviderRegistration(
             "my_domain": {
                 "type": "string",
                 "pattern": f"^{MY_DOMAIN_PATTERN}$",
-                "title": "My Domain",
+                "title": "Your Salesforce name",
                 "description": (
-                    "The part before .my.salesforce.com, for example acme, or "
-                    "acme--uat.sandbox for a sandbox."
+                    "The part before .my.salesforce.com in your address, for example acme."
                 ),
             },
             "objects": {
@@ -63,18 +65,17 @@ REGISTRATION = ProviderRegistration(
                     "type": "string",
                     "enum": ["knowledge", "case", "account", "opportunity"],
                 },
-                "default": ["knowledge"],
-                "title": "Content",
-                "description": "What to sync. Leave blank for knowledge articles only.",
+                "minItems": 1,
+                "default": ["knowledge", "case", "account", "opportunity"],
+                "title": "What to sync",
+                "description": "Kinds that the signed-in user cannot read are left out.",
             },
             "extra_fields": {
                 "type": "array",
                 "items": {"type": "string"},
+                "default": [],
                 "title": "Extra fields",
-                "description": (
-                    "API names such as Case.Root_Cause__c or Knowledge.Answer__c. A field that "
-                    "not every reader of the object may see is left out."
-                ),
+                "description": "Names from Salesforce, for example Case.Root_Cause__c.",
             },
             "history_months": {
                 "type": "integer",
@@ -91,10 +92,10 @@ REGISTRATION = ProviderRegistration(
                 "minimum": 5,
                 "maximum": 90,
                 "default": 60,
-                "title": "Stop at daily API usage (%)",
+                "title": "Pause at daily request use (%)",
                 "description": (
                     "Pause when all your tools together have used this share of the daily "
-                    "Salesforce API requests."
+                    "Salesforce requests."
                 ),
             },
         },
@@ -109,6 +110,8 @@ REGISTRATION = ProviderRegistration(
         default_scopes=("api", "refresh_token"),
         required_scopes=("api",),
         optional_scopes=("refresh_token",),
+        use_pkce=True,
+        refresh_sends_scope=False,
         # Ask for the user name, so the admin does not sign in as themselves by accident.
         additional_authorization_params={"prompt": "login"},
         token_metadata_fields={"instance_url": "instance_url"},

@@ -36,18 +36,17 @@ _MAX_GROUP_DEPTH = 20
 
 
 async def resolve_objects(client: SalesforceClient, config: SalesforceConfig) -> list[str]:
-    """API names in sync order. Article objects are named by the customer."""
+    """API names in sync order, without the ones this sign-in cannot read."""
+    available = await client.object_names()
     names: list[str] = []
     for choice in config.objects:
-        if choice != "knowledge":
+        if choice == "knowledge":
+            # Article objects are named by the customer.
+            names += sorted(name for name in available if name.endswith(ARTICLE_SUFFIX))
+        elif OBJECT_CHOICES[choice] in available:
             names.append(OBJECT_CHOICES[choice])
-            continue
-        articles = sorted(n for n in await client.object_names() if n.endswith(ARTICLE_SUFFIX))
-        if not articles:
-            raise ConnectorContentError(
-                "Salesforce Knowledge is not enabled, or the integration user cannot read it"
-            )
-        names.extend(articles)
+    if not names:
+        raise ConnectorContentError("The Salesforce user cannot read any of the chosen content")
     return names
 
 
@@ -141,10 +140,11 @@ async def load_shares(
     return shares
 
 
-async def load_directory(client: SalesforceClient, group_ids: Iterable[str]) -> Directory:
-    """The named groups with everything nested in them, and the roles they refer to."""
-    directory = Directory()
-    waiting = sorted(set(group_ids))
+async def extend_directory(
+    client: SalesforceClient, directory: Directory, group_ids: Iterable[str]
+) -> None:
+    """Add the named groups with everything nested in them, and the roles they refer to."""
+    waiting = sorted(set(group_ids) - directory.loaded)
     for _ in range(_MAX_GROUP_DEPTH):
         if not waiting:
             break
@@ -162,11 +162,11 @@ async def load_directory(client: SalesforceClient, group_ids: Iterable[str]) -> 
                 directory.members.setdefault(row["GroupId"], set()).add(member)
                 if member.startswith("00G"):
                     found.add(member)
-        waiting = sorted(found - directory.groups.keys())
+            directory.loaded.update(chunk)
+        waiting = sorted(found - directory.loaded)
     kinds = {kind for kind, _ in directory.groups.values()}
-    if kinds - {"Regular", "Queue"}:
+    if kinds - {"Regular", "Queue"} and not directory.users:
         await _load_roles(client, directory)
-    return directory
 
 
 async def _load_roles(client: SalesforceClient, directory: Directory) -> None:

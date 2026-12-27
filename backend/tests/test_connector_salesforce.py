@@ -144,15 +144,14 @@ async def test_deletions_after_the_covered_time_are_asked_again(org: FakeOrg) ->
     assert datetime.fromisoformat(cursor["deletions_until"]) == datetime.fromisoformat(org.covered)
 
 
-async def test_deletion_gap_asks_for_a_full_resync(org: FakeOrg) -> None:
+async def test_deletion_gap_asks_for_a_full_pass(org: FakeOrg) -> None:
     adapter, secret = org.adapter(), credential()
     _, cursor = await full_pass(adapter, secret)
     org.earliest = stamp(0)
-    with pytest.raises(ConnectorContentError, match="full resync"):
-        await delta_pass(adapter, secret, cursor)
+    assert await delta_pass(adapter, secret, cursor) == ([], {})
+    org.earliest = stamp(20)
     late = {**cursor, "deletions_until": stamp(14)}
-    with pytest.raises(ConnectorContentError, match="full resync"):
-        await delta_pass(adapter, secret, late)
+    assert await delta_pass(adapter, secret, late) == ([], {})
     org.earliest = ""
     with pytest.raises(ConnectorProviderUnavailableError):
         await delta_pass(adapter, secret, cursor)
@@ -168,26 +167,21 @@ async def test_access_is_read_again_daily(org: FakeOrg) -> None:
     assert (await delta_pass(adapter, secret, cursor))[0] == []
 
 
-async def test_longer_history_reads_older_records(org: FakeOrg) -> None:
-    org.rows["Case"].append(case(9, days_ago=500))
+async def test_changed_settings_ask_for_a_full_pass(org: FakeOrg) -> None:
+    adapter = org.adapter()
+    both = credential(objects=["case", "knowledge"])
+    _, cursor = await full_pass(adapter, both)
+    assert await delta_pass(adapter, credential(), cursor) == ([], {})
+    assert await delta_pass(adapter, {**both, "history_months": 24}, cursor) == ([], {})
+    assert (await delta_pass(adapter, both, cursor))[1] != {}
+
+
+async def test_a_newly_chosen_object_is_read_by_the_delta(org: FakeOrg) -> None:
+    org.rows["Knowledge__kav"] = [article(1, days_ago=500)]
     adapter = org.adapter()
     _, cursor = await full_pass(adapter, credential())
-    changes, longer = await delta_pass(adapter, credential(history_months=24), cursor)
-    assert len(changes) == 6
-    # A shorter history keeps what is stored, so its access stays up to date.
-    _, shorter = await delta_pass(adapter, credential(history_months=1), longer)
-    assert shorter["cutoff"] == longer["cutoff"]
-
-
-async def test_object_no_longer_chosen_is_removed(org: FakeOrg) -> None:
-    org.rows["Knowledge__kav"] = [article(1)]
-    org.rows["Knowledge__ka"] = [{"Id": sid("kA0", 1), "SystemModstamp": stamp(1)}]
-    adapter = org.adapter()
-    _, cursor = await full_pass(adapter, credential(objects=["case", "knowledge"]))
-    changes, _ = await delta_pass(adapter, credential(objects=["case"]), cursor)
-    assert [(c.provider_item_id, c.is_deleted) for c in changes] == [
-        (f"Knowledge__kav:{sid('kA0', 1)}:en_US", True)
-    ]
+    changes, _ = await delta_pass(adapter, credential(objects=["case", "knowledge"]), cursor)
+    assert [c.item.title for c in changes] == ["Article 1"]
 
 
 async def test_paging_that_stands_still_raises(org: FakeOrg) -> None:
@@ -217,7 +211,7 @@ async def test_article_life(org: FakeOrg) -> None:
     org.rows["Knowledge__ka"] = parents
     org.rows["Knowledge__kav"] = [article(1), article(2), article(3, language="de")]
     org.rows["Knowledge__kav"][2]["KnowledgeArticleId"] = sid("kA0", 1)
-    adapter, secret = org.adapter(), credential(objects=[])
+    adapter, secret = org.adapter(), credential(objects=["knowledge"])
     items, cursor = await full_pass(adapter, secret)
     first, second = f"Knowledge__kav:{sid('kA0', 1)}", f"Knowledge__kav:{sid('kA0', 2)}"
     assert {i.provider_item_id for i in items} == {
@@ -304,10 +298,14 @@ async def test_article_without_language_raises(org: FakeOrg) -> None:
         await full_pass(org.adapter(), credential(objects=["knowledge"]))
 
 
-async def test_org_without_knowledge_says_so(org: FakeOrg) -> None:
+async def test_unreadable_kinds_are_left_out(org: FakeOrg) -> None:
+    everything = credential(objects=None)
+    page = await org.adapter().list_items(**call({}, everything))
+    names = [plan["name"] for plan in (page.next_cursor or {})["plans"]]
+    assert names == ["Knowledge__kav", "Case"]
     del org.describe["Knowledge__kav"]
-    with pytest.raises(ConnectorContentError, match="Knowledge is not enabled"):
-        await full_pass(org.adapter(), credential(objects=["knowledge"]))
+    with pytest.raises(ConnectorContentError, match="cannot read any"):
+        await full_pass(org.adapter(), credential(objects=["knowledge", "account"]))
 
 
 # -- fields and text ------------------------------------------------------------------
@@ -379,19 +377,37 @@ async def test_text_comes_from_the_page_without_another_request(org: FakeOrg) ->
     )
     assert answer is not None
     assert len(org.requests) == sent
-    # Another connection never gets it from memory.
-    other = credential(access_token="other-placeholder")
-    await adapter.download_file_content(**wanted, mime_type=None, decrypted_credential=other)
-    assert len(org.requests) > sent
+    # Another connection never gets it from memory, not even with the same token.
+    org.rows["Case"] = []
+    other = credential(connection_scope="org-b:other")
+    assert (
+        await adapter.download_file_content(**wanted, mime_type=None, decrypted_credential=other)
+        is None
+    )
 
 
-async def test_memory_holds_few_connections(org: FakeOrg) -> None:
-    adapter = org.adapter()
-    for number in range(10):
-        secret = credential(access_token=f"placeholder-{number}")
-        page = await adapter.list_items(**call({}, secret))
-        await adapter.list_items(**call(page.next_cursor or {}, secret))
-    assert len(adapter._texts) == 8
+async def test_people_are_read_once_per_run_and_connection(org: FakeOrg) -> None:
+    adapter, secret = org.adapter(), credential()
+    items, cursor = await full_pass(adapter, secret)
+    readers = items[0].access.readers[0].provider_id
+
+    async def people(secret: dict[str, Any]) -> list[str]:
+        [group] = await adapter.fetch_group_members(
+            group_ids=[readers], decrypted_credential=secret
+        )
+        return [member.provider_id for member in group.members]
+
+    assert await people(secret) == [ANN, BOB]
+    sent = len(org.requests)
+    assert await people(secret) == [ANN, BOB]
+    assert len(org.requests) == sent
+
+    org.assignments.remove((BOB, AGENT))
+    # Another connection with the same token reads its own answer.
+    assert await people(credential(connection_scope="org-b:other")) == [ANN]
+    # The next run does not use what the last one kept.
+    await adapter.delta_sync(**call(cursor, secret))
+    assert await people(secret) == [ANN]
 
 
 async def test_text_of_missing_and_foreign_ids(org: FakeOrg) -> None:
@@ -399,9 +415,13 @@ async def test_text_of_missing_and_foreign_ids(org: FakeOrg) -> None:
     rest: dict[str, Any] = {"mime_type": None, "decrypted_credential": credential()}
     gone = f"Case:{sid('500', 99)}"
     assert await adapter.download_file_content(provider_item_id=gone, **rest) is None
-    for bad in ("User:005000000000000001", f"Knowledge__kav:{sid('kA0', 1)}:x' OR"):
-        with pytest.raises(ConnectorContentError, match="item id"):
-            await adapter.download_file_content(provider_item_id=bad, **rest)
+    with pytest.raises(ConnectorContentError, match="not part"):
+        await adapter.download_file_content(provider_item_id=f"User:{ANN}", **rest)
+    rest["decrypted_credential"] = credential(objects=["knowledge"], connection_scope="org-b:other")
+    with pytest.raises(ConnectorContentError, match="item id"):
+        await adapter.download_file_content(
+            provider_item_id=f"Knowledge__kav:{sid('kA0', 1)}:x' OR", **rest
+        )
 
 
 # -- record access and people -----------------------------------------------------------
@@ -481,7 +501,6 @@ async def test_groups_of_changed_rules_and_foreign_groups_are_empty(org: FakeOrg
     assert await members(org, [readers, "nonsense"]) == {readers: {}, "nonsense": {}}
     foreign = f"User:{'0' * 16}:readers"
     assert await members(org, [foreign]) == {foreign: {}}
-    assert await org.adapter().fetch_group_members(group_ids=[], decrypted_credential={}) == []
 
 
 async def test_expired_and_unreadable_assignments(org: FakeOrg) -> None:
@@ -578,21 +597,3 @@ def test_role_loops_end_and_closed_default_empties_readers() -> None:
     reference = GroupReference("Case", "0" * 16, "readers", None)
     assert group_people(reference, "private", snapshot, directory) == set()
     assert group_people(reference, "open", snapshot, directory) == {ANN}
-
-
-# -- sources ----------------------------------------------------------------------------
-
-
-async def test_discover_sources(org: FakeOrg) -> None:
-    adapter = org.adapter()
-    page = await adapter.discover_sources(decrypted_credential=credential())
-    assert [s.provider_source_id for s in page.sources] == ["knowledge", "case"]
-    page = await adapter.discover_sources(decrypted_credential=credential(), query=" CAS")
-    assert [s.name for s in page.sources] == ["Case"]
-    assert page.next_cursor is None
-
-
-async def test_a_chosen_source_replaces_the_setting(org: FakeOrg) -> None:
-    arguments = call({}, credential(objects=["knowledge"]))
-    page = await org.adapter().list_items(**{**arguments, "provider_source_id": "case"})
-    assert [plan["name"] for plan in (page.next_cursor or {})["plans"]] == ["Case"]

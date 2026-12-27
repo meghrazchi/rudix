@@ -214,6 +214,7 @@ def credential(**more: Any) -> Row:
     return {
         "access_token": "placeholder-token",
         "instance_url": f"https://{HOST}",
+        "connection_scope": f"{ORG}:{CONNECTION}",
         "objects": ["case"],
         **more,
     }
@@ -252,6 +253,8 @@ async def delta_pass(
     while True:
         page = await adapter.delta_sync(**call(cursor, secret))
         items += page.items
+        if page.full_pass_needed:
+            return items, {}
         assert page.next_cursor is not None
         cursor = page.next_cursor
         if not page.has_more:

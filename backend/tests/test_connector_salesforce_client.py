@@ -9,7 +9,7 @@ import pytest
 
 from app.domains.connectors.providers.salesforce import client as client_module
 from app.domains.connectors.providers.salesforce.client import SalesforceClient
-from app.domains.connectors.providers.salesforce.config import SalesforceConfig
+from app.domains.connectors.providers.salesforce.config import OBJECT_CHOICES, SalesforceConfig
 from app.domains.connectors.providers.salesforce.plan import id_query, name_list
 from app.domains.connectors.providers.salesforce.plugin import ADAPTER, PROVIDER_KEY
 from app.domains.connectors.providers.salesforce.registration import REGISTRATION
@@ -21,6 +21,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorRateLimitError,
 )
 from app.domains.connectors.services.provider_registry import default_provider_registry
+from app.domains.connectors.services.setup_schema import current_settings, setup_fields
 from tests.test_connector_salesforce_support import HOST, FakeOrg, call, credential
 
 NEXT = "/services/data/v64.0/query/01g000000000001AAA-2000"
@@ -53,10 +54,19 @@ def rows(*ids: str, total: int | None = None, following: Any = None) -> httpx.Re
 
 
 def test_registration() -> None:
-    assert default_provider_registry.require(PROVIDER_KEY) is REGISTRATION
+    assert default_provider_registry.require(PROVIDER_KEY) == REGISTRATION
     assert ADAPTER is not None
     assert REGISTRATION.oauth is not None
     assert REGISTRATION.oauth.default_scopes == ("api", "refresh_token")
+    assert REGISTRATION.oauth.use_pkce
+    assert not REGISTRATION.oauth.refresh_sends_scope
+    assert REGISTRATION.reports_access
+    # Setup asks for the address and nothing else.
+    asked = [field.name for field in setup_fields(REGISTRATION) if field.step != "advanced"]
+    assert asked == ["my_domain"]
+    defaults = current_settings(REGISTRATION, {"my_domain": "acme"})
+    config = SalesforceConfig.parse({**credential(), **defaults})
+    assert (config.history_months, config.stop_percent) == (12, 60)
 
 
 @pytest.mark.parametrize("name", ["acme", "acme--uat.sandbox", "a1.develop"])
@@ -110,7 +120,7 @@ def test_settings() -> None:
     assert config.extra_fields == {"Case": ("A__c", "B"), "Account": ("C",)}
     assert (config.history_months, config.stop_percent) == (12, 60)
     assert "placeholder-token" not in repr(config)
-    assert SalesforceConfig.parse(credential(objects=None)).objects == ("knowledge",)
+    assert SalesforceConfig.parse(credential(objects=[])).objects == tuple(OBJECT_CHOICES)
     with pytest.raises(ConnectorAuthError):
         SalesforceConfig.parse(credential(access_token=None))
 

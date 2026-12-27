@@ -55,12 +55,11 @@ class SalesforceConfig:
     stop_percent: int
 
     @classmethod
-    def parse(cls, credential: dict[str, Any], source: str | None = None) -> SalesforceConfig:
-        """``source``: one object chosen as the external source, instead of the setting."""
+    def parse(cls, credential: dict[str, Any]) -> SalesforceConfig:
         token = credential.get("access_token")
         if not isinstance(token, str) or not token:
             raise ConnectorAuthError("Salesforce access token is missing")
-        chosen = [source] if source else (_strings(credential, "objects") or ["knowledge"])
+        chosen = _strings(credential, "objects") or list(OBJECT_CHOICES)
         if any(name not in OBJECT_CHOICES for name in chosen):
             raise ConnectorContentError("Salesforce setting 'objects' is not valid")
         extra: dict[str, list[str]] = {}

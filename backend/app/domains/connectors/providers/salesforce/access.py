@@ -180,6 +180,8 @@ class Directory:
     role_users: dict[str, set[str]] = field(default_factory=dict)
     child_roles: dict[str, set[str]] = field(default_factory=dict)
     users: set[str] = field(default_factory=set)
+    # Groups asked for so far, also those that no longer exist.
+    loaded: set[str] = field(default_factory=set)
 
     def people(self, group_id: str) -> set[str]:
         """Users of a group and its nested groups. An unsupported type adds nobody."""
