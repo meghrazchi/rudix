@@ -43,12 +43,16 @@ REGIONS = frozenset(
     us-gov-east-1 us-gov-west-1
     """.split()
 )
-_BUCKET = re.compile(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]")
+BUCKET_PATTERN = r"[a-z0-9][a-z0-9.\-]{1,61}[a-z0-9]"
+KEY_ID_PATTERN = r"[A-Z0-9]{16,128}"
+SECRET_PATTERN = r"[!-~]{16,256}"
+REGION_PATTERN = r"[a-z]{2}(-[a-z]+)+-[0-9]"
+_BUCKET = re.compile(BUCKET_PATTERN)
 _IP_ADDRESS = re.compile(r"\d+\.\d+\.\d+\.\d+")
 # Names of access points, directory buckets, and tables: other services with other hosts.
 _OTHER_KINDS = ("-s3alias", "--ol-s3", ".mrap", "--x-s3", "--table-s3")
-_KEY_ID = re.compile(r"[A-Z0-9]{16,128}")
-_SECRET = re.compile(r"[!-~]{16,256}")
+_KEY_ID = re.compile(KEY_ID_PATTERN)
+_SECRET = re.compile(SECRET_PATTERN)
 
 
 @dataclass(frozen=True)

@@ -3,13 +3,34 @@
 from __future__ import annotations
 
 from app.domains.connectors.providers.amazon_s3.config import (
+    BUCKET_PATTERN,
     DEFAULT_FILE_TYPES,
     DEFAULT_MAX_MB,
+    KEY_ID_PATTERN,
     MAX_MB,
     MIME_TYPES,
+    REGION_PATTERN,
+    SECRET_PATTERN,
 )
 from app.domains.connectors.schemas.connectors import ProviderCapabilities, ProviderRegistration
+from app.domains.connectors.schemas.sign_in import ProviderKeySignIn, SignInField
 from app.models.enums import ConnectorAuthType, ConnectorCapability
+
+_POLICY = """{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::EXAMPLE-BUCKET"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::EXAMPLE-BUCKET/*"
+    }
+  ]
+}"""
 
 REGISTRATION = ProviderRegistration(
     key="amazon_s3",
@@ -60,6 +81,44 @@ REGISTRATION = ProviderRegistration(
         },
         "additionalProperties": False,
     },
+    sign_in=ProviderKeySignIn(
+        fields=(
+            SignInField(
+                name="access_key_id",
+                title="Access key ID",
+                help="Of an IAM user that can only read this bucket.",
+                pattern=KEY_ID_PATTERN,
+                max_length=128,
+            ),
+            SignInField(
+                name="secret_access_key",
+                title="Secret access key",
+                help="AWS shows it once, when the key is created.",
+                secret=True,
+                pattern=SECRET_PATTERN,
+                max_length=256,
+            ),
+            SignInField(
+                name="region",
+                title="Region",
+                help="Where the bucket is, for example eu-central-1.",
+                pattern=REGION_PATTERN,
+                max_length=32,
+            ),
+            SignInField(
+                name="bucket",
+                title="Bucket",
+                help="Only the name, without s3:// or a folder.",
+                pattern=BUCKET_PATTERN,
+                max_length=63,
+            ),
+        ),
+        # A policy for one folder refuses to list anything else.
+        settings=("prefix",),
+        instruction="Create an IAM user without console access, give it the policy below with "
+        "the name of your bucket, and create an access key for it.",
+        policy=_POLICY,
+    ),
     reports_access=True,
     app_console_url="https://console.aws.amazon.com/iam/home#/users",
 )

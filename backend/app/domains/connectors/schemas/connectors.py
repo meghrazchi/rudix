@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.domains.connectors.schemas.access import ItemAccess
+from app.domains.connectors.schemas.sign_in import ProviderKeySignIn, check_sign_in
 from app.models.enums import (
     ConnectorAuthType,
     ConnectorCapability,
@@ -171,6 +172,8 @@ class ProviderRegistration(BaseModel):
     capabilities: ProviderCapabilities
     config_schema: dict[str, Any] = Field(default_factory=dict)
     oauth: ProviderOAuthConfig | None = None
+    # What to ask for when the provider takes a key or token instead of an OAuth sign-in.
+    sign_in: ProviderKeySignIn | None = None
     enabled_by_default: bool = Field(default=True)
     # The adapter puts ``access`` on its items. New connections then follow the source's
     # permissions from the start; other providers only record.
@@ -186,6 +189,13 @@ class ProviderRegistration(BaseModel):
     def validate_source_field(self) -> ProviderRegistration:
         if self.source_field and self.source_field not in self.config_schema.get("properties", {}):
             raise ValueError("source_field must be a property of config_schema")
+        return self
+
+    @model_validator(mode="after")
+    def validate_sign_in(self) -> ProviderRegistration:
+        if self.sign_in is not None:
+            settings = set(self.config_schema.get("properties", {}))
+            check_sign_in(self.sign_in, self.capabilities.auth_type, settings)
         return self
 
     @field_validator("key")
