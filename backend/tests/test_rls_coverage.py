@@ -156,6 +156,7 @@ def test_0_6_0_migration_literal_matches_the_prefix_it_created() -> None:
         + rls.RLS_STRICT_TABLES_1_8_0_REFERENCE
         + rls.RLS_STRICT_TABLES_1_8_0_SCHEDULE
         + rls.RLS_STRICT_TABLES_1_9_0
+        + rls.RLS_STRICT_TABLES_CONNECTOR_ACCESS
     )
 
 
@@ -276,3 +277,8 @@ def test_1_9_0_migration_literals_match_the_1_9_0_list() -> None:
         previous = migration.revision
         created += tuple(getattr(migration, "STRICT_TABLES", ()))
     assert created == rls.RLS_STRICT_TABLES_1_9_0
+
+
+def test_connector_access_migration_literals_match_the_list() -> None:
+    migration = _load_migration(MIGRATION_PATH.with_name("20261227_0002_source_item_access.py"))
+    assert tuple(migration.STRICT_TABLES) == rls.RLS_STRICT_TABLES_CONNECTOR_ACCESS

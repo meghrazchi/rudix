@@ -10,7 +10,7 @@ referenced by the exported organization's members. `set after import` values are
 on every imported row whose secret was redacted or reissued. Secret columns are
 dropped, redacted, or reissued; secrets are never exported.
 
-Tables: 159. By scope: ephemeral 8, identity 4, instance 11, tenant 114, tenant_child 22. By policy: export 130, reference_only 5, skip 24.
+Tables: 163. By scope: ephemeral 8, identity 4, instance 11, tenant 118, tenant_child 22. By policy: export 130, reference_only 5, skip 28.
 
 | Table | Scope | Policy | Parent path | Column rules |
 |---|---|---|---|---|
@@ -94,8 +94,12 @@ Tables: 159. By scope: ephemeral 8, identity 4, instance 11, tenant 114, tenant_
 | `evaluation_runs` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | `idempotency_key`: drop<br>`organization_id`: target_org |
 | `evaluation_schedules` | tenant | skip | - | remap_user: `owner_id` |
 | `evaluation_sets` | tenant | export | - | remap_user: `owner_id` |
+| `external_group_members` | tenant | skip | - | - |
+| `external_item_access` | tenant | skip | - | - |
+| `external_item_readers` | tenant | skip | - | - |
 | `external_item_tombstones` | tenant | export | - | - |
 | `external_items` | tenant | export | - | - |
+| `external_principals` | tenant | skip | - | - |
 | `external_sources` | tenant | export | - | `config`: drop<br>`sync_cursor`: drop |
 | `failed_job_audit_logs` | ephemeral | skip | - | remap_user: `performed_by_id` |
 | `failed_jobs` | ephemeral | skip | - | - |
