@@ -51,6 +51,7 @@ Number 33 is not used.
 What each connector reads, who can see it, how to set it up, and what is not yet proven:
 
 - [Airtable](./connectors/airtable.md)
+- [Contentful](./connectors/contentful.md)
 - [Asana](./connectors/asana.md)
 - [Azure Blob Storage](./connectors/azure_blob_storage.md)
 - [Azure DevOps](./connectors/azure_devops.md)

@@ -89,6 +89,7 @@ CONNECTOR_CLIENTS = {
         "amazon_s3",
         "basecamp",
         "bitbucket",
+        "contentful",
         "pipedrive",
         "productboard",
         "shortcut",
