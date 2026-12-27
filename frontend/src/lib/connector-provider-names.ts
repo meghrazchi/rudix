@@ -4,6 +4,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   confluence: "Confluence",
   dropbox: "Dropbox",
   github: "GitHub",
+  google_cloud_storage: "Google Cloud Storage",
   google_drive: "Google Drive",
   hubspot: "HubSpot",
   jira: "Jira",

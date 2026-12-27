@@ -85,6 +85,7 @@ CONNECTOR_CLIENTS = {
         "box",
         "dropbox",
         "github",
+        "google_cloud_storage",
         "hubspot",
         "jira",
         "microsoft_teams",
