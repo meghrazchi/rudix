@@ -12,7 +12,7 @@ from uuid import UUID
 
 from app.domains.connectors.providers.monday.config import ID_PATTERN, Settings
 from app.domains.connectors.providers.monday.registration import PROVIDER_KEY
-from app.domains.connectors.schemas.access import ItemAccess, ItemAccessMode
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_text
 from app.domains.connectors.sdk.transcript import Entry, render_document
@@ -177,7 +177,6 @@ def _normalized(
     mime_type: str = "text/plain",
     metadata: dict[str, Any] | None = None,
 ) -> NormalizedExternalItem:
-    public = access.mode is ItemAccessMode.public_in_source
     return NormalizedExternalItem(
         organization_id=scope.organization_id,
         connection_id=scope.connection_id,
@@ -192,7 +191,7 @@ def _normalized(
         updated_at=timestamp(updated_at),
         sync_version=1,
         mime_type=mime_type,
-        visibility=ExternalItemVisibility.org_wide if public else ExternalItemVisibility.restricted,
+        visibility=ExternalItemVisibility.restricted,
         metadata=metadata or {},
         access=access,
     )

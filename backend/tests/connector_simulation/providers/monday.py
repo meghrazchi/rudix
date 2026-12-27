@@ -9,14 +9,15 @@ from datetime import datetime
 from typing import Any
 
 from tests.connector_simulation.oauth import Revoke, SignIn
-from tests.connector_simulation.service import PUBLIC, Arrives, Expect, Service, iso
+from tests.connector_simulation.service import Arrives, Expect, Service, iso
 from tests.connector_simulation.wire import Answer, Call, check, route
 from tests.test_connector_monday_graphql import execute
 
 _API = "https://developer.monday.com/api-reference"
 ROADMAP, DEALS, HANDBOOK, SECRET, CONCEPT = "1001", "1002", "1003", "1009", "2001"
 TEAM, CLOSED = "501", "700"
-PEOPLE = {"11": "ann", "12": "ben", "13": "cora", "14": "dan", "15": "gus"}
+PEOPLE = {"11": "ann", "12": "ben", "13": "cora", "14": "dan", "15": "gus", "16": "gina"}
+GUEST = "16"
 FILES = "files-monday-com.s3.amazonaws.com"
 
 
@@ -192,7 +193,7 @@ class Monday(Service):
     def _readers(self, board_id: str) -> Any:
         board = self.boards[board_id]
         if board["board_kind"] == "public" and board["workspace_id"] is None:
-            return PUBLIC
+            return frozenset(self.person(name) for one, name in PEOPLE.items() if one != GUEST)
         ids = {*board["owners"], *board["subscribers"]}
         if board["teams"]:
             ids |= set(self.team)
@@ -345,6 +346,7 @@ class Monday(Service):
                 {"id": one, "users": self._users(self.team)} for one in ids if one == TEAM
             ],
             "workspaces": self._workspaces,
+            "users": self._account_users,
         }
         return Answer(200, json={"data": execute(call.json["query"], call.json["variables"], root)})
 
@@ -352,6 +354,13 @@ class Monday(Service):
         name = PEOPLE[user_id]
         known = {"id": user_id, "name": name, "email": self.person(name)}
         return {**known, "status": "ACTIVE", "is_email_confirmed": True}
+
+    def _account_users(
+        self, status: list[str], user_kind: dict[str, list[str]], limit: int, page: int
+    ) -> list[dict[str, Any]]:
+        check(status == ["ACTIVE"], "an unknown state")
+        hidden = [GUEST] if "GUEST" in user_kind["not_in"] else []
+        return _part([self._user(one) for one in PEOPLE if one not in hidden], limit, page)
 
     def _users(self, ids: list[str]) -> Any:
         def listed(limit: int, page: int) -> list[dict[str, Any]]:

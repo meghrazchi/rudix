@@ -4,6 +4,9 @@ Everything on a board has the board's readers. The API does not report two restr
 higher plans: columns, and items, that only some board members may see. The connected account may
 be one of those who see them, whatever its role. Board owners always see everything, so on such
 a plan only they become readers, until the administrator says that nothing is hidden.
+
+A main board is open to the whole account but not to guests, so it is no public document: its
+readers are the group ``EVERYONE``, which leaves the guests out.
 """
 
 from __future__ import annotations
@@ -79,12 +82,13 @@ def _open_board(board: Mapping[str, Any], members: list[AccessPrincipal]) -> Ite
     if "workspace_id" not in board:
         return ItemAccess.unknown()
     number = board["workspace_id"]
+    everyone = ItemAccess.restricted([*members, AccessPrincipal.group(EVERYONE)])
     if number is None or str(number) == "-1":
-        return ItemAccess.public()  # the main workspace, which everybody can open
+        return everyone  # the main workspace, which every member can open
     workspace = board.get("workspace")
     kind = workspace.get("kind") if isinstance(workspace, dict) else None
     if kind == "open":
-        return ItemAccess.public()
+        return everyone
     if kind == "closed":
         return ItemAccess.restricted(
             [*members, AccessPrincipal.group(f"{WORKSPACE_PREFIX}{number}")]

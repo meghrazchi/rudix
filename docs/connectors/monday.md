@@ -59,7 +59,7 @@ monday.com keeps for it.
 
 | Board | Readers in Rudix |
 |---|---|
-| Main (`public`), in the main workspace or an open workspace | Everybody in the organization |
+| Main (`public`), in the main workspace or an open workspace | Everybody in the monday.com account except guests, and owners and subscribers of the board |
 | Main, in a closed workspace | Members of the workspace, owners and subscribers of the board, their teams |
 | Private or shareable | Owners and subscribers of the board, their teams |
 | Any board, when the plan can hide columns or items and `nothing_hidden` is off | Owners of the board only |
@@ -69,6 +69,8 @@ monday.com keeps for it.
   some members. The connected account may see them, so Rudix cannot tell which text others may
   read. Only board owners always see everything. A trial, and a plan Rudix does not know, count
   as a plan that can hide them.
+- Guests of the account cannot open a main board at monday.com. The connector asks for all people
+  except guests, so a guest who also has an account in Rudix does not find those documents.
 - Only active people count, and only addresses monday.com has confirmed are matched.
 - Team and workspace members are read again at the end of every run.
 

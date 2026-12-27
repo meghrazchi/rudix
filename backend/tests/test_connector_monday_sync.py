@@ -187,11 +187,10 @@ async def test_the_same_page_again_is_noticed() -> None:
 
 async def test_the_board_is_read_again_when_the_memory_is_gone() -> None:
     account = Account()
-    account.service.boards[ROADMAP]["board_kind"] = "private"
     first = await account.page({}, 1)
     account.adapter._memory = reader.Memory()
     second = await account.page(first.next_cursor, 1)
-    assert second.items[0].access == first.items[0].access != ItemAccess.public()
+    assert second.items[0].access == first.items[0].access
     assert "Board" in account.names()
 
 

@@ -205,6 +205,9 @@ def readers(access: ItemAccess) -> set[str]:
     return {reader.provider_id for reader in access.readers}
 
 
+ALL = {"1", "2", "team:8", "team:9", "everyone"}
+
+
 def seen(me: Any = STANDARD, nothing_hidden: bool = False, **more: Any) -> ItemAccess:
     return board_access(board(**more), me, nothing_hidden=nothing_hidden)
 
@@ -216,15 +219,15 @@ def test_boards_by_invitation() -> None:
 
 
 @pytest.mark.parametrize("number", [None, "-1", -1])
-def test_main_boards_of_the_main_workspace_are_open(number: Any) -> None:
-    assert seen(board_kind="public", workspace_id=number) == ItemAccess.public()
+def test_main_boards_of_the_main_workspace_are_open_to_all_but_guests(number: Any) -> None:
+    assert readers(seen(board_kind="public", workspace_id=number)) == ALL
 
 
 def test_main_boards_follow_their_workspace() -> None:
     def within(kind: Any) -> ItemAccess:
         return seen(board_kind="public", workspace_id="7", workspace=kind)
 
-    assert within({"kind": "open"}) == ItemAccess.public()
+    assert readers(within({"kind": "open"})) == ALL
     assert readers(within({"kind": "closed"})) == {"1", "2", "team:8", "team:9", "workspace:7"}
     for unclear in (None, {}, {"kind": "template"}):
         assert within(unclear) == ItemAccess.unknown()
@@ -252,7 +255,7 @@ def test_an_incomplete_answer_opens_nothing() -> None:
 def test_where_columns_can_be_hidden_only_owners_read(me: Any) -> None:
     for kind in ("private", "public"):
         assert readers(seen(me, board_kind=kind)) == {"1", "team:8"}
-    assert seen(me, nothing_hidden=True, board_kind="public") == ItemAccess.public()
+    assert readers(seen(me, nothing_hidden=True, board_kind="public")) == ALL
     assert readers(seen(me, type="document")) == {"1", "2", "team:8", "team:9"}
 
 
@@ -340,9 +343,9 @@ SCOPE = Scope(ORG, CONNECTION)  # type: ignore[arg-type]
     "url", ["https://evil.test/a", "http://team.monday.com/a", "https://[", None, "javascript:1"]
 )
 def test_links_lead_to_monday_only(url: Any) -> None:
-    record = item_record(SCOPE, {**ITEM, "url": url}, "text", ItemAccess.public())
+    record = item_record(SCOPE, {**ITEM, "url": url}, "text", ItemAccess.unknown())
     assert record.source_url == "https://monday.com/"
-    assert record.visibility is ExternalItemVisibility.org_wide
+    assert record.visibility is ExternalItemVisibility.restricted
 
 
 def test_files_of_comments_and_replies_once() -> None:
