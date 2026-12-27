@@ -37,6 +37,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   pipedrive: "Pipedrive",
   salesforce: "Salesforce",
   servicenow: "ServiceNow",
+  shortcut: "Shortcut",
   slack: "Slack",
   trello: "Trello",
   smartsheet: "Smartsheet",
