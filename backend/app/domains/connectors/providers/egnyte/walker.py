@@ -37,6 +37,9 @@ _MAX_RESTARTS = 3
 _MAX_PENDING = 10_000
 # Fewer event pages or marked folders than this are always followed.
 _MIN_CHANGES = 20
+# The engine ends a run after many pages without an item, so a very long list of events that
+# concern other folders becomes a full pass before that.
+_MAX_EVENT_PAGES = 500
 
 
 def _whole(answer: Mapping[str, Any], name: str) -> int:
@@ -111,7 +114,7 @@ class Walker:
             self._give_up(state)
             return []
         most = max(_MIN_CHANGES, state.folders)
-        if state.event_pages > most or len(state.pending) > most:
+        if state.event_pages > min(most, _MAX_EVENT_PAGES) or len(state.pending) > most:
             # Listing everything takes fewer requests than following the changes.
             self._give_up(state)
         return list(gone.values())
@@ -133,11 +136,16 @@ class Walker:
             # Gone, or moved meanwhile: a later event tells where to.
             self._finish(state)
             return []
+        if answer.get("is_folder") is False:
+            # A file has the path that a folder had when the event was written.
+            self._finish(state)
+            return []
         path, folder_id = require(answer, "path"), require_id(answer, "folder_id")
         is_root = folder_id in self.config.folders
         if is_root:
-            state.paths[folder_id] = path
-        if answer.get("is_folder") is not True or not is_shared(path):
+            # Later names come from the events only: those not read yet still use the old one.
+            state.paths.setdefault(folder_id, path)
+        if not is_shared(path):
             # Private folders are never read, also when a chosen folder was moved there.
             self._finish(state)
             return []

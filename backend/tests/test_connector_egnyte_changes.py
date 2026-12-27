@@ -202,3 +202,48 @@ async def test_more_changes_than_a_full_pass_costs(egnyte: Egnyte) -> None:
     egnyte.calls.clear()
     assert (await egnyte.delta(cursor))[1].full_pass_needed
     assert len(egnyte.calls) == 21
+
+
+async def test_a_file_at_the_path_of_a_folder_blocks_nothing(egnyte: Egnyte) -> None:
+    _, cursor = await egnyte.full()
+    egnyte.file("/Shared/Docs", "a.txt", "edited")
+    egnyte.event("create", "/Shared/Docs/a.txt")
+    egnyte.event("create", "/Shared/Docs/notes", is_folder=True)
+    # The new folder was replaced by a file with its name before the run.
+    entry = {"name": "notes", "path": "/Shared/Docs/notes", "group_id": "n", "is_folder": False}
+    egnyte.replace["/pubapi/v1/fs/Shared/Docs/notes"] = [httpx.Response(200, json=entry)]
+    changes, page = await egnyte.delta(cursor)
+    assert names(changes) == {"folder:Docs": False, "file:id-a-txt": False}
+    assert not page.full_pass_needed
+
+
+async def test_a_deletion_before_a_chosen_folder_got_a_new_name(egnyte: Egnyte) -> None:
+    egnyte.cap = 2
+    egnyte.file("/Shared/Docs", "z.txt")
+    page = await egnyte.page("list_items", {})
+    assert "file:id-a-txt" in {item.provider_item_id for item in page.items}
+    # Between two pages of the chosen folder: one file goes, one comes, the folder is renamed.
+    files = egnyte.folders["/Shared/Docs"]["files"]
+    del files["id-a-txt"]
+    egnyte.event("delete", "/Shared/Docs/a.txt", target_group_id="id-a-txt")
+    for path in ("/Shared/Docs", "/Shared/Docs/Sub"):
+        egnyte.folders[path.replace("Docs", "Papers")] = egnyte.folders.pop(path)
+    egnyte.file("/Shared/Papers", "zz.txt")
+    egnyte.event("move", "/Shared/Papers", "/Shared/Docs", is_folder=True)
+    cursor: dict[str, Any] = {}
+    while page.has_more:
+        cursor = page.next_cursor
+        page = await egnyte.page("list_items", cursor)
+    changes, _ = await egnyte.delta(cursor)
+    assert names(changes)["file:id-a-txt"] is True
+
+
+async def test_a_long_list_of_events_ends_before_the_engine_gives_up(
+    egnyte: Egnyte, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.domains.connectors.providers.egnyte.walker._MAX_EVENT_PAGES", 3)
+    _, cursor = await egnyte.full()
+    for _ in range(1000):
+        egnyte.event("create", "/Shared/Other/x.txt")
+    assert (await egnyte.delta(cursor))[1].full_pass_needed
+    assert len(egnyte.calls) == 4

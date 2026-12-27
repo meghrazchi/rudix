@@ -82,7 +82,7 @@ Egnyte grants scopes per API and not per operation, so all of them would also al
 - The next run is a full pass when events do not tell everything: a deleted folder or one moved
   away (Egnyte names only the folder, not its files), a position Egnyte no longer has (it keeps
   30 days and at most 500,000 events), changed settings, 20 or more deletions that are at least
-  half of the source, or more changes than a full pass would cost. Such changes arrive one sync
+  half of the source, or more changes than a full pass would cost (at most 50,000 events). Such changes arrive one sync
   interval later.
 - When Egnyte has none of the chosen folders any more, the run fails and says so, and nothing is
   removed. Choose other folders, or disconnect to remove the documents.
