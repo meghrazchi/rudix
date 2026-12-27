@@ -15,6 +15,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
+from app.core.config import settings
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -27,8 +28,6 @@ from app.domains.connectors.services.provider_adapter import (
 API_HOST = "3.basecampapi.com"
 API_URL = f"https://{API_HOST}"
 AUTHORIZATION_URL = "https://launchpad.37signals.com/authorization.json"
-# Basecamp refuses requests without a name and a contact. The address is a placeholder.
-USER_AGENT = "Rudix-Connector (connector-operator@rudix.example)"
 TIMEOUT_SECONDS = 60.0
 MAX_ANSWER_BYTES = 20 * 1024 * 1024
 DEFAULT_WAIT_SECONDS = 10
@@ -36,6 +35,12 @@ MAX_REDIRECTS = 3
 # Where a forwarded download may lead. They never get the token.
 _FILE_DOMAINS = ("basecamp.com", "basecampapi.com", "basecamp-static.com")
 _NEXT = re.compile(r'<([^<>]*)>\s*;\s*rel="next"')
+
+
+def user_agent() -> str:
+    """Basecamp refuses requests without a name and a way to reach whoever runs the app: here
+    the web address of this installation."""
+    return f"Rudix-Connector ({str(settings.frontend_base_url).rstrip('/')})"
 
 
 class BasecampNotFoundError(ConnectorContentError):
@@ -115,7 +120,7 @@ class BasecampClient:
 
     async def _send(self, url: str, max_bytes: int) -> tuple[int, httpx.Headers, bytes | None]:
         host = _file_host(url)
-        headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+        headers = {"User-Agent": user_agent(), "Accept": "application/json"}
         if host == API_HOST or url == AUTHORIZATION_URL:
             headers["Authorization"] = f"Bearer {self._token}"
         body = bytearray()

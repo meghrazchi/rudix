@@ -7,7 +7,7 @@ from typing import Any
 import httpx
 import pytest
 
-from app.domains.connectors.providers.basecamp.client import USER_AGENT
+from app.domains.connectors.providers.basecamp.client import user_agent
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
@@ -77,7 +77,7 @@ async def test_a_file_is_forwarded_without_the_token() -> None:
     assert found is not None and found[:3] == (b"bytes", "a.txt", "text/plain")
     last = fake.requests[-1]
     assert str(last.url) == stored and "authorization" not in last.headers
-    assert last.headers["user-agent"] == USER_AGENT
+    assert last.headers["user-agent"] == user_agent()
 
 
 @pytest.mark.parametrize(

@@ -94,7 +94,7 @@ async def test_only_get_requests_with_the_token_and_a_contact() -> None:
     for request in fake.requests:
         assert request.method == "GET"
         assert request.headers["authorization"] == "Bearer placeholder-token"
-        assert "@rudix.example" in request.headers["user-agent"]
+        assert request.headers["user-agent"].startswith("Rudix-Connector (http")
 
 
 @pytest.mark.parametrize(

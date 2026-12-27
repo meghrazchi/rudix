@@ -29,9 +29,8 @@ Sign in with an account that is on every project to sync. A project the account 
 is not offered and not read.
 
 **Operator note:** Basecamp requires a `User-Agent` with a contact and may block apps it cannot
-reach. Rudix sends `Rudix-Connector (connector-operator@rudix.example)`, a placeholder address
-that reaches nobody (`providers/basecamp/client.py`, `USER_AGENT`). Replace it with a monitored
-address before production use.
+reach. Rudix sends its name and the web address of this installation (`FRONTEND_BASE_URL`), so keep
+a way to contact you on that site.
 
 ## Scopes and tokens
 

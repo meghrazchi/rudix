@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 import pytest
 
+from app.domains.connectors.providers.basecamp.adapter import BasecampAdapter
 from app.domains.connectors.providers.bitbucket.adapter import BitbucketAdapter
 from app.domains.connectors.providers.box.adapter import BoxConnectorAdapter
 from app.domains.connectors.providers.dropbox.adapter import DropboxAdapter
@@ -156,6 +157,14 @@ CASES: dict[str, tuple[Any, dict[str, Any], str, dict[str, Any], str, list[dict[
             {"result": [{"sys_id": "a" * 32, "active": "true", "web_service_access_only": "true"}]},
             {"result": [{"sys_id": "a" * 32, "active": "true"}] * 2},
         ],
+    ),
+    "basecamp": (
+        BasecampAdapter,
+        {"projects": ["900/77"]},
+        "https://3.basecampapi.com/900/my/profile.json",
+        {"id": 1001, "personable_type": "User"},
+        "1001",
+        [{"personable_type": "Agent"}, {"id": "1001"}, {"id": None}],
     ),
 }
 
