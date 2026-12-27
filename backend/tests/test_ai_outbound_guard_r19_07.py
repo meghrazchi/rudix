@@ -368,11 +368,12 @@ async def test_a_real_timeout_holds_deliveries_and_nothing_else(
     policy.action = "require_approval"
     await world.session.commit()
     assert not (await _check(world)).refused
+    # The rows of one transaction have the same time, so they come in any order.
     actions = [row.action for row in await guard_audit(world.session, world.org_id)]
-    assert actions == [
+    assert sorted(actions) == [
+        "ai_security.outbound.unchecked_allowed",
+        "ai_security.outbound.unchecked_allowed",
         "ai_security.outbound.unchecked_blocked",
-        "ai_security.outbound.unchecked_allowed",
-        "ai_security.outbound.unchecked_allowed",
     ]
 
 
