@@ -1,11 +1,20 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { CookiePreferencesModal } from "@/components/consent/CookiePreferencesModal";
 import { useConsentContext } from "@/components/consent/ConsentProvider";
 import { Button } from "@/components/ui/Button";
+
+// On every public page, but few people open it.
+const CookiePreferencesModal = dynamic(
+  () =>
+    import("@/components/consent/CookiePreferencesModal").then(
+      (module) => module.CookiePreferencesModal,
+    ),
+  { ssr: false },
+);
 
 export function CookieConsentBanner() {
   const t = useTranslations("cookieConsent");
@@ -56,14 +65,16 @@ export function CookieConsentBanner() {
         </div>
       </div>
 
-      <CookiePreferencesModal
-        isOpen={preferencesOpen}
-        decisions={decisions}
-        onClose={closePreferences}
-        onAcceptAll={acceptAll}
-        onRejectNonEssential={rejectNonEssential}
-        onSave={updateDecisions}
-      />
+      {preferencesOpen ? (
+        <CookiePreferencesModal
+          isOpen
+          decisions={decisions}
+          onClose={closePreferences}
+          onAcceptAll={acceptAll}
+          onRejectNonEssential={rejectNonEssential}
+          onSave={updateDecisions}
+        />
+      ) : null}
     </>
   );
 }
