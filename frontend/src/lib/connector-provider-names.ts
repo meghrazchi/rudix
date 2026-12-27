@@ -23,6 +23,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   freshdesk: "Freshdesk",
   freshservice: "Freshservice",
   front: "Front",
+  gitbook: "GitBook",
   github: "GitHub",
   google_cloud_storage: "Google Cloud Storage",
   gitlab: "GitLab",

@@ -4888,6 +4888,16 @@
         "pipedriveDesc": "Deals, Organisationen und Leads mit ihren Notizen durchsuchen.",
         "stackOverflowDesc": "Fragen, Antworten und Artikel Ihres Teams durchsuchen.",
         "webPagesDesc": "Die Seiten einer öffentlichen Website durchsuchen.",
+        "ahaDesc": "Features, Epics, Releases und Ziele der ausgewählten Workspaces durchsuchen.",
+        "basecampDesc": "Nachrichten, Dokumente, Aufgaben und Dateien der ausgewählten Projekte durchsuchen.",
+        "contentfulDesc": "Die veröffentlichten Einträge der ausgewählten Inhaltstypen durchsuchen.",
+        "discourseDesc": "Die Themen der ausgewählten Forenkategorien durchsuchen.",
+        "gitbookDesc": "Die Seiten der ausgewählten Spaces und Sammlungen durchsuchen.",
+        "helpScoutDesc": "Hilfeartikel und auf Wunsch gemeinsame Posteingänge durchsuchen.",
+        "productboardDesc": "Produkte, Features, Ziele und Releases durchsuchen.",
+        "shortcutDesc": "Storys, Epics, Iterationen und Ziele Ihres Workspace durchsuchen.",
+        "wrikeDesc": "Aufgaben, Projekte und Dateien an den ausgewählten Orten durchsuchen.",
+        "zohoCrmDesc": "Abschlüsse, Firmen, Leads und Lösungen mit ihren Notizen durchsuchen.",
         "genericDesc": "Inhalte aus {name} mit Rudix synchronisieren."
       },
       "attention": "{count, plural, one {# Quelle braucht Aufmerksamkeit} other {# Quellen brauchen Aufmerksamkeit}}"
@@ -5369,6 +5379,64 @@
             "label": "Adresse der Website",
             "description": "Eine Website wie https://www.example.com/docs oder ihre Sitemap."
           }
+        },
+        "help_scout": {
+          "docs_api_key": {
+            "label": "Docs-API-Schlüssel",
+            "description": "In Ihrem Help-Scout-Profil unter Authentication, API Keys."
+          },
+          "app_id": {
+            "label": "App-ID",
+            "description": "In Ihrem Help-Scout-Profil unter My Apps, Create My App."
+          },
+          "app_secret": {
+            "label": "App-Geheimnis",
+            "description": "Steht neben der App-ID."
+          }
+        },
+        "contentful": {
+          "space_id": {
+            "label": "Space-ID",
+            "description": "In Contentful unter Settings, General settings."
+          },
+          "environment_id": {
+            "label": "Umgebungs-ID",
+            "description": "Meistens master."
+          },
+          "region": {
+            "label": "Datenregion",
+            "description": "Geben Sie us ein, oder eu, wenn Ihre Daten in der EU liegen."
+          },
+          "access_token": {
+            "label": "Zugriffstoken der Content Delivery API",
+            "description": "Nicht das Preview-Token und kein Management-Token."
+          }
+        },
+        "discourse": {
+          "address": {
+            "label": "Adresse des Forums",
+            "description": "Zum Beispiel https://forum.example.com."
+          },
+          "api_username": {
+            "label": "API-Benutzer",
+            "description": "Der Benutzername des Administrators, für den der Schlüssel erstellt wurde."
+          },
+          "api_key": {
+            "label": "API-Schlüssel",
+            "description": "Ein Schlüssel mit dem Umfang Read-only. Er wird nur einmal angezeigt."
+          }
+        },
+        "shortcut": {
+          "api_token": {
+            "label": "API-Token nur zum Lesen",
+            "description": "In Shortcut unter Settings, API Tokens. Wählen Sie read-only."
+          }
+        },
+        "gitbook": {
+          "api_token": {
+            "label": "API-Token",
+            "description": "In Ihren GitBook-Entwicklereinstellungen. Wählen Sie read-only."
+          }
         }
       },
       "confluenceGuide": {
@@ -5507,6 +5575,26 @@
         "web_pages": {
           "description": "Liest die Seiten einer öffentlichen Website. Alle in Ihrer Organisation können sie finden.",
           "instruction": "Geben Sie die Adresse einer öffentlichen Website ein. Fügen Sie nur Websites hinzu, deren Inhalte Sie nutzen dürfen. Mit einer Sitemap werden die meisten Seiten gefunden."
+        },
+        "help_scout": {
+          "description": "Liest die veröffentlichten Hilfeartikel und auf Wunsch die Konversationen gemeinsamer Posteingänge in Help Scout.",
+          "instruction": "Melden Sie sich in Help Scout als Inhaber oder Administrator an. Erzeugen Sie in Ihrem Profil einen Docs-API-Schlüssel und eine App und geben Sie alle drei Werte ein. Falls eine Weiterleitungsadresse verlangt wird, genügt eine beliebige eigene Adresse."
+        },
+        "contentful": {
+          "description": "Liest die veröffentlichten Einträge ausgewählter Inhaltstypen eines Contentful-Space.",
+          "instruction": "Öffnen Sie in Contentful Settings, API keys, fügen Sie einen Schlüssel hinzu, geben Sie ihm Zugriff auf die Umgebung und kopieren Sie sein Zugriffstoken der Content Delivery API. Wenn Ihre Seiten aus Abschnitten bestehen, wählen Sie auch die Abschnittstypen aus."
+        },
+        "discourse": {
+          "description": "Liest die Themen ausgewählter Kategorien eines Discourse-Forums.",
+          "instruction": "Erstellen Sie im Adminbereich von Discourse unter API Keys einen Schlüssel für einen einzelnen Administrator mit dem Umfang Read-only und geben Sie ihn mit dessen Benutzernamen ein."
+        },
+        "shortcut": {
+          "description": "Liest die Storys, Epics, Iterationen und Ziele eines Shortcut-Workspace.",
+          "instruction": "Öffnen Sie in Shortcut Settings, API Tokens und erstellen Sie ein Token nur zum Lesen für den gewünschten Workspace. Token mit Schreibzugriff werden abgelehnt."
+        },
+        "gitbook": {
+          "description": "Liest die Seiten ausgewählter GitBook-Spaces und -Sammlungen.",
+          "instruction": "Erstellen Sie als Administrator der Organisation in Ihren GitBook-Entwicklereinstellungen ein API-Token nur zum Lesen und geben Sie es hier ein."
         }
       },
       "connect": {

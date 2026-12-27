@@ -91,6 +91,7 @@ CONNECTOR_CLIENTS = {
         "basecamp",
         "bitbucket",
         "contentful",
+        "gitbook",
         "pipedrive",
         "productboard",
         "shortcut",
