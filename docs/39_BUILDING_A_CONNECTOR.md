@@ -37,6 +37,22 @@ a code exchange that repeats scope or state (`exchange_sends`), a refresh withou
 documents it) or with extra headers (`token_request_headers`), and several ways to give a token back (`revoke_style`). Do not add a client
 of your own for these.
 
+### Key instead of OAuth
+
+For a provider without OAuth, leave out `oauth` and declare `sign_in=ProviderKeySignIn(...)`; the
+setup page and both routes are built from it. `amazon_s3` is the example.
+
+- `api_token` has the one field `api_token`. `service_account` has any fields, which the adapter gets
+  together as `service_account_json`.
+- Each field has a `title`, `help`, `secret`, `max_length`, and a `pattern` that Python and JavaScript
+  read the same way. Mark every value that opens something as `secret`.
+- `settings` names optional settings the first check needs, because they limit what the key may read.
+- `instruction` is one or two sentences; `policy` is the least-privilege policy to copy.
+- The key is tried with `discover_sources` when there is a `source_field`, otherwise with one
+  `list_items` call. Error texts of the adapter are shown to the admin and must not hold the key.
+- Texts in the six languages: `connectors.setup.fields.<key>` and `connectors.setup.providers.<key>`.
+- The simulated service gives its key in `key_fields`.
+
 ### Memory
 
 One adapter object serves all organizations. Keep nothing on it, on its helpers, or in a module,
@@ -59,8 +75,17 @@ token, a workspace id, or an item id alone as a key.
   return a page with `has_more=True` first when that must be avoided.
 - When a change list has expired or is incomplete, return `DeltaPage(full_pass_needed=True)`: the
   next run reads everything. Full passes also run every `CONNECTOR_SYNC_FULL_PASS_DAYS` days.
+- The engine holds back mass deletions of a full pass, but believes a delta. A delta that compares
+  what was known with what is listed now asks `is_too_much_missing` (`sdk/deletions.py`) first,
+  and returns `full_pass_needed` instead of those deletions.
+- Pages without items end a run after `CONNECTOR_SYNC_MAX_IDLE_PAGES`. Go on inside the page until
+  there is an item or about ten calls were made, so that many quiet projects are no problem.
 - `content_hash` covers only text that is embedded. A status, access, or reaction change must
   not change it unless that text is in the document.
+- Is the id not enough to read an item again, for example because it holds a digest instead of a
+  path? Set `download_needs_metadata = True` and take `metadata: dict[str, Any] | None = None` in
+  `download_file_content`: the engine passes the metadata of the listed or stored item, also after
+  a restart. Do not list the source again to find one item.
 - `download_file_content` returns the text of a page, issue, thread, or record as
   `text/plain`, built with `sdk.transcript.render_document`. The same content must give the
   same bytes.
@@ -73,6 +98,12 @@ Every item carries `access` (`schemas/access.py`): `public()`, `restricted(reade
 `unknown()`. In doubt return `unknown()`: it is closed. Never return `public()` because a call
 failed or a field was missing. Send groups by id and return their people from
 `fetch_group_members`. Give an `email` only when the provider verified it.
+
+Access can change between the listing and the download. When `download_file_content` reads the
+item again, return a `Download` with the access that this answer shows. The engine then stores
+what **both** the listing and the download allow, in the same transaction as the text, and never
+more. The next listing puts the exact access back. Leave it out only when the text comes from the
+listing itself or can never change. Set `narrows` in the simulated service and write `restrict`.
 
 A permission-only change must reach Rudix: the delta reports such items, or the full pass
 finds them. Say which in the provider's page.

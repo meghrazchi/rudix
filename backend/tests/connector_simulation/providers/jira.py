@@ -65,6 +65,7 @@ class Jira(Service):
     api_hosts = frozenset({"api.atlassian.com"})
     pages = 4
     main_route = "search"
+    narrows = True
     arrives = {
         "edit": Arrives.next,
         "new": Arrives.next,
@@ -193,6 +194,19 @@ class Jira(Service):
         self._touch(self.first, description=adf(self.own("It is on fire")))
         old = self.expected[self.first]
         self.expected[self.first] = Expect(old.title, old.readers, (self.own("It is on fire"),))
+
+    def restricts(self) -> str:
+        return self.first
+
+    def restrict(self) -> str:
+        secret = self.own("Olga did it")
+        level = {"id": "31", "name": "HR"}
+        self._touch(self.first, description=adf(secret), security=level)
+        for item_id, want in self.expected.items():
+            if item_id in (self.first, "attachment:7000"):
+                text = (secret,) if item_id == self.first else want.text
+                self.expected[item_id] = Expect(want.title, self.readers["31"], text, want.content)
+        return secret
 
     def rename(self) -> None:
         self._touch(self.first, summary="Printer is gone")

@@ -246,16 +246,22 @@ def _revoke_request(
             },
             json={"access_token" if style == "client_delete" else "token": token},
         )
-    return client.build_request(
-        "POST",
-        endpoint,
-        data={
-            "token": token,
-            "token_type_hint": token_type_hint,
-            "client_id": client_id,
-            "client_secret": client_config.client_secret.get_secret_value(),
-        },
-    )
+    if style == "client_form":
+        return client.build_request(
+            "POST",
+            endpoint,
+            headers={"Authorization": f"Basic {_basic_auth_header(client_config)}"},
+            data={"token": token},
+        )
+    fields = {
+        "token": token,
+        "token_type_hint": token_type_hint,
+        "client_id": client_id,
+        "client_secret": client_config.client_secret.get_secret_value(),
+    }
+    if style == "json":
+        return client.build_request("POST", endpoint, json=fields)
+    return client.build_request("POST", endpoint, data=fields)
 
 
 def _endpoint(oauth: ProviderOAuthConfig, endpoint: str, config: dict[str, Any] | None) -> str:

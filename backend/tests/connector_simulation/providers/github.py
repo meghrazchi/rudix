@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from tests.connector_simulation.oauth import CLIENT_ID, Revoke, SignIn
-from tests.connector_simulation.service import Arrives, Expect, Service, iso
+from tests.connector_simulation.service import PUBLIC, Arrives, Expect, Readers, Service, iso
 from tests.connector_simulation.wire import Answer, Call, check, route
 
 _DOCS = "https://docs.github.com/en"
@@ -48,6 +48,7 @@ class GitHub(Service):
     api_hosts = frozenset({"api.github.com"})
     pages = 5
     main_route = "issues"
+    narrows = True
     arrives = {
         "edit": Arrives.next,
         "new": Arrives.next,
@@ -73,6 +74,7 @@ class GitHub(Service):
         self.issues: list[dict[str, Any]] = []
         self.comments: dict[tuple[str, int], list[dict[str, Any]]] = {}
         self.people = {200: "vera", 201: "olga"}
+        self.private = True
         self.binary: set[str] = set()
         self._commit(
             {
@@ -94,7 +96,9 @@ class GitHub(Service):
     # -- data ------------------------------------------------------------------------
 
     @property
-    def _readers(self) -> frozenset[str]:
+    def _readers(self) -> Readers:
+        if not self.private:
+            return PUBLIC
         return frozenset(str(number) for number in self.people)
 
     def _expect(self, item_id: str, title: str, *text: str) -> None:
@@ -180,8 +184,27 @@ class GitHub(Service):
 
     def access_lost(self) -> None:
         del self.people[201]
+        self._expect_readers()
+
+    def _expect_readers(self) -> None:
         for item_id, want in self.expected.items():
             self.expected[item_id] = Expect(want.title, self._readers, want.text, want.content)
+
+    def open_up(self) -> None:
+        self.private = False
+        self._expect_readers()
+
+    def restricts(self) -> str:
+        return self.first
+
+    def restrict(self) -> str:
+        """The repository is not public any more."""
+        self.private = True
+        self._expect_readers()
+        secret = self.own("Olga did it")
+        self._change(1, body=secret)
+        self._expect(self.first, "Printer (#1)", secret)
+        return secret
 
     def add_sparse(self) -> None:
         self._issue("", "")
@@ -246,7 +269,8 @@ class GitHub(Service):
         if not self._here(owner, repo):
             return self._missing()
         names = {"full_name": self.repo, "default_branch": "main"}
-        return Answer(200, json={"id": 4711, **names, "private": True, "visibility": "private"})
+        shown = {"private": self.private, "visibility": "private" if self.private else "public"}
+        return Answer(200, json={"id": 4711, **names, **shown})
 
     @route("GET", "/repos/{owner}/{repo}/collaborators", optional=(*_PAGE, "affiliation"))
     def _collaborators(self, call: Call, owner: str, repo: str) -> Answer:

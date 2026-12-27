@@ -10,6 +10,7 @@ before and is missing now was deleted, or moved from a day to a thread or back.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import uuid4
@@ -50,6 +51,7 @@ from app.domains.connectors.providers.slack.timeline import (
     ts_time,
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.deletions import is_too_much_missing
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderUnavailableError,
@@ -276,13 +278,20 @@ class Walk:
             return
         known = self.state["known"].get(ch["id"])
         if known is not None:
-            seen = self.state["seen"][ch["id"]]
-            self.deleted.extend(item_id for item_id in known if item_id not in seen)
-            today = ts_day(self.state["started_at"])
-            for day in days_from(ts_day(ch["oldest"]), today):
-                if day.isoformat() not in ch["days"]:
-                    self.deleted.append(day_id(ch["id"], day))
+            self._note_missing(ch, known)
         self.state["ch"] = None
+
+    def _note_missing(self, ch: dict[str, Any], known: Collection[str]) -> None:
+        seen = self.state["seen"][ch["id"]]
+        missing = [item_id for item_id in known if item_id not in seen]
+        if is_too_much_missing(len(missing), len(known)):
+            self.state["lost"] = True  # Only a full pass may remove that much.
+            return
+        self.deleted.extend(missing)
+        today = ts_day(self.state["started_at"])
+        for day in days_from(ts_day(ch["oldest"]), today):
+            if day.isoformat() not in ch["days"]:
+                self.deleted.append(day_id(ch["id"], day))
 
     # -- messages ---------------------------------------------------------------------
 

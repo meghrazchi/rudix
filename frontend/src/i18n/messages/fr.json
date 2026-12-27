@@ -4852,6 +4852,16 @@
         "hubspotDesc": "Recherchez dans les entreprises, les transactions, les tickets et les notes.",
         "dropboxDesc": "Recherchez dans les documents des dossiers choisis.",
         "boxDesc": "Recherchez dans les documents des dossiers choisis.",
+        "amazonS3Desc": "Recherchez dans les documents du bucket choisi.",
+        "asanaDesc": "Recherchez dans les tâches, les commentaires et les fichiers des projets choisis.",
+        "azureDevopsDesc": "Recherchez dans les éléments de travail, les pull requests, les wikis et la documentation.",
+        "docusignDesc": "Recherchez dans les accords signés et leurs documents.",
+        "figmaDesc": "Recherchez dans les textes et les commentaires de vos fichiers de design.",
+        "gitlabDesc": "Recherchez dans les tickets, les merge requests, les wikis et la documentation de vos projets.",
+        "googleCloudStorageDesc": "Recherchez dans les documents du bucket choisi.",
+        "linearDesc": "Recherchez dans les tickets, les projets et les documents de vos équipes.",
+        "mondayDesc": "Recherchez dans les éléments, les commentaires, les documents et les fichiers des tableaux choisis.",
+        "zoomDesc": "Trouvez des réponses dans les transcriptions de vos enregistrements dans le cloud.",
         "connected": "Connectée",
         "addAnother": "Ajouter un autre",
         "connect": "Connecter",
@@ -5158,7 +5168,8 @@
         "url": "Saisissez une adresse http(s) complète.",
         "id": "Saisissez uniquement les identifiants, sans espaces ni barres obliques.",
         "number": "Saisissez un nombre.",
-        "range": "Saisissez un nombre de {min} à {max}."
+        "range": "Saisissez un nombre de {min} à {max}.",
+        "format": "Cette valeur semble incomplète. Vérifiez s'il manque des caractères ou s'il y en a en trop."
       },
       "basics": {
         "connectionName": "Nom de la connexion"
@@ -5223,6 +5234,28 @@
           "permission_import_behavior": {
             "label": "Importation des autorisations",
             "description": "Définit si les autorisations directes sont importées pour les citations."
+          }
+        },
+        "amazon_s3": {
+          "access_key_id": {
+            "label": "ID de clé d'accès",
+            "description": "D'un utilisateur IAM qui peut seulement lire ce bucket."
+          },
+          "secret_access_key": {
+            "label": "Clé d'accès secrète",
+            "description": "AWS l'affiche une seule fois, à la création de la clé."
+          },
+          "region": {
+            "label": "Région",
+            "description": "Où se trouve le bucket, par exemple eu-central-1."
+          },
+          "bucket": {
+            "label": "Bucket",
+            "description": "Le nom seul, sans s3:// ni dossier."
+          },
+          "prefix": {
+            "label": "Dossier (facultatif)",
+            "description": "Synchroniser seulement ce dossier, par exemple handbook/2026. Laissez vide pour tout le bucket."
           }
         }
       },
@@ -5322,6 +5355,10 @@
         },
         "microsoft-sharepoint-onedrive": {
           "description": "Connectez les sites, bibliothèques, dossiers et contenus OneDrive de Microsoft 365 avec leur origine et leurs droits d’accès."
+        },
+        "amazon_s3": {
+          "description": "Lit les documents d'un bucket ou d'un dossier Amazon S3.",
+          "instruction": "Créez un utilisateur IAM sans accès à la console, attribuez-lui la politique ci-dessous avec le nom de votre bucket, puis créez une clé d'accès pour lui."
         }
       },
       "connect": {
@@ -5347,6 +5384,28 @@
         "step4Title": "Ajouter l'application au serveur",
         "step4Instruction": "copiez l'identifiant et le secret client de l'application dans ce paramètre du backend, puis redémarrez-le :",
         "readOnlyNote": "Rudix ne modifie jamais rien dans {provider}."
+      },
+      "key": {
+        "consoleLink": "Ouvrir {provider}",
+        "policyTitle": "Politique à copier",
+        "policySubtitle": "Les droits minimaux dont la connexion a besoin",
+        "policyCopy": "Copier la politique",
+        "submit": "Connecter",
+        "resubmit": "Enregistrer la nouvelle clé",
+        "next": "La clé est testée une fois, puis stockée chiffrée. Personne ne peut plus la lire ici.",
+        "reconnectTitle": "Nouvelle clé pour {provider}",
+        "reconnectDescription": "Les paramètres et documents de cette connexion sont conservés.",
+        "reconnectBack": "Retour à la connexion",
+        "errorTitle": "Non connecté",
+        "errors": {
+          "fields_not_valid": "L'une des valeurs n'est pas valide.",
+          "settings_not_valid": "L'un des paramètres n'est pas valide.",
+          "key_refused": "La source a refusé la clé. Vérifiez qu'elle est complète et active.",
+          "key_not_allowed": "La clé fonctionne, mais ne peut pas lire ce que vous avez choisi.",
+          "key_check_failed": "La clé n'a pas pu être vérifiée.",
+          "source_unavailable": "La source n'a pas répondu. Réessayez plus tard.",
+          "source_busy": "La source est occupée. Réessayez dans une minute."
+        }
       }
     }
   },

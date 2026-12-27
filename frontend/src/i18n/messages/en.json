@@ -4725,6 +4725,16 @@
         "hubspotDesc": "Search companies, deals, tickets, and notes.",
         "dropboxDesc": "Search documents in the folders you choose.",
         "boxDesc": "Search documents in the folders you choose.",
+        "amazonS3Desc": "Search documents in the bucket you choose.",
+        "asanaDesc": "Search tasks, comments, and files in the projects you choose.",
+        "azureDevopsDesc": "Search work items, pull requests, wikis, and documentation.",
+        "docusignDesc": "Search signed agreements and their documents.",
+        "figmaDesc": "Search the text and comments in your design files.",
+        "gitlabDesc": "Search issues, merge requests, wikis, and documentation in your projects.",
+        "googleCloudStorageDesc": "Search documents in the bucket you choose.",
+        "linearDesc": "Search issues, projects, and documents of your teams.",
+        "mondayDesc": "Search items, comments, docs, and files on the boards you choose.",
+        "zoomDesc": "Find answers in the transcripts of your cloud recordings.",
         "connected": "Connected",
         "addAnother": "Add another",
         "connect": "Connect",
@@ -5031,7 +5041,8 @@
         "url": "Use an absolute http(s) URL.",
         "id": "Enter only the IDs, without spaces or slashes.",
         "number": "Enter a number.",
-        "range": "Enter a number from {min} to {max}."
+        "range": "Enter a number from {min} to {max}.",
+        "format": "This does not look complete. Check it for missing or extra characters."
       },
       "basics": {
         "connectionName": "Connection name"
@@ -5096,6 +5107,28 @@
           "permission_import_behavior": {
             "label": "Permission import behavior",
             "description": "Choose whether direct permissions are imported for ACL-aware citations."
+          }
+        },
+        "amazon_s3": {
+          "access_key_id": {
+            "label": "Access key ID",
+            "description": "Of an IAM user that can only read this bucket."
+          },
+          "secret_access_key": {
+            "label": "Secret access key",
+            "description": "AWS shows it once, when the key is created."
+          },
+          "region": {
+            "label": "Region",
+            "description": "Where the bucket is, for example eu-central-1."
+          },
+          "bucket": {
+            "label": "Bucket",
+            "description": "Only the name, without s3:// or a folder."
+          },
+          "prefix": {
+            "label": "Folder (optional)",
+            "description": "Only sync this folder, for example handbook/2026. Leave blank for the whole bucket."
           }
         }
       },
@@ -5195,6 +5228,10 @@
         },
         "microsoft-sharepoint-onedrive": {
           "description": "Connect Microsoft 365 sites, libraries, folders, and OneDrive content with provenance and ACL metadata."
+        },
+        "amazon_s3": {
+          "description": "Read the documents of one Amazon S3 bucket or folder.",
+          "instruction": "Create an IAM user without console access, give it the policy below with the name of your bucket, and create an access key for it."
         }
       },
       "connect": {
@@ -5220,6 +5257,28 @@
         "step4Title": "Add the app to the server",
         "step4Instruction": "copy the client ID and client secret of the app into this setting of the backend, then restart it:",
         "readOnlyNote": "Rudix never changes anything in {provider}."
+      },
+      "key": {
+        "consoleLink": "Open {provider}",
+        "policyTitle": "Policy to copy",
+        "policySubtitle": "The smallest set of rights the connection needs",
+        "policyCopy": "Copy policy",
+        "submit": "Connect",
+        "resubmit": "Save new key",
+        "next": "The key is tried once and stored encrypted. Nobody can read it here again.",
+        "reconnectTitle": "New key for {provider}",
+        "reconnectDescription": "The settings and documents of this connection stay.",
+        "reconnectBack": "Back to the connection",
+        "errorTitle": "Not connected",
+        "errors": {
+          "fields_not_valid": "One of the values is not valid.",
+          "settings_not_valid": "One of the settings is not valid.",
+          "key_refused": "The source refused the key. Check that it is complete and active.",
+          "key_not_allowed": "The key works, but it may not read what you chose.",
+          "key_check_failed": "The key could not be checked.",
+          "source_unavailable": "The source did not answer. Try again later.",
+          "source_busy": "The source is busy. Try again in a minute."
+        }
       }
     }
   },

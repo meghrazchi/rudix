@@ -5,9 +5,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
-from app.domains.connectors.schemas.access import GroupMembers
+from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.workers.base_task import PermanentTaskError, TransientTaskError
 
@@ -82,6 +82,19 @@ class MissingItem:
     provider_parent_id: str | None = None
 
 
+class Download(tuple[bytes, str, str]):
+    """(content, filename, mime type) with who may read it, as the source said when the text
+    was read. The engine then stores what both the listing and this allow, so a text that was
+    restricted in between does not reach the readers from before."""
+
+    access: ItemAccess
+
+    def __new__(cls, content: bytes, filename: str, mime_type: str, access: ItemAccess) -> Download:
+        download = super().__new__(cls, (content, filename, mime_type))
+        download.access = access
+        return download
+
+
 @dataclass
 class SourcePage:
     """Selectable sources; ``next_cursor`` is None on the last page."""
@@ -100,6 +113,9 @@ class ConnectorProviderAdapter(ABC):
     # On for a provider whose full listing is not a complete inventory, such as a search: the
     # engine then removes a missing item only when ``find_gone`` confirms it.
     listing_may_omit: ClassVar[bool] = False
+    # The id of an item is not enough to read it: ``download_file_content`` also takes
+    # ``metadata``, the metadata of the item as it was listed, kept with the stored item.
+    download_needs_metadata: ClassVar[bool] = False
 
     @abstractmethod
     async def list_items(
@@ -166,6 +182,7 @@ class ConnectorProviderAdapter(ABC):
         is not downloadable (e.g. it is a folder, comment, or unsupported format).
         Implementations should map provider-native formats (e.g. Google Docs) to a
         supported MIME type (application/pdf or text/plain) before returning.
+        An adapter that reads the item again returns a ``Download``, which adds its readers.
         """
         return None
 
@@ -193,6 +210,21 @@ class ConnectorProviderAdapter(ABC):
     ) -> SourcePage:
         """Optional: what an admin can choose from (channels, repositories, projects)."""
         return SourcePage()
+
+
+async def download_item(
+    adapter: ConnectorProviderAdapter, item: NormalizedExternalItem, decrypted_credential: dict
+) -> tuple[bytes, str, str] | None:
+    """The bytes of an item as it was listed or stored."""
+    more: dict[str, Any] = {}
+    if getattr(adapter, "download_needs_metadata", False) is True:
+        more["metadata"] = dict(item.metadata)
+    return await adapter.download_file_content(
+        provider_item_id=item.provider_item_id,
+        mime_type=item.mime_type,
+        decrypted_credential=decrypted_credential,
+        **more,
+    )
 
 
 class SyncAdapterRegistry:

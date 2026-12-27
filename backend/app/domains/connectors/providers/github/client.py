@@ -113,6 +113,7 @@ class GitHubClient:
     def __init__(self, token: str, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
         if not token:
             raise ConnectorAuthError("GitHub connection has no access token")
+        self.calls = 0
         self._http = httpx.AsyncClient(
             transport=transport,
             timeout=_TIMEOUT,
@@ -138,6 +139,7 @@ class GitHubClient:
     async def _send(
         self, url: str, params: Params | None, *, accept: str, max_bytes: int
     ) -> tuple[int, httpx.Headers, bytes]:
+        self.calls += 1
         body = bytearray()
         try:
             async with self._http.stream(

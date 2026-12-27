@@ -332,15 +332,18 @@ def test_oauth_callback_get_does_not_require_bearer_token(
         app.dependency_overrides.pop(connectors_http.get_db_session, None)
 
 
-def test_create_connection_accepts_non_oauth_provider(
+@pytest.mark.parametrize("auth_type", ["none", "api_token", "service_account", "basic"])
+def test_create_connection_only_for_providers_without_a_key(
     monkeypatch: pytest.MonkeyPatch,
     provider_client: TestClient,
+    auth_type: str,
 ) -> None:
+    """``config`` is stored as it is, so no key or token may arrive here."""
     provider = SimpleNamespace(
         key="linear",
         display_name="Linear",
-        capabilities=SimpleNamespace(auth_type=ConnectorAuthType.api_token.value),
-        auth_type=ConnectorAuthType.api_token.value,
+        capabilities=SimpleNamespace(auth_type=auth_type),
+        auth_type=auth_type,
         is_enabled=True,
         capabilities_json=[
             ConnectorCapability.comments.value,
@@ -349,10 +352,9 @@ def test_create_connection_accepts_non_oauth_provider(
         config_schema_json={
             "type": "object",
             "properties": {
-                "api_token": {"type": "string"},
                 "base_url": {"type": "string", "format": "uri"},
             },
-            "required": ["api_token", "base_url"],
+            "required": ["base_url"],
             "additionalProperties": False,
         },
         rate_limits_json=[],
@@ -364,21 +366,23 @@ def test_create_connection_accepts_non_oauth_provider(
         lambda _provider_key: provider,
     )
 
+    config = {"base_url": "https://linear.example.test"}
+    if auth_type != "none":
+        config["api_token"] = "placeholder"
     response = provider_client.post(
         "/connectors/connections",
         json={
             "provider_key": "linear",
             "display_name": "Linear Cloud",
             "external_account_id": "linear-account",
-            "config": {
-                "api_token": "token-123",
-                "base_url": "https://linear.example.test",
-            },
+            "config": config,
         },
     )
+    if auth_type != "none":
+        assert response.status_code == 400
+        assert "needs a key" in response.text and "placeholder" not in response.text
+        return
     assert response.status_code == 201
     data = response.json()
     assert data["provider_key"] == "linear"
-    assert data["provider"]["capabilities"]["auth_type"] == "api_token"
     assert data["auth_config"]["provider_key"] == "linear"
-    assert data["auth_config"]["api_token"] == "token-123"

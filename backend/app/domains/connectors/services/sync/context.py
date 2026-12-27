@@ -15,6 +15,7 @@ from typing import Any
 from uuid import UUID
 
 from app.core.config import settings
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.services.sync.common import SyncRunResult
 from app.domains.connectors.services.sync.errors import is_temporary
 from app.domains.connectors.services.sync.paging import PagingWatch
@@ -121,6 +122,8 @@ class RunContext:
     downloads_until: float = 0.0
     download_error: Exception | None = None
     failed_downloads: int = 0
+    # Items whose readers were fewer when the text was read than when they were listed.
+    narrowed: dict[str, ItemAccess] = field(default_factory=dict)
 
     def advance(self) -> None:
         """Something was committed."""
@@ -133,6 +136,14 @@ class RunContext:
             return
         if time.monotonic() - self.started >= self.budget_seconds:
             raise BudgetSpentError
+
+    def narrow(self, item: Any, found: ItemAccess) -> None:
+        """Remember fewer readers for the rest of the run: a later page may still show the
+        access that was read when the run began."""
+        listed = item.access or ItemAccess.unknown()
+        access = listed.narrowed_by(found)
+        if access.digest() != listed.digest():
+            self.narrowed[item.provider_item_id] = access
 
     def download_failed(self, exc: Exception) -> None:
         self.download_error = exc

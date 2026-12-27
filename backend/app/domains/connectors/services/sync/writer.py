@@ -19,11 +19,14 @@ from app.core.logging import get_logger, log_connector_event
 from app.core.metrics_workers import record_connector_sync_stopped
 from app.domains.admin.services.audit_service import sanitize_metadata
 from app.domains.connectors.audit import ConnectorAuditAction
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.services.deadline import with_deadline
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
     ConnectorRateLimitError,
+    Download,
+    download_item,
 )
 from app.domains.connectors.services.sync.common import (
     FILE_ITEM_TYPES,
@@ -51,6 +54,12 @@ def _clear_failed(ext_item: ExternalItem | None) -> None:
     if ext_item is not None:
         ext_item.ingest_pending_at = None
         ext_item.ingest_attempts = 0
+
+
+def _log_id(ext_item: ExternalItem | None) -> str | None:
+    """How logs name an item. Its id in the source may hold a path or a name, and so may the
+    message of an unexpected error: neither is logged."""
+    return str(ext_item.id) if ext_item is not None else None
 
 
 def _provider_key(run: ConnectorSyncRun) -> str | None:
@@ -103,7 +112,7 @@ class SyncWriter:
             provider_key=norm_item.provider_key,
             connection_id=str(connection_id or run.connection_id),
             external_source_id=source_id_str(run),
-            external_item_id=str(ext_item.id) if ext_item is not None else None,
+            external_item_id=_log_id(ext_item),
             sync_run_id=str(run.id),
             organization_id=str(run.organization_id),
             **log_fields,
@@ -119,6 +128,7 @@ class SyncWriter:
         norm_item: Any,
         decrypted_credential: dict,
         on_failure: Callable[[Exception], None] | None = None,
+        on_access: Callable[[ItemAccess], None] | None = None,
     ) -> tuple[str, str] | None:
         """Download and ingest a file-type ExternalItem through the document lifecycle.
 
@@ -126,7 +136,8 @@ class SyncWriter:
         caller can dispatch the task AFTER the transaction commits. Returns None on skip and
         on failure; a failure is remembered on the item and tried again. A rate limit or an
         expired sign-in is raised: neither is a problem of the item. ``on_failure`` gets the
-        error of a failed download or ingestion.
+        error of a failed download or ingestion, ``on_access`` the readers that came with
+        the text; the caller stores them in this transaction.
         """
         bridge = self.engine.ingestion_bridge
         if bridge is None or norm_item.item_type not in FILE_ITEM_TYPES:
@@ -143,11 +154,7 @@ class SyncWriter:
 
         try:
             download = await with_deadline(
-                adapter.download_file_content(
-                    provider_item_id=norm_item.provider_item_id,
-                    mime_type=norm_item.mime_type,
-                    decrypted_credential=decrypted_credential,
-                ),
+                download_item(adapter, norm_item, decrypted_credential),
                 settings.connector_sync_call_timeout_seconds,
             )
         except (ConnectorRateLimitError, ConnectorAuthError, SoftTimeLimitExceeded):
@@ -169,8 +176,8 @@ class SyncWriter:
             )
             _logger.warning(
                 "connector.ingestion.download_failed",
-                provider_item_id=norm_item.provider_item_id,
-                error=str(exc)[:200],
+                external_item_id=_log_id(ext_item),
+                error=exc.__class__.__name__,
             )
             return None
 
@@ -187,6 +194,8 @@ class SyncWriter:
             )
             return None
 
+        if on_access is not None and isinstance(download, Download):
+            on_access(download.access)
         content, provider_filename, resolved_mime = download
         # Use the human-readable source title as the filename, keeping the
         # extension that came back from the download (handles Google-native export).
@@ -209,7 +218,7 @@ class SyncWriter:
             _logger.warning(
                 "connector.ingestion.no_uploader_user",
                 connection_id=str(connection.id),
-                provider_item_id=norm_item.provider_item_id,
+                external_item_id=_log_id(ext_item),
             )
             return None
         if ext_item is None:
@@ -235,7 +244,7 @@ class SyncWriter:
                 )
             _logger.info(
                 "connector.ingestion.result",
-                provider_item_id=norm_item.provider_item_id,
+                external_item_id=_log_id(ext_item),
                 document_id=str(result.document_id) if result.document_id else None,
                 status=result.status,
             )
@@ -261,8 +270,8 @@ class SyncWriter:
             )
             _logger.error(
                 "connector.ingestion.bridge_error",
-                provider_item_id=norm_item.provider_item_id,
-                error=str(exc)[:300],
+                external_item_id=_log_id(ext_item),
+                error=exc.__class__.__name__,
             )
         return None
 

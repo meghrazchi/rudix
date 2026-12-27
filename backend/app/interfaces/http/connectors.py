@@ -19,6 +19,7 @@ from app.core.config import settings
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import sanitize_metadata
 from app.domains.connectors.schemas.connectors import ProviderRegistration
+from app.domains.connectors.schemas.sign_in import KEY_AUTH_TYPES, ProviderKeySignIn
 from app.domains.connectors.services.connector_service import (
     ConnectorPlatformDisabledError,
     ConnectorPlatformService,
@@ -155,6 +156,8 @@ class ProviderSummaryResponse(BaseModel):
     is_prepared: bool = True
     app_console_url: str | None = None
     app_scopes: list[str] = Field(default_factory=list)
+    # The fields to ask for when the source takes a key instead of an OAuth sign-in.
+    sign_in: ProviderKeySignIn | None = None
 
 
 class ProvidersListResponse(BaseModel):
@@ -277,6 +280,12 @@ def _has_oauth_client(provider_key: str) -> bool:
     return client is not None and bool(client.client_id)
 
 
+def _is_prepared(reg: ProviderRegistration) -> bool:
+    if reg.oauth is not None:
+        return _has_oauth_client(reg.key)
+    return reg.sign_in is not None or reg.capabilities.auth_type not in KEY_AUTH_TYPES
+
+
 def _provider_summary(reg: ProviderRegistration) -> ProviderSummaryResponse:
     caps = reg.capabilities
     return ProviderSummaryResponse(
@@ -305,9 +314,10 @@ def _provider_summary(reg: ProviderRegistration) -> ProviderSummaryResponse:
         ),
         config_schema=dict(reg.config_schema or {}),
         connect_fields=list(reg.oauth.endpoint_params) if reg.oauth else [],
-        is_prepared=reg.oauth is None or _has_oauth_client(reg.key),
+        is_prepared=_is_prepared(reg),
         app_console_url=reg.app_console_url,
         app_scopes=list(reg.oauth.default_scopes) if reg.oauth else [],
+        sign_in=reg.sign_in,
     )
 
 
@@ -646,6 +656,12 @@ async def create_connection(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="OAuth providers must use the OAuth connect flow",
+        )
+    if provider.capabilities.auth_type in KEY_AUTH_TYPES:
+        # ``config`` is not encrypted: a key or token must never arrive here.
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This source needs a key: connect it with POST /connectors/key/connect",
         )
     connection = await _platform_service().create_connection(
         db_session,

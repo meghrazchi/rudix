@@ -20,6 +20,7 @@ from app.domains.admin.services.audit_service import AuditLogService, sanitize_m
 from app.domains.connectors.audit import ConnectorAuditAction
 from app.domains.connectors.repositories.connectors import ConnectorRepository
 from app.domains.connectors.schemas.credentials import OAuthCredentialPayload, OAuthTokenResponse
+from app.domains.connectors.schemas.sign_in import KEY_AUTH_TYPES
 from app.domains.connectors.services.connector_service import (
     ConnectorBoundaryError,
     ConnectorPlatformService,
@@ -367,6 +368,9 @@ class ConnectorOAuthLifecycleService:
             organization_id=organization_id,
             connection_id=connection_id,
         )
+        if credential.auth_type in KEY_AUTH_TYPES:
+            # Nothing is wrong with the key: it must not be marked as broken.
+            raise OAuthRefreshError("this connection uses a key; enter the key again instead")
         if not isinstance(payload, OAuthCredentialPayload) or payload.refresh_token is None:
             await self._mark_refresh_failed(
                 session,

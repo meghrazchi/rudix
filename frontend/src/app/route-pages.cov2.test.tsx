@@ -48,6 +48,7 @@ describe("thin route pages", () => {
     render(
       await ConnectorNewRoute({
         params: Promise.resolve({ providerKey: "google%20drive" }),
+        searchParams: Promise.resolve({}),
       }),
     );
     expect(screen.getByTestId("connector-new")).toHaveTextContent(

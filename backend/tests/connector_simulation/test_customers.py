@@ -7,6 +7,7 @@ import asyncio
 import pytest
 from sqlalchemy import select, text
 
+from app.domains.connectors.services.key_sign_in import KeySignInError
 from app.domains.connectors.services.oauth_lifecycle import OAuthLifecycleError
 from app.domains.connectors.services.provider_registry import default_provider_registry
 from app.models.connector import ConnectorConnection
@@ -35,7 +36,7 @@ async def test_two_customers_at_the_same_time(world: World, key: str) -> None:
 
 @pytest.mark.parametrize("key", ALL)
 async def test_sign_in_and_sign_out(world: World, key: str) -> None:
-    """``connect`` checks the address, scopes, state, PKCE, and the code exchange."""
+    """``connect`` checks the address, scopes, state, PKCE, and the code exchange, or the key."""
     service = SIMULATIONS[key]("alpha")
     tenant = await world.connect(service)
     async with world.sessions() as session:
@@ -61,7 +62,7 @@ async def test_sign_in_and_sign_out(world: World, key: str) -> None:
 @pytest.mark.parametrize("key", ALL)
 async def test_refused_code_makes_no_connection(world: World, key: str) -> None:
     service = SIMULATIONS[key]("alpha")
-    with pytest.raises(OAuthLifecycleError, match="rejected"):
+    with pytest.raises((OAuthLifecycleError, KeySignInError), match=r"rejected|refused"):
         await world.connect(service, code="code-alpha-guessed")
     async with world.sessions() as session:
         assert (await session.scalars(select(ConnectorConnection))).all() == []

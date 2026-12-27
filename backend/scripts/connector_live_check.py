@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Try one connector against the real service, reading a few items only.
 
-Off by default and never part of the tests: it needs an access token of an account you made for
-this purpose (see docs/connectors/LIVE_CHECK.md). Nothing is stored in Rudix, nothing is changed
+Off by default and never part of the tests: it needs an access token or key of an account you
+made for this purpose (see docs/connectors/LIVE_CHECK.md). Nothing is stored in Rudix, nothing is changed
 at the service, and the output holds step names, counts, and error codes only: no token, name,
 or text.
 
-The token comes from the environment or from a file outside the repository:
+The token or key comes from the environment or from a file outside the repository:
     CONNECTOR_LIVE_TOKEN     access token
+    CONNECTOR_LIVE_KEY       JSON object with the sign-in fields, for a source without OAuth
     CONNECTOR_LIVE_SETTINGS  JSON object with the settings of the connection (may be left out)
-    --credentials FILE       JSON file: {"access_token": "...", "settings": {...}}
+    --credentials FILE       JSON file: {"access_token": "...", "settings": {...}},
+                             or "key": {...} instead of the token
 
 Usage:
     PYTHONPATH=. python scripts/connector_live_check.py --provider github [--items 3]
@@ -30,11 +32,16 @@ from uuid import uuid4
 
 import httpx
 import structlog
+from pydantic import SecretStr
 
 import app.domains.connectors.providers  # noqa: F401 - registers the adapters
 from app.domains.connectors.schemas.connectors import ProviderRegistration
 from app.domains.connectors.services.deadline import with_deadline
-from app.domains.connectors.services.provider_adapter import ConnectorContentError
+from app.domains.connectors.services.key_sign_in import KeySignInError, key_payload
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
+    download_item,
+)
 from app.domains.connectors.services.provider_registry import default_provider_registry
 from app.domains.connectors.services.setup_schema import missing_settings
 from app.domains.connectors.services.sync.common import FILE_ITEM_TYPES
@@ -67,18 +74,40 @@ def read_credential(
         except (OSError, ValueError) as exc:
             raise UsageError("the credentials file is missing or is no JSON") from exc
     else:
-        try:
-            settings = json.loads(environ.get("CONNECTOR_LIVE_SETTINGS") or "{}")
-        except ValueError as exc:
-            raise UsageError("CONNECTOR_LIVE_SETTINGS is no JSON") from exc
-        data = {"access_token": environ.get("CONNECTOR_LIVE_TOKEN"), "settings": settings}
+        data = {
+            "access_token": environ.get("CONNECTOR_LIVE_TOKEN"),
+            "key": _from_json(environ, "CONNECTOR_LIVE_KEY"),
+            "settings": _from_json(environ, "CONNECTOR_LIVE_SETTINGS"),
+        }
     settings = data.get("settings") or {} if isinstance(data, dict) else None
-    if not isinstance(settings, dict) or not data.get("access_token"):
-        raise UsageError("an access token is needed, and settings must be a JSON object")
-    credential = {**settings, "access_token": str(data["access_token"])}
+    if not isinstance(settings, dict):
+        raise UsageError("settings must be a JSON object")
+    credential = {**settings, **_sign_in(data, registration)}
     if missing := missing_settings(registration, credential):
         raise UsageError(f"these settings are needed: {', '.join(missing)}")
     return {**credential, "connection_scope": f"live-check:{uuid4()}"}
+
+
+def _from_json(environ: Mapping[str, str], name: str) -> Any:
+    try:
+        return json.loads(environ.get(name) or "{}")
+    except ValueError as exc:
+        raise UsageError(f"{name} is no JSON") from exc
+
+
+def _sign_in(data: dict[str, Any], registration: ProviderRegistration) -> dict[str, Any]:
+    if registration.sign_in is None:
+        if not data.get("access_token"):
+            raise UsageError("an access token is needed")
+        return {"access_token": str(data["access_token"])}
+    key = data.get("key")
+    if not isinstance(key, dict) or not key:
+        raise UsageError("a key is needed: a JSON object with the sign-in fields")
+    try:
+        fields = {name: SecretStr(str(value)) for name, value in key.items()}
+        return key_payload(registration, fields).model_dump()
+    except KeySignInError as exc:
+        raise UsageError(str(exc)) from exc
 
 
 async def _step[T](call: Any) -> T:
@@ -150,13 +179,7 @@ async def check(
         read = 0
         for item in files:
             try:
-                content: Any = await _step(
-                    adapter.download_file_content(
-                        provider_item_id=item.provider_item_id,
-                        mime_type=item.mime_type,
-                        decrypted_credential=credential,
-                    )
-                )
+                content: Any = await _step(download_item(adapter, item, credential))
             except _Failed as failed:
                 if not isinstance(failed.__cause__, ConnectorContentError):
                     raise

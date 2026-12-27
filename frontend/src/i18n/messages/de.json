@@ -4852,6 +4852,16 @@
         "hubspotDesc": "Unternehmen, Deals, Tickets und Notizen durchsuchen.",
         "dropboxDesc": "Dokumente in den ausgewählten Ordnern durchsuchen.",
         "boxDesc": "Dokumente in den ausgewählten Ordnern durchsuchen.",
+        "amazonS3Desc": "Dokumente im ausgewählten Bucket durchsuchen.",
+        "asanaDesc": "Aufgaben, Kommentare und Dateien in den ausgewählten Projekten durchsuchen.",
+        "azureDevopsDesc": "Work Items, Pull Requests, Wikis und Dokumentation durchsuchen.",
+        "docusignDesc": "Unterzeichnete Vereinbarungen und ihre Dokumente durchsuchen.",
+        "figmaDesc": "Texte und Kommentare in Ihren Designdateien durchsuchen.",
+        "gitlabDesc": "Issues, Merge Requests, Wikis und Dokumentation in Ihren Projekten durchsuchen.",
+        "googleCloudStorageDesc": "Dokumente im ausgewählten Bucket durchsuchen.",
+        "linearDesc": "Issues, Projekte und Dokumente Ihrer Teams durchsuchen.",
+        "mondayDesc": "Elemente, Kommentare, Dokumente und Dateien der ausgewählten Boards durchsuchen.",
+        "zoomDesc": "Antworten in den Transkripten Ihrer Cloud-Aufzeichnungen finden.",
         "connected": "Verbunden",
         "addAnother": "Weitere hinzufügen",
         "connect": "Verbinden",
@@ -5158,7 +5168,8 @@
         "url": "Geben Sie eine vollständige http(s)-Adresse ein.",
         "id": "Geben Sie nur die IDs ein, ohne Leerzeichen oder Schrägstriche.",
         "number": "Geben Sie eine Zahl ein.",
-        "range": "Geben Sie eine Zahl von {min} bis {max} ein."
+        "range": "Geben Sie eine Zahl von {min} bis {max} ein.",
+        "format": "Das sieht nicht vollständig aus. Prüfen Sie auf fehlende oder überzählige Zeichen."
       },
       "basics": {
         "connectionName": "Name der Verbindung"
@@ -5223,6 +5234,28 @@
           "permission_import_behavior": {
             "label": "Import der Berechtigungen",
             "description": "Legt fest, ob direkte Berechtigungen für die Quellenangaben importiert werden."
+          }
+        },
+        "amazon_s3": {
+          "access_key_id": {
+            "label": "Zugriffsschlüssel-ID",
+            "description": "Von einem IAM-Benutzer, der nur diesen Bucket lesen darf."
+          },
+          "secret_access_key": {
+            "label": "Geheimer Zugriffsschlüssel",
+            "description": "AWS zeigt ihn nur einmal, beim Erstellen des Schlüssels."
+          },
+          "region": {
+            "label": "Region",
+            "description": "Wo der Bucket liegt, zum Beispiel eu-central-1."
+          },
+          "bucket": {
+            "label": "Bucket",
+            "description": "Nur der Name, ohne s3:// und ohne Ordner."
+          },
+          "prefix": {
+            "label": "Ordner (optional)",
+            "description": "Nur diesen Ordner synchronisieren, zum Beispiel handbook/2026. Leer lassen für den ganzen Bucket."
           }
         }
       },
@@ -5322,6 +5355,10 @@
         },
         "microsoft-sharepoint-onedrive": {
           "description": "Microsoft-365-Websites, Bibliotheken, Ordner und OneDrive-Inhalte mit Herkunft und Zugriffsrechten verbinden."
+        },
+        "amazon_s3": {
+          "description": "Liest die Dokumente eines Buckets oder Ordners in Amazon S3.",
+          "instruction": "Erstellen Sie einen IAM-Benutzer ohne Konsolenzugriff, geben Sie ihm die Richtlinie unten mit dem Namen Ihres Buckets und erstellen Sie einen Zugriffsschlüssel für ihn."
         }
       },
       "connect": {
@@ -5347,6 +5384,28 @@
         "step4Title": "App auf dem Server eintragen",
         "step4Instruction": "kopieren Sie Client-ID und Client-Secret der App in diese Einstellung des Backends und starten Sie es neu:",
         "readOnlyNote": "Rudix ändert in {provider} nie etwas."
+      },
+      "key": {
+        "consoleLink": "{provider} öffnen",
+        "policyTitle": "Richtlinie zum Kopieren",
+        "policySubtitle": "Die kleinsten Rechte, die die Verbindung braucht",
+        "policyCopy": "Richtlinie kopieren",
+        "submit": "Verbinden",
+        "resubmit": "Neuen Schlüssel speichern",
+        "next": "Der Schlüssel wird einmal geprüft und verschlüsselt gespeichert. Danach kann ihn hier niemand mehr lesen.",
+        "reconnectTitle": "Neuer Schlüssel für {provider}",
+        "reconnectDescription": "Einstellungen und Dokumente dieser Verbindung bleiben erhalten.",
+        "reconnectBack": "Zurück zur Verbindung",
+        "errorTitle": "Nicht verbunden",
+        "errors": {
+          "fields_not_valid": "Einer der Werte ist ungültig.",
+          "settings_not_valid": "Eine der Einstellungen ist ungültig.",
+          "key_refused": "Die Quelle hat den Schlüssel abgelehnt. Prüfen Sie, ob er vollständig und aktiv ist.",
+          "key_not_allowed": "Der Schlüssel funktioniert, darf aber Ihre Auswahl nicht lesen.",
+          "key_check_failed": "Der Schlüssel konnte nicht geprüft werden.",
+          "source_unavailable": "Die Quelle hat nicht geantwortet. Versuchen Sie es später erneut.",
+          "source_busy": "Die Quelle ist ausgelastet. Versuchen Sie es in einer Minute erneut."
+        }
       }
     }
   },

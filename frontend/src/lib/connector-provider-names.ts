@@ -1,19 +1,29 @@
 /** Product names as their makers write them; keys come from the server. */
 const PROVIDER_NAMES: Readonly<Record<string, string>> = {
+  asana: "Asana",
+  azure_devops: "Azure DevOps",
+  amazon_s3: "Amazon S3",
   box: "Box",
   confluence: "Confluence",
+  docusign: "DocuSign",
   dropbox: "Dropbox",
+  figma: "Figma",
   github: "GitHub",
+  google_cloud_storage: "Google Cloud Storage",
+  gitlab: "GitLab",
   google_drive: "Google Drive",
   hubspot: "HubSpot",
   jira: "Jira",
+  linear: "Linear",
   "microsoft-sharepoint-onedrive": "SharePoint / OneDrive",
   "microsoft-teams": "Microsoft Teams",
+  monday: "monday.com",
   notion: "Notion",
   salesforce: "Salesforce",
   servicenow: "ServiceNow",
   slack: "Slack",
   zendesk: "Zendesk",
+  zoom: "Zoom",
 };
 
 /** The name to show for a provider key, readable even for an unknown one. */

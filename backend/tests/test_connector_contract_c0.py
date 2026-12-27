@@ -5,14 +5,17 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta, timezone
 from types import ModuleType, SimpleNamespace
 from typing import Any, ClassVar
+from unittest.mock import MagicMock
 
 import httpx
 import pytest
 from pydantic import ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import ConnectorOAuthClientSettings
 from app.domains.connectors import provider_discovery
 from app.domains.connectors.providers import register_plugins
+from app.domains.connectors.repositories.item_access import ItemAccessRepository
 from app.domains.connectors.schemas.access import (
     AccessPrincipal,
     GroupMembers,
@@ -38,6 +41,26 @@ def test_access_digest_ignores_order_and_duplicates() -> None:
     assert first.digest() == second.digest()
     assert first.digest() != ItemAccess.restricted([ann, team]).digest()
     assert len({ItemAccess.public().digest(), ItemAccess.unknown().digest()}) == 2
+
+
+def test_narrowed_access_allows_what_both_allow() -> None:
+    ann, bob = AccessPrincipal.user("1"), AccessPrincipal.user("2")
+    known_ann = AccessPrincipal.user("1", "ann@example.com")
+    public, unknown = ItemAccess.public(), ItemAccess.unknown()
+    both, one = ItemAccess.restricted([ann, bob]), ItemAccess.restricted([known_ann])
+    for access in (public, both, one):
+        assert access.narrowed_by(unknown) == unknown.narrowed_by(access) == unknown
+        assert access.narrowed_by(public) == public.narrowed_by(access) == access
+        assert access.narrowed_by(access) == access
+    assert both.narrowed_by(one) == ItemAccess.restricted([ann])
+    # A person and a group with the same id are not the same.
+    group = ItemAccess.restricted([AccessPrincipal.group("1")])
+    assert group.narrowed_by(both) == ItemAccess.restricted([])
+
+
+async def test_an_item_without_stored_access_is_closed() -> None:
+    session = MagicMock(spec=AsyncSession)
+    assert await ItemAccessRepository().stored_access(session, None) == ItemAccess.unknown()
 
 
 def test_access_rejects_contradictions() -> None:

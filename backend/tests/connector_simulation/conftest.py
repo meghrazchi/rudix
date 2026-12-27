@@ -29,7 +29,15 @@ async def world(
             sqlite_template_db, tmp_path, monkeypatch, list(SIMULATIONS)
         ) as value:
             yield value
-    logged = f"{events}\n{caplog.text}"
+    # Records are kept per phase. ``httpx`` logs every address; production turns that off
+    # (``configure_logging``).
+    records = [
+        record.getMessage()
+        for phase in ("setup", "call", "teardown")
+        for record in caplog.get_records(phase)
+        if record.name != "httpx"
+    ]
+    logged = "\n".join([str(events), *records])
     problems = [*value.internet.problems, *leaks(value, logged)]
     assert not problems, "\n".join(dict.fromkeys(problems))
 
@@ -43,6 +51,8 @@ def leaks(world: World, logged: str) -> list[str]:
             found.append(f"a person's address of {service.key} was logged")
         if f" {service.name}" in logged:
             found.append(f"a name or text of {service.key} was logged")
+        if any(item_id in logged for item_id in service.expected if "/" in item_id):
+            found.append(f"an item id of {service.key} that holds a path was logged")
     return found
 
 

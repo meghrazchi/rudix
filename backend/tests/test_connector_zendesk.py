@@ -333,6 +333,15 @@ async def test_nothing_leaves_the_customer_host(desk: FakeZendesk) -> None:
     assert isinstance(desk.requests[0], httpx.Request)
 
 
+async def test_many_missing_articles_ask_for_a_full_pass(desk: FakeZendesk) -> None:
+    desk.articles = [article(number) for number in range(1, 41)]
+    adapter = desk.adapter()
+    _, cursor = await full(adapter, credential())
+    desk.articles = []
+    page = await adapter.delta_sync(**_call(decrypted_credential=credential(), cursor=cursor))
+    assert page.items == [] and page.full_pass_needed and not page.has_more
+
+
 async def test_a_long_pause_asks_for_a_full_pass(desk: FakeZendesk) -> None:
     adapter = desk.adapter()
     _, cursor = await full(adapter, credential())

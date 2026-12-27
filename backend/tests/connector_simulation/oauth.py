@@ -25,13 +25,16 @@ _BASIC = "Basic " + base64.b64encode(f"{CLIENT_ID}:{CLIENT_SECRET}".encode()).de
 class Revoke:
     method: str
     url: str
-    # Where the token is: the RFC 7009 form, the bearer header, or JSON with basic auth.
-    style: Literal["form", "bearer", "basic_json"]
+    # Where the token is: the RFC 7009 form, the bearer header, JSON with basic auth, a form
+    # with basic auth, or the fields of the RFC 7009 form as JSON.
+    style: Literal["form", "bearer", "basic_json", "basic_form", "json"]
     _: KW_ONLY
     # Name of the token in the JSON body.
     json_field: str = "access_token"
     # Tokens given back on disconnect: "access", "refresh".
     gives_back: tuple[str, ...] = ("refresh", "access")
+    # The documented JSON answer, if there is one.
+    answer: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -229,6 +232,9 @@ class SignInServer:
         self.access = "revoked"
         self.refuse_refresh = True
 
+    def renew(self) -> None:
+        """Before signing in again: another key; the browser needs nothing."""
+
     def revoke(self, call: Call) -> Answer:
         spec = self.spec.revoke
         assert spec is not None
@@ -240,11 +246,24 @@ class SignInServer:
         elif spec.style == "basic_json":
             check(bearer == _BASIC, "client login is missing")
             token = (call.json or {}).get(spec.json_field, "")
+        elif spec.style == "basic_form":
+            check(bearer == _BASIC, "client login is missing")
+            check(set(call.form) == {"token"}, "only the token belongs in the form")
+            token = call.form["token"]
+        elif spec.style == "json":
+            fields = dict(call.json or {})
+            token = fields.pop("token", "")
+            hint = fields.pop("token_type_hint", "access_token")
+            check(hint in ("access_token", "refresh_token"), "an unknown token type")
+            client = {"client_id": CLIENT_ID, "client_secret": CLIENT_SECRET}
+            check(fields == client, "client login is missing")
         else:
             token = call.form.get("token", "")
         known = {self.access: "access", self.refresh: "refresh"}
         check(token in known, "an unknown token is given back")
-        if spec.style != "form" and known[token] == "refresh":
-            return Answer(401)  # these two take access tokens only
+        if spec.style not in ("form", "json") and known[token] == "refresh":
+            return Answer(401)  # these take access tokens only
         self.revoked.append(known[token])
+        if spec.answer is not None:
+            return Answer(200, json=spec.answer)
         return Answer(204 if spec.style != "form" else 200)

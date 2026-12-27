@@ -23,12 +23,14 @@ TOKEN = "placeholder"
 async def check(world: World, service: Service) -> tuple[bool, str]:
     await world.connect(service)
     out = io.StringIO()
-    settings = {**service.connect, **service.settings, **service.auth.spec.keeps}
-    environ = {
-        "CONNECTOR_LIVE_TOKEN": service.auth.access,
-        "CONNECTOR_LIVE_SETTINGS": json.dumps(settings),
-    }
     registration = default_provider_registry.require(service.key)
+    settings = {**service.connect, **service.settings}
+    if registration.sign_in is not None:
+        environ = {"CONNECTOR_LIVE_KEY": json.dumps(service.key_fields())}
+    else:
+        environ = {"CONNECTOR_LIVE_TOKEN": service.auth.access}
+        settings |= service.auth.spec.keeps
+    environ["CONNECTOR_LIVE_SETTINGS"] = json.dumps(settings)
     credential = live.read_credential(None, environ, registration)
     passed = await live.check(registration, credential, 3, out)
     said = out.getvalue()
@@ -66,6 +68,21 @@ async def test_live_check_says_what_failed(world: World) -> None:
 def test_live_check_does_not_start(environ: dict[str, str], said: str) -> None:
     out = io.StringIO()
     assert live.main(["--provider", "github"], environ=environ, out=out) == 2
+    assert said in out.getvalue() and TOKEN not in out.getvalue()
+
+
+@pytest.mark.parametrize(
+    ("environ", "said"),
+    [
+        ({"CONNECTOR_LIVE_TOKEN": TOKEN}, "a key is needed"),
+        ({"CONNECTOR_LIVE_KEY": "{"}, "CONNECTOR_LIVE_KEY is no JSON"),
+        ({"CONNECTOR_LIVE_KEY": '["placeholder"]'}, "a key is needed"),
+        ({"CONNECTOR_LIVE_KEY": '{"secret_access_key": "placeholder"}'}, "Access key ID: a value"),
+    ],
+)
+def test_live_check_with_a_key_does_not_start(environ: dict[str, str], said: str) -> None:
+    out = io.StringIO()
+    assert live.main(["--provider", "amazon_s3"], environ=environ, out=out) == 2
     assert said in out.getvalue() and TOKEN not in out.getvalue()
 
 

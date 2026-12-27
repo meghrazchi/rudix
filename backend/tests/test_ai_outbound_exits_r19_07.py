@@ -82,16 +82,26 @@ CLIENTS = {
 CONNECTOR_CLIENTS = {
     f"domains/connectors/providers/{provider}/client.py"
     for provider in (
+        "asana",
+        "azure_devops",
+        "amazon_s3",
         "box",
+        "docusign",
         "dropbox",
+        "figma",
         "github",
+        "google_cloud_storage",
+        "gitlab",
         "hubspot",
         "jira",
+        "linear",
         "microsoft_teams",
+        "monday",
         "salesforce",
         "servicenow",
         "slack",
         "zendesk",
+        "zoom",
     )
 }
 _CONNECTS = re.compile(

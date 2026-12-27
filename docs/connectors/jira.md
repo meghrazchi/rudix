@@ -100,6 +100,10 @@ Access is `unknown` (closed) when:
 - for attachments: the issue has a restricted comment with a file in it. Jira does not say which
   file belongs to it.
 
+The security level is read again with the text of an issue. When it got a level after it was
+listed, only readers whom both allow get the new text, usually nobody until the next sync. The
+rules of the project behind it are read again at most once a minute.
+
 **Emails.** Atlassian gives an app the email address of the person who signed in, not of others.
 Expect that other people must link their account before they find restricted issues.
 

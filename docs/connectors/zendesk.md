@@ -20,7 +20,8 @@ Zendesk [ends the Incremental APIs for third-party integrations](https://support
 
 - Articles: [list articles](https://developer.zendesk.com/api-reference/help_center/help-center-api/articles/)
   on every run. Ids that disappear (deleted, archived, unpublished) are removed. A run that
-  cannot finish the listing removes nothing.
+  cannot finish the listing removes nothing. When at least 20 articles and at least half of them
+  are missing at once, a full pass follows, which checks twice before it removes that much.
 - Tickets: [search export](https://developer.zendesk.com/api-reference/ticketing/ticket-management/search/)
   by update time (it includes archived tickets), with a 15 minute overlap. The full pass asks
   one 30-day window at a time. A search cursor expires after an hour; the window then restarts.

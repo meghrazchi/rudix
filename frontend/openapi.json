@@ -6176,6 +6176,98 @@
         }
       }
     },
+    "/api/v1/connectors/key/connect": {
+      "post": {
+        "tags": ["connectors"],
+        "summary": "Connect With Key",
+        "description": "Try the key at the source once, then store it encrypted with a new connection.",
+        "operationId": "connect_with_key_api_v1_connectors_key_connect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyConnectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorConnectionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/connectors/{connection_id}/key": {
+      "put": {
+        "tags": ["connectors"],
+        "summary": "Reconnect With Key",
+        "description": "Replace the key of a connection; its settings, schedule, and documents stay.",
+        "operationId": "reconnect_with_key_api_v1_connectors__connection_id__key_put",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyReconnectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorConnectionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/connectors/{connection_id}/setup": {
       "get": {
         "tags": ["connectors"],
@@ -63876,6 +63968,81 @@
         "required": ["job"],
         "title": "JobAcceptedResponse"
       },
+      "KeyConnectRequest": {
+        "properties": {
+          "provider_key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Provider Key"
+          },
+          "credentials": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "password",
+              "writeOnly": true
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "minProperties": 1,
+            "title": "Credentials"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "collection_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Id"
+          },
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "maxProperties": 50,
+            "title": "Config"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["provider_key", "credentials"],
+        "title": "KeyConnectRequest"
+      },
+      "KeyReconnectRequest": {
+        "properties": {
+          "credentials": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "password",
+              "writeOnly": true
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "minProperties": 1,
+            "title": "Credentials"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["credentials"],
+        "title": "KeyReconnectRequest"
+      },
       "KnowledgeGapListResponse": {
         "properties": {
           "items": {
@@ -72560,6 +72727,49 @@
         ],
         "title": "ProviderHealthCard"
       },
+      "ProviderKeySignIn": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/SignInField"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Fields"
+          },
+          "settings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Settings",
+            "default": []
+          },
+          "instruction": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Instruction"
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy"
+          }
+        },
+        "type": "object",
+        "required": ["fields", "instruction"],
+        "title": "ProviderKeySignIn",
+        "description": "``api_token``: one field of that name. ``service_account``: any fields, stored together\nas ``service_account_json``."
+      },
       "ProviderObservabilityRange": {
         "properties": {
           "from": {
@@ -72864,6 +73074,16 @@
             },
             "type": "array",
             "title": "App Scopes"
+          },
+          "sign_in": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProviderKeySignIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -81311,6 +81531,61 @@
         "type": "object",
         "required": ["session_id", "shared_at", "messages", "total_messages"],
         "title": "SharedSessionResponse"
+      },
+      "SignInField": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "help": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Help"
+          },
+          "secret": {
+            "type": "boolean",
+            "title": "Secret",
+            "default": false
+          },
+          "pattern": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern"
+          },
+          "max_length": {
+            "type": "integer",
+            "maximum": 16384.0,
+            "minimum": 1.0,
+            "title": "Max Length",
+            "default": 256
+          }
+        },
+        "type": "object",
+        "required": ["name", "title"],
+        "title": "SignInField"
       },
       "SimulateAccessRequest": {
         "properties": {

@@ -14,9 +14,12 @@ type Asked = "fullResync" | "disconnect";
 /** Less frequent actions of a connection; the far-reaching ones ask first. */
 export function ConnectionMenu({
   name,
+  reconnectHref,
   actions,
 }: {
   name: string;
+  /** Where to enter a new key, for sources without an OAuth sign-in. */
+  reconnectHref?: string;
   actions: ConnectionActions;
 }) {
   const t = useTranslations("connectors.detail");
@@ -43,6 +46,7 @@ export function ConnectionMenu({
                     ? "actions.reconnecting"
                     : "actions.reconnect",
                 )}
+                href={reconnectHref}
                 disabled={reconnect.isPending}
                 onClick={closeAnd(() => reconnect.mutate())}
               />

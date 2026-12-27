@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.domains.connectors.repositories.connectors import normalized_item
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorProviderUnavailableError,
@@ -160,6 +161,7 @@ class PendingDownloads:
     async def _write(self, session: AsyncSession, ctx: RunContext, item_id: UUID) -> None:
         run = await load_run(session, ctx)
         item = await session.get_one(ExternalItem, item_id)
+        found: list[ItemAccess] = []
         pending = await self.engine._maybe_ingest_file_item(
             session,
             run=run,
@@ -168,7 +170,10 @@ class PendingDownloads:
             norm_item=normalized_item(item, provider_key=ctx.provider_key or ""),
             decrypted_credential=ctx.decrypted,
             on_failure=ctx.download_failed,
+            on_access=found.append,
         )
+        for access in found:
+            await self.engine.access.narrow_stored(session, run, item.id, access)
         if pending is not None:
             await self.engine.writer.enqueue_document(session, run, *pending)
         await self._advance(session, ctx)

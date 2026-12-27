@@ -50,18 +50,28 @@ Number 33 is not used.
 
 What each connector reads, who can see it, how to set it up, and what is not yet proven:
 
+- [Asana](./connectors/asana.md)
+- [Azure DevOps](./connectors/azure_devops.md)
+- [Amazon S3](./connectors/amazon_s3.md)
 - [Box](./connectors/box.md)
 - [Confluence](./connectors/confluence.md)
+- [DocuSign](./connectors/docusign.md)
 - [Dropbox](./connectors/dropbox.md)
+- [Figma](./connectors/figma.md)
 - [GitHub](./connectors/github.md)
+- [Google Cloud Storage](./connectors/google_cloud_storage.md)
+- [GitLab](./connectors/gitlab.md)
 - [HubSpot](./connectors/hubspot.md)
 - [Jira](./connectors/jira.md)
+- [Linear](./connectors/linear.md)
 - [Microsoft Teams](./connectors/microsoft_teams.md)
+- [monday.com](./connectors/monday.md)
 - [Notion](./connectors/notion.md)
 - [Salesforce](./connectors/salesforce.md)
 - [ServiceNow](./connectors/servicenow.md)
 - [Slack](./connectors/slack.md)
 - [Zendesk](./connectors/zendesk.md)
+- [Zoom](./connectors/zoom.md)
 
 Tests: [what is tested for each connector](./connectors/TEST_COVERAGE.md) without any account, and an
 [optional live check](./connectors/LIVE_CHECK.md) with a real one.

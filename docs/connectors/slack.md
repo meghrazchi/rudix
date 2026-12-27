@@ -138,6 +138,8 @@ of each run.
 
 - A change run reads the 7 days before the last run again, with every thread that **started**
   in them. It finds new messages, edits, deletions, and new replies there.
+- When at least 20 documents of a channel and at least half of them are missing at once, a change run removes none
+  and a full pass follows, which checks twice before it removes that much.
 - Changes to older threads and messages are found by the full pass, which runs every
   `CONNECTOR_SYNC_FULL_PASS_DAYS` days and after a change of settings. A full pass also removes
   what is older than the history setting, and channels that are no longer chosen.
