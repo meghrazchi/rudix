@@ -19,12 +19,12 @@ export type AutomationDraftReply = Omit<
   "draft"
 > & { draft: AutomationDraft | null };
 export type AutomationGallery = Served<Schemas["GalleryResponse"]>;
-export type AutomationGalleryItem = AutomationGallery["items"][number];
+export type AutomationGalleryItem = Served<Schemas["GalleryItem"]>;
 export type AutomationRun = Served<Schemas["RunResponse"]>;
 export type AutomationResult = Served<Schemas["ResultResponse"]>;
 export type AutomationResultPart = AutomationResult["parts"][number];
 export type AutomationResultList = Served<Schemas["ResultListResponse"]>;
-export type AutomationResultSummary = AutomationResultList["items"][number];
+export type AutomationResultSummary = Served<Schemas["ResultSummary"]>;
 export type AutomationRating = Schemas["AutomationRating"];
 export type AutomationPreviewRequest = Schemas["PreviewRequest"];
 export type AutomationCreateRequest = Schemas["CreateAutomationRequest"];
