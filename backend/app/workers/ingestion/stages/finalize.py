@@ -16,6 +16,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from app.application.ai_security.rescan import settle_ingestion
+from app.application.automations.waking import DOCUMENTS, request_wake
 from app.core.logging import get_logger
 from app.domains.documents.services.version_service import record_version_indexed
 from app.models.document import Document
@@ -132,6 +133,10 @@ async def run(ctx: StageContext) -> StageOutcome:
                 await _record_usage(ctx, session, document, embed)
             if updated is not None:
                 await ctx.store.mark_completed(StageName.finalize, metrics=metrics, session=session)
+            if transitioned:
+                await request_wake(
+                    session, organization_id=UUID(ctx.organization_id), reason=DOCUMENTS
+                )
             await session.commit()
         except Exception:
             await session.rollback()
