@@ -8,7 +8,7 @@ Generated from the route files, `src/lib/navigation/definition.ts`, the redirect
 file only; gates in child components are not followed, so treat an empty gate column as
 "none at page level" and not as "open to everyone".
 
-- App routes (signed-in): 76
+- App routes (signed-in): 78
 - Public routes: 40
 - App routes without a navigation entry (no route guard): 1
 - Old addresses that redirect: 51
@@ -26,7 +26,9 @@ file only; gates in child components are not followed, so treat an empty gate co
 | agentTasks | user | agentTasks | `/workspace/agent` | Agent tasks | with flag agents | owner, admin, member, viewer, reviewer, developer and `agents:use` | Hand over a task with several steps | yes |
 | insights | user | insights | `/insights` | Overview | yes | owner, admin, member, viewer, reviewer, developer | Activity and results at a glance | yes |
 | reports | user | insights | `/reports` | Reports | yes | owner, admin, member, viewer, reviewer | Quality, health, adoption and access trends | yes |
-| evaluations | user | quality | `/evaluations` | Evaluations | to owner, admin, reviewer, developer | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | Measure answer quality with test questions | yes |
+| evaluations | user | quality | `/evaluations` | Question sets | to owner, admin, reviewer, developer | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | Ask fixed questions and see if answers are still right | yes |
+| evaluationRuns | user | quality | `/evaluations/runs` | Checks | to owner, admin, reviewer, developer | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | Results of every quality check | yes |
+| evaluationSchedules | user | quality | `/evaluations/schedules` | Schedules | to owner, admin, reviewer, developer | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | Check quality regularly on its own | yes |
 | abTests | user | quality | `/evaluations/ab-tests` | A/B tests | to owner, admin, reviewer, developer | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | Compare two setups side by side | yes |
 | pipeline | user | quality | `/rag-pipeline` | Pipeline | to owner, admin, reviewer, developer | owner, admin, member, viewer, reviewer, developer | Follow how a document or question is processed | yes |
 | profile | user | account | `/user/profile` | Profile | yes | owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin | Your name, password, language and preferences | yes |
@@ -129,13 +131,15 @@ found in the page component.
 | `/dev/components` | - | none | a link in a page | - | - | - | - |
 | `/documents/[documentId]` | DocumentDetailPage | documents | a link in a page | owner, admin, member, viewer, reviewer, developer and `documents:view` | - | - | Document detail |
 | `/documents` | DocumentsPage | documents | sidebar | owner, admin, member, viewer, reviewer, developer and `documents:view` | - | - | Upload, find and check documents |
-| `/evaluations/ab-tests` | AbTestPanel | abTests | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Compare two setups side by side |
-| `/evaluations/calibration` | CalibrationPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Calibration |
-| `/evaluations` | EvaluationsPage | evaluations | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | ForbiddenState, redirects | - | Measure answer quality with test questions |
-| `/evaluations/runs/[runId]/compare` | ComparePage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Compare |
-| `/evaluations/runs/[runId]` | RunPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | redirects | - | Run |
-| `/evaluations/runs` | RunsPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | redirects | - | Runs |
-| `/evaluations/schedules` | SchedulesPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Schedules |
+| `/evaluations/ab-tests/[testId]` | AbTestPage | abTests | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | redirects | - | Ab test |
+| `/evaluations/ab-tests` | AbTestsPage | abTests | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | redirects | - | Compare two setups side by side |
+| `/evaluations/calibration` | CalibrationPage | evaluationRuns | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Calibration |
+| `/evaluations` | SetsPage | evaluations | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | redirects | - | Ask fixed questions and see if answers are still right |
+| `/evaluations/runs/[runId]/compare` | ComparePage | evaluationRuns | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Compare |
+| `/evaluations/runs/[runId]` | RunPage | evaluationRuns | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Run |
+| `/evaluations/runs` | RunsPage | evaluationRuns | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Results of every quality check |
+| `/evaluations/schedules` | SchedulesPage | evaluationSchedules | sidebar | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Check quality regularly on its own |
+| `/evaluations/sets/[setId]` | SetPage | evaluations | a link in a page | owner, admin, member, viewer, reviewer, developer and `evaluations:view` | - | - | Set |
 | `/graph/entities/[entityId]` | GraphEntityDetailPage | graph | a link in a page | owner, admin, member, viewer, reviewer, developer and `graph:view` | ForbiddenState | - | Graph entity detail |
 | `/graph` | GraphExplorerPage | graph | sidebar | owner, admin, member, viewer, reviewer, developer and `graph:view` | - | - | People, topics and how they connect |
 | `/insights` | DashboardPage | insights | sidebar | owner, admin, member, viewer, reviewer, developer | - | - | Activity and results at a glance |

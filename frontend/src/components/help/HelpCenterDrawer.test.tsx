@@ -73,8 +73,8 @@ const MESSAGES = {
         description: "Group documents.",
       },
       evaluations: {
-        title: "Run evaluations",
-        description: "Measure quality.",
+        title: "Check answer quality",
+        description: "Compare results.",
       },
       pipeline: { title: "RAG pipeline", description: "Inspect stages." },
       connectors: {
@@ -152,7 +152,7 @@ describe("HelpCenterDrawer", () => {
     expect(screen.getByText("Ask questions")).toBeInTheDocument();
     expect(screen.getByText("Multilingual settings")).toBeInTheDocument();
     expect(screen.getByText("Verify citations")).toBeInTheDocument();
-    expect(screen.getByText("Run evaluations")).toBeInTheDocument();
+    expect(screen.getByText("Check answer quality")).toBeInTheDocument();
     expect(screen.getByText("RAG pipeline")).toBeInTheDocument();
     expect(screen.getByText("Manage connectors")).toBeInTheDocument();
     expect(screen.getByText("Agent workspace")).toBeInTheDocument();
@@ -167,7 +167,7 @@ describe("HelpCenterDrawer", () => {
 
     expect(screen.getByText("Manage connectors")).toBeInTheDocument();
     expect(screen.queryByText("Upload documents")).not.toBeInTheDocument();
-    expect(screen.queryByText("Run evaluations")).not.toBeInTheDocument();
+    expect(screen.queryByText("Check answer quality")).not.toBeInTheDocument();
   });
 
   it("shows no-results message when search has no matches", async () => {
@@ -184,7 +184,7 @@ describe("HelpCenterDrawer", () => {
   it("highlights the initialTopic article when no query is active", () => {
     renderDrawer({ initialTopic: "run-evaluations" });
 
-    const article = screen.getByText("Run evaluations").closest("a");
+    const article = screen.getByText("Check answer quality").closest("a");
     expect(article).toHaveClass("border-app-accent");
   });
 

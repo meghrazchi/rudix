@@ -58,7 +58,7 @@ type NavItemShape = {
   /** Roles that see the entry; others may still open a link to it. */
   shownTo?: readonly AppRole[];
   /** Hidden from navigation while the organization has this flag off. */
-  flag?: FeatureFlagName;
+  flag?: FeatureFlagName | "evaluation_schedules";
   /** Never listed (redirect pages, fallback guard). */
   hidden?: true;
   /** Opens without an organization. */
@@ -178,6 +178,28 @@ export const NAV_ITEMS = [
     icon: "quality",
     access: { roles: WORKSPACE, permission: "evaluations:view" },
     shownTo: QUALITY,
+  },
+  {
+    key: "evaluationRuns",
+    area: "user",
+    group: "quality",
+    href: "/evaluations/runs",
+    match: ["/evaluations/calibration"],
+    icon: "quality",
+    access: { roles: WORKSPACE, permission: "evaluations:view" },
+    shownTo: QUALITY,
+  },
+  {
+    // The page still opens while the flag is off: schedules made before can
+    // be paused or deleted there.
+    key: "evaluationSchedules",
+    area: "user",
+    group: "quality",
+    href: "/evaluations/schedules",
+    icon: "quality",
+    access: { roles: WORKSPACE, permission: "evaluations:view" },
+    shownTo: QUALITY,
+    flag: "evaluation_schedules",
   },
   {
     key: "abTests",

@@ -194,6 +194,16 @@ export const queryKeys = {
       ["evaluations", "language-breakdown", evaluationRunId] as const,
     languageCoverage: (evaluationSetId: string) =>
       ["evaluations", "language-coverage", evaluationSetId] as const,
+    referenceRun: (evaluationSetId: string) =>
+      ["evaluations", "reference-run", evaluationSetId] as const,
+    schedules: (params?: Record<string, unknown>) =>
+      ["evaluations", "schedules", params ?? {}] as const,
+    calibration: (part: "status" | "examples") =>
+      ["evaluations", "calibration", part] as const,
+    passMarks: (part: "list" | "runs") =>
+      ["evaluations", "pass-marks", part] as const,
+    abTests: (params: Record<string, unknown>) =>
+      ["evaluations", "ab-tests", params] as const,
   },
   graph: {
     all: ["graph"] as const,
