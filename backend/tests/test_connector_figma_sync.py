@@ -179,7 +179,7 @@ async def test_changed_settings_stop_a_full_pass(figma: FakeFigma) -> None:
     second = await page(credential(), first.next_cursor)
     assert str(first.next_cursor) == kept, "a repeated page starts from the same cursor"
     assert str(second.items[0].external_source_id) == CONN
-    with pytest.raises(ConnectorProviderUnavailableError, match="settings changed"):
+    with pytest.raises(ConnectorContentError, match="settings changed"):
         await page(credential(sources=["team:2"]), first.next_cursor)
 
 

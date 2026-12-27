@@ -38,8 +38,8 @@ from app.domains.connectors.providers.figma.walk import (
 from app.domains.connectors.sdk.deletions import is_too_much_missing
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
     ConnectorProviderAdapter,
-    ConnectorProviderUnavailableError,
     DeltaItem,
     DeltaPage,
     ItemPage,
@@ -93,7 +93,8 @@ class FigmaConnectorAdapter(ConnectorProviderAdapter):
     ) -> ItemPage:
         config = parse_config(decrypted_credential, provider_source_id)
         if cursor and cursor.get("cfg") != config.fingerprint():
-            raise ConnectorProviderUnavailableError(
+            # Items already seen in this run may no longer be chosen, and trying again cannot help.
+            raise ConnectorContentError(
                 "The Figma settings changed during the sync. The next one uses the new settings."
             )
         if cursor.get("phase") == "done":
