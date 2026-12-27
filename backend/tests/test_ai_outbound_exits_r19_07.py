@@ -126,6 +126,7 @@ CONNECTOR_CLIENTS = {
         "trello",
         "smartsheet",
         "web_pages",
+        "wrike",
         "stack_overflow",
         "zendesk",
         "zoom",

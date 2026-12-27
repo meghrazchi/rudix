@@ -99,6 +99,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Trello](./connectors/trello.md)
 - [Zoom](./connectors/zoom.md)
 - [Productboard](./connectors/productboard.md)
+- [Wrike](./connectors/wrike.md)
 
 Tests: [what is tested for each connector](./connectors/TEST_COVERAGE.md) without any account, and an
 [optional live check](./connectors/LIVE_CHECK.md) with a real one.
