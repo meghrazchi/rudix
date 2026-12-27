@@ -5025,6 +5025,11 @@
           "item_not_readable": "The first item has no text.",
           "rate_limit": "The source is busy. Try again later."
         }
+      },
+      "linkedPeople": {
+        "title": "Linked accounts",
+        "count": "{count, plural, =0 {Nobody has linked an account yet.} one {# member linked their account.} other {# members linked their accounts.}}",
+        "hint": "Members can link their own account of this source in their profile, under Linked accounts. It helps those the source does not know by email address."
       }
     },
     "setup": {
@@ -5380,6 +5385,37 @@
         "tooLong": "Use at most {max} characters.",
         "mismatch": "The two passwords are different.",
         "changed": "Password changed. Your other devices are signed out."
+      },
+      "linkedAccounts": {
+        "title": "Linked accounts",
+        "description": "Some sources do not say who their people are. Sign in there once, and Rudix finds what your account may read. Only the account ID is kept.",
+        "empty": "No connected source needs this.",
+        "seesEverything": "You see all documents as an owner or admin, so you do not need a link.",
+        "linked": "Linked <when></when>",
+        "known": "This source already knows you by your email address.",
+        "notLinked": "Not linked",
+        "link": "Link my account",
+        "linkOf": "Link my account: {name}",
+        "unlink": "Unlink",
+        "unlinkOf": "Unlink: {name}",
+        "finishing": "Linking your account…",
+        "done": "Account linked.",
+        "removed": "Account unlinked.",
+        "confirmTitle": "Unlink your account?",
+        "confirmBody": "You no longer find what only your account of {name} may read. You can link it again at any time.",
+        "errors": {
+          "invalid_state": "This sign-in is no longer valid. Start again.",
+          "sign_in_cancelled": "The sign-in was not finished. Nothing was linked.",
+          "sign_in_failed": "The source did not accept the sign-in. Start again.",
+          "account_not_usable": "This account cannot be linked. Use your own account of the connected workspace.",
+          "account_taken": "Another member already linked this account.",
+          "already_linked": "You already linked an account of this source. Unlink it first.",
+          "not_offered": "Accounts of this source cannot be linked right now.",
+          "not_needed": "You do not need a link for this source.",
+          "connection_not_found": "This source is no longer connected.",
+          "source_busy": "The source is busy. Try again later.",
+          "source_unavailable": "The source did not answer. Try again later."
+        }
       }
     },
     "organization": {

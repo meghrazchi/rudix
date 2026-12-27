@@ -5152,6 +5152,11 @@
           "item_not_readable": "Le premier élément n’a pas de texte.",
           "rate_limit": "La source est occupée. Réessayez plus tard."
         }
+      },
+      "linkedPeople": {
+        "title": "Comptes associés",
+        "count": "{count, plural, =0 {Personne n’a encore associé de compte.} one {# membre a associé son compte.} other {# membres ont associé leur compte.}}",
+        "hint": "Les membres peuvent associer leur propre compte de cette source dans leur profil, sous « Comptes associés ». Cela aide ceux que la source ne reconnaît pas par leur adresse e-mail."
       }
     },
     "setup": {
@@ -5507,6 +5512,37 @@
         "tooLong": "Utilisez au plus {max} caractères.",
         "mismatch": "Les deux mots de passe sont différents.",
         "changed": "Mot de passe changé. Vos autres appareils sont déconnectés."
+      },
+      "linkedAccounts": {
+        "title": "Comptes associés",
+        "description": "Certaines sources n’indiquent pas qui sont leurs utilisateurs. Connectez-vous-y une fois et Rudix trouve ce que votre compte peut lire. Seul l’identifiant du compte est conservé.",
+        "empty": "Aucune source connectée n’en a besoin.",
+        "seesEverything": "En tant que propriétaire ou administrateur, vous voyez tous les documents et n’avez pas besoin d’associer de compte.",
+        "linked": "Associé <when></when>",
+        "known": "Cette source vous reconnaît déjà par votre adresse e-mail.",
+        "notLinked": "Non associé",
+        "link": "Associer mon compte",
+        "linkOf": "Associer mon compte : {name}",
+        "unlink": "Dissocier",
+        "unlinkOf": "Dissocier : {name}",
+        "finishing": "Association de votre compte…",
+        "done": "Compte associé.",
+        "removed": "Compte dissocié.",
+        "confirmTitle": "Dissocier votre compte ?",
+        "confirmBody": "Vous ne trouverez plus ce que seul votre compte {name} peut lire. Vous pouvez l’associer à nouveau à tout moment.",
+        "errors": {
+          "invalid_state": "Cette connexion n’est plus valide. Recommencez.",
+          "sign_in_cancelled": "La connexion n’a pas été terminée. Rien n’a été associé.",
+          "sign_in_failed": "La source n’a pas accepté la connexion. Recommencez.",
+          "account_not_usable": "Ce compte ne peut pas être associé. Utilisez votre propre compte de l’espace de travail connecté.",
+          "account_taken": "Un autre membre a déjà associé ce compte.",
+          "already_linked": "Vous avez déjà associé un compte de cette source. Dissociez-le d’abord.",
+          "not_offered": "Les comptes de cette source ne peuvent pas être associés pour le moment.",
+          "not_needed": "Vous n’avez pas besoin d’associer de compte pour cette source.",
+          "connection_not_found": "Cette source n’est plus connectée.",
+          "source_busy": "La source est occupée. Réessayez plus tard.",
+          "source_unavailable": "La source n’a pas répondu. Réessayez plus tard."
+        }
       }
     },
     "organization": {

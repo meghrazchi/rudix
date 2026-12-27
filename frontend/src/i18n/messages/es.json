@@ -5152,6 +5152,11 @@
           "item_not_readable": "El primer elemento no tiene texto.",
           "rate_limit": "La fuente está ocupada. Inténtalo más tarde."
         }
+      },
+      "linkedPeople": {
+        "title": "Cuentas vinculadas",
+        "count": "{count, plural, =0 {Nadie ha vinculado una cuenta todavía.} one {# miembro vinculó su cuenta.} other {# miembros vincularon su cuenta.}}",
+        "hint": "Los miembros pueden vincular su propia cuenta de esta fuente en su perfil, en «Cuentas vinculadas». Ayuda a quienes la fuente no reconoce por su correo electrónico."
       }
     },
     "setup": {
@@ -5507,6 +5512,37 @@
         "tooLong": "Use como máximo {max} caracteres.",
         "mismatch": "Las dos contraseñas son distintas.",
         "changed": "Contraseña cambiada. Se ha cerrado la sesión en sus otros dispositivos."
+      },
+      "linkedAccounts": {
+        "title": "Cuentas vinculadas",
+        "description": "Algunas fuentes no indican quiénes son sus personas. Inicie sesión allí una vez y Rudix encontrará lo que su cuenta puede leer. Solo se guarda el ID de la cuenta.",
+        "empty": "Ninguna fuente conectada lo necesita.",
+        "seesEverything": "Como propietario o administrador ve todos los documentos y no necesita vincular nada.",
+        "linked": "Vinculada <when></when>",
+        "known": "Esta fuente ya le reconoce por su correo electrónico.",
+        "notLinked": "Sin vincular",
+        "link": "Vincular mi cuenta",
+        "linkOf": "Vincular mi cuenta: {name}",
+        "unlink": "Desvincular",
+        "unlinkOf": "Desvincular: {name}",
+        "finishing": "Vinculando su cuenta…",
+        "done": "Cuenta vinculada.",
+        "removed": "Cuenta desvinculada.",
+        "confirmTitle": "¿Desvincular su cuenta?",
+        "confirmBody": "Dejará de encontrar lo que solo su cuenta de {name} puede leer. Puede volver a vincularla cuando quiera.",
+        "errors": {
+          "invalid_state": "Este inicio de sesión ya no es válido. Empiece de nuevo.",
+          "sign_in_cancelled": "No se completó el inicio de sesión. No se vinculó nada.",
+          "sign_in_failed": "La fuente no aceptó el inicio de sesión. Empiece de nuevo.",
+          "account_not_usable": "Esta cuenta no se puede vincular. Use su propia cuenta del espacio de trabajo conectado.",
+          "account_taken": "Otro miembro ya vinculó esta cuenta.",
+          "already_linked": "Ya vinculó una cuenta de esta fuente. Desvincúlela primero.",
+          "not_offered": "Ahora no se pueden vincular cuentas de esta fuente.",
+          "not_needed": "No necesita vincular nada para esta fuente.",
+          "connection_not_found": "Esta fuente ya no está conectada.",
+          "source_busy": "La fuente está ocupada. Inténtelo más tarde.",
+          "source_unavailable": "La fuente no respondió. Inténtelo más tarde."
+        }
       }
     },
     "organization": {

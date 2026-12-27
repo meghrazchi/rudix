@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 
 import { FormTemplate } from "@/components/templates/FormTemplate";
 import { PageContainer } from "@/components/templates/PageContainer";
@@ -14,6 +15,15 @@ import {
 import { SavedNotice } from "@/components/user/profile/SavedNotice";
 import { useProfileForm } from "@/components/user/profile/use-profile-form";
 import { getApiErrorMessage } from "@/lib/api/errors";
+
+// Loads on its own (bundle budget); most of it is below the first screen.
+const LinkedAccountsSection = dynamic(
+  () =>
+    import("@/components/user/profile/LinkedAccountsSection").then(
+      (m) => m.LinkedAccountsSection,
+    ),
+  { ssr: false },
+);
 
 export function UserProfilePage() {
   const t = useTranslations("settings.profile");
@@ -39,6 +49,7 @@ export function UserProfilePage() {
         <AnswerSections form={form} />
       </FormTemplate>
       <PageContainer width="narrow">
+        <LinkedAccountsSection onDone={setNotice} />
         <AccountSection onDone={setNotice} />
       </PageContainer>
       <SavedNotice message={notice} onGone={hideNotice} />

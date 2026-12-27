@@ -5152,6 +5152,11 @@
           "item_not_readable": "Das erste Element hat keinen Text.",
           "rate_limit": "Die Quelle ist ausgelastet. Versuchen Sie es später erneut."
         }
+      },
+      "linkedPeople": {
+        "title": "Verknüpfte Konten",
+        "count": "{count, plural, =0 {Noch niemand hat ein Konto verknüpft.} one {# Mitglied hat sein Konto verknüpft.} other {# Mitglieder haben ihr Konto verknüpft.}}",
+        "hint": "Mitglieder können ihr eigenes Konto dieser Quelle im Profil unter „Verknüpfte Konten“ verknüpfen. Das hilft allen, die die Quelle nicht über die E-Mail-Adresse kennt."
       }
     },
     "setup": {
@@ -5507,6 +5512,37 @@
         "tooLong": "Verwenden Sie höchstens {max} Zeichen.",
         "mismatch": "Die beiden Passwörter sind verschieden.",
         "changed": "Passwort geändert. Ihre anderen Geräte sind abgemeldet."
+      },
+      "linkedAccounts": {
+        "title": "Verknüpfte Konten",
+        "description": "Manche Quellen sagen nicht, wer ihre Personen sind. Melden Sie sich dort einmal an, dann findet Rudix, was Ihr Konto lesen darf. Nur die Konto-ID wird gespeichert.",
+        "empty": "Keine verbundene Quelle braucht das.",
+        "seesEverything": "Als Inhaber oder Admin sehen Sie alle Dokumente und brauchen keine Verknüpfung.",
+        "linked": "Verknüpft <when></when>",
+        "known": "Diese Quelle kennt Sie bereits über Ihre E-Mail-Adresse.",
+        "notLinked": "Nicht verknüpft",
+        "link": "Mein Konto verknüpfen",
+        "linkOf": "Mein Konto verknüpfen: {name}",
+        "unlink": "Verknüpfung lösen",
+        "unlinkOf": "Verknüpfung lösen: {name}",
+        "finishing": "Ihr Konto wird verknüpft…",
+        "done": "Konto verknüpft.",
+        "removed": "Verknüpfung gelöst.",
+        "confirmTitle": "Verknüpfung lösen?",
+        "confirmBody": "Sie finden dann nicht mehr, was nur Ihr Konto bei {name} lesen darf. Sie können es jederzeit wieder verknüpfen.",
+        "errors": {
+          "invalid_state": "Diese Anmeldung ist nicht mehr gültig. Beginnen Sie von vorn.",
+          "sign_in_cancelled": "Die Anmeldung wurde nicht abgeschlossen. Es wurde nichts verknüpft.",
+          "sign_in_failed": "Die Quelle hat die Anmeldung nicht angenommen. Beginnen Sie von vorn.",
+          "account_not_usable": "Dieses Konto kann nicht verknüpft werden. Verwenden Sie Ihr eigenes Konto des verbundenen Arbeitsbereichs.",
+          "account_taken": "Ein anderes Mitglied hat dieses Konto bereits verknüpft.",
+          "already_linked": "Sie haben bereits ein Konto dieser Quelle verknüpft. Lösen Sie es zuerst.",
+          "not_offered": "Konten dieser Quelle können derzeit nicht verknüpft werden.",
+          "not_needed": "Für diese Quelle brauchen Sie keine Verknüpfung.",
+          "connection_not_found": "Diese Quelle ist nicht mehr verbunden.",
+          "source_busy": "Die Quelle ist ausgelastet. Versuchen Sie es später erneut.",
+          "source_unavailable": "Die Quelle hat nicht geantwortet. Versuchen Sie es später erneut."
+        }
       }
     },
     "organization": {
