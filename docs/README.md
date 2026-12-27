@@ -54,6 +54,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Confluence](./connectors/confluence.md)
 - [Dropbox](./connectors/dropbox.md)
 - [GitHub](./connectors/github.md)
+- [GitLab](./connectors/gitlab.md)
 - [HubSpot](./connectors/hubspot.md)
 - [Jira](./connectors/jira.md)
 - [Microsoft Teams](./connectors/microsoft_teams.md)
