@@ -10,8 +10,10 @@ import { ConfluenceSetupGuide } from "@/components/connectors/setup/ConfluenceSe
 import { validateConfigField } from "@/components/connectors/setup/configHelpers";
 import { GoogleDriveSetupGuide } from "@/components/connectors/setup/GoogleDriveSetupGuide";
 import { MicrosoftSharePointOneDriveSetupGuide } from "@/components/connectors/setup/MicrosoftSetupGuide";
+import { KeySignInForm } from "@/components/connectors/setup/KeySignInForm";
 import { NotionSetupGuide } from "@/components/connectors/setup/NotionSetupGuide";
 import { SettingField } from "@/components/connectors/setup/SettingField";
+import { useIsConnected } from "@/components/connectors/setup/use-is-connected";
 import { StatusText } from "@/components/documents/StatusText";
 import { PageContainer } from "@/components/templates/PageContainer";
 import { Button } from "@/components/ui/Button";
@@ -26,7 +28,6 @@ import {
 import {
   beginConnectorOAuthConnect,
   createConnectorConnection,
-  listConnectorConnections,
 } from "@/lib/api/connectors";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query";
@@ -53,13 +54,7 @@ function ConnectForm({ provider }: { provider: ProviderSummary }) {
   const router = useRouter();
   const [name, setName] = useState(provider.display_name);
   const [address, setAddress] = useState<Record<string, string>>({});
-  const connections = useQuery({
-    queryKey: queryKeys.connectorConnections,
-    queryFn: listConnectorConnections,
-  });
-  const isAnother = connections.data?.items.some(
-    (connection) => connection.provider_key === provider.key,
-  );
+  const isAnother = useIsConnected(provider.key);
   const fields = (provider.connect_fields ?? []).map((field) => ({
     name: field,
     definition: provider.config_schema.properties[field],
@@ -153,7 +148,14 @@ function ConnectForm({ provider }: { provider: ProviderSummary }) {
   );
 }
 
-export function ConnectorSetupPage({ providerKey }: { providerKey: string }) {
+export function ConnectorSetupPage({
+  providerKey,
+  connectionId,
+}: {
+  providerKey: string;
+  /** Set to give an existing connection a new key. */
+  connectionId?: string;
+}) {
   const t = useTranslations("connectors.setup");
   const query = useQuery({
     queryKey: queryKeys.connectorProvider(providerKey),
@@ -182,6 +184,25 @@ export function ConnectorSetupPage({ providerKey }: { providerKey: string }) {
     );
   }
 
+  if (provider.sign_in && connectionId) {
+    const href = `/connectors/${encodeURIComponent(connectionId)}`;
+    return (
+      <PageContainer width="narrow">
+        <PageHeader
+          title={t("key.reconnectTitle", { provider: provider.display_name })}
+          description={t("key.reconnectDescription")}
+          back={{ href, label: t("key.reconnectBack") }}
+        />
+        <KeySignInForm
+          provider={provider}
+          signIn={provider.sign_in}
+          connectionId={connectionId}
+          cancelHref={href}
+        />
+      </PageContainer>
+    );
+  }
+
   const descriptionKey = `providers.${provider.key}.description`;
   const Guide = GUIDES[provider.key];
   const isUnprepared = !provider.is_prepared;
@@ -205,7 +226,15 @@ export function ConnectorSetupPage({ providerKey }: { providerKey: string }) {
             </p>
           </div>
         ) : null}
-        <ConnectForm provider={provider} />
+        {provider.sign_in ? (
+          <KeySignInForm
+            provider={provider}
+            signIn={provider.sign_in}
+            cancelHref={SOURCES_PATH}
+          />
+        ) : (
+          <ConnectForm provider={provider} />
+        )}
         {!provider.has_oauth ? null : Guide ? (
           <Guide defaultOpen={isUnprepared} />
         ) : (

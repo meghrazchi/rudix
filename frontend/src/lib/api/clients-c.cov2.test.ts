@@ -36,6 +36,18 @@ describe("connectors client", () => {
       "/connectors/connections",
       { method: "POST", json: { name: "n" } },
     ]);
+    const credentials = { api_token: "placeholder" };
+    const withKey = { provider_key: "g", credentials };
+    await connectors.connectWithKey(withKey as never);
+    expect(last()).toEqual([
+      "/connectors/key/connect",
+      { method: "POST", json: withKey },
+    ]);
+    await connectors.reconnectWithKey("c/1", { credentials });
+    expect(last()).toEqual([
+      "/connectors/c%2F1/key",
+      { method: "PUT", json: { credentials } },
+    ]);
     await connectors.listConnectorConnections();
     expect(last()[0]).toBe("/connectors/connections");
     await connectors.listAvailableConnectorConnections();
