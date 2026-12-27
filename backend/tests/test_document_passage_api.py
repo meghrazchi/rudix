@@ -150,7 +150,8 @@ async def test_scan_marks_the_area_only_when_it_is_known(
         {"page": 1, "start": 0, "end": len(PAGES[0]), "boxes": []},
         {"page": 2, "start": 0, "end": len(PAGES[1]), "boxes": [box]},
     ]
-    monkeypatch.setattr(type(chunk), "source_regions", regions, raising=False)
+    chunk.source_regions = regions
+    await db_session.commit()
     body = (await fetch(citation_client, org, user, path, **span)).json()
     assert body["page_mark"] == "area"
     assert [(p["page_number"], p["boxes"]) for p in body["pages"]] == [(2, [box])]
@@ -158,7 +159,8 @@ async def test_scan_marks_the_area_only_when_it_is_known(
     # The place in the text is not certain: an area counts only for a chunk on one page.
     monkeypatch.setattr(passage_module, "locate_quote", lambda *_a, **_k: [])
     assert (await fetch(citation_client, org, user, path, **span)).json()["page_mark"] == "none"
-    monkeypatch.setattr(type(chunk), "source_regions", [{**regions[1], "page": 1}], raising=False)
+    chunk.source_regions = [{**regions[1], "page": 1}]
+    await db_session.commit()
     assert (await fetch(citation_client, org, user, path, **span)).json()["page_mark"] == "area"
 
 
