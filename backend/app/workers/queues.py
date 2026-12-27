@@ -60,6 +60,7 @@ def task_queue_names(config: Settings) -> list[str]:
     agents = getattr(config, "celery_queue_agents", None)
     if isinstance(agents, str) and agents:
         names.append(agents)
+    names.append(config.celery_queue_automations)
     return list(dict.fromkeys(names))
 
 

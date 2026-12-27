@@ -177,3 +177,6 @@ no_change("20261227_0003", "external_items", "one nullable column and one with a
 no_change("20261227_0003", "connector_sync_jobs", "one nullable column added")
 no_change("20261227_0004", "external_items", "one index added")
 no_change("20261228_0003", "document_versions", "one index added")
+for _table in ("notifications", "email_delivery_logs", "user_notification_preferences"):
+    no_change("20261228_0005", _table, "event_type allows more values; no column changes")
+no_change("20261228_0004", "automations", "new table; earlier archives have no rows for it")

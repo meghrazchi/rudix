@@ -22,6 +22,7 @@ const QUOTA_TYPE_LABELS: Partial<Record<QuotaType, string>> = {
   api_calls: "API calls",
   connectors: "connectors",
   agent_runs: "agent runs",
+  automation_runs: "automations",
 };
 
 function bannerMessage(

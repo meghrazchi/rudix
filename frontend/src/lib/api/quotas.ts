@@ -19,6 +19,7 @@ export const QUOTA_TYPES = [
   "api_calls",
   "connectors",
   "agent_runs",
+  "automation_runs",
 ] as const;
 
 export type QuotaType = (typeof QUOTA_TYPES)[number];

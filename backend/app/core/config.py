@@ -32,6 +32,7 @@ from app.core.settings.auth import (
     validate_auth_cookies,
     validate_auth_provider,
 )
+from app.core.settings.automations import AutomationSettings, validate_automation_lease
 from app.core.settings.backup import BackupSettings
 from app.core.settings.billing import BillingSettings, validate_billing
 from app.core.settings.celery import CelerySettings
@@ -153,6 +154,7 @@ class Settings(
     # 1.2.0 (R12-11): evaluation through the chat pipeline.
     EvaluationPipelineSettings,
     # 1.8.0 (R18-02): evaluation run engine v2.
+    AutomationSettings,
     EvaluationRunSettings,
     GraphSettings,
     McpSettings,
@@ -233,6 +235,7 @@ class Settings(
         validate_upload_security(self)
         validate_timeouts(self)
         validate_evaluation_lease(self)
+        validate_automation_lease(self)
         validate_auth_provider(self)
         validate_ai_providers(self)
         validate_gemini(self)

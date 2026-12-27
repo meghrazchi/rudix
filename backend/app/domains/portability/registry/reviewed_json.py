@@ -16,6 +16,7 @@ REVIEWED_JSON_COLUMNS: dict[str, frozenset[str]] = {
     "ab_experiment_variant_runs": frozenset(["metrics_summary"]),
     "ab_experiment_variants": frozenset(["config_snapshot"]),
     "ab_experiments": frozenset(["metrics_config"]),
+    "automations": frozenset(["schedule"]),
     "agent_approvals": frozenset(["decision_payload", "request_payload"]),
     "agent_runs": frozenset(
         [
