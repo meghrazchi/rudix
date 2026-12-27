@@ -1,6 +1,6 @@
 # 21 - Enterprise Graph Extraction
 
-Enterprise Graph Extraction enriches indexed documents with a Neo4j knowledge graph of canonical entities, relationships, and evidence links. The graph layer is entirely optional - all upload, RAG, and chat flows continue to work normally when it is disabled.
+Enterprise Graph Extraction enriches indexed documents with a Neo4j knowledge graph of canonical entities, relationships, and evidence links. The graph layer is entirely optional - all upload, RAG, and chat flows continue to work normally when it is disabled. Relations between files do not need Neo4j: see [File relations without Neo4j](#file-relations-without-neo4j).
 
 ---
 
@@ -60,6 +60,9 @@ All variables are set in `.env`. Restart the API and Celery workers after change
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `ENTERPRISE_GRAPH_ENABLED` | `false` | Master switch. Set `true` to activate the graph layer. |
+| `DOCUMENT_RELATIONS_ENABLED` | `true` | Relations between files in PostgreSQL. Does not need Neo4j. |
+| `CHAT_RELATION_CONTEXT_ENABLED` | `true` | Chat uses these relations (current version, attachments, no copies). |
+| `GRAPH_RELATIONS_CATCH_UP_BATCH_SIZE` | `500` | Documents without relations filled in per run of the repair task. |
 | `NEO4J_URI` | `bolt://localhost:7687` | Bolt URI. Supported schemes: `bolt://`, `neo4j://`, `bolt+s://`, `neo4j+s://`. |
 | `NEO4J_USERNAME` | `neo4j` | Neo4j username. |
 | `NEO4J_PASSWORD` | *(required)* | Neo4j password. Never logged. Rotate before production. |
@@ -349,6 +352,44 @@ serialised per organization or document pair, and the consistency check should r
 repair duplicate `relation_id` edges. The service checks the organization of every row but
 not that a `Document` endpoint exists in it, so builders must resolve endpoints through
 organization-scoped repositories.
+
+### File relations without Neo4j
+
+With `DOCUMENT_RELATIONS_ENABLED` (default on) `document_relations` in PostgreSQL is the primary
+store and the one the API, chat and agent tools read. With `ENTERPRISE_GRAPH_ENABLED` the same
+sync also writes a copy to Neo4j; when only that copy fails, the sync is `partial` and the repair
+task retries. Where the sections below say "the graph", this store is meant. The read rules are
+the same (`repositories/stored_relation_queries.py`): every document reached must be in the
+caller's readable set, at every step of a walk.
+
+| Built without Neo4j | Only with Neo4j |
+|---------------------|-----------------|
+| `REFERENCES`, `SUPERSEDES`, `VERSION_OF`, `AMENDS`, `DUPLICATE_OF`, `NEAR_DUPLICATE_OF`, `PART_OF`, `SHARES_IDENTIFIER` | `IN_COLLECTION`, `IN_FOLDER`, `CHILD_OF`, `HAS_TOPIC`, `CO_CITED_WITH`, `SIMILAR_TO`, `SHARES_ENTITY` |
+
+- **Names and mentions** (`document_link_keys`, `services/link_keys.py`): each document stores
+  hashes of its file name, titles, title without version, document numbers and link, and of
+  what its text and its connector item name. Matching is one index lookup. A new name queues a
+  sync of the documents that already mention it (also through the full-text index for titles in
+  plain prose), so the upload order does not matter.
+- **Titles in plain prose** (`extraction/title_phrases.py`): a capitalized phrase counts when it
+  begins like the name of a document and matches it in full. At least two words; at the start of
+  a sentence two capitalized ones. Arabic and Persian titles need quotes, a file name, a number
+  or a link.
+- **Versions**: a version word with a number ("v2", "Fassung 3", "الإصدار 2") orders files with
+  the same remaining name. Years and quarters are part of the name. Without a number, one name
+  counts only with mostly the same sentences. Exact copies stay out of the chain.
+- **Stated relations** (`extraction/reference_intent.py`): "This guide replaces X" gives
+  `SUPERSEDES`, "Amendment to X" gives `AMENDS`, in six languages. "Replaces" needs a sentence
+  about the document itself with the name right after the verb.
+- **Parts**: a connector item whose parent is another document's item gives `PART_OF`. Links the
+  source records (ticket links, parents, repository issues) give `REFERENCES`.
+- **Same number**: a document number in at most 8 files gives `SHARES_IDENTIFIER`. Standards,
+  algorithms and periods ("ISO-27001", "SHA-256", "Q1-2025") are not document numbers.
+- **`same_owner`** on version, replacement and amendment relations says that both files came from one person or one
+  connection. Chat removes an old text only then, or when a person set the link.
+
+Benchmark: `PYTHONPATH=. python scripts/graph_relations_benchmark.py` in `backend`; numbers and
+limits in `docs/roadmap/KNOWLEDGE_GRAPH_PLAN.md`.
 
 ### Metadata relations (1.4.0, R14-03)
 
@@ -970,6 +1011,11 @@ Neo4j.
 
 ### Use in retrieval, agents and the UI (R14-09)
 
+- **Chat relation context** (default; `application/chat/pipeline/stages/_relation_context.py`,
+  planner `domains/chat/services/relation_context.py`): the current version instead of the
+  replaced one, no repeated copies, and the amendment, attachment or linked file a question
+  needs, within the tokens that ranking selected. See docs/03. The expansion below replaces it
+  in a run whose RAG profile turns it on.
 - **Chat expansion** (`application/chat/pipeline/stages/_related_expansion.py`, planner
   `domains/chat/services/related_document_expansion.py`): runs in the rerank stage after the
   not-found decision when graph retrieval is on for the run and the RAG profile sets

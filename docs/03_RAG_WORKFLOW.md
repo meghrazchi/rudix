@@ -79,9 +79,10 @@ model and extension pattern.
     one transaction (stage `finalize`, the only writer of `indexed`).
 12. Graph extraction runs after finalize, on its own queue, when it is enabled (stage
     `graph_extract`); its failure sets only `graph_extraction_status=failed`.
-13. Document relations from metadata (collections, versions, duplicates, folders, topics,
-    near duplicates, co-citations) are written to Neo4j after that (stage `graph_relations`,
-    1.4.0) when `ENTERPRISE_GRAPH_ENABLED` is on; no model call. Its failure sets only
+13. Relations to other files (versions, replacements, amendments, copies, references, parts,
+    same number) are written to PostgreSQL after that (stage `graph_relations`;
+    `DOCUMENT_RELATIONS_ENABLED`, default on); no model call and no added wait. With
+    `ENTERPRISE_GRAPH_ENABLED` Neo4j gets a copy and more relation types. Its failure sets only
     `graph_relations_status`. See docs/21.
 
 With `INGEST_PIPELINE_MODE=chain` (default since `0.6.0` part 2) every stage is its own
@@ -429,7 +430,27 @@ runs concurrently with vector and keyword search on its own database session
 index, and returns an entity only when a document the caller can read supports it
 (docs/21, section 9).
 
-Related-document expansion (1.4.0, R14-09) runs after rerank, packing and the not-found
+### Relations between files in the context
+
+`CHAT_RELATION_CONTEXT_ENABLED` (default on) corrects the selected context after rerank, packing
+and the not-found decision. It needs no Neo4j and no model call, and the result never has more
+tokens or chunks than the selected context:
+
+1. The newest readable version of a source comes first. The old text leaves the context only when
+   both files have one owner or a person set the link; else it stays behind the newer one. A
+   question about an earlier state, a difference, or the old version number changes nothing.
+2. A passage that a copy of the file already gave is left out.
+3. At most twice, an amendment, an attached file, a linked file or a file with the same document
+   number takes the place of the weakest chunk, when it covers words of the question that the
+   other chunks of its group do not. The first three chunks are never given up.
+
+A related document must be indexed, in the run's scope, readable for the person (including
+connector source permissions) and not held back by AI Protect; this is checked at every step.
+New chunks pass the active-index, cite-access, freshness and prompt-injection checks. A failure
+or an exhausted `CHAT_STAGE_BUDGET_RELATED_EXPANSION_MS` keeps the context. The result is
+`related_sources` in the trust metadata, and one line under the answer.
+
+Related-document expansion (1.4.0, R14-09) replaces this step in a run that turns it on. It runs after rerank, packing and the not-found
 decision, so it never changes whether an answer is given or its confidence inputs. It needs
 `FEATURE_ENABLE_GRAPH_RAG` (graph retrieval on for the run) and the RAG profile field
 `graph_document_expansion` (default `false`). For the first
