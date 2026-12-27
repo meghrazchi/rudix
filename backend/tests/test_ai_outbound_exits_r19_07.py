@@ -121,6 +121,7 @@ CONNECTOR_CLIENTS = {
         "web_pages",
         "stack_overflow",
         "zendesk",
+        "zoho_crm",
         "zoom",
     )
 }

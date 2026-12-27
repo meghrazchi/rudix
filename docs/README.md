@@ -91,6 +91,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Stack Overflow Internal](./connectors/stack_overflow.md)
 - [Zendesk](./connectors/zendesk.md)
 - [Trello](./connectors/trello.md)
+- [Zoho CRM](./connectors/zoho_crm.md)
 - [Zoom](./connectors/zoom.md)
 
 Tests: [what is tested for each connector](./connectors/TEST_COVERAGE.md) without any account, and an

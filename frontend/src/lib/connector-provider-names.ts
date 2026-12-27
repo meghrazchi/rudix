@@ -43,6 +43,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   web_pages: "Web pages",
   stack_overflow: "Stack Overflow Internal",
   zendesk: "Zendesk",
+  zoho_crm: "Zoho CRM",
   zoom: "Zoom",
 };
 
