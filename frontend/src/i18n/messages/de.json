@@ -7337,7 +7337,7 @@
       "legend": "Ein Häkchen bedeutet, dass die Rolle die Berechtigung hat. Ein Häkchen mit * weicht vom Rudix-Standard ab."
     },
     "access": {
-      "principalPlaceholder": "z. B. Benutzer-UUID oder Teamname",
+      "principalPlaceholder": "z. B. name@example.com oder reviewer",
       "reasonPlaceholder": "Optionale Auditnotiz"
     },
     "conflicts": {
@@ -7365,14 +7365,23 @@
     "edit": "Bearbeiten",
     "rules": {
       "who": "Wer",
-      "whoValue": "Benutzer-ID oder Name",
+      "whoValue": "Benutzer-ID, E-Mail oder Rolle",
       "what": "Was",
       "idHint": "Leer lassen, um alle dieser Art einzuschließen.",
       "allOfThem": "Alle",
       "remove": "Regel entfernen",
+      "notApplied": {
+        "label": "Nicht angewendet",
+        "principal_not_supported": "Teams und Gruppen werden nicht unterstützt",
+        "person_not_found": "Diese Person ist kein Mitglied",
+        "role_not_found": "Diese Rolle gibt es nicht",
+        "full_access": "Inhaber und Admins haben immer Zugriff",
+        "resource_not_supported": "Für diese Art von Ressource nicht möglich",
+        "action_not_supported": "Für diese Aktion nicht möglich"
+      },
       "grant": {
         "title": "Regeln zum Erlauben",
-        "description": "Geben Sie einer Person, einem Team oder einer Rolle Zugriff auf etwas, das ihre Rolle nicht umfasst.",
+        "description": "Geben Sie einer Person oder Rolle Zugriff auf etwas, das ihre Rolle nicht umfasst.",
         "add": "Regel hinzufügen",
         "formTitle": "Neue Regel zum Erlauben",
         "empty": "Keine Regeln zum Erlauben",
@@ -7381,7 +7390,7 @@
       },
       "deny": {
         "title": "Regeln zum Sperren",
-        "description": "Sperren Sie eine Person, ein Team oder eine Rolle, auch wenn die Rolle es erlauben würde. Eine Sperre hat immer Vorrang.",
+        "description": "Sperren Sie eine Person oder Rolle, auch wenn die Rolle es erlauben würde. Eine Sperre hat immer Vorrang.",
         "add": "Sperre hinzufügen",
         "formTitle": "Neue Regel zum Sperren",
         "empty": "Keine Regeln zum Sperren",

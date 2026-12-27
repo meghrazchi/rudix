@@ -27564,7 +27564,6 @@
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid",
               "title": "Document Id"
             }
           }
@@ -27603,7 +27602,6 @@
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid",
               "title": "Document Id"
             }
           }
@@ -65414,6 +65412,19 @@
         "title": "MonitoringNoticeResponse",
         "description": "For every member: whether to show the notice, and how long activity is kept."
       },
+      "NotApplied": {
+        "type": "string",
+        "enum": [
+          "principal_not_supported",
+          "person_not_found",
+          "role_not_found",
+          "full_access",
+          "resource_not_supported",
+          "action_not_supported"
+        ],
+        "title": "NotApplied",
+        "description": "Why an active rule has no effect."
+      },
       "NotificationListResponse": {
         "properties": {
           "items": {
@@ -75384,6 +75395,32 @@
           "kind": {
             "type": "string",
             "title": "Kind"
+          },
+          "principal_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Label"
+          },
+          "applies": {
+            "type": "boolean",
+            "title": "Applies",
+            "default": true
+          },
+          "not_applied_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NotApplied"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

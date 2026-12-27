@@ -5,8 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import {
-  ACTIONS,
-  RESOURCE_TYPES,
+  RULE_ACTIONS,
   useAccessWords,
 } from "@/components/admin/permissions/permissionsShared";
 import { Button } from "@/components/ui/Button";
@@ -16,7 +15,7 @@ import { Dialog } from "@/components/ui/Overlay";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { createResourceDeny, createResourceGrant } from "@/lib/api/permissions";
 
-const PRINCIPALS = ["user", "team", "group", "role"] as const;
+const PRINCIPALS = ["user", "role"] as const;
 
 /** Adds one rule that allows or denies an action on a resource. */
 export function AccessRuleDialog({
@@ -41,6 +40,7 @@ export function AccessRuleDialog({
   });
   const set = (key: keyof typeof form) => (value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
+  const actions = RULE_ACTIONS[kind][form.resourceType] ?? ["read_only"];
 
   const createMutation = useMutation({
     mutationFn: () => {
@@ -111,10 +111,16 @@ export function AccessRuleDialog({
           <Field label={t("rules.what")} required>
             <Select
               value={form.resourceType}
-              onChange={(event) => set("resourceType")(event.target.value)}
+              onChange={(event) =>
+                setForm((current) => ({
+                  ...current,
+                  resourceType: event.target.value,
+                  action: "read_only",
+                }))
+              }
             >
               <option value="">{t("select")}</option>
-              {RESOURCE_TYPES.map((type) => (
+              {Object.keys(RULE_ACTIONS[kind]).map((type) => (
                 <option key={type} value={type}>
                   {resourceName(type)}
                 </option>
@@ -126,7 +132,7 @@ export function AccessRuleDialog({
               value={form.action}
               onChange={(event) => set("action")(event.target.value)}
             >
-              {ACTIONS.map((action) => (
+              {actions.map((action) => (
                 <option key={action} value={action}>
                   {actionName(action)}
                 </option>

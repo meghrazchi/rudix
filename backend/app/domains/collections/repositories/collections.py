@@ -7,11 +7,12 @@ from datetime import date
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, case, delete, exists, func, or_, select
+from sqlalchemy import and_, case, delete, exists, false, func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.application.graph.relation_events import request_relation_sync
+from app.auth.access_rules import collection_rules_for
 from app.domains.documents.repositories.documents import ACCESS_COLUMNS, DocumentAccessRow
 from app.models.collection import Collection, CollectionAccessGrant, CollectionDocument
 from app.models.document import Document
@@ -27,7 +28,7 @@ class CollectionRepository:
     # ── Access filter ──────────────────────────────────────────────────────────
 
     @staticmethod
-    def _access_filter(user_id: UUID, user_roles: list_[str]) -> Any | None:
+    def _policy_filter(user_id: UUID, user_roles: list_[str]) -> Any | None:
         """
         Returns a SQLAlchemy WHERE condition for non-admin users, or None for admins.
         Admins (owner/admin org role) and collection owners always bypass restrictions.
@@ -61,6 +62,38 @@ class CollectionRepository:
             and_(Collection.access_policy == "selected_members", member_grant),
             # 'admin_only' is excluded — non-admins cannot access those collections
         )
+
+    async def _access_filter(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        user_id: UUID,
+        user_roles: list_[str],
+        with_allow_rules: bool = False,
+    ) -> Any | None:
+        """The access policy, minus collections a rule blocks for this person.
+
+        ``with_allow_rules`` adds collections that a rule opens for reading. Only callers that
+        show a collection ask for it: such a rule must not let anybody change the collection
+        or reach all documents in it for every action.
+        """
+        policy = self._policy_filter(user_id, user_roles)
+        if policy is None:
+            return None
+        rules = await collection_rules_for(
+            session, organization_id=organization_id, user_id=user_id, roles=user_roles
+        )
+        if rules.deny_all:
+            return false()
+        if with_allow_rules:
+            if rules.allow_all:
+                policy = true()
+            elif rules.allowed:
+                policy = or_(policy, Collection.id.in_(rules.allowed))
+        if rules.denied:
+            policy = and_(policy, Collection.id.not_in(rules.denied))
+        return policy
 
     # ── CRUD ───────────────────────────────────────────────────────────────────
 
@@ -98,6 +131,7 @@ class CollectionRepository:
         organization_id: UUID,
         user_id: UUID,
         user_roles: list[str],
+        with_allow_rules: bool = False,
     ) -> Collection | None:
         stmt = (
             select(Collection)
@@ -108,7 +142,13 @@ class CollectionRepository:
                 Collection.is_archived.is_(False),
             )
         )
-        access = self._access_filter(user_id, user_roles)
+        access = await self._access_filter(
+            session,
+            organization_id=organization_id,
+            user_id=user_id,
+            user_roles=user_roles,
+            with_allow_rules=with_allow_rules,
+        )
         if access is not None:
             stmt = stmt.where(access)
         result = await session.execute(stmt)
@@ -125,6 +165,7 @@ class CollectionRepository:
         review_status: str | None = None,
         limit: int = 20,
         offset: int = 0,
+        with_allow_rules: bool = False,
     ) -> list_[Collection]:
         stmt = (
             select(Collection)
@@ -134,7 +175,13 @@ class CollectionRepository:
                 Collection.is_archived.is_(False),
             )
         )
-        access = self._access_filter(user_id, user_roles)
+        access = await self._access_filter(
+            session,
+            organization_id=organization_id,
+            user_id=user_id,
+            user_roles=user_roles,
+            with_allow_rules=with_allow_rules,
+        )
         if access is not None:
             stmt = stmt.where(access)
         if name_query:
@@ -154,12 +201,19 @@ class CollectionRepository:
         user_roles: list[str],
         name_query: str | None = None,
         review_status: str | None = None,
+        with_allow_rules: bool = False,
     ) -> int:
         stmt = select(func.count(Collection.id)).where(
             Collection.organization_id == organization_id,
             Collection.is_archived.is_(False),
         )
-        access = self._access_filter(user_id, user_roles)
+        access = await self._access_filter(
+            session,
+            organization_id=organization_id,
+            user_id=user_id,
+            user_roles=user_roles,
+            with_allow_rules=with_allow_rules,
+        )
         if access is not None:
             stmt = stmt.where(access)
         if name_query:
@@ -440,7 +494,12 @@ class CollectionRepository:
                 Collection.is_archived.is_(False),
             )
         )
-        access = self._access_filter(user_id, user_roles)
+        access = await self._access_filter(
+            session,
+            organization_id=organization_id,
+            user_id=user_id,
+            user_roles=user_roles,
+        )
         if access is not None:
             stmt = stmt.where(access)
         result = await session.execute(stmt)

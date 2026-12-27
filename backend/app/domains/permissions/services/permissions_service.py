@@ -5,6 +5,7 @@ from app.domains.permissions.schemas.permissions import (
     RoleMatrixEntry,
     UpdateRolePermissionsResponse,
 )
+from app.domains.permissions.services.access_rule_service import RuleState
 from app.domains.roles.schemas.roles import BUILTIN_ROLE_META
 from app.models.authorization import ResourceAccessDeny, ResourceAccessGrant
 from app.models.permissions import ROLE_PERMISSIONS
@@ -91,44 +92,40 @@ class PermissionsService:
             overridden_permissions=overridden,
         )
 
-    def grant_to_response(self, grant: ResourceAccessGrant) -> ResourceAccessEntryResponse:
-        return ResourceAccessEntryResponse(
-            id=str(grant.id),
-            organization_id=str(grant.organization_id),
-            user_id=str(grant.user_id) if grant.user_id else None,
-            role_name=grant.role_name,
-            principal_type=grant.principal_type,
-            principal_value=grant.principal_value,
-            resource_type=grant.resource_type,
-            resource_id=grant.resource_id,
-            action=grant.action,
-            status=grant.status,
-            expires_at=grant.expires_at,
-            reason=grant.reason,
-            created_by_user_id=(
-                str(grant.created_by_user_id) if grant.created_by_user_id else None
-            ),
-            created_at=grant.created_at,
-            updated_at=grant.updated_at,
-            kind="grant",
-        )
+    def grant_to_response(
+        self, grant: ResourceAccessGrant, state: RuleState
+    ) -> ResourceAccessEntryResponse:
+        return self._rule_to_response(grant, state, kind="grant")
 
-    def deny_to_response(self, deny: ResourceAccessDeny) -> ResourceAccessEntryResponse:
+    def deny_to_response(
+        self, deny: ResourceAccessDeny, state: RuleState
+    ) -> ResourceAccessEntryResponse:
+        return self._rule_to_response(deny, state, kind="deny")
+
+    @staticmethod
+    def _rule_to_response(
+        rule: ResourceAccessGrant | ResourceAccessDeny, state: RuleState, *, kind: str
+    ) -> ResourceAccessEntryResponse:
+        user_id = rule.user_id or state.user_id
+        ended = rule.status == "active" and not state.in_force
         return ResourceAccessEntryResponse(
-            id=str(deny.id),
-            organization_id=str(deny.organization_id),
-            user_id=str(deny.user_id) if deny.user_id else None,
-            role_name=deny.role_name,
-            principal_type=deny.principal_type,
-            principal_value=deny.principal_value,
-            resource_type=deny.resource_type,
-            resource_id=deny.resource_id,
-            action=deny.action,
-            status=deny.status,
-            expires_at=deny.expires_at,
-            reason=deny.reason,
-            created_by_user_id=(str(deny.created_by_user_id) if deny.created_by_user_id else None),
-            created_at=deny.created_at,
-            updated_at=deny.updated_at,
-            kind="deny",
+            id=str(rule.id),
+            organization_id=str(rule.organization_id),
+            user_id=str(user_id) if user_id else None,
+            role_name=rule.role_name,
+            principal_type=rule.principal_type,
+            principal_value=rule.principal_value,
+            resource_type=rule.resource_type,
+            resource_id=rule.resource_id,
+            action=rule.action,
+            status="expired" if ended else rule.status,
+            expires_at=rule.expires_at,
+            reason=rule.reason,
+            created_by_user_id=str(rule.created_by_user_id) if rule.created_by_user_id else None,
+            created_at=rule.created_at,
+            updated_at=rule.updated_at,
+            kind=kind,
+            principal_label=state.person,
+            applies=state.applies,
+            not_applied_reason=state.reason,
         )

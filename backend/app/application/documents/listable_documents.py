@@ -22,6 +22,7 @@ from app.auth.resource_context_builder import (
 from app.domains.collections.repositories.collections import CollectionRepository
 from app.domains.documents.repositories.documents import DocumentAccessRow
 from app.models.enums import DocumentStatus
+from app.models.permissions import PermissionType
 
 # Above this the access check of every document would make a list request slow.
 MAX_CHECKED_DOCUMENTS = 5000
@@ -35,10 +36,14 @@ def lists_every_document(principal: AuthenticatedPrincipal) -> bool:
     return bool(_BYPASS_ROLES.intersection(principal.roles or []))
 
 
-def lists_every_member(principal: AuthenticatedPrincipal) -> bool:
-    """Whether a collection's documents are shown without a check of each one: to owners and
-    admins, and to API credentials, which have no role; their collection scope admits them."""
-    return lists_every_document(principal) or principal.api_key_permissions is not None
+def listing_principal(principal: AuthenticatedPrincipal) -> AuthenticatedPrincipal:
+    """An API credential that may view collections may list what is in one, except documents
+    that a saved rule blocks for it."""
+    scopes = principal.api_key_permissions
+    if scopes is None:
+        return principal
+    listing = scopes | {PermissionType.documents_view.value}
+    return principal.model_copy(update={"api_key_permissions": listing})
 
 
 async def listable_ids(
@@ -84,7 +89,7 @@ async def collection_document_counts(
     Collections without documents are absent. With more than ``MAX_CHECKED_DOCUMENTS``
     documents in them, the counts are those of the collections, not of the person.
     """
-    if not lists_every_member(principal):
+    if not lists_every_document(principal):
         members = await _collections.list_member_access_rows(
             session,
             organization_id=organization_id,
@@ -95,7 +100,7 @@ async def collection_document_counts(
             unique = {row.id: row for _, row in members}
             allowed = await listable_ids(
                 session,
-                principal=principal,
+                principal=listing_principal(principal),
                 organization_id=organization_id,
                 user_id=user_id,
                 rows=list(unique.values()),
