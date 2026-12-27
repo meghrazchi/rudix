@@ -148,7 +148,7 @@ No run stays silent: it goes on, shows what it waits for, or ends with a code.
 - **People lost access to documents they reach through a group.** The source stopped letting the
   connection read that group (log event `connector.sync.group_members_expired`). After
   `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (7 days) without a successful read, a sync empties the
-  group in Rudix. Give the connected account the right to read the group again; the next sync
+  group in Rudix, also a sync that fails for another reason. Give the connected account the right to read the group again; the next sync
   restores the members.
 - **A member does not find a document they can open in the source.** The source may not give their
   verified address. They link their own account under Profile, Linked accounts. The permissions tab of
@@ -162,6 +162,8 @@ No run stays silent: it goes on, shows what it waits for, or ends with a code.
 - **"Connector key ends soon".** A key with an end does not renew itself. Create a new one at the
   provider and choose Reconnect. The notice comes `CONNECTOR_KEY_EXPIRY_NOTICE_DAYS` (3) before, once
   per person and key.
+- **Documents of a deleted connection.** They stay stored, but only owners and admins can open them.
+  Delete them on the documents page when they are not needed any more.
 - **`remote_revoke_failed` on a disconnect.** The connection is closed in Rudix and its tokens are
   forgotten, but the provider did not answer. Remove Rudix from the connected apps there.
 - **A page that is gone from Notion is still in Rudix.** A run confirms at most

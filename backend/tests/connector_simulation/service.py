@@ -114,6 +114,7 @@ class Service(ABC):
     # Hosts that may see the token, and hosts that serve files without it.
     api_hosts: ClassVar[frozenset[str]]
     file_hosts: ClassVar[frozenset[str]] = frozenset()
+    key_in_address: ClassVar[bool] = False
     # Settings asked before the sign-in (a customer's address), and after it.
     connect: ClassVar[dict[str, Any]] = {}
     settings: dict[str, Any] = {}  # noqa: RUF012 - ``seed`` may set its own

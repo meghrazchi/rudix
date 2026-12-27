@@ -297,7 +297,7 @@ def _app_scopes(reg: ProviderRegistration) -> list[str]:
     if reg.oauth is None:
         return []
     linking = reg.account_link.scopes if reg.account_link is not None else ()
-    return list(dict.fromkeys([*reg.oauth.default_scopes, *linking]))
+    return list(dict.fromkeys([*(reg.oauth.default_scopes or reg.oauth.app_permissions), *linking]))
 
 
 def _provider_summary(reg: ProviderRegistration) -> ProviderSummaryResponse:

@@ -4859,10 +4859,20 @@
         "connected": "متصل",
         "addAnother": "إضافة مصدر آخر",
         "connect": "ربط",
-        "genericDesc": "زامن المحتوى من {name} إلى Rudix.",
         "empty": "لا تتوفر موصلات في هذه البيئة.",
         "connectTo": "ربط {name}",
-        "addAnotherOf": "إضافة اتصال آخر بـ {name}"
+        "addAnotherOf": "إضافة اتصال آخر بـ {name}",
+        "airtableDesc": "ابحث في سجلات القواعد التي تختارها.",
+        "azureBlobStorageDesc": "ابحث في مستندات الحاويات التي تختارها.",
+        "bitbucketDesc": "ابحث في طلبات السحب والوثائق في مستودعاتك.",
+        "clickupDesc": "ابحث في المهام والتعليقات والمستندات في المساحات التي تختارها.",
+        "freshdeskDesc": "ابحث في مقالات المساعدة، وفي تذاكر الدعم إذا فعّلتها.",
+        "gongDesc": "اعثر على إجابات في نصوص مكالماتك المسجّلة.",
+        "intercomDesc": "ابحث في مقالات المساعدة، وفي المحادثات إذا فعّلتها.",
+        "miroDesc": "ابحث في نصوص وملفات اللوحات التي تختارها.",
+        "smartsheetDesc": "ابحث في صفوف وتعليقات الجداول التي تختارها.",
+        "trelloDesc": "ابحث في البطاقات والتعليقات والملفات في اللوحات التي تختارها.",
+        "genericDesc": "زامن المحتوى من {name} إلى Rudix."
       },
       "attention": "{count, plural, one {مصدر واحد يحتاج إلى انتباه} two {مصدران يحتاجان إلى انتباه} few {# مصادر تحتاج إلى انتباه} many {# مصدرًا يحتاج إلى انتباه} other {# مصدر يحتاج إلى انتباه}}"
     },
@@ -5257,6 +5267,32 @@
             "label": "المجلد (اختياري)",
             "description": "مزامنة هذا المجلد فقط، مثل handbook/2026. اتركه فارغًا لكامل الحاوية."
           }
+        },
+        "azure_blob_storage": {
+          "sas_url": {
+            "label": "عنوان SAS",
+            "description": "يعرضه Azure مرة واحدة باسم Blob SAS URL. لا تُدخل مفتاح الحساب أبدًا."
+          }
+        },
+        "freshdesk": {
+          "subdomain": {
+            "label": "النطاق الفرعي في Freshdesk",
+            "description": "للعنوان acme.freshdesk.com أدخل acme."
+          },
+          "api_key": {
+            "label": "مفتاح API",
+            "description": "في إعدادات ملفك الشخصي في Freshdesk، تحت View API key."
+          }
+        },
+        "trello": {
+          "api_key": {
+            "label": "مفتاح API",
+            "description": "الخاص بـ Power-Up الذي أنشأته، تحت API key."
+          },
+          "api_token": {
+            "label": "الرمز",
+            "description": "أُنشئ مع scope=read للحساب الذي يفتح اللوحات."
+          }
         }
       },
       "confluenceGuide": {
@@ -5359,6 +5395,18 @@
         "amazon_s3": {
           "description": "يقرأ مستندات حاوية أو مجلد واحد في Amazon S3.",
           "instruction": "أنشئ مستخدم IAM بلا وصول إلى وحدة التحكم، وامنحه السياسة أدناه مع اسم الحاوية، ثم أنشئ له مفتاح وصول."
+        },
+        "azure_blob_storage": {
+          "description": "يقرأ مستندات الحاويات المختارة في Azure Blob Storage.",
+          "instruction": "في بوابة Azure، افتح الحاوية واختر Generate SAS. اسمح بالقراءة والسرد فقط، وحدّد تاريخ انتهاء، وانسخ Blob SAS URL. ستحتاج إلى عنوان جديد عند انتهائه."
+        },
+        "freshdesk": {
+          "description": "يقرأ مقالات المساعدة، والتذاكر إذا فعّلتها، في حساب Freshdesk واحد.",
+          "instruction": "سجّل الدخول إلى Freshdesk كمسؤول يمكنه رؤية كل التذاكر، وافتح إعدادات ملفك الشخصي، وانسخ مفتاح API."
+        },
+        "trello": {
+          "description": "يقرأ البطاقات المفتوحة في لوحات Trello المختارة.",
+          "instruction": "أنشئ Power-Up ومفتاح API الخاص به. ثم افتح https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=Rudix&key=YOUR_API_KEY مع وضع مفتاحك مكان YOUR_API_KEY، واسمح بالوصول، وانسخ الرمز."
         }
       },
       "connect": {

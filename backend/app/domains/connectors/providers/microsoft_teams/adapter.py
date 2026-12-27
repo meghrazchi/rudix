@@ -95,6 +95,8 @@ class MicrosoftTeamsAdapter(ConnectorProviderAdapter):
                 continue
             if len(rendered[1]) <= _MAX_KEPT_TEXT_LENGTH:
                 self._texts.put(credential, thread.item_id, rendered[1])
+            else:  # an older text must not be taken for this one
+                self._texts.pop(credential, thread.item_id)
             items.append(build_item(thread, rendered, context=context, channel_name=channel_name))
         return items, empty
 

@@ -4865,10 +4865,20 @@
         "connected": "Conectada",
         "addAnother": "Añadir otro",
         "connect": "Conectar",
-        "genericDesc": "Sincronice contenido de {name} con Rudix.",
         "empty": "No hay conectores disponibles en este entorno.",
         "connectTo": "Conectar {name}",
-        "addAnotherOf": "Añadir otra de {name}"
+        "addAnotherOf": "Añadir otra de {name}",
+        "airtableDesc": "Busca en los registros de las bases que elijas.",
+        "azureBlobStorageDesc": "Busca en documentos de los contenedores que elijas.",
+        "bitbucketDesc": "Busca en pull requests y documentación de tus repositorios.",
+        "clickupDesc": "Busca en tareas, comentarios y documentos de los espacios que elijas.",
+        "freshdeskDesc": "Busca en artículos de ayuda y, si los activas, en tickets de soporte.",
+        "gongDesc": "Encuentra respuestas en las transcripciones de tus llamadas grabadas.",
+        "intercomDesc": "Busca en artículos de ayuda y, si las activas, en conversaciones.",
+        "miroDesc": "Busca en el texto y los archivos de los tableros que elijas.",
+        "smartsheetDesc": "Busca en las filas y los comentarios de las hojas que elijas.",
+        "trelloDesc": "Busca en tarjetas, comentarios y archivos de los tableros que elijas.",
+        "genericDesc": "Sincronice contenido de {name} con Rudix."
       },
       "attention": "{count, plural, one {# fuente requiere atención} other {# fuentes requieren atención}}"
     },
@@ -5263,6 +5273,32 @@
             "label": "Carpeta (opcional)",
             "description": "Sincronizar solo esta carpeta, por ejemplo handbook/2026. Déjelo vacío para todo el bucket."
           }
+        },
+        "azure_blob_storage": {
+          "sas_url": {
+            "label": "URL de SAS",
+            "description": "Azure la muestra una sola vez, como URL de SAS de blob. No introduzca nunca una clave de cuenta."
+          }
+        },
+        "freshdesk": {
+          "subdomain": {
+            "label": "Subdominio de Freshdesk",
+            "description": "Para acme.freshdesk.com, escriba acme."
+          },
+          "api_key": {
+            "label": "Clave de API",
+            "description": "En los ajustes de su perfil de Freshdesk, en View API key."
+          }
+        },
+        "trello": {
+          "api_key": {
+            "label": "Clave de API",
+            "description": "De su propio Power-Up, en API key."
+          },
+          "api_token": {
+            "label": "Token",
+            "description": "Creado con scope=read para la cuenta que abre los tableros."
+          }
         }
       },
       "confluenceGuide": {
@@ -5365,6 +5401,18 @@
         "amazon_s3": {
           "description": "Lee los documentos de un bucket o una carpeta de Amazon S3.",
           "instruction": "Cree un usuario de IAM sin acceso a la consola, asígnele la política de abajo con el nombre de su bucket y cree una clave de acceso para él."
+        },
+        "azure_blob_storage": {
+          "description": "Lee los documentos de los contenedores elegidos de Azure Blob Storage.",
+          "instruction": "En el portal de Azure, abra el contenedor y elija Generar SAS. Permita solo Leer y Enumerar, fije una fecha de vencimiento y copie la URL de SAS de blob. Cuando venza, hará falta una nueva."
+        },
+        "freshdesk": {
+          "description": "Lee los artículos de ayuda y, si los activa, los tickets de una cuenta de Freshdesk.",
+          "instruction": "Inicie sesión en Freshdesk como administrador que pueda ver todos los tickets, abra los ajustes de su perfil y copie la clave de API."
+        },
+        "trello": {
+          "description": "Lee las tarjetas abiertas de los tableros de Trello elegidos.",
+          "instruction": "Cree un Power-Up y su clave de API. Después abra https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=Rudix&key=YOUR_API_KEY con su clave en lugar de YOUR_API_KEY, permita el acceso y copie el token."
         }
       },
       "connect": {

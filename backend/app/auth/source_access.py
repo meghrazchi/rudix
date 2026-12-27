@@ -37,7 +37,7 @@ from app.models.connector_access import (
 from app.models.connector_account_link import ConnectorAccountLink
 from app.models.connector_source import SourceDocument
 from app.models.document import Document
-from app.models.enums import DocumentStatus
+from app.models.enums import DocumentIngestionSource, DocumentStatus
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
 
@@ -54,14 +54,24 @@ class SourceAccessPolicy(StrEnum):
 async def source_access_by_document(
     session: AsyncSession, *, organization_id: UUID, documents: Sequence[Any]
 ) -> dict[str, SourceAccess]:
-    """Documents bound to source access. Uploaded documents are never in the result."""
+    """Documents bound to source access. Uploaded documents are never in the result.
+
+    A synced document whose source item is gone (its connection was deleted) has no readers
+    left, so it stays closed; it never turns into an uploaded document.
+    """
+    bound = {
+        str(document.id): SourceAccess(item_ids=frozenset())
+        for document in documents
+        if document.connector_external_item_id is None
+        and document.ingestion_source == DocumentIngestionSource.connector.value
+    }
     primary = {
         document.id: document.connector_external_item_id
         for document in documents
         if document.connector_external_item_id is not None
     }
     if not primary:
-        return {}
+        return bound
     links: dict[UUID, set[UUID]] = {doc_id: {item_id} for doc_id, item_id in primary.items()}
     linked = await session.execute(
         select(SourceDocument.document_id, SourceDocument.external_item_id).where(
@@ -85,7 +95,6 @@ async def source_access_by_document(
         live[item_id] = deleted_at is None
         policies[item_id] = policy
 
-    bound: dict[str, SourceAccess] = {}
     for document_id, item_ids in links.items():
         # Without a live copy the last known access of the document's own item counts.
         relevant = {i for i in item_ids if live.get(i)} or {primary[document_id]}

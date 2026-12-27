@@ -4865,10 +4865,20 @@
         "connected": "Connectée",
         "addAnother": "Ajouter un autre",
         "connect": "Connecter",
-        "genericDesc": "Synchronisez le contenu de {name} dans Rudix.",
         "empty": "Aucun connecteur n'est disponible dans cet environnement.",
         "connectTo": "Connecter {name}",
-        "addAnotherOf": "Ajouter une autre connexion {name}"
+        "addAnotherOf": "Ajouter une autre connexion {name}",
+        "airtableDesc": "Recherchez dans les enregistrements des bases choisies.",
+        "azureBlobStorageDesc": "Recherchez dans les documents des conteneurs choisis.",
+        "bitbucketDesc": "Recherchez dans les pull requests et la documentation de vos dépôts.",
+        "clickupDesc": "Recherchez dans les tâches, les commentaires et les documents des espaces choisis.",
+        "freshdeskDesc": "Recherchez dans les articles d'aide et, si vous les activez, les tickets d'assistance.",
+        "gongDesc": "Trouvez des réponses dans les transcriptions de vos appels enregistrés.",
+        "intercomDesc": "Recherchez dans les articles d'aide et, si vous les activez, les conversations.",
+        "miroDesc": "Recherchez dans le texte et les fichiers des tableaux choisis.",
+        "smartsheetDesc": "Recherchez dans les lignes et les commentaires des feuilles choisies.",
+        "trelloDesc": "Recherchez dans les cartes, les commentaires et les fichiers des tableaux choisis.",
+        "genericDesc": "Synchronisez le contenu de {name} dans Rudix."
       },
       "attention": "{count, plural, one {# source demande votre attention} other {# sources demandent votre attention}}"
     },
@@ -5263,6 +5273,32 @@
             "label": "Dossier (facultatif)",
             "description": "Synchroniser seulement ce dossier, par exemple handbook/2026. Laissez vide pour tout le bucket."
           }
+        },
+        "azure_blob_storage": {
+          "sas_url": {
+            "label": "URL SAS",
+            "description": "Azure l'affiche une seule fois, comme URL SAS d'objet blob. N'indiquez jamais une clé de compte."
+          }
+        },
+        "freshdesk": {
+          "subdomain": {
+            "label": "Sous-domaine Freshdesk",
+            "description": "Pour acme.freshdesk.com, saisissez acme."
+          },
+          "api_key": {
+            "label": "Clé API",
+            "description": "Dans les paramètres de votre profil Freshdesk, sous View API key."
+          }
+        },
+        "trello": {
+          "api_key": {
+            "label": "Clé API",
+            "description": "Celle de votre propre Power-Up, sous API key."
+          },
+          "api_token": {
+            "label": "Jeton",
+            "description": "Créé avec scope=read pour le compte qui ouvre les tableaux."
+          }
         }
       },
       "confluenceGuide": {
@@ -5365,6 +5401,18 @@
         "amazon_s3": {
           "description": "Lit les documents d'un bucket ou d'un dossier Amazon S3.",
           "instruction": "Créez un utilisateur IAM sans accès à la console, attribuez-lui la politique ci-dessous avec le nom de votre bucket, puis créez une clé d'accès pour lui."
+        },
+        "azure_blob_storage": {
+          "description": "Lit les documents des conteneurs choisis d'Azure Blob Storage.",
+          "instruction": "Dans le portail Azure, ouvrez le conteneur et choisissez Générer une SAP. Autorisez seulement Lire et Lister, fixez une date d'expiration et copiez l'URL SAS d'objet blob. Il en faudra une nouvelle à l'expiration."
+        },
+        "freshdesk": {
+          "description": "Lit les articles d'aide et, si vous les activez, les tickets d'un compte Freshdesk.",
+          "instruction": "Connectez-vous à Freshdesk en tant qu'administrateur qui voit tous les tickets, ouvrez les paramètres de votre profil et copiez la clé API."
+        },
+        "trello": {
+          "description": "Lit les cartes ouvertes des tableaux Trello choisis.",
+          "instruction": "Créez un Power-Up et sa clé API. Ouvrez ensuite https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=Rudix&key=YOUR_API_KEY avec votre clé à la place de YOUR_API_KEY, autorisez l'accès et copiez le jeton."
         }
       },
       "connect": {

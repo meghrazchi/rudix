@@ -331,8 +331,8 @@ async def test_texts_are_the_same_with_and_without_memory(
     assert azure.requests == []
     assert [await load(azure, key, adapter) for key in texts] == remembered
     assert "Me too" in "".join(remembered) and "Full text" in "".join(remembered)
+    await full_pass(adapter, config)  # remembered, and the next listing must not leave it behind
     monkeypatch.setattr(walker, "MAX_REMEMBERED_TEXT", 10)
-    adapter = azure.adapter()
     await full_pass(adapter, config)
     azure.requests.clear()
     assert [await load(azure, key, adapter) for key in texts] == remembered

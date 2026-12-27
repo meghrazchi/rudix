@@ -260,6 +260,16 @@ def _revoke_request(
             headers={"Authorization": f"Basic {_basic_auth_header(client_config)}"},
             data={"token": token},
         )
+    if style == "access_json":
+        return client.build_request(
+            "POST",
+            endpoint,
+            json={
+                "accessToken": token,
+                "clientId": client_id,
+                "clientSecret": client_config.client_secret.get_secret_value(),
+            },
+        )
     fields = {
         "token": token,
         "token_type_hint": token_type_hint,

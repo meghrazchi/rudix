@@ -76,6 +76,9 @@ class ProviderOAuthConfig(BaseModel):
     # On only where customers define scopes of their own on the app (ServiceNow): the token may
     # then also carry those the operator named in ``token_scopes`` of the client.
     accepts_operator_scopes: bool = False
+    # Permissions to tick on the app when the provider has no scope parameter (Intercom). They
+    # are only shown in the setup guide, never sent.
+    app_permissions: tuple[str, ...] = ()
     # Extra parameters the code exchange must repeat (Zendesk: scope, ServiceNow: state).
     exchange_sends: tuple[Literal["scope", "state"], ...] = ()
     # Off for providers that refuse a scope parameter when a token is refreshed (Salesforce).
@@ -89,7 +92,8 @@ class ProviderOAuthConfig(BaseModel):
     # its own revocation (Dropbox: POST, Zendesk: DELETE). ``client``: DELETE with the client's
     # basic auth and the token as JSON (GitHub; ``{client_id}`` in the endpoint is filled in),
     # or POST (Notion). ``client_form``: a form with only the token, and the client's basic auth
-    # (Zoom). ``json``: the fields of ``form`` as JSON (monday.com).
+    # (Zoom). ``json``: the fields of ``form`` as JSON (monday.com). ``access_json``: JSON with
+    # ``accessToken``, ``clientId``, and ``clientSecret`` (Miro).
     revoke_style: Literal[
         "form",
         "bearer_post",
@@ -98,6 +102,7 @@ class ProviderOAuthConfig(BaseModel):
         "client_post",
         "client_form",
         "json",
+        "access_json",
     ] = "form"
     # Providers with one host per customer: endpoints contain ``{name}`` and the value comes
     # from the connection's config. Maps each name to the pattern its value must fully match;

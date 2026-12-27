@@ -142,6 +142,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ### Fixed
 
+- Documents of a deleted connection are treated like those of a disconnected one: only owners and admins can open them.
 - Disconnecting a source works when the provider does not answer: the connection is closed, its tokens are forgotten, and the answer says with `remote_revoke_failed` that the access should also be removed at the provider.
 - Connectors: people keep access through a source group for at most `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (default 7 days) after the group could last be read.
 - Saving AI model settings and opening their history failed on PostgreSQL, because a column was never created (additive migrations `20261228_0007` and `20261228_0008`, which adds an index). A test now compares every column the code uses with the migrated database.
