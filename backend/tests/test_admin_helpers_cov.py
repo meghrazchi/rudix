@@ -114,6 +114,7 @@ def test_organization_id_from_principal_rejects_bad_context() -> None:
 def test_dashboard_bucket_accumulator_routes_events_by_feature_area() -> None:
     assert admin._event_feature_area("") == "other"
     assert admin._event_feature_area("chat.answer") == "chat"
+    assert admin._event_feature_area("automation.utility") == "automation"
     assert admin._event_feature_area("billing.x") == "other"
 
     user = uuid4()
@@ -133,6 +134,7 @@ def test_dashboard_bucket_accumulator_routes_events_by_feature_area() -> None:
         _event("pipeline.index", metadata={"status": "failed"}),
         _event("pipeline.index"),
         _event("api.call", metadata={"latency_ms": -50}),
+        _event("automation.chat_completion"),
     ):
         bucket.add_event(event)
     assert bucket.questions_asked == 2  # chat + agent.tool_call fall through to "other"

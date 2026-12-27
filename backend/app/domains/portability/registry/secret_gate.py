@@ -24,6 +24,8 @@ NON_SECRET_COLUMNS: dict[str, frozenset[str]] = {
     "ai_security_issue_notes": frozenset(["author_user_id"]),
     "data_scan_runs": frozenset(["idempotency_key"]),
     "auth_refresh_sessions": frozenset(["auth_method"]),
+    "automation_runs": frozenset(["fingerprint", "input_tokens", "output_tokens", "tick_key"]),
+    "automations": frozenset(["recipe_key"]),
     "billing_plans": frozenset(["plan_key"]),
     "billing_subscriptions": frozenset(["plan_key"]),
     "chat_messages": frozenset(["token_input_count", "token_output_count"]),

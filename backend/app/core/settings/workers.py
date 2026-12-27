@@ -7,7 +7,15 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import AnyHttpUrl, BaseModel, Field, SecretStr, field_validator, model_validator
+from pydantic import (
+    AnyHttpUrl,
+    BaseModel,
+    Field,
+    SecretStr,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from app.core.settings.worker_platform import (
     QueueType,
@@ -284,6 +292,8 @@ class WorkersSettings(BaseModel):
     agent_run_execution: Literal["inline", "worker"] = "inline"
     # Queue of agents.run.execute/resume (consumed by the default pool).
     celery_queue_agents: str = Field(default="default", min_length=1, max_length=64)
+    # Queue of automations.run.execute (consumed by the default pool).
+    celery_queue_automations: str = Field(default="default", min_length=1, max_length=64)
     # A task renews its lease after every step; agents.runs.reap re-queues a running run
     # whose lease expired, and fails it with worker_lost after AGENT_RUN_MAX_RESUMES.
     agent_run_lease_seconds: int = Field(default=300, ge=30, le=86_400)
@@ -296,12 +306,13 @@ class WorkersSettings(BaseModel):
     agent_stream_poll_interval_ms: int = Field(default=1000, ge=100, le=60_000)
     agent_stream_keepalive_seconds: int = Field(default=15, ge=1, le=300)
 
-    @field_validator("celery_queue_agents")
+    @field_validator("celery_queue_agents", "celery_queue_automations")
     @classmethod
-    def _validate_agents_queue(cls, value: str) -> str:
+    def _validate_agents_queue(cls, value: str, info: ValidationInfo) -> str:
         cleaned = value.strip()
         if not cleaned or not cleaned.replace(".", "").replace("-", "").replace("_", "").isalnum():
-            raise ValueError("CELERY_QUEUE_AGENTS may contain only letters, numbers, '.', '-', '_'")
+            name = str(info.field_name).upper()
+            raise ValueError(f"{name} may contain only letters, numbers, '.', '-', '_'")
         return cleaned
 
     # anchor: D1

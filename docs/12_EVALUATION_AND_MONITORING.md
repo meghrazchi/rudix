@@ -2529,6 +2529,20 @@ events `evaluation.schedule.started`, `.not_started` and `.failed` carry ids and
 rise of `disabled` means an owner lost access: the schedule shows `disabled_reason`, and an
 owner or admin re-enables it, which makes them the owner.
 
+## Automations
+
+No metrics yet (AU-13). Until then:
+
+- Table `automation_runs` has status, outcome, attempts, documents, model calls, tokens, and cost of
+  each run, without text. Rows are kept `AUTOMATION_RUN_RETENTION_DAYS`.
+- Log events `automations.*` carry IDs, codes, and durations, no names or text.
+- Usage events `automation.chat_completion` and `automation.utility` form the area `automation` on
+  the usage page. They do not count as questions.
+- Tasks `automations.poll` (every `AUTOMATION_POLL_SECONDS`) and `automations.maintain` (daily) need
+  one Celery beat. Many queued rows with an old `retry_at` mean that no worker reads
+  `CELERY_QUEUE_AUTOMATIONS`.
+- Admins get a notice at 80 and 100 percent of the monthly budget.
+
 ## Evaluation gates and regressions (1.8.0)
 
 - A regression is flagged on a metric only with at least `EVALUATION_REGRESSION_MIN_PAIRS`

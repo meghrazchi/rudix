@@ -58,6 +58,7 @@ _SETTINGS_ATTR: dict[str, str] = {
     "ai_security_monitoring": "feature_enable_ai_security_monitoring",
     "data_scan_policies_v2": "feature_enable_data_scan_policies_v2",
     "ai_security_inline_guard": "feature_enable_ai_security_inline_guard",
+    "automations": "feature_enable_automations",
 }
 
 _OVERRIDE_MAP_ADAPTER: TypeAdapter[dict[str, bool]] = TypeAdapter(dict[str, bool])

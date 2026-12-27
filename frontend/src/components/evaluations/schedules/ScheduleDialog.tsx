@@ -12,7 +12,10 @@ import {
   readFrequency,
   toCron,
 } from "@/components/evaluations/schedules/frequency";
-import { weekdayName } from "@/components/evaluations/schedules/use-schedule-text";
+import {
+  timeZones,
+  weekdayName,
+} from "@/components/evaluations/schedules/use-schedule-text";
 import { useErrorText } from "@/components/evaluations/shared/use-error-text";
 import { useQuestionSets } from "@/components/evaluations/shared/use-question-sets";
 import { Button } from "@/components/ui/Button";
@@ -51,11 +54,6 @@ const schema = z
   });
 
 type ScheduleForm = z.infer<typeof schema>;
-
-/** Every zone this browser knows, with the one already chosen. */
-function timeZones(current: string): string[] {
-  return [...new Set([current, "UTC", ...Intl.supportedValuesOf("timeZone")])];
-}
 
 /** Plans checks of a set: which one, how often, at what time. */
 export function ScheduleDialog({

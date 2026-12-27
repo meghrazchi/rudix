@@ -20,7 +20,8 @@
       "documents": "Documents",
       "teamSecurity": "Équipe et sécurité",
       "account": "Compte",
-      "other": "Autres"
+      "other": "Autres",
+      "automations": "Automatisations"
     },
     "loading": "Loading notifications…",
     "loadError": "Notifications could not be loaded.",
@@ -39,7 +40,8 @@
       "billing_warning": "Alertes de facturation",
       "onboarding_reminder": "Rappels d'intégration",
       "email_verification": "Vérification de l'e-mail",
-      "password_reset": "Réinitialisation du mot de passe"
+      "password_reset": "Réinitialisation du mot de passe",
+      "automation_result": "Nouveaux résultats d’automatisations"
     },
     "mandatoryBadge": "Toujours activée",
     "mandatoryHint": "Les invitations et alertes de sécurité sont toujours envoyées pour ne manquer aucun changement d'accès ou de compte.",
@@ -6087,6 +6089,10 @@
       "users": {
         "title": "Gérer les utilisateurs",
         "description": "Invitez des membres, attribuez des rôles et contrôlez l'accès depuis la Console Admin."
+      },
+      "automations": {
+        "title": "Automatisations",
+        "description": "Laissez Rudix vérifier vos sources régulièrement : changements, échéances ou la même question avec une réponse à jour."
       }
     }
   },
@@ -6195,7 +6201,8 @@
       "agent": "Agents",
       "evaluation": "Évaluations",
       "pipeline": "Traitement des documents",
-      "api": "Appels d’API"
+      "api": "Appels d’API",
+      "automation": "Automatisations"
     },
     "filters": "Filtres",
     "person": "Personne",
@@ -7585,7 +7592,8 @@
       "ai_security_inline_guard": "Contrôles de sortie",
       "data_scan_policies_v2": "Règles d’analyse des données",
       "evaluation_run_engine_v2": "Tests de qualité pouvant reprendre",
-      "evaluation_schedules": "Tests de qualité planifiés"
+      "evaluation_schedules": "Tests de qualité planifiés",
+      "automations": "Automatisations"
     },
     "about": {
       "agents": "Traite une tâche en plusieurs étapes et demande avant toute modification.",
@@ -7622,7 +7630,8 @@
       "ai_security_inline_guard": "Recherche les données sensibles et les sujets restreints avant que le contenu quitte Rudix.",
       "data_scan_policies_v2": "Vos propres règles pour trouver les contenus sensibles dans les documents, et la suite à donner.",
       "evaluation_run_engine_v2": "Exécute les tests de qualité par petites étapes, pour qu’une exécution arrêtée puisse reprendre.",
-      "evaluation_schedules": "Lance les tests de qualité à heures fixes."
+      "evaluation_schedules": "Lance les tests de qualité à heures fixes.",
+      "automations": "Rudix vérifie les sources régulièrement et donne une réponse courte quand il y a du nouveau."
     },
     "groups": {
       "assistants": "Assistants et outils",
@@ -9140,6 +9149,11 @@
         "description": "Réponses à réutiliser",
         "synonyms": "fiches de connaissances, favoris"
       },
+      "automations": {
+        "label": "Automatisations",
+        "description": "Rudix vérifie vos sources et vous dit l’essentiel",
+        "synonyms": "répéter, régulier, planifier, résumé, rapport, rappel, alerte, suivre"
+      },
       "agentTasks": {
         "label": "Tâches d’agent",
         "description": "Confier une tâche en plusieurs étapes",
@@ -9264,6 +9278,11 @@
         "label": "Agents et outils",
         "description": "Budgets, outils, approbations et agents externes",
         "synonyms": "politique des agents, MCP, gouvernance, approbations"
+      },
+      "automationSettings": {
+        "label": "Automatisations",
+        "description": "Interrupteur, budget mensuel et toutes les automatisations de l’organisation",
+        "synonyms": "planifier, rapport, budget, limites"
       },
       "bots": {
         "label": "Slack et Teams",
@@ -9396,6 +9415,7 @@
       "connectors": "Connecteurs",
       "library": "Bibliothèque",
       "savedAnswers": "Réponses enregistrées",
+      "automations": "Automatisations",
       "agentTasks": "Tâches d’agent",
       "insights": "Analyses",
       "quality": "Qualité",
@@ -11437,6 +11457,13 @@
         "destructive_write": "Modification destructive",
         "restricted_topic": "Sujet restreint",
         "sensitive_data_in_output": "Sortie sensible"
+      },
+      "surface": {
+        "web": "Dans l’application",
+        "api": "Par l’API",
+        "bot": "Dans un canal de discussion",
+        "mcp": "Par un outil externe",
+        "automation": "Par une automatisation"
       }
     },
     "policies": {
@@ -11787,5 +11814,396 @@
       "aggregate_summary": "Résumer les résultats",
       "persist_results": "Enregistrer les résultats"
     }
+  },
+  "automations": {
+    "title": "Automatisations",
+    "description": "Rudix vérifie vos sources et vous dit l’essentiel.",
+    "new": "Nouvelle automatisation",
+    "off": "Les automatisations ne sont pas activées pour votre organisation.",
+    "offHint": "Un administrateur peut les activer dans Fonctionnalités.",
+    "switch": {
+      "disabled_by_admin": "Un administrateur a désactivé les automatisations pour votre organisation. Vos automatisations et résultats sont conservés.",
+      "paused_by_operator": "Les automatisations sont arrêtées pour le moment. Vos automatisations et résultats sont conservés.",
+      "feature_disabled": "Les automatisations ne sont pas activées pour votre organisation. Vos automatisations et résultats sont conservés."
+    },
+    "tabs": {
+      "results": "Nouveautés",
+      "mine": "Mes automatisations"
+    },
+    "start": {
+      "title": "Nouvelle automatisation",
+      "label": "Que doit faire Rudix pour vous ?",
+      "placeholder": "Préviens-moi quand un document sur Acme change",
+      "submit": "Continuer",
+      "required": "Écrivez ce dont vous avez besoin.",
+      "ready": "Ou partir d’un modèle",
+      "noMatch": "Cela ressemble à une question normale. Rudix peut aussi la poser régulièrement et vous montrer chaque fois une réponse à jour.",
+      "repeat": "Répéter cette question",
+      "ask": "Demander une fois dans le chat",
+      "noSource": "Connectez d’abord une source."
+    },
+    "recipes": {
+      "weekly_changes": {
+        "name": "Ce qui a changé",
+        "about": "Documents nouveaux et modifiés dans vos sources, avec un court résumé"
+      },
+      "topic_watch": {
+        "name": "Suivre un sujet",
+        "about": "Quand un document à ce sujet apparaît ou change"
+      },
+      "dates_ahead": {
+        "name": "Échéances à venir",
+        "about": "Avant que des contrats et règles expirent ou soient à revoir"
+      },
+      "repeat_question": {
+        "name": "Répéter une question",
+        "about": "La même question, avec une réponse à jour"
+      },
+      "source_problems": {
+        "name": "Problèmes de sources",
+        "about": "Quand une source connectée ne fonctionne plus"
+      }
+    },
+    "cost": {
+      "none": "Ne coûte rien : aucun modèle d’IA n’est utilisé.",
+      "low": "Utilise un peu d’IA seulement quand il y a du nouveau. Une vérification sans nouveauté ne coûte rien."
+    },
+    "results": {
+      "name": "Automatisation",
+      "result": "Résultat",
+      "when": "Quand",
+      "unread": "Nouveau",
+      "filter": "Afficher",
+      "filterUnread": "Seulement les nouveaux",
+      "late": "en retard",
+      "emptyTitle": "Pas encore de résultat",
+      "emptyNext": "Le premier est prévu pour {when}.",
+      "emptyAny": "Dès qu’il y a du nouveau, vous le trouvez ici.",
+      "emptyPaused": "Toutes vos automatisations sont suspendues."
+    },
+    "counts": {
+      "new": "{count, plural, one {# nouveau document} other {# nouveaux documents}}",
+      "changed": "{count, plural, one {# modifié} other {# modifiés}}",
+      "gained": "{count, plural, one {# désormais visible pour vous} other {# désormais visibles pour vous}}",
+      "removed": "{count, plural, one {# retiré} other {# retirés}}",
+      "matches": "{count, plural, one {# document à ce sujet} other {# documents à ce sujet}}",
+      "maybe": "{count, plural, one {# peut-être lié} other {# peut-être liés}}",
+      "dates": "{count, plural, one {# échéance à venir} other {# échéances à venir}}",
+      "problems": "{count, plural, one {# source avec un problème} other {# sources avec un problème}}",
+      "answers": "Nouvelle réponse",
+      "noAnswer": "Aucune réponse trouvée dans vos sources",
+      "some": "Du nouveau",
+      "nothing": "Rien de nouveau"
+    },
+    "result": {
+      "sources": "Sources",
+      "sourcePage": "{name}, page {page}",
+      "useful": "Était-ce utile ?",
+      "yes": "Oui",
+      "no": "Non",
+      "followUp": "Poser une autre question",
+      "because": "Vous recevez ceci parce que vous avez activé « {name} ».",
+      "toAutomation": "Ouvrir l’automatisation",
+      "allHidden": "Vous ne pouvez plus ouvrir les sources de ce résultat.",
+      "nothing": "Il n’y avait rien de nouveau à ce moment.",
+      "late": "Ce résultat est en retard : Rudix n’était pas disponible à l’heure prévue.",
+      "goneTitle": "Ce résultat n’est pas disponible",
+      "goneHint": "Il a été supprimé ou appartient à quelqu’un d’autre."
+    },
+    "parts": {
+      "group": {
+        "new": "Nouveaux",
+        "changed": "Modifiés",
+        "gained": "Désormais visibles pour vous",
+        "match": "À ce sujet",
+        "maybe": "Peut-être aussi à ce sujet",
+        "dates": "Échéances",
+        "source_problems": "Sources avec un problème"
+      },
+      "hidden": "Une partie de ce résultat est masquée parce que vous ne pouvez plus ouvrir sa source.",
+      "notice": {
+        "not_found": "Je n’ai pas trouvé cela dans vos sources.",
+        "summary_no_budget": "Pas de résumé, car le budget mensuel est épuisé. La liste est complète.",
+        "summary_failed": "Le résumé n’a pas fonctionné cette fois. La liste est complète.",
+        "removed_not_counted": "Les documents retirés n’ont pas pu être comptés."
+      },
+      "figure": {
+        "more": "{value, plural, one {Et # autre} other {Et # autres}}",
+        "removed": "{value, plural, one {# document a été retiré} other {# documents ont été retirés}}",
+        "without_date": "{value, plural, one {# document n’a pas de date et ne peut pas apparaître ici} other {# documents n’ont pas de date et ne peuvent pas apparaître ici}}",
+        "not_looked_at": "{value, plural, one {# autre document modifié suivra au prochain résultat} other {# autres documents modifiés suivront au prochain résultat}}"
+      },
+      "date": {
+        "expiry": "Expire",
+        "review": "À revoir"
+      },
+      "daysLeft": "{count, plural, one {dans # jour} other {dans # jours}}",
+      "today": "aujourd’hui",
+      "passed": "{count, plural, one {il y a # jour} other {il y a # jours}}",
+      "owner": "Responsable : {name}",
+      "isNew": "Nouveau",
+      "uploaded": "Téléversé",
+      "page": "page {page}",
+      "since": "depuis {when}",
+      "fix": "Réparer la connexion",
+      "problem": {
+        "sign_in_needed": "Quelqu’un doit se reconnecter",
+        "connection_error": "La connexion ne fonctionne pas",
+        "too_many_requests": "La source refuse les demandes pour le moment",
+        "sync_failed": "La dernière mise à jour a échoué"
+      }
+    },
+    "mine": {
+      "when": "Quand",
+      "last": "Dernier résultat",
+      "state": "État",
+      "limits": "{active} sur {maximum} actives",
+      "never": "Pas encore"
+    },
+    "state": {
+      "on": "Activée",
+      "unread": "Activée, non lue récemment",
+      "paused": "Suspendue",
+      "ended": "Terminée",
+      "attention": "À vérifier"
+    },
+    "detail": {
+      "question": "Question",
+      "topic": "Sujet",
+      "days": "Vous prévient",
+      "when": "Quand",
+      "where": "Où",
+      "next": "Prochain résultat",
+      "last": "Dernier résultat",
+      "cost": "Coût",
+      "email": "E-mail",
+      "emailOn": "Oui, avec un lien",
+      "emailOff": "Non",
+      "ends": "Fin",
+      "history": "Résultats",
+      "historyEmpty": "Pas encore de résultat.",
+      "more": "Afficher plus",
+      "run": "Lancer maintenant",
+      "pause": "Suspendre",
+      "resume": "Activer",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "deleteTitle": "Supprimer « {name} » ?",
+      "deleteHint": "L’automatisation et tous ses résultats sont supprimés. C’est définitif.",
+      "missing": "Cette automatisation n’est pas disponible",
+      "missingHint": "Elle a été supprimée ou appartient à quelqu’un d’autre.",
+      "toMine": "Aller à mes automatisations",
+      "unused": "Vous n’avez pas ouvert les derniers résultats. Est-ce encore utile ?",
+      "busy": "Rudix parcourt vos sources...",
+      "openResult": "Ouvrir le résultat"
+    },
+    "reason": {
+      "paused_by_user": "Vous l’avez suspendue.",
+      "paused_by_admin": "Un administrateur l’a suspendue. Demandez-lui de la réactiver.",
+      "ended": "Elle a atteint sa date de fin. Activez-la pour continuer sans date de fin.",
+      "failing": "Suspendue après plusieurs échecs de suite. Activez-la pour réessayer.",
+      "source_removed": "Suspendue parce qu’une source choisie n’est plus connectée. Changez où chercher, puis activez-la.",
+      "place_not_readable": "Suspendue parce que vous ne pouvez plus ouvrir les sources choisies. Changez où chercher, puis activez-la.",
+      "recipe_not_allowed": "Suspendue parce que votre rôle ne permet pas cette automatisation.",
+      "settings_invalid": "Suspendue parce que les réglages ne conviennent plus. Vérifiez-les, puis activez-la.",
+      "owner_left": "Suspendue parce que son responsable est parti.",
+      "owner_not_allowed": "Suspendue parce que son responsable ne peut plus utiliser les automatisations.",
+      "taken_over": "Vous l’avez reprise. Vérifiez les réglages, puis activez-la.",
+      "imported": "Importée d’une autre organisation. Vérifiez les réglages, puis activez-la."
+    },
+    "outcome": {
+      "news": "Nouveau résultat",
+      "nothing_new": "Rien de nouveau",
+      "budget_reached": "Le budget mensuel est épuisé. Elle reprend le mois prochain, ou quand un administrateur augmente le budget.",
+      "quota_reached": "La limite de votre organisation est atteinte.",
+      "missed": "Passée, car Rudix n’était pas disponible à l’heure prévue.",
+      "previous_active": "Passée, car l’exécution précédente était encore active.",
+      "failed": "Cela n’a pas fonctionné. Vos résultats précédents sont toujours là."
+    },
+    "when": {
+      "daily": "Chaque jour à {time}",
+      "weekdays": "Du lundi au vendredi à {time}",
+      "weekly": "Chaque {day} à {time}",
+      "monthly": "Le {date} de chaque mois à {time}",
+      "monthly_first": "Le premier {day} de chaque mois à {time}",
+      "on_change": {
+        "hourly": "Quand quelque chose change, au plus une fois par heure",
+        "daily": "Quand quelque chose change, au plus une fois par jour",
+        "weekly": "Quand quelque chose change, au plus une fois par semaine"
+      },
+      "manual": "Seulement quand vous la lancez",
+      "zone": "{when} ({zone})"
+    },
+    "next": {
+      "on_change": "Dès que quelque chose change",
+      "manual": "Quand vous la lancez",
+      "paused": "Aucun tant qu’elle est suspendue"
+    },
+    "card": {
+      "editTitle": "Modifier l’automatisation",
+      "question": "Question",
+      "topic": "Sujet",
+      "topicHint": "Un nom ou quelques mots, par exemple un client ou un projet",
+      "days": "Me prévenir",
+      "daysBefore": "{count, plural, one {# jour avant} other {# jours avant}}",
+      "dates": "Quelles dates",
+      "dateKinds": {
+        "expiry": "Dates d’expiration",
+        "review": "Dates de révision",
+        "field": "Dates ajoutées par votre organisation"
+      },
+      "when": "Quand",
+      "kinds": {
+        "daily": "Chaque jour",
+        "weekdays": "Du lundi au vendredi",
+        "weekly": "Chaque semaine",
+        "monthly": "Chaque mois",
+        "monthly_first": "Le premier jour choisi du mois",
+        "on_change": "Quand quelque chose change",
+        "manual": "Seulement quand je la lance"
+      },
+      "weekday": "Jour",
+      "day": "Jour du mois",
+      "time": "Heure",
+      "atMost": "Au plus",
+      "atMostKinds": {
+        "hourly": "Une fois par heure",
+        "daily": "Une fois par jour",
+        "weekly": "Une fois par semaine"
+      },
+      "where": "Où",
+      "places": {
+        "all": "Toutes mes sources",
+        "collections": "Collections",
+        "connections": "Sources connectées",
+        "documents": "Documents"
+      },
+      "add": "Ajouter",
+      "chosen": "Choisis",
+      "remove": "Retirer {name}",
+      "gone": "Plus disponible",
+      "advanced": "Plus d’options",
+      "name": "Nom",
+      "timezone": "Fuseau horaire",
+      "email": "M’envoyer aussi un e-mail",
+      "emailHint": "Il contient le nom et un lien, jamais le contenu.",
+      "empty": "Me prévenir aussi quand il n’y a rien de nouveau",
+      "language": "Langue de la réponse",
+      "languages": {
+        "auto": "Automatique",
+        "same_as_question": "Celle de la question",
+        "workspace_default": "Celle de l’organisation",
+        "en": "Anglais",
+        "de": "Allemand",
+        "es": "Espagnol",
+        "fr": "Français"
+      },
+      "ends": "Se termine le",
+      "endsHint": "Vide : elle continue jusqu’à ce que vous la suspendiez.",
+      "maxCost": "Coût maximal d’un résultat en USD",
+      "maxCostHint": "Vide : la limite de cette installation.",
+      "adminNote": "Les administrateurs voient le nom, pas les résultats.",
+      "preview": "Voir un aperçu",
+      "skip": "Activer sans aperçu",
+      "turnOn": "Activer",
+      "save": "Enregistrer",
+      "forgets": "Avec une autre question, un autre sujet ou un autre lieu, le prochain résultat couvre les sept derniers jours.",
+      "previewTitle": "Aperçu",
+      "previewBusy": "Parcours de vos sources...",
+      "previewSlow": "Cela prend plus de temps que d’habitude. Vous pouvez attendre ou activer sans aperçu.",
+      "previewNothing": "Il n’y a rien de nouveau pour le moment. Vous pouvez quand même l’activer.",
+      "previewFailed": "L’aperçu n’a pas fonctionné. Réessayez, ou activez-la et attendez le premier résultat.",
+      "based": "La réponse ci-dessus montre à quoi vous attendre. Les nouvelles réponses cherchent dans toutes vos sources.",
+      "doneTitle": "C’est activé",
+      "doneNext": "Prochain résultat : {when}",
+      "see": "Voir mes automatisations",
+      "invalid": {
+        "question": "Écrivez une question.",
+        "topic": "Écrivez un sujet.",
+        "dates": "Choisissez-en au moins une.",
+        "time": "Choisissez une heure.",
+        "day": "Choisissez un jour de 1 à 28.",
+        "place": "Choisissez au moins un élément, ou toutes vos sources.",
+        "name": "Écrivez un nom de 120 caractères au plus.",
+        "ends": "Choisissez un jour à venir.",
+        "maxCost": "Écrivez un montant de 0.01 à 100."
+      },
+      "notes": {
+        "place_not_found": "Je n’ai pas trouvé le lieu indiqué. Vérifiez où chercher.",
+        "time_not_understood": "Je n’ai pas compris le moment. Vérifiez quand.",
+        "not_understood": "Je n’ai pas tout compris. Vérifiez les informations."
+      }
+    },
+    "errors": {
+      "automations_disabled": "Les automatisations sont désactivées pour votre organisation.",
+      "recipe_not_allowed": "Votre rôle ne permet pas cette automatisation.",
+      "automation_not_found": "Cette automatisation n’existe plus.",
+      "limitPerson": "Vous avez {limit} automatisations actives. Suspendez-en une pour en ajouter une autre.",
+      "limitOrganization": "Votre organisation a atteint sa limite de {limit} automatisations actives. Demandez à un administrateur.",
+      "revision_conflict": "Elle a été modifiée ailleurs. Fermez et rouvrez-la pour voir les réglages actuels.",
+      "run_active": "Elle est en cours. Le résultat arrive dans un instant.",
+      "settings_invalid": "Certains réglages ne conviennent pas. Vérifiez-les.",
+      "interval_too_short": "Choisissez plus de temps entre deux résultats.",
+      "scope_empty": "Choisissez où chercher.",
+      "rate_limited": "Trop d’essais. Attendez un peu avant de réessayer.",
+      "budget_reached": "Le budget mensuel est épuisé. Demandez à un administrateur ou attendez le mois prochain.",
+      "automation_paused": "Activez-la d’abord.",
+      "paused_by_admin": "Un administrateur l’a suspendue. Demandez-lui de la réactiver.",
+      "idempotency_conflict": "Elle a déjà été envoyée avec d’autres réglages. Fermez la fiche et recommencez.",
+      "result_not_found": "Ce résultat n’existe plus.",
+      "result_hidden": "Vous ne pouvez plus ouvrir les sources de ce résultat.",
+      "result_empty": "Il n’y a rien à demander ici.",
+      "owner_active": "Son responsable est toujours là et lui seul peut la modifier.",
+      "already_yours": "Cette automatisation est déjà la vôtre."
+    },
+    "repeat": {
+      "action": "Répéter cette question"
+    }
+  },
+  "adminAutomations": {
+    "off": "La fonctionnalité est désactivée. Rien ne se lance et personne ne voit d’automatisations.",
+    "features": "Ouvrir les fonctionnalités",
+    "operator": "L’exploitant de cette installation a arrêté toutes les automatisations.",
+    "reached": "Le budget mensuel est épuisé. Les automatisations qui utilisent un modèle d’IA reprennent le mois prochain, ou quand vous augmentez le budget.",
+    "results": "Résultats ce mois-ci",
+    "resultsHint": "Les résultats de tout le monde apparaissent ici dès qu’une automatisation s’est exécutée.",
+    "cost": "Coût ce mois-ci",
+    "costNote": "sur {budget}",
+    "settings": "Réglages",
+    "enabled": "Automatisations pour cette organisation",
+    "enabledHint": "Désactivé : rien ne se lance. Automatisations et résultats sont conservés.",
+    "turnOffTitle": "Désactiver les automatisations ?",
+    "turnOffHint": "Rien ne se lance jusqu’à ce que vous les réactiviez. Tout est conservé.",
+    "turnOff": "Désactiver",
+    "email": "E-mails sur les résultats",
+    "emailHint": "Chacun le choisit pour chaque automatisation. Un e-mail contient le nom et un lien, jamais le contenu.",
+    "budget": "Budget mensuel en USD",
+    "budgetHint": "Quand il est épuisé, les automatisations qui utilisent un modèle d’IA attendent le mois suivant.",
+    "budgetDefault": "C’est la valeur par défaut de cette installation.",
+    "useDefault": "Utiliser la valeur par défaut",
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "list": "Toutes les automatisations",
+    "listHint": "Vous voyez les noms, les responsables et le coût. Les réglages et résultats restent privés.",
+    "name": "Nom",
+    "type": "Type",
+    "owner": "Responsable",
+    "noOwner": "Personne",
+    "state": "État",
+    "last": "Dernière exécution",
+    "runs": "Exécutions ce mois-ci",
+    "month": "Coût ce mois-ci",
+    "show": "Afficher",
+    "attention": "À vérifier",
+    "pause": "Suspendre",
+    "takeOver": "Reprendre",
+    "pauseTitle": "Suspendre « {name} » ?",
+    "pauseHint": "Son responsable est prévenu. Seul un administrateur peut la réactiver.",
+    "takeTitle": "Reprendre « {name} » ?",
+    "takeHint": "Vous en devenez responsable. Elle reste suspendue jusqu’à ce que vous l’activiez, puis utilise votre accès. Vous ne voyez pas les résultats précédents.",
+    "taken": "« {name} » est maintenant à vous. Elle est suspendue jusqu’à ce que vous l’activiez.",
+    "openTaken": "Vérifier et activer",
+    "emptyTitle": "Pas encore d’automatisation",
+    "emptyHint": "Les automatisations de tout le monde apparaissent ici."
   }
 }

@@ -11413,6 +11413,903 @@
         }
       }
     },
+    "/api/v1/automations/results": {
+      "get": {
+        "tags": ["automations"],
+        "summary": "List Automation Results",
+        "description": "Newest first. Numbers only; the text needs the read check of the detail route.",
+        "operationId": "list_automation_results_api_v1_automations_results_get",
+        "parameters": [
+          {
+            "name": "unread",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Unread"
+            }
+          },
+          {
+            "name": "automation_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Automation Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automations/results/{result_id}": {
+      "get": {
+        "tags": ["automations"],
+        "summary": "Get Automation Result",
+        "description": "Only parts whose documents the reader may open now; also for own results.",
+        "operationId": "get_automation_result_api_v1_automations_results__result_id__get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Result Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automations/results/{result_id}/read": {
+      "put": {
+        "tags": ["automations"],
+        "summary": "Mark Automation Result Read",
+        "operationId": "mark_automation_result_read_api_v1_automations_results__result_id__read_put",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Result Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automations/results/{result_id}/rating": {
+      "put": {
+        "tags": ["automations"],
+        "summary": "Rate Automation Result",
+        "description": "\"Was this useful?\" Only the owner sees the answer; it is not used for training.",
+        "operationId": "rate_automation_result_api_v1_automations_results__result_id__rating_put",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Result Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automations/results/{result_id}/follow-up": {
+      "post": {
+        "tags": ["automations"],
+        "summary": "Follow Up Automation Result",
+        "operationId": "follow_up_automation_result_api_v1_automations_results__result_id__follow_up_post",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Result Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automations/gallery": {
+      "get": {
+        "tags": ["automations"],
+        "summary": "List Gallery",
+        "description": "Ready-made automations this person can use, with default settings.",
+        "operationId": "list_gallery_api_v1_automations_gallery_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GalleryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automations/draft": {
+      "post": {
+        "tags": ["automations"],
+        "summary": "Draft Automation",
+        "description": "A sentence or a chat question to a filled card. Saves nothing.",
+        "operationId": "draft_automation_api_v1_automations_draft_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automations/preview": {
+      "post": {
+        "tags": ["automations"],
+        "summary": "Preview Automation",
+        "description": "A real result without turning it on. Follow it with ``GET /automations/runs/{id}``.",
+        "operationId": "preview_automation_api_v1_automations_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automations/runs/{run_id}": {
+      "get": {
+        "tags": ["automations"],
+        "summary": "Get Automation Run",
+        "operationId": "get_automation_run_api_v1_automations_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automations": {
+      "post": {
+        "tags": ["automations"],
+        "summary": "Create Automation",
+        "description": "Save and turn on. Repeating the request with the same key returns the same one.",
+        "operationId": "create_automation_api_v1_automations_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:-]{8,80}$",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAutomationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedAutomationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["automations"],
+        "summary": "List Automations",
+        "description": "All own automations; their number is small and limited.",
+        "operationId": "list_automations_api_v1_automations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automations/{automation_id}": {
+      "get": {
+        "tags": ["automations"],
+        "summary": "Get Automation",
+        "operationId": "get_automation_api_v1_automations__automation_id__get",
+        "parameters": [
+          {
+            "name": "automation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Automation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["automations"],
+        "summary": "Update Automation",
+        "description": "New settings start with an empty memory: the next result shows the last seven days.",
+        "operationId": "update_automation_api_v1_automations__automation_id__patch",
+        "parameters": [
+          {
+            "name": "automation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Automation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAutomationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["automations"],
+        "summary": "Delete Automation",
+        "description": "With all of its results.",
+        "operationId": "delete_automation_api_v1_automations__automation_id__delete",
+        "parameters": [
+          {
+            "name": "automation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Automation Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automations/{automation_id}/run": {
+      "post": {
+        "tags": ["automations"],
+        "summary": "Run Automation",
+        "operationId": "run_automation_api_v1_automations__automation_id__run_post",
+        "parameters": [
+          {
+            "name": "automation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Automation Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automations/{automation_id}/pause": {
+      "post": {
+        "tags": ["automations"],
+        "summary": "Pause Automation",
+        "operationId": "pause_automation_api_v1_automations__automation_id__pause_post",
+        "parameters": [
+          {
+            "name": "automation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Automation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automations/{automation_id}/resume": {
+      "post": {
+        "tags": ["automations"],
+        "summary": "Resume Automation",
+        "operationId": "resume_automation_api_v1_automations__automation_id__resume_post",
+        "parameters": [
+          {
+            "name": "automation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Automation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/automations": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "List Organization Automations",
+        "operationId": "list_organization_automations_api_v1_admin_automations_get",
+        "parameters": [
+          {
+            "name": "needs_attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Needs Attention"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAutomationListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/automations/settings": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "Get Automation Settings",
+        "operationId": "get_automation_settings_api_v1_admin_automations_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAutomationSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["admin"],
+        "summary": "Update Automation Settings",
+        "operationId": "update_automation_settings_api_v1_admin_automations_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAdminAutomationSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAutomationSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/automations/{automation_id}/pause": {
+      "post": {
+        "tags": ["admin"],
+        "summary": "Pause Organization Automation",
+        "operationId": "pause_organization_automation_api_v1_admin_automations__automation_id__pause_post",
+        "parameters": [
+          {
+            "name": "automation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Automation Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/automations/{automation_id}/take-over": {
+      "post": {
+        "tags": ["admin"],
+        "summary": "Take Over Automation",
+        "description": "Of a person who left. It stays paused until the admin turns it on.",
+        "operationId": "take_over_automation_api_v1_admin_automations__automation_id__take_over_post",
+        "parameters": [
+          {
+            "name": "automation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Automation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/evaluations/calibration": {
       "get": {
         "tags": ["evaluations"],
@@ -15967,7 +16864,15 @@
             "in": "query",
             "required": false,
             "schema": {
-              "enum": ["chat", "agent", "evaluation", "pipeline", "api", "all"],
+              "enum": [
+                "chat",
+                "agent",
+                "automation",
+                "evaluation",
+                "pipeline",
+                "api",
+                "all"
+              ],
               "type": "string",
               "default": "all",
               "title": "Feature Area"
@@ -16089,7 +16994,15 @@
             "in": "query",
             "required": false,
             "schema": {
-              "enum": ["chat", "agent", "evaluation", "pipeline", "api", "all"],
+              "enum": [
+                "chat",
+                "agent",
+                "automation",
+                "evaluation",
+                "pipeline",
+                "api",
+                "all"
+              ],
               "type": "string",
               "default": "all",
               "title": "Feature Area"
@@ -32618,7 +33531,7 @@
       },
       "ActivitySurface": {
         "type": "string",
-        "enum": ["web", "api", "bot", "mcp"],
+        "enum": ["web", "api", "bot", "mcp", "automation"],
         "title": "ActivitySurface"
       },
       "AdaptiveStageRecord": {
@@ -32735,6 +33648,180 @@
         "type": "object",
         "required": ["note"],
         "title": "AddIncidentNoteRequest"
+      },
+      "AdminAutomation": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "recipe_key": {
+            "type": "string",
+            "title": "Recipe Key"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "last_outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Outcome"
+          },
+          "runs_this_month": {
+            "type": "integer",
+            "title": "Runs This Month"
+          },
+          "cost_this_month_usd": {
+            "type": "number",
+            "title": "Cost This Month Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "recipe_key",
+          "owner_id",
+          "owner_name",
+          "status",
+          "pause_reason",
+          "last_run_at",
+          "last_outcome",
+          "runs_this_month",
+          "cost_this_month_usd"
+        ],
+        "title": "AdminAutomation",
+        "description": "Name, type, and cost. Never settings or results: they are private."
+      },
+      "AdminAutomationListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminAutomation"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": ["items"],
+        "title": "AdminAutomationListResponse"
+      },
+      "AdminAutomationSettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "email_allowed": {
+            "type": "boolean",
+            "title": "Email Allowed"
+          },
+          "monthly_budget_usd": {
+            "type": "number",
+            "title": "Monthly Budget Usd"
+          },
+          "budget_is_default": {
+            "type": "boolean",
+            "title": "Budget Is Default"
+          },
+          "used_this_month_usd": {
+            "type": "number",
+            "title": "Used This Month Usd"
+          },
+          "results_this_month": {
+            "type": "integer",
+            "title": "Results This Month"
+          },
+          "switch": {
+            "type": "string",
+            "enum": [
+              "on",
+              "disabled_by_admin",
+              "paused_by_operator",
+              "feature_disabled"
+            ],
+            "title": "Switch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "email_allowed",
+          "monthly_budget_usd",
+          "budget_is_default",
+          "used_this_month_usd",
+          "results_this_month",
+          "switch"
+        ],
+        "title": "AdminAutomationSettings"
       },
       "AdminDocumentDeletionItem": {
         "properties": {
@@ -38355,6 +39442,245 @@
           "session_id"
         ],
         "title": "AuthSessionResponse"
+      },
+      "AutomationLimits": {
+        "properties": {
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "maximum": {
+            "type": "integer",
+            "title": "Maximum"
+          }
+        },
+        "type": "object",
+        "required": ["active", "maximum"],
+        "title": "AutomationLimits"
+      },
+      "AutomationListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AutomationResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/AutomationLimits"
+          },
+          "switch": {
+            "type": "string",
+            "enum": [
+              "on",
+              "disabled_by_admin",
+              "paused_by_operator",
+              "feature_disabled"
+            ],
+            "title": "Switch"
+          }
+        },
+        "type": "object",
+        "required": ["items", "limits", "switch"],
+        "title": "AutomationListResponse"
+      },
+      "AutomationOptions": {
+        "properties": {
+          "email": {
+            "type": "boolean",
+            "title": "Email",
+            "default": false
+          },
+          "notify_when_empty": {
+            "type": "boolean",
+            "title": "Notify When Empty",
+            "default": false
+          },
+          "answer_language": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "same_as_question",
+              "workspace_default",
+              "en",
+              "de",
+              "es",
+              "fr"
+            ],
+            "title": "Answer Language",
+            "default": "auto"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "max_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cost Usd"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AutomationOptions",
+        "description": "The part under \"Advanced\"."
+      },
+      "AutomationRating": {
+        "type": "string",
+        "enum": ["useful", "not_useful"],
+        "title": "AutomationRating"
+      },
+      "AutomationRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "recipe_key": {
+            "type": "string",
+            "title": "Recipe Key"
+          }
+        },
+        "type": "object",
+        "required": ["id", "name", "recipe_key"],
+        "title": "AutomationRef"
+      },
+      "AutomationResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "recipe_key": {
+            "type": "string",
+            "title": "Recipe Key"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule"
+          },
+          "options": {
+            "$ref": "#/components/schemas/AutomationOptions"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason"
+          },
+          "next_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run At"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "last_news_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last News At"
+          },
+          "last_outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Outcome"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "unused": {
+            "type": "boolean",
+            "title": "Unused",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "recipe_key",
+          "settings",
+          "schedule",
+          "options",
+          "status",
+          "revision",
+          "created_at"
+        ],
+        "title": "AutomationResponse"
       },
       "BackfillProgress": {
         "properties": {
@@ -48384,6 +49710,48 @@
         "required": ["name"],
         "title": "CreateApiKeyRequest"
       },
+      "CreateAutomationRequest": {
+        "properties": {
+          "recipe_key": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Recipe Key"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule"
+          },
+          "options": {
+            "$ref": "#/components/schemas/AutomationOptions"
+          },
+          "preview_run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Run Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["recipe_key", "name", "schedule"],
+        "title": "CreateAutomationRequest"
+      },
       "CreateChatSessionRequest": {
         "properties": {
           "title": {
@@ -53809,6 +55177,82 @@
         ],
         "title": "DomainVerificationResponse"
       },
+      "Draft": {
+        "properties": {
+          "recipe_key": {
+            "type": "string",
+            "title": "Recipe Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule"
+          }
+        },
+        "type": "object",
+        "required": ["recipe_key", "name", "settings", "schedule"],
+        "title": "Draft"
+      },
+      "DraftRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Timezone",
+            "default": "UTC"
+          },
+          "repeat_question": {
+            "type": "boolean",
+            "title": "Repeat Question",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["text"],
+        "title": "DraftRequest"
+      },
+      "DraftResponse": {
+        "properties": {
+          "matched": {
+            "type": "boolean",
+            "title": "Matched"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Draft"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": ["matched"],
+        "title": "DraftResponse"
+      },
       "DuplicateDatasetResponse": {
         "properties": {
           "evaluation_set_id": {
@@ -54214,7 +55658,8 @@
           "security_alert",
           "onboarding_reminder",
           "email_verification",
-          "password_reset"
+          "password_reset",
+          "automation_result"
         ],
         "title": "EmailEventType"
       },
@@ -58154,6 +59599,22 @@
         "title": "FollowUp",
         "description": "An action the owner must take after the import (the importer cannot do it)."
       },
+      "FollowUpResponse": {
+        "properties": {
+          "chat_session_id": {
+            "type": "string",
+            "title": "Chat Session Id"
+          },
+          "scope": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Scope"
+          }
+        },
+        "type": "object",
+        "required": ["chat_session_id", "scope"],
+        "title": "FollowUpResponse"
+      },
       "ForceFullResyncResponse": {
         "properties": {
           "sync_run_id": {
@@ -58329,6 +59790,84 @@
         "type": "object",
         "title": "FullExportOptions",
         "description": "Options of ``kind: \"full\"``; the defaults give the complete archive."
+      },
+      "GalleryItem": {
+        "properties": {
+          "recipe_key": {
+            "type": "string",
+            "title": "Recipe Key"
+          },
+          "schedules": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "daily",
+                "weekdays",
+                "weekly",
+                "monthly",
+                "monthly_first",
+                "on_change",
+                "manual"
+              ]
+            },
+            "type": "array",
+            "title": "Schedules"
+          },
+          "default_schedule": {
+            "$ref": "#/components/schemas/Schedule"
+          },
+          "default_settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Default Settings"
+          },
+          "required": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required"
+          },
+          "cost": {
+            "type": "string",
+            "enum": ["none", "low"],
+            "title": "Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipe_key",
+          "schedules",
+          "default_schedule",
+          "default_settings",
+          "required",
+          "cost"
+        ],
+        "title": "GalleryItem"
+      },
+      "GalleryResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GalleryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "switch": {
+            "type": "string",
+            "enum": [
+              "on",
+              "disabled_by_admin",
+              "paused_by_operator",
+              "feature_disabled"
+            ],
+            "title": "Switch"
+          }
+        },
+        "type": "object",
+        "required": ["items", "switch"],
+        "title": "GalleryResponse"
       },
       "GateCheckResult": {
         "properties": {
@@ -69638,6 +71177,38 @@
         "type": "object",
         "title": "PreferencesResponse"
       },
+      "PreviewRequest": {
+        "properties": {
+          "recipe_key": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Recipe Key"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings"
+          },
+          "answer_language": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "same_as_question",
+              "workspace_default",
+              "en",
+              "de",
+              "es",
+              "fr"
+            ],
+            "title": "Answer Language",
+            "default": "auto"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["recipe_key"],
+        "title": "PreviewRequest"
+      },
       "PreviewRulesDocumentItem": {
         "properties": {
           "document_id": {
@@ -73481,6 +75052,17 @@
         ],
         "title": "RagProfileVersionResponse"
       },
+      "RatingRequest": {
+        "properties": {
+          "rating": {
+            "$ref": "#/components/schemas/AutomationRating"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["rating"],
+        "title": "RatingRequest"
+      },
       "ReasonChainEntry": {
         "properties": {
           "layer": {
@@ -75485,6 +77067,25 @@
         "required": ["resource_type", "count"],
         "title": "ResourceTypeCountRow"
       },
+      "ResultActions": {
+        "properties": {
+          "rate": {
+            "type": "boolean",
+            "title": "Rate"
+          },
+          "follow_up": {
+            "type": "boolean",
+            "title": "Follow Up"
+          },
+          "edit": {
+            "type": "boolean",
+            "title": "Edit"
+          }
+        },
+        "type": "object",
+        "required": ["rate", "follow_up", "edit"],
+        "title": "ResultActions"
+      },
       "ResultCacheRecord": {
         "properties": {
           "answer_served_from_cache": {
@@ -75529,6 +77130,168 @@
         },
         "type": "object",
         "title": "ResultCacheRecord"
+      },
+      "ResultListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResultSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          }
+        },
+        "type": "object",
+        "required": ["items", "unread"],
+        "title": "ResultListResponse"
+      },
+      "ResultPart": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["text", "list", "table", "pairs", "figures", "hidden"],
+            "title": "Type"
+          },
+          "content": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": ["type"],
+        "title": "ResultPart",
+        "description": "``type`` ``hidden`` has no content: \"Part of this result is hidden ...\"."
+      },
+      "ResultResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "automation": {
+            "$ref": "#/components/schemas/AutomationRef"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "read": {
+            "type": "boolean",
+            "title": "Read"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ResultPart"
+            },
+            "type": "array",
+            "title": "Parts"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "can": {
+            "$ref": "#/components/schemas/ResultActions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "automation",
+          "kind",
+          "created_at",
+          "late",
+          "counts",
+          "read",
+          "parts",
+          "can"
+        ],
+        "title": "ResultResponse"
+      },
+      "ResultSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "automation": {
+            "$ref": "#/components/schemas/AutomationRef"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "read": {
+            "type": "boolean",
+            "title": "Read"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "automation",
+          "kind",
+          "created_at",
+          "late",
+          "counts",
+          "read"
+        ],
+        "title": "ResultSummary"
       },
       "RetrievalBranchRecord": {
         "properties": {
@@ -76772,6 +78535,63 @@
         "type": "object",
         "title": "RunProgress"
       },
+      "RunResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "automation_id": {
+            "type": "string",
+            "title": "Automation Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "retry_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry At"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id"
+          }
+        },
+        "type": "object",
+        "required": ["id", "automation_id", "kind", "status"],
+        "title": "RunResponse"
+      },
       "RunTargetProgress": {
         "properties": {
           "target_index": {
@@ -77868,6 +79688,126 @@
         ],
         "title": "SafetyEvalRunResponse"
       },
+      "SavedAutomationResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "recipe_key": {
+            "type": "string",
+            "title": "Recipe Key"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule"
+          },
+          "options": {
+            "$ref": "#/components/schemas/AutomationOptions"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason"
+          },
+          "next_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run At"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "last_news_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last News At"
+          },
+          "last_outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Outcome"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "unused": {
+            "type": "boolean",
+            "title": "Unused",
+            "default": false
+          },
+          "limits": {
+            "$ref": "#/components/schemas/AutomationLimits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "recipe_key",
+          "settings",
+          "schedule",
+          "options",
+          "status",
+          "revision",
+          "created_at",
+          "limits"
+        ],
+        "title": "SavedAutomationResponse"
+      },
       "ScanAction": {
         "type": "string",
         "enum": ["allow", "warn", "restrict_from_ai", "quarantine", "reject"],
@@ -77915,6 +79855,79 @@
         "type": "string",
         "enum": ["all", "collections", "connector_sources"],
         "title": "ScanScope"
+      },
+      "Schedule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekdays",
+              "weekly",
+              "monthly",
+              "monthly_first",
+              "on_change",
+              "manual"
+            ],
+            "title": "Kind"
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Time",
+            "default": "08:00"
+          },
+          "weekday": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekday"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 28.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "at_most": {
+            "type": "string",
+            "enum": ["hourly", "daily", "weekly"],
+            "title": "At Most",
+            "default": "daily"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Timezone",
+            "default": "UTC"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["kind"],
+        "title": "Schedule",
+        "description": "When to run, as the person says it. The cron text is made from it and never shown."
       },
       "ScheduleCreateRequest": {
         "properties": {
@@ -82974,6 +84987,53 @@
         "type": "object",
         "title": "UpdateAbExperimentRequest"
       },
+      "UpdateAdminAutomationSettings": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "email_allowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Allowed"
+          },
+          "monthly_budget_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Budget Usd"
+          },
+          "use_default_budget": {
+            "type": "boolean",
+            "title": "Use Default Budget",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateAdminAutomationSettings"
+      },
       "UpdateAiResponsePolicyRequest": {
         "properties": {
           "policy_name": {
@@ -83192,6 +85252,64 @@
         },
         "type": "object",
         "title": "UpdateApiKeyRequest"
+      },
+      "UpdateAutomationRequest": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "settings": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settings"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Schedule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "options": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutomationOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["revision"],
+        "title": "UpdateAutomationRequest"
       },
       "UpdateChatSessionRequest": {
         "properties": {
@@ -84374,6 +86492,16 @@
             ]
           },
           "agent_runs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuotaLimitConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "automation_runs": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/QuotaLimitConfig"

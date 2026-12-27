@@ -1670,6 +1670,15 @@ backend/
   tests/
 ```
 
+## Automations
+
+Off by default (`FEATURE_ENABLE_AUTOMATIONS`, or the flag `automations` for one organization). Needs
+one Celery beat and a worker that reads `CELERY_QUEUE_AUTOMATIONS`. Settings:
+`app/core/settings/automations.py` and `.env.example`; code: `app/application/automations`,
+`app/domains/automations`. A recipe is one file in `app/domains/automations/recipes`, listed in
+`catalog.py`; it returns an outcome and never saves or sends. Routes: `docs/07_API_DESIGN.md`.
+Concurrency tests need PostgreSQL: `tests/test_automation_concurrency_pg.py`.
+
 ## Evaluation run engine v2 (1.8.0)
 
 Off by default (`evaluation_run_engine_v2`; schedules need `evaluation_schedules` and one

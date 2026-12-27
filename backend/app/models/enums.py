@@ -301,6 +301,9 @@ class NotificationEventType(StrEnum):
     security_warning = "security_warning"
     quota_warning = "quota_warning"
     connector_sync_issue = "connector_sync_issue"
+    # Automations (AU-02, migration 20261228_0005 extends the CHECK constraints).
+    automation_result = "automation_result"
+    automation_paused = "automation_paused"
 
 
 class NotificationSeverity(StrEnum):
@@ -409,6 +412,7 @@ class EmailEventType(StrEnum):
     # 0.9.0 (R09-01, migration 20261129_0001 extends the CHECK constraints).
     email_verification = "email_verification"
     password_reset = "password_reset"
+    automation_result = "automation_result"
 
 
 class EmailDeliveryStatus(StrEnum):

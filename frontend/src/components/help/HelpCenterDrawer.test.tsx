@@ -1,10 +1,11 @@
-import { screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { HelpCenterDrawer } from "@/components/help/HelpCenterDrawer";
 import type { AuthenticatedSession } from "@/lib/auth-session";
-import { renderWithProviders } from "@/test/render";
+import { queryKeys } from "@/lib/api/query";
+import { createTestQueryClient, renderWithProviders } from "@/test/render";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -36,11 +37,13 @@ function renderDrawer({
   onClose = vi.fn(),
   onOpenShortcuts = vi.fn(),
   initialTopic = null,
+  queryClient,
 }: {
   isOpen?: boolean;
   onClose?: () => void;
   onOpenShortcuts?: () => void;
   initialTopic?: Parameters<typeof HelpCenterDrawer>[0]["initialTopic"];
+  queryClient?: ReturnType<typeof createTestQueryClient>;
 } = {}) {
   return renderWithProviders(
     <HelpCenterDrawer
@@ -50,6 +53,7 @@ function renderDrawer({
       initialTopic={initialTopic}
       session={SESSION}
     />,
+    { queryClient },
   );
 }
 
@@ -70,6 +74,19 @@ describe("HelpCenterDrawer", () => {
     expect(
       screen.getByPlaceholderText("Search help topics…"),
     ).toBeInTheDocument();
+  });
+
+  it("explains automations only where they are turned on", async () => {
+    const title = "Automations";
+    renderDrawer();
+    expect(screen.queryByText(title)).toBeNull();
+    cleanup();
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(queryKeys.featureFlags, {
+      flags: { automations: true },
+    });
+    renderDrawer({ queryClient });
+    expect(screen.getByText(title)).toBeInTheDocument();
   });
 
   it("shows all articles by default", () => {

@@ -42,6 +42,7 @@ const EVENT_TYPES: readonly EmailEventType[] = [
   "onboarding_reminder",
   "email_verification",
   "password_reset",
+  "automation_result",
 ];
 const PROBLEMS: readonly string[] = ["failed", "bounced"];
 

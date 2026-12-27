@@ -15,7 +15,7 @@ cd backend && .venv/bin/python scripts/export_route_index.py
 
 CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 
-655 routes: 21 public, 240 internal, 394 admin.
+677 routes: 21 public, 257 internal, 399 admin.
 
 | Method | Path | Audience | Tag | Deprecated |
 |---|---|---|---|---|
@@ -61,6 +61,11 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | POST | `/api/v1/admin/api-keys/{key_id}/rotate` | admin | api_keys |  |
 | GET | `/api/v1/admin/audit-logs` | admin | admin |  |
 | GET | `/api/v1/admin/audit-logs/export` | admin | admin |  |
+| GET | `/api/v1/admin/automations` | admin | admin |  |
+| GET | `/api/v1/admin/automations/settings` | admin | admin |  |
+| PUT | `/api/v1/admin/automations/settings` | admin | admin |  |
+| POST | `/api/v1/admin/automations/{automation_id}/pause` | admin | admin |  |
+| POST | `/api/v1/admin/automations/{automation_id}/take-over` | admin | admin |  |
 | GET | `/api/v1/admin/bots/installations` | admin | bots |  |
 | POST | `/api/v1/admin/bots/installations` | admin | bots |  |
 | PATCH | `/api/v1/admin/bots/installations/{installation_id}` | admin | bots |  |
@@ -325,6 +330,23 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | GET | `/api/v1/auth/sso/{organization_id}/metadata` | internal | auth |  |
 | POST | `/api/v1/auth/token/refresh` | internal | auth |  |
 | POST | `/api/v1/auth/verify-email` | internal | auth-account |  |
+| GET | `/api/v1/automations` | internal | automations |  |
+| POST | `/api/v1/automations` | internal | automations |  |
+| POST | `/api/v1/automations/draft` | internal | automations |  |
+| GET | `/api/v1/automations/gallery` | internal | automations |  |
+| POST | `/api/v1/automations/preview` | internal | automations |  |
+| GET | `/api/v1/automations/results` | internal | automations |  |
+| GET | `/api/v1/automations/results/{result_id}` | internal | automations |  |
+| POST | `/api/v1/automations/results/{result_id}/follow-up` | internal | automations |  |
+| PUT | `/api/v1/automations/results/{result_id}/rating` | internal | automations |  |
+| PUT | `/api/v1/automations/results/{result_id}/read` | internal | automations |  |
+| GET | `/api/v1/automations/runs/{run_id}` | internal | automations |  |
+| DELETE | `/api/v1/automations/{automation_id}` | internal | automations |  |
+| GET | `/api/v1/automations/{automation_id}` | internal | automations |  |
+| PATCH | `/api/v1/automations/{automation_id}` | internal | automations |  |
+| POST | `/api/v1/automations/{automation_id}/pause` | internal | automations |  |
+| POST | `/api/v1/automations/{automation_id}/resume` | internal | automations |  |
+| POST | `/api/v1/automations/{automation_id}/run` | internal | automations |  |
 | POST | `/api/v1/billing/checkout-session` | internal | billing |  |
 | GET | `/api/v1/billing/contact` | internal | billing |  |
 | PATCH | `/api/v1/billing/contact` | internal | billing |  |

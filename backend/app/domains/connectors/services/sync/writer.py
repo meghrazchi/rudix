@@ -11,6 +11,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application import outbox
+from app.application.automations.waking import SOURCES, request_wake
 from app.core.logging import get_logger, log_connector_event
 from app.domains.admin.services.audit_service import sanitize_metadata
 from app.domains.connectors.audit import ConnectorAuditAction
@@ -302,6 +303,7 @@ class SyncWriter:
         run.error_message = None
         run.lease_owner = None
         await session.flush()
+        await request_wake(session, organization_id=run.organization_id, reason=SOURCES)
         return SyncRunResult(
             sync_run_id=run.id,
             status="completed",
@@ -385,6 +387,7 @@ class SyncWriter:
             error_code=error_code,
             error=message[:200],
         )
+        await request_wake(session, organization_id=run.organization_id, reason=SOURCES)
         result = SyncRunResult(
             sync_run_id=run.id,
             status="failed",

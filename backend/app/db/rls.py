@@ -273,6 +273,18 @@ RLS_STRICT_TABLES_DOCUMENT_RELATIONS: tuple[str, ...] = (
     "document_link_keys",
 )
 
+# Automations (AU-02): migration 20261228_0004 created them.
+RLS_STRICT_TABLES_AUTOMATIONS: tuple[str, ...] = (
+    "automations",
+    "automation_runs",
+    "automation_seen_documents",
+    "automation_org_settings",
+    "automation_results",
+    "automation_result_parts",
+    "automation_result_sources",
+    "automation_result_reads",
+)
+
 RLS_STRICT_TABLES: tuple[str, ...] = (
     RLS_STRICT_TABLES_0_4_0
     + RLS_STRICT_TABLES_0_6_0
@@ -286,6 +298,7 @@ RLS_STRICT_TABLES: tuple[str, ...] = (
     + RLS_STRICT_TABLES_1_9_0
     + RLS_STRICT_TABLES_CONNECTOR_ACCESS
     + RLS_STRICT_TABLES_DOCUMENT_RELATIONS
+    + RLS_STRICT_TABLES_AUTOMATIONS
 )
 
 # Tables that carry a tenant column but no policy yet (0.6.0, R06-09). Existing rows are

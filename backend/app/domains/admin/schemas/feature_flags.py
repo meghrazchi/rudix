@@ -49,6 +49,8 @@ FeatureFlagName = Literal[
     "data_scan_policies_v2",
     # 1.9.0 (R19-07): checks before content leaves Rudix.
     "ai_security_inline_guard",
+    # Automations (AU-02): recipes that run for a person by time or by change.
+    "automations",
 ]
 
 ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
@@ -87,6 +89,7 @@ ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
     "ai_security_monitoring",
     "data_scan_policies_v2",
     "ai_security_inline_guard",
+    "automations",
 )
 
 

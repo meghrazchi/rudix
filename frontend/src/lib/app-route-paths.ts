@@ -7,6 +7,7 @@ export const AUTHENTICATED_APP_ROUTE_SEGMENTS = [
   "library",
   "chat",
   "admin",
+  "automations",
   "documents",
   "collections",
   "connectors",

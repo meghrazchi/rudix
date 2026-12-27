@@ -51,6 +51,12 @@ export type AiSecurityIssueEvent = Envelope<
   { issue_id: string; status: string }
 >;
 
+/** A run ended; only its owner gets the event. Without a result there is no ID. */
+export type AutomationResultEvent = Envelope<
+  "automation.result",
+  { automation_id: string; run_id: string; status: string }
+>;
+
 export type RealtimeEvent =
   | EvaluationRunEvent
   | DocumentStatusEvent
@@ -59,7 +65,8 @@ export type RealtimeEvent =
   | ConnectorSyncEvent
   | AgentRunEvent
   | IncidentEvent
-  | AiSecurityIssueEvent;
+  | AiSecurityIssueEvent
+  | AutomationResultEvent;
 
 export type RealtimeEventType = RealtimeEvent["type"];
 
@@ -72,6 +79,7 @@ const PAYLOAD_KEYS: Record<RealtimeEventType, readonly string[]> = {
   incident: ["incident_id", "status"],
   "evaluation.run": ["run_id", "status"],
   "ai_security.issue": ["issue_id", "status"],
+  "automation.result": ["automation_id", "run_id", "status"],
 };
 
 export const REALTIME_EVENT_TYPES = Object.keys(

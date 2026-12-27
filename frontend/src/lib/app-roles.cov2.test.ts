@@ -93,8 +93,12 @@ describe("role to route mapping", () => {
   });
 
   it("gives each role exactly the pages its backend permissions cover", () => {
-    expect(openPages("viewer")).toEqual([...WORKSPACE, "reports"].sort());
-    expect(openPages("member")).toEqual([...WORKSPACE, "reports"].sort());
+    expect(openPages("viewer")).toEqual(
+      [...WORKSPACE, "automations", "reports"].sort(),
+    );
+    expect(openPages("member")).toEqual(
+      [...WORKSPACE, "automations", "reports"].sort(),
+    );
     expect(openPages("reviewer")).toEqual(
       [...WORKSPACE, "reports", "adminOverview", "feedbackReview"].sort(),
     );

@@ -122,6 +122,8 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [roadmap/V1_9_0_DETECTION_BASELINE.md](./roadmap/V1_9_0_DETECTION_BASELINE.md) - Precision, recall, and known errors of the AI Protect detectors on a small synthetic replay set, with the measured time of the outbound check
 - [roadmap/V1_9_0_ROLLOUT.md](./roadmap/V1_9_0_ROLLOUT.md) - AI Protect flags and defaults, rollout and rollback, privacy and works council notes, and what is not verified yet
 - [roadmap/CONNECTOR_EXPANSION_PLAN.md](./roadmap/CONNECTOR_EXPANSION_PLAN.md) - Proposed: source permissions, then Slack, GitHub, Jira, Microsoft Teams, and Salesforce connectors
+- [roadmap/AGENT_AUTOMATIONS_PLAN.md](./roadmap/AGENT_AUTOMATIONS_PLAN.md) - Backend of the first release built (flag off), pages planned: ready-made automations for users and admins (jobs, catalogue, user experience, safety, cost, work packages, owner decisions)
+- [roadmap/AGENT_AUTOMATIONS_TECHNICAL_DESIGN.md](./roadmap/AGENT_AUTOMATIONS_TECHNICAL_DESIGN.md) - Engine, change list, data model, and API of the automations, with "API for the pages" (T10)
 
 ## Setup and Operations
 

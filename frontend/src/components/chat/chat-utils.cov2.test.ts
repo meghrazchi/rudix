@@ -138,6 +138,10 @@ describe("chat session utils", () => {
     expect(window.location.search).toBe("?session_id=s-1");
     replaceSessionParamInUrl(null);
     expect(window.location.search).toBe("");
+    // The question of a link is asked by now.
+    window.history.replaceState(null, "", "/chat?question=Why");
+    replaceSessionParamInUrl("s-1");
+    expect(window.location.search).toBe("?session_id=s-1");
   });
 });
 

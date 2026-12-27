@@ -4,6 +4,7 @@ export type NavIconName =
   | "connectors"
   | "library"
   | "savedAnswers"
+  | "automations"
   | "agentTasks"
   | "insights"
   | "quality"

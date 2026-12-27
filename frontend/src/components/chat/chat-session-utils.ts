@@ -80,6 +80,8 @@ export function replaceSessionParamInUrl(sessionId: string | null): void {
     return;
   }
   const nextUrl = new URL(window.location.href);
+  // A question from a link belongs to the first message only.
+  nextUrl.searchParams.delete("question");
   if (sessionId) {
     nextUrl.searchParams.set("session_id", sessionId);
   } else {

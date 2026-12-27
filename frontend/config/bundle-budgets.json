@@ -36,6 +36,7 @@
       "routes": [
         "/admin",
         "/admin/*",
+        "/automations",
         "/chat",
         "/chat/*",
         "/collections",

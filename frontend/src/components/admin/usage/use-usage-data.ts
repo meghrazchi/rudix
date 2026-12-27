@@ -33,6 +33,7 @@ export const AREAS: readonly FeatureArea[] = [
   "chat",
   "agent",
   "evaluation",
+  "automation",
   "pipeline",
   "api",
 ];

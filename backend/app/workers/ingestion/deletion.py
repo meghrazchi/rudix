@@ -17,6 +17,7 @@ from uuid import UUID
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.automations.forgetting import forget_document
 from app.core.config import settings
 from app.core.document_errors import details_from_exception
 from app.models.document_processing import DocumentProcessingStage, DocumentStageArtifact
@@ -257,6 +258,11 @@ async def _delete_document_assets_async(
                         category="infrastructure",
                         message=f"Unable to move document to deleted state: {document_id}",
                     )
+                await forget_document(
+                    session,
+                    organization_id=document.organization_id,
+                    document_id=parsed_document_id,
+                )
                 await session.commit()
             except Exception:
                 await session.rollback()

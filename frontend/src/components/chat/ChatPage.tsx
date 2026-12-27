@@ -42,7 +42,9 @@ export function ChatPage() {
   const tc = useTranslations("chat.page");
   const searchParams = useSearchParams();
   const { state } = useAuthSession();
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(
+    () => searchParams.get("question") ?? "",
+  );
   const activeOrgId = state.session?.organizationId ?? null;
 
   const settings = useChatSettings({

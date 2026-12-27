@@ -50,6 +50,18 @@ from app.models.authorization import (
     RolePermission,
     SourceAclMapping,
 )
+from app.models.automation import (
+    Automation,
+    AutomationOrgSettings,
+    AutomationRun,
+    AutomationSeenDocument,
+)
+from app.models.automation_result import (
+    AutomationResult,
+    AutomationResultPart,
+    AutomationResultRead,
+    AutomationResultSource,
+)
 from app.models.billing import (
     BillingCustomer,
     BillingInvoice,
@@ -188,6 +200,14 @@ __all__ = [
     "AuthRefreshSession",
     "AuthorizationConflict",
     "AuthorizationDecisionLog",
+    "Automation",
+    "AutomationOrgSettings",
+    "AutomationResult",
+    "AutomationResultPart",
+    "AutomationResultRead",
+    "AutomationResultSource",
+    "AutomationRun",
+    "AutomationSeenDocument",
     "BillingCustomer",
     "BillingInvoice",
     "BillingPlan",

@@ -59,6 +59,7 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
     - reconnect (R05-13): after an unexpected close during a run, `ChatWSClient` reconnects with exponential backoff and full jitter (500 ms base, 15 s cap, 8 attempts; `reconnect` option), a fresh ticket per attempt, and sends `chat.resume` with the `message_id` and last `stream_sequence`; the hook discards events whose `(message_id, stream_sequence)` it already applied and any second terminal event. Close codes `4401`, `4403`, `4503` and `1008` are not retried. The composer shows "Reconnecting..." meanwhile; `resume_unavailable`, `provider_busy` and `connection_lost` have translated messages (`chat-ws-errors.ts`)
     - `useChatSettings` stores under `rudix.chat.settings.v1:<organizationId>:<userId>` from the auth session; the old global `rudix.chat.settings.v1` key is never read and is deleted on first read (it may belong to another user of the browser)
   - `/evaluations` question sets, checks, pass marks, schedules and A/B tests (see [Evaluations](#evaluations))
+  - `/automations` results and own automations, `/admin/ai/automations` for admins (see [Automations](#automations))
   - `/reports` with one period for all reports and only the reports a role may open
   - `/rag-pipeline` Pipeline Explorer
   - `/connectors`: connected sources, read only, for everyone who may see documents
@@ -869,6 +870,33 @@ for prompts and answers. The backend checks all three again.
   select by; each entry names the follow-up.
 - **Packages that add a page add it to `PUBLIC_PAGES` or `APP_PAGES` in `e2e/a11y.spec.ts`**
   and fix or allowlist (with a reason) what axe reports.
+
+### Automations
+
+Only while the organization has the flag `automations`; the navigation lists the two pages once the
+flag is known to be on (`optIn` in `src/lib/navigation/definition.ts`).
+
+| Address                                | Content                                                                                  |
+| -------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `/automations`                         | "What's new": results, newest first; `?show=unread` for new ones. First steps when empty |
+| `/automations?tab=mine`                | Own automations with time, last result and state                                         |
+| `/automations?result=`, `?automation=` | Opens one result or one automation; notices and e-mails link here                        |
+| `/admin/ai/automations`                | Switches, monthly budget, automations of all people without their settings or results    |
+
+Code is in `src/components/automations/` (`start`, `card`, `results`, `mine`, `chat`, `shared`) and
+`src/components/admin/automations/`.
+
+- One card (`card/AutomationCard.tsx`) creates and edits: what, when, where; the rest has a default
+  under "More options". A new one shows a real result (`POST /automations/preview`) before "Turn on";
+  the preview belongs to the settings, so a change of the time keeps it and a change of place does
+  not. One idempotency key per card.
+- Sentences for codes of the server (states, reasons, outcomes, refusals) are in `shared/`; an
+  unknown code becomes a general sentence. Text of a result is shown as text, never as HTML.
+- "Repeat this question" below a chat answer (`chat/RepeatQuestionButton.tsx`) and all drawers load
+  on demand, because the chat is close to its bundle limit.
+- `/chat?question=` puts a text into the empty composer and never sends it.
+- The live event `automation.result` refreshes lists; a run somebody waits for is also polled.
+- Browser flow: `e2e/automations.spec.ts`.
 
 ### Evaluations
 
