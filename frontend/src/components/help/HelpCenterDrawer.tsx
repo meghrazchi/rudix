@@ -1,10 +1,14 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { useOverlayFocus } from "@/lib/use-overlay-focus";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Input } from "@/components/ui/Input";
+import { Drawer } from "@/components/ui/Overlay";
 import { isExternalHref, resolveHelpMenuItems } from "@/lib/top-bar";
 import type { HelpTopic } from "@/lib/help-center-context";
 import type { AuthenticatedSession } from "@/lib/auth-session";
@@ -24,6 +28,10 @@ function buildDiagnosticText(session: AuthenticatedSession): string {
   return `org:${orgId}… role:${session.role} ua:${browser}`;
 }
 
+const ROW =
+  "app-focus border-app-border hover:bg-app-subtle flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-start font-medium";
+const HEADING = "text-app-ink-muted font-medium";
+
 type HelpCenterDrawerProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -39,20 +47,11 @@ export function HelpCenterDrawer({
   onOpenShortcuts,
   session,
 }: HelpCenterDrawerProps) {
-  const containerRef = useRef<HTMLAnchorElement | HTMLElement | null>(null);
   const [query, setQuery] = useState("");
   const [diagnosticConsent, setDiagnosticConsent] = useState(false);
   const [copied, setCopied] = useState(false);
   const t = useTranslations("help");
   const externalHelpItems = useMemo(() => resolveHelpMenuItems(), []);
-
-  useOverlayFocus({
-    isOpen,
-    containerRef: containerRef as React.RefObject<HTMLElement | null>,
-    onClose,
-    autofocusSelector: "[data-overlay-autofocus='true']",
-    lockBodyScroll: true,
-  });
 
   const articles: Article[] = useMemo(
     () => [
@@ -157,56 +156,22 @@ export function HelpCenterDrawer({
     }
   }
 
-  if (!isOpen) return null;
-
   return (
-    <div className="bg-app-overlay fixed inset-0 z-50" onClick={onClose}>
-      <aside
-        ref={containerRef as React.RefObject<HTMLElement>}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("helpCenterTitle")}
-        className="border-app-border bg-app-surface absolute end-0 top-0 flex h-full w-full max-w-sm flex-col border-s shadow-2xl sm:max-w-md"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="border-app-border flex shrink-0 items-center justify-between border-b px-5 py-4">
-          <h2 className="text-app-ink text-lg font-semibold">
-            {t("helpCenterTitle")}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("close")}
-            className="border-app-border text-app-ink hover:bg-app-muted focus-visible:ring-app-accent rounded border px-2 py-1 text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none"
-          >
-            Esc
-          </button>
-        </div>
+    <Drawer open={isOpen} onClose={onClose} title={t("helpCenterTitle")}>
+      <div className="space-y-6 pt-1">
+        <Input
+          type="search"
+          data-overlay-autofocus="true"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t("searchPlaceholder")}
+          aria-label={t("searchAriaLabel")}
+        />
 
-        {/* Search */}
-        <div className="border-app-border shrink-0 border-b px-5 py-3">
-          <input
-            type="search"
-            data-overlay-autofocus="true"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("searchPlaceholder")}
-            aria-label={t("searchAriaLabel")}
-            className="border-app-border bg-app-subtle text-app-ink placeholder:text-app-ink-subtle focus:border-app-accent w-full rounded-lg border px-3 py-2 text-sm focus:outline-none"
-          />
-        </div>
-
-        {/* Articles */}
-        <div className="flex-1 overflow-auto px-5 py-4">
-          <p className="text-app-ink-muted mb-3 text-[11px] font-semibold tracking-[0.12em] uppercase">
-            {t("topicsLabel")}
-          </p>
-
+        <section className="space-y-2">
+          <h3 className={HEADING}>{t("topicsLabel")}</h3>
           {filtered.length === 0 ? (
-            <p className="border-app-border bg-app-subtle text-app-ink-subtle rounded-lg border px-3 py-2 text-sm">
-              {t("noArticles")}
-            </p>
+            <p className="text-app-ink-subtle">{t("noArticles")}</p>
           ) : (
             <ul className="space-y-2">
               {filtered.map((article) => {
@@ -217,16 +182,14 @@ export function HelpCenterDrawer({
                     <Link
                       href={article.href}
                       onClick={onClose}
-                      className={`hover:bg-app-subtle focus-visible:ring-app-accent block rounded-lg border px-4 py-3 text-left transition focus-visible:ring-2 focus-visible:outline-none ${
+                      className={`app-focus hover:bg-app-subtle block rounded-lg border px-4 py-3 ${
                         highlighted
                           ? "border-app-accent bg-app-accent-soft"
-                          : "border-app-border bg-app-subtle"
+                          : "border-app-border"
                       }`}
                     >
-                      <p className="text-app-ink text-sm font-semibold">
-                        {article.title}
-                      </p>
-                      <p className="text-app-ink-subtle mt-0.5 text-xs">
+                      <p className="font-medium">{article.title}</p>
+                      <p className="text-app-ink-subtle mt-0.5">
                         {article.description}
                       </p>
                     </Link>
@@ -235,98 +198,74 @@ export function HelpCenterDrawer({
               })}
             </ul>
           )}
+        </section>
 
-          {/* Keyboard shortcuts entry */}
-          <div className="border-app-border mt-6 space-y-2 border-t pt-4">
-            <p className="text-app-ink-muted text-[11px] font-semibold tracking-[0.12em] uppercase">
-              {t("resourcesLabel")}
-            </p>
-
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenShortcuts();
-              }}
-              className="border-app-border bg-app-subtle hover:bg-app-muted focus-visible:ring-app-accent flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left transition focus-visible:ring-2 focus-visible:outline-none"
-            >
-              <span className="text-app-ink text-sm font-semibold">
-                {t("keyboardShortcutsTitle")}
-              </span>
-              <kbd className="border-app-border text-app-accent bg-app-surface rounded border px-1.5 py-0.5 text-[11px] font-semibold">
-                ?
-              </kbd>
-            </button>
-
-            {/* External links: docs, support, readme */}
-            {externalHelpItems
-              .filter((item) => item.id !== "shortcuts")
-              .map((item) => {
-                const external = isExternalHref(item.href);
-                return (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    onClick={onClose}
-                    target={external ? "_blank" : undefined}
-                    rel={external ? "noreferrer noopener" : undefined}
-                    className="border-app-border bg-app-subtle hover:bg-app-muted focus-visible:ring-app-accent flex items-center justify-between rounded-lg border px-4 py-3 transition focus-visible:ring-2 focus-visible:outline-none"
-                  >
-                    <span className="text-app-ink text-sm font-semibold">
-                      {item.label}
-                    </span>
-                    {external && (
-                      <span
-                        aria-hidden="true"
-                        className="material-symbols-outlined text-app-ink-subtle text-[16px]"
-                      >
-                        open_in_new
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
-          </div>
-
-          {/* Support section with opt-in diagnostic metadata */}
-          <div className="border-app-border mt-6 space-y-2 border-t pt-4">
-            <p className="text-app-ink-muted text-[11px] font-semibold tracking-[0.12em] uppercase">
-              {t("supportLabel")}
-            </p>
-
-            <label className="text-app-ink flex cursor-pointer items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={diagnosticConsent}
-                onChange={(e) => {
-                  setDiagnosticConsent(e.target.checked);
-                  setCopied(false);
-                }}
-                className="border-app-border text-app-accent focus:ring-app-accent rounded"
-              />
-              {t("includeDiagnosticInfo")}
-            </label>
-
-            {diagnosticConsent && (
-              <div className="border-app-border bg-app-subtle rounded-lg border px-3 py-2">
-                <p className="text-app-ink-subtle mb-1.5 text-[11px]">
-                  {t("diagnosticInfoNote")}
-                </p>
-                <code className="text-app-ink-muted block font-mono text-[11px] break-all">
-                  {buildDiagnosticText(session)}
-                </code>
-                <button
-                  type="button"
-                  onClick={() => void copyDiagnosticInfo()}
-                  className="border-app-border text-app-accent hover:bg-app-subtle focus-visible:ring-app-accent bg-app-surface mt-2 rounded border px-2 py-1 text-[11px] font-semibold focus-visible:ring-2 focus-visible:outline-none"
+        <section className="space-y-2">
+          <h3 className={HEADING}>{t("resourcesLabel")}</h3>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenShortcuts();
+            }}
+            className={ROW}
+          >
+            {t("keyboardShortcutsTitle")}
+            <kbd className="border-app-border bg-app-subtle rounded border px-1.5 py-0.5 text-xs font-semibold">
+              ?
+            </kbd>
+          </button>
+          {externalHelpItems
+            .filter((item) => item.id !== "shortcuts")
+            .map((item) => {
+              const external = isExternalHref(item.href);
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  onClick={onClose}
+                  target={external ? "_blank" : undefined}
+                  rel={external ? "noreferrer noopener" : undefined}
+                  className={ROW}
                 >
-                  {copied ? t("copied") : t("copyDiagnosticInfo")}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </aside>
-    </div>
+                  {item.label}
+                  {external ? (
+                    <ExternalLink
+                      aria-hidden="true"
+                      className="text-app-ink-subtle h-4 w-4 shrink-0"
+                    />
+                  ) : null}
+                </Link>
+              );
+            })}
+        </section>
+
+        <section className="space-y-2">
+          <h3 className={HEADING}>{t("supportLabel")}</h3>
+          <Checkbox
+            label={t("includeDiagnosticInfo")}
+            checked={diagnosticConsent}
+            onChange={(event) => {
+              setDiagnosticConsent(event.target.checked);
+              setCopied(false);
+            }}
+          />
+          {diagnosticConsent ? (
+            <div className="bg-app-subtle space-y-2 rounded-lg p-3">
+              <p className="text-app-ink-subtle">{t("diagnosticInfoNote")}</p>
+              <code
+                dir="ltr"
+                className="text-app-ink-muted block font-mono text-xs break-all"
+              >
+                {buildDiagnosticText(session)}
+              </code>
+              <Button size="sm" onClick={() => void copyDiagnosticInfo()}>
+                {copied ? t("copied") : t("copyDiagnosticInfo")}
+              </Button>
+            </div>
+          ) : null}
+        </section>
+      </div>
+    </Drawer>
   );
 }

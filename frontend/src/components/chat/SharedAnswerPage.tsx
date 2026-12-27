@@ -1,5 +1,6 @@
 "use client";
 
+import { Info } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -14,6 +15,10 @@ import { AnswerText } from "@/components/chat/rich-answer/AnswerText";
 import { LoadingState } from "@/components/states/LoadingState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 type Props = {
   token: string;
@@ -209,35 +214,28 @@ function PasswordGate({
   return (
     <section className="flex min-h-[40vh] items-center justify-center px-4">
       <div className="border-app-border bg-app-surface w-full max-w-sm rounded-lg border p-6">
-        <div className="mb-4 flex items-center gap-2">
-          <span
-            className="material-symbols-outlined text-app-accent text-[22px]"
-            aria-hidden="true"
-          >
-            lock
-          </span>
-          <h1 className="text-app-ink text-base font-semibold">
-            {t("passwordTitle")}
-          </h1>
-        </div>
-        <p className="text-app-ink-muted mb-4 text-xs">{t("passwordBody")}</p>
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
-          <input
-            type="password"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={t("passwordPlaceholder")}
-            autoFocus
-            className="border-app-border-control text-app-ink focus:ring-app-accent/20 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2"
-          />
-          {error ? <p className="text-app-danger text-xs">{error}</p> : null}
-          <button
+        <h1 className="text-app-ink text-lg font-semibold">
+          {t("passwordTitle")}
+        </h1>
+        <p className="text-app-ink-muted mt-1 mb-4 text-sm">
+          {t("passwordBody")}
+        </p>
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          <Field label={t("passwordPlaceholder")} error={error}>
+            <Input
+              type="password"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              autoFocus
+            />
+          </Field>
+          <Button
             type="submit"
+            variant="primary"
             disabled={loading || !input.trim()}
-            className="bg-app-accent text-app-on-accent hover:bg-app-accent-hover w-full rounded-lg px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? t("checking") : t("unlock")}
-          </button>
+          </Button>
         </form>
       </div>
     </section>
@@ -322,39 +320,28 @@ export function SharedAnswerPage({ token }: Props) {
 
   return (
     <section className="flex h-full min-h-0 flex-col gap-4 px-4 py-4 lg:px-8 lg:py-6">
-      <header className="border-app-border bg-app-surface rounded-lg border px-4 py-4 lg:px-5">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="min-w-0">
-            <p className="text-app-ink-muted mb-1 text-xs font-semibold">
-              {t("answerHeading")}
-            </p>
-            <p className="text-app-ink-muted mt-1 text-xs">
-              {data.expires_at
-                ? t("sharedExpires", {
-                    date: formatDate(data.shared_at),
-                    expires: formatDate(data.expires_at),
-                  })
-                : t("shared", { date: formatDate(data.shared_at) })}
-            </p>
-          </div>
-        </div>
-      </header>
+      <PageHeader
+        title={t("answerHeading")}
+        description={
+          data.expires_at
+            ? t("sharedExpires", {
+                date: formatDate(data.shared_at),
+                expires: formatDate(data.expires_at),
+              })
+            : t("shared", { date: formatDate(data.shared_at) })
+        }
+      />
 
       <div className="border-app-border bg-app-surface min-h-0 flex-1 rounded-lg border">
         <div className="hide-scrollbar h-full overflow-y-auto p-4">
-          <div className="border-app-warning/25 bg-app-warning-soft text-app-warning mb-4 rounded-lg border px-3 py-2 text-xs">
-            <span
-              className="material-symbols-outlined me-1 align-middle text-[14px]"
-              aria-hidden="true"
-            >
-              info
-            </span>
+          <p className="text-app-ink-muted mb-4 flex items-start gap-2 text-sm">
+            <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
             {t("aiNoticeAnswer")}
-          </div>
+          </p>
           {data.citations.some(
             (citation) => citation.source_freshness_warning,
           ) ? (
-            <div className="border-app-warning/25 bg-app-warning-soft text-app-warning mb-4 rounded-lg border px-3 py-2 text-xs">
+            <div className="border-app-warning/25 bg-app-warning-soft text-app-warning mb-4 rounded-lg border px-3 py-2 text-sm">
               {t("staleAnswer")}
             </div>
           ) : null}
@@ -386,14 +373,7 @@ export function SharedAnswerPage({ token }: Props) {
               </div>
               <article className="border-app-border bg-app-subtle max-w-[92%] flex-1 rounded-lg border px-4 py-3">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="bg-app-subtle text-app-success inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold">
-                    <span
-                      className="material-symbols-outlined text-xs"
-                      aria-hidden="true"
-                      style={{ fontVariationSettings: "'FILL' 1" }}
-                    >
-                      check_circle
-                    </span>
+                  <span className="text-app-ink-muted text-xs font-medium">
                     {t("aiAnswer")}
                   </span>
                   {data.confidence_category ? (
@@ -434,7 +414,7 @@ export function SharedAnswerPage({ token }: Props) {
                   }}
                 />
                 {data.citations.length > 0 && (
-                  <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {data.citations.map((citation, ci) => (
                       <CitationCard
                         key={`${citation.document_id}:${citation.chunk_id}:${ci}`}

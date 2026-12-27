@@ -3565,7 +3565,6 @@
         "edit": "Edit feedback",
         "new": "Report an issue"
       },
-      "closeAria": "Close feedback dialog",
       "issueType": "Issue type (optional)",
       "categoryLegend": "Feedback category",
       "noneOfAbove": "None of the above",
@@ -3618,7 +3617,6 @@
       },
       "trust": {
         "title": "Report answer issue",
-        "closeAria": "Close report dialog",
         "question": "What is wrong with this answer?",
         "categoryLegend": "Issue category",
         "otherNotListed": "Other / not listed",
@@ -3637,11 +3635,9 @@
         "7d": "7 days",
         "30d": "30 days"
       },
-      "close": "Close",
       "copyLink": "Copy link",
       "revokeLink": "Revoke link",
-      "createLink": "Create link",
-      "expiresLabel": "Expires:",
+      "expiresLabel": "Expires",
       "generate": "Generate link",
       "creating": "Creating...",
       "loadingLinks": "Loading share links...",
@@ -3659,7 +3655,8 @@
         "userIdsPlaceholder": "uuid-1, uuid-2, ...",
         "requirePassword": "Require password",
         "passwordPlaceholder": "Enter link password (min 4 characters)",
-        "noActive": "No active share links for this answer."
+        "noActive": "No active share links for this answer.",
+        "people": "People who may open it"
       },
       "sessionModal": {
         "title": "Share session",
@@ -3680,8 +3677,7 @@
         "answerForbidden": "This share link is not accessible with your account.",
         "sessionForbidden": "This share link is not accessible with your account. You must be a member of the organization that created it.",
         "notFound": "Share link not found",
-        "answerHeading": "Shared Answer",
-        "sessionHeading": "Shared Session",
+        "answerHeading": "Shared answer",
         "sessionFallbackTitle": "Shared session",
         "shared": "Shared {date}",
         "sharedExpires": "Shared {date} · Expires {expires}",
@@ -3699,7 +3695,8 @@
         "document": "Document",
         "pageN": "Page {page}",
         "archived": "Archived"
-      }
+      },
+      "copied": "Copied"
     }
   },
   "evaluations": {
@@ -5806,7 +5803,13 @@
     "redirecting": "Redirecting",
     "redirectingDescription": "Applying your authentication and authorization rules.",
     "sessionRequired": "Session required",
-    "sessionRequiredDescription": "You need to sign in before viewing authenticated pages."
+    "sessionRequiredDescription": "You need to sign in before viewing authenticated pages.",
+    "serviceStatus": {
+      "incident": "Incident",
+      "maintenance": "Maintenance",
+      "incidentText": "We are looking into a problem with the service.",
+      "maintenanceText": "Planned maintenance is in progress."
+    }
   },
   "errors": {
     "pageNotFound": "Page not found",
@@ -6044,7 +6047,6 @@
     "keyboardShortcutsTitle": "Keyboard shortcuts",
     "keyboardShortcuts": "Keyboard shortcuts",
     "helpCenter": "Help Center",
-    "close": "Close",
     "searchPlaceholder": "Search help topics…",
     "searchAriaLabel": "Search help topics",
     "topicsLabel": "Topics",
@@ -6138,7 +6140,8 @@
         "title": "Analytics",
         "description": "Helps us understand how the application is used so we can improve it. No data is shared with advertising networks."
       }
-    }
+    },
+    "alwaysOn": "Always on"
   },
   "adminUsage": {
     "intro": "What Rudix is used for and what it costs. Costs are estimates, not invoices.",

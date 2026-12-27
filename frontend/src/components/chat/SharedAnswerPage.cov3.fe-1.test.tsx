@@ -153,7 +153,7 @@ describe("SharedAnswerPage states", () => {
     fireEvent.submit(unlock.closest("form") as HTMLFormElement);
     expect(mockedGetSharedAnswer).toHaveBeenCalledTimes(1);
 
-    const input = screen.getByPlaceholderText("Enter password");
+    const input = screen.getByLabelText("Enter password");
     fireEvent.change(input, { target: { value: "wrong" } });
     fireEvent.click(unlock);
     expect(
@@ -177,9 +177,7 @@ describe("SharedAnswerPage states", () => {
     mockedGetSharedAnswer.mockRejectedValue(apiError(403, PASSWORD_MESSAGE));
     renderPage();
 
-    expect(
-      await screen.findByPlaceholderText("Enter password"),
-    ).toBeInTheDocument();
+    expect(await screen.findByLabelText("Enter password")).toBeInTheDocument();
   });
 
   it("keeps access denied for a viewer outside the allowed users", async () => {
@@ -192,9 +190,7 @@ describe("SharedAnswerPage states", () => {
     renderPage();
 
     expect(await screen.findByText("Access denied")).toBeInTheDocument();
-    expect(
-      screen.queryByPlaceholderText("Enter password"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Enter password")).not.toBeInTheDocument();
   });
 });
 

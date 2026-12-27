@@ -141,7 +141,7 @@ export function RecentChats({ onNavigate }: { onNavigate?: () => void }) {
                     title={title}
                     dir="auto"
                     className={clsx(
-                      "app-focus min-w-0 flex-1 truncate rounded-lg px-2.5 py-2 rtl:text-right",
+                      "app-focus min-w-0 flex-1 truncate rounded-lg px-2.5 py-2 text-start",
                       active ? "text-app-accent font-medium" : "text-app-ink",
                     )}
                   >

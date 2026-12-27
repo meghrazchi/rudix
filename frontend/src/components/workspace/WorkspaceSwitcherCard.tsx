@@ -24,7 +24,6 @@ import type { AuthenticatedSession } from "@/lib/auth-session";
 import { isAdminLikeRole } from "@/lib/top-bar";
 import {
   buildSwitchWorkspaceUrl,
-  orgAvatarColor,
   orgInitials,
   orgPlanLabel,
   roleDisplayLabel,
@@ -55,7 +54,6 @@ export function WorkspaceSwitcherCard({ session }: WorkspaceSwitcherCardProps) {
   const isAdmin = isAdminLikeRole(session.role);
   const orgName = session.organizationName ?? session.organizationId ?? null;
   const initials = orgInitials(orgName ?? "");
-  const colors = useMemo(() => orgAvatarColor(orgName ?? ""), [orgName]);
 
   const capabilities = useMemo(() => getOrganizationCapabilities(), []);
 
@@ -127,8 +125,7 @@ export function WorkspaceSwitcherCard({ session }: WorkspaceSwitcherCardProps) {
         className="app-focus hover:bg-app-muted flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start"
       >
         <span
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-semibold"
-          style={{ backgroundColor: colors.bg, color: colors.text }}
+          className="bg-app-accent-soft text-app-accent flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-semibold"
           aria-hidden
         >
           {initials}

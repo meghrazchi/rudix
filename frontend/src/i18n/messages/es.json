@@ -3692,7 +3692,6 @@
         "edit": "Editar comentarios",
         "new": "Informar de un problema"
       },
-      "closeAria": "Cerrar el cuadro de comentarios",
       "issueType": "Tipo de problema (opcional)",
       "categoryLegend": "Categoría de comentarios",
       "noneOfAbove": "Ninguna de las anteriores",
@@ -3745,7 +3744,6 @@
       },
       "trust": {
         "title": "Informar de un problema con la respuesta",
-        "closeAria": "Cerrar el cuadro del informe",
         "question": "¿Qué problema tiene esta respuesta?",
         "categoryLegend": "Categoría del problema",
         "otherNotListed": "Otro / no incluido",
@@ -3764,11 +3762,9 @@
         "7d": "7 días",
         "30d": "30 días"
       },
-      "close": "Cerrar",
       "copyLink": "Copiar enlace",
       "revokeLink": "Revocar enlace",
-      "createLink": "Crear enlace",
-      "expiresLabel": "Caduca:",
+      "expiresLabel": "Caduca",
       "generate": "Generar enlace",
       "creating": "Creando...",
       "loadingLinks": "Cargando enlaces para compartir...",
@@ -3786,7 +3782,8 @@
         "userIdsPlaceholder": "uuid-1, uuid-2, ...",
         "requirePassword": "Exigir contraseña",
         "passwordPlaceholder": "Introduzca la contraseña del enlace (mín. 4 caracteres)",
-        "noActive": "No hay enlaces para compartir activos para esta respuesta."
+        "noActive": "No hay enlaces para compartir activos para esta respuesta.",
+        "people": "Personas que pueden abrirlo"
       },
       "sessionModal": {
         "title": "Compartir sesión",
@@ -3808,7 +3805,6 @@
         "sessionForbidden": "Este enlace para compartir no es accesible con su cuenta. Debe ser miembro de la organización que lo creó.",
         "notFound": "Enlace para compartir no encontrado",
         "answerHeading": "Respuesta compartida",
-        "sessionHeading": "Sesión compartida",
         "sessionFallbackTitle": "Sesión compartida",
         "shared": "Compartido el {date}",
         "sharedExpires": "Compartido el {date} · Caduca el {expires}",
@@ -3826,7 +3822,8 @@
         "document": "Documento",
         "pageN": "Página {page}",
         "archived": "Archivado"
-      }
+      },
+      "copied": "Copiado"
     }
   },
   "evaluations": {
@@ -5933,7 +5930,13 @@
     "redirecting": "Redirigiendo",
     "redirectingDescription": "Aplicando sus reglas de autenticación y autorización.",
     "sessionRequired": "Sesión requerida",
-    "sessionRequiredDescription": "Debe iniciar sesión antes de ver las páginas autenticadas."
+    "sessionRequiredDescription": "Debe iniciar sesión antes de ver las páginas autenticadas.",
+    "serviceStatus": {
+      "incident": "Incidencia",
+      "maintenance": "Mantenimiento",
+      "incidentText": "Estamos investigando un problema con el servicio.",
+      "maintenanceText": "Hay un mantenimiento programado en curso."
+    }
   },
   "errors": {
     "pageNotFound": "Página no encontrada",
@@ -6171,7 +6174,6 @@
     "keyboardShortcutsTitle": "Atajos de teclado",
     "keyboardShortcuts": "Atajos de teclado",
     "helpCenter": "Centro de ayuda",
-    "close": "Cerrar",
     "searchPlaceholder": "Buscar temas de ayuda…",
     "searchAriaLabel": "Buscar temas de ayuda",
     "topicsLabel": "Temas",
@@ -6265,7 +6267,8 @@
         "title": "Analíticas",
         "description": "Nos ayuda a entender cómo se usa la aplicación para poder mejorarla. No se comparten datos con redes publicitarias."
       }
-    }
+    },
+    "alwaysOn": "Siempre activas"
   },
   "adminUsage": {
     "intro": "Para qué se usa Rudix y cuánto cuesta. Los costes son estimaciones, no facturas.",

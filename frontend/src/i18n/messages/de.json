@@ -3692,7 +3692,6 @@
         "edit": "Feedback bearbeiten",
         "new": "Problem melden"
       },
-      "closeAria": "Feedback-Dialog schließen",
       "issueType": "Art des Problems (optional)",
       "categoryLegend": "Feedback-Kategorie",
       "noneOfAbove": "Keine der genannten",
@@ -3745,7 +3744,6 @@
       },
       "trust": {
         "title": "Antwortproblem melden",
-        "closeAria": "Meldungsdialog schließen",
         "question": "Was ist an dieser Antwort falsch?",
         "categoryLegend": "Problemkategorie",
         "otherNotListed": "Sonstiges / nicht aufgeführt",
@@ -3764,11 +3762,9 @@
         "7d": "7 Tage",
         "30d": "30 Tage"
       },
-      "close": "Schließen",
       "copyLink": "Link kopieren",
       "revokeLink": "Link widerrufen",
-      "createLink": "Link erstellen",
-      "expiresLabel": "Läuft ab:",
+      "expiresLabel": "Läuft ab",
       "generate": "Link generieren",
       "creating": "Wird erstellt ...",
       "loadingLinks": "Freigabelinks werden geladen ...",
@@ -3786,7 +3782,8 @@
         "userIdsPlaceholder": "uuid-1, uuid-2, ...",
         "requirePassword": "Passwort verlangen",
         "passwordPlaceholder": "Link-Passwort eingeben (mind. 4 Zeichen)",
-        "noActive": "Keine aktiven Freigabelinks für diese Antwort."
+        "noActive": "Keine aktiven Freigabelinks für diese Antwort.",
+        "people": "Personen, die ihn öffnen dürfen"
       },
       "sessionModal": {
         "title": "Sitzung teilen",
@@ -3808,7 +3805,6 @@
         "sessionForbidden": "Dieser Freigabelink ist mit Ihrem Konto nicht zugänglich. Sie müssen Mitglied der Organisation sein, die ihn erstellt hat.",
         "notFound": "Freigabelink nicht gefunden",
         "answerHeading": "Geteilte Antwort",
-        "sessionHeading": "Geteilte Sitzung",
         "sessionFallbackTitle": "Geteilte Sitzung",
         "shared": "Geteilt am {date}",
         "sharedExpires": "Geteilt am {date} · Läuft ab am {expires}",
@@ -3826,7 +3822,8 @@
         "document": "Dokument",
         "pageN": "Seite {page}",
         "archived": "Archiviert"
-      }
+      },
+      "copied": "Kopiert"
     }
   },
   "evaluations": {
@@ -5933,7 +5930,13 @@
     "redirecting": "Weiterleitung",
     "redirectingDescription": "Ihre Authentifizierungs- und Autorisierungsregeln werden angewendet.",
     "sessionRequired": "Sitzung erforderlich",
-    "sessionRequiredDescription": "Bitte melden Sie sich an, um authentifizierte Seiten anzuzeigen."
+    "sessionRequiredDescription": "Bitte melden Sie sich an, um authentifizierte Seiten anzuzeigen.",
+    "serviceStatus": {
+      "incident": "Störung",
+      "maintenance": "Wartung",
+      "incidentText": "Wir untersuchen ein Problem mit dem Dienst.",
+      "maintenanceText": "Geplante Wartungsarbeiten laufen."
+    }
   },
   "errors": {
     "pageNotFound": "Seite nicht gefunden",
@@ -6171,7 +6174,6 @@
     "keyboardShortcutsTitle": "Tastaturkürzel",
     "keyboardShortcuts": "Tastaturkürzel",
     "helpCenter": "Hilfezentrum",
-    "close": "Schließen",
     "searchPlaceholder": "Hilfethemen suchen…",
     "searchAriaLabel": "Hilfethemen suchen",
     "topicsLabel": "Themen",
@@ -6265,7 +6267,8 @@
         "title": "Analytik",
         "description": "Hilft uns zu verstehen, wie die Anwendung genutzt wird, damit wir sie verbessern können. Keine Daten werden an Werbenetzwerke weitergegeben."
       }
-    }
+    },
+    "alwaysOn": "Immer aktiv"
   },
   "adminUsage": {
     "intro": "Wofür Rudix genutzt wird und was es kostet. Kosten sind Schätzungen, keine Rechnungen.",

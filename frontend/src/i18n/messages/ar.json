@@ -3686,7 +3686,6 @@
         "edit": "تعديل الملاحظات",
         "new": "الإبلاغ عن مشكلة"
       },
-      "closeAria": "إغلاق مربع حوار الملاحظات",
       "issueType": "نوع المشكلة (اختياري)",
       "categoryLegend": "فئة الملاحظات",
       "noneOfAbove": "لا شيء مما سبق",
@@ -3739,7 +3738,6 @@
       },
       "trust": {
         "title": "الإبلاغ عن مشكلة في الإجابة",
-        "closeAria": "إغلاق مربع حوار البلاغ",
         "question": "ما الخطأ في هذه الإجابة؟",
         "categoryLegend": "فئة المشكلة",
         "otherNotListed": "أخرى / غير مدرجة",
@@ -3758,11 +3756,9 @@
         "7d": "7 أيام",
         "30d": "30 يومًا"
       },
-      "close": "إغلاق",
       "copyLink": "نسخ الرابط",
       "revokeLink": "إلغاء الرابط",
-      "createLink": "إنشاء رابط",
-      "expiresLabel": "ينتهي:",
+      "expiresLabel": "ينتهي",
       "generate": "إنشاء الرابط",
       "creating": "جارٍ الإنشاء...",
       "loadingLinks": "جارٍ تحميل روابط المشاركة...",
@@ -3780,7 +3776,8 @@
         "userIdsPlaceholder": "uuid-1, uuid-2, ...",
         "requirePassword": "اشتراط كلمة مرور",
         "passwordPlaceholder": "أدخل كلمة مرور الرابط (4 أحرف على الأقل)",
-        "noActive": "لا توجد روابط مشاركة نشطة لهذه الإجابة."
+        "noActive": "لا توجد روابط مشاركة نشطة لهذه الإجابة.",
+        "people": "الأشخاص المسموح لهم بفتحه"
       },
       "sessionModal": {
         "title": "مشاركة الجلسة",
@@ -3802,7 +3799,6 @@
         "sessionForbidden": "لا يمكن الوصول إلى رابط المشاركة هذا بحسابك. يجب أن تكون عضوًا في المؤسسة التي أنشأته.",
         "notFound": "رابط المشاركة غير موجود",
         "answerHeading": "إجابة مشتركة",
-        "sessionHeading": "جلسة مشتركة",
         "sessionFallbackTitle": "جلسة مشتركة",
         "shared": "تمت المشاركة {date}",
         "sharedExpires": "تمت المشاركة {date} · ينتهي {expires}",
@@ -3820,7 +3816,8 @@
         "document": "مستند",
         "pageN": "الصفحة {page}",
         "archived": "مؤرشف"
-      }
+      },
+      "copied": "تم النسخ"
     }
   },
   "evaluations": {
@@ -5927,7 +5924,13 @@
     "redirecting": "جارٍ إعادة التوجيه",
     "redirectingDescription": "جارٍ تطبيق قواعد المصادقة والتفويض الخاصة بك.",
     "sessionRequired": "الجلسة مطلوبة",
-    "sessionRequiredDescription": "يجب تسجيل الدخول قبل عرض الصفحات التي تتطلب المصادقة."
+    "sessionRequiredDescription": "يجب تسجيل الدخول قبل عرض الصفحات التي تتطلب المصادقة.",
+    "serviceStatus": {
+      "incident": "حادث",
+      "maintenance": "صيانة",
+      "incidentText": "نحقق في مشكلة في الخدمة.",
+      "maintenanceText": "هناك صيانة مخطط لها جارية الآن."
+    }
   },
   "errors": {
     "pageNotFound": "الصفحة غير موجودة",
@@ -6165,7 +6168,6 @@
     "keyboardShortcutsTitle": "اختصارات لوحة المفاتيح",
     "keyboardShortcuts": "اختصارات لوحة المفاتيح",
     "helpCenter": "مركز المساعدة",
-    "close": "إغلاق",
     "searchPlaceholder": "البحث في موضوعات المساعدة…",
     "searchAriaLabel": "البحث في موضوعات المساعدة",
     "topicsLabel": "الموضوعات",
@@ -6259,7 +6261,8 @@
         "title": "تحليلات",
         "description": "تساعدنا على فهم كيفية استخدام التطبيق حتى نتمكن من تحسينه. لا تتم مشاركة أي بيانات مع شبكات الإعلانات."
       }
-    }
+    },
+    "alwaysOn": "مفعّلة دائمًا"
   },
   "adminUsage": {
     "intro": "فيمَ يُستخدم Rudix وكم يكلّف. التكاليف تقديرات وليست فواتير.",

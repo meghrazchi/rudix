@@ -3692,7 +3692,6 @@
         "edit": "Modifier le retour",
         "new": "Signaler un problème"
       },
-      "closeAria": "Fermer la boîte de dialogue de retour",
       "issueType": "Type de problème (facultatif)",
       "categoryLegend": "Catégorie de retour",
       "noneOfAbove": "Aucune de ces options",
@@ -3745,7 +3744,6 @@
       },
       "trust": {
         "title": "Signaler un problème de réponse",
-        "closeAria": "Fermer la boîte de dialogue du signalement",
         "question": "Qu’est-ce qui ne va pas dans cette réponse ?",
         "categoryLegend": "Catégorie du problème",
         "otherNotListed": "Autre / non listé",
@@ -3764,11 +3762,9 @@
         "7d": "7 jours",
         "30d": "30 jours"
       },
-      "close": "Fermer",
       "copyLink": "Copier le lien",
       "revokeLink": "Révoquer le lien",
-      "createLink": "Créer un lien",
-      "expiresLabel": "Expire :",
+      "expiresLabel": "Expire",
       "generate": "Générer le lien",
       "creating": "Création...",
       "loadingLinks": "Chargement des liens de partage...",
@@ -3786,7 +3782,8 @@
         "userIdsPlaceholder": "uuid-1, uuid-2, ...",
         "requirePassword": "Exiger un mot de passe",
         "passwordPlaceholder": "Saisissez le mot de passe du lien (4 caractères min.)",
-        "noActive": "Aucun lien de partage actif pour cette réponse."
+        "noActive": "Aucun lien de partage actif pour cette réponse.",
+        "people": "Personnes autorisées à l’ouvrir"
       },
       "sessionModal": {
         "title": "Partager la session",
@@ -3808,7 +3805,6 @@
         "sessionForbidden": "Ce lien de partage n’est pas accessible avec votre compte. Vous devez être membre de l’organisation qui l’a créé.",
         "notFound": "Lien de partage introuvable",
         "answerHeading": "Réponse partagée",
-        "sessionHeading": "Session partagée",
         "sessionFallbackTitle": "Session partagée",
         "shared": "Partagé le {date}",
         "sharedExpires": "Partagé le {date} · Expire le {expires}",
@@ -3826,7 +3822,8 @@
         "document": "Document",
         "pageN": "Page {page}",
         "archived": "Archivé"
-      }
+      },
+      "copied": "Copié"
     }
   },
   "evaluations": {
@@ -5933,7 +5930,13 @@
     "redirecting": "Redirection",
     "redirectingDescription": "Application de vos règles d'authentification et d'autorisation.",
     "sessionRequired": "Session requise",
-    "sessionRequiredDescription": "Vous devez vous connecter pour accéder aux pages authentifiées."
+    "sessionRequiredDescription": "Vous devez vous connecter pour accéder aux pages authentifiées.",
+    "serviceStatus": {
+      "incident": "Incident",
+      "maintenance": "Maintenance",
+      "incidentText": "Nous examinons un problème avec le service.",
+      "maintenanceText": "Une maintenance planifiée est en cours."
+    }
   },
   "errors": {
     "pageNotFound": "Page introuvable",
@@ -6171,7 +6174,6 @@
     "keyboardShortcutsTitle": "Raccourcis clavier",
     "keyboardShortcuts": "Raccourcis clavier",
     "helpCenter": "Centre d'aide",
-    "close": "Fermer",
     "searchPlaceholder": "Rechercher des sujets d'aide…",
     "searchAriaLabel": "Rechercher des sujets d'aide",
     "topicsLabel": "Sujets",
@@ -6265,7 +6267,8 @@
         "title": "Analytique",
         "description": "Nous aide à comprendre comment l'application est utilisée afin de l'améliorer. Aucune donnée n'est partagée avec des réseaux publicitaires."
       }
-    }
+    },
+    "alwaysOn": "Toujours actifs"
   },
   "adminUsage": {
     "intro": "À quoi sert Rudix et combien cela coûte. Les coûts sont des estimations, pas des factures.",
