@@ -279,10 +279,10 @@ async def test_graph_state_missing_and_present() -> None:
 
 
 @pytest.mark.anyio
-async def test_embed_reuse_lookup_without_hashes() -> None:
-    rows = [SimpleNamespace(chunk_hash=None, embedding_model="m")]
+async def test_embed_reuse_lookup_skips_rows_of_another_model() -> None:
+    rows = [SimpleNamespace(id=1, embedding_model="other")]
     ctx = _ctx()
-    assert await embed_reuse._lookup(ctx, SimpleNamespace(organization_id="o"), "m", rows) == {}
+    assert await embed_reuse._lookup(ctx, SimpleNamespace(organization_id="o"), "m", rows, {}) == {}
 
 
 @pytest.mark.anyio

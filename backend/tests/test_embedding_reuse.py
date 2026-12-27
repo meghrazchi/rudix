@@ -184,7 +184,8 @@ def test_one_changed_chunk_is_the_only_one_embedded(vectors: VectorEnv) -> None:
     after = vectors.chunk_texts(seeded)
     new_texts = [text for text in after if text not in before]
     assert len(new_texts) == 1
-    assert vectors.provider.texts == new_texts
+    # The provider gets the text with its context header (the document title).
+    assert vectors.provider.texts == [f"golden\n\n{text}" for text in new_texts]
     stored = {text for _, _, text in vectors.points(seeded).values()}
     assert stored == set(after)
 

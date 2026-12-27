@@ -427,7 +427,7 @@ Cleaning and chunking on the service (`INGEST_CLEAN_ENGINE`, `INGEST_CHUNK_ENGIN
 - Chunk (`/v1/chunk`): the worker sends the strategy, sizes, `min_tokens`, and the encoding
   it resolves from the embedding model. `token_recursive`, `token_fixed`,
   `paragraph_recursive`, `sentence_window`, `page_aware`, and `heading_aware` run on the
-  service; `hierarchical` and `adaptive_hybrid` fall back (`unsupported`) without a call.
+  service; `structured` (the default), `hierarchical`, and `adaptive_hybrid` fall back (`unsupported`) without a call.
   The worker computes `chunk_hash` from the returned text, so embedding reuse is unchanged.
 - `rust` reads the result object (only the key it asked for, size and SHA-256 checked) and
   checks pages, statistics, language, DLP counts, strategy, encoding, and chunk indexes;

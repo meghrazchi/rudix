@@ -30,6 +30,7 @@ from app.domains.chat.services.retrieved_chunk import (
     RetrievedChunk,
     _merge_retrieved_chunks,
     _to_graph_retrieved_chunk,
+    retrieval_order,
 )
 from app.domains.chat.services.source_freshness_service import (
     DocumentTrustData,
@@ -109,6 +110,7 @@ async def _rerank_chunks(
             text=chunk.text,
             similarity_score=chunk.similarity_score,
             original_rank=chunk.original_rank,
+            order_score=retrieval_order(chunk)[0],
         )
         for chunk in chunks
     ]

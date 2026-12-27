@@ -8,6 +8,7 @@ slice of the text each (``fragment``/``fragments``); ``read_pages`` joins them a
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from typing import Any
 
 from app.core.config import settings
@@ -138,6 +139,37 @@ def to_sections(pages: list[dict[str, Any]]) -> list[ExtractedSection]:
         )
         for page in pages
     ]
+
+
+@dataclass(frozen=True)
+class ChunkPage:
+    """A cleaned page for chunking, with the boxes of its extracted blocks when known."""
+
+    page_number: int
+    text: str
+    char_count: int
+    blocks: tuple[dict[str, Any], ...] = ()
+
+
+def to_chunk_pages(pages: list[dict[str, Any]]) -> list[ChunkPage]:
+    return [
+        ChunkPage(
+            page_number=int(page["page_number"]),
+            text=str(page["text"]),
+            char_count=int(page["char_count"]),
+            blocks=tuple(page.get("blocks") or ()),
+        )
+        for page in pages
+    ]
+
+
+def carried_blocks(page: dict[str, Any]) -> dict[str, Any]:
+    """The ``blocks`` (text and box) of an extract page record for the cleaned page. Boxes
+    are optional: they are left out when they would not fit beside the page text."""
+    blocks = page.get("blocks")
+    if not blocks or len(encode_artifact(blocks)) > settings.ingest_artifact_max_part_bytes // 2:
+        return {}
+    return {"blocks": blocks}
 
 
 def table_to_dict(table: TableBlock) -> dict[str, Any]:

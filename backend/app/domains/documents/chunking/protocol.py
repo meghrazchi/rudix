@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import UUID
 
 
@@ -31,6 +31,9 @@ class ChunkPayload:
     chunk_level: int = 0
     parent_chunk_index: int | None = None
     child_count: int | None = None
+    # Page, character range, and boxes of the source blocks (chunking/source_map.py); set by
+    # the ``structured`` strategy.
+    source_regions: list[dict[str, Any]] | None = None
 
 
 class ChunkStrategy(Protocol):

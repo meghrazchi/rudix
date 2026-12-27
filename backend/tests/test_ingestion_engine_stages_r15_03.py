@@ -27,6 +27,7 @@ from app.clients import factory
 from app.clients.docproc_client import CircuitBreaker, DocprocClient
 from app.core.config import settings
 from app.domains.documents.chunking.protocol import ChunkPayload
+from app.domains.documents.services.chunking_service import ChunkingService
 from app.domains.documents.services.ocr_service import OcrDocumentResult, OcrPageResult
 from app.domains.documents.services.text_extraction import ExtractedSection
 from app.domains.documents.services.text_normalization import TextCleaningStats
@@ -140,7 +141,14 @@ async def _state(env: IngestionEnv, seeded: Seeded) -> dict[str, Any]:
 
 
 @pytest.fixture
-def env(ingestion_env: IngestionEnv) -> IngestionEnv:  # noqa: F811
+def env(
+    ingestion_env: IngestionEnv,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> IngestionEnv:
+    # docproc runs the earlier strategies; the default one stays on Python.
+    monkeypatch.setattr(
+        document_tasks, "_chunking_service", ChunkingService(strategy="token_recursive")
+    )
     return ingestion_env
 
 
