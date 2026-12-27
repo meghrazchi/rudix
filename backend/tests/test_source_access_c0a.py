@@ -6,6 +6,7 @@ from tests.cov_http3_support import seed_principal, seed_user
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
@@ -49,6 +50,7 @@ from app.domains.connectors.services.provider_adapter import (
 from app.domains.connectors.services.sync import access as access_module
 from app.domains.connectors.services.sync.access import SyncAccessWriter
 from app.domains.connectors.services.sync.context import BudgetSpentError, RunContext
+from app.domains.connectors.services.sync.lease import LeaseLostError
 from app.domains.documents.repositories.document_lookups import DocumentLookupRepository
 from app.models.collection import Collection, CollectionDocument
 from app.models.connector import ConnectorConnection, ExternalItem
@@ -477,6 +479,17 @@ async def test_a_run_that_fails_still_checks_the_groups(
     await _sync(db_session, tenant, adapter, "failed")
     # Read again, or, when that is not possible, only the group that was not read for long ends.
     assert await _visible(db_session, tenant, ann) == ({0} if failure == "content" else {1})
+
+
+async def test_a_failed_run_that_lost_its_lease_leaves_the_groups_alone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    writer = SyncAccessWriter(SimpleNamespace())  # type: ignore[arg-type]
+    monkeypatch.setattr(writer, "refresh_groups", AsyncMock(side_effect=LeaseLostError("run")))
+    monkeypatch.setattr(writer, "_expire_groups", expire := AsyncMock())
+    with pytest.raises(LeaseLostError):
+        await writer.after_failure(SimpleNamespace(), SimpleNamespace(), signed_in=True)  # type: ignore[arg-type]
+    expire.assert_not_called()
 
 
 @both
