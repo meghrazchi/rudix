@@ -107,7 +107,7 @@ async def test_trouble_at_every_kind_of_call(world: World, key: str, trouble: st
     await recovers(world, tenant, full=True)
 
 
-@pytest.mark.parametrize("key", supporting("rate_limit"))
+@pytest.mark.parametrize("key", supporting("short_limit"))
 async def test_short_limit_is_waited_out(world: World, key: str) -> None:
     service = SIMULATIONS[key]("alpha")
     tenant = await world.connect(service)
