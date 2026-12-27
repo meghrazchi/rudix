@@ -153,6 +153,8 @@ No run stays silent: it goes on, shows what it waits for, or ends with a code.
 - **"Connector key ends soon".** A key with an end does not renew itself. Create a new one at the
   provider and choose Reconnect. The notice comes `CONNECTOR_KEY_EXPIRY_NOTICE_DAYS` (3) before, once
   per person and key.
+- **Documents of a deleted connection.** They stay stored, but only owners and admins can open them.
+  Delete them on the documents page when they are not needed any more.
 - **`remote_revoke_failed` on a disconnect.** The connection is closed in Rudix and its tokens are
   forgotten, but the provider did not answer. Remove Rudix from the connected apps there.
 - **A page that is gone from Notion is still in Rudix.** A run confirms at most

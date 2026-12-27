@@ -34,6 +34,7 @@ from app.auth.resource_context_builder import (
 )
 from app.auth.source_access import readable_item_ids, source_access_by_document
 from app.core.config import settings
+from app.domains.connectors.repositories.connectors import ConnectorRepository
 from app.domains.connectors.repositories.item_access import ItemAccessRepository
 from app.domains.connectors.schemas.access import AccessPrincipal, GroupMembers, ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
@@ -317,6 +318,31 @@ async def test_failed_group_read_keeps_members_and_an_empty_group_removes_them(
     await _sync(db_session, tenant, adapter)
     assert await _visible(db_session, tenant, ann) == set()
     assert await db_session.scalar(select(func.count(ExternalGroupMember.id))) == 0
+
+
+async def test_documents_of_a_deleted_connection_stay_closed(db_session: AsyncSession) -> None:
+    tenant, _ = await _enforced(
+        db_session, 2, access={0: ItemAccess.restricted([ANN]), 1: ItemAccess.public()}
+    )
+    ann = await _member(db_session, tenant, "ann@example.test")
+    assert await _visible(db_session, tenant, ann) == {0, 1}
+    documents = list(await db_session.scalars(select(Document)))
+    await ConnectorRepository().delete_connection(db_session, connection_id=tenant.connection_id)
+    # What the database does with the link (SQLite tests do not enforce it).
+    await db_session.execute(update(Document).values(connector_external_item_id=None))
+    for document in documents:
+        await db_session.refresh(document)
+    access = await source_access_by_document(
+        db_session, organization_id=tenant.org_id, documents=documents
+    )
+    assert set(access) == {str(document.id) for document in documents}
+    assert not any(entry.item_ids or entry.granted for entry in access.values())
+    # An uploaded document is not bound to any source.
+    documents[0].ingestion_source = "upload"
+    access = await source_access_by_document(
+        db_session, organization_id=tenant.org_id, documents=documents[:1]
+    )
+    assert access == {}
 
 
 @pytest.mark.parametrize("failure", ["left out", "error"])
