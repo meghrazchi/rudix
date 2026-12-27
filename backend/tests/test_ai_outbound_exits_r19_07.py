@@ -110,6 +110,7 @@ CONNECTOR_CLIENTS = {
         "slack",
         "trello",
         "smartsheet",
+        "stack_overflow",
         "zendesk",
         "zoom",
     )
