@@ -38,6 +38,10 @@ class MiroNotFoundError(ConnectorContentError):
     """The board or item is gone or hidden from this account."""
 
 
+class MiroRefusedError(ConnectorContentError):
+    """The board or item is there, or may be, but its answer cannot be used."""
+
+
 def _wait(headers: httpx.Headers) -> int:
     """Miro names the moment at which the credits are back."""
     try:
@@ -61,7 +65,7 @@ def _fail(status: int, headers: httpx.Headers) -> Exception:
         )
     if status in (408, 425) or status >= 500 or status < 400:
         return ConnectorProviderUnavailableError(f"Miro answered with status {status}.")
-    return ConnectorContentError(f"Miro refused the request with status {status}.")
+    return MiroRefusedError(f"Miro refused the request with status {status}.")
 
 
 async def _read(
@@ -75,7 +79,7 @@ async def _read(
             async for chunk in response.aiter_bytes():
                 content.extend(chunk)
                 if len(content) > limit:
-                    raise ConnectorContentError("An answer of Miro is too large to be read.")
+                    raise MiroRefusedError("An answer of Miro is too large to be read.")
     except httpx.HTTPError as exc:
         raise ConnectorProviderUnavailableError("Miro could not be reached.") from exc
     return bytes(content)

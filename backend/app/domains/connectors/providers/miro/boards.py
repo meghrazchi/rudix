@@ -8,6 +8,7 @@ from typing import Any
 from app.domains.connectors.providers.miro.client import (
     MiroClient,
     MiroNotFoundError,
+    MiroRefusedError,
     rows,
 )
 from app.domains.connectors.providers.miro.config import MiroConfig, is_number
@@ -74,6 +75,26 @@ def _extension(title: str) -> str:
 def is_readable_file(item: dict[str, Any]) -> bool:
     """Uploaded documents of a kind Rudix reads; a title without extension is tried."""
     return item.get("type") == "document" and _extension(file_title(item)) in ("", *_TYPES)
+
+
+async def is_gone(client: MiroClient, config: MiroConfig, item_id: str) -> bool:
+    """Whether a stored item was deleted, closed, or is not chosen any more. An answer that
+    cannot be used is no proof."""
+    kind, _, rest = item_id.partition(":")
+    board_id, _, number = rest.partition(":")
+    if board_id not in config.boards or (kind == "file" and not config.include_documents):
+        return True
+    try:
+        if await open_board(client, config, board_id) is None:
+            return True
+        if kind == "board":
+            return False
+        found = await client.get(f"/v2/boards/{board_id}/documents/{number}")
+    except (MiroNotFoundError, ConnectorPermissionError):
+        return True
+    except MiroRefusedError:
+        return False
+    return not is_readable_file({"type": "document", **found})
 
 
 async def read_file(

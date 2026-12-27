@@ -77,6 +77,9 @@ to user groups, is not read unless Miro lists those people as board members.
   stored or embedded again.
 - A board that is deleted, moved to another team, or closed to the signed-in person is removed.
   When none of the chosen boards can be opened, the run fails and nothing is removed.
+- A board that Miro refuses to describe, or whose answer is too large, does not stop the others. It keeps
+  its last text and files until Miro answers again. After a full pass every missing item is read by id,
+  and only what is really gone or closed is removed.
 - A change run that misses at least 20 items and half of what it knew removes none and asks for a
   full pass.
 - Miro names no version of a file. A file that was only moved on its board may be read again.
