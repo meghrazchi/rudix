@@ -8,10 +8,13 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
 import pytest_asyncio
+from sqlalchemy import select
 
 from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
+from app.models.connector_access import ExternalPrincipal
 from app.models.document import Document
 from tests.connector_sync_support import (
     SqliteDb,
@@ -25,6 +28,7 @@ from tests.connector_sync_support import (
 from tests.test_connector_microsoft_teams import (
     GENERAL,
     NOW,
+    TEAM,
     FakeGraph,
     answer_once,
     credential,
@@ -52,7 +56,7 @@ def _no_broker() -> Any:
 def _with_credential(graph: FakeGraph, engine: ConnectorSyncEngine) -> ConnectorSyncEngine:
     """The seeded test connection has no sign-in; hand its adapter the placeholder."""
     adapter = graph.adapter
-    for name in ("list_items", "delta_sync", "download_file_content"):
+    for name in ("list_items", "delta_sync", "download_file_content", "fetch_group_members"):
         original = getattr(adapter, name)
 
         def call(original: Any = original, **kwargs: Any) -> Any:
@@ -63,8 +67,6 @@ def _with_credential(graph: FakeGraph, engine: ConnectorSyncEngine) -> Connector
 
 
 async def test_engine_runs_full_then_delta(db: SqliteDb) -> None:
-    import httpx
-
     graph = FakeGraph()
     engine = _with_credential(graph, make_engine(graph.adapter, with_bridge=True))
     async with db.factory() as session, session.begin():
@@ -104,3 +106,37 @@ async def test_engine_runs_full_then_delta(db: SqliteDb) -> None:
     result = await run()
     assert (result.items_upserted, result.items_deleted) == (1, 0)
     assert await item_counts(db.factory, tenant) == (4, 1)
+    # The next run is a full pass and finds a thread that vanished without a trace.
+    del graph.posts[GENERAL]["3"]
+    graph.now = NOW + timedelta(hours=4)
+    result = await run()
+    assert (result.items_upserted, result.items_deleted) == (0, 1)
+    assert await item_counts(db.factory, tenant) == (3, 2)
+
+
+async def test_team_members_are_stored_for_the_threads(db: SqliteDb) -> None:
+    graph = FakeGraph()
+    engine = _with_credential(graph, make_engine(graph.adapter))
+    async with db.factory() as session, session.begin():
+        tenant = await seed_tenant(session)
+    graph.post(1, "one")
+
+    def directory(request: httpx.Request) -> httpx.Response | None:
+        if request.url.path.endswith("/organization"):
+            row = {"id": "tenant", "verifiedDomains": [{"name": "contoso.test"}]}
+        elif request.url.path.endswith("/members"):
+            row = {"userId": "ann", "email": "ann@contoso.test", "roles": [], "tenantId": "tenant"}
+        else:
+            return None
+        return httpx.Response(200, json={"value": [row]})
+
+    graph.overrides.append(directory)
+    run_id = await queue_run(db.factory, tenant)
+    result = await engine.run_sync(db.factory, sync_run_id=run_id, organization_id=tenant.org_id)
+    assert result.status == "completed", result.error_message
+    async with db.factory() as session:
+        principals = (await session.scalars(select(ExternalPrincipal))).all()
+    assert {(p.kind, p.provider_id, p.email) for p in principals} == {
+        ("group", TEAM, None),
+        ("user", "ann", "ann@contoso.test"),
+    }

@@ -38,10 +38,10 @@ Consent per team (`ChannelMessage.Read.Group`) exists only for
 [app-only access](https://learn.microsoft.com/en-us/microsoftteams/platform/graph-api/rsc/resource-specific-consent),
 which this version does not use.
 
-| Setting | Meaning |
-|---|---|
-| `channel_ids` (required) | Up to 100 values `<team id>/<channel id>`. An empty list is an error; it never means everything |
-| `history_months` | Threads with activity in this many past months, 1 to 120, default 12 |
+| Setting | Asked | Default | Meaning |
+|---|---|---|---|
+| `channel_ids` | Picked from a list after signing in | none | Up to 100 standard channels of the signed-in person's teams, stored as `<team id>/<channel id>`. Without a choice nothing is synced |
+| `history_months` | Advanced | 12 | Threads without activity in this many months are left out, 1 to 120 |
 
 ## Changes
 
@@ -51,16 +51,16 @@ which this version does not use.
 - A delta run asks the delta query, then reads the list of recently active threads down to the last
   run. A reply, an edit, or a deletion therefore updates the thread even if the delta query does not
   report replies. A thread with nothing readable left is removed.
-- A lost delta token (410, `syncStateNotFound`, or a rejected token), a new channel, or a break of
-  more than 210 days leads to a new read of the whole history window.
-- A channel removed from the settings: its threads are removed in the next run.
+- When Graph lost the delta position (410, `syncStateNotFound`, or a rejected token), the same run
+  still reads everything active since the last run from the list. Then it asks for a full pass.
+- Other channels, or a break of 210 days or more, lead to a full pass at once.
 
-**Not seen by a delta run:** messages that Microsoft removed completely (for example by a retention
-policy), threads that grew older than the history window, and threads of a deselected channel that
-can no longer be read. Start a full resync of the connection for these.
+Only a full pass finds messages that Microsoft removed completely (for example by a retention
+policy), threads that grew older than the history window, and threads of a deselected channel. It
+runs after a change of the settings and every `CONNECTOR_SYNC_FULL_PASS_DAYS` days.
 
-A chosen channel that was deleted or is no longer readable stops the run with a permission error.
-Remove it from the settings to go on.
+A chosen channel that was deleted or is no longer readable stops the run and asks the admin to
+choose the channels again.
 
 ## Access
 
@@ -73,7 +73,8 @@ Remove it from the settings to go on.
   a guest is what somebody typed in the invitation; it is
   [not kept in step](https://learn.microsoft.com/en-us/entra/external-id/user-properties) with the
   guest's real address, and Graph does not say that the guest owns it.
-- A deleted team has no members. A team that cannot be read is left out, so its stored members stay.
+- A deleted team has no members. A team that cannot be read is left out, so its stored members
+  stay; the access report shows how old they are.
 - A change of members needs no change of items: members are read at the end of every run.
 
 ## Limits
@@ -97,8 +98,8 @@ long as Graph asks. Only the global Microsoft cloud is supported.
   now describes only chats and says delegated access is not supported; the channel version, with
   delegated `ChannelMessage.Read.All`, is still listed in the
   [PowerShell reference](https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.teams/get-mgteamchannelmessagedelta).
-  Check the channel delta call with a test tenant before launch. If it answers 400, 404 with a lost
-  token code, or 410, the connector reads the window from the list instead. A 403 stops the run.
+  Check the channel delta call with a test tenant before launch. If it answers 400 or 410, the
+  connector works from the list instead. A 403 stops the run.
 
 ## What the tests cannot prove
 

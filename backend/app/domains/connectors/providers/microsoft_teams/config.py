@@ -73,7 +73,8 @@ def chosen_channels(credential: dict[str, Any], provider_source_id: str | None) 
         channels[channel.key] = channel
     if len(channels) > MAX_CHANNELS:
         raise ConnectorContentError(f"At most {MAX_CHANNELS} Microsoft Teams channels are allowed")
-    return list(channels.values())
+    # One fixed order: stored positions count channels, whatever order an admin picks them in.
+    return [channels[key] for key in sorted(channels)]
 
 
 def history_cutoff(credential: dict[str, Any], now: datetime) -> datetime:

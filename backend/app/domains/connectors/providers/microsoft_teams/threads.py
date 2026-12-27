@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from app.core.logging import get_logger
 from app.domains.connectors.providers.microsoft_teams.client import (
     MAX_MESSAGES_PER_PAGE,
     GraphNotFoundError,
@@ -20,7 +21,12 @@ from app.domains.connectors.providers.microsoft_teams.normalizer import (
     message_id,
     render_thread,
 )
-from app.domains.connectors.services.provider_adapter import ConnectorContentError
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
+    ConnectorPermissionError,
+)
+
+logger = get_logger("connectors.microsoft_teams")
 
 
 @dataclass(frozen=True)
@@ -37,6 +43,22 @@ def is_standard(channel: dict[str, Any]) -> bool:
     if not isinstance(membership_type, str):
         raise ConnectorContentError("Microsoft Graph sent a channel without a membership type")
     return membership_type == "standard"
+
+
+async def chosen_channel_name(graph: GraphSession, channel: ChannelRef) -> str | None:
+    """The channel's name, or None when it is not a standard channel and must be skipped."""
+    try:
+        details = await graph.channel(channel)
+    except ConnectorPermissionError as exc:
+        # Shown to the admin. Going on would hide that a chosen channel is no longer synced.
+        raise ConnectorPermissionError(
+            "A chosen Teams channel was deleted or is closed to the signed-in account. "
+            "Choose the channels again."
+        ) from exc
+    if not is_standard(details):
+        logger.info("connector.teams.channel_skipped", reason="not_a_standard_channel")
+        return None
+    return str(details.get("displayName") or "")
 
 
 async def _replies(
@@ -60,7 +82,7 @@ async def list_threads(
     channel: ChannelRef,
     *,
     url: str | None,
-    cutoff: datetime | None,
+    cutoff: datetime,
     page_size: int,
 ) -> ThreadPage:
     """One page of the channel's posts with replies, most recently active thread first.
@@ -76,8 +98,6 @@ async def list_threads(
         thread = Thread(channel, root, await _replies(graph, channel, root))
         threads[thread.id] = thread
     following = next_link(data, current=current, within=(channel.team_id, channel.channel_id))
-    if cutoff is None:
-        return ThreadPage(tuple(threads.values()), following)
     times = [thread.last_modified for thread in threads.values()]
     if times and times[0] < cutoff and times == sorted(times, reverse=True):
         following = None

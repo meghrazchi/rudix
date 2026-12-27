@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import Awaitable, Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -30,10 +29,10 @@ from app.domains.connectors.providers.microsoft_teams.normalizer import (
     build_item,
     render_thread,
 )
-from app.domains.connectors.providers.microsoft_teams.text_cache import ThreadTextCache
 from app.domains.connectors.providers.microsoft_teams.threads import thread_document
 from app.domains.connectors.schemas.access import GroupMembers
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
@@ -47,8 +46,8 @@ from app.domains.connectors.services.provider_adapter import (
 )
 
 _logger = get_logger("connectors.microsoft_teams")
-_DOWNLOAD_ATTEMPTS = 3
-_MAX_DOWNLOAD_WAIT_SECONDS = 10
+_MAX_KEPT_THREADS = 200
+_MAX_KEPT_TEXT_LENGTH = 100_000
 
 
 def _utc_now() -> datetime:
@@ -71,12 +70,12 @@ class MicrosoftTeamsAdapter(ConnectorProviderAdapter):
         *,
         transport: httpx.AsyncBaseTransport | None = None,
         now: Callable[[], datetime] = _utc_now,
-        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self._client = GraphClient(transport)
         self._now = now
-        self._sleep = sleep
-        self._texts = ThreadTextCache()
+        # The engine asks for each changed thread's text right after the page. Keeping it saves
+        # two more calls per thread to a channel that Microsoft limits to one per second.
+        self._texts: ScopedMemory[str] = ScopedMemory(max_entries=_MAX_KEPT_THREADS)
 
     def _items(
         self,
@@ -94,7 +93,8 @@ class MicrosoftTeamsAdapter(ConnectorProviderAdapter):
             if rendered is None:
                 empty.append(thread.item_id)
                 continue
-            self._texts.put(str(credential["access_token"]).strip(), thread.item_id, rendered)
+            if len(rendered[1]) <= _MAX_KEPT_TEXT_LENGTH:
+                self._texts.put(credential, thread.item_id, rendered[1])
             items.append(build_item(thread, rendered, context=context, channel_name=channel_name))
         return items, empty
 
@@ -144,7 +144,6 @@ class MicrosoftTeamsAdapter(ConnectorProviderAdapter):
                 graph,
                 cursor,
                 channels=chosen_channels(decrypted_credential, provider_source_id),
-                credential=decrypted_credential,
                 page_size=page_size,
                 now=self._now,
             )
@@ -159,7 +158,12 @@ class MicrosoftTeamsAdapter(ConnectorProviderAdapter):
             DeltaItem(provider_item_id=item_id, is_deleted=True)
             for item_id in (*empty, *step.deleted_ids)
         ]
-        return DeltaPage(items=changes, next_cursor=step.next_cursor, has_more=step.has_more)
+        return DeltaPage(
+            items=changes,
+            next_cursor=step.next_cursor,
+            has_more=step.has_more,
+            full_pass_needed=step.full_pass_needed,
+        )
 
     async def download_file_content(
         self,
@@ -172,23 +176,14 @@ class MicrosoftTeamsAdapter(ConnectorProviderAdapter):
         if parsed is None:
             return None
         channel, thread_id = parsed
-        token = str(decrypted_credential.get("access_token") or "").strip()
-        rendered = self._texts.pop(token, provider_item_id)
-        if rendered is None:
+        text = self._texts.pop(decrypted_credential, provider_item_id)
+        if text is None:
             async with self._client.session(decrypted_credential) as graph:
-                rendered = await self._patiently(lambda: thread_document(graph, channel, thread_id))
-        if rendered is None:
-            return None
-        return rendered[1].encode("utf-8"), f"{thread_id}.txt", "text/plain"
-
-    async def _patiently[T](self, call: Callable[[], Awaitable[T]]) -> T:
-        """Short waits only: the sync engine holds a transaction during a download."""
-        for _ in range(_DOWNLOAD_ATTEMPTS - 1):
-            try:
-                return await call()
-            except ConnectorRateLimitError as exc:
-                await self._sleep(min(exc.retry_after_seconds, _MAX_DOWNLOAD_WAIT_SECONDS))
-        return await call()
+                rendered = await thread_document(graph, channel, thread_id)
+            if rendered is None:
+                return None
+            text = rendered[1]
+        return text.encode("utf-8"), f"{thread_id}.txt", "text/plain"
 
     async def fetch_group_members(
         self, *, group_ids: Sequence[str], decrypted_credential: dict

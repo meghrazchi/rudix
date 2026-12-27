@@ -16,7 +16,7 @@ _TEAMS_PER_PAGE = 10
 
 async def _team_sources(graph: GraphSession, team: dict[str, Any]) -> list[ExternalSource]:
     team_id = str(team["id"]).lower()
-    team_name = str(team.get("displayName") or "").strip() or team_id
+    team_name = str(team.get("displayName") or "").strip() or "Unnamed team"
     sources = [
         ExternalSource(
             provider_source_id=team_id,
@@ -33,7 +33,7 @@ async def _team_sources(graph: GraphSession, team: dict[str, Any]) -> list[Exter
         sources.append(
             ExternalSource(
                 provider_source_id=channel.key,
-                name=str(row.get("displayName") or "").strip() or channel.channel_id,
+                name=str(row.get("displayName") or "").strip() or "Unnamed channel",
                 source_type="channel",
                 parent_provider_source_id=team_id,
                 metadata={"selectable": True, "team_name": team_name},

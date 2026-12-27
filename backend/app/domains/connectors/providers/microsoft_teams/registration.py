@@ -55,23 +55,25 @@ REGISTRATION = ProviderRegistration(
                 "minItems": 1,
                 "maxItems": 100,
                 "title": "Channels",
-                "description": (
-                    "Channels to sync, each as <team id>/<channel id>. Required: "
-                    "nothing is synced without a choice."
-                ),
+                "description": "The team channels Rudix reads. Nothing is read without a choice.",
             },
             "history_months": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 120,
                 "default": 12,
-                "title": "History (months)",
-                "description": "Read threads with activity in this many past months.",
+                "title": "How many months back",
+                "description": "Conversations without activity in this time are left out.",
             },
         },
         "required": ["channel_ids"],
         "additionalProperties": False,
     },
+    reports_access=True,
+    source_field="channel_ids",
+    app_console_url=(
+        "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+    ),
     oauth=ProviderOAuthConfig(
         # Teams has no personal accounts, so only work and school accounts may sign in.
         authorization_endpoint=(

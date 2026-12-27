@@ -12,8 +12,10 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from app.domains.connectors.providers.microsoft_teams import delta_pass, text_cache
+from app.domains.connectors.providers.microsoft_teams import adapter as adapter_module
+from app.domains.connectors.providers.microsoft_teams import delta_pass
 from app.domains.connectors.providers.microsoft_teams.adapter import MicrosoftTeamsAdapter
+from app.domains.connectors.sdk.content_hash import hash_text
 from app.domains.connectors.sdk.testing import run_adapter_contract_suite
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
@@ -63,12 +65,9 @@ class FakeGraph:
         self.overrides: list[Callable[[httpx.Request], httpx.Response | None]] = []
         self.delta_reports = True
         self.adapter = MicrosoftTeamsAdapter(
-            transport=httpx.MockTransport(self.handle), now=lambda: self.now, sleep=self.slept
+            transport=httpx.MockTransport(self.handle), now=lambda: self.now
         )
-        self.sleeps: list[float] = []
-
-    async def slept(self, seconds: float) -> None:
-        self.sleeps.append(seconds)
+        self.full_pass_needed = False
 
     # -- content --
 
@@ -180,9 +179,11 @@ class FakeGraph:
                     deleted.add(change.provider_item_id)
                 else:
                     items[change.provider_item_id] = change.item
-            cursor = json.loads(json.dumps(page.next_cursor))
+            cursor = json.loads(json.dumps(page.next_cursor or {}))
+            self.full_pass_needed = page.full_pass_needed
             if not page.has_more:
                 return items, deleted, cursor
+            assert not page.full_pass_needed
 
     async def text(self, item_id: str) -> str:
         found = await self.adapter.download_file_content(
@@ -194,7 +195,12 @@ class FakeGraph:
 
 
 def credential(channels: list[str], **config: Any) -> dict[str, Any]:
-    return {"access_token": TOKEN, "channel_ids": channels, **config}
+    return {
+        "access_token": TOKEN,
+        "connection_scope": "org-a:1",
+        "channel_ids": channels,
+        **config,
+    }
 
 
 def answer_once(
@@ -387,13 +393,12 @@ async def test_threads_only_the_delta_names_are_read_one_by_one(graph: FakeGraph
 @pytest.mark.parametrize(
     ("status", "code"), [(410, "Gone"), (404, "syncStateNotFound"), (400, "BadRequest")]
 )
-async def test_lost_delta_position_reads_the_channel_again(
-    graph: FakeGraph, status: int, code: str
-) -> None:
+async def test_lost_delta_position_loses_nothing(graph: FakeGraph, status: int, code: str) -> None:
     for number in range(1, 6):
         graph.post(number, f"post {number}", NOW - timedelta(days=number))
     _, cursor = await graph.full([GENERAL])
     _, _, cursor = await graph.delta_run(cursor, [GENERAL])
+    assert not graph.full_pass_needed
     graph.now = NOW + timedelta(days=3)
     graph.reply(5, 50, "while the token was lost")
     graph.touch(graph.posts[GENERAL]["1"], 1, deletedDateTime=iso(graph.now))
@@ -403,41 +408,56 @@ async def test_lost_delta_position_reads_the_channel_again(
             lambda: httpx.Response(status, json={"error": {"code": code}}),
         )
     )
-    changed, deleted, cursor = await graph.delta_run(cursor, [GENERAL])
-    assert set(changed) == {f"{GENERAL}/{number}" for number in range(2, 6)}
+    changed, deleted, _ = await graph.delta_run(cursor, [GENERAL])
+    # The changes arrive at once; what vanished without a trace needs the full pass.
+    assert set(changed) == {f"{GENERAL}/5"}
     assert deleted == {f"{GENERAL}/1"}
+    assert graph.full_pass_needed
+
+
+async def test_lost_position_in_one_channel_is_remembered_to_the_end(graph: FakeGraph) -> None:
+    _, cursor = await graph.full([GENERAL, RANDOM])
+    _, _, cursor = await graph.delta_run(cursor, [GENERAL, RANDOM])
+    graph.overrides.append(answer_once(lambda url: "/delta" in url, lambda: httpx.Response(410)))
+    await graph.delta_run(cursor, [GENERAL, RANDOM])
+    assert graph.full_pass_needed
+
+
+async def test_refused_first_delta_request_falls_back_to_the_list(graph: FakeGraph) -> None:
+    graph.post(1, "one", NOW - timedelta(days=9))
+    _, cursor = await graph.full([GENERAL])
+    graph.now = NOW + timedelta(days=1)
+    graph.reply(1, 10, "answer")
+    graph.overrides.append(
+        lambda request: httpx.Response(400) if "/delta" in str(request.url) else None
+    )
+    changed, _, cursor = await graph.delta_run(cursor, [GENERAL])
+    assert set(changed) == {f"{GENERAL}/1"}
+    assert not graph.full_pass_needed
     assert cursor["channels"][GENERAL] == {"since": graph.now.isoformat(), "link": None}
 
 
-async def test_a_long_break_reads_the_channel_again(graph: FakeGraph) -> None:
-    graph.post(1, "one")
+async def test_a_cursor_that_does_not_fit_asks_for_a_full_pass(graph: FakeGraph) -> None:
     _, cursor = await graph.full([GENERAL])
-    graph.now = NOW + timedelta(days=211)
-    changed, _, _ = await graph.delta_run(cursor, [GENERAL])
-    assert set(changed) == {f"{GENERAL}/1"}
-    assert not any("/delta" in call for call in graph.calls)
+    calls = len(graph.calls)
 
+    async def ask(cursor: dict, channels: list[str]) -> None:
+        assert await graph.delta_run(cursor, channels) == ({}, set(), {})
+        assert graph.full_pass_needed
 
-async def test_changed_channel_choice(graph: FakeGraph) -> None:
-    for number in range(1, 4):
-        graph.post(number, "general", NOW - timedelta(days=500))
-        graph.post(number, "random", NOW - timedelta(days=40), key=RANDOM)
-    _, cursor = await graph.full([GENERAL], history_months=24)
-    changed, deleted, cursor = await graph.delta_run(cursor, [RANDOM])
-    assert set(changed) == {f"{RANDOM}/{number}" for number in range(1, 4)}
-    assert deleted == {f"{GENERAL}/{number}" for number in range(1, 4)}
-    assert set(cursor["channels"]) == {RANDOM}
-    # A deselected channel that cannot be read any more does not block the others.
-    del graph.posts[RANDOM]
-    _, deleted, cursor = await graph.delta_run(cursor, [GENERAL])
-    assert deleted == set()
-    assert set(cursor["channels"]) == {GENERAL}
+    await ask({"token": "unknown"}, [GENERAL])
+    await ask(cursor, [RANDOM])
+    await ask(cursor, [GENERAL, RANDOM])
+    await ask({"phase": "delta", "states": {GENERAL: {}}}, [RANDOM])
+    graph.now = NOW + timedelta(days=210)
+    await ask(cursor, [GENERAL])
+    assert len(graph.calls) == calls
 
 
 async def test_unreadable_chosen_channel_stops_the_delta_run(graph: FakeGraph) -> None:
     _, cursor = await graph.full([GENERAL])
     del graph.posts[GENERAL]
-    with pytest.raises(ConnectorPermissionError):
+    with pytest.raises(ConnectorPermissionError, match="Choose the channels again"):
         await graph.delta_run(cursor, [GENERAL])
 
 
@@ -450,31 +470,37 @@ async def test_delta_round_needs_an_end_link(graph: FakeGraph) -> None:
         await graph.delta_run(cursor, [GENERAL])
 
 
-async def test_damaged_position_is_an_error(graph: FakeGraph) -> None:
-    cursor = {"phase": "idle", "channels": {"not a channel": {"since": "x", "link": None}}}
-    with pytest.raises(ConnectorContentError, match="position"):
-        await graph.delta_run(cursor, [GENERAL])
-
-
 async def test_download_reads_the_thread_when_the_text_is_not_kept(
     graph: FakeGraph, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(text_cache, "_MAX_TEXT_LENGTH", 10)
+    monkeypatch.setattr(adapter_module, "_MAX_KEPT_TEXT_LENGTH", 10)
     graph.post(1, "a long enough text")
     graph.reply(1, 2, "answer")
     items, _ = await graph.full([GENERAL])
     item_id = f"{GENERAL}/1"
-    limited = lambda: httpx.Response(429, headers={"Retry-After": "30"})  # noqa: E731
-    graph.overrides.append(answer_once(lambda url: "/messages/1" in url, limited))
-    text = await graph.text(item_id)
-    assert graph.sleeps == [10]
-    from app.domains.connectors.sdk.content_hash import hash_text
-
-    assert hash_text(text) == items[item_id].content_hash
-
-    graph.overrides.append(lambda request: limited())
+    assert hash_text(await graph.text(item_id)) == items[item_id].content_hash
+    # The engine waits and tries again, so a refusal is passed on.
+    graph.overrides.append(lambda request: httpx.Response(429, headers={"Retry-After": "30"}))
     with pytest.raises(ConnectorRateLimitError):
         await graph.text(item_id)
+
+
+async def test_kept_text_never_reaches_another_connection(graph: FakeGraph) -> None:
+    """Two organizations signed in with the same account: same token, separate memory."""
+    graph.post(1, "ours")
+    await graph.full([GENERAL])
+    graph.overrides.append(lambda request: httpx.Response(404))
+
+    async def read(scope: str) -> Any:
+        return await graph.adapter.download_file_content(
+            provider_item_id=f"{GENERAL}/1",
+            mime_type=None,
+            decrypted_credential=credential([GENERAL], connection_scope=scope),
+        )
+
+    assert await read("org-b:2") is None
+    found = await read("org-a:1")
+    assert found is not None and b"ours" in found[0]
 
 
 async def test_download_without_a_document(graph: FakeGraph) -> None:
@@ -487,16 +513,5 @@ async def test_download_without_a_document(graph: FakeGraph) -> None:
         )
 
 
-def test_kept_texts_are_separate_and_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(text_cache, "_MAX_ENTRIES", 2)
-    cache = text_cache.ThreadTextCache()
-    for number in range(3):
-        cache.put("one", str(number), ("t", str(number)))
-    assert cache.pop("two", "2") is None
-    assert cache.pop("one", "0") is None
-    assert cache.pop("one", "2") == ("t", "2")
-    assert cache.pop("one", "2") is None
-
-
 def test_delta_reach_stays_inside_eight_months() -> None:
-    assert delta_pass._DELTA_REACH < timedelta(days=240)
+    assert delta_pass.DELTA_REACH < timedelta(days=240)

@@ -15,22 +15,21 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from app.core.logging import get_logger
 from app.domains.connectors.providers.microsoft_teams.client import GraphSession
 from app.domains.connectors.providers.microsoft_teams.config import (
     ChannelRef,
     history_cutoff,
-    parse_channel,
 )
 from app.domains.connectors.providers.microsoft_teams.normalizer import Thread, parse_time
-from app.domains.connectors.providers.microsoft_teams.threads import is_standard, list_threads
+from app.domains.connectors.providers.microsoft_teams.threads import (
+    chosen_channel_name,
+    list_threads,
+)
 from app.domains.connectors.services.provider_adapter import ConnectorContentError
 
 PHASE_FULL = "full"
 # Clock differences between Rudix and Microsoft, and changes that show up late.
 OVERLAP = timedelta(minutes=10)
-
-logger = get_logger("connectors.microsoft_teams")
 
 
 @dataclass(frozen=True)
@@ -78,11 +77,10 @@ async def full_step(
     channel = channels[cursor["index"]]
     started_at = parse_time(cursor["started_at"])
     if cursor["stage"] == "all" and cursor["next"] is None:
-        details = await graph.channel(channel)
-        if not is_standard(details):
-            log_skipped_channel()
+        name = await chosen_channel_name(graph, channel)
+        if name is None:
             return FullStep((), "", _advance(cursor, skip_channel=True))
-        cursor = {**cursor, "name": str(details.get("displayName") or "")}
+        cursor = {**cursor, "name": name}
     recent = cursor["stage"] == "recent"
     page = await list_threads(
         graph,
@@ -93,14 +91,3 @@ async def full_step(
     )
     following = {**cursor, "next": page.next} if page.next else _advance(cursor)
     return FullStep(page.threads, cursor["name"], following)
-
-
-def log_skipped_channel() -> None:
-    logger.info("connector.teams.channel_skipped", reason="not_a_standard_channel")
-
-
-def stored_channel(key: str) -> ChannelRef:
-    channel = parse_channel(key)
-    if channel is None:
-        raise ConnectorContentError("The stored Teams sync position is not valid")
-    return channel

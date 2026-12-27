@@ -59,6 +59,10 @@ def test_channel_settings() -> None:
     chosen = config.chosen_channels({"channel_ids": f"{upper}, {GENERAL}\n"}, None)
     assert [channel.key for channel in chosen] == [GENERAL]
     assert config.chosen_channels({}, GENERAL) == [CHANNEL]
+    pair = [GENERAL.replace("general", "z"), GENERAL]
+    assert config.chosen_channels({"channel_ids": pair}, None) == config.chosen_channels(
+        {"channel_ids": pair[::-1]}, None
+    )
     for bad in (None, [], "", {"a": 1}, [TEAM], [f"{TEAM}/19:x@thread.v2"], ["../x"], [None]):
         with pytest.raises(ConnectorContentError):
             config.chosen_channels({"channel_ids": bad}, None)
@@ -79,7 +83,8 @@ def test_registration_and_plugin() -> None:
     registration = default_provider_registry.require("microsoft-teams")
     assert registration.oauth is not None
     assert not any("Write" in scope for scope in registration.oauth.allowed_scopes)
-    assert registration.config_schema["required"] == ["channel_ids"]
+    assert registration.source_field == "channel_ids"
+    assert registration.reports_access
     adapter = default_sync_adapter_registry.require("microsoft-teams")
     assert isinstance(adapter, MicrosoftTeamsAdapter)
     assert adapter._now().tzinfo is UTC
@@ -185,7 +190,7 @@ async def test_replies_are_complete() -> None:
     )
     responses = [httpx.Response(200, json=page) for page in pages]
     async with graph_client(*responses).session(CREDENTIAL) as graph:
-        page = await list_threads(graph, CHANNEL, url=None, cutoff=None, page_size=500)
+        page = await list_threads(graph, CHANNEL, url=None, cutoff=NOW, page_size=500)
     assert [[reply["id"] for reply in thread.replies] for thread in page.threads] == [
         ["3", "4"],
         ["5"],
@@ -418,8 +423,8 @@ async def test_discovery() -> None:
     assert first.sources[0].metadata == {"selectable": False, "archived": True}
     second = await find(page_size=1, cursor=first.next_cursor)
     assert [source.name for source in second.sources] == [
-        OTHER_TEAM,
-        "19:nameless@thread.tacv2",
+        "Unnamed team",
+        "Unnamed channel",
     ]
     last = await find(cursor=second.next_cursor)
     assert (last.sources, last.next_cursor) == ([], None)
