@@ -53,6 +53,12 @@ def _clear_failed(ext_item: ExternalItem | None) -> None:
         ext_item.ingest_attempts = 0
 
 
+def _log_id(ext_item: ExternalItem | None) -> str | None:
+    """How logs name an item. Its id in the source may hold a path or a name, and so may the
+    message of an unexpected error: neither is logged."""
+    return str(ext_item.id) if ext_item is not None else None
+
+
 def _provider_key(run: ConnectorSyncRun) -> str | None:
     return getattr(getattr(run.connection, "provider", None), "key", None)
 
@@ -103,7 +109,7 @@ class SyncWriter:
             provider_key=norm_item.provider_key,
             connection_id=str(connection_id or run.connection_id),
             external_source_id=source_id_str(run),
-            external_item_id=str(ext_item.id) if ext_item is not None else None,
+            external_item_id=_log_id(ext_item),
             sync_run_id=str(run.id),
             organization_id=str(run.organization_id),
             **log_fields,
@@ -169,8 +175,8 @@ class SyncWriter:
             )
             _logger.warning(
                 "connector.ingestion.download_failed",
-                provider_item_id=norm_item.provider_item_id,
-                error=str(exc)[:200],
+                external_item_id=_log_id(ext_item),
+                error=exc.__class__.__name__,
             )
             return None
 
@@ -209,7 +215,7 @@ class SyncWriter:
             _logger.warning(
                 "connector.ingestion.no_uploader_user",
                 connection_id=str(connection.id),
-                provider_item_id=norm_item.provider_item_id,
+                external_item_id=_log_id(ext_item),
             )
             return None
         if ext_item is None:
@@ -235,7 +241,7 @@ class SyncWriter:
                 )
             _logger.info(
                 "connector.ingestion.result",
-                provider_item_id=norm_item.provider_item_id,
+                external_item_id=_log_id(ext_item),
                 document_id=str(result.document_id) if result.document_id else None,
                 status=result.status,
             )
@@ -261,8 +267,8 @@ class SyncWriter:
             )
             _logger.error(
                 "connector.ingestion.bridge_error",
-                provider_item_id=norm_item.provider_item_id,
-                error=str(exc)[:300],
+                external_item_id=_log_id(ext_item),
+                error=exc.__class__.__name__,
             )
         return None
 
