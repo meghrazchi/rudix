@@ -20,6 +20,7 @@ import pytest_asyncio
 from sqlalchemy import select
 
 from app.core.config import settings
+from app.domains.connectors.services.sync import pulse
 from app.models.connector import ExternalItem
 from app.models.connector_sync import ConnectorSyncRun
 from app.models.document import Document
@@ -45,6 +46,13 @@ TOTAL = 20_000
 async def db(sqlite_template_db: Path, tmp_path: Path) -> AsyncIterator[SqliteDb]:
     async for value in sqlite_factory(sqlite_template_db, tmp_path):
         yield value
+
+
+@pytest.fixture(autouse=True)
+def no_heartbeat(monkeypatch: pytest.MonkeyPatch) -> None:
+    """On a busy host these runs last long enough for a heartbeat. It writes from a second
+    connection, which SQLite refuses while a page is stored; PostgreSQL only locks the row."""
+    monkeypatch.setattr(pulse, "BEAT_SECONDS", 3600.0)
 
 
 @pytest.fixture
