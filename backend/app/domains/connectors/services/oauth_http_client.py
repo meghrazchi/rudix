@@ -7,7 +7,7 @@ from urllib.parse import quote
 import httpx
 
 from app.core.config import ConnectorOAuthClientSettings, settings
-from app.domains.connectors.schemas.connectors import ProviderOAuthConfig
+from app.domains.connectors.schemas.connectors import ConnectedAccountRequest, ProviderOAuthConfig
 from app.domains.connectors.schemas.credentials import OAuthTokenResponse
 from app.domains.connectors.services.oauth_lifecycle import (
     OAuthLifecycleError,
@@ -135,6 +135,25 @@ class HttpOAuthTokenClient:
                 "accessible-resources endpoint returned an unexpected payload"
             )
         return data
+
+    async def fetch_connected_account(
+        self, *, access_token: str, request: ConnectedAccountRequest
+    ) -> dict[str, str]:
+        """The values of the account a new token is for, such as its id."""
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
+                response = await client.request(
+                    "GET" if request.body is None else "POST",
+                    request.endpoint,
+                    json=request.body,
+                    headers={**request.headers, "Authorization": f"Bearer {access_token}"},
+                )
+                response.raise_for_status()
+                data = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise OAuthLifecycleError("the account of the sign-in could not be read") from exc
+        found = {name: _at_path(data, path) for name, path in request.fields.items()}
+        return {name: value for name, value in found.items() if value}
 
     async def revoke(
         self,

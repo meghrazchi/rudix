@@ -66,18 +66,25 @@ LINK = ProviderAccountLink(scopes=("who",))
 @dataclass
 class DemoAdapter(FakeProviderAdapter):
     account: str | None = "u-ann"
+    # The account the connections signed in with.
+    connected: str | Exception | None = "u-sync"
     error: Exception | None = None
     values: dict[str, str] = field(default_factory=dict)
     values_error: Exception | None = None
     read: list[dict[str, Any]] = field(default_factory=list)
 
     async def account_link_values(self, *, decrypted_credential: dict) -> dict[str, str]:
-        assert decrypted_credential["access_token"] == CONNECTION_TOKEN
+        assert decrypted_credential["access_token"] != MEMBER_TOKEN
         if self.values_error is not None:
             raise self.values_error
         return self.values
 
     async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        if not sign_in:
+            assert decrypted_credential["access_token"] != MEMBER_TOKEN
+            if isinstance(self.connected, Exception):
+                raise self.connected
+            return self.connected
         self.read.append({"credential": decrypted_credential, "sign_in": sign_in})
         if self.error is not None:
             raise self.error
@@ -94,6 +101,7 @@ class Demo:
     clients: list[ConnectorOAuthClientSettings] = field(default_factory=lambda: [CLIENT])
     token_answer: Callable[[httpx.Request], httpx.Response] | None = None
     revoke_status: int = 200
+    tenant: str | None = "t-1"
     has_token_client: bool = True
     requests: list[httpx.Request] = field(default_factory=list)
 
@@ -134,6 +142,8 @@ class Demo:
 
     def answer(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
+        if request.url.path == "/me":
+            return httpx.Response(200, json={"tenant": {"id": self.tenant}})
         if request.url.path == "/revoke":
             return httpx.Response(self.revoke_status)
         if self.token_answer is not None:

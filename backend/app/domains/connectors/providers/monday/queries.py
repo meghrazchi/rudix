@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+API_VERSION = "2026-10"
 # Items ask for this many comments at once; an item with more is read again on its own.
 UPDATES_WITH_ITEM = 25
 UPDATES_PER_PAGE = 100
@@ -159,7 +160,9 @@ DOC_ID = Query("query DocId($ids: [ID!]!) { docs(object_ids: $ids) { id object_i
 DOC_TEXT = Query(
     "query DocText($id: ID!) { export_markdown_from_doc(docId: $id) { success markdown } }"
 )
-OWN_ACCOUNT = Query("query OwnAccount { me { id status } }")
+# Kept with a connection: which monday.com account it reads.
+ACCOUNT_KEY = "monday_account_id"
+OWN_ACCOUNT = Query("query OwnAccount { me { id status account { id } } }")
 FILE = Query("query File($ids: [ID!]!) { assets(ids: $ids) { id name file_size public_url } }")
 TEAM_PEOPLE = Query(
     f"""query TeamPeople($ids: [ID!]!, $page: Int!) {{

@@ -212,7 +212,8 @@ class ConnectorProviderAdapter(ABC):
         """Optional: values the sign-in of a member needs from the source itself.
 
         They fill the ``{name}`` parts of ``ProviderAccountLink.endpoint_params``, such as the
-        tenant this connection reads. Called with the credential of the connection.
+        tenant this connection reads, and ``read_own_account`` finds them in its credential.
+        Called with the credential of the connection.
         """
         return {}
 
@@ -220,7 +221,8 @@ class ConnectorProviderAdapter(ABC):
         """Optional: which account just signed in, for ``ProviderRegistration.account_link``.
 
         ``decrypted_credential`` holds the settings of the connection and the token of the
-        member, never the token of the connection. ``sign_in`` is what the token answer said:
+        member. For ``shares_grant`` it is also asked with the credential of the connection, to
+        know which account that is; ``sign_in`` is empty then. ``sign_in`` is what the token answer said:
         ``account_id`` and the fields of ``token_metadata_fields``. Return the id that
         ``ItemAccess.readers`` uses for this person, from one call to the provider. Return None
         for an account that must not match: a bot or app, a blocked account, or an account of

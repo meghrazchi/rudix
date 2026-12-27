@@ -9,8 +9,14 @@ from app.domains.connectors.providers.monday.config import (
     MAX_MB,
     MIME_TYPES,
 )
+from app.domains.connectors.providers.monday.queries import (
+    ACCOUNT_KEY,
+    API_VERSION,
+    OWN_ACCOUNT,
+)
 from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
+    ConnectedAccountRequest,
     ProviderCapabilities,
     ProviderOAuthConfig,
     ProviderRateLimit,
@@ -118,7 +124,8 @@ REGISTRATION = ProviderRegistration(
     # The Developer Center itself has another address in every account; this page leads there.
     app_console_url="https://developer.monday.com/apps/docs/the-developer-center",
     account_link=ProviderAccountLink(
-        scopes=("me:read",),
+        # The second one names the account, so that a person of another account is refused.
+        scopes=("me:read", "account:read"),
         # Giving a token back ends the whole permission of that account.
         shares_grant=True,
     ),
@@ -131,5 +138,12 @@ REGISTRATION = ProviderRegistration(
         required_scopes=_SCOPES,
         use_pkce=True,
         refresh_sends_scope=False,
+        # The token answer does not name the account.
+        connected_account=ConnectedAccountRequest(
+            endpoint="https://api.monday.com/v2",
+            body={"query": OWN_ACCOUNT.text, "variables": {}},
+            headers={"API-Version": API_VERSION},
+            fields={ACCOUNT_KEY: "data.me.account.id"},
+        ),
     ),
 )

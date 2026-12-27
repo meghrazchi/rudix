@@ -9,6 +9,8 @@ from app.core.config import ConnectorOAuthClientSettings, settings
 from app.domains.connectors.schemas.connectors import ProviderRegistration
 
 CALLBACK_PATH = "/connectors/oauth/callback"
+# In the metadata of a credential: the member who did this sign-in of the connection.
+SIGNED_IN_BY = "signed_in_by"
 _STATE_PREFIX = "link_"
 _STATE_DOMAIN = "connector-account-link:"
 
@@ -40,5 +42,10 @@ def tenant_of(
     """The workspace or host a connection reads. Ids of people are only valid within it."""
     if registration.oauth is None:
         return {}
-    names = {*registration.oauth.endpoint_params, *registration.oauth.token_metadata_fields}
+    account = registration.oauth.connected_account
+    names = {
+        *registration.oauth.endpoint_params,
+        *registration.oauth.token_metadata_fields,
+        *(account.fields if account is not None else ()),
+    }
     return {name: str((metadata or {}).get(name) or "") for name in sorted(names)}

@@ -9,6 +9,7 @@ session has to finish it.
 from __future__ import annotations
 
 import secrets
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -21,6 +22,7 @@ from app.auth.source_access import SourceAccessPolicy
 from app.domains.connectors.audit import ConnectorAuditAction
 from app.domains.connectors.repositories.account_links import AccountLinkRepository
 from app.domains.connectors.schemas.connectors import ProviderRegistration
+from app.domains.connectors.services.account_link_grants import SharedGrants
 from app.domains.connectors.services.account_link_rules import (
     callback_url,
     new_state,
@@ -46,7 +48,10 @@ from app.domains.connectors.services.setup import ConnectorSetupService
 from app.models.connector import ConnectorConnection
 from app.models.connector_account_link import ConnectorAccountLink
 from app.models.enums import ConnectorConnectionStatus
-from app.workers.base_task import TransientTaskError
+from app.workers.base_task import PermanentTaskError, TransientTaskError
+
+# Which of these connections the caller may see; the access rules of the organization decide.
+MaySee = Callable[[Sequence[ConnectorConnection]], Awaitable[set[UUID]]]
 
 
 @dataclass(frozen=True)
@@ -78,21 +83,40 @@ class AccountLinkService:
         self.setup = setup
         self.lifecycle = lifecycle
         self.links = links or AccountLinkRepository()
+        self.grants = SharedGrants(setup=setup, lifecycle=lifecycle, links=self.links)
         self.accounts = OwnAccountReader(lifecycle=lifecycle, adapters=setup.adapter_registry)
 
     async def sources(
-        self, session: AsyncSession, *, organization_id: UUID, user_id: UUID, is_admin: bool
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        user_id: UUID,
+        is_admin: bool,
+        may_see: MaySee,
     ) -> list[SourceStatus]:
-        """Where the member linked an account, or could."""
+        """Where the member linked an account, or could. A linked source always stays in the
+        list, so that the link can be removed."""
         found = []
-        for source in await self.links.sources_of(
+        stored = await self.links.sources_of(
             session, organization_id=organization_id, user_id=user_id
-        ):
+        )
+        shown = await may_see([source.connection for source in stored])
+        kept_out: dict[str, bool] = {}
+        for source in stored:
             connection, linked = source.connection, source.linked_at is not None
             registration = self.setup.provider_registry.get(connection.provider.key)
             offered = registration is not None and self._is_offered(connection, registration)
             if offered and registration is not None and not linked:
-                offered = not _keeps_out(registration, connection, user_id, is_admin)
+                if registration.key not in kept_out:
+                    kept_out[registration.key] = await self.grants.keep_out(
+                        session,
+                        registration,
+                        organization_id=organization_id,
+                        user_id=user_id,
+                        is_admin=is_admin,
+                    )
+                offered = connection.id in shown and not kept_out[registration.key]
             if not linked and not offered:
                 continue
             found.append(
@@ -116,10 +140,22 @@ class AccountLinkService:
         connection_id: UUID,
         user_id: UUID,
         is_admin: bool,
+        may_see: MaySee,
         now: datetime | None = None,
     ) -> LinkStart:
+        connection = await self.setup.repository.get_connection(
+            session, organization_id=organization_id, connection_id=connection_id
+        )
+        if connection is None or connection_id not in await may_see([connection]):
+            raise AccountLinkError("connection_not_found")
         offer = await self._offer(session, organization_id, connection_id)
-        if _keeps_out(offer.registration, offer.connection, user_id, is_admin):
+        if await self.grants.keep_out(
+            session,
+            offer.registration,
+            organization_id=organization_id,
+            user_id=user_id,
+            is_admin=is_admin,
+        ):
             raise AccountLinkError("not_needed")
         if await self.links.get(
             session, organization_id=organization_id, connection_id=connection_id, user_id=user_id
@@ -143,6 +179,11 @@ class AccountLinkService:
             "tenant": tenant_of(offer.registration, offer.metadata),
             "values": values,
         }
+        link = offer.registration.account_link
+        if link is not None and link.shares_grant:
+            config["connected"] = await self.grants.connected_accounts(
+                session, offer.registration, organization_id=organization_id
+            )
         query = {
             "response_type": "code",
             "client_id": offer.client.client_id,
@@ -198,6 +239,14 @@ class AccountLinkService:
             if not code:
                 raise AccountLinkError("sign_in_cancelled")
             offer = await self._offer(session, organization_id, connection_id, sign_in)
+            if await self.grants.keep_out(
+                session,
+                offer.registration,
+                organization_id=organization_id,
+                user_id=user_id,
+                is_admin=False,
+            ):
+                raise AccountLinkError("not_needed")
             # Providers can be slow: give the database connection back first.
             await session.commit()
             account = await self.accounts.read(offer, sign_in, state, code)
@@ -303,9 +352,9 @@ class AccountLinkService:
     async def _values(
         self, session: AsyncSession, offer: LinkOffer, organization_id: UUID, connection_id: UUID
     ) -> dict[str, str]:
-        """What the address of the sign-in needs from the source, such as the tenant."""
+        """What the sign-in needs to know from the source, such as the tenant."""
         link, key = offer.registration.account_link, offer.registration.key
-        if link is None or not link.endpoint_params:
+        if link is None or not (link.endpoint_params or link.shares_grant):
             return {}
         try:
             _, credential = await self.setup.credential_for_call(
@@ -321,7 +370,12 @@ class AccountLinkService:
                 ),
                 CALL_SECONDS,
             )
-        except (OAuthLifecycleError, ConnectorCredentialError, TransientTaskError) as exc:
+        except (
+            OAuthLifecycleError,
+            ConnectorCredentialError,
+            TransientTaskError,
+            PermanentTaskError,
+        ) as exc:
             # Nothing the member can repair; the admins see the state of the connection.
             raise AccountLinkError("source_unavailable") from exc
 
@@ -398,19 +452,3 @@ class AccountLinkService:
             resource_id=connection_id,
             metadata=metadata,
         )
-
-
-def _keeps_out(
-    registration: ProviderRegistration,
-    connection: ConnectorConnection,
-    user_id: UUID,
-    is_admin: bool,
-) -> bool:
-    """Where a second sign-in of the connected account would end the sync, the people who may
-    have connected it cannot link. Owners and admins see everything anyway."""
-    link = registration.account_link
-    return (
-        link is not None
-        and link.shares_grant
-        and (is_admin or connection.created_by_user_id == user_id)
-    )

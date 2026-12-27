@@ -5,6 +5,7 @@ Every answer is about the caller only. That somebody else uses an account is sai
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Annotated
 from uuid import UUID
@@ -17,7 +18,7 @@ from app.auth.credential_scopes import SERVICE_ACCOUNT_PROVIDER
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.db.session import get_db_session
-from app.domains.connectors.services.account_link import AccountLinkService
+from app.domains.connectors.services.account_link import AccountLinkService, MaySee
 from app.domains.connectors.services.account_link_sign_in import AccountLinkError
 from app.interfaces.http.connectors import (
     _ADMIN_ROLES,
@@ -27,7 +28,9 @@ from app.interfaces.http.connectors import (
     _service,
     _setup_service,
     _user_id,
+    _visible_connection_ids,
 )
+from app.models.connector import ConnectorConnection
 from app.rate_limit import RateLimitScope, enforce_rate_limit
 
 _STATUS = {
@@ -108,6 +111,13 @@ def _is_admin(principal: AuthenticatedPrincipal) -> bool:
     return not set(principal.roles).isdisjoint(_ADMIN_ROLES)
 
 
+def _may_see(principal: AuthenticatedPrincipal, session: AsyncSession) -> MaySee:
+    async def visible(connections: Sequence[ConnectorConnection]) -> set[UUID]:
+        return await _visible_connection_ids(principal, session, connections)
+
+    return visible
+
+
 def _refused(exc: AccountLinkError) -> HTTPException:
     retry = exc.retry_after_seconds
     return HTTPException(
@@ -128,6 +138,7 @@ async def list_account_links(
         organization_id=_org_id(principal),
         user_id=_user_id(principal),
         is_admin=is_admin,
+        may_see=_may_see(principal, db_session),
     )
     return LinkableSourceListResponse(
         items=[
@@ -176,6 +187,7 @@ async def start_account_link(
             connection_id=connection_id,
             user_id=_user_id(principal),
             is_admin=_is_admin(principal),
+            may_see=_may_see(principal, db_session),
         )
     except AccountLinkError as exc:
         raise _refused(exc) from exc

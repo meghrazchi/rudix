@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.account_link import ProviderAccountLink
@@ -50,6 +50,20 @@ class ProviderCapabilities(BaseModel):
 
     def supports(self, capability: ConnectorCapability) -> bool:
         return capability in self.capabilities
+
+
+class ConnectedAccountRequest(BaseModel):
+    """One call after the sign-in of a connection, when the token answer does not say which
+    account of the provider it is for."""
+
+    model_config = ConfigDict(frozen=True)
+
+    endpoint: str = Field(pattern=r"^https://")
+    # Sent as JSON with POST; without it the call is a GET.
+    body: dict[str, Any] | None = None
+    headers: dict[str, str] = Field(default_factory=dict)
+    # Credential key -> dotted path in the answer, as in ``token_metadata_fields``.
+    fields: dict[str, str]
 
 
 class ProviderOAuthConfig(BaseModel):
@@ -111,6 +125,8 @@ class ProviderOAuthConfig(BaseModel):
     # Extra values of the token response to keep with the credential (not secret), as
     # credential key -> dotted path, e.g. ``{"team_id": "team.id"}``.
     token_metadata_fields: dict[str, str] = Field(default_factory=dict)
+    # For providers whose token response does not name the account (monday.com).
+    connected_account: ConnectedAccountRequest | None = None
     # Dotted path of the account id in the token response, e.g. ``team.id``.
     account_id_field: str | None = Field(default=None, max_length=128)
 

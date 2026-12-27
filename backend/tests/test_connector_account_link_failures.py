@@ -4,7 +4,9 @@ from tests.cov_http3_support import seed_principal, seed_user
 
 # isort: split
 import asyncio
+from datetime import UTC, datetime
 from typing import Any
+from uuid import UUID
 
 import httpx
 import pytest
@@ -13,6 +15,8 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
+from app.domains.connectors.repositories.item_access import ItemAccessRepository
+from app.domains.connectors.schemas.access import AccessPrincipal, ItemAccess
 from app.domains.connectors.services import account_link_sign_in
 from app.domains.connectors.services.provider_adapter import (
     ConnectorPermissionError,
@@ -21,9 +25,15 @@ from app.domains.connectors.services.provider_adapter import (
 )
 from app.interfaces.http import connector_access
 from app.interfaces.http import connector_account_links as http
-from app.models.connector import ConnectorConnection
-from app.models.connector_access import ExternalPrincipal
+from app.models.connector import ConnectorConnection, ExternalItem
+from app.models.connector_access import (
+    ExternalGroupMember,
+    ExternalItemAccess,
+    ExternalItemReader,
+    ExternalPrincipal,
+)
 from app.models.connector_account_link import ConnectorAccountLink
+from app.models.connector_sync import ConnectorSyncJob
 from app.models.enums import OrganizationRole
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
@@ -199,6 +209,44 @@ async def test_disconnecting_removes_the_links(
     assert list(left) == [other.id]
 
 
+async def _readable_item(session: AsyncSession, connection: ConnectorConnection) -> UUID:
+    """An item for one person and one group, and a schedule."""
+    mine: dict[str, Any] = {
+        "organization_id": connection.organization_id,
+        "connection_id": connection.id,
+    }
+    item = ExternalItem(
+        **mine,
+        provider_item_id="1",
+        item_type="record",
+        title="One",
+        source_url="https://acme.demo.test/1",
+        content_hash="0" * 64,
+        source_updated_at=datetime.now(UTC),
+    )
+    session.add_all([item, ConnectorSyncJob(**mine, name="Every day")])
+    await session.flush()
+    readers = [AccessPrincipal.user("u-ann"), AccessPrincipal.group("g")]
+    repository = ItemAccessRepository()
+    ids = await repository.save_principals(session, **mine, principals=readers)
+    person, group = ids[("user", "u-ann")], ids[("group", "g")]
+    org = {"organization_id": connection.organization_id}
+    session.add_all(
+        [
+            ExternalGroupMember(**org, group_id=group, member_id=person),
+            ExternalItemReader(**org, external_item_id=item.id, principal_id=person),
+            ExternalItemAccess(
+                **mine,
+                external_item_id=item.id,
+                mode="restricted",
+                access_hash=ItemAccess.restricted(readers).digest(),
+            ),
+        ]
+    )
+    await session.commit()
+    return item.id
+
+
 @pytest.mark.parametrize(("host", "links"), [("acme", 1), ("other", 0)])
 async def test_signing_in_to_another_workspace_removes_the_links(
     cov_client: AsyncClient, db_session: AsyncSession, demo: Demo, host: str, links: int
@@ -207,6 +255,7 @@ async def test_signing_in_to_another_workspace_removes_the_links(
     _, headers = await seed_user(db_session, org, member_role)
     connection = await demo.connect(db_session, organization_id=org.id, user_id=admin.id)
     assert (await link(cov_client, headers, connection.id)).status_code == 200
+    item_id = await _readable_item(db_session, connection)
     started = await demo.lifecycle.begin_connect(
         db_session,
         organization_id=org.id,
@@ -221,6 +270,17 @@ async def test_signing_in_to_another_workspace_removes_the_links(
     assert len(await stored_links(db_session)) == links
     removed = [m for action, m in await audits(db_session) if action.endswith("links_removed")]
     assert removed == ([] if links else [{"provider_key": "demo", "links": 1}])
+    # Items of the earlier workspace stay closed until a full pass has read their access.
+    for model in (ExternalPrincipal, ExternalGroupMember, ExternalItemReader):
+        assert bool(await db_session.scalar(select(func.count(model.id)))) is bool(links)
+    access = await db_session.scalar(
+        select(ExternalItemAccess).where(ExternalItemAccess.external_item_id == item_id)
+    )
+    assert access is not None
+    assert access.mode == ("restricted" if links else "unknown")
+    assert (access.access_hash == ItemAccess.unknown().digest()) is not bool(links)
+    full = await db_session.scalar(select(ConnectorSyncJob.last_full_run_at))
+    assert (full is not None) is not bool(links)
 
 
 async def test_the_report_counts_the_people_who_linked(

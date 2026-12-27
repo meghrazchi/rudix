@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import CursorResult, and_, delete, func, or_, select, update
@@ -13,10 +14,10 @@ from sqlalchemy.orm import selectinload
 
 from app.auth.source_access import SourceAccessPolicy
 from app.domains.connectors.schemas.access import AccessPrincipalKind
-from app.models.connector import ConnectorConnection
+from app.models.connector import ConnectorConnection, ConnectorProvider
 from app.models.connector_access import ExternalPrincipal
 from app.models.connector_account_link import ConnectorAccountLink
-from app.models.connector_credential import ConnectorOAuthState
+from app.models.connector_credential import ConnectorCredential, ConnectorOAuthState
 from app.models.enums import ConnectorConnectionStatus
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
@@ -71,6 +72,33 @@ class AccountLinkRepository:
         return [
             MemberSource(connection, linked_at, bool(matched))
             for connection, linked_at, matched in rows
+        ]
+
+    async def live_connections(
+        self, session: AsyncSession, *, organization_id: UUID, provider_key: str
+    ) -> list[tuple[ConnectorConnection, dict[str, Any] | None]]:
+        """Connections of a provider that are not disconnected, with what is kept from their
+        current sign-in."""
+        rows = await session.execute(
+            select(ConnectorConnection, ConnectorCredential.id, ConnectorCredential.metadata_json)
+            .join(ConnectorProvider, ConnectorProvider.id == ConnectorConnection.provider_id)
+            .outerjoin(
+                ConnectorCredential,
+                and_(
+                    ConnectorCredential.connection_id == ConnectorConnection.id,
+                    ConnectorCredential.is_current.is_(True),
+                ),
+            )
+            .where(
+                ConnectorConnection.organization_id == organization_id,
+                ConnectorConnection.status != ConnectorConnectionStatus.revoked.value,
+                ConnectorProvider.key == provider_key,
+            )
+            .order_by(ConnectorConnection.id)
+        )
+        return [
+            (connection, dict(metadata or {}) if credential_id is not None else None)
+            for connection, credential_id, metadata in rows
         ]
 
     async def get(

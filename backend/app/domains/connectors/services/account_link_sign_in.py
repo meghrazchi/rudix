@@ -105,7 +105,8 @@ class OwnAccountReader:
                 error=type(exc).__name__,
             )
             raise AccountLinkError("account_not_usable") from exc
-        account = (account or "").strip()
+        if account in (sign_in.config.get("connected") or ()):
+            raise AccountLinkError("not_needed")
         if not account or len(account) > _MAX_ID_LENGTH:
             raise AccountLinkError("account_not_usable")
         return account
@@ -119,19 +120,20 @@ class OwnAccountReader:
         answer = await with_deadline(
             self._exchange(offer, sign_in, state, code, config), CALL_SECONDS
         )
+        account: str | None = None
         try:
-            return await with_deadline(
+            found = await with_deadline(
                 self.adapters.require(key).read_own_account(
                     decrypted_credential={**config, "access_token": answer.access_token},
                     sign_in={**answer.metadata, "account_id": answer.provider_account_id},
                 ),
                 CALL_SECONDS,
             )
+            account = (found or "").strip()
+            return account
         finally:
-            payload = OAuthCredentialPayload(
-                access_token=answer.access_token, refresh_token=answer.refresh_token
-            )
-            await self._give_back(key, payload, config)
+            if _may_give_back(offer, sign_in, account):
+                await self._give_back(key, answer, config)
 
     async def _exchange(
         self, offer: LinkOffer, sign_in: LinkSignIn, state: str, code: str, config: dict[str, Any]
@@ -151,9 +153,12 @@ class OwnAccountReader:
         )
 
     async def _give_back(
-        self, provider_key: str, payload: OAuthCredentialPayload, config: dict[str, Any]
+        self, provider_key: str, answer: OAuthTokenResponse, config: dict[str, Any]
     ) -> None:
         """Best effort: Rudix forgets the token either way."""
+        payload = OAuthCredentialPayload(
+            access_token=answer.access_token, refresh_token=answer.refresh_token
+        )
         try:
             await with_deadline(
                 self.lifecycle.revoke_tokens(
@@ -167,3 +172,13 @@ class OwnAccountReader:
                 provider_key=provider_key,
                 error=type(exc).__name__,
             )
+
+
+def _may_give_back(offer: LinkOffer, sign_in: LinkSignIn, account: str | None) -> bool:
+    """Where giving a token back ends the permission of the whole account, only when it is
+    certain that no connection uses the account."""
+    link = offer.registration.account_link
+    if link is None or not link.shares_grant:
+        return True
+    connected = sign_in.config.get("connected")
+    return bool(account) and connected is not None and account not in connected

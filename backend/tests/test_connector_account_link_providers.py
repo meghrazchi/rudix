@@ -132,11 +132,16 @@ CASES: dict[str, tuple[Any, dict[str, Any], str, dict[str, Any], str, list[dict[
     ),
     "monday": (
         MondayConnectorAdapter,
-        {},
+        {"monday_account_id": "77"},
         "https://api.monday.com/v2",
-        {"data": {"me": {"id": "1001", "status": "ACTIVE"}}},
+        {"data": {"me": {"id": "1001", "status": "ACTIVE", "account": {"id": "77"}}}},
         "1001",
-        [{"data": {"me": None}}, {"data": {"me": {"id": "1001", "status": "INACTIVE"}}}],
+        [
+            {"data": {"me": None}},
+            {"data": {"me": {"id": "1001", "status": "INACTIVE", "account": {"id": "77"}}}},
+            {"data": {"me": {"id": "1001", "status": "ACTIVE", "account": {"id": "78"}}}},
+            {"data": {"me": {"id": "1001", "status": "ACTIVE", "account": None}}},
+        ],
     ),
     "servicenow": (
         ServiceNowConnectorAdapter,
@@ -199,7 +204,26 @@ async def test_monday_asks_for_nothing_else() -> None:
     make, settings, _, answer, _, _ = CASES["monday"]
     seen: list[httpx.Request] = []
     await _read(make, _served(answer, seen), settings)
-    assert json.loads(seen[0].content)["query"] == "query OwnAccount { me { id status } }"
+    assert (
+        json.loads(seen[0].content)["query"]
+        == "query OwnAccount { me { id status account { id } } }"
+    )
+
+
+async def test_monday_names_the_account_of_the_connection() -> None:
+    make, _, _, answer, _, _ = CASES["monday"]
+    credential = {"access_token": TOKEN}
+    adapter = make(transport=_served(answer, []))
+    values = await adapter.account_link_values(decrypted_credential=credential)
+    assert values == {"monday_account_id": "77"}
+    # A connection that does not say which account it reads matches nobody.
+    assert await _read(make, _served(answer, []), {}) is None
+    nobody = make(transport=_served({"data": {"me": None}}, []))
+    values = await nobody.account_link_values(decrypted_credential=credential)
+    assert values == {"monday_account_id": ""}
+    oauth = default_provider_registry.require("monday").oauth
+    assert oauth is not None and oauth.connected_account is not None
+    assert oauth.connected_account.fields == {"monday_account_id": "data.me.account.id"}
 
 
 async def test_slack_needs_to_know_its_workspace() -> None:
@@ -269,7 +293,7 @@ def test_a_member_is_asked_for_little(key: str) -> None:
     registration: ProviderRegistration = default_provider_registry.require(key)
     assert registration.account_link is not None and registration.oauth is not None
     scopes = registration.account_link.scopes
-    assert len(scopes) <= 1
+    assert len(scopes) <= (2 if key == "monday" else 1)
     assert not {"offline_access", "refresh_token", "api"} & set(scopes), "no lasting permission"
     params = registration.account_link.oauth(registration.oauth).additional_authorization_params
     assert params.get("token_access_type") != "offline"

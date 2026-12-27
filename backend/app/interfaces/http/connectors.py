@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Annotated, Any
 from urllib.parse import urlencode
 from uuid import UUID
@@ -571,6 +572,25 @@ async def list_connections(
     )
 
 
+async def _visible_connection_ids(
+    principal: AuthenticatedPrincipal,
+    db_session: AsyncSession,
+    connections: Sequence[ConnectorConnection],
+) -> set[UUID]:
+    """The connections the policy engine lets the caller list; owners and admins see all."""
+    if not frozenset(_ADMIN_ROLES).isdisjoint(principal.roles or []):
+        return {connection.id for connection in connections}
+    contexts = await build_connector_resource_contexts(
+        db_session, connections=connections, organization_id=_org_id(principal)
+    )
+    return {
+        UUID(context.resource_id)
+        for context in await _authorization_service.filter_accessible_resources(
+            principal, Action.list, contexts, db_session
+        )
+    }
+
+
 @router.get("/available", response_model=ConnectorConnectionsListResponse)
 async def list_available_connections(
     principal: Annotated[
@@ -587,19 +607,8 @@ async def list_available_connections(
     connections = await _load_connections(db_session, organization_id=organization_id)
     active = [c for c in connections if c.status == "active"]
 
-    # Filter connections through the policy engine for non-admin principals.
-    user_roles = list(principal.roles or [])
-    if not frozenset(_ADMIN_ROLES).intersection(user_roles):
-        resource_contexts = await build_connector_resource_contexts(
-            db_session, connections=active, organization_id=organization_id
-        )
-        accessible_ids = {
-            ctx.resource_id
-            for ctx in await _authorization_service.filter_accessible_resources(
-                principal, Action.list, resource_contexts, db_session
-            )
-        }
-        active = [c for c in active if str(c.id) in accessible_ids]
+    visible = await _visible_connection_ids(principal, db_session, active)
+    active = [c for c in active if c.id in visible]
 
     counts = await _indexed_document_counts_by_connection(
         db_session,

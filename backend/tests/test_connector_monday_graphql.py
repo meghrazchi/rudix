@@ -47,7 +47,7 @@ _SCHEMA = {
     "Document": "id object_id name url updated_at",
     "ExportMarkdownResult": "success markdown error",
     "User": "id name email status is_email_confirmed account:Account",
-    "Account": "tier is_during_trial",
+    "Account": "id tier is_during_trial",
     "Team": "id users(limit page):User",
     "Workspace": """
         id kind name owners_subscribers(limit page):User users_subscribers(limit page):User

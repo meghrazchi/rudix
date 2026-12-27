@@ -10,7 +10,7 @@ from typing import Any, Protocol
 from urllib.parse import urlencode
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import ConnectorOAuthClientSettings, settings
@@ -20,9 +20,10 @@ from app.domains.admin.services.audit_service import AuditLogService, sanitize_m
 from app.domains.connectors.audit import ConnectorAuditAction
 from app.domains.connectors.repositories.account_links import AccountLinkRepository
 from app.domains.connectors.repositories.connectors import ConnectorRepository
+from app.domains.connectors.repositories.item_access import ItemAccessRepository
 from app.domains.connectors.schemas.credentials import OAuthCredentialPayload, OAuthTokenResponse
 from app.domains.connectors.schemas.sign_in import KEY_AUTH_TYPES
-from app.domains.connectors.services.account_link_rules import tenant_of
+from app.domains.connectors.services.account_link_rules import SIGNED_IN_BY, tenant_of
 from app.domains.connectors.services.connector_service import (
     ConnectorBoundaryError,
     ConnectorPlatformService,
@@ -38,8 +39,10 @@ from app.domains.connectors.services.provider_registry import (
     ProviderRegistryError,
     default_provider_registry,
 )
+from app.domains.connectors.services.sync.common import FULL_PASS_NOW
 from app.models.connector import ConnectorConnection, ConnectorProvider
 from app.models.connector_credential import ConnectorCredential, ConnectorOAuthState
+from app.models.connector_sync import ConnectorSyncJob
 from app.models.enums import (
     ConnectorConnectionStatus,
     ConnectorCredentialStatus,
@@ -134,6 +137,7 @@ class ConnectorOAuthLifecycleService:
     ) -> None:
         self.repository = repository or ConnectorRepository()
         self.links = AccountLinkRepository()
+        self.item_access = ItemAccessRepository()
         self.provider_registry = provider_registry or default_provider_registry
         self.platform_service = platform_service or ConnectorPlatformService(
             repository=self.repository,
@@ -789,6 +793,10 @@ class ConnectorOAuthLifecycleService:
             access_token=token_response.access_token,
         )
 
+        account_metadata = await self._fetch_connected_account(
+            provider_key=oauth_state.provider_key, access_token=token_response.access_token
+        )
+
         connection = await self._connection_for_state(
             session,
             organization_id=organization_id,
@@ -813,11 +821,13 @@ class ConnectorOAuthLifecycleService:
                 **state_config,
                 **token_response.metadata,
                 **resource_metadata,
+                **account_metadata,
+                SIGNED_IN_BY: str(oauth_state.created_by_user_id or ""),
             },
             issued_at=now,
             expires_at=expires_at,
         )
-        await self._drop_links_of_other_tenant(
+        await self._close_for_other_tenant(
             session, connection=connection, provider_key=oauth_state.provider_key, before=before
         )
         await self.repository.consume_oauth_state(
@@ -841,7 +851,7 @@ class ConnectorOAuthLifecycleService:
         )
         return connection
 
-    async def _drop_links_of_other_tenant(
+    async def _close_for_other_tenant(
         self,
         session: AsyncSession,
         *,
@@ -849,7 +859,8 @@ class ConnectorOAuthLifecycleService:
         provider_key: str,
         before: dict[str, Any] | None,
     ) -> None:
-        """Account ids of one workspace can mean somebody else in another one."""
+        """Account ids of one workspace can mean somebody else in another one, so links and
+        stored readers end. Items stay closed until a full pass has read their access."""
         credential = await self.repository.get_current_credential(
             session, organization_id=connection.organization_id, connection_id=connection.id
         )
@@ -857,8 +868,11 @@ class ConnectorOAuthLifecycleService:
         after = credential.metadata_json if credential is not None else None
         if before is None or tenant_of(registration, before) == tenant_of(registration, after):
             return
-        removed = await self.links.remove_all(
-            session, organization_id=connection.organization_id, connection_id=connection.id
+        mine = {"organization_id": connection.organization_id, "connection_id": connection.id}
+        removed = await self.links.remove_all(session, **mine)
+        await self.item_access.close_connection(session, **mine)
+        await session.execute(
+            update(ConnectorSyncJob).filter_by(**mine).values(last_full_run_at=FULL_PASS_NOW)
         )
         await self._audit(
             session,
@@ -941,6 +955,31 @@ class ConnectorOAuthLifecycleService:
             "site_url": (primary.get("url") or "").rstrip("/"),
             "accessible_resources": resources,
         }
+
+    async def _fetch_connected_account(
+        self, *, provider_key: str, access_token: str
+    ) -> dict[str, str]:
+        """Values of the account a sign-in is for. Empty ones when the provider does not say, so
+        that nothing of an earlier sign-in stays."""
+        oauth = self.provider_registry.require(provider_key).oauth
+        request = oauth.connected_account if oauth is not None else None
+        if request is None:
+            return {}
+        try:
+            found = await with_deadline(
+                self.token_client.fetch_connected_account(  # type: ignore[union-attr]
+                    access_token=access_token, request=request
+                ),
+                _REFRESH_DEADLINE_SECONDS,
+            )
+        except Exception as exc:
+            _logger.warning(
+                "connector.oauth.connected_account_failed",
+                provider_key=provider_key,
+                error=type(exc).__name__,
+            )
+            found = {}
+        return {name: found.get(name, "") for name in request.fields}
 
     async def _mark_refresh_failed(
         self,
