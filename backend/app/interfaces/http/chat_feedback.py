@@ -71,28 +71,18 @@ def _to_feedback_response(fb: "MessageFeedback") -> MessageFeedbackResponse:  # 
     )
 
 
-async def _get_assistant_message_for_org(
+async def _get_own_assistant_message(
     db_session: AsyncSession,
     *,
     message_id: UUID,
     organization_id: UUID,
+    user_id: UUID,
 ) -> "ChatMessage":  # type: ignore[name-defined]  # noqa: F821
-    from sqlalchemy import select as _select
-
-    from app.models.chat import ChatMessage as _ChatMessage
-    from app.models.chat import ChatSession as _ChatSession
-
-    result = await db_session.execute(
-        _select(_ChatMessage)
-        .join(_ChatSession, _ChatMessage.chat_session_id == _ChatSession.id)
-        .where(
-            _ChatMessage.id == message_id,
-            _ChatMessage.role == "assistant",
-            _ChatSession.organization_id == organization_id,
-        )
+    """An answer in a chat of this person; anything else does not exist for them."""
+    message = await chat_repository.get_message_for_user(
+        db_session, message_id=message_id, organization_id=organization_id, user_id=user_id
     )
-    message = result.scalar_one_or_none()
-    if message is None:
+    if message is None or message.role != "assistant":
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
     return message
 
@@ -127,8 +117,8 @@ async def submit_message_feedback(
             status_code=status.HTTP_404_NOT_FOUND, detail="Message not found"
         ) from exc
 
-    await _get_assistant_message_for_org(
-        db_session, message_id=msg_id, organization_id=organization_id
+    await _get_own_assistant_message(
+        db_session, message_id=msg_id, organization_id=organization_id, user_id=user_id
     )
 
     diag = payload.diagnostics

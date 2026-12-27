@@ -41,7 +41,8 @@ flowchart LR
   and extraction job runs in a child process of the same binary (`rudix-docproc worker`),
   one per job, with a cleared environment (no shared secret, no storage credentials). The
   service kills the child when the request stops waiting and holds the job slot until it has
-  exited, so a slow or crashing PDFium call ends that job only. A crashed child answers
+  exited, so a slow or crashing PDFium call ends that job only. It also kills a child whose
+  memory passes `DOCPROC_WORKER_MEMORY_BYTES` (default 1 GiB). A crashed child answers
   `pdf_malformed` (Python fallback); a child that cannot start or set itself up answers the
   retryable `internal`. Bytes without a PDF header start no child. Each child builds its own
   pool (`DOCPROC_EXTRACT_THREADS` or `DOCPROC_OCR_THREADS`) and starts Tesseract per OCR job,

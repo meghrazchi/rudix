@@ -392,7 +392,8 @@ PDF extraction on the service (`INGEST_PDF_ENGINE`, R15-05):
   runs in a worker process the service kills at its deadline. A crafted PDF that keeps
   PDFium busy shows up as a `timeout` fallback and `rudix_docproc_worker_exits_total{outcome="killed"}`;
   a PDFium crash as a `pdf_malformed` fallback, `outcome="crashed"`, and a `worker_failed`
-  service log with the exit status. Either way only that document falls back to Python.
+  service log with the exit status; one that needs more than `DOCPROC_WORKER_MEMORY_BYTES` as
+  a `pdf_malformed` fallback, `outcome="memory_limit"`, and a `worker_memory_limit` log. Either way only that document falls back to Python.
 - When the service is not sure about a document it says so in the manifest's `route`, and
   the stage runs the Python path with that reason (`table_low_confidence`,
   `table_too_complex`, `rotated_page`, `page_too_complex`, `form_content`, `page_limit`;
@@ -658,7 +659,7 @@ clean up) and a hard limit (the child process is killed). Built-in values:
 
 | Task | Soft / hard (s) |
 |---|---|
-| `documents.ingest.extract`, `documents.graph_extract`, `documents.process`, `documents.reindex`, `documents.graph_reindex`, `evaluations.run`, `safety_evals.run`, `connectors.sync.run`, `maintenance.retention.purge` | 1500 / 1620 |
+| `documents.ingest.extract`, `documents.graph_extract`, `documents.process`, `documents.reindex`, `documents.graph_reindex`, `evaluations.run`, `safety_evals.run`, `connectors.sync.run`, `maintenance.retention.purge`, `agents.traces.purge` | 1500 / 1620 |
 | `documents.ingest.embed` | 900 / 960 |
 | `documents.ingest.clean_detect`, `.dlp`, `.chunk`, `documents.delete`, `documents.backfill` | 600 / 660 |
 | `documents.ingest.index`, `.finalize` | 300 / 360 |
@@ -942,8 +943,9 @@ as `queued` with `request_snapshot` and an outbox row for `agents.run.execute`, 
 Approval: approving a `waiting_approval` run moves it to `queued` and writes an outbox row
 for `agents.run.resume` (dedupe key: the approval id). The resume task adds the approval to
 the snapshot's `approval_ids` and continues like `agents.run.execute`. Rejected and expired
-approvals fail the run as in 0.5.0. Runs submitted inline (no `request_snapshot`) are never
-picked up by a worker, even after the setting changes.
+approvals fail the run as in 0.5.0. A run submitted inline stores its `request_snapshot` when
+it pauses for an approval, so the same task continues it; with `inline` too, the pool that
+consumes `CELERY_QUEUE_AGENTS` must run. Other inline runs are never picked up by a worker.
 
 ### Reaper
 
@@ -971,7 +973,7 @@ fails the run with `worker_lost`. Inline runs never hold a lease and are never r
 | Runs stay `queued` | No worker consumes `CELERY_QUEUE_AGENTS`, or the outbox row is pending | Start the pool; check `outbox_messages` for `agents.run.execute` rows and `outbox.relay` logs. |
 | Runs fail with `worker_lost` | The task died `AGENT_RUN_MAX_RESUMES` times (time limit, OOM) | Check worker logs for the run id; raise the task time limit (`CELERY_TASK_TIME_LIMITS`, below the consumer timeout) if steps are slow. |
 | Runs fail with `principal_revoked` | The user was removed, deactivated, or downgraded before the task ran | Expected; the user (or an admin) starts a new run. |
-| `waiting_approval` runs do not continue after approval | Run submitted inline, or the approval was decided while the setting was `inline` | Resubmit with `request.approval_ids`, as in 0.5.0. |
+| A run fails with `run_not_resumable` after its approval | An earlier release paused it inline without storing its request, or the approval names no tool | Start the run again. |
 | Stream clients only get updates every second | Redis unavailable (`agent.stream.redis_fallback`) or `publish_failed` | Fix Redis; the database fallback keeps the stream correct meanwhile. |
 
 Not verified here (no broker or Redis in CI): a real worker restart mid-run and live Redis

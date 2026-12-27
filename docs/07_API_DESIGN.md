@@ -3251,6 +3251,10 @@ opened.
 
 ### POST `/agent/runs`
 
+The agent run routes and `POST /agent/workflows/preview` need the `agents:use` permission (owner,
+admin, member, viewer, reviewer, developer, or a custom role with it). Viewers cannot cancel,
+export or share a run.
+
 Creates and executes an agent run. `agentic_mode` must be explicitly `true`.
 Validation, roles, rate limit, and the `agent_runs` quota are the same in both execution
 modes (`AGENT_RUN_EXECUTION`, R06-13):
@@ -3434,13 +3438,18 @@ continues through `POST /agent/runs` using the previewed request payload.
 
 Returns persisted run state, steps, tool calls, approvals, budget/costs, and safe error metadata.
 
+One owner rule holds for every `/agent/runs/{run_id}` route (detail, cancel, stream, trace,
+trace export, trace share): people reach the runs they started, owners and admins every run of
+the organisation. Any other run answers `404 Agent run not found`. A shared trace link stays
+readable for everyone who has it, always redacted, until it expires.
+
 1.3.0 (R13-09): `usage` (also on `POST /agent/runs/{run_id}/cancel`) is the per-step usage
 ledger of a `tool_loop` run, or `null` for a `plan` run: `entries` (at most 200; `kind`
 `model`, `tool`, or `final`, `sequence`, `name`, `model`, `input_tokens`, `output_tokens`,
 `cached_tokens`, `total_tokens`, `cost_usd`, `duration_ms`, `outcome`, `stop_reason`,
 `cache_hit`), `totals` (including `cache_hits`), and `truncated`. Entries hold counts, names,
-and outcome codes only; never arguments, results, prompts, or document text. The detail stays
-organisation scoped like the rest of the run. `GET /admin/agent-policy` adds
+and outcome codes only; never arguments, results, prompts, or document text. The detail follows
+the owner rule above. `GET /admin/agent-policy` adds
 `resolved_tools[].spec_tokens` and `within_spec_budget` (estimated tokens of the tool's loop
 specification against `AGENT_TOOL_SPEC_MAX_TOKENS`; `null` for a tool the loop never offers)
 and `default_run_budget` (the environment defaults: runtime mode, steps, tool calls, tokens,
@@ -3448,10 +3457,9 @@ cost, spec token cap). Both are additive.
 
 ### GET `/agent/runs/{run_id}/stream`
 
-Server-Sent Events for one run (R06-13; replaces the 0.5.0 `501`). Same roles as
-`GET /agent/runs/{run_id}` (owner, admin, member, viewer) and the same feature flag. The
-run must belong to the caller's organisation; members and viewers see only runs they
-started, owners and admins any run of the organisation. Otherwise `404 Agent run not found`.
+Server-Sent Events for one run (R06-13; replaces the 0.5.0 `501`). Same permission as
+`GET /agent/runs/{run_id}` (`agents:use`) and the same feature flag. The
+owner rule above applies.
 
 Frames use the 0.5.0 framing of `POST /chat/query/stream`:
 
@@ -3505,12 +3513,14 @@ Notes:
 - `status` must be `approved` or `rejected`.
 - Non-pending approvals return `409`.
 - Cross-organization runs/approvals return safe `404`.
-- Worker mode (R06-13): approving a run that waits for this approval moves it back to
+- Approving a run that waits for this approval (R06-13, both execution modes) moves it back to
   `queued` and writes an outbox row for `agents.run.resume` (dedupe key: the approval id)
   in the decision's transaction; the worker continues the run with the approval, so
-  clients no longer resubmit with `request.approval_ids`. Inline mode keeps the 0.5.0
-  behaviour (the run is marked `running`; resubmit with `approval_ids`). A rejection fails
-  the run in both modes.
+  clients do not resubmit. A waiting run that cannot continue (paused by an earlier release,
+  or an approval that names no tool) fails with `error_details.code = run_not_resumable`. A
+  rejection fails the run.
+- Deciding an approval after its `expires_at` answers `409 approval_expired` and stores the
+  approval as `expired`.
 
 ## Admin endpoints
 

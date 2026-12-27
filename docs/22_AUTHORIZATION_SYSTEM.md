@@ -120,7 +120,9 @@ would switch on the older rule 9 for the whole connection.
 | `billing:manage`              | ✓     | -     | -      | -      | -        | -         | ✓             | -              |
 | `api_keys:manage`             | ✓     | ✓     | -      | -      | -        | ✓         | -             | -              |
 | `webhooks:manage`             | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
-| `agents:use`                  | ✓     | ✓     | ✓      | -      | -        | ✓         | -             | -              |
+| `agents:use`                  | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | -             | -              |
+| `agents:create`               | ✓     | ✓     | -      | -      | -        | ✓         | -             | -              |
+| `agents:manage`               | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
 | `mcp:manage`                  | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
 | `roles:manage`                | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
 | `team:manage`                 | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
@@ -165,6 +167,11 @@ user through the normal chat pipeline, so that user's roles, collection policies
 grants and denies, and document access still decide what is retrieved and cited. A
 document listed in a channel mapping that the mapped user cannot see is dropped like any
 other inaccessible document.
+
+**Agent runs.** `agents:use` lets a person start agent runs and read their own, also through a
+custom role; workers check it again before a queued run starts. Viewers cannot cancel, export or
+share a run. `agents:create` is for creating and configuring agents and is not needed to run one.
+Seeing other people's runs, deciding approvals and the agent settings need the owner or admin role.
 
 **AI Protect (1.9.0).** `ai_security:view_content` lets a person read other users' prompts and
 answers inside an issue. Only `security_admin` has it by default, not even the owner; grant it
@@ -594,7 +601,7 @@ How the tenant reaches PostgreSQL:
 4. `maintenance_session()` (`app.db.session`) never binds a tenant and is not counted in
    soft mode. Cross-tenant beat tasks use it: `documents.reap_stale`,
    `connectors.sync.schedule_poll`, `agents.approvals.expire`, `maintenance.retention.purge`,
-   `maintenance.partitions.ensure`, and `usage.touch.flush`.
+   `agents.traces.purge`, `maintenance.partitions.ensure`, and `usage.touch.flush`.
 
 ### Lookup tables
 

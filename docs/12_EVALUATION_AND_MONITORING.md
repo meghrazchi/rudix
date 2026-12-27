@@ -513,7 +513,7 @@ Notes:
 
 | Metric | Labels | Meaning |
 | --- | --- | --- |
-| `rudix_retention_rows_deleted_total` | `table` | Rows deleted by `maintenance.retention.purge` (daily, 03:15 UTC). |
+| `rudix_retention_rows_deleted_total` | `table` | Rows deleted by `maintenance.retention.purge` (daily, 03:15 UTC) and, with `table="agent_runs"`, runs deleted by `agents.traces.purge` (daily, 03:30 UTC). |
 | `rudix_partition_missing` | `table` | 1 when a partitioned table has no partition for next month, else 0. Set by `maintenance.partitions.ensure` (daily, 03:45 UTC). |
 
 - With the default settings (every `RETENTION_<TABLE>_DAYS` unset), the counter stays at
@@ -2197,7 +2197,7 @@ Service side, PDFium isolation (`DOCPROC_ISOLATE_PDFIUM`, default on):
 
 | Metric | Labels | Meaning |
 |---|---|---|
-| `rudix_docproc_worker_exits_total` | `outcome` | PDFium worker processes (one per OCR or extraction job) by how they ended: `ok`, `killed` (the request stopped waiting while the worker still ran, usually its deadline), `crashed` (signal, non-zero exit, or no valid answer; the request answers `pdf_malformed`), `setup_failed` (PDFium does not bind or a pool does not start in the worker; the request answers the retryable `internal`), `spawn_failed` (the request answers `internal`) |
+| `rudix_docproc_worker_exits_total` | `outcome` | PDFium worker processes (one per OCR or extraction job) by how they ended: `ok`, `killed` (the request stopped waiting while the worker still ran, usually its deadline), `memory_limit` (its resident memory passed `DOCPROC_WORKER_MEMORY_BYTES`; the request answers `pdf_malformed`), `crashed` (signal, non-zero exit, or no valid answer; the request answers `pdf_malformed`), `setup_failed` (PDFium does not bind or a pool does not start in the worker; the request answers the retryable `internal`), `spawn_failed` (the request answers `internal`) |
 
 A rise in `killed` with `rudix_docproc_requests_total{outcome="timeout"}` points at slow
 PDFium paths (crafted or very complex PDFs) that the deadline now ends; a rise in `crashed`

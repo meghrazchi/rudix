@@ -199,22 +199,25 @@ def _run_fuzz_step(
     return result.returncode, result.stdout, left, args
 
 
-_PDF_FORK = "-fork=1 -ignore_timeouts=1 -ignore_ooms=0 -ignore_crashes=0"
+_PDF_FORK = "-fork=1 -ignore_timeouts=1 -ignore_ooms=1 -ignore_crashes=0"
 
 
-def test_fuzz_workflow_runs_pdf_in_fork_mode_and_drops_timeouts(tmp_path: Path) -> None:
-    """The pdf target keeps fuzzing past PDFium timeouts (contained by the worker deadline);
-    their inputs are deleted before upload and counted in one warning."""
-    status, out, left, args = _run_fuzz_step(tmp_path, "pdf", ["timeout-1", "timeout-2"], False)
+def test_fuzz_workflow_runs_pdf_in_fork_mode_and_drops_contained(tmp_path: Path) -> None:
+    """The pdf target keeps fuzzing past PDFium timeouts and OOMs (contained by the worker
+    deadline and memory limit); their inputs are deleted before upload and counted in one
+    warning per kind."""
+    findings = ["timeout-1", "timeout-2", "oom-1"]
+    status, out, left, args = _run_fuzz_step(tmp_path, "pdf", findings, False)
     assert status == 0
     assert _PDF_FORK in args
     assert "-timeout=30" in args
-    assert out.count("::warning::") == 1
+    assert out.count("::warning::") == 2
+    assert "::warning::fuzz target pdf: 1 PDFium oom input(s)" in out
     assert "::warning::fuzz target pdf: 2 PDFium timeout input(s)" in out
     assert left == []
 
 
-@pytest.mark.parametrize("finding", ["crash-1", "oom-1", "leak-1"])
+@pytest.mark.parametrize("finding", ["crash-1", "leak-1"])
 def test_fuzz_workflow_still_fails_and_keeps_pdf_crashes(tmp_path: Path, finding: str) -> None:
     status, out, left, _ = _run_fuzz_step(tmp_path, "pdf", ["timeout-1", finding], True)
     assert status != 0
@@ -225,11 +228,11 @@ def test_fuzz_workflow_still_fails_and_keeps_pdf_crashes(tmp_path: Path, finding
 
 @pytest.mark.parametrize("target", ["token", "request", "text", "pdf_geometry"])
 def test_fuzz_workflow_keeps_defaults_for_other_targets(tmp_path: Path, target: str) -> None:
-    status, out, left, args = _run_fuzz_step(tmp_path, target, ["timeout-1"], True)
+    status, out, left, args = _run_fuzz_step(tmp_path, target, ["oom-1", "timeout-1"], True)
     assert status != 0
     assert "-fork" not in args and "-ignore_timeouts" not in args
     assert "::warning::" not in out
-    assert left == ["timeout-1"]
+    assert left == ["oom-1", "timeout-1"]
 
 
 def test_fuzz_workflow_passes_a_clean_run(tmp_path: Path) -> None:

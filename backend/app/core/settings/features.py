@@ -23,6 +23,8 @@ class FeaturesSettings(BaseModel):
     agent_max_parallel_tool_calls: int = Field(default=4, ge=1, le=50)
     agent_tool_max_calls_per_run: int = Field(default=30, ge=1, le=500)
     agent_tool_timeout_ms: int = Field(default=8000, ge=100, le=300000)
+    # Tools that call a chat model (``MODEL_TOOL_NAMES``); never below AGENT_TOOL_TIMEOUT_MS.
+    agent_model_tool_timeout_ms: int = Field(default=60_000, ge=100, le=300_000)
     agent_tool_max_input_bytes: int = Field(default=32768, ge=512, le=10000000)
     agent_tool_max_output_bytes: int = Field(default=65536, ge=512, le=10000000)
     agent_tool_max_retry_attempts: int = Field(default=1, ge=0, le=10)

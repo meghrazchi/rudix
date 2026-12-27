@@ -77,6 +77,23 @@ CLIENTS = {
     "interfaces/http/admin_webhooks.py": "see NO_CONTENT",
     "domains/agents/services/external_mcp/http_client.py": "handler of a tool, see EXITS",
 }
+# Connectors with their own client: GET requests, and POST only for searches, batch reads and
+# downloads.
+CONNECTOR_CLIENTS = {
+    f"domains/connectors/providers/{provider}/client.py"
+    for provider in (
+        "box",
+        "dropbox",
+        "github",
+        "hubspot",
+        "jira",
+        "microsoft_teams",
+        "salesforce",
+        "servicenow",
+        "slack",
+        "zendesk",
+    )
+}
 _CONNECTS = re.compile(
     r"\b(?:Async)?Client\(\s*(?:timeout|base_url|transport|verify|limits|\n)|guarded_post\(|smtplib"
     r"|^import (?:requests|aiohttp)|urllib\.request|^import websockets",
@@ -143,7 +160,7 @@ def test_no_other_file_opens_a_connection() -> None:
     connects = {
         name for name, source in _files() if _CONNECTS.search(source) or _HTTPX.search(source)
     }
-    assert connects == set(CLIENTS)
+    assert connects == set(CLIENTS) | CONNECTOR_CLIENTS
 
 
 def test_a_tool_handler_runs_in_one_place() -> None:
