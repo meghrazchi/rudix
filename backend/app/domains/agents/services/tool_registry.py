@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.auth.models import AuthenticatedPrincipal
+from app.core.config import settings
 from app.domains.agents.schemas import (
     ToolBudget,
     ToolCall,
@@ -80,6 +81,19 @@ class ToolRegistry:
         return tuple(self._specs.keys())
 
 
+# Tools whose handler waits for a chat model: they get AGENT_MODEL_TOOL_TIMEOUT_MS.
+MODEL_TOOL_NAMES = frozenset(
+    {"answer_from_context", "summarize_document", "compare_documents", "chat.answer"}
+)
+
+
+def tool_timeout_ceiling_ms(tool_name: str) -> int:
+    """The deployment's time limit of a tool; an organization override can only lower it."""
+    if tool_name in MODEL_TOOL_NAMES:
+        return max(settings.agent_tool_timeout_ms, settings.agent_model_tool_timeout_ms)
+    return settings.agent_tool_timeout_ms
+
+
 def build_default_tool_specs(
     *,
     max_calls_per_run: int = 30,
@@ -101,6 +115,9 @@ def build_default_tool_specs(
         timeout_ms=timeout_ms,
         max_retry_attempts=0,
     )
+    model_timeout = {"timeout_ms": max(timeout_ms, settings.agent_model_tool_timeout_ms)}
+    model_read_budget = read_budget.model_copy(update=model_timeout)
+    model_write_budget = write_budget.model_copy(update=model_timeout)
     default_redaction = ToolRedactionPolicy(
         input_keys=["authorization", "token", "password", "prompt", "question", "document_body"],
         output_keys=["authorization", "token", "password", "content", "text", "answer"],
@@ -179,7 +196,7 @@ def build_default_tool_specs(
             effect_policy=ToolEffectPolicy.read_only,
             required_roles=[role.value for role in OrganizationRole],
             surfaces=[ToolSurface.api, ToolSurface.mcp],
-            budget=read_budget,
+            budget=model_read_budget,
             redaction=default_redaction,
         ),
         ToolSpec(
@@ -189,7 +206,7 @@ def build_default_tool_specs(
             effect_policy=ToolEffectPolicy.read_only,
             required_roles=[role.value for role in OrganizationRole],
             surfaces=[ToolSurface.api, ToolSurface.mcp],
-            budget=read_budget,
+            budget=model_read_budget,
             redaction=default_redaction,
         ),
         ToolSpec(
@@ -199,7 +216,7 @@ def build_default_tool_specs(
             effect_policy=ToolEffectPolicy.read_only,
             required_roles=[role.value for role in OrganizationRole],
             surfaces=[ToolSurface.api, ToolSurface.mcp],
-            budget=read_budget,
+            budget=model_read_budget,
             redaction=default_redaction,
         ),
         ToolSpec(
@@ -209,7 +226,7 @@ def build_default_tool_specs(
             effect_policy=ToolEffectPolicy.side_effect,
             required_roles=[role.value for role in OrganizationRole],
             surfaces=[ToolSurface.api],
-            budget=write_budget,
+            budget=model_write_budget,
             redaction=default_redaction,
         ),
         ToolSpec(

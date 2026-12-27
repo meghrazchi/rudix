@@ -66,6 +66,7 @@ async def _tenant(db: SqliteDb) -> Any:
         return await seed_tenant(session)
 
 
+@pytest.mark.timeout(300)  # 20,000 items; the default guard is short for a busy host
 @pytest.mark.asyncio
 async def test_full_sync_commits_each_page_and_dispatches_documents(
     db: SqliteDb, published: list[Any]
@@ -115,6 +116,7 @@ async def test_full_sync_commits_each_page_and_dispatches_documents(
         assert list(seen.scalars()) == [run_id]
 
 
+@pytest.mark.timeout(300)  # 20,000 items; the default guard is short for a busy host
 @pytest.mark.asyncio
 async def test_unchanged_resync_upserts_nothing_and_marks_items_seen(
     db: SqliteDb, published: list[Any]

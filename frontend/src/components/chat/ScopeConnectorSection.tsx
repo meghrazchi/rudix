@@ -1,13 +1,11 @@
 import { useTranslations } from "next-intl";
 
-import {
-  buildConnectorRootChips,
-  getConnectorProviderLabel,
-} from "@/components/chat/chat-connectors";
+import { buildConnectorRootChips } from "@/components/chat/chat-connectors";
 import type { ChatScopeController } from "@/components/chat/hooks/useChatScope";
 import { ErrorState } from "@/components/states/ErrorState";
 import { LoadingState } from "@/components/states/LoadingState";
 import { getApiErrorMessage } from "@/lib/api/errors";
+import { connectorProviderName } from "@/lib/connector-provider-names";
 
 export function ScopeConnectorSection({
   scope,
@@ -87,7 +85,7 @@ export function ScopeConnectorSection({
                         {connection.display_name}
                       </span>
                       <span className="text-app-ink-muted block text-xs">
-                        {getConnectorProviderLabel(connection.provider_key)}
+                        {connectorProviderName(connection.provider_key)}
                         {connection.external_account_id
                           ? ` · ${connection.external_account_id}`
                           : ""}

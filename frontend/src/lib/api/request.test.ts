@@ -41,6 +41,28 @@ describe("apiRequest header attachment", () => {
     process.env = { ...originalEnv };
   });
 
+  it.each([
+    ["a text body", JSON.stringify({ enabled: true }), {}, "application/json"],
+    [
+      "a text body with its own type",
+      "a,b",
+      { "Content-Type": "text/csv" },
+      "text/csv",
+    ],
+    ["a form, whose type the browser sets", new FormData(), {}, null],
+  ])("names the content type of %s", async (_, body, headers, expected) => {
+    fetchMock.mockResolvedValueOnce(Response.json({ ok: true }));
+    await apiRequest("/admin/feature-flags/automations", {
+      apiBaseUrl: "http://api.test",
+      method: "PUT",
+      body,
+      headers: headers as HeadersInit,
+      retry: false,
+    });
+    const [, init] = fetchMock.mock.calls[0] ?? [];
+    expect(new Headers(init?.headers).get("Content-Type")).toBe(expected);
+  });
+
   it("attaches bearer token and organization id from session storage", async () => {
     process.env.NEXT_PUBLIC_AUTH_PROVIDER = "clerk";
     writeSessionToStorage({
