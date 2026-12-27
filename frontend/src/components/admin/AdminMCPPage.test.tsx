@@ -134,7 +134,7 @@ it("is closed without the permission and without the admin role", () => {
   m.may = false;
   m.state = { status: "authenticated", session: { role: "member" } };
   renderWithProviders(<AdminMCPPage />);
-  expect(screen.getByText("Forbidden")).toBeInTheDocument();
+  expect(screen.getByText("You do not have access")).toBeInTheDocument();
   expect(m.policy).not.toHaveBeenCalled();
   expect(m.governance).not.toHaveBeenCalled();
 });

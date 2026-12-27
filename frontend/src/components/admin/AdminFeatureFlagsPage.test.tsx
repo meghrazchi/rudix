@@ -61,7 +61,7 @@ describe("who can open features", () => {
   it("refuses a member without asking the server", () => {
     open("member");
     expect(
-      screen.getByRole("region", { name: "Forbidden state" }),
+      screen.getByRole("region", { name: "No access" }),
     ).toBeInTheDocument();
     expect(api.current.calls).toEqual([]);
   });
@@ -70,7 +70,7 @@ describe("who can open features", () => {
     api.current.reply({ [FLAGS]: apiFailure(403) });
     open();
     expect(
-      await screen.findByRole("region", { name: "Forbidden state" }),
+      await screen.findByRole("region", { name: "No access" }),
     ).toBeInTheDocument();
   });
 });

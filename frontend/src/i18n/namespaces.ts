@@ -41,8 +41,7 @@ export const ACCOUNT_NAMESPACES = [
 
 /**
  * Namespaces shipped by `app/(app)/layout.tsx`: the whole catalogue. The
- * signed-in app reads every namespace, and `app/(app)/not-found.tsx`
- * renders NotFoundPage inside the public layout, so `public` stays as well.
+ * signed-in app reads every namespace.
  */
 export const APP_NAMESPACES = [
   "notificationCenter",

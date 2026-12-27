@@ -97,7 +97,7 @@ it("is for owners and admins", () => {
   for (const role of [null, "member"]) {
     m.role = role;
     const { unmount } = renderWithProviders(<PromptTemplatesSection />);
-    expect(screen.getByText("Forbidden")).toBeInTheDocument();
+    expect(screen.getByText("You do not have access")).toBeInTheDocument();
     unmount();
   }
   expect(m.list).not.toHaveBeenCalled();

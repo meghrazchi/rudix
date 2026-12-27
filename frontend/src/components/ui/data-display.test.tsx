@@ -183,7 +183,7 @@ describe("SectionState", () => {
       </SectionState>,
     );
     expect(
-      screen.getByRole("heading", { level: 2, name: "Forbidden" }),
+      screen.getByRole("heading", { level: 2, name: "You do not have access" }),
     ).toBeInTheDocument();
     rerender(
       <SectionState isLoading={false} isEmpty emptyTitle="Nothing yet">

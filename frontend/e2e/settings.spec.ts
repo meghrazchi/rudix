@@ -496,7 +496,7 @@ test.describe("Model provider diagnostics E2E smoke", () => {
 
     await expect(page).toHaveURL(/\/forbidden$/);
     await expect(
-      page.getByRole("heading", { name: "Forbidden" }),
+      page.getByRole("heading", { name: "You do not have access" }),
     ).toBeVisible();
     await expect(
       page.getByRole("table", { name: "Model connections" }),

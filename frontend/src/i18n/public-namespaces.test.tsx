@@ -117,7 +117,7 @@ describe("public pages render with PUBLIC_NAMESPACES only", () => {
     const page = await ForbiddenPage({});
     renderWithPublicMessages(page);
     expect(
-      screen.getByRole("heading", { name: "Forbidden" }),
+      screen.getByRole("heading", { name: "You do not have access" }),
     ).toBeInTheDocument();
   });
 

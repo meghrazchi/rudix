@@ -152,7 +152,7 @@ describe("trust in answers", () => {
     api.current.reply({ [TRUST]: apiFailure(403) });
     const refused = render();
     await waitFor(() => expect(api.current.callsTo(TRUST)).not.toHaveLength(0));
-    expect(await screen.findByLabelText("Forbidden state")).toBeVisible();
+    expect(await screen.findByLabelText("No access")).toBeVisible();
     refused.unmount();
     api.current.reply({ [TRUST]: apiFailure(500) });
     render();

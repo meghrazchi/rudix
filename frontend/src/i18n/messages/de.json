@@ -5945,8 +5945,8 @@
     "configIncompleteDescription": "Erforderliche öffentliche Umgebungswerte fehlen oder sind ungültig. Aktualisieren Sie Ihre Frontend-Umgebungsdatei und starten Sie die App neu.",
     "startupCheck": "Rudix-Startprüfung",
     "routeBoundary": {
-      "title": "Seite kann nicht angezeigt werden",
-      "description": "Ein Laufzeitfehler hat die Darstellung unterbrochen. Sie können es erneut versuchen oder zum Chat zurückkehren.",
+      "title": "Diese Seite konnte nicht angezeigt werden",
+      "description": "Bei uns ist etwas schiefgelaufen. Versuchen Sie es erneut oder gehen Sie zurück.",
       "retry": "Erneut versuchen",
       "backToDashboard": "Zurück zum Chat",
       "backHome": "Zur Startseite",
@@ -5996,10 +5996,9 @@
       }
     },
     "forbidden": {
-      "aria": "Zustand „Verboten“",
-      "eyebrow": "Rudix-Zugriffskontrolle",
-      "title": "Verboten",
-      "description": "Sie haben keine Berechtigung, diese Aktion auszuführen.",
+      "aria": "Kein Zugriff",
+      "title": "Sie haben keinen Zugriff",
+      "description": "Ihre Rolle umfasst das nicht. Fragen Sie einen Inhaber oder Admin Ihrer Organisation.",
       "backLabel": "Zurück zum Chat"
     },
     "loading": {

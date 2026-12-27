@@ -94,7 +94,7 @@ it("refuses days outside 1 to 3650", async () => {
 it("shows forbidden, and an error with retry", async () => {
   m.get.mockRejectedValueOnce(apiError(403));
   const { unmount } = renderWithProviders(<AdminFreshnessThresholdPage />);
-  expect(await screen.findByText("Forbidden")).toBeInTheDocument();
+  expect(await screen.findByText("You do not have access")).toBeInTheDocument();
   unmount();
   m.get.mockRejectedValueOnce(apiError(500, "Rules are down"));
   renderWithProviders(<AdminFreshnessThresholdPage />);

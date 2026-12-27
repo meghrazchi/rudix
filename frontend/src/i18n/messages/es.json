@@ -5945,8 +5945,8 @@
     "configIncompleteDescription": "Faltan valores públicos de entorno requeridos o no son válidos. Actualiza el archivo de entorno del frontend y reinicia la app.",
     "startupCheck": "Comprobación de inicio de Rudix",
     "routeBoundary": {
-      "title": "No se puede mostrar esta página",
-      "description": "Un error en tiempo de ejecución interrumpió la carga. Puedes reintentar o volver al chat.",
+      "title": "No se pudo mostrar esta página",
+      "description": "Algo salió mal por nuestra parte. Inténtalo de nuevo o vuelve atrás.",
       "retry": "Reintentar",
       "backToDashboard": "Volver al chat",
       "backHome": "Volver al inicio",
@@ -5996,10 +5996,9 @@
       }
     },
     "forbidden": {
-      "aria": "Estado de acceso prohibido",
-      "eyebrow": "Control de acceso de Rudix",
-      "title": "Prohibido",
-      "description": "No tiene permiso para completar esta acción.",
+      "aria": "Sin acceso",
+      "title": "No tienes acceso",
+      "description": "Tu rol no incluye esto. Pregunta a un propietario o administrador de tu organización.",
       "backLabel": "Volver al chat"
     },
     "loading": {

@@ -32,6 +32,7 @@ import RouteErrorFallback, {
 } from "@/components/errors/RouteErrorFallback";
 import { RootDocument } from "@/components/layout/RootDocument";
 import { ProtectedAppLayout } from "@/components/layout/ProtectedAppLayout";
+import { AppNotFoundPage } from "@/components/layout/AppNotFoundPage";
 import { NotFoundPage } from "@/components/public/pages/NotFoundPage";
 import enMessages from "@/i18n/messages/en.json";
 import frMessages from "@/i18n/messages/fr.json";
@@ -133,7 +134,7 @@ describe("segment error and not-found files", () => {
     expect(AppError).toBe(SegmentRouteError);
   });
 
-  it("(app)/not-found renders NotFoundPage", () => {
-    expect((AppNotFound() as ReactElement).type).toBe(NotFoundPage);
+  it("(app)/not-found stays inside the app", () => {
+    expect((AppNotFound() as ReactElement).type).toBe(AppNotFoundPage);
   });
 });

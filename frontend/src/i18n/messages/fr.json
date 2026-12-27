@@ -5945,8 +5945,8 @@
     "configIncompleteDescription": "Des valeurs d’environnement publiques requises sont manquantes ou non valides. Mettez à jour votre fichier d’environnement frontend et redémarrez l’application.",
     "startupCheck": "Vérification du démarrage de Rudix",
     "routeBoundary": {
-      "title": "Impossible d’afficher cette page",
-      "description": "Une erreur d’exécution a interrompu l’affichage. Vous pouvez réessayer ou revenir au chat.",
+      "title": "Cette page n’a pas pu s’afficher",
+      "description": "Un problème est survenu de notre côté. Réessayez ou revenez en arrière.",
       "retry": "Réessayer",
       "backToDashboard": "Retour au chat",
       "backHome": "Retour à l’accueil",
@@ -5996,10 +5996,9 @@
       }
     },
     "forbidden": {
-      "aria": "État d’accès interdit",
-      "eyebrow": "Contrôle d’accès Rudix",
-      "title": "Interdit",
-      "description": "Vous n’avez pas l’autorisation d’effectuer cette action.",
+      "aria": "Pas d’accès",
+      "title": "Vous n’avez pas accès",
+      "description": "Votre rôle ne le permet pas. Demandez à un propriétaire ou à un administrateur de votre organisation.",
       "backLabel": "Retour au chat"
     },
     "loading": {

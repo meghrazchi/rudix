@@ -14,7 +14,7 @@ describe("ForbiddenAliasPage", () => {
     render(page);
 
     expect(
-      screen.getByRole("heading", { name: "Forbidden" }),
+      screen.getByRole("heading", { name: "You do not have access" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Trace ID:")).toBeInTheDocument();
     expect(screen.getByText("req-403-alias")).toBeInTheDocument();

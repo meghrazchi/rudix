@@ -56,7 +56,7 @@ it("is for signed-in owners and admins", () => {
   ]) {
     m.state = state;
     const { unmount } = renderWithProviders(<AdminOrgMemoryPage />);
-    expect(screen.getByText("Forbidden")).toBeInTheDocument();
+    expect(screen.getByText("You do not have access")).toBeInTheDocument();
     unmount();
   }
   expect(m.list).not.toHaveBeenCalled();

@@ -5818,8 +5818,8 @@
     "configIncompleteDescription": "Required public environment values are missing or invalid. Update your frontend environment file and restart the app.",
     "startupCheck": "Rudix startup check",
     "routeBoundary": {
-      "title": "Unable to render this page",
-      "description": "A runtime error interrupted rendering. You can retry this view or go back to the chat.",
+      "title": "This page could not be shown",
+      "description": "Something went wrong on our side. Try again, or go back.",
       "retry": "Retry",
       "backToDashboard": "Back to chat",
       "backHome": "Back to homepage",
@@ -5869,10 +5869,9 @@
       }
     },
     "forbidden": {
-      "aria": "Forbidden state",
-      "eyebrow": "Rudix Access Control",
-      "title": "Forbidden",
-      "description": "You do not have permission to complete this action.",
+      "aria": "No access",
+      "title": "You do not have access",
+      "description": "Your role does not include this. Ask an owner or admin of your organization.",
       "backLabel": "Back to chat"
     },
     "loading": {
