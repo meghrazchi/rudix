@@ -2,8 +2,9 @@
 
 ``external_item_access`` holds one row per item with the reported mode; a missing row means
 unknown. Readers point at people and groups of the source; group members are stored once per
-group, so a membership change touches no item. People are matched to Rudix users by the email
-the provider verified, at the time of the check.
+group, so a membership change touches no item. People are matched to Rudix users at the time
+of the check: by the email the provider verified, or by the account a member linked
+(``connector_account_link.py``).
 """
 
 from __future__ import annotations

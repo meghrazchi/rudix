@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Annotated, Any
+from urllib.parse import urlencode
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -20,6 +21,7 @@ from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import sanitize_metadata
 from app.domains.connectors.schemas.connectors import ProviderRegistration
 from app.domains.connectors.schemas.sign_in import KEY_AUTH_TYPES, ProviderKeySignIn
+from app.domains.connectors.services.account_link_rules import is_link_state
 from app.domains.connectors.services.connector_service import (
     ConnectorPlatformDisabledError,
     ConnectorPlatformService,
@@ -53,6 +55,8 @@ router = APIRouter(prefix="/connectors", tags=["connectors"])
 public_router = APIRouter(prefix="/connectors", tags=["connectors"])
 
 _ADMIN_ROLES = (OrganizationRole.owner.value, OrganizationRole.admin.value)
+# The page of the frontend where a member manages linked accounts.
+_LINKED_ACCOUNTS_PATH = "/user/profile"
 _ALL_MEMBER_ROLES = tuple(role.value for role in OrganizationRole)
 _authorization_service = AuthorizationService()
 _setup_service = ConnectorSetupService()
@@ -288,6 +292,14 @@ def _is_prepared(reg: ProviderRegistration) -> bool:
     return reg.sign_in is not None or reg.capabilities.auth_type not in KEY_AUTH_TYPES
 
 
+def _app_scopes(reg: ProviderRegistration) -> list[str]:
+    """What the operator sets on the app: for the connection, and for members who link."""
+    if reg.oauth is None:
+        return []
+    linking = reg.account_link.scopes if reg.account_link is not None else ()
+    return list(dict.fromkeys([*reg.oauth.default_scopes, *linking]))
+
+
 def _provider_summary(reg: ProviderRegistration) -> ProviderSummaryResponse:
     caps = reg.capabilities
     return ProviderSummaryResponse(
@@ -318,7 +330,7 @@ def _provider_summary(reg: ProviderRegistration) -> ProviderSummaryResponse:
         connect_fields=list(reg.oauth.endpoint_params) if reg.oauth else [],
         is_prepared=_is_prepared(reg),
         app_console_url=reg.app_console_url,
-        app_scopes=list(reg.oauth.default_scopes) if reg.oauth else [],
+        app_scopes=_app_scopes(reg),
         sign_in=reg.sign_in,
     )
 
@@ -748,6 +760,21 @@ async def begin_oauth_connect(
     )
 
 
+def _account_link_redirect(state: str, code: str | None) -> RedirectResponse:
+    """Hand a member's sign-in to their own session, which finishes it.
+
+    Nothing is looked up or used here: this route does not know who is asking. The values are
+    in the fragment, which browsers send to no server.
+    """
+    result = {"link_state": state, **({"link_code": code} if code else {})}
+    frontend_base = str(settings.frontend_base_url).rstrip("/")
+    return RedirectResponse(
+        url=f"{frontend_base}{_LINKED_ACCOUNTS_PATH}#{urlencode(result)}",
+        status_code=status.HTTP_302_FOUND,
+        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+    )
+
+
 @public_router.get("/oauth/callback")
 async def complete_oauth_callback_get(
     state: str,
@@ -756,6 +783,8 @@ async def complete_oauth_callback_get(
     code: str | None = None,
     error: str | None = None,
 ) -> RedirectResponse:
+    if is_link_state(state):
+        return _account_link_redirect(state, code)
     try:
         connection = await _service().complete_callback_public(
             db_session,

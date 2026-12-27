@@ -10,7 +10,7 @@ referenced by the exported organization's members. `set after import` values are
 on every imported row whose secret was redacted or reissued. Secret columns are
 dropped, redacted, or reissued; secrets are never exported.
 
-Tables: 173. By scope: ephemeral 8, identity 4, instance 11, tenant 128, tenant_child 22. By policy: export 131, reference_only 5, skip 37.
+Tables: 174. By scope: ephemeral 8, identity 4, instance 11, tenant 129, tenant_child 22. By policy: export 131, reference_only 5, skip 38.
 
 | Table | Scope | Policy | Parent path | Column rules |
 |---|---|---|---|---|
@@ -63,6 +63,7 @@ Tables: 173. By scope: ephemeral 8, identity 4, instance 11, tenant 128, tenant_
 | `collection_ai_response_policy_overrides` | tenant_child | export | `collection_id` -> `collections` | remap_user: `updated_by_id` |
 | `collection_documents` | tenant_child | export | `collection_id` -> `collections` | - |
 | `collections` | tenant | export | - | remap_user: `owner_id`, `review_owner_id` |
+| `connector_account_links` | tenant | skip | - | remap_user: `user_id` |
 | `connector_connections` | tenant | export | - | `auth_config`: redact<br>`sync_cursor`: drop<br>remap_user: `created_by_user_id` |
 | `connector_credentials` | tenant | export | - | `encrypted_payload`: redact<br>`encryption_key_id`: redact<br>`metadata`: drop<br>`scopes`: drop<br>`secret_fingerprint`: reissue<br>set after import: `is_current`=False, `status`='revoked' |
 | `connector_oauth_states` | ephemeral | skip | - | `state_hash`: reissue<br>remap_user: `created_by_user_id` |

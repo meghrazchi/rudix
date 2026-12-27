@@ -46,12 +46,14 @@ class HttpOAuthTokenClient:
         config: dict[str, Any] | None = None,
         code_verifier: str | None = None,
         state: str | None = None,
+        oauth: ProviderOAuthConfig | None = None,
     ) -> OAuthTokenResponse:
+        """``oauth`` replaces the sign-in of the connection (a member links an account)."""
         client_config = self._require_client(provider_key)
-        provider = self.provider_registry.require(provider_key)
-        if provider.oauth is None:
+        oauth = oauth or self.provider_registry.require(provider_key).oauth
+        if oauth is None:
             raise OAuthLifecycleError("connector provider does not support OAuth")
-        use_basic_auth = provider.oauth.token_endpoint_auth_method == "client_secret_basic"
+        use_basic_auth = oauth.token_endpoint_auth_method == "client_secret_basic"
         payload: dict[str, str] = {
             "grant_type": "authorization_code",
             "code": code,
@@ -59,16 +61,16 @@ class HttpOAuthTokenClient:
         }
         if code_verifier is not None:
             payload["code_verifier"] = code_verifier
-        if "scope" in provider.oauth.exchange_sends:
-            payload["scope"] = provider.oauth.scope_separator.join(scopes)
-        if "state" in provider.oauth.exchange_sends and state is not None:
+        if "scope" in oauth.exchange_sends:
+            payload["scope"] = oauth.scope_separator.join(scopes)
+        if "state" in oauth.exchange_sends and state is not None:
             payload["state"] = state
         if not use_basic_auth:
             payload["client_id"] = client_config.client_id or ""
             payload["client_secret"] = client_config.client_secret.get_secret_value()
         return await self._post_token(
-            provider.oauth,
-            _endpoint(provider.oauth, provider.oauth.token_endpoint, config),
+            oauth,
+            _endpoint(oauth, oauth.token_endpoint, config),
             payload,
             basic_auth=_basic_auth_header(client_config) if use_basic_auth else None,
         )

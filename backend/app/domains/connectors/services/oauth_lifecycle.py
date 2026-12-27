@@ -18,9 +18,11 @@ from app.core.logging import get_logger
 from app.db.tenant_context import bind_resolved_tenant
 from app.domains.admin.services.audit_service import AuditLogService, sanitize_metadata
 from app.domains.connectors.audit import ConnectorAuditAction
+from app.domains.connectors.repositories.account_links import AccountLinkRepository
 from app.domains.connectors.repositories.connectors import ConnectorRepository
 from app.domains.connectors.schemas.credentials import OAuthCredentialPayload, OAuthTokenResponse
 from app.domains.connectors.schemas.sign_in import KEY_AUTH_TYPES
+from app.domains.connectors.services.account_link_rules import tenant_of
 from app.domains.connectors.services.connector_service import (
     ConnectorBoundaryError,
     ConnectorPlatformService,
@@ -131,6 +133,7 @@ class ConnectorOAuthLifecycleService:
         refresh_skew_seconds: int = 60,
     ) -> None:
         self.repository = repository or ConnectorRepository()
+        self.links = AccountLinkRepository()
         self.provider_registry = provider_registry or default_provider_registry
         self.platform_service = platform_service or ConnectorPlatformService(
             repository=self.repository,
@@ -192,7 +195,7 @@ class ConnectorOAuthLifecycleService:
         if provider.oauth.use_pkce:
             verifier = secrets.token_urlsafe(64)
             extra_params |= {
-                "code_challenge": _pkce_challenge(verifier),
+                "code_challenge": pkce_challenge(verifier),
                 "code_challenge_method": "S256",
             }
             proof[_PKCE_KEY] = self.vault.cipher.encrypt(verifier).ciphertext
@@ -519,7 +522,7 @@ class ConnectorOAuthLifecycleService:
                 and isinstance(payload, OAuthCredentialPayload)
                 and payload.access_token
             ):
-                revoked_tokens, revoke_failed = await self._revoke_remote_tokens(
+                revoked_tokens, revoke_failed = await self.revoke_tokens(
                     provider_key=await self._provider_key(session, connection),
                     payload=payload,
                     config=credential.metadata_json,
@@ -548,6 +551,10 @@ class ConnectorOAuthLifecycleService:
                 error_message=None,
             )
 
+        # Without the source nobody keeps access through an account there.
+        await self.links.remove_all(
+            session, organization_id=organization_id, connection_id=connection_id
+        )
         disabled_jobs = await self.repository.disable_sync_jobs_for_connection(
             session,
             organization_id=organization_id,
@@ -791,6 +798,7 @@ class ConnectorOAuthLifecycleService:
         previous = await self.repository.get_current_credential(
             session, organization_id=organization_id, connection_id=connection.id
         )
+        before = dict(previous.metadata_json or {}) if previous is not None else None
         await self.vault.store(
             session,
             connection=connection,
@@ -798,7 +806,7 @@ class ConnectorOAuthLifecycleService:
             scopes=scopes,
             metadata={
                 # Signing in again keeps the chosen sources unless the request changes them.
-                **((previous.metadata_json or {}) if previous is not None else {}),
+                **(before or {}),
                 "provider_key": oauth_state.provider_key,
                 "oauth_flow": "callback",
                 "has_refresh_token": token_response.refresh_token is not None,
@@ -808,6 +816,9 @@ class ConnectorOAuthLifecycleService:
             },
             issued_at=now,
             expires_at=expires_at,
+        )
+        await self._drop_links_of_other_tenant(
+            session, connection=connection, provider_key=oauth_state.provider_key, before=before
         )
         await self.repository.consume_oauth_state(
             session,
@@ -829,6 +840,34 @@ class ConnectorOAuthLifecycleService:
             },
         )
         return connection
+
+    async def _drop_links_of_other_tenant(
+        self,
+        session: AsyncSession,
+        *,
+        connection: ConnectorConnection,
+        provider_key: str,
+        before: dict[str, Any] | None,
+    ) -> None:
+        """Account ids of one workspace can mean somebody else in another one."""
+        credential = await self.repository.get_current_credential(
+            session, organization_id=connection.organization_id, connection_id=connection.id
+        )
+        registration = self.provider_registry.require(provider_key)
+        after = credential.metadata_json if credential is not None else None
+        if before is None or tenant_of(registration, before) == tenant_of(registration, after):
+            return
+        removed = await self.links.remove_all(
+            session, organization_id=connection.organization_id, connection_id=connection.id
+        )
+        await self._audit(
+            session,
+            organization_id=connection.organization_id,
+            user_id=None,
+            action=ConnectorAuditAction.account_links_removed.value,
+            resource_id=connection.id,
+            metadata={"provider_key": provider_key, "links": removed},
+        )
 
     async def _connection_for_state(
         self,
@@ -931,7 +970,7 @@ class ConnectorOAuthLifecycleService:
             error_message="Connector credential refresh failed",
         )
 
-    async def _revoke_remote_tokens(
+    async def revoke_tokens(
         self,
         *,
         provider_key: str,
@@ -1050,7 +1089,7 @@ def _hash_state(state: str) -> str:
     return hashlib.sha256(state.encode("utf-8")).hexdigest()
 
 
-def _pkce_challenge(verifier: str) -> str:
+def pkce_challenge(verifier: str) -> str:
     digest = hashlib.sha256(verifier.encode("ascii")).digest()
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 

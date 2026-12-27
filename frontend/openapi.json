@@ -5605,6 +5605,141 @@
         }
       }
     },
+    "/api/v1/connectors/account-links": {
+      "get": {
+        "tags": ["connectors"],
+        "summary": "List Account Links",
+        "description": "The connected sources where the caller linked their own account, or can.",
+        "operationId": "list_account_links_api_v1_connectors_account_links_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkableSourceListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/connectors/account-links/complete": {
+      "post": {
+        "tags": ["connectors"],
+        "summary": "Complete Account Link",
+        "description": "Finish a sign-in that the same person started a few minutes ago.",
+        "operationId": "complete_account_link_api_v1_connectors_account_links_complete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountLinkCompleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountLinkCompleteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/connectors/{connection_id}/account-link": {
+      "post": {
+        "tags": ["connectors"],
+        "summary": "Start Account Link",
+        "description": "The address of the provider where the caller signs in with their own account.",
+        "operationId": "start_account_link_api_v1_connectors__connection_id__account_link_post",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountLinkStartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["connectors"],
+        "summary": "Remove Account Link",
+        "description": "Forget the caller's account; what it opened is closed with the next request.",
+        "operationId": "remove_account_link_api_v1_connectors__connection_id__account_link_delete",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/connectors/providers": {
       "get": {
         "tags": ["connectors"],
@@ -33579,6 +33714,59 @@
         "required": ["code", "message"],
         "title": "AccountErrorBody",
         "description": "The shared error envelope's ``error`` object (``docs/07`` \"Error format\")."
+      },
+      "AccountLinkCompleteRequest": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "State"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["state"],
+        "title": "AccountLinkCompleteRequest"
+      },
+      "AccountLinkCompleteResponse": {
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "title": "Connection Id"
+          }
+        },
+        "type": "object",
+        "required": ["connection_id"],
+        "title": "AccountLinkCompleteResponse"
+      },
+      "AccountLinkStartResponse": {
+        "properties": {
+          "authorization_url": {
+            "type": "string",
+            "title": "Authorization Url"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": ["authorization_url", "expires_at"],
+        "title": "AccountLinkStartResponse"
       },
       "AccountRequestAcceptedResponse": {
         "properties": {
@@ -64461,6 +64649,77 @@
         ],
         "title": "LanguageCoverageResponse"
       },
+      "LinkableSourceListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LinkableSourceResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "sees_everything": {
+            "type": "boolean",
+            "title": "Sees Everything",
+            "description": "Owners and admins read every synced document, with or without a link."
+          }
+        },
+        "type": "object",
+        "required": ["items", "sees_everything"],
+        "title": "LinkableSourceListResponse"
+      },
+      "LinkableSourceResponse": {
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "title": "Connection Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "provider_key": {
+            "type": "string",
+            "title": "Provider Key"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "linked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked At"
+          },
+          "matched_by_email": {
+            "type": "boolean",
+            "title": "Matched By Email",
+            "description": "The source knows the caller by their address; there is nothing to link."
+          },
+          "can_link": {
+            "type": "boolean",
+            "title": "Can Link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connection_id",
+          "display_name",
+          "provider_key",
+          "provider_name",
+          "linked_at",
+          "matched_by_email",
+          "can_link"
+        ],
+        "title": "LinkableSourceResponse"
+      },
       "LlmMetrics": {
         "properties": {
           "total_events": {
@@ -81888,6 +82147,16 @@
           "members_total": {
             "type": "integer",
             "title": "Members Total"
+          },
+          "offers_links": {
+            "type": "boolean",
+            "title": "Offers Links",
+            "description": "Members can link their own account of the source."
+          },
+          "people_linked": {
+            "type": "integer",
+            "title": "People Linked",
+            "description": "Members who linked their own account of the source."
           }
         },
         "type": "object",
@@ -81902,7 +82171,9 @@
           "groups_never_read",
           "oldest_group_read_at",
           "members",
-          "members_total"
+          "members_total",
+          "offers_links",
+          "people_linked"
         ],
         "title": "SourceAccessReportResponse"
       },

@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.domains.connectors.schemas.access import ItemAccess
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.sign_in import ProviderKeySignIn, check_sign_in
 from app.models.enums import (
     ConnectorAuthType,
@@ -181,6 +182,9 @@ class ProviderRegistration(BaseModel):
     oauth: ProviderOAuthConfig | None = None
     # What to ask for when the provider takes a key or token instead of an OAuth sign-in.
     sign_in: ProviderKeySignIn | None = None
+    # Members can prove by a sign-in which account of the source is theirs. Only together with
+    # ``read_own_account`` of the adapter, and only when readers can come without an address.
+    account_link: ProviderAccountLink | None = None
     enabled_by_default: bool = Field(default=True)
     # The adapter puts ``access`` on its items. New connections then follow the source's
     # permissions from the start; other providers only record.
