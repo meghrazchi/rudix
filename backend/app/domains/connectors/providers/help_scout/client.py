@@ -38,8 +38,16 @@ class HelpScoutNotFoundError(ConnectorContentError):
     """The record does not exist (any more), or was merged into another one."""
 
 
+class HelpScoutDeniedError(ConnectorContentError):
+    """Help Scout does not let this key or app read the record."""
+
+
 class HelpScoutTooLargeError(ConnectorContentError):
     """The answer is over the size limit."""
+
+
+# A clear "not for you (any more)": what is behind it must not keep its readers.
+CLOSED = (HelpScoutDeniedError, HelpScoutNotFoundError)
 
 
 def _wait(headers: httpx.Headers) -> int:
@@ -62,7 +70,9 @@ def _check(status: int, headers: httpx.Headers) -> None:
         raise ConnectorAuthError("Help Scout suspended the Docs API key. Connect with a new one.")
     if status in (301, 404, 410):
         raise HelpScoutNotFoundError("The Help Scout record was not found.")
-    if status in (400, 403, 422):
+    if status == 403:
+        raise HelpScoutDeniedError("Help Scout refused to give this record.")
+    if status in (400, 422):
         raise ConnectorContentError("Help Scout refused to give this record.")
     raise ConnectorProviderUnavailableError(f"Help Scout returned status {status}")
 

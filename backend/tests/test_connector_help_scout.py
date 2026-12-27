@@ -14,6 +14,8 @@ from app.domains.connectors.sdk.testing import run_adapter_contract_suite
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
+    ConnectorProviderUnavailableError,
+    ConnectorRateLimitError,
     Download,
     MissingItem,
 )
@@ -183,10 +185,45 @@ async def test_changes_and_a_repeat() -> None:
 async def test_an_item_the_list_left_out_is_kept() -> None:
     fake = Fake()
     _, cursor = await fake.full()
-    fake.on("/v1/collections/c2/articles", {}, status=403)
+    rows = {"items": [], "pages": 1}
+    fake.on("/v1/collections/c2/articles", {"articles": rows})
     found, cursor, _ = await fake.delta(cursor)
     assert fake.sim.inside not in found
     assert fake.sim.inside in cursor["known"]
+
+
+@pytest.mark.parametrize("status", [403, 404])
+async def test_a_refused_list_closes_its_items(status: int) -> None:
+    fake = Fake()
+    items, cursor = await fake.full()
+    fake.on("/v1/collections/c2/articles", {}, status=status)
+    fake.on("/v3/conversations", {}, status=status)
+    found, cursor, full_needed = await fake.delta(cursor)
+    revoked = {item_id for item_id, item in found.items() if item.permission_revoked}
+    talks = {item_id for item_id in items if item_id.startswith("conversation:")}
+    assert revoked == {fake.sim.inside, *talks} and not full_needed
+    assert not revoked & set(cursor["known"]) and fake.sim.first in cursor["known"]
+
+
+async def test_refused_items_are_closed_even_when_the_rest_needs_a_full_pass() -> None:
+    fake = Fake()
+    _, cursor = await fake.full()
+    cursor["known"] |= {f"article:b{number}": "c:c1" for number in range(100)}
+    cursor["known"] |= {f"article:d{number}": "c:c2" for number in range(100)}
+    fake.on("/v1/collections/c2/articles", {}, status=403)
+    found, _, full_needed = await fake.delta(cursor)
+    revoked = [item_id for item_id, item in found.items() if item.permission_revoked]
+    assert full_needed and len(revoked) == 101
+    assert not any(item.is_deleted for item in found.values())
+
+
+@pytest.mark.parametrize("status", [429, 503])
+async def test_a_list_in_trouble_closes_nothing(status: int) -> None:
+    fake = Fake()
+    _, cursor = await fake.full()
+    fake.on("/v1/collections/c2/articles", {}, status=status)
+    with pytest.raises((ConnectorRateLimitError, ConnectorProviderUnavailableError)):
+        await fake.delta(cursor)
 
 
 async def test_a_delta_that_cannot_be_trusted_asks_for_a_full_pass() -> None:
@@ -194,7 +231,7 @@ async def test_a_delta_that_cannot_be_trusted_asks_for_a_full_pass() -> None:
     _, cursor = await fake.full()
     assert (await fake.delta({}))[2]
     assert (await fake.delta({**cursor, "company": "other"}))[2]
-    cursor["known"] += [f"article:b{number}" for number in range(100)]
+    cursor["known"] |= {f"article:b{number}": "c:c1" for number in range(100)}
     found, _, full_needed = await fake.delta(cursor)
     assert full_needed and not any(item.is_deleted for item in found.values())
 
@@ -203,7 +240,7 @@ async def test_find_gone() -> None:
     fake = Fake()
     sim = fake.sim
     article(fake, sim.second)["status"] = "notpublished"
-    fake.on("/v1/articles/" + sim.limited.partition(":")[2], {}, status=403)
+    fake.on("/v1/articles/" + sim.limited.partition(":")[2], {}, status=400)
     old = fake.sim._talk(sim.sale)
     old["createdAt"] = old["waiting"] = "2001-01-01T00:00:00Z"
     ids = [sim.first, sim.second, sim.limited, "article:a999", sim.talk, sim.sale]
@@ -306,3 +343,63 @@ async def test_an_unpublished_entry_of_a_list_is_left_out() -> None:
     fake.on("/v1/collections/c2/articles", {"articles": {"items": rows, "pages": 1}})
     items, _ = await fake.full()
     assert "article:a1" not in items
+
+
+@pytest.mark.parametrize(
+    ("status", "gone"), [(403, True), (404, True), (400, False)], ids=["403", "404", "unclear"]
+)
+async def test_find_gone_asks_the_list_of_an_item(status: int, gone: bool) -> None:
+    fake = Fake()
+    sim = fake.sim
+    fake.on("/v1/collections/c1/articles", {}, status=status)
+    fake.on("/v3/conversations", {}, status=status)
+    ids = [sim.first, sim.second, sim.inside, sim.talk]
+    found = await fake.adapter.find_gone(
+        items=[MissingItem(item_id, "thread") for item_id in ids],
+        provider_source_id=None,
+        decrypted_credential=fake.credential(),
+    )
+    assert found == ({sim.first, sim.second, sim.talk} if gone else set())
+    asked = [call for call in fake.calls if call.path == "/v1/collections/c1/articles"]
+    assert len(asked) == 1
+
+
+async def test_find_gone_waits_for_a_list_in_trouble() -> None:
+    fake = Fake()
+    fake.on("/v1/collections/c1/articles", {}, status=503)
+    with pytest.raises(ConnectorProviderUnavailableError):
+        await fake.adapter.find_gone(
+            items=[MissingItem(fake.sim.first, "wiki_page")],
+            provider_source_id=None,
+            decrypted_credential=fake.credential(),
+        )
+
+
+@pytest.mark.parametrize("path", ["/v2/mailboxes/11", "/v3/conversations"])
+async def test_a_refused_inbox_has_no_readers(path: str) -> None:
+    fake = Fake()
+    fake.on(path, {}, status=403)
+    groups = await fake.adapter.fetch_group_members(
+        group_ids=["inbox:11"], decrypted_credential=fake.credential()
+    )
+    assert [(group.group_id, group.members) for group in groups] == [("inbox:11", ())]
+
+
+async def test_an_unclear_answer_about_an_inbox_keeps_its_readers() -> None:
+    fake = Fake()
+    fake.on("/v3/conversations", {}, status=400)
+    groups = await fake.adapter.fetch_group_members(
+        group_ids=["inbox:11"], decrypted_credential=fake.credential()
+    )
+    assert groups == []
+
+
+async def test_an_unclear_refusal_of_a_list_closes_nothing() -> None:
+    fake = Fake()
+    items, cursor = await fake.full()
+    fake.on("/v1/collections/c2/articles", {}, status=400)
+    fake.on("/v3/conversations", {}, status=422)
+    found, cursor, full_needed = await fake.delta(cursor)
+    assert not full_needed
+    assert not any(item.permission_revoked or item.is_deleted for item in found.values())
+    assert set(cursor["known"]) == set(items)

@@ -3,8 +3,12 @@
 The Docs API has no list of changes, so every run lists everything. A full pass and a delta
 return every listed item; a delta then asks about each known item that was not listed.
 
-The cursor is ``{"phase", "company", "since", "queue", "closed", "shut", "before", "known",
-"gone", "empty", "last"}``. A task of the queue is a list with its kind first.
+A collection or inbox whose list Help Scout refuses (403, 404) is noted in ``refused``: its
+items lose their readers by being removed. Temporary errors end the page and remove nothing.
+
+The cursor is ``{"phase", "company", "since", "queue", "closed", "shut", "refused", "before",
+"known", "gone", "empty", "last"}``. ``before`` and ``known`` map an item to its collection
+(``c:<id>``) or inbox (``i:<id>``). A task of the queue is a list with its kind first.
 """
 
 from __future__ import annotations
@@ -14,8 +18,8 @@ from typing import Any
 
 from app.domains.connectors.providers.help_scout.access import article_access, inbox_access
 from app.domains.connectors.providers.help_scout.client import (
+    CLOSED,
     HelpScoutClient,
-    HelpScoutNotFoundError,
     HelpScoutTooLargeError,
     listed,
 )
@@ -67,7 +71,7 @@ class Found:
     gone: list[str] = field(default_factory=list)
 
 
-def first_state(settings: Settings, company: str, before: list[str]) -> Cursor:
+def first_state(settings: Settings, company: str, before: dict[str, str]) -> Cursor:
     queue: list[list[Any]] = [["collections", 1]] if settings.docs else []
     queue += [["inbox", inbox_id, None] for inbox_id in settings.inboxes]
     return {
@@ -77,8 +81,9 @@ def first_state(settings: Settings, company: str, before: list[str]) -> Cursor:
         "queue": queue,
         "closed": [],
         "shut": [],
+        "refused": [],
         "before": before,
-        "known": [],
+        "known": {},
         "gone": [],
         "empty": 0,
         "last": [],
@@ -89,18 +94,52 @@ def done(state: Cursor) -> Cursor:
     return {"phase": "done", "company": state["company"], "known": state["known"]}
 
 
-async def is_gone(client: HelpScoutClient, item_id: str, settings: Settings, since: str) -> bool:
-    """Whether a known item that was not listed may be removed. An unclear answer keeps it."""
+async def _is_refused(
+    client: HelpScoutClient, container: str, since: str, probes: dict[str, bool]
+) -> bool:
+    """Whether Help Scout refuses the list of a collection or inbox."""
+    if container not in probes:
+        kind, _, number = container.partition(":")
+        try:
+            if kind == "c":
+                params: dict[str, str | int] = {"page": 1, "pageSize": 1, "status": "published"}
+                await client.docs(f"/v1/collections/{number}/articles", params)
+            else:
+                await conversation_page(client, int(number), since, None)
+            probes[container] = False
+        except CLOSED:
+            probes[container] = True
+        except ConnectorContentError:
+            probes[container] = False
+    return probes[container]
+
+
+async def is_gone(
+    client: HelpScoutClient,
+    item_id: str,
+    settings: Settings,
+    since: str,
+    probes: dict[str, bool],
+) -> bool:
+    """Whether a known item that was not listed may be removed: deleted, not wanted, or
+    not readable any more, itself or its whole collection or inbox. An unclear answer
+    keeps it. ``probes`` remembers the lists asked during one call."""
     kind, _, number = item_id.partition(":")
     try:
         if kind == ARTICLE and is_id(number):
-            return not settings.docs or await read_article(client, number) is None
+            article = await read_article(client, number) if settings.docs else None
+            if article is None:
+                return True
+            collection = article.get("collectionId")
+            return is_id(collection) and await _is_refused(client, f"c:{collection}", since, probes)
         if kind == CONVERSATION and number.isascii() and number.isdigit():
             if not settings.inboxes:
                 return True
             read = await read_conversation(client, int(number), settings)
-            return read is None or is_too_old(read[0], since)
-    except HelpScoutNotFoundError:
+            if read is None or is_too_old(read[0], since):
+                return True
+            return await _is_refused(client, f"i:{read[1]}", since, probes)
+    except CLOSED:
         return True
     except ConnectorContentError:
         return False
@@ -124,7 +163,6 @@ class Walk:
         self.size = size
         self.memory = memory
         self.found = Found()
-        self.known = set(state["known"])
 
     async def step(self) -> Found:
         """Lists until there is something to report, the pass is over, or enough was asked."""
@@ -229,6 +267,9 @@ class Walk:
                 task = ["articles", collection_id, 1, mode, closed, size // 10 or 1]
                 self.state["queue"].insert(0, task)
             return
+        except CLOSED:
+            self.state["refused"].append(f"c:{collection_id}")
+            return
         except ConnectorContentError:
             return  # what was not listed is asked about by id before it is removed
         rows, pages = listed(data, "articles")
@@ -242,7 +283,7 @@ class Walk:
                 continue
             as_mode = closed if row["id"] in hidden else mode
             access = article_access(as_mode)  # type: ignore[arg-type]
-            self._report(article_item(self.scope, row, access))
+            self._report(article_item(self.scope, row, access), f"c:{collection_id}")
         if page < pages:
             self._go_on(rows)
             task = ["articles", collection_id, _following(page), mode, closed, size]
@@ -253,24 +294,24 @@ class Walk:
             rows, following = await conversation_page(
                 self.client, inbox_id, self.state["since"], cursor
             )
+        except CLOSED:
+            self.state["refused"].append(f"i:{inbox_id}")
+            return
         except ConnectorContentError:
             return
         access = inbox_access(inbox_id)
         for row in rows:
             if is_wanted(row) and row.get("mailboxId") == inbox_id:
                 item = conversation_item(self.scope, row, access, notes=self.settings.notes)
-                self._report(item)
+                self._report(item, f"i:{inbox_id}")
         if following:
             self._go_on(rows)
             self.state["queue"].insert(0, ["inbox", inbox_id, following])
 
-    def _report(self, item: NormalizedExternalItem) -> None:
+    def _report(self, item: NormalizedExternalItem, container: str) -> None:
         self.found.items.append(item)
-        if item.provider_item_id in self.known:
-            return
-        self.known.add(item.provider_item_id)
-        self.state["known"].append(item.provider_item_id)
-        if len(self.known) > MAX_ITEMS:
+        self.state["known"][item.provider_item_id] = container
+        if len(self.state["known"]) > MAX_ITEMS:
             raise ConnectorProviderUnavailableError("Help Scout has more items than supported.")
 
     def _go_on(self, rows: list[dict[str, Any]]) -> None:
@@ -286,11 +327,13 @@ class Walk:
         """Asks about some of the items a delta did not list."""
         batch = self.state["gone"][:CHECKS_PER_PAGE]
         self.state["gone"] = self.state["gone"][CHECKS_PER_PAGE:]
-        for item_id in batch:
-            if await is_gone(self.client, item_id, self.settings, self.state["since"]):
+        probes: dict[str, bool] = {}
+        since = self.state["since"]
+        for item_id, container in batch:
+            if await is_gone(self.client, item_id, self.settings, since, probes):
                 self.found.gone.append(item_id)
             else:
-                self.state["known"].append(item_id)
+                self.state["known"][item_id] = container
         return self.found
 
 

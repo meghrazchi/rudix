@@ -100,7 +100,7 @@ class HelpScoutConnectorAdapter(ConnectorProviderAdapter):
             state: Cursor = (
                 dict(cursor)
                 if cursor.get("phase") == "walk"
-                else first_state(settings, await company(client), [])
+                else first_state(settings, await company(client), {})
             )
             found = await Walk(client, settings, scope, state, page_size, self._ids).step()
         if not state["queue"]:
@@ -128,7 +128,7 @@ class HelpScoutConnectorAdapter(ConnectorProviderAdapter):
                 account = await company(client)
                 known = state.get("known")
                 # A cursor of another account says nothing about this one.
-                if state.get("company") != account or not isinstance(known, list):
+                if state.get("company") != account or not isinstance(known, dict):
                     return DeltaPage(full_pass_needed=True)
                 state = first_state(settings, account, known)
             walk = Walk(client, settings, scope, state, page_size, self._ids)
@@ -136,10 +136,16 @@ class HelpScoutConnectorAdapter(ConnectorProviderAdapter):
         items = [DeltaItem(item.provider_item_id, item=item) for item in found.items]
         items += [DeltaItem(item_id, is_deleted=True) for item_id in found.gone]
         if state["phase"] == "walk" and not state["queue"]:
-            gone = sorted(set(state["before"]) - set(state["known"]))
-            if is_too_much_missing(len(gone), len(state["before"])):
+            before = state["before"]
+            missing = sorted(set(before) - set(state["known"]))
+            # A refused list is a clear answer, not a short one: its items are closed at once.
+            revoked = [item_id for item_id in missing if before[item_id] in state["refused"]]
+            items += [DeltaItem(item_id, permission_revoked=True) for item_id in revoked]
+            rest = [item_id for item_id in missing if before[item_id] not in state["refused"]]
+            if is_too_much_missing(len(rest), len(before) - len(revoked)):
                 return DeltaPage(items=items, full_pass_needed=True)
-            state.update(phase="confirm", gone=gone, before=[], closed=[], shut=[])
+            gone = [[item_id, before[item_id]] for item_id in rest]
+            state.update(phase="confirm", gone=gone, before={}, closed=[], shut=[])
         if state["phase"] == "confirm" and not state["gone"]:
             state = done(state)
         return DeltaPage(items=items, next_cursor=state, has_more=state["phase"] != "done")
@@ -154,11 +160,12 @@ class HelpScoutConnectorAdapter(ConnectorProviderAdapter):
         _no_source(provider_source_id)
         settings = parse_settings(decrypted_credential)
         since = history_start(settings)
+        probes: dict[str, bool] = {}
         async with self._client(decrypted_credential) as client:
             return {
                 item.provider_item_id
                 for item in items
-                if await is_gone(client, item.provider_item_id, settings, since)
+                if await is_gone(client, item.provider_item_id, settings, since, probes)
             }
 
     async def download_file_content(
@@ -197,8 +204,9 @@ class HelpScoutConnectorAdapter(ConnectorProviderAdapter):
     ) -> list[GroupMembers]:
         if not group_ids:
             return []
+        since = history_start(parse_settings(decrypted_credential))
         async with self._client(decrypted_credential) as client:
-            return await group_members(client, group_ids)
+            return await group_members(client, group_ids, since)
 
     async def discover_sources(
         self,
