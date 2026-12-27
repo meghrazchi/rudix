@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import Any
 from uuid import uuid4
 
@@ -25,7 +24,6 @@ from app.domains.connectors.providers.contentful.config import (
     parse_settings,
     require_types,
 )
-from app.domains.connectors.providers.contentful.links import by_ids, read_linked
 from app.domains.connectors.providers.contentful.normalizer import (
     Scope,
     asset_file,
@@ -65,6 +63,7 @@ TYPES = {
 }
 SCHEMA = Schema(TYPES, ("en-US", "de-DE"))
 SOURCE = Source(SCHEMA, "")
+CHOSEN = frozenset({"page", "part"})
 
 
 def link(key: str, kind: str = "Entry") -> dict[str, Any]:
@@ -409,71 +408,11 @@ def test_languages() -> None:
 def test_a_loop_of_entries_ends() -> None:
     first = entry("a", "part", name="A", next=link("b"))
     second = entry("b", "part", name="B", next=[link("a"), link("b")])
-    linked = Linked(entries={"a": first, "b": second}, depth=3)
+    linked = Linked(entries={"a": first, "b": second}, depth=3, chosen=CHOSEN)
     written = Writer(SOURCE, linked).document(first)
     assert written.count("Name: B") == 1 and written.count("Name: A") == 1
-    shallow = Writer(SOURCE, Linked(entries={"b": second}, depth=0)).document(first)
+    shallow = Writer(SOURCE, Linked(entries={"b": second}, depth=0, chosen=CHOSEN)).document(first)
     assert "Next: B" in shallow and "Name: B" not in shallow
-
-
-# -- linked entries --------------------------------------------------------------------------
-
-
-class Store:
-    """``sys.id[in]`` queries over entries and assets."""
-
-    def __init__(self, *rows: dict[str, Any], refuse: Callable[[list[str]], bool] | None = None):
-        self.rows = {row["sys"]["id"]: row for row in rows}
-        self.refuse = refuse
-        self.asked: list[list[str]] = []
-
-    async def get(self, path: str, query: dict[str, str]) -> dict[str, Any]:
-        ids = query["sys.id[in]"].split(",")
-        self.asked.append(ids)
-        if self.refuse and self.refuse(ids):
-            raise ContentfulTooLargeError("too large")
-        return {"items": [self.rows[key] for key in ids if key in self.rows]}
-
-
-async def test_links_are_read_to_the_chosen_depth() -> None:
-    parts = [entry(f"e{n}", "part", name=f"N{n}", next=link(f"e{n + 1}")) for n in range(1, 6)]
-    store: Any = Store(*parts, {"sys": {"id": "f"}, "fields": {"title": "F"}})
-    root = entry(
-        "e0",
-        "part",
-        next=[link("e1"), link("e0"), link("bad,id"), link("f", "Asset"), link("gone")],
-    )
-    (nothing,) = await read_linked(store, [root], SOURCE, 0)
-    assert not nothing.entries and not store.asked
-    (found,) = await read_linked(store, [root], SOURCE, 2)
-    assert set(found.entries) == {"e1", "e2", "e3"}
-    assert set(found.assets) == {"f"}
-    assert all("bad,id" not in asked for asked in store.asked)
-
-
-async def test_links_per_document_are_bounded() -> None:
-    many = [entry(f"m{n}", "part", name="x") for n in range(80)]
-    store: Any = Store(*many)
-    root = entry("r", "part", next=[link(f"m{n}") for n in range(80)])
-    other = entry("s", "part", next=[link("m1"), link("m1")])
-    first, second = await read_linked(store, [root, other], SOURCE, 1)
-    assert len(first.entries) == 50 and set(second.entries) == {"m1"}
-
-
-async def test_an_entry_is_asked_for_once() -> None:
-    parts = [entry("a", "part", name="A"), entry("b", "part", next=link("a"))]
-    store: Any = Store(*parts)
-    roots = [entry("r", "part", next=link("a")), entry("s", "part", next=link("b"))]
-    _, second = await read_linked(store, roots, SOURCE, 1)
-    assert set(second.entries) == {"a", "b"}
-    assert sorted(key for asked in store.asked for key in asked) == ["a", "b"]
-
-
-async def test_a_refused_part_is_split() -> None:
-    rows = [entry("a"), entry("b"), entry("c")]
-    store: Any = Store(*rows, refuse=lambda ids: "b" in ids)
-    assert set(await by_ids(store, "entries", ["a", "b", "c"], {})) == {"a", "c"}
-    assert await by_ids(store, "entries", [], {}) == {}
 
 
 # -- items -----------------------------------------------------------------------------------

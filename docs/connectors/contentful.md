@@ -7,11 +7,16 @@ Read-only. One connection reads the published content of one environment of one 
 - **Entries** of the content types the admin chooses: one document per entry with its title (the
   display field), content type, and fields. Rich text becomes readable text (headings, lists,
   quotes, tables, links); Markdown stays Markdown, with images reduced to their alternative text.
-- **Linked entries** are written into the entry that links them, one level deep by default (0 to 3).
-  Each is written once per document, so loops end; deeper links show the title only. A document
-  takes at most 50 linked entries and 50 linked assets. Linked entries of content types that were
-  **not** chosen are written too (a page is often built of them); set the depth to 0 to stop that.
-  A linked asset shows as its title.
+- **Linked entries** of the **chosen** content types are written into the entry that links them,
+  one level deep by default (0 to 3). Each is written once per document, so loops end; deeper links
+  show the title only. A document takes at most 50 linked entries and 50 linked assets.
+- A linked entry of a content type that was **not** chosen gives the value of its display field and
+  nothing else: none of its other fields, and its own links are not followed. Without such a value,
+  or when its content type cannot be read, it gives nothing. A page built from section types needs
+  those types chosen too (they then also become documents of their own).
+- A linked asset shows as its title. While assets are not synced, an asset without a title shows
+  nothing (not even its file name).
+- A change of the chosen types changes the affected documents on the next sync.
 - **Assets** (optional, off by default): files of the chosen types (pdf, docx, txt, md, csv, json)
   up to the size limit. All assets of the environment, not only linked ones.
 - **Language**: the default language, one chosen language (with Contentful's fallbacks), or `*`

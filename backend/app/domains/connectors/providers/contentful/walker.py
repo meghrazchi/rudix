@@ -124,7 +124,7 @@ class Walker:
 
     async def _entries(self, rows: list[dict[str, Any]]) -> list[NormalizedExternalItem]:
         source = Source(self.schema, self.settings.locale)
-        linked = await read_linked(self.client, rows, source, self.settings.link_depth)
+        linked = await read_linked(self.client, rows, source, self.settings)
         account, settings = self.client.account, self.settings
         return [
             entry_item(row, source, links, self.scope, account, settings)
