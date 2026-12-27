@@ -13,6 +13,7 @@ from app.domains.connectors.providers.microsoft_sharepoint_onedrive.adapter impo
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
+    ConnectorPermissionError,
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
@@ -156,9 +157,10 @@ def test_raise_for_status_mapping() -> None:
     with pytest.raises(ConnectorRateLimitError) as rate:
         mod._raise_for_status(resp(429, {"Retry-After": "11"}))
     assert rate.value.retry_after_seconds == 11
-    for code in (401, 403):
-        with pytest.raises(ConnectorAuthError, match=str(code)):
-            mod._raise_for_status(resp(code))
+    with pytest.raises(ConnectorAuthError, match="401"):
+        mod._raise_for_status(resp(401))
+    with pytest.raises(ConnectorPermissionError, match="403"):
+        mod._raise_for_status(resp(403))
     with pytest.raises(ConnectorContentError):
         mod._raise_for_status(resp(404))
     with pytest.raises(ConnectorProviderUnavailableError, match="503"):

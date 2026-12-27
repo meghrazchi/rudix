@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
 import httpx
@@ -20,6 +21,7 @@ from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
+    ConnectorPermissionError,
     ConnectorProviderAdapter,
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
@@ -33,6 +35,9 @@ _DEFAULT_TIMEOUT = 30.0
 _MAX_PAGE_SIZE = 200
 _DEFAULT_MAX_FILE_SIZE_MB = 250
 _DEFAULT_DOWNLOAD_RETRIES = 2
+# Graph converts files up to this size only.
+_MAX_CONVERSION_BYTES = 2 * 1024 * 1024
+_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 _PDF_EXPORT_FORMATS = {
     "application/pdf",
@@ -61,6 +66,24 @@ class _Scope:
     site_id: str | None = None
     drive_id: str | None = None
     folder_id: str | None = None
+    # Several chosen sources, read one after the other.
+    targets: tuple[_Scope, ...] = ()
+
+    @property
+    def source_id(self) -> str:
+        parts = (self.kind, self.site_id, self.drive_id, self.folder_id)
+        return ":".join(part for part in parts if part)
+
+
+class _ResyncRequiredError(ConnectorContentError):
+    """Graph no longer knows the change position (410)."""
+
+
+class _Walk(NamedTuple):
+    items: list[Any]
+    next_cursor: dict[str, Any] | None = None
+    has_more: bool = False
+    full_pass_needed: bool = False
 
 
 def _bearer_headers(access_token: str) -> dict[str, str]:
@@ -72,10 +95,13 @@ def _bearer_headers(access_token: str) -> dict[str, str]:
 
 def _raise_for_status(response: httpx.Response) -> None:
     raise_for_rate_limit(response.status_code, dict(response.headers))
-    if response.status_code in (401, 403):
-        raise ConnectorAuthError(
-            f"Microsoft Graph returned {response.status_code}: credential is invalid or lacks required scope."
-        )
+    if response.status_code == 401:
+        raise ConnectorAuthError("Microsoft Graph returned 401: the sign-in is no longer valid")
+    if response.status_code == 403:
+        # One closed site or file; the sign-in itself still works.
+        raise ConnectorPermissionError("Microsoft Graph returned 403: no access to this source")
+    if response.status_code == 410:
+        raise _ResyncRequiredError("Microsoft Graph no longer knows the change position")
     if response.status_code == 404:
         raise ConnectorContentError("Microsoft Graph could not find the requested item")
     if response.status_code >= 500:
@@ -118,23 +144,34 @@ def _parse_scope(provider_source_id: str | None, credential: dict[str, Any]) -> 
     drive_ids = _normalize_string_list(credential.get("drive_ids"))
     folder_ids = _normalize_string_list(credential.get("folder_ids"))
 
+    # The narrowest kind of choice counts: folders, else drives, else sites.
+    scopes: tuple[_Scope, ...] = ()
     if folder_ids:
         # Folder IDs in config are expected to be Graph composite ids.
-        kind, parts = _split_composite_id(folder_ids[0])
-        if kind != "folder" or len(parts) < 2:
-            raise ValueError("folder_ids must use the folder:<drive_id>:<folder_id> format")
-        return _Scope(kind="folder", drive_id=parts[0], folder_id=parts[1])
-    if drive_ids:
-        kind, parts = _split_composite_id(drive_ids[0])
-        if kind != "drive" or not parts:
-            raise ValueError("drive_ids must use the drive:<drive_id> format")
-        return _Scope(kind="drive", drive_id=parts[0])
-    if site_ids:
-        kind, parts = _split_composite_id(site_ids[0])
-        if kind != "site" or not parts:
-            raise ValueError("site_ids must use the site:<site_id> format")
+        scopes = tuple(_folder_scope(value) for value in folder_ids)
+    elif drive_ids:
+        scopes = tuple(_single_scope(value, "drive") for value in drive_ids)
+    elif site_ids:
+        scopes = tuple(_single_scope(value, "site") for value in site_ids)
+    if len(scopes) > 1:
+        return _Scope(kind="many", targets=scopes)
+    return scopes[0] if scopes else None
+
+
+def _folder_scope(value: str) -> _Scope:
+    kind, parts = _split_composite_id(value)
+    if kind != "folder" or len(parts) < 2:
+        raise ValueError("folder_ids must use the folder:<drive_id>:<folder_id> format")
+    return _Scope(kind="folder", drive_id=parts[0], folder_id=parts[1])
+
+
+def _single_scope(value: str, wanted: str) -> _Scope:
+    kind, parts = _split_composite_id(value)
+    if kind != wanted or not parts:
+        raise ValueError(f"{wanted}_ids must use the {wanted}:<{wanted}_id> format")
+    if wanted == "site":
         return _Scope(kind="site", site_id=parts[0])
-    return None
+    return _Scope(kind="drive", drive_id=parts[0])
 
 
 def _allowed_file_types(credential: dict[str, Any]) -> set[str]:
@@ -210,6 +247,22 @@ def _is_folder(item: dict[str, Any]) -> bool:
 
 def _is_deleted(item: dict[str, Any]) -> bool:
     return "deleted" in item
+
+
+def _source_id(drive_id: str, folder_id: str | None) -> str:
+    return f"folder:{drive_id}:{folder_id}" if folder_id else f"drive:{drive_id}"
+
+
+def _next_position(
+    data: dict[str, Any], drive_id: str, folder_id: str | None
+) -> dict[str, Any] | None:
+    """The next page, or at the end the position the next delta starts from (``done``)."""
+    if data.get("@odata.nextLink"):
+        return {"next_url": data["@odata.nextLink"]}
+    if data.get("@odata.deltaLink"):
+        source = _source_id(drive_id, folder_id)
+        return {"next_url": data["@odata.deltaLink"], "done": True, "source": source}
+    return None
 
 
 class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
@@ -329,11 +382,16 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
 
         # Everything is ingested as PDF: PDFs are fetched as-is, the other supported formats
         # are converted by Graph (``?format=pdf``); formats Graph cannot convert are skipped
-        # rather than returned unconverted under a PDF label.
+        # rather than returned unconverted under a PDF label. Graph has no conversion for plain
+        # text, which is taken as it is.
         if resolved_mime not in _PDF_EXPORT_FORMATS:
             return None
-        needs_conversion = resolved_mime != "application/pdf"
-        export_mime = "application/pdf"
+        as_it_is = resolved_mime in ("application/pdf", "text/plain")
+        if not as_it_is and size > _MAX_CONVERSION_BYTES:
+            if resolved_mime != _DOCX:
+                return None
+            as_it_is = True
+        export_mime = resolved_mime if as_it_is else "application/pdf"
         if not _type_allowed(
             allowed_types=allowed_types,
             original_mime=resolved_mime,
@@ -343,7 +401,7 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
             return None
         endpoint = f"{_GRAPH_BASE}/drives/{drive_id}/items/{item_id}/content"
         params: dict[str, Any] = {}
-        if needs_conversion:
+        if not as_it_is:
             params["format"] = "pdf"
 
         content = await self._download_bytes(
@@ -354,8 +412,11 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
         if not content:
             return None
 
-        extension = ".pdf"
-        filename = f"{str(item.get('name') or item_id).strip()}{extension}"
+        name = str(item.get("name") or item_id).strip()
+        extension = _MIME_TO_EXTENSION[export_mime]
+        if as_it_is and export_mime != "application/pdf" and name.lower().endswith(extension):
+            extension = ""
+        filename = f"{name}{extension}"
         return content, filename, export_mime
 
     async def discover_sites(
@@ -452,9 +513,9 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
         decrypted_credential: dict,
         include_deletions: bool,
     ) -> ItemPage:
-        if scope.kind == "site":
+        if scope.kind in ("site", "many"):
             return await self._page_for_site(
-                scope.site_id or "",
+                scope,
                 access_token=access_token,
                 cursor=cursor,
                 page_size=page_size,
@@ -503,9 +564,9 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
         external_source_id: UUID | None,
         decrypted_credential: dict,
     ) -> DeltaPage:
-        if scope.kind == "site":
+        if scope.kind in ("site", "many"):
             return await self._delta_page_for_site(
-                scope.site_id or "",
+                scope,
                 access_token=access_token,
                 cursor=cursor,
                 page_size=page_size,
@@ -541,7 +602,7 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
 
     async def _page_for_site(
         self,
-        site_id: str,
+        scope: _Scope,
         *,
         access_token: str,
         cursor: dict,
@@ -552,62 +613,25 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
         decrypted_credential: dict,
         include_deletions: bool,
     ) -> ItemPage:
-        state = dict(cursor or {})
-        drive_queue = state.get("drive_queue")
-        if not isinstance(drive_queue, list):
-            drives = await self.discover_site_drives(access_token=access_token, site_id=site_id)
-            drive_queue = [drive["provider_source_id"] for drive in drives]
-        drive_index = int(state.get("drive_index", 0))
-        drive_cursor = state.get("drive_cursor") or {}
-
-        collected: list[NormalizedExternalItem] = []
-        while drive_index < len(drive_queue) and len(collected) < page_size:
-            drive_scope = _Scope(
-                kind="drive", drive_id=_split_composite_id(drive_queue[drive_index])[1][0]
-            )
-            drive_page = await self._page_for_drive(
-                drive_id=drive_scope.drive_id or "",
+        async def read(**target: Any) -> ItemPage:
+            return await self._page_for_drive_or_folder(
                 access_token=access_token,
-                cursor=drive_cursor,
-                page_size=page_size - len(collected),
                 organization_id=organization_id,
                 connection_id=connection_id,
                 external_source_id=external_source_id,
                 decrypted_credential=decrypted_credential,
                 include_deletions=include_deletions,
-                site_id=site_id,
+                **target,
             )
-            collected.extend(drive_page.items)
-            if drive_page.has_more:
-                return ItemPage(
-                    items=collected,
-                    next_cursor={
-                        "drive_queue": drive_queue,
-                        "drive_index": drive_index,
-                        "drive_cursor": drive_page.next_cursor or {},
-                        "site_id": site_id,
-                    },
-                    has_more=True,
-                )
-            drive_index += 1
-            drive_cursor = {}
 
-        has_more = drive_index < len(drive_queue)
-        next_cursor = (
-            {
-                "drive_queue": drive_queue,
-                "drive_index": drive_index,
-                "drive_cursor": {},
-                "site_id": site_id,
-            }
-            if has_more
-            else None
+        walk = await self._walk(
+            scope, read, access_token=access_token, cursor=cursor, page_size=page_size, delta=False
         )
-        return ItemPage(items=collected, next_cursor=next_cursor, has_more=has_more)
+        return ItemPage(items=walk.items, next_cursor=walk.next_cursor, has_more=walk.has_more)
 
     async def _delta_page_for_site(
         self,
-        site_id: str,
+        scope: _Scope,
         *,
         access_token: str,
         cursor: dict,
@@ -617,57 +641,113 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
         external_source_id: UUID | None,
         decrypted_credential: dict,
     ) -> DeltaPage:
-        state = dict(cursor or {})
-        drive_queue = state.get("drive_queue")
-        if not isinstance(drive_queue, list):
-            drives = await self.discover_site_drives(access_token=access_token, site_id=site_id)
-            drive_queue = [drive["provider_source_id"] for drive in drives]
-        drive_index = int(state.get("drive_index", 0))
-        drive_cursor = state.get("drive_cursor") or {}
-
-        collected: list[DeltaItem] = []
-        while drive_index < len(drive_queue) and len(collected) < page_size:
-            drive_kind, drive_parts = _split_composite_id(str(drive_queue[drive_index]))
-            if drive_kind != "drive" or not drive_parts:
-                raise ValueError("site drive queue must contain drive:<drive_id> entries")
-            drive_page = await self._delta_page_for_drive(
-                drive_id=drive_parts[0],
+        async def read(**target: Any) -> DeltaPage:
+            return await self._delta_page_for_drive_or_folder(
                 access_token=access_token,
-                cursor=drive_cursor,
-                page_size=page_size - len(collected),
                 organization_id=organization_id,
                 connection_id=connection_id,
                 external_source_id=external_source_id,
                 decrypted_credential=decrypted_credential,
-                site_id=site_id,
+                **target,
             )
-            collected.extend(drive_page.items)
-            if drive_page.has_more:
-                return DeltaPage(
-                    items=collected,
-                    next_cursor={
-                        "drive_queue": drive_queue,
-                        "drive_index": drive_index,
-                        "drive_cursor": drive_page.next_cursor or {},
-                        "site_id": site_id,
-                    },
-                    has_more=True,
-                )
-            drive_index += 1
-            drive_cursor = {}
 
-        has_more = drive_index < len(drive_queue)
-        next_cursor = (
-            {
-                "drive_queue": drive_queue,
-                "drive_index": drive_index,
-                "drive_cursor": {},
-                "site_id": site_id,
-            }
-            if has_more
-            else None
+        walk = await self._walk(
+            scope, read, access_token=access_token, cursor=cursor, page_size=page_size, delta=True
         )
-        return DeltaPage(items=collected, next_cursor=next_cursor, has_more=has_more)
+        return DeltaPage(
+            items=walk.items,
+            next_cursor=walk.next_cursor,
+            has_more=walk.has_more,
+            full_pass_needed=walk.full_pass_needed,
+        )
+
+    async def _sources_of(self, scope: _Scope, access_token: str) -> dict[str, str | None]:
+        """Libraries and folders to read, each with the site it was chosen through."""
+        found: dict[str, str | None] = {}
+        for target in scope.targets or (scope,):
+            if target.kind == "site":
+                site_id = target.site_id or ""
+                drives = await self.discover_site_drives(access_token=access_token, site_id=site_id)
+                found.update({drive["provider_source_id"]: site_id for drive in drives})
+            else:
+                found[target.source_id] = None
+        return found
+
+    async def _walk(
+        self,
+        scope: _Scope,
+        read: Callable[..., Awaitable[ItemPage | DeltaPage]],
+        *,
+        access_token: str,
+        cursor: dict,
+        page_size: int,
+        delta: bool,
+    ) -> _Walk:
+        """One page over several libraries or folders.
+
+        ``links`` in the cursor holds the change position of each source that was read to its
+        end. A finished pass leaves a cursor with ``done``, where the next delta starts.
+        """
+        state = dict(cursor or {})
+        links: dict[str, str] = dict(state.get("links") or {})
+        finished = bool(state.get("done"))
+        if finished and not delta:
+            return _Walk([])
+        queue = state.get("drive_queue")
+        sites = state.get("sites") or {}
+        if finished or not isinstance(queue, list):
+            sites = await self._sources_of(scope, access_token)
+            queue = list(sites)
+            if finished and (not links or set(links) - set(queue)):
+                # Another choice, or a library that is gone: only a full pass removes its files.
+                return _Walk([], full_pass_needed=True)
+            state = {}
+        index = int(state.get("drive_index", 0))
+        position = state.get("drive_cursor") or {}
+
+        def following(**more: Any) -> dict[str, Any]:
+            return {
+                "drive_queue": queue,
+                "drive_index": index,
+                "drive_cursor": {},
+                "site_id": scope.site_id,
+                "sites": sites,
+                "links": links,
+                **more,
+            }
+
+        collected: list[Any] = []
+        while index < len(queue) and len(collected) < page_size:
+            source = str(queue[index])
+            kind, parts = _split_composite_id(source)
+            known = {"drive": 1, "folder": 2}.get(kind) if scope.kind == "many" else None
+            if (kind != "drive" or not parts) and known != len(parts):
+                raise ValueError("site drive queue must contain drive:<drive_id> entries")
+            if not position and delta and source in links:
+                position = {"next_url": links[source], "done": True}
+            page = await read(
+                drive_id=parts[0],
+                folder_id=parts[1] if kind == "folder" else None,
+                site_id=sites.get(source, scope.site_id),
+                cursor=position,
+                page_size=page_size - len(collected),
+            )
+            if isinstance(page, DeltaPage) and page.full_pass_needed:
+                return _Walk([], full_pass_needed=True)
+            collected.extend(page.items)
+            position = page.next_cursor or {}
+            if position.get("done"):
+                links[source] = position["next_url"]
+            elif page.has_more:
+                return _Walk(collected, following(drive_cursor=position), True)
+            index += 1
+            position = {}
+        if index < len(queue):
+            return _Walk(collected, following(), True)
+        if queue and set(queue) <= set(links):
+            # A full pass ends with an empty page, so that the engine keeps this cursor.
+            return _Walk(collected, following(done=True), not delta)
+        return _Walk(collected)
 
     async def _page_for_drive(
         self,
@@ -794,6 +874,9 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
         include_deletions: bool,
         site_id: str | None = None,
     ) -> ItemPage:
+        if cursor.get("done"):
+            # The empty last page: the cursor of this request is where the next delta starts.
+            return ItemPage(items=[], next_cursor=None, has_more=False)
         url = str(cursor.get("next_url") or "").strip()
         if not url:
             if folder_id:
@@ -835,9 +918,8 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
                 )
             )
 
-        next_url = data.get("@odata.nextLink")
-        next_cursor = {"next_url": next_url} if next_url else None
-        return ItemPage(items=items, next_cursor=next_cursor, has_more=bool(next_url))
+        next_cursor = _next_position(data, drive_id, folder_id)
+        return ItemPage(items=items, next_cursor=next_cursor, has_more=next_cursor is not None)
 
     async def _delta_page_for_drive_or_folder(
         self,
@@ -853,17 +935,23 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
         decrypted_credential: dict,
         site_id: str | None = None,
     ) -> DeltaPage:
+        source = _source_id(drive_id, folder_id)
+        if "links" in cursor or cursor.get("source", source) != source:
+            return DeltaPage(full_pass_needed=True)  # Another choice than in the last sync.
         url = str(cursor.get("next_url") or "").strip()
         if not url:
             if folder_id:
                 url = f"{_GRAPH_BASE}/drives/{drive_id}/items/{folder_id}/delta"
             else:
                 url = f"{_GRAPH_BASE}/drives/{drive_id}/root/delta"
-        data = await self._request_json(
-            access_token=access_token,
-            url=url,
-            params={"$top": page_size} if "delta" in url and "?" not in url else None,
-        )
+        try:
+            data = await self._request_json(
+                access_token=access_token,
+                url=url,
+                params={"$top": page_size} if "delta" in url and "?" not in url else None,
+            )
+        except _ResyncRequiredError:
+            return DeltaPage(full_pass_needed=True)
 
         delta_items: list[DeltaItem] = []
         for raw_item in data.get("value") or []:
@@ -897,9 +985,9 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
                 DeltaItem(provider_item_id=provider_item_id, is_deleted=False, item=normalized)
             )
 
-        next_url = data.get("@odata.nextLink")
-        next_cursor = {"next_url": next_url} if next_url else None
-        return DeltaPage(items=delta_items, next_cursor=next_cursor, has_more=bool(next_url))
+        next_cursor = _next_position(data, drive_id, folder_id)
+        has_more = next_cursor is not None and not next_cursor.get("done")
+        return DeltaPage(items=delta_items, next_cursor=next_cursor, has_more=has_more)
 
     async def _get_item(
         self,
@@ -927,10 +1015,15 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
         drive_id: str,
         item_id: str,
     ) -> list[dict[str, Any]]:
-        data = await self._request_json(
-            access_token=access_token,
-            url=f"{_GRAPH_BASE}/drives/{drive_id}/items/{item_id}/permissions",
-        )
+        try:
+            data = await self._request_json(
+                access_token=access_token,
+                url=f"{_GRAPH_BASE}/drives/{drive_id}/items/{item_id}/permissions",
+            )
+        except (ConnectorPermissionError, ConnectorContentError):
+            # Hidden, or deleted a moment ago. One such file must not stop the others, and an
+            # entry keeps it from looking like a file without restrictions.
+            return [{"id": None, "roles": [], "unreadable": True}]
         permissions = []
         for entry in data.get("value") or []:
             if not isinstance(entry, dict):
@@ -974,7 +1067,10 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
             url=url,
             params=params,
         )
-        data = response.json()
+        try:
+            data = response.json()
+        except ValueError:
+            data = None
         if not isinstance(data, dict):
             raise ConnectorProviderUnavailableError("Microsoft Graph returned an invalid payload")
         return data
@@ -987,6 +1083,8 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
         params: dict[str, Any] | None = None,
         follow_redirects: bool = False,
     ) -> httpx.Response:
+        if not url.startswith(f"{_GRAPH_BASE}/"):
+            raise ConnectorContentError("Microsoft Graph returned a link to another host")
         last_error: Exception | None = None
         for attempt in range(self._max_retries + 1):
             try:
@@ -1003,9 +1101,9 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
                 raise
             except ConnectorAuthError:
                 raise
-            except ConnectorContentError:
+            except (ConnectorContentError, ConnectorPermissionError):
                 raise
-            except (httpx.TimeoutException, ConnectorProviderUnavailableError) as exc:
+            except (httpx.TransportError, ConnectorProviderUnavailableError) as exc:
                 last_error = exc
                 if attempt >= self._max_retries:
                     break

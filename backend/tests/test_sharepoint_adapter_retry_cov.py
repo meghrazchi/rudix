@@ -13,6 +13,7 @@ from app.domains.connectors.providers.microsoft_sharepoint_onedrive.adapter impo
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
+    ConnectorPermissionError,
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
@@ -76,7 +77,7 @@ async def test_auth_missing_and_rate_limit_errors_are_not_retried(
     adapter = MicrosoftSharePointOneDriveConnectorAdapter(max_retries=3)
     for code, exc in (
         (401, ConnectorAuthError),
-        (403, ConnectorAuthError),
+        (403, ConnectorPermissionError),
         (404, ConnectorContentError),
         (429, ConnectorRateLimitError),
     ):
