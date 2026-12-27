@@ -69,7 +69,8 @@ user can read collection access, folder permissions, and group members.
   run ends without removing anything.
 - An answer 4xx about one card says nothing about the others: without readable folders or sharing
   the card is synced with fewer readers or none, and it is not removed unless it is gone.
-- At most 50,000 cards per connection.
+- At most 50,000 cards per connection. With more, the run ends with a message to choose fewer
+  collections, is not tried again by itself, and removes nothing.
 
 ## Terms of use (check before offering this connector)
 

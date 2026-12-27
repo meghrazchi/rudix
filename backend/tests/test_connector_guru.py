@@ -30,6 +30,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorRateLimitError,
     MissingItem,
 )
+from app.domains.connectors.services.sync.errors import is_temporary
 from tests.test_connector_guru_support import (
     CONNECTION,
     ORG,
@@ -291,10 +292,20 @@ async def test_network_failure_and_paging_that_stands_still(
     fake.fail = {"/collections": same("7")}
     with pytest.raises(ConnectorProviderUnavailableError):
         await run(fake.adapter(), "list_items", {})
-    monkeypatch.setattr(adapter_module, "MAX_IDS", 0)
-    fake.fail = {}
-    with pytest.raises(ConnectorProviderUnavailableError):
-        await run(fake.adapter(), "list_items", {})
+
+
+async def test_too_many_cards_is_a_lasting_problem(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = Fake(card("a"), card("b"), card("c"))
+    _, cursor = await full(fake)
+    monkeypatch.setattr(adapter_module, "MAX_IDS", 3)
+    fake.cards["d"] = card("d")
+    # "a" is gone as well; the run ends before it removes anything.
+    del fake.cards["a"]
+    fake.cards["e"] = card("e")
+    for method, start in (("list_items", {}), ("delta_sync", cursor)):
+        with pytest.raises(ConnectorContentError, match="hold more than 3 cards") as caught:
+            await run(fake.adapter(), method, start)
+        assert not is_temporary(caught.value)
 
 
 async def test_list_that_follows_its_pages() -> None:
