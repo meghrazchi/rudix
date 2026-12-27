@@ -175,6 +175,14 @@ Runtime modules: `runtime.py` (facade: `execute`, `execute_queued`, `fail_queued
 (resume). Settings: `AGENT_RUN_EXECUTION`, `CELERY_QUEUE_AGENTS`, `AGENT_RUN_LEASE_SECONDS`,
 `AGENT_RUN_MAX_RESUMES`, `AGENT_RUN_REAP_INTERVAL_SECONDS`, `AGENT_RUN_REAP_BATCH_SIZE`.
 
+### Run access
+
+`app/application/agents/run_access.py` holds the one owner rule of agent runs: own runs, all
+runs of the organisation for owner and admin, otherwise `404`. Every `/agent/runs/{run_id}`
+route loads its run through `visible_run_or_404`; a new route must do the same. The run list
+returns the caller's own runs, realtime events go to the starter, owners and admins, and the
+approval queue and decisions are for owners and admins.
+
 ### Run stream
 
 `GET /agent/runs/{run_id}/stream` sends Server-Sent Events in the 0.5.0 framing
