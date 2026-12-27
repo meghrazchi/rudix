@@ -148,7 +148,7 @@ No run stays silent: it goes on, shows what it waits for, or ends with a code.
 - **People lost access to documents they reach through a group.** The source stopped letting the
   connection read that group (log event `connector.sync.group_members_expired`). After
   `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (7 days) without a successful read, a sync empties the
-  group in Rudix. Give the connected account the right to read the group again; the next sync
+  group in Rudix, also a sync that fails for another reason. Give the connected account the right to read the group again; the next sync
   restores the members.
 - **"Connector key ends soon".** A key with an end does not renew itself. Create a new one at the
   provider and choose Reconnect. The notice comes `CONNECTOR_KEY_EXPIRY_NOTICE_DAYS` (3) before, once

@@ -2,10 +2,11 @@
 
 Access is written in the page transaction, also for items whose content did not change. An
 item without reported access is stored as unknown, which is closed. Group members are read
-from the provider at the end of a run, with no transaction open. When that fails the stored
-members stay and the run still succeeds: the access report shows how old they are. They stay
-for ``CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS`` after the last read, then the group is emptied:
-nobody keeps access through a group that can no longer be checked.
+from the provider at the end of a run, also of a failed one, with no transaction open. When
+that fails the stored members stay and the run still succeeds: the access report shows how old
+they are. They stay for ``CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS`` after the last read, then
+the group is emptied: nobody keeps access through a group that can no longer
+be checked.
 """
 
 from __future__ import annotations
@@ -97,6 +98,28 @@ class SyncAccessWriter:
         await self.repository.save_item_access(
             session, **scope, changed=changed, existing=existing, principal_ids=principal_ids
         )
+
+    async def after_failure(self, scope: SyncScope, ctx: RunContext, *, signed_in: bool) -> None:
+        """A run that failed for good still reads the group members, or lets old ones end."""
+        if signed_in:
+            try:
+                return await self.refresh_groups(scope, ctx)
+            except lease.LeaseLostError:
+                raise
+            except Exception as exc:
+                _logger.warning(
+                    "connector.sync.groups_after_failure",
+                    sync_run_id=str(ctx.run_id),
+                    organization_id=str(ctx.organization_id),
+                    connection_id=str(ctx.connection_id),
+                    provider_key=ctx.provider_key,
+                    error=exc.__class__.__name__,
+                )
+        async with scope.transaction() as session:
+            group_ids = await self.repository.group_ids(
+                session, organization_id=ctx.organization_id, connection_id=ctx.connection_id
+            )
+        await self._expire_groups(scope, ctx, sorted(group_ids))
 
     async def refresh_groups(self, scope: SyncScope, ctx: RunContext) -> None:
         async with scope.transaction() as session:
