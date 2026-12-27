@@ -230,7 +230,7 @@ class SignInServer:
             token = call.form.get("token", "")
         known = {self.access: "access", self.refresh: "refresh"}
         check(token in known, "an unknown token is given back")
-        if spec.style == "bearer" and known[token] == "refresh":
-            return Answer(401)  # only an access token can sign a call
+        if spec.style != "form" and known[token] == "refresh":
+            return Answer(401)  # these two take access tokens only
         self.revoked.append(known[token])
         return Answer(204 if spec.style != "form" else 200)
