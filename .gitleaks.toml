@@ -28,4 +28,5 @@ regexes = [
   '''^s3cret-signup$''',          # test value, frontend/config/build-env-validation.test.ts
   '''^docs12_api_availability$''', # SLO rule id, backend/tests/test_slo_rules.py
   '''^latency_ms_p95$''',         # metric key, frontend/src/components/evaluations/ab-test-panel.tsx
+  '''^latency_ms_p95_max$''',     # metric key, frontend/src/components/evaluations/pass-marks/thresholds.ts
 ]
