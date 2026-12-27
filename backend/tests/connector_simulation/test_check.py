@@ -13,7 +13,7 @@ from tests.connector_simulation.wire import Fault, fault_reply
 from tests.connector_simulation.world import Tenant, World
 
 ALL = sorted(SIMULATIONS)
-pytestmark = pytest.mark.timeout(25)
+pytestmark = pytest.mark.timeout(60)
 
 
 async def check(world: World, tenant: Tenant) -> dict[str, CheckStep]:

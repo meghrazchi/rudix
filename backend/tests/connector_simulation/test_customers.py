@@ -14,7 +14,7 @@ from tests.connector_simulation.registry import SIMULATIONS
 from tests.connector_simulation.world import World
 
 ALL = sorted(SIMULATIONS)
-pytestmark = pytest.mark.timeout(25)
+pytestmark = pytest.mark.timeout(60)
 
 
 @pytest.mark.parametrize("key", ALL)

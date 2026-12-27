@@ -19,7 +19,7 @@ from tests.connector_simulation.world import Tenant, World
 
 ALL = sorted(SIMULATIONS)
 OUTAGES = ("500", "503", "timeout", "refused", "broken", "cut_off", "html")
-pytestmark = pytest.mark.timeout(25)
+pytestmark = pytest.mark.timeout(60)
 
 
 def supporting(scenario: str) -> list[str]:

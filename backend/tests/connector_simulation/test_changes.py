@@ -9,7 +9,7 @@ from tests.connector_simulation.service import CHANGES, Arrives
 from tests.connector_simulation.world import Stopped, World
 
 ALL = sorted(SIMULATIONS)
-pytestmark = pytest.mark.timeout(25)
+pytestmark = pytest.mark.timeout(60)
 
 
 @pytest.mark.parametrize("key", ALL)

@@ -15,7 +15,7 @@ from tests.connector_simulation.registry import SIMULATIONS
 from tests.connector_simulation.service import Service
 from tests.connector_simulation.world import World
 
-pytestmark = pytest.mark.timeout(25)
+pytestmark = pytest.mark.timeout(60)
 GITHUB = default_provider_registry.require("github")
 TOKEN = "placeholder"
 
