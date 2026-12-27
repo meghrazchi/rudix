@@ -46,4 +46,5 @@ _REQUEST = re.compile("|".join(f"(?:{pattern})" for pattern in _PATTERNS), re.IG
 
 
 def asks_for_automation(text: str) -> bool:
-    return _REQUEST.search(" ".join(text.split())) is not None
+    words = text.replace(",", " ").replace("\u060c", " ").split()
+    return _REQUEST.search(" ".join(words)) is not None

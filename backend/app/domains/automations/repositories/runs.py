@@ -106,7 +106,7 @@ async def count_manual(
             AutomationRun.organization_id == organization_id,
             Automation.owner_id == owner_id,
             AutomationRun.kind.in_(_MANUAL_KINDS),
-            AutomationRun.created_at > since,
+            AutomationRun.planned_for > since,
         )
     )
     return int(result.scalar_one())
