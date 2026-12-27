@@ -1,7 +1,11 @@
 """One page of a sync: the tasks of the chosen Spaces, then the Docs.
 
-The cursor is plain JSON. Between runs it holds ``since`` (when the last run started) and the
-Spaces that could be opened then; during a run also ``run``, the exact place to go on.
+The cursor is plain JSON. Between runs it holds ``since`` (when the last run started), the
+Spaces that could be opened then, and ``full_at`` and ``tasks`` (when the last full pass started
+and how many tasks it saw); during a run also ``run``, the exact place to go on.
+
+Changes do not name deletions, moves, or new sharing, so a delta asks for a full pass when the
+last one is too old (``full_pass_is_due``).
 
 Tasks are listed by creation time, which never changes, so edits during a run do not move them.
 A deletion during a run can still move one past a page border; the engine therefore reads every
@@ -44,6 +48,13 @@ MAX_TASKS_PER_PAGE = 10
 CALL_BUDGET = 40
 MAX_LIST_PAGES = 100_000
 MAX_EMPTY_PAGES = 5
+# How old the last full pass may get, by the tasks it saw. A task costs about four calls, so the
+# lowest limit of 100 a minute reads about 1,500 an hour: a full pass takes at most a quarter of
+# its interval up to 27,000 tasks. Never longer than seven days.
+FULL_PASS_INTERVALS = ((9_000, timedelta(hours=24)), (27_000, timedelta(hours=72)))
+LONGEST_INTERVAL = timedelta(days=7)
+# Carried from one run to the next.
+_KEPT = ("started", "spaces", "full_at", "tasks")
 
 
 class FullPassNeeded(Exception):
@@ -55,6 +66,16 @@ class Changes:
     items: list[NormalizedExternalItem] = field(default_factory=list)
     cursor: dict[str, Any] = field(default_factory=dict)
     finished: bool = False
+
+
+def full_pass_is_due(cursor: Mapping[str, Any], now: datetime) -> bool:
+    """Of a cursor between runs."""
+    tasks: int = cursor.get("tasks", 0)
+    full_at: int = cursor.get("full_at", 0)
+    interval = next(
+        (every for most, every in FULL_PASS_INTERVALS if tasks <= most), LONGEST_INTERVAL
+    )
+    return _millis(now) - full_at >= _millis_of(interval)
 
 
 def is_between_runs(cursor: Mapping[str, Any]) -> bool:
@@ -104,7 +125,12 @@ class Walker:
         page.cursor = {"config": fingerprint}
         if run["phase"] == "done":
             page.finished = True
-            page.cursor.update(since=run["started"], spaces=run["spaces"])
+            page.cursor.update(
+                since=run["started"],
+                spaces=run["spaces"],
+                full_at=run["full_at"],
+                tasks=run["tasks"],
+            )
         else:
             page.cursor["run"] = run
             if since is not None:
@@ -118,8 +144,12 @@ class Walker:
             raise ClickUpDeniedError("None of the chosen ClickUp Spaces can be opened.")
         if cursor and cursor.get("spaces") != open_spaces:
             raise FullPassNeeded  # a Space was deleted, archived, or unshared
+        started = _millis(self.now)
         return {
-            "started": _millis(self.now),
+            "started": started,
+            # A delta keeps what the last full pass noted.
+            "full_at": cursor.get("full_at", 0) if cursor else started,
+            "tasks": cursor.get("tasks", 0) if cursor else 0,
             "phase": "tasks",
             "spaces": open_spaces,
             "page": 0,
@@ -127,7 +157,7 @@ class Walker:
         }
 
     def _after_tasks(self, run: Mapping[str, Any]) -> dict[str, Any]:
-        base = {key: run[key] for key in ("started", "spaces")}
+        base = {key: run[key] for key in _KEPT}
         if not self.settings.include_docs:
             return {**base, "phase": "done"}
         return {**base, "phase": "docs", "cursor": "", "offset": 0}
@@ -159,6 +189,8 @@ class Walker:
             done += 1
             if api.space_of(entry) in run["spaces"] and not entry.get("archived"):
                 await self._task(entry, known, page)
+                if since is None:
+                    run = {**run, "tasks": run["tasks"] + 1}
         if done < len(listed):
             return {**run, "offset": done}
         if last:
@@ -231,7 +263,7 @@ class Walker:
             return {**run, "offset": done}
         if following:
             return {**run, "cursor": following, "offset": 0}
-        return {"started": run["started"], "spaces": run["spaces"], "phase": "done"}
+        return {**{key: run[key] for key in _KEPT}, "phase": "done"}
 
 
 def _millis_of(span: timedelta) -> int:

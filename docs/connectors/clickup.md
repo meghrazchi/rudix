@@ -22,7 +22,8 @@ Workspace; chat, whiteboards, dashboards.
 2. The operator stores the client id and secret for the provider `clickup` in
    `CONNECTOR_OAUTH_CLIENTS`.
 3. An administrator connects, allows the Workspace in ClickUp, and chooses Spaces (at most 40,
-   all from one Workspace).
+   all from one Workspace). Spaces of two Workspaces can be saved, but the sync refuses them
+   before it calls ClickUp.
 
 ClickUp has **no scopes**: the token can do whatever the signed-in person can do, including
 writing. The connector sends only `GET` requests. Tokens do not expire and there is no documented
@@ -56,8 +57,21 @@ A task is never "public": guests would count as everybody.
 
 - A sync reads tasks whose `date_updated` is newer than the last run, and Docs pages edited since.
 - **Deletions, moves out of the chosen Spaces, and changes of sharing or privacy arrive with the
-  next full pass** (`CONNECTOR_SYNC_FULL_PASS_DAYS`, 7 by default). ClickUp's lists do not name
-  them. Start a full sync to apply them at once. Membership of the Workspace is read at every run.
+  next full pass.** ClickUp's lists do not name them. A sync asks for a full pass when the last
+  one is older than the interval below, and the run after it reads everything:
+
+  | Tasks seen by the last full pass | Full pass at least every |
+  |---|---|
+  | up to 9,000 | 24 hours |
+  | up to 27,000 | 72 hours |
+  | more | 7 days |
+
+  The intervals assume the lowest limit (about 1,500 tasks an hour), where reading everything
+  then takes at most a quarter of the interval up to 27,000 tasks; above about 250,000 tasks a
+  full pass takes longer than the 7 days. Until the full pass ends, the old access stays, so the
+  delay is the interval plus the time between syncs plus the pass itself. Start a full sync to
+  apply a change at once. `CONNECTOR_SYNC_FULL_PASS_DAYS` can make full passes more frequent.
+  Membership of the Workspace is read at every run.
 - Before an item is removed after a full pass it is read by id.
 
 ## Limits

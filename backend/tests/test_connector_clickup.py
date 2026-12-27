@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -11,6 +12,7 @@ from app.domains.connectors.providers.clickup.adapter import ClickUpAdapter
 from app.domains.connectors.providers.clickup.config import ClickUpSettings
 from app.domains.connectors.providers.clickup.plugin import ADAPTER, PROVIDER_KEY
 from app.domains.connectors.providers.clickup.registration import REGISTRATION
+from app.domains.connectors.providers.clickup.walker import full_pass_is_due
 from app.domains.connectors.schemas.access import ItemAccess, ItemAccessMode
 from app.domains.connectors.sdk.testing import run_adapter_contract_suite
 from app.domains.connectors.services.provider_adapter import (
@@ -48,7 +50,7 @@ def test_registration_and_plugin() -> None:
         ({"spaces": [f"1:{n}" for n in range(41)]}, "At most"),
         ({"spaces": ["12"]}, "not valid"),
         ({"spaces": ["1:2/../3"]}, "not valid"),
-        ({"spaces": ["1:2", "3:4"]}, "one ClickUp Workspace"),
+        ({"spaces": ["1:2", "3:4"]}, "one ClickUp Workspace only"),
         ({"spaces": ["1:2"], "include_docs": "yes"}, "on or off"),
     ],
 )
@@ -404,3 +406,51 @@ async def test_archived_tasks_and_files_that_cannot_be_read_are_left_out() -> No
     assert f"task:{service.second}" not in found
     titles = {item.title for key, item in found.items() if key.startswith("file:")}
     assert titles == {"Plan.txt", "Away.txt", "Locked.txt"}
+
+
+@pytest.mark.parametrize(
+    ("tasks", "hours"),
+    [(0, 24), (9_000, 24), (9_001, 72), (27_000, 72), (27_001, 168), (10**7, 168)],
+)
+def test_how_often_everything_is_read(tasks: int, hours: int) -> None:
+    now = datetime(2027, 1, 10, tzinfo=UTC)
+
+    def due(age: timedelta) -> bool:
+        full_at = int((now - age).timestamp() * 1000)
+        return full_pass_is_due({"full_at": full_at, "tasks": tasks}, now)
+
+    assert due(timedelta(hours=hours))
+    assert not due(timedelta(hours=hours) - timedelta(seconds=1))
+
+
+async def test_a_delta_asks_for_a_full_pass_after_a_day() -> None:
+    fake = Fake()
+    clock = [datetime.now(UTC)]
+    fake.adapter = ClickUpAdapter(transport=fake.adapter._transport, now=lambda: clock[0])
+    found, cursor = await fake.full()
+    # Every task of the chosen Spaces was counted, and nothing else.
+    assert cursor["tasks"] == sum(key.startswith("task:") for key in found)
+    full_at = cursor["full_at"]
+    clock[0] += timedelta(hours=23)
+    _, cursor = await fake.changes(cursor)
+    # A delta neither counts anew nor moves the time of the last full pass.
+    assert (cursor["full_at"], cursor["tasks"]) == (full_at, 4)
+    clock[0] += timedelta(hours=1)
+    # The simulated ClickUp is at the same time as the connector.
+    fake.service.now = clock[0]
+    fake.service.edit()
+    pages = [await fake.delta(cursor)]
+    while pages[-1].has_more:
+        assert pages[-1].next_cursor is not None
+        pages.append(await fake.delta(pages[-1].next_cursor))
+    # Asked for on the last page only, which still carries its changes.
+    assert [page.full_pass_needed for page in pages] == [False] * (len(pages) - 1) + [True]
+    assert any(page.items for page in pages)
+
+
+async def test_two_workspaces_are_refused_before_any_call() -> None:
+    fake = Fake()
+    fake.credential["spaces"] = ["9001:111", "9002:999"]
+    with pytest.raises(ConnectorContentError, match="one ClickUp Workspace only"):
+        await fake.page({})
+    assert fake.requests == []

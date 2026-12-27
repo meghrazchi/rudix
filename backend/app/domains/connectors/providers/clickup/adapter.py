@@ -17,6 +17,7 @@ from app.domains.connectors.providers.clickup.walker import (
     Changes,
     FullPassNeeded,
     Walker,
+    full_pass_is_due,
     is_between_runs,
 )
 from app.domains.connectors.schemas.access import GroupMembers
@@ -132,7 +133,8 @@ class ClickUpAdapter(ConnectorProviderAdapter):
         cursor: dict,
         page_size: int,
     ) -> DeltaPage:
-        """Changed tasks and pages. Deletions, moves, and sharing wait for a full pass."""
+        """Changed tasks and pages. Deletions, moves, and sharing wait for a full pass, which
+        the last page asks for when the one before is too old."""
         try:
             page = await self._next_page(
                 organization_id, provider_source_id, decrypted_credential, cursor, page_size
@@ -143,6 +145,7 @@ class ClickUpAdapter(ConnectorProviderAdapter):
             items=[DeltaItem(item.provider_item_id, item=item) for item in page.items],
             next_cursor=page.cursor,
             has_more=not page.finished,
+            full_pass_needed=page.finished and full_pass_is_due(page.cursor, self._now()),
         )
 
     async def find_gone(

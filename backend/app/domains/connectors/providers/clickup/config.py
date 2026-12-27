@@ -45,7 +45,8 @@ class ClickUpSettings:
         workspaces = {entry.partition(":")[0] for entry in chosen}
         if len(workspaces) > 1:
             raise ConnectorContentError(
-                "Choose Spaces of one ClickUp Workspace; connect other Workspaces separately."
+                "Choose Spaces of one ClickUp Workspace only, and connect every other "
+                "Workspace separately."
             )
         flags = {"include_attachments": True, "include_docs": False}
         for name in flags:
