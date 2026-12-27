@@ -24,6 +24,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   salesforce: "Salesforce",
   servicenow: "ServiceNow",
   slack: "Slack",
+  trello: "Trello",
   zendesk: "Zendesk",
   zoom: "Zoom",
 };
