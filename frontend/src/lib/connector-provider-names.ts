@@ -7,6 +7,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   google_drive: "Google Drive",
   hubspot: "HubSpot",
   jira: "Jira",
+  linear: "Linear",
   "microsoft-sharepoint-onedrive": "SharePoint / OneDrive",
   "microsoft-teams": "Microsoft Teams",
   notion: "Notion",

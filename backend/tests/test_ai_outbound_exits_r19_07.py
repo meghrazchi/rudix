@@ -87,6 +87,7 @@ CONNECTOR_CLIENTS = {
         "github",
         "hubspot",
         "jira",
+        "linear",
         "microsoft_teams",
         "salesforce",
         "servicenow",
