@@ -136,7 +136,7 @@ def _confluence_provider() -> ProviderRegistration:
         oauth=ProviderOAuthConfig(
             authorization_endpoint="https://auth.atlassian.com/authorize",
             token_endpoint="https://auth.atlassian.com/oauth/token",
-            revoke_endpoint="https://auth.atlassian.com/oauth/token/revoke",
+            revoke_endpoint="https://auth.atlassian.com/oauth/revoke",
             accessible_resources_endpoint="https://api.atlassian.com/oauth/token/accessible-resources",
             default_scopes=(
                 "read:confluence-content.all",
@@ -159,7 +159,7 @@ def _confluence_provider() -> ProviderRegistration:
                 "readonly:content.attachment:confluence",
                 "offline_access",
             ),
-            additional_authorization_params={"audience": "api.atlassian.com"},
+            additional_authorization_params={"audience": "api.atlassian.com", "prompt": "consent"},
         ),
     )
 
