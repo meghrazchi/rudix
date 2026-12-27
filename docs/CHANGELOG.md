@@ -117,6 +117,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ### Fixed
 
+- Agent tools that call a model (answer, summarize, compare) have their own time limit, `AGENT_MODEL_TOOL_TIMEOUT_MS` (default 60000), instead of the 8 seconds of `AGENT_TOOL_TIMEOUT_MS`. A higher `AGENT_TOOL_TIMEOUT_MS` still counts for them, also through MCP; an organization override can only lower the limit.
 - Agent tasks without chosen documents look for the documents that match the task, across everything the person may read, instead of the 10 most recently changed ones. A task text sent as `document_query` that matches no file name no longer ends the run.
 - Agent runs check the `agents:use` permission instead of a role list, in the API and in workers: reviewers and developers can use agent tasks as their role says, and custom roles with the permission too. Viewers still cannot cancel, export or share a run.
 - Agent runs: the owner rule (own runs, all runs for owner and admin, otherwise `404`) applies on every run route.

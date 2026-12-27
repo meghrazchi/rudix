@@ -320,6 +320,7 @@ Legacy horizontal layers (`app/services`, `app/repositories`, `app/schemas`) wer
   - `AGENT_MAX_PARALLEL_TOOL_CALLS`
   - `AGENT_TOOL_MAX_CALLS_PER_RUN`
   - `AGENT_TOOL_TIMEOUT_MS`
+  - `AGENT_MODEL_TOOL_TIMEOUT_MS` (tools that call a model)
   - `AGENT_TOOL_MAX_INPUT_BYTES`
   - `AGENT_TOOL_MAX_OUTPUT_BYTES`
   - `AGENT_TOOL_MAX_RETRY_ATTEMPTS`

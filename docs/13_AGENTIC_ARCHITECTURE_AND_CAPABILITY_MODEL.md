@@ -175,6 +175,14 @@ Runtime modules: `runtime.py` (facade: `execute`, `execute_queued`, `fail_queued
 (resume). Settings: `AGENT_RUN_EXECUTION`, `CELERY_QUEUE_AGENTS`, `AGENT_RUN_LEASE_SECONDS`,
 `AGENT_RUN_MAX_RESUMES`, `AGENT_RUN_REAP_INTERVAL_SECONDS`, `AGENT_RUN_REAP_BATCH_SIZE`.
 
+### Time limits of tools
+
+A tool call may take `AGENT_TOOL_TIMEOUT_MS`. Tools that wait for a chat model
+(`MODEL_TOOL_NAMES`: `answer_from_context`, `summarize_document`, `compare_documents`,
+`chat.answer`) get `AGENT_MODEL_TOOL_TIMEOUT_MS`, or `AGENT_TOOL_TIMEOUT_MS` when that is higher.
+An organization's override can lower either limit, never raise it. The default runtime budget of a
+run is at least the model tool limit.
+
 ### Choosing documents in a plan run
 
 A `plan` run without `document_ids` starts with `search_documents` and the task's `question`
@@ -990,6 +998,7 @@ AGENT_MAX_STEPS=12
 AGENT_MAX_PARALLEL_TOOL_CALLS=4
 AGENT_TOOL_MAX_CALLS_PER_RUN=30
 AGENT_TOOL_TIMEOUT_MS=8000
+AGENT_MODEL_TOOL_TIMEOUT_MS=60000
 AGENT_TOOL_MAX_INPUT_BYTES=32768
 AGENT_TOOL_MAX_OUTPUT_BYTES=65536
 AGENT_TOOL_MAX_RETRY_ATTEMPTS=1
