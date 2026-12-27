@@ -181,6 +181,9 @@ class CredentialVault:
         decrypted = payload.model_dump()
         if isinstance(credential.metadata_json, dict):
             decrypted.update(credential.metadata_json)
+        # Whose sign-in this is. Adapters are shared by all organizations, so whatever they keep
+        # in memory must have this in its key.
+        decrypted["connection_scope"] = f"{credential.organization_id}:{credential.connection_id}"
         return decrypted
 
 

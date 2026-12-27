@@ -21,7 +21,7 @@ class _Lifecycle:
         self.refreshed: list[Any] = []
 
     async def refresh_oauth_credential(
-        self, session: Any, *, organization_id: Any, connection_id: Any
+        self, session: Any, *, organization_id: Any, connection_id: Any, **_: Any
     ):  # type: ignore[no-untyped-def]
         if self.fail:
             raise RuntimeError("token endpoint down: secret-token-value")
@@ -33,7 +33,7 @@ class _Repo:
         self.current = current
 
     async def get_current_credential(
-        self, session: Any, *, organization_id: Any, connection_id: Any
+        self, session: Any, *, organization_id: Any, connection_id: Any, **_: Any
     ) -> Any:
         return self.current
 

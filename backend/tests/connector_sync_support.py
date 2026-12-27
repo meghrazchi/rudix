@@ -83,7 +83,7 @@ class ScaleAdapter(FakeProviderAdapter):
             organization_id=org,
             provider_key=PROVIDER_KEY,
             provider_item_id=item_id(index),
-            item_type=ExternalItemType.wiki_page if is_file else ExternalItemType.issue,
+            item_type=ExternalItemType.wiki_page if is_file else ExternalItemType.folder,
             title=f"Item {index}",
             source_url=f"https://scale.example.test/items/{index}",
             content_hash=hash_text(f"{self.version}:{index}"),

@@ -38,6 +38,13 @@ vi.mock("@/lib/api/connectors", async (importOriginal) => {
   };
 });
 
+const mockSetup = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api/connector-setup", () => ({
+  getConnectorSetup: mockSetup,
+  saveConnectorSettings: vi.fn(),
+  listSelectableSources: vi.fn(),
+}));
+
 vi.mock("@/lib/api/connector-sync", () => ({
   listSyncJobs: (...args: unknown[]) => mockSyncApi.listSyncJobs(...args),
   listSyncRuns: (...args: unknown[]) => mockSyncApi.listSyncRuns(...args),
@@ -64,6 +71,7 @@ function makeDetail(): ConnectorConnectionDetail {
       display_name: "Confluence",
       enabled_by_default: true,
       has_oauth: true,
+      is_prepared: true,
       capabilities: {
         auth_type: "oauth2",
         capabilities: ["delta_sync", "attachments", "comments", "acls"],
@@ -128,6 +136,17 @@ function makeDetail(): ConnectorConnectionDetail {
   };
 }
 
+const SETUP = {
+  connection_id: "conn-1",
+  complete: true,
+  confirmed: true,
+  missing: [],
+  has_source_list: false,
+  fields: [],
+  values: {},
+  warnings: [],
+};
+
 function renderPage() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -143,6 +162,8 @@ describe("ConnectorConnectionDetailPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.history.replaceState(null, "", "/connectors/conn-1");
+    // Nobody is signed in: the page works without a setup.
+    mockSetup.mockRejectedValue(new Error("not signed in"));
     mockConnectorApi.getPermissionReview.mockResolvedValue({
       is_confirmed: false,
       is_broad_scope: false,
@@ -184,6 +205,38 @@ describe("ConnectorConnectionDetailPage", () => {
     expect(
       screen.getByRole("link", { name: "Review permissions" }),
     ).toHaveAttribute("href", "?tab=access");
+  });
+
+  it("shows only the setup until it is finished", async () => {
+    mockSetup.mockResolvedValue({
+      ...SETUP,
+      confirmed: false,
+    });
+    mockConnectorApi.disconnectConnector.mockRejectedValue(new Error("busy"));
+    renderPage();
+    expect(
+      await screen.findByRole("button", { name: "Start syncing" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /sync now/i }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /more actions/i }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /disconnect/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("keeps the settings in a tab afterwards", async () => {
+    mockSetup.mockResolvedValue(SETUP);
+    renderPage();
+    await userEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    expect(
+      screen.getByRole("button", { name: "Save and sync" }),
+    ).toBeInTheDocument();
   });
 
   it("counts the open conflicts in their tab", async () => {

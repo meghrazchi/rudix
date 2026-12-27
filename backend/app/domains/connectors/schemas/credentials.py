@@ -53,6 +53,8 @@ class OAuthTokenResponse(BaseModel):
     scope: str | None = None
     scopes: list[str] | None = None
     provider_account_id: str | None = Field(default=None, max_length=512)
+    # Values the provider's registration asked to keep (``token_metadata_fields``).
+    metadata: dict[str, str] = Field(default_factory=dict)
 
     def resolved_scopes(self, fallback_scopes: list[str]) -> list[str]:
         if self.scopes is not None:

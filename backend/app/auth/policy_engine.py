@@ -8,6 +8,7 @@ Implements a deterministic precedence chain:
   5.  owner_admin_override     — subject holds owner or admin role; allow
   6.  explicit_resource_deny   — subject appears in the resource's deny list; deny
   7.  explicit_resource_allow  — subject appears in the resource's allow list; allow
+  7b. source_access            — connector item bound to its source's readers; deny others
   8.  collection_allow         — resource lives in a collection the subject can access; allow
   9.  connector_acl            — resource is connector-backed; apply connector ACL
  10.  feature_entitlement      — caller pre-resolves feature flag; deny when disabled
@@ -138,6 +139,18 @@ class SubjectContext:
         )
 
 
+@dataclass(frozen=True)
+class SourceAccess:
+    """The source items behind a document and whether the subject may read one of them.
+
+    ``AuthorizationService`` fills ``granted`` for the subject. Left at its default the
+    document stays closed, so a caller that skips that step cannot open it.
+    """
+
+    item_ids: frozenset[str]
+    granted: bool = False
+
+
 # ── Resource ──────────────────────────────────────────────────────────────────
 
 
@@ -166,6 +179,8 @@ class ResourceContext:
     connector_allowed_user_ids: list[str] = field(default_factory=list)
     # Collection IDs the *subject* already has access to (caller pre-resolves).
     subject_accessible_collection_ids: list[str] = field(default_factory=list)
+    # Set when the source decides who may see the resource (None: it does not).
+    source_access: SourceAccess | None = None
     # System-internal resources (e.g. chain-of-thought, provider secrets) — always deny.
     is_system_resource: bool = False
     # Feature flag gate. None = no gate. False = feature disabled for this org.
@@ -187,6 +202,7 @@ class ResourceContext:
         explicit_allow_user_ids: Sequence[str] | None = None,
         connector_allowed_user_ids: Sequence[str] | None = None,
         subject_accessible_collection_ids: Sequence[str] | None = None,
+        source_access: SourceAccess | None = None,
         is_system_resource: bool = False,
         feature_enabled: bool | None = None,
         owner_ids: Sequence[str] | None = None,
@@ -214,6 +230,7 @@ class ResourceContext:
             "subject_accessible_collection_ids",
             list(subject_accessible_collection_ids or ()),
         )
+        object.__setattr__(self, "source_access", source_access)
         object.__setattr__(self, "is_system_resource", is_system_resource)
         object.__setattr__(self, "feature_enabled", feature_enabled)
         object.__setattr__(self, "owner_ids", owners)
@@ -470,6 +487,14 @@ class PolicyEngine:
             for role in subject.roles:
                 combined_eff.update(ROLE_PERMISSIONS.get(role, frozenset()))
             effective_permissions = frozenset(combined_eff)
+
+        # ── Rule 7b: Source access ──────────────────────────────────────────
+        # Before the collection rule: putting a private page into a shared collection must
+        # not open it. Passing only means the source does not object; the rest still applies.
+        rule = "source_access"
+        if resource.source_access is not None and not resource.source_access.granted:
+            return _deny(DenyReason.connector_acl_denied, rule)
+        trace.append(f"{rule}:pass")
 
         # ── Rule 8: Collection allow ─────────────────────────────────────────
         rule = "collection_allow"
