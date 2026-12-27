@@ -250,8 +250,13 @@ def places_of(document: Document, item: Fact) -> list[tuple[Any, tuple[int, int]
         folded = fold(chunk.text)
         for context, page_number in contexts:
             at = folded.text.find(context + needle)
-            if at != -1:
-                start = at + len(context)
+            start = at + len(context)
+            if at == -1:
+                # A chunk can begin inside the text before the sentence.
+                start = folded.text.find(needle)
+                if not (0 < start < len(context) and context.endswith(folded.text[:start])):
+                    start = -1
+            if start != -1:
                 span = folded.source_span(start, start + len(needle))
                 places.append((chunk, span, page_number))
     return places
