@@ -21,6 +21,12 @@ vi.mock("@/components/verified-answers/SuggestedKnowledgeCard", () => ({
   SuggestedKnowledgeCard: () => null,
 }));
 
+vi.mock("@/components/automations/chat/RepeatQuestionButton", () => ({
+  RepeatQuestionButton: ({ question }: { question: string }) => (
+    <button type="button">Repeat {question}</button>
+  ),
+}));
+
 function handlersMock(): ChatTurnHandlers {
   return {
     toggleTrustPanel: vi.fn(),
