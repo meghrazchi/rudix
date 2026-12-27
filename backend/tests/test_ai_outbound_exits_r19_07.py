@@ -110,6 +110,7 @@ CONNECTOR_CLIENTS = {
         "gitlab",
         "gong",
         "guru",
+        "help_scout",
         "hubspot",
         "intercom",
         "jira",

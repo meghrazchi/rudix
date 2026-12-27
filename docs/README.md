@@ -75,6 +75,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [GitLab](./connectors/gitlab.md)
 - [Gong](./connectors/gong.md)
 - [Guru](./connectors/guru.md)
+- [Help Scout](./connectors/help_scout.md)
 - [HubSpot](./connectors/hubspot.md)
 - [Intercom](./connectors/intercom.md)
 - [Jira](./connectors/jira.md)

@@ -1,0 +1,300 @@
+"""One pass over everything that is chosen, a few requests at a time.
+
+The Docs API has no list of changes, so every run lists everything. A full pass and a delta
+return every listed item; a delta then asks about each known item that was not listed.
+
+The cursor is ``{"phase", "company", "since", "queue", "closed", "shut", "before", "known",
+"gone", "empty", "last"}``. A task of the queue is a list with its kind first.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from app.domains.connectors.providers.help_scout.access import article_access, inbox_access
+from app.domains.connectors.providers.help_scout.client import (
+    HelpScoutClient,
+    HelpScoutNotFoundError,
+    HelpScoutTooLargeError,
+    listed,
+)
+from app.domains.connectors.providers.help_scout.config import Settings
+from app.domains.connectors.providers.help_scout.conversations import (
+    conversation_page,
+    history_start,
+    is_too_old,
+    is_wanted,
+    read_conversation,
+)
+from app.domains.connectors.providers.help_scout.docs import (
+    is_id,
+    is_public_category,
+    openness,
+    read_article,
+)
+from app.domains.connectors.providers.help_scout.normalizer import (
+    ARTICLE,
+    CONVERSATION,
+    Scope,
+    article_item,
+    conversation_item,
+)
+from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.memory import ScopedMemory
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
+    ConnectorPermissionError,
+    ConnectorProviderUnavailableError,
+)
+
+# A page ends after this many requests, also without an item: one call has a time limit.
+ENOUGH_REQUESTS = 15
+ARTICLE_PAGE = 100
+CHECKS_PER_PAGE = 10
+MAX_ITEMS = 50_000
+MAX_PAGES = 500
+MAX_EMPTY_PAGES = 5
+# Twenty pages of categories are a thousand; more cannot be checked in one call.
+MAX_CATEGORY_PAGES = 20
+
+Cursor = dict[str, Any]
+
+
+@dataclass
+class Found:
+    items: list[NormalizedExternalItem] = field(default_factory=list)
+    gone: list[str] = field(default_factory=list)
+
+
+def first_state(settings: Settings, company: str, before: list[str]) -> Cursor:
+    queue: list[list[Any]] = [["collections", 1]] if settings.docs else []
+    queue += [["inbox", inbox_id, None] for inbox_id in settings.inboxes]
+    return {
+        "phase": "walk",
+        "company": company,
+        "since": history_start(settings),
+        "queue": queue,
+        "closed": [],
+        "shut": [],
+        "before": before,
+        "known": [],
+        "gone": [],
+        "empty": 0,
+        "last": [],
+    }
+
+
+def done(state: Cursor) -> Cursor:
+    return {"phase": "done", "company": state["company"], "known": state["known"]}
+
+
+async def is_gone(client: HelpScoutClient, item_id: str, settings: Settings, since: str) -> bool:
+    """Whether a known item that was not listed may be removed. An unclear answer keeps it."""
+    kind, _, number = item_id.partition(":")
+    try:
+        if kind == ARTICLE and is_id(number):
+            return not settings.docs or await read_article(client, number) is None
+        if kind == CONVERSATION and number.isascii() and number.isdigit():
+            if not settings.inboxes:
+                return True
+            read = await read_conversation(client, int(number), settings)
+            return read is None or is_too_old(read[0], since)
+    except HelpScoutNotFoundError:
+        return True
+    except ConnectorContentError:
+        return False
+    return True
+
+
+class Walk:
+    def __init__(
+        self,
+        client: HelpScoutClient,
+        settings: Settings,
+        scope: Scope,
+        state: Cursor,
+        size: int,
+        memory: ScopedMemory[frozenset[str]],
+    ) -> None:
+        self.client = client
+        self.settings = settings
+        self.scope = scope
+        self.state = state
+        self.size = size
+        self.memory = memory
+        self.found = Found()
+        self.known = set(state["known"])
+
+    async def step(self) -> Found:
+        """Lists until there is something to report, the pass is over, or enough was asked."""
+        queue = self.state["queue"]
+        start = self.client.requests
+        while queue and not self.found.items and self.client.requests - start < ENOUGH_REQUESTS:
+            kind, *values = queue.pop(0)
+            if kind == "collections":
+                await self._collections(*values)
+            elif kind == "collection":
+                await self._collection(*values)
+            elif kind == "category":
+                await self._category(*values)
+            elif kind == "articles":
+                await self._articles(*values)
+            else:
+                await self._inbox(*values)
+        return self.found
+
+    async def _collections(self, page: int) -> None:
+        try:
+            data = await self.client.docs("/v1/collections", {"page": page})
+        except ConnectorContentError as exc:
+            raise ConnectorPermissionError(
+                "Help Scout does not let this key list Docs collections."
+            ) from exc
+        rows, pages = listed(data, "collections")
+        tasks: list[list[Any]] = []
+        for row in rows:
+            if not is_id(row.get("id")):
+                raise ConnectorProviderUnavailableError("A Help Scout collection has no id.")
+            names = ("id", "siteId", "visibility", "createdBy", "updatedBy")
+            tasks.append(["collection", {name: row.get(name) for name in names}])
+        if page < pages:
+            tasks.append(["collections", _following(page)])
+        self.state["queue"][:0] = tasks
+
+    async def _collection(self, collection: dict[str, Any]) -> None:
+        found = await openness(self.client, collection, self.memory)
+        number = collection["id"]
+        tasks: list[list[Any]] = []
+        if found.mode == "public":
+            try:
+                tasks = [["category", number, row, 0] for row in await self._categories(number)]
+            except ConnectorContentError:
+                self.state["shut"].append(number)
+        size = max(1, min(self.size, ARTICLE_PAGE))
+        tasks.append(["articles", number, 1, found.mode, found.closed, size])
+        self.state["queue"][:0] = tasks
+
+    async def _categories(self, collection_id: str) -> list[str]:
+        ids: list[str] = []
+        page, pages = 1, 1
+        while page <= pages:
+            path = f"/v1/collections/{collection_id}/categories"
+            rows, pages = listed(await self.client.docs(path, {"page": page}), "categories")
+            if pages > MAX_CATEGORY_PAGES or not all(is_id(row.get("id")) for row in rows):
+                raise ConnectorContentError("The Help Scout categories cannot be checked.")
+            ids += [row["id"] for row in rows]
+            page += 1
+        return ids
+
+    async def _category(self, collection_id: str, category_id: str, page: int) -> None:
+        """Notes the articles of a category that is not public. ``page`` 0 asks which it is."""
+        if page == 0:
+            try:
+                if await is_public_category(self.client, category_id):
+                    return
+            except ConnectorContentError:
+                pass  # not known, so its articles are closed
+            page = 1
+        try:
+            data = await self.client.docs(
+                f"/v1/categories/{category_id}/articles",
+                {"page": page, "pageSize": ARTICLE_PAGE, "status": "published"},
+            )
+        except ConnectorContentError:
+            self.state["shut"].append(collection_id)
+            return
+        rows, pages = listed(data, "articles")
+        self.state["closed"] += [row["id"] for row in rows if is_id(row.get("id"))]
+        if page < pages:
+            self.state["queue"].insert(
+                0, ["category", collection_id, category_id, _following(page)]
+            )
+
+    async def _articles(
+        self, collection_id: str, page: int, mode: str, closed: str, size: int
+    ) -> None:
+        params: dict[str, str | int] = {
+            "page": page,
+            "pageSize": size,
+            "status": "published",
+            "sort": "createdAt",
+            "order": "asc",
+        }
+        try:
+            data = await self.client.docs(f"/v1/collections/{collection_id}/articles", params)
+        except HelpScoutTooLargeError:
+            if size > 1:
+                # Smaller pages move the borders, so the collection is read from the start.
+                task = ["articles", collection_id, 1, mode, closed, size // 10 or 1]
+                self.state["queue"].insert(0, task)
+            return
+        except ConnectorContentError:
+            return  # what was not listed is asked about by id before it is removed
+        rows, pages = listed(data, "articles")
+        if collection_id in self.state["shut"]:
+            mode = closed
+        hidden = set(self.state["closed"])
+        for row in rows:
+            if not is_id(row.get("id")):
+                raise ConnectorProviderUnavailableError("A Help Scout article has no id.")
+            if row.get("status") != "published":
+                continue
+            as_mode = closed if row["id"] in hidden else mode
+            access = article_access(as_mode)  # type: ignore[arg-type]
+            self._report(article_item(self.scope, row, access))
+        if page < pages:
+            self._go_on(rows)
+            task = ["articles", collection_id, _following(page), mode, closed, size]
+            self.state["queue"].insert(0, task)
+
+    async def _inbox(self, inbox_id: int, cursor: str | None) -> None:
+        try:
+            rows, following = await conversation_page(
+                self.client, inbox_id, self.state["since"], cursor
+            )
+        except ConnectorContentError:
+            return
+        access = inbox_access(inbox_id)
+        for row in rows:
+            if is_wanted(row) and row.get("mailboxId") == inbox_id:
+                item = conversation_item(self.scope, row, access, notes=self.settings.notes)
+                self._report(item)
+        if following:
+            self._go_on(rows)
+            self.state["queue"].insert(0, ["inbox", inbox_id, following])
+
+    def _report(self, item: NormalizedExternalItem) -> None:
+        self.found.items.append(item)
+        if item.provider_item_id in self.known:
+            return
+        self.known.add(item.provider_item_id)
+        self.state["known"].append(item.provider_item_id)
+        if len(self.known) > MAX_ITEMS:
+            raise ConnectorProviderUnavailableError("Help Scout has more items than supported.")
+
+    def _go_on(self, rows: list[dict[str, Any]]) -> None:
+        """A list that stays empty or gives the same page again must not be followed for ever."""
+        ids = [row.get("id") for row in rows]
+        stuck = not ids or ids == self.state["last"]
+        self.state["last"] = ids
+        self.state["empty"] = self.state["empty"] + 1 if stuck else 0
+        if self.state["empty"] > MAX_EMPTY_PAGES:
+            raise ConnectorProviderUnavailableError("A Help Scout list does not come to an end.")
+
+    async def confirm(self) -> Found:
+        """Asks about some of the items a delta did not list."""
+        batch = self.state["gone"][:CHECKS_PER_PAGE]
+        self.state["gone"] = self.state["gone"][CHECKS_PER_PAGE:]
+        for item_id in batch:
+            if await is_gone(self.client, item_id, self.settings, self.state["since"]):
+                self.found.gone.append(item_id)
+            else:
+                self.state["known"].append(item_id)
+        return self.found
+
+
+def _following(page: int) -> int:
+    if page >= MAX_PAGES:
+        raise ConnectorProviderUnavailableError("A Help Scout list has too many pages.")
+    return page + 1
