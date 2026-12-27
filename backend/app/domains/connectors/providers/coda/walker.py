@@ -65,6 +65,8 @@ class Memory:
     def __init__(self) -> None:
         self.pace: ScopedMemory[float] = ScopedMemory()
         self.docs: ScopedMemory[Doc] = ScopedMemory()
+        # Settings -> the chosen folders with all folders below them.
+        self.folders: ScopedMemory[frozenset[str]] = ScopedMemory()
         # (item id, content hash) -> (title, text) of a listed row.
         self.rows: ScopedMemory[tuple[str, str]] = ScopedMemory()
 
@@ -133,10 +135,7 @@ class Walker:
         }
 
     def _own_workspace(self, state: State, entry: dict[str, Any]) -> None:
-        workspace = entry.get("workspaceId")
-        if workspace is None and isinstance(entry.get("workspace"), dict):
-            workspace = entry["workspace"].get("id")
-        if workspace != state["ws"]:
+        if workspace_id_of(entry) != state["ws"]:
             raise ConnectorPermissionError(
                 "A chosen Coda doc or folder belongs to another workspace. "
                 "Connect each workspace by itself."
@@ -187,6 +186,9 @@ class Walker:
         else:
             state.pop("token", None)
             state["tasks"] = state["tasks"][1:]
+        if not state["tasks"] and not state["unclear"]:
+            key = self._settings.fingerprint()
+            self._memory.folders.put(self._credential, key, frozenset(state["folders"]))
 
     def _restart(self, state: State) -> None:
         """A page token that Coda no longer takes: the list starts again, a few times."""
@@ -260,8 +262,7 @@ class Walker:
         self._own_workspace(state, entry)
         state["found"] = True
         _note(state["read"], "docs")
-        size = entry.get("docSize")
-        if isinstance(size, dict) and size.get("overApiSizeLimit") is True:
+        if is_over_the_size_limit(entry):
             return None
         doc = Doc(
             id=doc_id,
@@ -342,6 +343,18 @@ class Walker:
         else:
             _next_table(state)
         return items
+
+
+def workspace_id_of(entry: dict[str, Any]) -> object:
+    workspace = entry.get("workspaceId")
+    if workspace is None and isinstance(entry.get("workspace"), dict):
+        workspace = entry["workspace"].get("id")
+    return workspace
+
+
+def is_over_the_size_limit(entry: dict[str, Any]) -> bool:
+    size = entry.get("docSize")
+    return isinstance(size, dict) and size.get("overApiSizeLimit") is True
 
 
 def _note(kinds: list[str], kind: str) -> None:

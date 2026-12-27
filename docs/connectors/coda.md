@@ -77,8 +77,14 @@ text is downloaded only when the page changed. Edits, new items, and permission 
 with the next sync. Deletions, and docs moved out of a folder, are removed by the next full pass
 (every other run), behind the guard of the sync engine against mass deletions.
 
+Coda lists the docs of a folder by their latest activity, so a doc that somebody opens meanwhile can
+slip past. A full pass therefore asks for every missing item by id and removes it only when it is
+deleted, closed to the token, or not in a chosen doc or folder any more. One full pass asks about
+`CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` items (200), so a deleted table with thousands of rows
+disappears over several full passes.
+
 A doc or folder that was deleted, or that the token may not read any more (403), is left out and the
-others go on; what was synced from it is removed by the next full pass. When none of the choices can
+others go on; what was synced from it is removed by full passes, item by item. When none of the choices can
 be read, or the pages, tables, or rows of no doc at all, the token lost its access: the run ends and
 nothing is removed. When Coda does not serve a doc or table for another reason (400, or an answer
 over 20 MB for a single row), the rest is synced, and the full pass ends with an error so that

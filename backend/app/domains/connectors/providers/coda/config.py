@@ -16,6 +16,8 @@ WORKSPACE_PATTERN = "ws-[A-Za-z0-9_-]{1,64}"
 # Ids of pages, tables, rows, and columns.
 ID_PATTERN = "[A-Za-z0-9_-]{1,128}"
 SOURCE_PATTERN = f"(doc:{DOC_PATTERN}|folder:{FOLDER_PATTERN})"
+PAGE_ITEM = f"page:({DOC_PATTERN}):({ID_PATTERN})"
+ROW_ITEM = f"row:({DOC_PATTERN}):({ID_PATTERN}):({ID_PATTERN})"
 MAX_SOURCES = 50
 
 
