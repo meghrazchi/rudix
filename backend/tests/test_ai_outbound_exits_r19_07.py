@@ -160,7 +160,7 @@ def test_no_other_file_opens_a_connection() -> None:
     connects = {
         name for name, source in _files() if _CONNECTS.search(source) or _HTTPX.search(source)
     }
-    assert connects - CONNECTOR_CLIENTS == set(CLIENTS)
+    assert connects == set(CLIENTS) | CONNECTOR_CLIENTS
 
 
 def test_a_tool_handler_runs_in_one_place() -> None:
