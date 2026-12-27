@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from app.domains.connectors.providers.dropbox.config import (
+    DEFAULT_FILE_TYPES,
+    DEFAULT_MAX_MB,
+    MAX_MB,
+)
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderOAuthConfig,
@@ -10,7 +15,7 @@ from app.domains.connectors.schemas.connectors import (
 from app.models.enums import ConnectorAuthType, ConnectorCapability
 
 _SCOPES = ("account_info.read", "files.metadata.read", "files.content.read", "sharing.read")
-# Only for team-linked connections (``team_linked_app``): a team admin must approve them.
+# Only for a team admin connecting for the whole team; needed to read group members.
 _TEAM_SCOPES = ("groups.read", "team_data.member", "team_info.read")
 
 REGISTRATION = ProviderRegistration(
@@ -35,38 +40,41 @@ REGISTRATION = ProviderRegistration(
                 "type": "array",
                 "items": {"type": "string"},
                 "title": "Folders",
-                "description": "Folder paths (/Team/Docs) or folder ids to sync. Required.",
+                "description": "The Dropbox folders to sync.",
             },
             "file_types": {
                 "type": "array",
                 "items": {"type": "string", "enum": ["pdf", "docx", "txt", "md", "csv", "json"]},
                 "title": "File types",
-                "description": "Allowed file extensions. Default: pdf, docx, txt.",
+                "description": "Which files to sync: pdf, docx, txt, md, csv, or json.",
+                "default": list(DEFAULT_FILE_TYPES),
             },
             "max_file_size_mb": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 100,
-                "title": "Maximum file size (MB)",
-                "description": "Larger files are not synced. Default: 25.",
+                "maximum": MAX_MB,
+                "title": "Largest file size (MB)",
+                "description": "Larger files are left out.",
+                "default": DEFAULT_MAX_MB,
             },
             "include_team_spaces": {
                 "type": "boolean",
-                "title": "Include team spaces",
-                "description": "Read folder paths from the team space root.",
-            },
-            "team_linked_app": {
-                "type": "boolean",
-                "title": "Connected by a team admin",
-                "description": "Needs the team scopes. Required to read group members.",
+                "title": "Include team folders",
+                "description": "For company accounts with a shared team space.",
+                "default": False,
             },
         },
         "required": ["folders"],
         "additionalProperties": False,
     },
+    source_field="folders",
+    reports_access=True,
+    app_console_url="https://www.dropbox.com/developers/apps",
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://www.dropbox.com/oauth2/authorize",
         token_endpoint="https://api.dropboxapi.com/oauth2/token",
+        revoke_endpoint="https://api.dropboxapi.com/2/auth/token/revoke",
+        revoke_style="bearer_post",
         default_scopes=_SCOPES,
         required_scopes=_SCOPES,
         optional_scopes=_TEAM_SCOPES,

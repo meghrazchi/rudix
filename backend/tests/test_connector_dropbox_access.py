@@ -7,10 +7,11 @@ import json
 import httpx
 import pytest
 
-from app.domains.connectors.providers.dropbox import sharing
 from app.domains.connectors.schemas.access import AccessPrincipal, ItemAccess, ItemAccessMode
 from tests.test_connector_dropbox_fake import (
+    CONNECTION,
     ME,
+    ORG,
     FakeDropbox,
     credential,
     delta,
@@ -159,14 +160,34 @@ async def test_a_new_shared_folder_reads_everything_again() -> None:
     assert upserted(changes) == ["id:a", "id:b", "id:p", "id:team"]
 
 
-async def test_access_cache_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sharing, "_CACHE_SIZE", 1)
+async def test_two_connections_with_the_same_token_share_no_readers() -> None:
     fake = shared()
-    fake.folder_members["s2"] = {"users": []}
-    fake.listings["/docs"].append(file("/Docs/z.pdf", "id:z", **in_share("s2")))
     adapter = fake.adapter()
-    await full_pass(adapter, credential())
-    assert len(adapter._access) == 1
+    ours = credential(connection_scope="org-a:1")
+    theirs = credential(connection_scope="org-b:2")
+    arguments = {
+        "organization_id": ORG,
+        "connection_id": CONNECTION,
+        "external_source_id": None,
+        "provider_source_id": None,
+        "page_size": 100,
+    }
+    fake.listings["/docs"] = {
+        "entries": [file("/Docs/a.pdf", "id:a", **in_share("s1"))],
+        "cursor": "more",
+        "has_more": True,
+    }
+    first = await adapter.list_items(decrypted_credential=ours, cursor={}, **arguments)
+    fake.folder_members["s1"] = {"users": [member("dbid:other")]}
+    fake.pages["more"] = [file("/Docs/b.pdf", "id:b", **in_share("s1"))]
+
+    # The very same cursor, and so the same run marker.
+    cursor = first.next_cursor or {}
+    other = await adapter.list_items(decrypted_credential=theirs, cursor=cursor, **arguments)
+    again = await adapter.list_items(decrypted_credential=ours, cursor=cursor, **arguments)
+
+    assert ids(other.items[0].access) == ["dbid:other"]
+    assert ids(again.items[0].access) == ids(first.items[0].access) != ["dbid:other"]
 
 
 async def test_team_space_uses_the_path_root_header() -> None:
@@ -191,7 +212,7 @@ async def test_team_space_uses_the_path_root_header() -> None:
 
 async def test_team_linked_connection_acts_as_the_admin_and_reads_groups() -> None:
     fake = shared()
-    cred = credential(team_linked_app=True)
+    cred = credential(scopes=["sharing.read", "team_data.member"])
     fake.overrides["team/token/get_authenticated_admin"] = httpx.Response(
         200, json={"admin_profile": {"team_member_id": "dbmid:admin"}}
     )
@@ -243,5 +264,5 @@ async def test_groups_stay_unread_without_a_team_connection_or_when_limited() ->
     assert fake.requests == []
 
     fake.overrides["team/groups/members/list"] = httpx.Response(429, json={})
-    team = credential(team_linked_app=True)
+    team = credential(scopes=["team_data.member"])
     assert await adapter.fetch_group_members(group_ids=["g"], decrypted_credential=team) == []

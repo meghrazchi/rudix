@@ -29,7 +29,8 @@ class DropboxConfig:
     file_types: tuple[str, ...]
     max_bytes: int
     include_team_spaces: bool
-    team_linked_app: bool
+    # A team admin connected: the token acts for the whole team.
+    team_token: bool
 
     def mime_for(self, name: str) -> str | None:
         """The MIME type of an allowed file name, else None."""
@@ -44,7 +45,7 @@ class DropboxConfig:
                 self.file_types,
                 self.max_bytes,
                 self.include_team_spaces,
-                self.team_linked_app,
+                self.team_token,
             ]
         )
         return hashlib.sha256(material.encode()).hexdigest()[:16]
@@ -67,7 +68,7 @@ def parse_config(credential: dict[str, Any], *, source_id: str | None = None) ->
         file_types=tuple(sorted({str(t).lower() for t in types})),
         max_bytes=min(max(megabytes, 1), MAX_MB) * 1024 * 1024,
         include_team_spaces=credential.get("include_team_spaces") is True,
-        team_linked_app=credential.get("team_linked_app") is True,
+        team_token="team_data.member" in (credential.get("scopes") or []),
     )
 
 

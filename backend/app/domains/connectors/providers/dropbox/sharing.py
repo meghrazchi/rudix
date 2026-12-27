@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-from collections import OrderedDict
 from typing import Any
 
 from app.domains.connectors.providers.dropbox.access import (
@@ -18,11 +17,6 @@ from app.domains.connectors.services.provider_adapter import ConnectorPermission
 
 _MAX_PAGES = 100
 _ACCOUNT_BATCH = 300
-_CACHE_SIZE = 5000
-
-# Keyed by (organization, connection, epoch, shared folder). In memory only: no people
-# are written to the cursor.
-AccessCache = OrderedDict[tuple[str, str, str, str], ItemAccess]
 
 
 async def _pages(
@@ -83,16 +77,6 @@ async def file_access(client: DropboxClient, file_id: str) -> ItemAccess:
     except ConnectorPermissionError:
         return ItemAccess.unknown()
     return await _members(client, pages)
-
-
-async def cached_folder_access(
-    client: DropboxClient, cache: AccessCache, key: tuple[str, str, str, str]
-) -> ItemAccess:
-    if key not in cache:
-        cache[key] = await folder_access(client, key[3])
-        while len(cache) > _CACHE_SIZE:
-            cache.popitem(last=False)
-    return cache[key]
 
 
 async def group_members(client: DropboxClient, group_id: str) -> GroupMembers:

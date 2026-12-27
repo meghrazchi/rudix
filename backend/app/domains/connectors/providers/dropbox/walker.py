@@ -11,12 +11,12 @@ from app.domains.connectors.providers.dropbox.access import combine
 from app.domains.connectors.providers.dropbox.client import DropboxApiError
 from app.domains.connectors.providers.dropbox.normalizer import normalize, require, scope_of
 from app.domains.connectors.providers.dropbox.session import Session
-from app.domains.connectors.providers.dropbox.state import CHANGES, DONE, WALK, SyncState, path_key
+from app.domains.connectors.providers.dropbox.state import SyncState
 from app.domains.connectors.schemas.access import ItemAccess
-from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
-    ConnectorPermissionError,
     ConnectorProviderUnavailableError,
+    DeltaItem,
 )
 
 _MAX_RESETS = 3
@@ -26,7 +26,7 @@ class Walker:
     def __init__(
         self,
         session: Session,
-        cache: sharing.AccessCache,
+        memory: ScopedMemory[ItemAccess],
         *,
         organization_id: str,
         connection_id: str,
@@ -34,16 +34,15 @@ class Walker:
         self.session = session
         self.client = session.client
         self.config = session.config
-        self.cache = cache
+        self.memory = memory
         self.organization_id = UUID(organization_id)
         self.connection_id = UUID(connection_id)
 
-    def new_state(self, *, full: bool) -> SyncState:
+    def new_state(self) -> SyncState:
         return SyncState(
             config=self.config.fingerprint(),
-            roots=len(self.config.folders),
             namespace=self.session.namespace,
-            full=full,
+            cursors=[None] * len(self.config.folders),
         )
 
     def outdated(self, state: SyncState) -> bool:
@@ -55,17 +54,15 @@ class Walker:
 
     def restart(self, state: SyncState) -> None:
         state.config, state.namespace = self.config.fingerprint(), self.session.namespace
-        state.shared_folders = ""
         state.restart(roots=len(self.config.folders))
 
     async def begin_delta(self, state: SyncState) -> None:
         """Permission changes show in no file listing: compare before reading changes."""
-        state.full, state.resets, state.root = False, 0, 0
+        state.done, state.resets, state.root = False, 0, 0
         state.epoch = uuid4().hex
         if self.outdated(state) or await self._sharing_changed(state):
+            # Listing again here applies the new readers without waiting for the full pass.
             self.restart(state)
-        else:
-            state.phase = CHANGES
 
     async def _sharing_changed(self, state: SyncState) -> bool:
         if await sharing.shared_folders_digest(self.client) != state.shared_folders:
@@ -78,9 +75,9 @@ class Walker:
                 return True
         return False
 
-    async def step(self, state: SyncState, limit: int) -> list[NormalizedExternalItem]:
-        """One provider page; sets ``state.phase`` to done after the last folder."""
-        if state.phase == WALK and not state.shared_folders:
+    async def step(self, state: SyncState, limit: int) -> list[DeltaItem]:
+        """One provider page; sets ``state.done`` after the last folder."""
+        if not state.shared_folders:
             state.shared_folders = await sharing.shared_folders_digest(self.client)
         cursor = state.cursors[state.root]
         try:
@@ -92,24 +89,23 @@ class Walker:
                 return []
             if not exc.has("not_found"):
                 raise
-            if state.full:
-                raise ConnectorPermissionError("A chosen Dropbox folder was not found") from exc
+            # Dropbox says the folder is gone, so it holds nothing.
             self._next_root(state)
             return []
         entries, next_cursor = answer.get("entries"), require(answer, "cursor")
         if not isinstance(entries, list) or "has_more" not in answer:
             raise ConnectorProviderUnavailableError("Dropbox sent an incomplete page")
-        items: dict[str, NormalizedExternalItem] = {}
+        changes: dict[str, DeltaItem] = {}
         for entry in entries:
-            item = await self._apply(state, entry)
-            if item is not None:
-                items[item.provider_item_id] = item
+            change = await self._apply(state, entry)
+            if change is not None:
+                changes[change.provider_item_id] = change
         state.cursors[state.root] = next_cursor
         if not answer["has_more"]:
             self._next_root(state)
         elif next_cursor == cursor:
             raise ConnectorProviderUnavailableError("Dropbox repeated a page cursor")
-        return list(items.values())
+        return list(changes.values())
 
     async def _list(self, folder: str, cursor: str | None, limit: int) -> dict[str, Any]:
         if cursor:
@@ -129,8 +125,8 @@ class Walker:
 
     def _next_root(self, state: SyncState) -> None:
         state.root += 1
-        if state.root >= state.roots:
-            state.root, state.phase = 0, DONE
+        if state.root >= len(state.cursors):
+            state.root, state.done = 0, True
 
     def _reset(self, state: SyncState) -> None:
         state.resets += 1
@@ -138,26 +134,20 @@ class Walker:
             raise ConnectorProviderUnavailableError("Dropbox keeps resetting the listing")
         self.restart(state)
 
-    async def _apply(
-        self, state: SyncState, entry: Mapping[str, Any]
-    ) -> NormalizedExternalItem | None:
+    async def _apply(self, state: SyncState, entry: Mapping[str, Any]) -> DeltaItem | None:
         kind = require(entry, ".tag")
-        key = path_key(require(entry, "path_lower"))
         if kind == "deleted":
-            state.remove(state.index.at_or_below(key))
+            state.stale = True
             return None
         item_id = require(entry, "id")
         mime_type = None
         if kind == "file":
-            # A file now sits where something else was, possibly a whole folder.
-            state.remove(state.index.at_or_below(key) - {item_id})
             mime_type = self._file_mime(entry)
             if mime_type is None:
-                state.remove([item_id])
-                return None
-        elif kind == "folder":
-            state.remove(state.index.at(key) - {item_id})
-        else:
+                # It may have been synced before it was renamed or grew.
+                state.files.pop(item_id, None)
+                return DeltaItem(provider_item_id=item_id, is_deleted=True)
+        elif kind != "folder":
             raise ConnectorProviderUnavailableError("Dropbox sent an unknown entry type")
         item = normalize(
             entry,
@@ -166,8 +156,7 @@ class Walker:
             access=await self._access(state, entry),
             mime_type=mime_type,
         )
-        state.keep(item_id, key)
-        return item
+        return DeltaItem(provider_item_id=item_id, item=item)
 
     def _file_mime(self, entry: Mapping[str, Any]) -> str | None:
         size = entry.get("size")
@@ -178,8 +167,12 @@ class Walker:
         return self.config.mime_for(require(entry, "name"))
 
     async def _folder_access(self, state: SyncState, scope: str) -> ItemAccess:
-        key = (str(self.organization_id), str(self.connection_id), state.epoch, scope)
-        return await sharing.cached_folder_access(self.client, self.cache, key)
+        key = (state.epoch, scope)
+        cached = self.memory.get(self.session.credential, key)
+        if cached is None:
+            cached = await sharing.folder_access(self.client, scope)
+            self.memory.put(self.session.credential, key, cached)
+        return cached
 
     async def _access(self, state: SyncState, entry: Mapping[str, Any]) -> ItemAccess:
         info = entry.get("sharing_info") or {}

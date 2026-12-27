@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-import base64
 import json
-import zlib
 
 import pytest
 
-from app.domains.connectors.providers.dropbox import state as state_module
 from app.domains.connectors.providers.dropbox import walker as walker_module
 from app.domains.connectors.providers.dropbox.plugin import ADAPTER, PROVIDER_KEY
 from app.domains.connectors.providers.dropbox.registration import REGISTRATION
@@ -25,6 +22,7 @@ from tests.test_connector_dropbox_fake import (
     credential,
     deleted,
     delta,
+    delta_run,
     error,
     file,
     folder,
@@ -68,7 +66,7 @@ async def test_contract_suite() -> None:
     )
 
 
-async def test_full_pass_reads_every_page_and_keeps_a_complete_cursor() -> None:
+async def test_full_pass_reads_every_page_and_keeps_every_folder_cursor() -> None:
     fake = library()
     items, cursor = await full_pass(fake.adapter(), credential())
 
@@ -79,9 +77,8 @@ async def test_full_pass_reads_every_page_and_keeps_a_complete_cursor() -> None:
     assert items[1].source_url == "https://www.dropbox.com/home/Docs/a.pdf"
     listing = next(r for r in fake.requests if r.url.path.endswith("list_folder"))
     assert json.loads(listing.content)["recursive"] is True
-    packed = zlib.decompress(base64.b64decode(cursor["data"])).decode()
-    assert "id:c" in packed and "docs" not in packed
-    assert cursor["cursors"] == ["c2"] and cursor["phase"] == "done"
+    assert "docs" not in json.dumps(cursor).lower() and "a.pdf" not in json.dumps(cursor)
+    assert cursor["cursors"] == ["c2"] and cursor["done"] and not cursor["stale"]
 
 
 async def test_no_change_then_edit_and_addition() -> None:
@@ -89,8 +86,8 @@ async def test_no_change_then_edit_and_addition() -> None:
     adapter = fake.adapter()
     items, cursor = await full_pass(adapter, credential())
 
-    changes, cursor = await delta(adapter, credential(), cursor)
-    assert changes == []
+    changes, cursor, full = await delta_run(adapter, credential(), cursor)
+    assert changes == [] and not full
     again, _ = await full_pass(adapter, credential())
     assert [i.content_hash for i in again] == [i.content_hash for i in items]
 
@@ -98,57 +95,53 @@ async def test_no_change_then_edit_and_addition() -> None:
         file("/Docs/a.pdf", "id:a", rev="r2", content_hash="h2"),
         file("/Docs/new.txt", "id:new"),
     ]
-    changes, _ = await delta(adapter, credential(), cursor)
-    assert upserted(changes) == ["id:a", "id:new"]
+    changes, _, full = await delta_run(adapter, credential(), cursor)
+    assert upserted(changes) == ["id:a", "id:new"] and not full
     edited = next(c.item for c in changes if c.provider_item_id == "id:a")
     assert edited is not None and edited.content_hash != items[1].content_hash
 
 
-async def test_deleted_folder_removes_everything_below_it() -> None:
+async def test_deleted_folder_asks_for_a_full_pass_that_no_longer_sees_it() -> None:
     fake = library()
     adapter = fake.adapter()
     _, cursor = await full_pass(adapter, credential())
 
-    fake.pages["c2"] = [deleted("/Docs/Sub"), deleted("/Docs/unknown.txt")]
-    changes, cursor = await delta(adapter, credential(), cursor)
+    fake.pages["c2"] = [deleted("/Docs/Sub")]
+    changes, _, full = await delta_run(adapter, credential(), cursor)
+    assert changes == [] and full
 
-    assert removed(changes) == ["id:b", "id:c", "id:sub"]
-    changes, _ = await delta(adapter, credential(), cursor)
-    assert changes == []
+    fake.listings["/docs"] = [file("/Docs/a.pdf", "id:a")]
+    items, cursor = await full_pass(adapter, credential())
+    assert [i.provider_item_id for i in items] == ["id:a"]
+    fake.pages["end:/docs"] = []
+    _, _, full = await delta_run(adapter, credential(), cursor)
+    assert not full
 
 
-async def test_moves_and_renames_keep_the_id_across_pages() -> None:
+async def test_moves_and_renames_keep_the_id() -> None:
     fake = library()
     adapter = fake.adapter()
     _, cursor = await full_pass(adapter, credential())
 
-    fake.pages["c2"] = {"entries": [deleted("/Docs/Sub")], "cursor": "d1", "has_more": True}
-    fake.pages["d1"] = [
-        folder("/Docs/Moved", "id:sub"),
-        file("/Docs/Moved/b.txt", "id:b"),
-        file("/Docs/Moved/c.docx", "id:c"),
-    ]
-    changes, _ = await delta(adapter, credential(), cursor)
+    fake.pages["c2"] = {"entries": [deleted("/Docs/Sub/b.txt")], "cursor": "d1", "has_more": True}
+    fake.pages["d1"] = [file("/Docs/renamed.txt", "id:b")]
+    changes, _, full = await delta_run(adapter, credential(), cursor)
 
-    assert removed(changes) == []
-    assert upserted(changes) == ["id:b", "id:c", "id:sub"]
+    assert upserted(changes) == ["id:b"] and removed(changes) == [] and full
 
 
-async def test_replaced_paths_and_lost_eligibility_are_removed() -> None:
+async def test_a_file_that_is_no_longer_eligible_is_removed_at_once() -> None:
     fake = library()
     adapter = fake.adapter()
-    _, cursor = await full_pass(adapter, credential(max_file_size_mb=1))
+    cred = credential(max_file_size_mb=1)
+    _, cursor = await full_pass(adapter, cred)
 
     fake.pages["c2"] = [
-        file("/Docs/Sub", "id:flat.pdf", name="flat.pdf"),
-        folder("/Docs/a.pdf", "id:dir"),
+        file("/Docs/a.exe", "id:a"),
+        file("/Docs/Sub/b.txt", "id:b", size=2 * 1024 * 1024),
     ]
-    changes, cursor = await delta(adapter, credential(max_file_size_mb=1), cursor)
-    assert removed(changes) == ["id:a", "id:b", "id:c", "id:sub"]
-
-    fake.pages["c2"] = [file("/Docs/Sub", "id:flat.pdf", name="flat.pdf", size=2 * 1024 * 1024)]
-    changes, _ = await delta(adapter, credential(max_file_size_mb=1), cursor)
-    assert removed(changes) == ["id:flat.pdf"]
+    changes, _, full = await delta_run(adapter, cred, cursor)
+    assert removed(changes) == ["id:a", "id:b"] and not full
 
 
 @pytest.mark.parametrize(
@@ -169,21 +162,20 @@ async def test_ineligible_files_are_not_sent(entry: dict) -> None:
     assert items == []
 
 
-async def test_cursor_reset_rereads_and_reports_what_vanished() -> None:
+async def test_cursor_reset_lists_again_and_asks_for_a_full_pass() -> None:
     fake = library()
     adapter = fake.adapter()
     _, cursor = await full_pass(adapter, credential())
 
     fake.pages["c2"] = error("reset/..")
     fake.listings["/docs"] = [file("/Docs/a.pdf", "id:a")]
-    changes, cursor = await delta(adapter, credential(), cursor)
+    changes, cursor, full = await delta_run(adapter, credential(), cursor)
 
-    assert upserted(changes) == ["id:a"]
-    assert removed(changes) == ["id:b", "id:c", "id:sub"]
+    assert upserted(changes) == ["id:a"] and full
     assert cursor["cursors"] == ["end:/docs"]
 
 
-async def test_reset_during_a_full_pass_reports_the_loss_in_the_next_delta() -> None:
+async def test_reset_during_a_full_pass_asks_for_another_one() -> None:
     fake = library()
     adapter = fake.adapter()
 
@@ -196,8 +188,8 @@ async def test_reset_during_a_full_pass_reports_the_loss_in_the_next_delta() -> 
     items, cursor = await full_pass(adapter, credential())
     assert {i.provider_item_id for i in items} == {"id:sub", "id:a"}
 
-    changes, _ = await delta(adapter, credential(), cursor)
-    assert removed(changes) == ["id:sub"]
+    _, _, full = await delta_run(adapter, credential(), cursor)
+    assert full
 
 
 async def test_endless_resets_raise(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -208,19 +200,21 @@ async def test_endless_resets_raise(monkeypatch: pytest.MonkeyPatch) -> None:
         await full_pass(fake.adapter(), credential())
 
 
-async def test_missing_folder_fails_a_full_pass_but_empties_a_delta() -> None:
+async def test_a_folder_that_is_gone_is_empty_and_comes_back() -> None:
     fake = library()
     adapter = fake.adapter()
     _, cursor = await full_pass(adapter, credential())
     del fake.listings["/docs"]
 
-    with pytest.raises(ConnectorPermissionError):
-        await full_pass(adapter, credential())
-
     fake.pages["c2"] = error("path/not_found/")
-    changes, cursor = await delta(adapter, credential(), cursor)
-    assert removed(changes) == ["id:a", "id:b", "id:c", "id:sub"]
-    assert cursor["cursors"] == [None]
+    changes, cursor, full = await delta_run(adapter, credential(), cursor)
+    assert changes == [] and full and cursor["cursors"] == [None]
+
+    items, cursor = await full_pass(adapter, credential())
+    assert items == []
+    # Still missing: no further full passes are asked for.
+    _, cursor, full = await delta_run(adapter, credential(), cursor)
+    assert not full
 
     fake.listings["/docs"] = [file("/Docs/z.pdf", "id:z")]
     changes, _ = await delta(adapter, credential(), cursor)
@@ -234,16 +228,15 @@ async def test_other_listing_errors_are_not_swallowed() -> None:
         await full_pass(fake.adapter(), credential())
 
 
-async def test_changed_settings_read_again_and_remove_what_no_longer_applies() -> None:
+async def test_changed_settings_list_again_and_ask_for_a_full_pass() -> None:
     fake = library()
     fake.listings["/other"] = [file("/Other/o.pdf", "id:o")]
     adapter = fake.adapter()
     _, cursor = await full_pass(adapter, credential())
 
-    changes, _ = await delta(adapter, credential(folders=["/Other"]), cursor)
+    changes, _, full = await delta_run(adapter, credential(folders=["/Other"]), cursor)
 
-    assert upserted(changes) == ["id:o"]
-    assert removed(changes) == ["id:a", "id:b", "id:c", "id:sub"]
+    assert upserted(changes) == ["id:o"] and full
 
 
 async def test_settings_changed_in_the_middle_of_a_run_restart_it() -> None:
@@ -272,9 +265,9 @@ async def test_settings_changed_in_the_middle_of_a_run_restart_it() -> None:
         assert page.next_cursor is not None
 
 
-async def test_delta_without_a_usable_cursor_reads_everything() -> None:
-    changes, _ = await delta(library().adapter(), credential(), {"token": "old"})
-    assert upserted(changes) == ["id:a", "id:b", "id:c", "id:sub"]
+async def test_delta_without_a_usable_cursor_reads_everything_then_asks_for_a_full_pass() -> None:
+    changes, _, full = await delta_run(library().adapter(), credential(), {"token": "old"})
+    assert upserted(changes) == ["id:a", "id:b", "id:c", "id:sub"] and full
 
 
 async def test_two_folders_and_a_selected_source() -> None:
@@ -296,7 +289,7 @@ async def test_two_folders_and_a_selected_source() -> None:
         {"cursor": "x", "has_more": False},
         {"entries": [], "has_more": False},
         {"entries": [], "cursor": "x"},
-        {"entries": [{".tag": "file", "id": "id:a"}], "cursor": "x", "has_more": False},
+        {"entries": [{".tag": "file"}], "cursor": "x", "has_more": False},
         {
             "entries": [{".tag": "other", "id": "i", "path_lower": "/a"}],
             "cursor": "x",
@@ -316,9 +309,3 @@ async def test_repeated_page_cursor_raises() -> None:
     fake.pages["c1"] = {"entries": [], "cursor": "c1", "has_more": True}
     with pytest.raises(ConnectorProviderUnavailableError):
         await full_pass(fake.adapter(), credential())
-
-
-async def test_too_many_items_raise(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(state_module, "MAX_ITEMS", 2)
-    with pytest.raises(ConnectorPermissionError):
-        await full_pass(library().adapter(), credential())

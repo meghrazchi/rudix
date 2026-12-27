@@ -27,7 +27,7 @@ Read-only sync of chosen Dropbox folders. Provider key: `dropbox`.
 | `files.metadata.read` | List folders and follow changes |
 | `files.content.read` | Download allowed files |
 | `sharing.read` | Members of shared folders and files, verified member addresses |
-| `groups.read` (optional) | Group members; team-linked connections only |
+| `groups.read` (optional) | Group members; team admin connections only |
 | `team_data.member` (optional) | Act as the admin with a team token |
 | `team_info.read` (optional) | Find the admin who connected |
 
@@ -35,15 +35,19 @@ Sign-in asks for offline access (`token_access_type=offline`), so a refresh toke
 
 ## Settings
 
+After signing in, a user picks folders from a list and is done.
+
 | Setting | Meaning |
 |---|---|
-| `folders` | Required. Paths (`/Team/Docs`) or folder ids. The whole Dropbox cannot be chosen |
-| `file_types` | Extensions, default `pdf`, `docx`, `txt` |
+| `folders` | Picked from the top-level folders (stored as ids, which survive renames); paths such as `/Team/Docs` are accepted too. The whole Dropbox cannot be chosen |
+| `file_types` | Default `pdf`, `docx`, `txt`; also `md`, `csv`, `json` |
 | `max_file_size_mb` | 1 to 100, default 25 |
-| `include_team_spaces` | On a team space account, paths start at the team space root |
-| `team_linked_app` | A team admin connected and granted the three team scopes |
+| `include_team_spaces` | Default off. On a team space account, paths start at the team space root |
 
-Folder discovery lists the top-level folders and stores their ids, which survive renames.
+A connection whose granted scopes include `team_data.member` is treated as a team admin's:
+calls act as that admin, and group members can be read. The setup screen asks only for the
+default scopes, so such a connection has to request the three team scopes itself
+(`requested_scopes` on the connect API).
 
 ## Sync and deletions
 
@@ -51,16 +55,15 @@ Folder discovery lists the top-level folders and stores their ids, which survive
   continue from each folder's cursor.
 - Items are identified by Dropbox file id, so renames and moves keep the item. Change
   detection uses `content_hash` and `rev`, without downloading.
-- Dropbox reports deletions as paths only, and a deleted folder as one entry. The cursor
-  keeps a compressed index of item id to hashed path segments (no names), so every item
-  below a deleted path is removed. Removals are sent after all changes are read, so a move
-  is not mistaken for a deletion.
-- An expired cursor (`reset`) re-reads the folders inside the same run and removes what is
-  no longer there. So do changed settings, a changed team root, and changed sharing.
-- A chosen folder that is missing fails the full pass. In a later run its items are
-  removed, because Dropbox says they are gone.
-- The limit is 50,000 files and folders per connection; above it the sync fails with a
-  message instead of syncing a part.
+- Dropbox reports a deletion only as a path, and a deleted folder as one entry. A run that
+  sees one asks for a full pass, so the items disappear with the **next** run. A file that
+  stops being eligible (renamed type, too large) is removed at once.
+- An expired cursor (`reset`), changed settings, a changed team root, and changed sharing
+  list the folders again and ask for a full pass.
+- A chosen folder that Dropbox reports as not found holds nothing: its items are removed.
+  A mistyped path therefore syncs no files.
+- The cursor holds Dropbox cursors, digests, and the ids of files with their own members.
+  No names, no people, no text.
 
 ## Access
 
@@ -74,7 +77,7 @@ Folder discovery lists the top-level folders and stores their ids, which survive
 - Nothing is `public_in_source`. A shared link does not make a file public.
 - Pending invitees are not readers. `traverse` is not read access. Disabled accounts are
   left out. An address is used only when Dropbox says it is verified.
-- Groups are sent by id. Their members can be read only by a team-linked connection; with a
+- Groups are sent by id. Their members can be read only by a team admin connection; with a
   personal connection group members have no access in Rudix.
 - Permission changes do not appear in file listings. Each later run first re-reads the list
   of shared folders, the members of each shared folder seen, and of each file with its own
@@ -90,11 +93,10 @@ stale team root are retried.
 
 ## Known limits
 
-- An item that was removed and comes back unchanged (restored, or moved out of the chosen
-  folders and back) stays removed until its content changes: the sync engine revives an
-  item only on a new content hash.
-- Disconnecting does not revoke the token at Dropbox, whose revoke call differs from the
-  one Rudix sends. The user removes the app in Dropbox settings.
+- In a busy Dropbox most runs after a deletion or move are full passes. They read metadata
+  only; unchanged files are not downloaded again.
+- Disconnecting revokes the access token at Dropbox (and with it the refresh token). If the
+  access token has already expired, the user removes the app in Dropbox settings.
 - Many files with their own members make the permission check of each run slow.
 
 ## What the tests cannot prove

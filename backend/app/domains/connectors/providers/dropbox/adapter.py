@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import OrderedDict
 from collections.abc import Sequence
 from typing import Any
 from urllib.parse import quote
@@ -13,16 +12,16 @@ from app.domains.connectors.providers.dropbox import sharing
 from app.domains.connectors.providers.dropbox.config import parse_config, require_folders
 from app.domains.connectors.providers.dropbox.normalizer import require
 from app.domains.connectors.providers.dropbox.session import open_session, signed_in
-from app.domains.connectors.providers.dropbox.state import DONE, SyncState
+from app.domains.connectors.providers.dropbox.state import SyncState
 from app.domains.connectors.providers.dropbox.walker import Walker
-from app.domains.connectors.schemas.access import GroupMembers
+from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
+from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.models import ExternalSource
 from app.domains.connectors.services.provider_adapter import (
     ConnectorPermissionError,
     ConnectorProviderAdapter,
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
-    DeltaItem,
     DeltaPage,
     ItemPage,
     SourcePage,
@@ -32,7 +31,8 @@ from app.domains.connectors.services.provider_adapter import (
 class DropboxAdapter(ConnectorProviderAdapter):
     def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
-        self._access: sharing.AccessCache = OrderedDict()
+        # Shared folder readers by (run, folder), so that each folder is asked once.
+        self._folders: ScopedMemory[ItemAccess] = ScopedMemory(max_entries=5000)
 
     async def list_items(
         self,
@@ -49,18 +49,19 @@ class DropboxAdapter(ConnectorProviderAdapter):
         async with open_session(decrypted_credential, config, self._transport) as session:
             walker = Walker(
                 session,
-                self._access,
+                self._folders,
                 organization_id=organization_id,
                 connection_id=connection_id,
             )
-            state = SyncState.from_cursor(cursor) or walker.new_state(full=True)
+            state = SyncState.from_cursor(cursor) or walker.new_state()
             if walker.outdated(state):
                 walker.restart(state)
             # The last request of a full pass is empty, so that its cursor, which the
-            # engine keeps for the next run, holds the whole index.
-            if state.phase == DONE:
+            # engine keeps for the next run, holds every folder's Dropbox cursor.
+            if state.done:
                 return ItemPage(items=[])
-            items = await walker.step(state, page_size)
+            changes = await walker.step(state, page_size)
+        items = [change.item for change in changes if change.item is not None]
         return ItemPage(items=items, next_cursor=state.to_cursor(), has_more=True)
 
     async def delta_sync(
@@ -78,23 +79,27 @@ class DropboxAdapter(ConnectorProviderAdapter):
         async with open_session(decrypted_credential, config, self._transport) as session:
             walker = Walker(
                 session,
-                self._access,
+                self._folders,
                 organization_id=organization_id,
                 connection_id=connection_id,
             )
-            state = SyncState.from_cursor(cursor) or walker.new_state(full=False)
-            if state.phase == DONE:
+            state = SyncState.from_cursor(cursor)
+            if state is None:
+                # Nothing is known about what was sent before.
+                state = walker.new_state()
+                state.stale = True
+            elif state.done:
                 await walker.begin_delta(state)
             elif walker.outdated(state):
                 walker.restart(state)
-            items = await walker.step(state, page_size)
-        changes = [DeltaItem(provider_item_id=i.provider_item_id, item=i) for i in items]
-        finished = state.phase == DONE
-        if finished:
-            # Only now is it certain that a missing item did not just move.
-            changes += [DeltaItem(provider_item_id=i, is_deleted=True) for i in sorted(state.gone)]
-            state.gone = set()
-        return DeltaPage(items=changes, next_cursor=state.to_cursor(), has_more=not finished)
+            changes = await walker.step(state, page_size)
+        full_pass_needed = state.done and state.stale
+        return DeltaPage(
+            items=changes,
+            next_cursor=state.to_cursor(),
+            has_more=not state.done,
+            full_pass_needed=full_pass_needed,
+        )
 
     async def download_file_content(
         self,
@@ -121,7 +126,7 @@ class DropboxAdapter(ConnectorProviderAdapter):
         """A personal connection may not read groups: their items then stay closed."""
         config = parse_config(decrypted_credential)
         found: list[GroupMembers] = []
-        if not config.team_linked_app or not group_ids:
+        if not config.team_token or not group_ids:
             return found
         try:
             async with signed_in(decrypted_credential, self._transport, team=False) as client:

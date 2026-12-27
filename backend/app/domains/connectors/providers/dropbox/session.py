@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
@@ -23,6 +23,9 @@ class Session:
     # Who can read a file that is in no shared folder: the connected person.
     own_access: ItemAccess
     namespace: str | None
+    # Names the connection for what is kept in memory.
+    # Holds the token: keep it out of any representation.
+    credential: dict[str, Any] = field(repr=False)
 
 
 @asynccontextmanager
@@ -45,11 +48,11 @@ async def open_session(
     config: DropboxConfig,
     transport: httpx.AsyncBaseTransport | None,
 ) -> AsyncIterator[Session]:
-    async with signed_in(credential, transport, team=config.team_linked_app) as client:
+    async with signed_in(credential, transport, team=config.team_token) as client:
         me = await client.rpc("users/get_current_account", None)
         root = me.get("root_info") or {}
         if config.include_team_spaces and root.get(".tag") == "team":
             client.path_root = require(root, "root_namespace_id")
         email = me.get("email") if me.get("email_verified") is True else None
         person = AccessPrincipal.user(require(me, "account_id"), email)
-        yield Session(client, config, ItemAccess.restricted([person]), client.path_root)
+        yield Session(client, config, ItemAccess.restricted([person]), client.path_root, credential)

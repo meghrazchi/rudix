@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from app.domains.connectors.providers.dropbox.config import parse_config, require_folders
+from app.domains.connectors.providers.dropbox.registration import REGISTRATION
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
@@ -15,6 +16,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
+from tests.connector_contract import setup_problems, shared_state
 from tests.test_connector_dropbox_fake import (
     FakeDropbox,
     credential,
@@ -93,7 +95,7 @@ async def test_unreadable_account_list(answer: httpx.Response) -> None:
 
 async def test_missing_token() -> None:
     with pytest.raises(ConnectorAuthError):
-        await full_pass(FakeDropbox().adapter(), {"folders": ["/Docs"]})
+        await full_pass(FakeDropbox().adapter(), credential(access_token=""))
 
 
 async def download(fake: FakeDropbox, identifier: str, **config: Any) -> Any:
@@ -158,6 +160,15 @@ async def test_discover_folders() -> None:
         decrypted_credential=credential(), query="leg", cursor="more"
     )
     assert [s.name for s in page.sources] == ["Legal"] and page.next_cursor is None
+
+
+async def test_registration_offers_simple_setup() -> None:
+    adapter = FakeDropbox().adapter()
+    assert setup_problems(REGISTRATION, adapter) == []
+    assert shared_state(adapter) == []
+    assert REGISTRATION.source_field == "folders" and REGISTRATION.reports_access
+    assert REGISTRATION.oauth is not None
+    assert REGISTRATION.oauth.revoke_style == "bearer_post"
 
 
 @pytest.mark.parametrize("folders", [[], [""], ["/"], None])

@@ -18,7 +18,12 @@ ME = "dbid:me"
 
 
 def credential(**config: Any) -> dict[str, Any]:
-    return {"access_token": "placeholder-token", "folders": ["/Docs"], **config}
+    return {
+        "access_token": "placeholder-token",
+        "connection_scope": f"{ORG}:{CONNECTION}",
+        "folders": ["/Docs"],
+        **config,
+    }
 
 
 def file(path: str, identifier: str, **extra: Any) -> dict[str, Any]:
@@ -191,9 +196,10 @@ async def full_pass(
     raise AssertionError("full pass did not end")
 
 
-async def delta(
+async def delta_run(
     adapter: DropboxAdapter, cred: dict[str, Any], cursor: dict[str, Any]
-) -> tuple[list[DeltaItem], dict[str, Any]]:
+) -> tuple[list[DeltaItem], dict[str, Any], bool]:
+    """``(changes, cursor, full pass needed)``."""
     changes: list[DeltaItem] = []
     for _ in range(50):
         page = await adapter.delta_sync(
@@ -209,8 +215,16 @@ async def delta(
         assert page.next_cursor is not None
         cursor = page.next_cursor
         if not page.has_more:
-            return changes, cursor
+            return changes, cursor, page.full_pass_needed
+        assert not page.full_pass_needed
     raise AssertionError("delta did not end")
+
+
+async def delta(
+    adapter: DropboxAdapter, cred: dict[str, Any], cursor: dict[str, Any]
+) -> tuple[list[DeltaItem], dict[str, Any]]:
+    changes, cursor, _ = await delta_run(adapter, cred, cursor)
+    return changes, cursor
 
 
 def upserted(changes: list[DeltaItem]) -> list[str]:
