@@ -42,10 +42,13 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
     ConnectorProviderUnavailableError,
+    ConnectorRateLimitError,
     DeltaItem,
     DeltaPage,
 )
+from app.domains.connectors.services.sync import access as access_module
 from app.domains.connectors.services.sync.access import SyncAccessWriter
+from app.domains.connectors.services.sync.context import BudgetSpentError, RunContext
 from app.domains.documents.repositories.document_lookups import DocumentLookupRepository
 from app.models.collection import Collection, CollectionDocument
 from app.models.connector import ConnectorConnection, ExternalItem
@@ -384,6 +387,64 @@ async def test_members_of_a_group_that_stays_unreadable_expire(
     adapter.groups = {"g-team": [ANN], "g-other": [ANN]}
     await _sync(db_session, tenant, adapter)
     assert await _visible(db_session, tenant, ann) == {0, 1}
+
+
+async def test_groups_read_longest_ago_come_first_and_a_short_limit_is_waited_for(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(access_module, "_GROUPS_PER_CALL", 1)
+    groups = {name: [ANN] for name in ("g-a", "g-b", "g-c")}
+    readers = {i: ItemAccess.restricted([AccessPrincipal.group(k)]) for i, k in enumerate(groups)}
+    tenant, adapter = await _enforced(db_session, 3, access=readers, groups=groups)
+    assert adapter.group_calls == [["g-a"], ["g-b"], ["g-c"]]
+    answers: list[Exception | None] = []
+    read = adapter.fetch_group_members
+
+    async def limited(**kwargs: Any) -> list[GroupMembers]:
+        adapter.group_error = answers.pop(0)
+        return await read(**kwargs)
+
+    monkeypatch.setattr(adapter, "fetch_group_members", limited)
+    # A short limit is waited for; a long one leaves the rest to the next sync.
+    short = ConnectorRateLimitError("wait", retry_after_seconds=1)
+    long = ConnectorRateLimitError("wait", retry_after_seconds=3600)
+    answers, adapter.group_calls = [short, None, long], []
+    await _sync(db_session, tenant, adapter)
+    assert adapter.group_calls == [["g-a"], ["g-a"], ["g-b"]]
+    answers, adapter.group_calls = [None] * 3, []
+    await _sync(db_session, tenant, adapter)
+    assert adapter.group_calls == [["g-b"], ["g-c"], ["g-a"]]
+
+
+async def test_a_run_that_goes_on_asks_only_for_the_groups_that_are_left(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(access_module, "_GROUPS_PER_CALL", 1)
+    groups = {name: [ANN] for name in ("g-a", "g-b", "g-c")}
+    readers = {i: ItemAccess.restricted([AccessPrincipal.group(k)]) for i, k in enumerate(groups)}
+    # The first group cannot be read: it is left out of the answers.
+    tenant, adapter = await _enforced(
+        db_session, 3, access=readers, groups={"g-b": [ANN], "g-c": [ANN]}
+    )
+    adapter.group_calls = []
+    run_id = await queue_run(_OneSession(db_session), tenant, full=True)
+    check, checks = RunContext.check_budget, 0
+
+    def spent(self: RunContext) -> None:
+        nonlocal checks
+        if adapter.group_calls:
+            checks += 1
+            if checks == 2:
+                raise BudgetSpentError
+        check(self)
+
+    monkeypatch.setattr(RunContext, "check_budget", spent)
+    for status in ("running", "completed"):
+        result = await make_engine(adapter, with_bridge=True).run_sync(
+            db_session, sync_run_id=run_id, organization_id=tenant.org_id
+        )
+        assert result.status == status
+    assert adapter.group_calls == [["g-a"], ["g-b"], ["g-c"]]
 
 
 @pytest.mark.parametrize("failure", ["content", "groups", "sign-in"])

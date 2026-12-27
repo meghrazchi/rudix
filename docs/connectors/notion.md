@@ -38,8 +38,9 @@ Read-only sync of Notion pages. Provider key: `notion`.
 - Pages in the trash are removed with the next sync.
 - Notion documents that its [search](https://developers.notion.com/reference/search-optimizations-and-limitations)
   is no complete list. A full pass therefore reads each missing page by id, and removes it only when
-  it is gone, in the trash, or no longer shared. One run reads at most
-  `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` (200) of them, the others follow in later full passes.
+  it is gone, in the trash, or no longer shared. One run stops after
+  `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` (200) pages that still exist; the others follow in later
+  full passes.
 
 ## Access
 

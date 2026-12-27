@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -255,9 +255,19 @@ class ItemAccessRepository:
         await session.flush()
 
     async def group_ids(
-        self, session: AsyncSession, *, organization_id: UUID, connection_id: UUID
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        connection_id: UUID,
+        not_read_since: datetime | None = None,
     ) -> list[str]:
-        """Provider ids of the groups that give access to at least one item."""
+        """Provider ids of the groups that give access to at least one item: never read ones
+        first, then those read longest ago. ``not_read_since`` leaves out the others."""
+        read_at = ExternalPrincipal.members_synced_at
+        waiting = (
+            [] if not_read_since is None else [or_(read_at.is_(None), read_at < not_read_since)]
+        )
         used = select(ExternalItemReader.principal_id).where(
             ExternalItemReader.principal_id == ExternalPrincipal.id
         )
@@ -268,8 +278,9 @@ class ItemAccessRepository:
                 ExternalPrincipal.connection_id == connection_id,
                 ExternalPrincipal.kind == AccessPrincipalKind.group.value,
                 used.exists(),
+                *waiting,
             )
-            .order_by(ExternalPrincipal.provider_id)
+            .order_by(read_at.is_not(None), read_at, ExternalPrincipal.provider_id)
         )
         return list(rows.scalars())
 

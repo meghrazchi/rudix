@@ -127,6 +127,8 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 - Release workflow: the pinned SSH host key for Terraform is read by `deploy/scripts/known_hosts_key.sh` (staging and production). It accepts `known_hosts` lines with or without a host field, skips comments and CRLF, and on an unusable `<ENV>_SSH_KNOWN_HOSTS` stops with a clear error that logs the content's shape but not the content. Before, a malformed secret reached Terraform as an empty key (`var.ssh_host_key is " "`).
 - Edge proxy behind a host reverse proxy: `EDGE_HTTP_BIND` and `EDGE_HTTPS_BIND` (defaults `80` and `443`) set the host side of the edge's ports, and `EDGE_TLS_MODE=internal` (new snippet `deploy/compose/edge/tls_internal`) uses Caddy's local CA with no ACME requests. With loopback binds, a host nginx or Apache that serves other sites keeps ports 80 and 443 and proxies the Rudix hosts to the edge (docs/10, "Behind a host reverse proxy"). Defaults are unchanged.
 - Connectors: Airtable, Azure Blob Storage, Bitbucket, ClickUp, Freshdesk, Gong, Intercom, Miro, Smartsheet, and Trello, all read-only. Each has a page in `docs/connectors/` with setup, access rules, and limits.
+- Connectors: Canva, Coda, Egnyte, Freshservice, Front, Guru, Microsoft Dynamics 365, Pipedrive, Stack Overflow Internal, and public web pages, all read-only. Each has a page in `docs/connectors/` with setup, access rules, limits, and what is not verified with a real account.
+- Connector setup: a source without a key (`needs_secret` false, web pages) asks for its address in plain sight.
 - Linked accounts: a member can sign in once at a connected source to show which account there is theirs, and then finds what that account may read. For thirteen sources; see "Linked accounts" in `docs/22_AUTHORIZATION_SYSTEM.md`. Migration `20261228_0009` adds one empty table.
 
 ### Changed
@@ -144,6 +146,8 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ### Fixed
 
+- Connector syncs: items that a source confirms as deleted leave in one full pass, however many there are; `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` now counts only those that still exist.
+- Connector syncs: group members are read oldest first and short rate limits are waited for, so every group of a large account is refreshed.
 - Documents of a deleted connection are treated like those of a disconnected one: only owners and admins can open them.
 - Disconnecting a source works when the provider does not answer: the connection is closed, its tokens are forgotten, and the answer says with `remote_revoke_failed` that the access should also be removed at the provider.
 - Connectors: people keep access through a source group for at most `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (default 7 days) after the group could last be read.

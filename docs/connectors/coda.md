@@ -79,9 +79,9 @@ with the next sync. Deletions, and docs moved out of a folder, are removed by th
 
 Coda lists the docs of a folder by their latest activity, so a doc that somebody opens meanwhile can
 slip past. A full pass therefore asks for every missing item by id and removes it only when it is
-deleted, closed to the token, or not in a chosen doc or folder any more. One full pass asks about
-`CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` items (200), so a deleted table with thousands of rows
-disappears over several full passes.
+deleted, closed to the token, or not in a chosen doc or folder any more. One full pass stops
+asking after `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` items (200) that still exist; the rows of a
+deleted table do not count and leave together.
 
 A doc or folder that was deleted, or that the token may not read any more (403), is left out and the
 others go on; what was synced from it is removed by full passes, item by item. When none of the choices can
