@@ -90,6 +90,7 @@ CONNECTOR_CLIENTS = {
         "bitbucket",
         "pipedrive",
         "productboard",
+        "shortcut",
         "box",
         "canva",
         "clickup",
