@@ -129,6 +129,7 @@ CONNECTOR_CLIENTS = {
         "wrike",
         "stack_overflow",
         "zendesk",
+        "zoho_crm",
         "zoom",
     )
 }

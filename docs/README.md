@@ -97,6 +97,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Zendesk](./connectors/zendesk.md)
 - [Discourse](./connectors/discourse.md)
 - [Trello](./connectors/trello.md)
+- [Zoho CRM](./connectors/zoho_crm.md)
 - [Zoom](./connectors/zoom.md)
 - [Productboard](./connectors/productboard.md)
 - [Wrike](./connectors/wrike.md)
