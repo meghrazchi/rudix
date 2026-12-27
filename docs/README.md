@@ -87,6 +87,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Slack](./connectors/slack.md)
 - [Smartsheet](./connectors/smartsheet.md)
 - [Web pages](./connectors/web_pages.md)
+- [Stack Overflow Internal](./connectors/stack_overflow.md)
 - [Zendesk](./connectors/zendesk.md)
 - [Trello](./connectors/trello.md)
 - [Zoom](./connectors/zoom.md)
