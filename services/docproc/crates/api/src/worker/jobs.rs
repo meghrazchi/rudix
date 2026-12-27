@@ -62,7 +62,7 @@ pub fn ocr_job(request: &OcrRequest) -> OcrJob {
 pub fn failure_code(failure: WorkerFailure) -> ErrorCode {
     match failure {
         WorkerFailure::Spawn | WorkerFailure::Setup => ErrorCode::Internal,
-        WorkerFailure::Crashed => ErrorCode::PdfMalformed,
+        WorkerFailure::Crashed | WorkerFailure::MemoryLimit => ErrorCode::PdfMalformed,
     }
 }
 
@@ -166,6 +166,10 @@ mod tests {
         assert_eq!(failure_code(WorkerFailure::Setup), ErrorCode::Internal);
         assert_eq!(
             failure_code(WorkerFailure::Crashed),
+            ErrorCode::PdfMalformed
+        );
+        assert_eq!(
+            failure_code(WorkerFailure::MemoryLimit),
             ErrorCode::PdfMalformed
         );
         assert_eq!(

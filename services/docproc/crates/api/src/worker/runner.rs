@@ -21,6 +21,7 @@ use tokio::process::{Child, Command};
 
 use super::child::EXIT_SETUP;
 use super::env::child_env;
+use super::memory::MemoryLimit;
 use super::protocol::{
     encode_frame, from_payload, read_frame_async, to_payload, WorkerRequest, WorkerResponse,
 };
@@ -40,6 +41,8 @@ pub enum WorkerFailure {
     Setup,
     /// The process died (signal, non-zero exit) or did not answer with a valid frame.
     Crashed,
+    /// The worker grew past its memory limit and was killed.
+    MemoryLimit,
 }
 
 /// Starts worker processes.
@@ -50,6 +53,7 @@ pub struct WorkerRunner {
     env: Vec<(String, String)>,
     metrics: Metrics,
     exit_grace: Duration,
+    memory_limit: Option<MemoryLimit>,
 }
 
 /// A running worker and the slot it holds. Dropped before the process was reaped (the job
@@ -150,7 +154,14 @@ impl WorkerRunner {
             env,
             metrics,
             exit_grace: EXIT_GRACE,
+            memory_limit: None,
         }
+    }
+
+    /// The same runner killing a worker whose resident memory exceeds `limit`.
+    pub fn with_memory_limit(mut self, limit: MemoryLimit) -> WorkerRunner {
+        self.memory_limit = Some(limit);
+        self
     }
 
     /// The same runner with another grace period for a worker that has answered.
@@ -168,7 +179,8 @@ impl WorkerRunner {
             vec![OsString::from(WORKER_SUBCOMMAND)],
             env,
             metrics,
-        ))
+        )
+        .with_memory_limit(MemoryLimit::new(config.worker_memory_bytes)))
     }
 
     /// The command of one worker: cleared environment, piped stdin and stdout, inherited
@@ -213,19 +225,44 @@ impl WorkerRunner {
             slot: Some(slot),
             metrics: self.metrics.clone(),
         };
-        let answer = exchange(&mut running, &header, pdf, max_response_bytes).await;
-        let ended = reap(&mut running, self.exit_grace).await;
-        let result = outcome(answer, ended);
+        let pid = running.child.as_ref().and_then(Child::id);
+        let limit = self.memory_limit;
+        let too_large = async move {
+            match (limit, pid) {
+                (Some(limit), Some(pid)) => limit.exceeded(pid).await,
+                _ => std::future::pending().await,
+            }
+        };
+        let answer = tokio::select! {
+            biased;
+            answer = exchange(&mut running, &header, pdf, max_response_bytes) => Ok(answer),
+            () = too_large => Err(WorkerFailure::MemoryLimit),
+        };
+        let result = match answer {
+            Ok(answer) => {
+                let ended = reap(&mut running, self.exit_grace).await;
+                let result = outcome(answer, ended);
+                if result == Err(WorkerFailure::Crashed) {
+                    log_failure(ended);
+                }
+                result
+            }
+            Err(failure) => {
+                reap(&mut running, Duration::ZERO).await;
+                Err(failure)
+            }
+        };
         match result {
             Ok(_) => running.finish("ok"),
             Err(WorkerFailure::Setup) => {
                 tracing::error!("worker_setup_failed");
                 running.finish("setup_failed");
             }
-            Err(_) => {
-                log_failure(ended);
-                running.finish("crashed");
+            Err(WorkerFailure::MemoryLimit) => {
+                tracing::warn!("worker_memory_limit");
+                running.finish("memory_limit");
             }
+            Err(_) => running.finish("crashed"),
         }
         result
     }

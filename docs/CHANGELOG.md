@@ -118,6 +118,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ### Fixed
 
+- Rust document service: each PDF worker process now has a memory limit (`DOCPROC_WORKER_MEMORY_BYTES`, default the job memory budget of 1 GiB). A worker above it is stopped, the document falls back to Python, and `rudix_docproc_worker_exits_total{outcome="memory_limit"}` counts it. The Compose service has a container memory limit (`DOCPROC_MEMORY_LIMIT`, default 2560m) and the Helm default rises from 2Gi to 2560Mi.
 - Saving works again on admin pages that sent their data without its type, which the API refuses: features, email, bots, model profiles and diagnostics, organization memory, freshness rules, onboarding, and the trust status of several documents.
 - Sharing an answer, rating it, and saving it as a verified answer apply the same rule as reading a chat: it must be the person's own. Reviewers save answers of others through feedback review, as before.
 - Agent trace retention is applied: the daily task `agents.traces.purge` deletes finished runs that ended more than `retain_days` ago, in batches, for organizations that saved a retention policy. Check the saved value before upgrading, because deleted runs cannot be recovered; `RETENTION_ENABLED=false` stops the task.
