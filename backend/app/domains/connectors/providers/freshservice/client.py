@@ -39,6 +39,15 @@ class FreshserviceFolderDeniedError(ConnectorContentError):
     """The agent of the key cannot see this one solution folder."""
 
 
+class FreshserviceTooLargeError(ConnectorContentError):
+    """The answer is larger than one call may bring."""
+
+    def __init__(self, *, more: bool) -> None:
+        super().__init__("The Freshservice answer is too large.")
+        # Whether another page follows; the header came before the body.
+        self.more = more
+
+
 class FreshserviceFeatureError(ConnectorPermissionError):
     """The account does not have the feature behind this address."""
 
@@ -85,7 +94,7 @@ class FreshserviceClient:
                 async for chunk in response.aiter_bytes():
                     body.extend(chunk)
                     if len(body) > MAX_RESPONSE_BYTES:
-                        raise ConnectorContentError("The Freshservice answer is too large.")
+                        raise FreshserviceTooLargeError(more=more)
                 _check(response.status_code, response.headers, bytes(body))
         except httpx.HTTPError as exc:
             raise ConnectorProviderUnavailableError("The Freshservice request failed.") from exc

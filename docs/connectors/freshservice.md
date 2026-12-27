@@ -96,12 +96,14 @@ address opens documents only to the Rudix member it belongs to. There is no acco
   is found by the next full pass.
 - Agent, group, and department changes arrive through the group members, read after every sync.
 - A sync that would remove at least 20 and at least half of the known articles (or tickets)
-  removes none and asks for a full pass. A full pass reads each missing item by id first.
+  removes none and asks for a full pass. A missing article is read by id, with its folder, before it
+  is removed; one that is still published in a folder the key can open stays.
 - A folder that the key may not open (`folder_access_denied`) is left out and its articles are
   removed. When every folder is refused, the run fails. When only the list of its subfolders is
   refused, the whole category stays closed to everyone, because any folder of it could lie below
   that one. When the folder list of a category breaks off, that category is left out. A timeout or
-  server error ends the run and removes nothing.
+  server error ends the run and removes nothing. An article page of more than 20 MB is asked for again
+  in smaller pages; a single article that is still larger is passed over and stays as it was.
 
 ## Limits
 
@@ -115,7 +117,8 @@ address opens documents only to the Rudix member it belongs to. There is no acco
   request). With very many requesters on a small plan the limit can stop that list; such groups
   then keep their earlier members and are emptied after 7 days without a full read.
 - At most 2,000 folders per category, 50,000 articles or tickets, and the oldest 1,000
-  conversations of a ticket.
+  conversations of a ticket. Freshservice advises against page numbers above 500, which a first pass
+  over more than 5,000 tickets needs (ten tickets a page), so such a pass can be slow.
 
 ## Not verified
 
@@ -134,7 +137,8 @@ The tests use a simulated service written from the documentation, never a real a
 - That a published article with unpublished changes shows the published text.
 - That `updated_since` combines with the `deleted` and `spam` filters, and that a new reply or
   note always changes the ticket's `updated_at` (a full pass still finds it).
-- Whether archived tickets are in the ticket list; expect them to be missing.
+- What `/api/v2/tickets/{id}` answers for an archived ticket. The ticket list leaves archived tickets
+  out, so they are not found anew; a known one stays only while its own address still answers.
 
 ## Terms
 

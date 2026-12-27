@@ -38,6 +38,11 @@ from app.domains.connectors.providers.freshservice.directory import (
     require_admin,
     workspaces,
 )
+from app.domains.connectors.providers.freshservice.missing import (
+    is_there,
+    missing_page,
+    read_article,
+)
 from app.domains.connectors.providers.freshservice.normalizer import (
     Scope,
     article_item,
@@ -92,7 +97,7 @@ class FreshserviceConnectorAdapter(ConnectorProviderAdapter):
         self._transport = transport
         self._people: Seen = ScopedMemory(ttl_seconds=300)
         self._requesters: ScopedMemory[Listing] = ScopedMemory(max_entries=20, ttl_seconds=300)
-        self._trees: ScopedMemory[articles.Tree] = ScopedMemory(max_entries=200, ttl_seconds=60)
+        self._trees: ScopedMemory[articles.Tree] = ScopedMemory(max_entries=200, ttl_seconds=300)
 
     async def discover_sources(
         self,
@@ -178,6 +183,12 @@ class FreshserviceConnectorAdapter(ConnectorProviderAdapter):
                 state = _new_cycle(state, settings, space)
             if state["phase"] == "articles":
                 items, state = await self._delta_articles(client, scope, settings, state, page_size)
+            elif state["phase"] == "missing":
+                gone, kept, rest = await missing_page(client, settings, state["missing"])
+                items = [DeltaItem(f"article:{value}", is_deleted=True) for value in gone]
+                state = {**state, "missing": rest, "known": _add_ids(state["known"], kept)}
+                if not rest:
+                    state = _after_articles(state, settings, "closing")
             elif state["phase"] == "tickets":
                 items, state = await self._delta_tickets(
                     client, scope, settings, state, page_size, decrypted_credential
@@ -208,7 +219,8 @@ class FreshserviceConnectorAdapter(ConnectorProviderAdapter):
         if settings.include_articles:
             if is_too_much_missing(len(gone), len(state["before"])):
                 return items, {**state, "phase": _FULL}
-            items += [DeltaItem(f"article:{value}", is_deleted=True) for value in gone]
+            if gone:
+                return items, {**state, "phase": "missing", "missing": gone}
         return items, _after_articles(state, settings, "closing")
 
     async def _delta_tickets(
@@ -250,7 +262,7 @@ class FreshserviceConnectorAdapter(ConnectorProviderAdapter):
         async with freshservice_client(settings.account, self._transport) as client:
             try:
                 if kind == "article":
-                    article = await _read_article(client, settings, int(number))
+                    article = await read_article(client, settings, int(number))
                     if article is None:
                         return None
                     space = await read_space(client, settings.workspace)
@@ -283,6 +295,7 @@ class FreshserviceConnectorAdapter(ConnectorProviderAdapter):
         settings = _settings(decrypted_credential, provider_source_id)
         oldest = datetime.now(UTC) - MONTH * settings.history_months
         gone: set[str] = set()
+        folders: dict[int, bool] = {}
         async with freshservice_client(settings.account, self._transport) as client:
             await read_space(client, settings.workspace)
             for item in items:
@@ -296,7 +309,7 @@ class FreshserviceConnectorAdapter(ConnectorProviderAdapter):
                     continue
                 try:
                     if kind == "article":
-                        keep = await _read_article(client, settings, int(number)) is not None
+                        keep = await is_there(client, settings, int(number), folders)
                     else:
                         ticket = await client.record(f"/api/v2/tickets/{int(number)}", "ticket")
                         keep = wanted(ticket, settings) and (
@@ -342,14 +355,6 @@ def _scope(organization_id: str, connection_id: str, external_source_id: str | N
 async def _check_account(client: FreshserviceClient, settings: Settings) -> Space:
     await require_admin(client)
     return await read_space(client, settings.workspace)
-
-
-async def _read_article(
-    client: FreshserviceClient, settings: Settings, number: int
-) -> dict[str, Any] | None:
-    """The article if it is published in the workspace now."""
-    article = await client.record(f"/api/v2/solutions/articles/{number}", "article")
-    return article if articles.is_published(article, settings.workspace) else None
 
 
 def _upsert(item: NormalizedExternalItem) -> DeltaItem:
