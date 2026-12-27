@@ -88,6 +88,7 @@ CONNECTOR_CLIENTS = {
         "azure_devops",
         "amazon_s3",
         "bitbucket",
+        "contentful",
         "pipedrive",
         "box",
         "canva",
