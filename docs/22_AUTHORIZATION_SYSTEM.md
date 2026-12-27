@@ -65,7 +65,8 @@ The connection decides what that means (`connector_connections.source_access_pol
 - Owners and admins pass at rule 5. An allow rule (rule 7b) does not open what the source hides.
 - Unknown access is closed: only owners, admins and the person who connected the source pass.
 - People match by the verified email the source reports, compared in lower case with active members
-  at check time. A person whose source account has no such email gets nothing.
+  at check time, or by the account they linked themselves (see below). Without either they get
+  nothing.
 - When the same content was synced from several places, readers of any live copy may read it, and
   a live copy from a connection that is not `enforced` leaves the document unbound.
 - A denial of rule 7 is enforced even when `FEATURE_ENABLE_AUTHORIZATION_ENFORCEMENT` is off.
@@ -73,9 +74,27 @@ The connection decides what that means (`connector_connections.source_access_pol
   and the report shows the age of the oldest read.
 - The access debugger and `explain-decision` use the same data and explain rule 7 too.
 
+**Linked accounts.** Several sources give no verified email of their people. A member can then sign in
+at the provider once (Profile, Linked accounts), and Rudix stores which account of that connection is
+theirs.
+
+- The sign-in is the only proof. Nobody types an account id, and admins cannot assign one.
+- Only the member who started a sign-in can finish it, once, within a few minutes, in the same
+  organization. It cannot be used to connect a source, and a connection's sign-in cannot make a link.
+- Rudix asks the provider who signed in, keeps the account id, and gives the token back. The token is
+  never stored or logged.
+- One account per member and connection, and one member per account and connection.
+- A link opens what its account may read in that one connection. It passes rule 7 like an email does;
+  collections, grants and roles still apply.
+- It ends at once when the member removes it or leaves the organization, or when the source is
+  disconnected, deleted, or signed in to another tenant or workspace. Cached answers end with it.
+- Links are not part of an organization export; members link again after a move.
+- Linking is offered for `enforced` connections of GitHub, GitLab, Jira, Microsoft Teams, Slack,
+  Zendesk, Box, Dropbox, monday.com, Salesforce, and ServiceNow.
+
 Tables: `external_principals`, `external_group_members`, `external_item_access`,
-`external_item_readers` (strict row level security). They are not `source_acl_mappings`: rows there
-would switch on the older rule 9 for the whole connection.
+`external_item_readers`, `connector_account_links` (strict row level security). They are not
+`source_acl_mappings`: rows there would switch on the older rule 9 for the whole connection.
 
 ---
 

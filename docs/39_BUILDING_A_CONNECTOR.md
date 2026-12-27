@@ -107,6 +107,25 @@ what **both** the listing and the download allow, in the same transaction as the
 more. The next listing puts the exact access back. Leave it out only when the text comes from the
 listing itself or can never change. Set `narrows` in the simulated service and write `restrict`.
 
+### Linked accounts
+
+When readers can lack a verified address, let members prove which account is theirs. Set
+`account_link` (`schemas/account_link.py`) in the registration and write `read_own_account`:
+
+- `scopes` is the least that names the account. The app at the provider and its redirect address stay
+  the same, so the page of the connector says when a scope has to be added to the app.
+- `read_own_account` gets the token of the member once and returns the same id that `ItemAccess`
+  lists as a reader. Return `None` for bots, apps, service and blocked accounts, and for an account
+  of another tenant, workspace, or host than the connection.
+- Use the address of the tenant when ids of people differ per tenant (`endpoint_params` and
+  `account_link_values`).
+- Set `shares_grant` when a second sign-in of the same account, or giving its token back, ends the
+  first one.
+- Never store, log, or return the token. Rudix gives it back after the call.
+
+Without `account_link` the connector offers no linking. Add the provider to
+`tests/test_connector_account_link_providers.py`.
+
 A permission-only change must reach Rudix: the delta reports such items, or the full pass
 finds them. Say which in the provider's page.
 

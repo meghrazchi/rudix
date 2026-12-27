@@ -150,6 +150,15 @@ No run stays silent: it goes on, shows what it waits for, or ends with a code.
   `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (7 days) without a successful read, a sync empties the
   group in Rudix. Give the connected account the right to read the group again; the next sync
   restores the members.
+- **A member does not find a document they can open in the source.** The source may not give their
+  verified address. They link their own account under Profile, Linked accounts. The permissions tab of
+  the connection says how many members did. A link works at once, for the readers the last sync stored.
+- **Linking fails.** The provider refuses the sign-in when a scope for linking is missing on the app
+  (`docs/connectors/`), or when the callback address is not the registered one. The address is
+  `redirect_uri` of the client in `CONNECTOR_OAUTH_CLIENTS`, otherwise it is made from
+  `API_BASE_URL`. The audit log has `connector.account.link_failed` with a reason and no account.
+- **"Another member already linked this account."** One account belongs to one member per connection.
+  The other member removes their link, or leaves the organization.
 - **"Connector key ends soon".** A key with an end does not renew itself. Create a new one at the
   provider and choose Reconnect. The notice comes `CONNECTOR_KEY_EXPIRY_NOTICE_DAYS` (3) before, once
   per person and key.

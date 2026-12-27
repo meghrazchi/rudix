@@ -82,7 +82,10 @@ that all its members can open every synced ticket. `itil` covers all ticket tabl
 known reader is `unknown`.
 
 **Emails.** ServiceNow does not verify emails, and people may be able to change their own. They are
-sent only with `trust_user_emails`. Without it people must link their account.
+sent only with `trust_user_emails`. Without it people link their own account (Profile, Linked accounts). Rudix then asks
+the instance for the `sys_user` record of the person who signed in. That person needs read access to
+their own record through the Table API, otherwise the link is refused. Accounts for web services only
+cannot be linked.
 
 A changed group, role, or criterion takes effect through the group members in the next run. When a
 base becomes readable or unknown, or is switched off, the next delta asks for a full pass.
