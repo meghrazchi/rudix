@@ -75,6 +75,7 @@ def default_pool_queues(config: Settings) -> dict[str, list[str]]:
     agents = getattr(config, "celery_queue_agents", None)  # C2
     if isinstance(agents, str) and agents:
         default.append(agents)
+    default.append(config.celery_queue_automations)
     return {
         "ingest": [
             config.celery_queue_documents_processing,

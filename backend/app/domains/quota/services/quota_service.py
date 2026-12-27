@@ -78,6 +78,11 @@ SYSTEM_DEFAULT_LIMITS: dict[str, dict] = {
         "hard_limit": None,
         "reset_window": ResetWindow.per_day,
     },
+    QuotaType.automation_runs: {
+        "soft_limit": None,
+        "hard_limit": None,
+        "reset_window": ResetWindow.per_day,
+    },
 }
 
 

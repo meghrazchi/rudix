@@ -8,6 +8,7 @@ from app.interfaces.http import (
     admin_agent_policy,
     admin_ai_response_policy,
     admin_api_keys,
+    admin_automations,
     admin_chat_tools,
     admin_chunking_profiles,
     admin_conflicts,
@@ -51,6 +52,8 @@ from app.interfaces.http import (
     analytics,
     auth,
     auth_account,
+    automation_results,
+    automations,
     billing,
     billing_subscription,
     billing_webhooks,
@@ -181,6 +184,10 @@ protected_router.include_router(evaluations.router)
 protected_router.include_router(evaluation_run_actions.router)
 protected_router.include_router(evaluation_run_items.router)
 protected_router.include_router(evaluation_schedules.router)
+# AU-05: automations; the results router first, its paths would match an automation ID.
+protected_router.include_router(automation_results.router)
+protected_router.include_router(automations.router)
+protected_router.include_router(admin_automations.router)
 protected_router.include_router(evaluation_calibration.router)
 protected_router.include_router(evaluation_reference.router)
 protected_router.include_router(pipeline.router)

@@ -39,6 +39,7 @@ class ActivitySurface(StrEnum):
     api = "api"
     bot = "bot"
     mcp = "mcp"
+    automation = "automation"
 
 
 class ActivityKind(StrEnum):

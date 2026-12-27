@@ -10,6 +10,7 @@ from sqlalchemy import Select, and_, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.automations.owner_changes import pause_all_of
 from app.auth.session_repository import AuthSessionRepository
 from app.domains.scim.services.scim_filters import ScimFilter
 from app.models.enums import OrganizationRole
@@ -347,6 +348,7 @@ class SCIMService:
         if was_active and not is_active:
             config.deprovisioned_count = (config.deprovisioned_count or 0) + 1
             await self.revoke_sessions(db, user=user)
+            await self._pause_automations(db, user=user, config=config)
         elif not was_active and is_active:
             config.provisioned_count = (config.provisioned_count or 0) + 1
 
@@ -397,6 +399,14 @@ class SCIMService:
         await db.refresh(user)
         return user
 
+    async def _pause_automations(
+        self, db: AsyncSession, *, user: User, config: OrgSCIMConfig
+    ) -> None:
+        """AU-12: in the same transaction, so nothing runs for a person who left."""
+        await pause_all_of(
+            db, organization_id=config.organization_id, user_id=user.id, now=datetime.now(UTC)
+        )
+
     async def deprovision_user(
         self,
         db: AsyncSession,
@@ -407,6 +417,7 @@ class SCIMService:
         """SCIM DELETE: deactivate, remove the membership, revoke every session."""
         user.is_active = False
         await self.revoke_sessions(db, user=user)
+        await self._pause_automations(db, user=user, config=config)
 
         result = await db.execute(
             select(OrganizationMember).where(

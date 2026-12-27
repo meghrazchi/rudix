@@ -33,6 +33,7 @@ AGENT_RUN = "agent.run"
 INCIDENT = "incident"
 EVALUATION_RUN = "evaluation.run"
 AI_SECURITY_ISSUE = "ai_security.issue"
+AUTOMATION_RESULT = "automation.result"
 
 PAYLOAD_KEYS: dict[str, frozenset[str]] = {
     DOCUMENT_STATUS: frozenset({"document_id", "status"}),
@@ -43,6 +44,7 @@ PAYLOAD_KEYS: dict[str, frozenset[str]] = {
     INCIDENT: frozenset({"incident_id", "status"}),
     EVALUATION_RUN: frozenset({"run_id", "status", "items_done", "items_total"}),
     AI_SECURITY_ISSUE: frozenset({"issue_id", "status"}),
+    AUTOMATION_RESULT: frozenset({"automation_id", "result_id", "run_id", "status"}),
 }
 EVENT_TYPES: frozenset[str] = frozenset(PAYLOAD_KEYS)
 
@@ -277,6 +279,29 @@ def agent_run_event(
         organization_id=organization_id,
         payload={"run_id": run_id, "status": status},
         audience=Audience.of(user_ids=[user_id], roles=ADMIN_ROLES),
+    )
+
+
+def automation_event(
+    *,
+    organization_id: UUID | str,
+    automation_id: UUID | str,
+    run_id: UUID | str,
+    status: str,
+    owner_id: UUID | str | None,
+    result_id: UUID | str | None = None,
+) -> RealtimeEvent:
+    """A run ended. Only for the owner: also an admin may not see that a private one ran."""
+    return RealtimeEvent.build(
+        AUTOMATION_RESULT,
+        organization_id=organization_id,
+        payload={
+            "automation_id": automation_id,
+            "run_id": run_id,
+            "result_id": result_id,
+            "status": status,
+        },
+        audience=Audience.of(user_ids=[owner_id]),
     )
 
 

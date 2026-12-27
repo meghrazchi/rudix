@@ -282,7 +282,7 @@ async def test_usage_dashboard_empty(quota_client: AsyncClient, admin_ctx: dict)
     assert resp.status_code == 200, resp.text
     data = resp.json()
     assert data["organization_id"] == admin_ctx["org_id"]
-    assert len(data["quota_usage"]) == 9  # one per QuotaType
+    assert len(data["quota_usage"]) == 10  # one per QuotaType
     for item in data["quota_usage"]:
         # seats is computed live from member count (1 member in fixture), others are counters starting at 0
         if item["quota_type"] == "seats":
@@ -670,7 +670,7 @@ async def test_my_usage_any_role(quota_client: AsyncClient, member_ctx: dict) ->
     assert resp.status_code == 200, resp.text
     data = resp.json()
     assert data["organization_id"] == member_ctx["org_id"]
-    assert len(data["quota_usage"]) == 9
+    assert len(data["quota_usage"]) == 10
 
 
 # ---------------------------------------------------------------------------

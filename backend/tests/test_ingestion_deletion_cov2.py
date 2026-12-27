@@ -124,6 +124,7 @@ class Env:
         monkeypatch.setattr(deletion, "PipelineRunRecorder", Recorder)
         monkeypatch.setattr(deletion, "delete_document_evaluation_points", noop)
         monkeypatch.setattr(deletion, "delete_stage_state", noop)
+        monkeypatch.setattr(deletion, "forget_document", noop)
         monkeypatch.setattr(deletion, "_delete_objects_by_prefix", delete_objects)
 
     async def run(self, document_id: str | UUID | None = None) -> tuple[int, int]:

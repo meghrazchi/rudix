@@ -30,6 +30,12 @@ flowchart LR
   K -. no direct DB/queue access .-> E
 ```
 
+## Agents and automations
+
+An automation (`docs/roadmap/AGENT_AUTOMATIONS_PLAN.md`) is not an agent run. Its steps are code (a
+recipe), no model chooses tools, and it only reads. It uses its own tables and the chat pipeline,
+not the tool registry, and it has no side effects besides a notice or e-mail to its owner.
+
 ## Core Concepts
 
 ### ToolSpec

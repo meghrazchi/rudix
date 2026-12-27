@@ -1476,6 +1476,26 @@ Do not log by default:
 - Secrets.
 - Raw connector credentials, source ACL payloads, and provider access tokens.
 
+## Automations
+
+Flag `automations`, off by default (`docs/roadmap/AGENT_AUTOMATIONS_PLAN.md`, section 7).
+
+- A run has no token. It loads its owner, role, and membership from the database at the start and
+  again before it saves; a missing, inactive, or changed owner stops it and nothing is saved.
+- Documents are checked with the policy engine, source permissions, and restrictions of the chat
+  pipeline (`services/reading.py`): at the run, at delivery, on every read of a result, and for a
+  follow-up. A part needs every document the model was given, cited or not.
+- Admins see names, owners, state, and cost. Settings and results are private. After a take over
+  the results of the person before belong to nobody.
+- Recipes have no way to send or save; a test checks their imports. A model reply never chooses a
+  person, tool, or source: each field is checked and places are looked up among those the person
+  may see.
+- Notices and e-mails hold the name of the automation, counts, and links, never document text.
+- Deactivating or removing a member (team page or SCIM) pauses the automations in the same
+  transaction. Deleting a document deletes the result parts that used it.
+- Switches: `AUTOMATIONS_PAUSED`, `AUTOMATIONS_DISABLED_RECIPES`, the flag, and the switch of the
+  organization. They stop new runs, and running ones before they save.
+
 ## Audit logs
 
 Track:
@@ -1489,6 +1509,7 @@ Track:
 - Ask question.
 - Download source.
 - Run evaluation.
+- Automation create/update/pause/resume/take-over/delete and automation settings.
 - Prompt template create/update/review/publish/rollback.
 - Admin action.
 - Policy changes.

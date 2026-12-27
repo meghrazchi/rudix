@@ -169,6 +169,7 @@ OVERRIDDEN = {
     "webhooks",
     "org_provider_credentials",
     "bot_installations",
+    "automations",
     "users",
 }
 
