@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from uuid import UUID
 
 from app.domains.connectors.providers.gitbook.access import valid_id
+from app.domains.connectors.providers.gitbook.conditions import without_conditional_blocks
 from app.domains.connectors.providers.gitbook.registration import PROVIDER_KEY
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
@@ -44,9 +45,14 @@ class Page:
     conditional: bool
 
 
+def storable(text: str) -> str:
+    """Without zero characters and half emoji, which no database or file takes."""
+    return text.replace("\x00", "").encode("utf-8", "replace").decode()
+
+
 def title_of(row: Mapping[str, Any], fallback: str) -> str:
     value = row.get("title")
-    text = " ".join(value.split()) if isinstance(value, str) else ""
+    text = " ".join(storable(value).split()) if isinstance(value, str) else ""
     return text[:1024].strip() or fallback
 
 
@@ -152,9 +158,11 @@ def page_item(
 
 
 def page_text(record: Mapping[str, Any], path: str) -> str:
+    """Without the blocks that only some visitors of a site get to see: the page may be open to
+    everyone now or later, and its readers can be written without reading its text again."""
     body = record.get("markdown")
     return render_document(
         title_of(record, UNTITLED),
         fields={"Path": path},
-        body=body if isinstance(body, str) else "",
+        body=without_conditional_blocks(storable(body)) if isinstance(body, str) else "",
     )

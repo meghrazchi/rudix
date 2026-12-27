@@ -161,7 +161,7 @@ async def test_a_space_that_left_the_selection_is_removed() -> None:
     [
         (404, True),
         (403, True),
-        (400, False),
+        (400, True),
         (httpx.Response(200, json=space("s2", deletedAt="2026-01-01")), True),
         (httpx.Response(200, json=space("s2", organization="other")), True),
         (httpx.Response(200, json=space("s2")), False),
@@ -249,12 +249,33 @@ async def test_an_unreadable_space_does_not_hold_back_a_lost_one() -> None:
     assert gone == {"s1:p1", "s1:p2"}
 
 
-async def test_a_list_without_any_space_removes_nothing() -> None:
+async def test_the_last_space_of_the_account_is_asked_for_by_id_when_it_is_not_listed() -> None:
     fake = Fake()
     _, cursor = await full(fake)
-    fake.spaces.clear()
-    with pytest.raises(ConnectorPermissionError, match="Nothing was removed"):
-        await one_delta(fake, cursor)
+    row = fake.spaces.pop("s1")
+    fake.fail["/spaces/s1"] = httpx.Response(200, json=row)
+    items, gone, _ = await delta(fake, cursor)
+    assert not items and not gone
+    del fake.fail["/spaces/s1"]
+    found = await fake.adapter().find_gone(
+        items=missing("s1:p1"), provider_source_id=None, decrypted_credential=credential()
+    )
+    assert found == {"s1:p1"}
+    _, gone, last = await delta(fake, cursor)
+    assert gone == {"s1:p1", "s1:p2"}
+    with pytest.raises(ConnectorPermissionError, match="None of the chosen"):
+        await one_delta(fake, last.next_cursor)
+
+
+async def test_pages_of_an_unreadable_list_leave_when_their_readers_change() -> None:
+    fake = Fake()
+    _, cursor = await full(fake)
+    fake.spaces["s1"]["revision"] = "r2"
+    fake.fail["/spaces/s1/content/pages"] = 400
+    fake.roles["s1"] = [role("bob")]
+    _, gone, last = await delta(fake, cursor)
+    assert gone == {"s1:p1", "s1:p2"}
+    assert last.next_cursor["spaces"] == {}
 
 
 @pytest.mark.parametrize(
@@ -303,7 +324,8 @@ async def test_a_space_that_cannot_be_read_keeps_its_pages() -> None:
         provider_source_id=None,
         decrypted_credential=both,
     )
-    assert found == {"s1:zz", "broken"}
+    # A full pass does not know whose pages they were: they leave until the list is back.
+    assert found == {"s2:p9", "s1:zz", "broken"}
 
 
 async def test_unread_pages_below_one_page_are_not_taken_for_deleted() -> None:
@@ -316,10 +338,6 @@ async def test_unread_pages_below_one_page_are_not_taken_for_deleted() -> None:
     fake.trees["s2"] = [page("p9", pages="nonsense")]
     _, gone, _ = await delta(fake, cursor, both)
     assert not gone
-    found = await fake.adapter().find_gone(
-        items=missing("s2:p8"), provider_source_id=None, decrypted_credential=both
-    )
-    assert not found
 
 
 async def test_nothing_readable_ends_the_run() -> None:
@@ -447,7 +465,9 @@ async def test_download_of_what_is_no_page_any_more() -> None:
 
 async def test_download_without_metadata_is_never_public() -> None:
     fake = Fake()
-    fake.sites = [{"id": "w", "published": True, "visibility": "public"}]
+    fake.sites = [
+        {"id": "w", "published": True, "visibility": "public", "permissions": {"admin": True}}
+    ]
     fake.site_spaces = {"w": [{"draft": False, "space": {"id": "s1"}}]}
     fake.contents["p1"] = page("p1")
     closed = await fake.adapter().download_file_content(

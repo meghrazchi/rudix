@@ -2,9 +2,10 @@
 
 A space whose revision, name, and readers are the ones of the last run costs one request (its
 readers). A chosen space GitBook answers 403 or 404 for is reported at once as lost; pages that
-left a space wait for the end of the run, where too many of them ask for a full pass. Cursors:
+left a space wait for the end of the run, where too many of them ask for a full pass. A space
+whose page list cannot be read keeps its pages only while its readers stay the same. Cursors:
 
-``{"phase": "done", "org", "spaces": {id: {"key", "ids"}}}`` between runs, and
+``{"phase": "done", "org", "spaces": {id: {"key", "who", "ids"}}}`` between runs, and
 ``{"phase": "run", "org", "run", "queue", "after", "key", "old", "spaces", "gone", "before",
 "read", "unread"}`` within one. No name or address of a person is kept in them.
 """
@@ -49,6 +50,10 @@ Cursor = dict[str, Any]
 def start(catalog: Catalog, settings: Settings, previous: Mapping[str, Any]) -> Cursor:
     """A new run. ``previous`` is what the last one kept, empty for a full pass."""
     old = dict(previous)
+    if not catalog.spaces and not old and not settings.collections & catalog.parents.keys():
+        raise ConnectorPermissionError(
+            "None of the chosen GitBook spaces or collections can be read. Nothing was removed."
+        )
     return {
         "phase": "run",
         "org": catalog.organization,
@@ -121,7 +126,7 @@ async def walk(
             if verdict == "unchosen" and old is not None:
                 state["gone"] = state["gone"] + [item_id(space_id, p) for p in old["ids"]]
             if space is None:
-                _finish(state, space_id, old if verdict == "unclear" else None)
+                _finish(state, space_id, None)
                 continue
         items = await _space(
             client, scope, catalog.organization, space, who, state, page_size, lost
@@ -144,14 +149,10 @@ async def _space(
     access = await space_access(client, space_id, who)
     title = title_of(space, "Untitled space")
     revision = space.get("revision")
-    key = hash_dict(
-        {
-            "revision": revision,
-            "title": title,
-            "access": access.pages.digest(),
-            "conditional": access.conditional.digest(),
-        }
+    readers = hash_dict(
+        {"pages": access.pages.digest(), "conditional": access.conditional.digest()}
     )
+    key = hash_dict({"revision": revision, "title": title, "readers": readers})
     if old is not None and revision and old["key"] == key:
         state["read"] += 1
         _finish(state, space_id, old)
@@ -162,7 +163,11 @@ async def _space(
         _lose(state, space_id, lost)
         return []
     except UNREADABLE:
-        # Too large or malformed. What is stored of it stays; the next run asks again.
+        # Too large or malformed: the next run asks again. The stored pages stay as long as the
+        # same people may read them; new readers cannot be written without the list.
+        if old is not None and old["who"] != readers:
+            _lose(state, space_id, lost)
+            return []
         state["unread"] += 1
         _finish(state, space_id, old)
         return []
@@ -188,7 +193,7 @@ async def _space(
     if old is not None:
         kept = set(ids)
         state["gone"] = state["gone"] + [item_id(space_id, p) for p in old["ids"] if p not in kept]
-    _finish(state, space_id, {"key": key, "ids": ids})
+    _finish(state, space_id, {"key": key, "who": readers, "ids": ids})
     return items
 
 

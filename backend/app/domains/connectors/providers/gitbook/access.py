@@ -53,13 +53,19 @@ def space_readers(rows: Iterable[Mapping[str, Any]], members: Members) -> ItemAc
 
 
 def is_public_site(site: Mapping[str, Any]) -> bool:
+    """Published for everyone, and the same for everyone."""
+    if site.get("published") is not True or site.get("visibility") != "public":
+        return False
     adaptive = site.get("adaptiveContent")
+    if isinstance(adaptive, Mapping):
+        return adaptive.get("enabled") is False
+    # GitBook leaves the settings of a site out for people who do not manage it. A missing one
+    # means "off" only to an account that would see it.
+    may = site.get("permissions")
     return (
-        site.get("published") is True
-        and site.get("visibility") == "public"
-        and (
-            adaptive is None or (isinstance(adaptive, Mapping) and adaptive.get("enabled") is False)
-        )
+        adaptive is None
+        and isinstance(may, Mapping)
+        and (may.get("admin") is True or may.get("viewAdaptiveSchema") is True)
     )
 
 
@@ -86,7 +92,8 @@ def open_spaces(structure: Mapping[str, Any]) -> set[str]:
     """The spaces a public site shows to everyone, from its navigation structure.
 
     Every section group and section on the way has to be read, be live, and have no
-    condition. A space that says it is in a section, outside of one, is not counted.
+    condition. A space that says it is in a section, outside of one, is not counted, and
+    neither is a section or group whose group above is not in the answer.
     """
     nodes = structure.get("structure")
     kind = structure.get("type")
@@ -96,7 +103,9 @@ def open_spaces(structure: Mapping[str, Any]) -> set[str]:
         found = (_open_space(n) for n in nodes if isinstance(n, Mapping) and not n.get("section"))
         return {space for space in found if space}
     opened: set[str] = set()
-    stack = list(nodes) if kind == "sections" else []
+    stack: list[Any] = []
+    if kind == "sections":
+        stack += [n for n in nodes if isinstance(n, Mapping) and not n.get("sectionGroup")]
     while stack:
         node = stack.pop()
         if (
