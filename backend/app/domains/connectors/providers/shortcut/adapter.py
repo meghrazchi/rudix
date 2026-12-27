@@ -101,6 +101,7 @@ class ShortcutConnectorAdapter(ConnectorProviderAdapter):
         decrypted_credential: dict,
     ) -> set[str]:
         gone: set[str] = set()
+        there: dict[str, bool] = {}
         # The workspace is asked anew: with an old address every read would say "gone".
         settings = parse_settings(decrypted_credential)
         async with shortcut_client(decrypted_credential, self._transport) as client:
@@ -114,9 +115,16 @@ class ShortcutConnectorAdapter(ConnectorProviderAdapter):
                     continue
                 try:
                     row = await client.entity(f"{workspace.slug}/{PATHS[key.kind]}/{key.number}")
-                except ShortcutMissingError:
+                except ShortcutDeniedError:
+                    # The token works (``whoami``) but may not read this any more: nobody keeps it.
                     gone.add(item.provider_item_id)
-                except (ShortcutDeniedError, ShortcutRefusedError):
+                except ShortcutMissingError:
+                    # In a beta a whole address can move; then every record looks deleted.
+                    if key.kind not in there:
+                        there[key.kind] = await _has_list(client, workspace, key.kind)
+                    if there[key.kind]:
+                        gone.add(item.provider_item_id)
+                except ShortcutRefusedError:
                     continue
                 else:
                     if row.get("archived") is True and not settings.include_archived:
@@ -144,6 +152,16 @@ class ShortcutConnectorAdapter(ConnectorProviderAdapter):
     ) -> list[GroupMembers]:
         async with self._open(decrypted_credential) as (client, workspace, _):
             return await read_members(client, workspace, group_ids)
+
+
+async def _has_list(client: ShortcutClient, workspace: Workspace, kind: str) -> bool:
+    try:
+        await client.page(f"{workspace.slug}/{PATHS[kind]}", {"limit": "1"}, None)
+    except ShortcutDeniedError:
+        return True
+    except ShortcutRefusedError:
+        return False
+    return True
 
 
 def _scope(organization_id: str, connection_id: str, external_source_id: str | None) -> Scope:

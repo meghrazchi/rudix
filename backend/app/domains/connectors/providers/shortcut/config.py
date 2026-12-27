@@ -9,13 +9,13 @@ from typing import Any
 from app.domains.connectors.sdk.content_hash import hash_dict
 from app.domains.connectors.services.provider_adapter import ConnectorPermissionError
 
-# The kind of an item, and the path of its list in the API.
+# The kind of an item, and the path of its list in the API. Docs are left out on purpose: they can
+# be private, and the API does not say which are.
 PATHS = {
     "story": "stories",
     "epic": "epics",
     "iteration": "iterations",
     "objective": "objectives",
-    "doc": "documents",
 }
 
 
@@ -24,7 +24,6 @@ class Settings:
     include_epics: bool
     include_planning: bool
     include_archived: bool
-    include_documents: bool
 
     def kinds(self) -> tuple[str, ...]:
         """What is synced, in the order it is listed."""
@@ -33,7 +32,6 @@ class Settings:
             "story",
             *(("epic",) if self.include_epics else ()),
             *planning,
-            *(("doc",) if self.include_documents else ()),
         )
 
     def fingerprint(self) -> str:
@@ -58,5 +56,4 @@ def parse_settings(config: Mapping[str, Any]) -> Settings:
         include_epics=_flag(config, "include_epics", True),
         include_planning=_flag(config, "include_planning", True),
         include_archived=_flag(config, "include_archived", True),
-        include_documents=_flag(config, "include_documents", False),
     )

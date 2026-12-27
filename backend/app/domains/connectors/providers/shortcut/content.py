@@ -16,7 +16,10 @@ from app.domains.connectors.providers.shortcut.normalizer import (
     total,
 )
 from app.domains.connectors.providers.shortcut.workspace import Workspace
-from app.domains.connectors.services.provider_adapter import ConnectorContentError
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
+    ConnectorProviderUnavailableError,
+)
 
 # Requests for the replies of one epic: a longer discussion does not fit into one call.
 MAX_REPLY_LISTS = 100
@@ -25,8 +28,10 @@ MAX_REPLY_LISTS = 100
 async def read_text(client: ShortcutClient, workspace: Workspace, key: ItemKey) -> str:
     path = f"{workspace.slug}/{PATHS[key.kind]}/{key.number}"
     try:
-        query = {"content_format": "markdown"} if key.kind == "doc" else None
-        row = await client.entity(path, query)
+        row = await client.entity(path)
+        if "name" not in row:
+            # Every record has a name: without one the beta API has changed its shape.
+            raise ConnectorProviderUnavailableError("Shortcut sent a record in an unknown shape.")
         checklist: list[dict[str, Any]] = []
         comments: list[dict[str, Any]] = []
         if key.kind == "story" and total(row.get("checklist_items")):
