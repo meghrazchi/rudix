@@ -6,6 +6,7 @@ can skip an entry while others move, so what was not listed is read by id before
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Sequence
 from typing import Any, ClassVar
 from uuid import UUID
@@ -49,6 +50,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorPermissionError,
     ConnectorProviderAdapter,
     ConnectorProviderUnavailableError,
+    ConnectorRateLimitError,
     DeltaItem,
     DeltaPage,
     Download,
@@ -56,6 +58,11 @@ from app.domains.connectors.services.provider_adapter import (
     MissingItem,
     SourcePage,
 )
+
+# The engine stops reading groups at the first limit, and the next run starts again with the
+# same ones. So a pause of a minute, Front's window, is waited for here.
+_GROUP_WAIT = 60
+_GROUP_WAITS = 2
 
 
 class FrontConnectorAdapter(ConnectorProviderAdapter):
@@ -187,14 +194,25 @@ class FrontConnectorAdapter(ConnectorProviderAdapter):
         decrypted_credential: dict,
     ) -> list[GroupMembers]:
         result: list[GroupMembers] = []
+        waits = 0
         async with front_client(decrypted_credential, self._transport) as client:
-            for group_id in group_ids:
+            left = list(group_ids)
+            while left:
+                group_id = left[0]
                 try:
                     members = await _members(client, group_id)
+                except ConnectorRateLimitError as exc:
+                    waits += 1
+                    wait = exc.retry_after_seconds or _GROUP_WAIT
+                    if wait > _GROUP_WAIT or waits > _GROUP_WAITS:
+                        raise
+                    await asyncio.sleep(wait)
+                    continue
                 except FrontNotFoundError:
                     members = GroupMembers(group_id=group_id)
                 except (ConnectorPermissionError, ConnectorContentError):
-                    continue  # cannot be read: the stored members stay, for a while
+                    members = None  # cannot be read: the stored members stay, for a while
+                left.pop(0)
                 if members is not None:
                     result.append(members)
         return result

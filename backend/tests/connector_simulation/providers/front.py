@@ -68,6 +68,7 @@ class Front(Service):
         self.settings = {
             "sources": ["knowledge_base", "inb_sup", "inb_sales"],
             "internal_articles_for_all_teammates": True,
+            "external_articles_for_everyone": True,
         }
         self.inboxes: dict[str, dict[str, Any]] = {
             "inb_sup": {"name": "Support", "private": False, "members": ["tea_1", "tea_2"]},

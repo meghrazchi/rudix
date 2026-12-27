@@ -27,7 +27,6 @@ from app.domains.connectors.providers.front.records import (
     is_wanted,
     read_access,
     read_base,
-    related,
     shared_inboxes,
 )
 from app.domains.connectors.schemas.access import ItemAccess
@@ -39,6 +38,9 @@ from app.domains.connectors.services.provider_adapter import (
 
 # Requests of one page while nothing to report is found.
 MAX_STEPS = 5
+# After this many requests a page ends also without an item. Front allows 120 a minute, and a
+# page that needs more would start over after every pause and never be done.
+ENOUGH_REQUESTS = 30
 # Every item of a page takes a request of its own (an article for its title and status, a
 # conversation for its inboxes), so a page stays small.
 ITEM_PAGE = 25
@@ -92,7 +94,7 @@ class Walk:
         """Lists until there is something to report, the pass is over, or enough was asked."""
         queue = self.state["queue"]
         for _ in range(MAX_STEPS):
-            if not queue or self.found.items:
+            if not queue or self.found.items or self.client.requests >= ENOUGH_REQUESTS:
                 break
             kind, key, token = queue.pop(0)
             if kind == "bases":
@@ -123,7 +125,7 @@ class Walk:
             self.state["queue"].insert(0, ["articles", base_id, following])
         for row in rows:
             item_id = f"article:{row['id']}"
-            access = base.access(related(row, "category"), self.settings)
+            access = base.access(row, self.settings)
             updated = row.get("updated_at")
             signature = mark(updated, access)
             earlier = self.state["before"].get(item_id)

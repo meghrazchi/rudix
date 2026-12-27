@@ -74,6 +74,16 @@ REGISTRATION = ProviderRegistration(
                     "articles stay closed."
                 ),
             },
+            "external_articles_for_everyone": {
+                "type": "boolean",
+                "default": False,
+                "title": "Everyone may read external knowledge base articles",
+                "description": (
+                    "Front does not say whether an external knowledge base asks its visitors to "
+                    "log in. Switch on only if none does; otherwise only teammates find those "
+                    "articles."
+                ),
+            },
             "history_months": {
                 "type": "integer",
                 "minimum": 1,

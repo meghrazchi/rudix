@@ -33,6 +33,7 @@ def test_settings_by_default() -> None:
     settings = parse_settings({})
     assert (settings.knowledge_base, settings.inboxes) == (True, ())
     assert not settings.comments and not settings.internal_for_teammates
+    assert not settings.external_for_everyone
     assert settings.history_months == 12
 
 
@@ -48,6 +49,7 @@ def test_settings_by_default() -> None:
         {"history_months": True},
         {"include_comments": "yes"},
         {"internal_articles_for_all_teammates": 1},
+        {"external_articles_for_everyone": "true"},
     ],
 )
 def test_bad_settings(given: dict) -> None:

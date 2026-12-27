@@ -23,6 +23,7 @@ class Settings:
     inboxes: tuple[str, ...]
     comments: bool
     internal_for_teammates: bool
+    external_for_everyone: bool
     history_months: int
 
 
@@ -52,5 +53,6 @@ def parse_settings(credential: Mapping[str, Any]) -> Settings:
         inboxes=tuple(sorted(inboxes)),
         comments=_flag(credential, "include_comments"),
         internal_for_teammates=_flag(credential, "internal_articles_for_all_teammates"),
+        external_for_everyone=_flag(credential, "external_articles_for_everyone"),
         history_months=months,
     )

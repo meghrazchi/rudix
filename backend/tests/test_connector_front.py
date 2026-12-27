@@ -14,6 +14,7 @@ from app.domains.connectors.sdk.testing import run_adapter_contract_suite
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
+    ConnectorRateLimitError,
     MissingItem,
 )
 from tests.test_connector_front_support import (
@@ -28,6 +29,10 @@ from tests.test_connector_front_support import (
     full,
     inbox,
     talk,
+)
+
+PUBLIC_AND_TEAM = credential(
+    external_articles_for_everyone=True, internal_articles_for_all_teammates=True
 )
 
 
@@ -75,7 +80,7 @@ async def test_contract_suite() -> None:
 
 async def test_only_articles_by_default() -> None:
     front = FakeFront()
-    items, cursor = await full(front.adapter(), credential())
+    items, cursor = await full(front.adapter(), credential(external_articles_for_everyone=True))
 
     assert set(items) == {"article:kba_1", "article:kba_2"}
     public, internal = items["article:kba_1"], items["article:kba_2"]
@@ -126,15 +131,28 @@ async def test_article_readers_follow_the_knowledge_base() -> None:
     front.bases["knb_4"] = {"type": "something new", "status": "published"}
     front.articles["kba_11"] = article("kba_11", "knb_3")
     front.articles["kba_12"] = article("kba_12", "knb_4")
+    front.articles["kba_13"] = article("kba_13")
+    del front.articles["kba_13"]["_links"]["related"]["category"]
 
-    items, _ = await full(front.adapter(), credential(internal_articles_for_all_teammates=True))
+    items, _ = await full(front.adapter(), PUBLIC_AND_TEAM)
 
     public = {key for key, item in items.items() if item.access.mode == "public_in_source"}
+    # kba_13 names no category at all, which is not the same as having none.
     assert public == {"article:kba_1", "article:kba_6", "article:kba_8"}
-    for number in (2, 3, 4, 5, 7, 9):
+    for number in (2, 3, 4, 5, 7, 9, 13):
         assert _readers(items[f"article:kba_{number}"]) == ["teammates"], number
     assert "article:kba_10" not in items and "article:kba_11" not in items
     assert items["article:kba_12"].access.mode is ItemAccessMode.unknown
+
+
+async def test_an_external_base_may_ask_for_a_login() -> None:
+    """Front has external knowledge bases with a login and does not report it."""
+    front = FakeFront()
+    items, _ = await full(front.adapter(), credential())
+    assert _readers(items["article:kba_1"]) == ["teammates"]
+    assert items["article:kba_1"].visibility == "restricted"
+    found = await _download(front, "article:kba_1")
+    assert [reader.provider_id for reader in found.access.readers] == ["teammates"]
 
 
 async def test_private_mail_is_never_listed_or_read() -> None:
@@ -242,15 +260,15 @@ async def test_article_download_carries_the_readers_of_now() -> None:
     front = FakeFront()
     front.articles["kba_1"]["name"] = "Opening/hours"
     front.articles["kba_1"]["content"] = "<p>Nine<script>bad()</script></p><table><tr><td>five"
-    content, name, *_ = found = await _download(front, "article:kba_1")
+    everyone = {"external_articles_for_everyone": True}
+    content, name, *_ = found = await _download(front, "article:kba_1", **everyone)
     assert content.decode() == "Opening/hours\n\nNine\n\nfive\n"
     assert name == "Opening_hours.txt"
     assert found.access.mode is ItemAccessMode.public_in_source
 
     front.categories[0]["is_hidden"] = True
-    assert [r.provider_id for r in (await _download(front, "article:kba_1")).access.readers] == [
-        "teammates"
-    ]
+    found = await _download(front, "article:kba_1", **everyone)
+    assert [r.provider_id for r in found.access.readers] == ["teammates"]
 
 
 async def test_what_may_not_be_downloaded() -> None:
@@ -447,3 +465,46 @@ async def test_a_connection_has_no_separate_sources() -> None:
     adapter = FakeFront().adapter()
     with pytest.raises(ConnectorPermissionError):
         await adapter.list_items(**arguments(credential(), {}, provider_source_id="x"))
+
+
+async def test_a_page_stays_below_the_limit_of_a_minute() -> None:
+    """Many conversations that may not be read cost a request each and give no item. With more
+    than 120 requests in one page, every try would end at the limit and start over."""
+    front = FakeFront()
+    front.conversations = {f"cnv_{n}": talk(f"cnv_{n}") for n in range(200)}
+    front.membership = {key: ["inb_sup", "inb_me"] for key in front.conversations}
+    adapter, cred = front.adapter(), credential(sources=["inb_sup"])
+    cursor: dict = {}
+    while True:
+        front.requests.clear()
+        page = await adapter.list_items(**arguments(cred, cursor, page_size=100))
+        assert page.items == [] and len(front.requests) < 60
+        if not page.has_more:
+            break
+        cursor = page.next_cursor or {}
+    assert cursor["phase"] == "done"
+
+
+async def test_groups_wait_for_the_next_minute(monkeypatch: pytest.MonkeyPatch) -> None:
+    waited: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        waited.append(seconds)
+        if len(waited) == 1:
+            del front.override["/teammates"]
+
+    monkeypatch.setattr("asyncio.sleep", sleep)
+    front = FakeFront()
+    groups = {"group_ids": ["inbox:inb_sup", "teammates"], "decrypted_credential": credential()}
+    front.override["/teammates"] = (429, {"retry-after": "30"})
+    found = await front.adapter().fetch_group_members(**groups)
+    assert [group.group_id for group in found] == groups["group_ids"] and waited == [30]
+    # Neither a long pause nor many short ones.
+    front.override["/inboxes/inb_sup"] = (429, {"retry-after": "900"})
+    with pytest.raises(ConnectorRateLimitError):
+        await front.adapter().fetch_group_members(**groups)
+    assert waited == [30]
+    front.override["/inboxes/inb_sup"] = (429, {})
+    with pytest.raises(ConnectorRateLimitError):
+        await front.adapter().fetch_group_members(**groups)
+    assert waited == [30, 60, 60]

@@ -82,9 +82,12 @@ def _next_token(data: Mapping[str, Any], path: str, current: str | None) -> str 
 class FrontClient:
     def __init__(self, http: httpx.AsyncClient) -> None:
         self._http = http
+        # Sent so far; Front counts them per minute.
+        self.requests = 0
 
     async def get(self, path: str, params: Params = ()) -> dict[str, Any]:
         body = bytearray()
+        self.requests += 1
         try:
             async with self._http.stream("GET", path, params=list(params)) as response:
                 _check(response.status_code, response.headers)

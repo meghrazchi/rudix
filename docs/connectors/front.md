@@ -65,6 +65,7 @@ the app in Front.
 | Knowledge base and shared inboxes | knowledge base only |
 | Include internal comments on conversations | off |
 | All teammates may read internal knowledge base articles | off |
+| Everyone may read external knowledge base articles | off |
 | Months of conversation history (30 days each) | 12 |
 
 ## Access
@@ -76,8 +77,9 @@ not the person.
 
 | Source | Rudix access |
 |---|---|
-| Article of an external knowledge base | public in the company |
-| The same, in a hidden category (or below one, or an unknown one) | teammates |
+| Article of an external knowledge base | teammates |
+| The same, with "Everyone may read external articles" on | public in the company |
+| The same, but in a hidden category (or below one, or an unknown one) | teammates |
 | Article of an internal knowledge base | **unknown (closed)** |
 | The same, with "All teammates may read internal articles" on | teammates |
 | Another knowledge base type | unknown |
@@ -85,6 +87,11 @@ not the person.
 
 An internal knowledge base can be limited to teammate groups, and the API does not say so. That is
 why its articles stay closed until an administrator confirms that none is limited.
+
+An external knowledge base can ask its visitors to log in
+(<https://help.front.com/en/articles/1406272>), and the API does not say so either. Teammates see
+external articles inside Front in both cases, so they are the readers until an administrator
+confirms that no external knowledge base needs a login.
 
 A conversation in several chosen inboxes gets the readers of the first one (by inbox id): never
 more people than may open it, sometimes fewer. A change of inbox or teammate members arrives
@@ -101,7 +108,9 @@ Front allows an OAuth partner integration 120 requests a minute per company
 (<https://dev.frontapp.com/docs/rate-limiting>). One article costs about four requests when it is
 new (list, read, read again for the text with its knowledge base), one conversation about five.
 A first sync of 1,000 items therefore takes more than half an hour; `429` answers make the run
-wait as long as `Retry-After` says.
+wait as long as `Retry-After` says. One page of a listing sends fewer than 60 requests, also when
+it finds nothing to report, so that a pause never makes it start over for good. Reading group
+members waits up to a minute itself, at most twice per call.
 
 All calls are `GET` requests to `api2.frontapp.com`. Next links are only checked (Front's hosts,
 the same path) and their page token is taken over; redirects, such as for merged conversations,

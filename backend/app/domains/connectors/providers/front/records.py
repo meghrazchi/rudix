@@ -32,21 +32,25 @@ class Base:
     hidden_categories: frozenset[str]
     categories: frozenset[str]
 
-    def access(self, category_link: object, settings: Settings) -> ItemAccess:
+    def access(self, article: Mapping[str, Any], settings: Settings) -> ItemAccess:
         hidden = False
-        if category_link is not None:
-            category = str(category_link).rstrip("/").rsplit("/", 1)[-1]
-            # A category that was not listed may be a hidden one.
+        link = related(article, "category", missing="")
+        if link is not None:
+            category = str(link).rstrip("/").rsplit("/", 1)[-1]
+            # A category that was not listed or not named may be a hidden one.
             hidden = category not in self.categories or category in self.hidden_categories
         return article_access(
-            self.type, hidden=hidden, internal_open=settings.internal_for_teammates
+            self.type,
+            hidden=hidden,
+            internal_open=settings.internal_for_teammates,
+            external_open=settings.external_for_everyone,
         )
 
 
-def related(record: Mapping[str, Any], name: str) -> object:
+def related(record: Mapping[str, Any], name: str, *, missing: object = None) -> object:
     links = record.get("_links")
     values = links.get("related") if isinstance(links, Mapping) else None
-    return values.get(name) if isinstance(values, Mapping) else None
+    return values.get(name, missing) if isinstance(values, Mapping) else missing
 
 
 async def read_base(client: FrontClient, base_id: str) -> Base | None:
@@ -99,7 +103,7 @@ async def read_article(
     base = await read_base(client, base_id)
     if base is None:
         return None
-    return article, base.access(related(article, "category"), settings)
+    return article, base.access(article, settings)
 
 
 def is_wanted(conversation: Mapping[str, Any], settings: Settings) -> bool:

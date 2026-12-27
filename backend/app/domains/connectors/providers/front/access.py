@@ -14,13 +14,16 @@ TEAMMATES_GROUP = "teammates"
 INBOX_GROUP_PREFIX = "inbox:"
 
 
-def article_access(base_type: object, *, hidden: bool, internal_open: bool) -> ItemAccess:
+def article_access(
+    base_type: object, *, hidden: bool, internal_open: bool, external_open: bool
+) -> ItemAccess:
     """``base_type`` of a published knowledge base. ``hidden``: the article is in a category
     that is only reached by its link. ``internal_open``: the admin said that no internal
-    knowledge base is limited to teammate groups, which Front does not report."""
+    knowledge base is limited to teammate groups, ``external_open``: that no external one asks
+    its visitors to log in. Front reports neither. Teammates see external ones inside Front."""
     teammates = ItemAccess.restricted([AccessPrincipal.group(TEAMMATES_GROUP)])
     if base_type == "external":
-        return teammates if hidden else ItemAccess.public()
+        return ItemAccess.public() if external_open and not hidden else teammates
     if base_type == "internal" and internal_open:
         return teammates
     return ItemAccess.unknown()
