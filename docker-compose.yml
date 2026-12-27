@@ -223,6 +223,11 @@ services:
     profiles: ["docproc"]
     build:
       context: ./services/docproc
+    # Two jobs at DOCPROC_WORKER_MEMORY_BYTES (1 GiB) plus the service.
+    deploy:
+      resources:
+        limits:
+          memory: ${DOCPROC_MEMORY_LIMIT:-2560m}
     read_only: true
     security_opt:
       - no-new-privileges:true
@@ -240,6 +245,7 @@ services:
       DOCPROC_LOG_FORMAT: ${DOCPROC_LOG_FORMAT:-text}
       DOCPROC_MAX_CONCURRENT_JOBS: ${DOCPROC_MAX_CONCURRENT_JOBS:-2}
       DOCPROC_MAX_QUEUED_JOBS: ${DOCPROC_MAX_QUEUED_JOBS:-8}
+      DOCPROC_WORKER_MEMORY_BYTES: ${DOCPROC_WORKER_MEMORY_BYTES:-1073741824}
     ports:
       - "127.0.0.1:8091:8091"
     depends_on:
