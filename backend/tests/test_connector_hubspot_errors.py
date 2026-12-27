@@ -15,7 +15,14 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
-from tests.test_connector_hubspot_fake import CREDENTIAL, FakeHubSpot, delta_pass, full_pass
+from tests.test_connector_hubspot_fake import (
+    CONNECTION,
+    CREDENTIAL,
+    ORG,
+    FakeHubSpot,
+    delta_pass,
+    full_pass,
+)
 
 
 async def no_sleep(seconds: float) -> None:
@@ -237,11 +244,14 @@ async def test_group_members_fail_closed_or_stay() -> None:
     fake.overrides["/settings/users"] = httpx.Response(403, json={})
     (group,) = await members(fake)
     assert group.members == ()
+    # A passing failure is raised: the engine then keeps the stored members.
     fake.overrides["/settings/users"] = httpx.Response(429, json={"policyName": "DAILY"})
-    assert await members(fake) == []
+    with pytest.raises(ConnectorRateLimitError):
+        await members(fake)
 
     fake.overrides["/settings/users"] = httpx.Response(503, json={})
-    assert await members(fake) == []
+    with pytest.raises(ConnectorProviderUnavailableError):
+        await members(fake)
 
 
 @pytest.mark.parametrize("stage", ["records", "archived"])
@@ -253,3 +263,30 @@ async def test_delta_resumed_after_the_object_list_shrank(stage: str) -> None:
 
     assert changes == []
     assert cursor == {"phase": "delta", "since": 1}
+
+
+async def test_a_lost_cursor_asks_for_a_full_pass() -> None:
+    page = (
+        await company()
+        .adapter()
+        .delta_sync(
+            organization_id=ORG,
+            connection_id=CONNECTION,
+            external_source_id=None,
+            provider_source_id=None,
+            decrypted_credential=CREDENTIAL,
+            cursor={"token": "from-somewhere-else"},
+            page_size=10,
+        )
+    )
+
+    assert page.full_pass_needed and not page.has_more and page.items == []
+
+
+async def test_delta_pages_are_bounded(monkeypatch) -> None:
+    from app.domains.connectors.providers.hubspot import adapter as adapter_module
+
+    monkeypatch.setattr(adapter_module, "MAX_DELTA_PAGES", 1)
+
+    with pytest.raises(ConnectorProviderUnavailableError, match="did not end"):
+        await delta_pass(company().adapter(), CREDENTIAL, {"phase": "delta", "since": 1})

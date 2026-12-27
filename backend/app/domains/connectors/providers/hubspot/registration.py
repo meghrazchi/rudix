@@ -26,20 +26,24 @@ _DEFAULT_SCOPES = (
 _EXTRA_SCOPES = ("tickets", "settings.users.read", "crm.objects.contacts.read")
 
 
-def _names(title: str, description: str) -> dict[str, object]:
+def _fields(title: str) -> dict[str, object]:
     return {
         "type": "array",
         "items": {"type": "string"},
+        "default": [],
         "title": title,
-        "description": description,
+        "description": "HubSpot's internal field names, for example annualrevenue.",
     }
 
-
-_EXTRA_HELP = "Internal property names to add. Sensitive properties are refused."
 
 REGISTRATION = ProviderRegistration(
     key="hubspot",
     display_name="HubSpot",
+    app_console_url=(
+        "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/"
+        "authentication/oauth/working-with-oauth"
+    ),
+    reports_access=True,
     capabilities=ProviderCapabilities(
         auth_type=ConnectorAuthType.oauth2,
         capabilities=frozenset(
@@ -63,24 +67,27 @@ REGISTRATION = ProviderRegistration(
             "objects": {
                 "type": "array",
                 "items": {"type": "string", "enum": list(OBJECT_TYPES)},
-                "title": "Objects",
-                "description": "Which records to sync. Leave blank for all three.",
+                "default": list(OBJECT_TYPES),
+                "title": "What to sync",
+                "description": "Companies, deals, and support tickets.",
             },
-            "company_properties": _names("Extra company properties", _EXTRA_HELP),
-            "deal_properties": _names("Extra deal properties", _EXTRA_HELP),
-            "ticket_properties": _names("Extra ticket properties", _EXTRA_HELP),
             "history_months": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": MAX_HISTORY_MONTHS,
-                "title": "History (months)",
+                "default": 0,
+                "title": "How far back (months)",
                 "description": "Only records changed in this many months. 0 means all.",
             },
             "include_notes": {
                 "type": "boolean",
+                "default": True,
                 "title": "Include notes",
-                "description": "Add the notes of each record to its text. On by default.",
+                "description": "Add the notes written on each record.",
             },
+            "company_properties": _fields("More company fields"),
+            "deal_properties": _fields("More deal fields"),
+            "ticket_properties": _fields("More ticket fields"),
         },
         "additionalProperties": False,
     },
@@ -93,5 +100,6 @@ REGISTRATION = ProviderRegistration(
         optional_scopes=(*_DEFAULT_SCOPES[1:], *_EXTRA_SCOPES),
         token_metadata_fields={"hub_id": "hub_id"},
         account_id_field="hub_id",
+        refresh_sends_scope=False,
     ),
 )

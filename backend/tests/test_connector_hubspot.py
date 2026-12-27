@@ -349,3 +349,16 @@ def test_the_provider_is_discovered() -> None:
 
     assert default_provider_registry.require("hubspot").display_name == "HubSpot"
     assert "hubspot" in [module.PROVIDER_KEY for module in discover_provider_modules("plugin")]
+
+
+def test_setup_asks_for_nothing_and_access_is_enforced() -> None:
+    from app.domains.connectors.services.setup_schema import current_settings, missing_settings
+    from tests.connector_contract import setup_problems, shared_state
+
+    assert setup_problems(REGISTRATION, ADAPTER) == []
+    assert shared_state(ADAPTER) == []
+    assert missing_settings(REGISTRATION, {}) == []
+    assert REGISTRATION.reports_access
+    assert str(REGISTRATION.app_console_url).startswith("https://")
+    defaults = read_config(current_settings(REGISTRATION, {}))
+    assert defaults == read_config({})

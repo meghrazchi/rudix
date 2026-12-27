@@ -50,14 +50,16 @@ but community reports say notes can need `crm.objects.contacts.read`. If a sync 
 
 ## Settings
 
-| Setting | Meaning |
-|---|---|
-| `objects` | `companies`, `deals`, `tickets`. Blank means all |
-| `company_properties`, `deal_properties`, `ticket_properties` | Extra internal property names. A name that is not in the account's non-sensitive property list stops the sync |
-| `history_months` | Only records changed in this many months (30 days each). 0 means all |
-| `include_notes` | On by default |
+Nothing has to be filled in: sign in, and everything below has a default.
 
-Changing a setting does not re-read unchanged records. Run a full resync afterwards.
+| Setting | Meaning | Default |
+|---|---|---|
+| `objects` | `companies`, `deals`, `tickets` | all three |
+| `history_months` | Only records changed in this many months (30 days each). 0 means all | 0 |
+| `include_notes` | Add the notes of each record | on |
+| `company_properties`, `deal_properties`, `ticket_properties` | Extra internal property names. A name that is not in the account's non-sensitive property list stops the sync | none |
+
+After a settings change the next run is a full pass.
 
 ## Who can read a record
 
@@ -77,6 +79,7 @@ So an owner or team member might have no view permission at all.
 - A change of admins is applied at the end of the next sync run and touches no item. If the
   user list is refused (403) the group is emptied. If it fails for a passing reason, the
   stored members stay until a later run.
+- Rudix matches readers by email address and enforces this list for new HubSpot connections.
 
 ## Changes and deletions
 
@@ -86,10 +89,10 @@ So an owner or team member might have no view permission at all.
 - **Archived records:** removed. Each run reads the archived lists, because search does not
   return archived records.
 - **Merged records:** the ids in `hs_merged_object_ids` of a changed record are removed.
-- **Only found by a full resync:** records deleted permanently (for example a privacy
+- **Only found by a full pass** (which Rudix also runs on a schedule): records deleted permanently (for example a privacy
   deletion), records that fell out of the history window, and possibly **deleted notes**.
   A deleted note is noticed only if HubSpot still returns its links in the archived list, or
-  the record itself changes. Run a full resync regularly if this matters.
+  the record itself changes.
 
 ## Paging and limits
 

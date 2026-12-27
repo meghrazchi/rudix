@@ -35,11 +35,9 @@ from app.domains.connectors.schemas.access import GroupMembers
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
-    ConnectorContentError,
     ConnectorPermissionError,
     ConnectorProviderAdapter,
     ConnectorProviderUnavailableError,
-    ConnectorRateLimitError,
     DeltaItem,
     DeltaPage,
     ItemPage,
@@ -50,6 +48,8 @@ _MONTH_MS = 30 * 24 * 60 * 60 * 1000
 # One page can need more calls than a 10 second window allows, so short limits are waited out
 # inside the call; otherwise the engine would retry the same page and hit the limit again.
 _RATE_RETRIES = 3
+# Paging tokens could cycle; no real run needs this many pages.
+MAX_DELTA_PAGES = 100_000
 _STAGES = ("records", "archived", "notes", "archived_notes")
 
 
@@ -138,12 +138,16 @@ class HubSpotConnectorAdapter(ConnectorProviderAdapter):
         client = self._client(decrypted_credential)
         config = read_config(decrypted_credential)
         state = dict(cursor)
+        if not {"stage", "since", "started"} & state.keys():
+            # Without a starting point the changes since the last run cannot be named.
+            return DeltaPage(full_pass_needed=True)
         if "stage" not in state:
             # The cursor of a full pass starts from when that pass started.
             since = state.get("started") if state.get("phase") == "full" else state.get("since")
             state = {
                 "phase": "delta",
                 "since": int(since or 0),
+                "pages": 0,
                 "started": self._now_ms(),
                 "stage": "records",
                 "object": 0,
@@ -252,12 +256,6 @@ class HubSpotConnectorAdapter(ConnectorProviderAdapter):
         except ConnectorPermissionError:
             # The right to check is gone: nobody keeps access through an unchecked list.
             return [GroupMembers(group_id=SUPER_ADMINS)]
-        except (
-            ConnectorContentError,
-            ConnectorProviderUnavailableError,
-            ConnectorRateLimitError,
-        ):
-            return []
         members = active_super_admins(settings_users, crm_users)
         return [GroupMembers(group_id=SUPER_ADMINS, members=tuple(members))]
 
@@ -387,6 +385,9 @@ def _list_position(payload: dict[str, Any], current: str | None) -> tuple[str, s
 
 def _next_stage(state: dict, position: tuple[str, str] | None, config: SyncConfig) -> dict | None:
     base = {key: state[key] for key in ("phase", "since", "started", "stage", "object")}
+    base["pages"] = int(state.get("pages", 0)) + 1
+    if base["pages"] > MAX_DELTA_PAGES:
+        raise ConnectorProviderUnavailableError("HubSpot changes did not end")
     if position is not None:
         key, value = position
         return {**base, "after_id": "0", key: value}
