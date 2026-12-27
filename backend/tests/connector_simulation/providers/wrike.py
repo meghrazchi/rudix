@@ -74,7 +74,8 @@ class Wrike(Service):
         keeps={"host": _HOST},
     )
     api_hosts = frozenset({_HOST})
-    settings = {"locations": [_SPACE]}
+    # The account does not use Selective Sharing, so the readers of a space can read all of it.
+    settings = {"locations": [_SPACE], "trust_inherited_sharing": True}
     # The project, two pages of tasks, and the end.
     pages = 4
     main_route = "tasks"

@@ -117,7 +117,7 @@ class WrikeClient:
         _raise_for_status(status, headers)
         try:
             answer = json.loads(body)
-        except ValueError:
+        except (ValueError, RecursionError):
             raise ConnectorProviderUnavailableError("Wrike sent an unreadable answer") from None
         entries = answer.get("data") if isinstance(answer, dict) else None
         if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from typing import Any
 
@@ -56,6 +57,7 @@ async def test_a_wait_time_is_obeyed() -> None:
     ("answer", "error"),
     [
         ({"text": "<html>"}, ConnectorProviderUnavailableError),
+        ({"text": "[" * 200_000}, ConnectorProviderUnavailableError),
         ({"json": []}, ConnectorContentError),
         ({"json": {"data": [1]}}, ConnectorContentError),
         ({"json": {"data": [], "nextPageToken": 5}}, ConnectorContentError),
@@ -285,6 +287,35 @@ async def test_one_refused_folder_or_parent_does_not_end_the_run() -> None:
     account.override = refuse
     items, _ = await account.full()
     assert "task:T4" in items and f"project:{LAUNCH}" in items
+
+
+async def test_one_unreadable_folder_among_many_costs_few_requests() -> None:
+    account = Account()
+    service = account.service
+    for number in range(100, 164):
+        key = f"IEAAAAAAI4AAA{number}"
+        service.folders[key] = {**service.folders[NOTES], "id": key}
+
+    def refuse(request: httpx.Request) -> httpx.Response | None:
+        path = request.url.path
+        single = path.startswith("/api/v4/folders/") and path.count("/") == 4
+        return httpx.Response(403, json={}) if single and "AAA120" in path else None
+
+    account.override = refuse
+    await account.full()
+    asked = [r for r in account.calls if r.url.path.count("/") == 4 and "/folders/" in r.url.path]
+    assert len(asked) < 20
+
+
+async def test_text_that_cannot_be_stored_is_repaired() -> None:
+    account = Account()
+    account.service.tasks["T4"].update(title="a\ud800b", description="c\ud800d")
+    account.service.tasks["T4"]["createdDate"] = "0001-01-01T00:00:00+14:00"
+    del account.service.tasks["T4"]["updatedDate"]
+    body = json.dumps({"data": [account.service.tasks["T4"]]})
+    account.on(f"{SPACE}/tasks", text=body)
+    items, _ = await account.full()
+    assert items["task:T4"].title == "a?b" and items["task:T4"].updated_at.year == 1970
 
 
 async def test_nothing_readable_ends_the_run() -> None:

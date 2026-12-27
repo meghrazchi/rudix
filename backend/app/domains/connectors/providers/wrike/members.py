@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any
 
 from app.domains.connectors.providers.wrike.access import (
     EVERYONE,
@@ -21,8 +22,14 @@ from app.workers.base_task import TransientTaskError
 MAX_SUBGROUPS = 200
 
 
-async def _group_people(client: WrikeClient, group_id: str, directory: Directory) -> set[str]:
-    """A group with its subgroups. A subgroup that cannot be read adds nobody."""
+Groups = dict[str, dict[str, Any]]
+
+
+async def _group_people(
+    client: WrikeClient, group_id: str, directory: Directory, known: Groups
+) -> set[str]:
+    """A group with its subgroups. A subgroup that cannot be read adds nobody. ``known``: the
+    groups read for the same question, because many groups share their subgroups."""
     people: set[str] = set()
     queue = [group_id]
     seen: set[str] = set()
@@ -32,18 +39,21 @@ async def _group_people(client: WrikeClient, group_id: str, directory: Directory
             continue
         seen.add(current)
         try:
-            group = await client.one(f"/groups/{current}")
+            if current not in known:
+                known[current] = await client.one(f"/groups/{current}")
         except UNREADABLE:
             if current == group_id:
                 raise
             continue
-        people.update(entry for entry in ids(group.get("memberIds")) if entry in directory.people)
-        queue += ids(group.get("childIds"))
+        people.update(
+            entry for entry in ids(known[current].get("memberIds")) if entry in directory.people
+        )
+        queue += ids(known[current].get("childIds"))
     return people
 
 
 async def _space_people_or_gone(
-    client: WrikeClient, space_id: str, directory: Directory
+    client: WrikeClient, space_id: str, directory: Directory, known: Groups
 ) -> set[str]:
     try:
         space = await client.one(f"/spaces/{space_id}", {"fields": '["members"]'})
@@ -56,7 +66,7 @@ async def _space_people_or_gone(
     for member in ids([entry.get("id") for entry in members if isinstance(entry, dict)]):
         if member in directory.groups:
             try:
-                people |= await _group_people(client, member, directory)
+                people |= await _group_people(client, member, directory, known)
             except UNREADABLE:
                 continue
         elif member in directory.people:
@@ -66,17 +76,18 @@ async def _space_people_or_gone(
 
 async def read_members(client: WrikeClient, group_ids: Sequence[str]) -> list[GroupMembers]:
     """A deleted group has no people; one that cannot be read is left out."""
-    account_id, _ = await read_account(client)
+    account_id = await read_account(client)
     directory = read_directory(await client.entries("/contacts"), account_id)
     answers: list[GroupMembers] = []
+    known: Groups = {}
     for group in group_ids:
         try:
             if group == EVERYONE:
                 people = {key for key, person in directory.people.items() if person.regular}
             elif (space := space_of_group(group)) is not None:
-                people = await _space_people_or_gone(client, space, directory)
+                people = await _space_people_or_gone(client, space, directory, known)
             elif (user_group := user_group_of(group)) is not None:
-                people = await _user_group_or_gone(client, user_group, directory)
+                people = await _user_group_or_gone(client, user_group, directory, known)
             else:
                 continue
         except UNREADABLE:
@@ -92,8 +103,10 @@ async def read_members(client: WrikeClient, group_ids: Sequence[str]) -> list[Gr
     return answers
 
 
-async def _user_group_or_gone(client: WrikeClient, group: str, directory: Directory) -> set[str]:
+async def _user_group_or_gone(
+    client: WrikeClient, group: str, directory: Directory, known: Groups
+) -> set[str]:
     try:
-        return await _group_people(client, group, directory)
+        return await _group_people(client, group, directory, known)
     except WrikeNotFoundError:
         return set()

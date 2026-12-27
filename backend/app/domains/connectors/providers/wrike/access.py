@@ -2,9 +2,10 @@
 
 ``sharedIds`` of an item names people and user groups it is shared with directly: they can read
 it, whatever else applies. Sharing also flows down from folders, projects, parent tasks, and the
-space, unless "Selective Sharing" (Enterprise plans) stops it. That switch is in no answer of
-the API, so inheritance is applied only when the account cannot have it, or the admin says it is
-not used. Without it, readers are only those of the item itself, which closes and never opens.
+space, unless "Selective Sharing" stops it. That switch is in no answer of the API, and the name of
+the plan does not settle it: an account that moved down to a smaller plan may have such folders. So
+inheritance is applied only when the admin says that it is not used. Without that, readers are only
+those of the item itself, which closes and never opens.
 """
 
 from __future__ import annotations
@@ -16,8 +17,6 @@ from typing import Any
 from app.domains.connectors.providers.wrike.config import is_id
 from app.domains.connectors.schemas.access import AccessPrincipal, ItemAccess
 
-# Plans without Selective Sharing and Locked spaces.
-PLANS_WITH_PLAIN_INHERITANCE = frozenset({"Free", "Premium", "Business", "CreativeBusiness"})
 EVERYONE = "everyone:account"
 _SPACE = "space:"
 _GROUP = "group:"
