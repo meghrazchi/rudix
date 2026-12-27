@@ -70,6 +70,12 @@ from app.models.connector import (
     ExternalItem,
     ExternalSource,
 )
+from app.models.connector_access import (
+    ExternalGroupMember,
+    ExternalItemAccess,
+    ExternalItemReader,
+    ExternalPrincipal,
+)
 from app.models.connector_credential import ConnectorCredential, ConnectorOAuthState
 from app.models.connector_source import ExternalItemTombstone, SourceDocument, SourceReference
 from app.models.connector_sync import ConnectorSyncJob, ConnectorSyncRun, SyncConflict
@@ -224,8 +230,12 @@ __all__ = [
     "EvaluationRunItem",
     "EvaluationSchedule",
     "EvaluationSet",
+    "ExternalGroupMember",
     "ExternalItem",
+    "ExternalItemAccess",
+    "ExternalItemReader",
     "ExternalItemTombstone",
+    "ExternalPrincipal",
     "ExternalSource",
     "FailedJob",
     "FailedJobAuditLog",

@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.source_access import SourceAccessPolicy
 from app.models.authorization import SourceAclMapping
 from app.models.collection import Collection, CollectionDocument
 from app.models.connector import ConnectorConnection, ConnectorProvider, ExternalItem
@@ -26,6 +27,15 @@ class DocumentLookupRepository:
         user_id: UUID,
         connection_id: UUID,
     ) -> bool:
+        """Whether a person who may open the document may also see its link to the source."""
+        policy = await session.scalar(
+            select(ConnectorConnection.source_access_policy).where(
+                ConnectorConnection.id == connection_id,
+                ConnectorConnection.organization_id == organization_id,
+            )
+        )
+        if policy in (SourceAccessPolicy.enforced, SourceAccessPolicy.open):
+            return True
         result = await session.execute(
             select(SourceAclMapping.id).where(
                 SourceAclMapping.organization_id == organization_id,

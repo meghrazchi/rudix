@@ -48,6 +48,7 @@ NON_SECRET_COLUMNS: dict[str, frozenset[str]] = {
             "total_output_tokens",
         ]
     ),
+    "external_item_access": frozenset(["access_hash"]),
     "external_items": frozenset(["acl_hash", "content_hash"]),
     "feature_permissions": frozenset(["feature_key"]),
     "org_ai_response_policies": frozenset(

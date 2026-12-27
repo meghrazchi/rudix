@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -39,8 +40,9 @@ class HttpOAuthTokenClient:
         redirect_uri: str,
         scopes: list[str],
         config: dict[str, Any] | None = None,
+        code_verifier: str | None = None,
+        state: str | None = None,
     ) -> OAuthTokenResponse:
-        del scopes
         client_config = self._require_client(provider_key)
         provider = self.provider_registry.require(provider_key)
         if provider.oauth is None:
@@ -51,6 +53,12 @@ class HttpOAuthTokenClient:
             "code": code,
             "redirect_uri": redirect_uri,
         }
+        if code_verifier is not None:
+            payload["code_verifier"] = code_verifier
+        if "scope" in provider.oauth.exchange_sends:
+            payload["scope"] = provider.oauth.scope_separator.join(scopes)
+        if "state" in provider.oauth.exchange_sends and state is not None:
+            payload["state"] = state
         if not use_basic_auth:
             payload["client_id"] = client_config.client_id or ""
             payload["client_secret"] = client_config.client_secret.get_secret_value()
@@ -81,8 +89,8 @@ class HttpOAuthTokenClient:
         if not use_basic_auth:
             payload["client_id"] = client_config.client_id or ""
             payload["client_secret"] = client_config.client_secret.get_secret_value()
-        if scopes:
-            payload["scope"] = " ".join(scopes)
+        if scopes and provider.oauth.refresh_sends_scope:
+            payload["scope"] = provider.oauth.scope_separator.join(scopes)
         return await self._post_token(
             provider.oauth,
             _endpoint(provider.oauth, provider.oauth.token_endpoint, config),
@@ -134,15 +142,17 @@ class HttpOAuthTokenClient:
         provider = self.provider_registry.require(provider_key)
         if provider.oauth is None or provider.oauth.revoke_endpoint is None:
             return
-        payload = {
-            "token": token,
-            "token_type_hint": token_type_hint,
-            "client_id": client_config.client_id,
-            "client_secret": client_config.client_secret.get_secret_value(),
-        }
+        endpoint = _endpoint(provider.oauth, provider.oauth.revoke_endpoint, config)
         async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
-            response = await client.post(
-                _endpoint(provider.oauth, provider.oauth.revoke_endpoint, config), data=payload
+            response = await client.send(
+                _revoke_request(
+                    client,
+                    provider.oauth.revoke_style,
+                    endpoint,
+                    client_config,
+                    token=token,
+                    token_type_hint=token_type_hint,
+                )
             )
             # Revocation is best-effort: 4xx means the token is already invalid/expired,
             # which is fine. Only surface 5xx server errors.
@@ -197,6 +207,41 @@ class HttpOAuthTokenClient:
         return _token_response(oauth, data)
 
 
+def _revoke_request(
+    client: httpx.AsyncClient,
+    style: str,
+    endpoint: str,
+    client_config: ConnectorOAuthClientSettings,
+    *,
+    token: str,
+    token_type_hint: str,
+) -> httpx.Request:
+    client_id = client_config.client_id or ""
+    if style in ("bearer_post", "bearer_delete"):
+        method = "POST" if style == "bearer_post" else "DELETE"
+        return client.build_request(method, endpoint, headers={"Authorization": f"Bearer {token}"})
+    if style == "client_delete":
+        return client.build_request(
+            "DELETE",
+            endpoint.replace("{client_id}", quote(client_id, safe="")),
+            headers={
+                "Authorization": f"Basic {_basic_auth_header(client_config)}",
+                "Accept": "application/json",
+            },
+            json={"access_token": token},
+        )
+    return client.build_request(
+        "POST",
+        endpoint,
+        data={
+            "token": token,
+            "token_type_hint": token_type_hint,
+            "client_id": client_id,
+            "client_secret": client_config.client_secret.get_secret_value(),
+        },
+    )
+
+
 def _endpoint(oauth: ProviderOAuthConfig, endpoint: str, config: dict[str, Any] | None) -> str:
     try:
         return oauth.resolve_endpoint(endpoint, config)
@@ -219,6 +264,8 @@ def _token_response(oauth: ProviderOAuthConfig, data: dict[str, Any]) -> OAuthTo
         if (value := _at_path(data, path)) is not None
     }
     updates: dict[str, Any] = {"metadata": metadata}
+    if response.scope is not None and oauth.scope_separator != " ":
+        updates["scope"] = response.scope.replace(oauth.scope_separator, " ")
     if oauth.account_id_field and (account := _at_path(data, oauth.account_id_field)):
         updates["provider_account_id"] = account
     return response.model_copy(update=updates)
