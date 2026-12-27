@@ -646,7 +646,9 @@ export function buildHeaders(
     headers.set("X-Request-ID", requestId);
   }
 
-  if (options.json !== undefined && !headers.has("Content-Type")) {
+  // A text body is JSON as well: the browser would call it text/plain, which the API refuses.
+  const isJson = options.json !== undefined || typeof options.body === "string";
+  if (isJson && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 

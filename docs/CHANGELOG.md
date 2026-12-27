@@ -118,6 +118,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ### Fixed
 
+- Saving works again on admin pages that sent their data without its type, which the API refuses: features, email, bots, model profiles and diagnostics, organization memory, freshness rules, onboarding, and the trust status of several documents.
 - Sharing an answer, rating it, and saving it as a verified answer apply the same rule as reading a chat: it must be the person's own. Reviewers save answers of others through feedback review, as before.
 - Agent trace retention is applied: the daily task `agents.traces.purge` deletes finished runs that ended more than `retain_days` ago, in batches, for organizations that saved a retention policy. Check the saved value before upgrading, because deleted runs cannot be recovered; `RETENTION_ENABLED=false` stops the task.
 - Connectors: a failed sync writes the in-app notice `connector_sync_issue` for the organization's owners and admins, at most one unread notice per person and connection.
