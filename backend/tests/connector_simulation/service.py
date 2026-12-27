@@ -203,8 +203,8 @@ class Service(ABC):
     def add_item(self, title: str, text: str) -> str:
         """A new item inside what is synced; returns its id in Rudix."""
 
-    @abstractmethod
-    def edit(self) -> None: ...
+    def edit(self) -> None:
+        raise NotImplementedError
 
     def new(self) -> None:
         self.add_item(self.own("Arrived later"), self.own("written after the first sync"))

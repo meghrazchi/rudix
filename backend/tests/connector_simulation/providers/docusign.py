@@ -58,11 +58,11 @@ class DocuSign(Service):
     pages = 3
     main_route = "envelopes"
     arrives = {
-        "edit": Arrives.next,
         "new": Arrives.next,
         "delete": Arrives.full,
     }
     unsupported = {
+        "edit": "a completed envelope cannot be changed, and only completed ones are synced",
         "rename": "the subject of a completed envelope cannot be changed",
         "move": "folders are personal and are not synced",
         "access_lost": "the recipients of a completed envelope cannot be changed",
@@ -169,8 +169,9 @@ class DocuSign(Service):
     def add_item(self, title: str, text: str) -> str:
         return f"document:{self._envelope(title, text)}:1"
 
-    def edit(self) -> None:
-        """Only an open envelope can be corrected; it is synced once it is completed."""
+    def new(self) -> None:
+        """One is sent and completed. Another one was open, is corrected, and is completed."""
+        super().new()
         now, subject = self.tick(), self.own("Corrected offer")
         self.envelopes[self.open].update(
             status="completed",

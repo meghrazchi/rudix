@@ -118,8 +118,9 @@ async def test_stop_and_go_on_with_changes(world: World, key: str) -> None:
     service = SIMULATIONS[key]("alpha")
     tenant = await world.connect(service)
     await world.sync_ok(tenant)
-    service.edit()
-    service.new()
+    changes = [change for change in ("edit", "new") if change in service.arrives]
+    for change in changes:
+        getattr(service, change)()
     for page in range(1, 4):
         run_id = await world.queue(tenant)
         try:
@@ -127,6 +128,6 @@ async def test_stop_and_go_on_with_changes(world: World, key: str) -> None:
         except Stopped:
             tenant.adapter.forget()
             assert (await world.work(tenant, run_id)).status == "completed"
-    if max(service.arrives["edit"], service.arrives["new"]) == Arrives.full:
+    if Arrives.full in [service.arrives[change] for change in changes]:
         await world.sync_ok(tenant, full=True)
     await world.check(tenant)
