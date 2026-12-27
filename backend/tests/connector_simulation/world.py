@@ -21,6 +21,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
+import aiosqlite
 import pytest
 from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -64,6 +65,8 @@ from tests.connector_sync_support import _manual_transactions
 MAX_PAGES = 60
 
 _REAL_SLEEP = asyncio.sleep
+_BEGIN = "BEGIN IMMEDIATE"
+_IN_THREAD = aiosqlite.Connection._execute
 
 
 class Stopped(BaseException):
@@ -375,7 +378,17 @@ def _virtual_default_sleep(patch: pytest.MonkeyPatch, virtual: Any) -> None:
 
 
 def _begin_writing(connection: Any) -> None:
-    connection.exec_driver_sql("BEGIN IMMEDIATE")
+    connection.exec_driver_sql(_BEGIN)
+
+
+async def _without_thread(self: aiosqlite.Connection, fn: Any, *args: Any, **kwargs: Any) -> Any:
+    """Each statement at once, not by way of a thread: this halves the time of the suite.
+
+    Only the wait for another writer keeps the thread, or the writer could not go on.
+    """
+    if args[:1] == (_BEGIN,):
+        return await _IN_THREAD(self, fn, *args, **kwargs)
+    return fn(*args, **kwargs)
 
 
 @asynccontextmanager
@@ -413,7 +426,10 @@ async def open_world(
     patch.setattr(credential_cipher, "FINGERPRINT_ITERATIONS", 1)
     path = tmp_path / "simulation.db"
     shutil.copyfile(template, path)
-    database = create_async_engine(f"sqlite+aiosqlite:///{path}")
+    patch.setattr(aiosqlite.Connection, "_execute", _without_thread)
+    database = create_async_engine(
+        f"sqlite+aiosqlite:///{path}", connect_args={"check_same_thread": False}
+    )
     event.listen(database.sync_engine, "connect", _configure_sqlite_connection)
     # Transactions begin at once, as on PostgreSQL, and wait for each other instead of failing:
     # SQLite cannot turn a reader into a writer after somebody else has written.
