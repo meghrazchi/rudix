@@ -265,6 +265,12 @@ def _item(
     )
 
 
+def thread_access(kind: ThreadKind, project: Project, thread: Mapping[str, Any]) -> ItemAccess:
+    if kind is ISSUE and thread.get("confidential") is not False:
+        return confidential_access(project.id, members_readable=project.members_readable)
+    return item_access(project.modes.get(kind.kind), project.id, kind.kind)
+
+
 def thread_item(
     organization_id: str,
     kind: ThreadKind,
@@ -273,15 +279,11 @@ def thread_item(
     document: Document,
 ) -> NormalizedExternalItem:
     number = thread_number(thread)
-    if kind is ISSUE and thread.get("confidential") is not False:
-        access = confidential_access(project.id, members_readable=project.members_readable)
-    else:
-        access = item_access(project.modes.get(kind.kind), project.id, kind.kind)
     labels = thread.get("labels")
     return _item(
         organization_id,
         project,
-        access,
+        thread_access(kind, project, thread),
         provider_item_id=thread_item_id(kind, project.id, number),
         item_type=ExternalItemType.issue,
         title=_title(thread, kind),

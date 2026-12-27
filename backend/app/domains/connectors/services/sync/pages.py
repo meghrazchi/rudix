@@ -200,7 +200,7 @@ class SyncPager:
         seen_ids = [item.provider_item_id for item in seen]
         new_items = await self.engine.differ.count_new_to_run(session, run, seen_ids)
         await self.engine.differ.mark_seen(session, run, seen_ids)
-        await self.engine.access.record_page(session, run, seen)
+        await self.engine.access.record_page(session, run, seen, ctx.narrowed)
 
         state = replace(
             ctx.state,
@@ -292,6 +292,7 @@ class SyncPager:
                 norm_item=item,
                 decrypted_credential=ctx.decrypted,
                 on_failure=ctx.download_failed,
+                on_access=lambda found: ctx.narrow(item, found),
             )
         except (ConnectorRateLimitError, ConnectorAuthError):
             ctx.downloads_paused = True

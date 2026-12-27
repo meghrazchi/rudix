@@ -74,6 +74,12 @@ Every item carries `access` (`schemas/access.py`): `public()`, `restricted(reade
 failed or a field was missing. Send groups by id and return their people from
 `fetch_group_members`. Give an `email` only when the provider verified it.
 
+Access can change between the listing and the download. When `download_file_content` reads the
+item again, return a `Download` with the access that this answer shows. The engine then stores
+what **both** the listing and the download allow, in the same transaction as the text, and never
+more. The next listing puts the exact access back. Leave it out only when the text comes from the
+listing itself or can never change. Set `narrows` in the simulated service and write `restrict`.
+
 A permission-only change must reach Rudix: the delta reports such items, or the full pass
 finds them. Say which in the provider's page.
 

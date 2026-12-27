@@ -8,7 +8,12 @@ from typing import Any
 
 import httpx
 
-from app.domains.connectors.providers.github.access import parse_group_id, readers
+from app.domains.connectors.providers.github.access import (
+    is_public,
+    item_access,
+    parse_group_id,
+    readers,
+)
 from app.domains.connectors.providers.github.client import (
     GitHubClient,
     api_path,
@@ -32,6 +37,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderAdapter,
     DeltaItem,
     DeltaPage,
+    Download,
     ItemPage,
     SourcePage,
 )
@@ -149,15 +155,19 @@ class GitHubAdapter(ConnectorProviderAdapter):
         key = repository_key(name)
         async with self._client(decrypted_credential) as client:
             data = await client.get_repository(key)
-            repository = Repository.from_api(key, data, ItemAccessMode.unknown)
+            # Whether the people can be listed is not asked again: when they cannot, the listing
+            # already said ``unknown``.
+            mode = ItemAccessMode.public_in_source if is_public(data) else ItemAccessMode.restricted
+            repository = Repository.from_api(key, data, mode)
+            access = item_access(repository.access, repository.id, repository.key)
             if kind == "file":
                 content = await download_file(client, repository.full_name, detail)
-                return content, "file.txt", "text/plain"
+                return Download(content, "file.txt", "text/plain", access)
             if not detail.isdecimal():
                 raise ConnectorContentError("GitHub issue number is not valid")
             issue = await get_issue(client, repository, int(detail))
             document = await load_document(client, repository, issue)
-        return document.text.encode("utf-8"), "issue.txt", "text/plain"
+        return Download(document.text.encode("utf-8"), "issue.txt", "text/plain", access)
 
     async def fetch_group_members(
         self, *, group_ids: Sequence[str], decrypted_credential: dict

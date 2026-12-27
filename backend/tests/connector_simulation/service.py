@@ -126,6 +126,8 @@ class Service(ABC):
     # Scenario -> why the provider or the connector has no such thing.
     unsupported: ClassVar[dict[str, str]] = {}
     title_limit: ClassVar[int] = 1024
+    # The connector asks for the readers again when it reads the text: ``restrict`` is written.
+    narrows: ClassVar[bool] = False
     # Refusals in a row after which the connector waits.
     refusals: ClassVar[int] = 1
     # What the answer to a limit of half an hour makes the connector wait.
@@ -217,6 +219,17 @@ class Service(ABC):
     def delete(self) -> None: ...
 
     def access_lost(self) -> None:
+        raise NotImplementedError
+
+    def open_up(self) -> None:  # noqa: B027
+        """What ``restrict`` needs beforehand."""
+
+    def restricts(self) -> str:
+        """The item of ``restrict``; ``edit`` changes it too."""
+        raise NotImplementedError
+
+    def restrict(self) -> str:
+        """It gets a secret text and fewer readers at once; returns the text."""
         raise NotImplementedError
 
     def add_sparse(self) -> None:

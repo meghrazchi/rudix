@@ -17,7 +17,7 @@ from app.domains.connectors.providers.linear.normalizer import Document, Scope
 from app.domains.connectors.providers.linear.queries import Query
 from app.domains.connectors.providers.linear.registration import TEAM_ID_PATTERN
 from app.domains.connectors.providers.linear.walker import DONE, FullPassNeededError, Walker
-from app.domains.connectors.schemas.access import GroupMembers
+from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.models import ExternalSource
 from app.domains.connectors.services.provider_adapter import (
@@ -25,6 +25,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderAdapter,
     DeltaItem,
     DeltaPage,
+    Download,
     ItemPage,
     SourcePage,
 )
@@ -127,7 +128,8 @@ class LinearConnectorAdapter(ConnectorProviderAdapter):
                 found = await load_by_id(client, nobody, settings, kind, [item_id])
             if not found:
                 raise ConnectorContentError("Linear item no longer exists")
-            text = found[0].text
+            access = found[0].item.access or ItemAccess.unknown()
+            return Download(found[0].text.encode("utf-8"), f"{name}.txt", "text/plain", access)
         return text.encode("utf-8"), f"{name}.txt", "text/plain"
 
     async def fetch_group_members(

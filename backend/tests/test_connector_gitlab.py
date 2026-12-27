@@ -31,6 +31,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorPermissionError,
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
+    Download,
 )
 from app.domains.connectors.services.setup_schema import (
     SettingsError,
@@ -172,7 +173,9 @@ async def test_wiki_and_file_downloads() -> None:
     assert page.source_url == "https://gitlab.com/acme/docs/-/wikis/team/Rules"
     assert page.metadata["updated_at_known"] is False
     file = items["file:7:docs/Gr\u00f6\u00dfe #1.md"]
-    assert await download(gitlab, file.provider_item_id) == (b"Hello", "file.txt", "text/plain")
+    content = await download(gitlab, file.provider_item_id)
+    assert content == (b"Hello", "file.txt", "text/plain")
+    assert isinstance(content, Download) and content.access == file.access
     assert file.source_url.endswith("/-/blob/main/docs/Gr%C3%B6%C3%9Fe%20%231.md")
     assert wiki_document(PROJECT, {"slug": "home"}).text.startswith("home\n")
 

@@ -96,8 +96,11 @@ GitLab sets the visibility of each kind of content apart, and so does Rudix.
 - Narrower than GitLab on purpose: Guests do not see confidential issues they wrote or are assigned
   to, Planners and custom roles do not see files and merge requests, and `internal` projects are open
   to members only. Merge requests are never more open than the code.
-- An issue's text is read shortly after its access. When it turns confidential and is edited in between,
-  the new text has the old readers until the next sync.
+- Access is read again with each text. When an issue turns confidential, or a project closes, between
+  the listing and the download, only readers whom both allow get the new text: usually nobody until
+  the next sync. For files the project is asked at most once a minute, and comments are read a
+  moment after their issue, so a change within that time still arrives with the next sync.
+- "Public" means everybody on the internet at GitLab.com, so there are no guests to leave out.
 - When a project changes its visibility, the next delta sends all its items again.
 - No emails are used. The documentation does not say that a shown address is verified, so people
   have to link their GitLab account.

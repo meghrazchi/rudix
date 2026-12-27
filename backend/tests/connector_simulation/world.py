@@ -11,7 +11,7 @@ import inspect
 import json
 import pkgutil
 import shutil
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from functools import cache
@@ -82,6 +82,8 @@ class WatchedAdapter(ConnectorProviderAdapter):
         self.pages = 0
         self.downloads: list[str] = []
         self.stop_before_page = 0
+        # Runs once, before the first download of this item.
+        self.meanwhile: tuple[str, Callable[[], None]] | None = None
 
     async def _page(self, name: str, kwargs: dict[str, Any]) -> Any:
         self.pages += 1
@@ -100,6 +102,10 @@ class WatchedAdapter(ConnectorProviderAdapter):
 
     async def download_file_content(self, **kwargs: Any) -> Any:
         self.downloads.append(kwargs["provider_item_id"])
+        if self.meanwhile and self.meanwhile[0] == kwargs["provider_item_id"]:
+            happens, self.meanwhile = self.meanwhile[1], None
+            self.forget()  # so that a text kept from the listing is read again
+            happens()
         return await self.adapter.download_file_content(**kwargs)
 
     async def find_gone(self, **kwargs: Any) -> Any:

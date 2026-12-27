@@ -21,7 +21,12 @@ from uuid import UUID
 
 import httpx
 
-from app.domains.connectors.providers.jira.access import issue_access, issue_level, needs_levels
+from app.domains.connectors.providers.jira.access import (
+    Levels,
+    issue_access,
+    issue_level,
+    needs_levels,
+)
 from app.domains.connectors.providers.jira.client import JiraClient, JiraNotFoundError
 from app.domains.connectors.providers.jira.config import (
     SyncSettings,
@@ -36,7 +41,6 @@ from app.domains.connectors.providers.jira.normalizer import (
     ISSUE_PREFIX,
     LIST_FIELDS,
     MAX_ATTACHMENT_BYTES,
-    TEXT_FIELDS,
     ItemContext,
     check_issue,
     file_name,
@@ -46,10 +50,15 @@ from app.domains.connectors.providers.jira.normalizer import (
     normalize_issue,
     parse_time,
 )
-from app.domains.connectors.providers.jira.permissions import GroupMemory, PermissionReader
-from app.domains.connectors.schemas.access import GroupMembers
+from app.domains.connectors.providers.jira.permissions import (
+    GroupMemory,
+    PermissionReader,
+    ProjectPolicy,
+)
+from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_text
+from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.models import ExternalSource
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
@@ -58,6 +67,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderUnavailableError,
     DeltaItem,
     DeltaPage,
+    Download,
     ItemPage,
     SourcePage,
 )
@@ -109,6 +119,8 @@ class JiraConnectorAdapter(ConnectorProviderAdapter):
     def __init__(self, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
         self._groups = GroupMemory()
+        # The rules of a project, for the downloads that follow each other.
+        self._rules: ScopedMemory[tuple[ProjectPolicy, Levels]] = ScopedMemory(ttl_seconds=60)
 
     def _client(self, credential: dict[str, Any], cloud_id: str) -> JiraClient:
         return JiraClient(
@@ -270,10 +282,11 @@ class JiraConnectorAdapter(ConnectorProviderAdapter):
         attachment_id = provider_item_id.removeprefix(ATTACHMENT_PREFIX)
         async with self._client(decrypted_credential, site.cloud_id) as client:
             if issue_id != provider_item_id and issue_id.isdigit():
-                issue = await client.get(f"issue/{issue_id}", fields=",".join(TEXT_FIELDS))
+                issue = await client.get(f"issue/{issue_id}", fields=",".join(LIST_FIELDS))
                 check_issue(issue)
                 text = issue_text(issue, await _comments(client, issue))
-                return text.encode(), f"issue-{issue_id}.txt", "text/plain"
+                access = await self._access_now(client, decrypted_credential, site.cloud_id, issue)
+                return Download(text.encode(), f"issue-{issue_id}.txt", "text/plain", access)
             mime = file_type({"mimeType": mime_type})
             if attachment_id == provider_item_id or not attachment_id.isdigit() or mime is None:
                 return None
@@ -283,7 +296,23 @@ class JiraConnectorAdapter(ConnectorProviderAdapter):
                 max_bytes=MAX_ATTACHMENT_BYTES,
                 redirect="false",
             )
+        # A file never changes at Jira: whoever could open the listed one may have its text.
         return content, file_name(attachment_id, mime), mime
+
+    async def _access_now(
+        self, client: JiraClient, credential: dict, cloud_id: str, issue: dict[str, Any]
+    ) -> ItemAccess:
+        """The readers of an issue at the time its text was read."""
+        fields = issue["fields"]
+        project_id = str(fields["project"]["id"])
+        rules = self._rules.get(credential, project_id)
+        if rules is None:
+            reader = PermissionReader(client, credential, self._groups)
+            rules = await reader.project(project_id), await reader.levels(project_id)
+            self._rules.put(credential, project_id, rules)
+        policy, levels = rules
+        level = issue_level(fields, levels, team_managed=policy.team_managed)
+        return issue_access(cloud_id, project_id, policy.audience, level, fields)
 
     # -- people and sources -----------------------------------------------------------
 

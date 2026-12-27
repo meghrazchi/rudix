@@ -58,6 +58,7 @@ class GitLab(Service):
     api_hosts = frozenset({"gitlab.com"})
     pages = 8
     main_route = "tree"
+    narrows = True
     arrives = {
         "edit": Arrives.next,
         "new": Arrives.next,
@@ -197,6 +198,15 @@ class GitLab(Service):
         self._thread("merge_requests", "Later", self.own("A later change"))
         self._commit({"docs/new/Rules.md": self.own("New rules").encode()})
         self._write_page("new", "New page", self.own("A new page"))
+
+    def restricts(self) -> str:
+        return self.first
+
+    def restrict(self) -> str:
+        secret = self.own("Olga did it")
+        self._change(1, description=secret, confidential=True)
+        self._expect_thread("issues", 1, secret)
+        return secret
 
     def rename(self) -> None:
         self._change(1, title="Printer is gone")

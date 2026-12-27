@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.connectors.repositories.connectors import ConnectorRepository
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.services.credential_vault import CredentialVault
 from app.domains.connectors.services.provider_adapter import (
     DeltaItem,
@@ -288,6 +289,7 @@ class ConnectorSyncEngine:
         norm_item: Any,
         decrypted_credential: dict,
         on_failure: Callable[[Exception], None] | None = None,
+        on_access: Callable[[ItemAccess], None] | None = None,
     ) -> tuple[str, str] | None:
         return await self.writer.maybe_ingest_file_item(
             session,
@@ -297,6 +299,7 @@ class ConnectorSyncEngine:
             norm_item=norm_item,
             decrypted_credential=decrypted_credential,
             on_failure=on_failure,
+            on_access=on_access,
         )
 
     async def _complete_run(

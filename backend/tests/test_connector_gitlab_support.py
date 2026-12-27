@@ -205,7 +205,13 @@ def keyset(rows: list[dict[str, Any]], request: httpx.Request, name: str) -> htt
 
 
 def credential(*projects: str, **config: Any) -> dict[str, Any]:
-    return {"access_token": "test-token", "projects": list(projects or ("7",)), **config}
+    chosen = list(projects or ("7",))
+    return {
+        "access_token": "test-token",
+        "connection_scope": "org:1",
+        "projects": chosen,
+        **config,
+    }
 
 
 def context(cred: dict[str, Any], source: str | None = None) -> dict[str, Any]:

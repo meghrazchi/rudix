@@ -89,6 +89,8 @@ run, together with its visibility, so a team that becomes private closes with th
   is a personal one.
 - Disabled accounts and app users are never readers. Linear confirms an
   [address](https://linear.app/docs/profile) before it is used, so it is given as the email.
+- When a text is read again after the listing, so are the teams of the item. If it moved to another
+  team in between, nobody gets the new text until the next sync.
 - Never wider, sometimes narrower: people with whom a single issue or document was shared, members
   of a private parent team, and admins who did not join a private team do not get access.
 - The text leaves out the names of a project's teams and the parent issue: not every reader can

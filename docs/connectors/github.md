@@ -76,6 +76,8 @@ selected.
 
 - People are read again after every sync, so a removed member needs no change of documents.
 - When a repository changes between these modes, the next delta sends all its items again.
+- Whether the repository is public is asked again with each text. When it closes between the listing
+  and the download, the new text gets only the readers whom both allow.
 - For an internal repository, only the listed collaborators get access, not the whole enterprise.
 - If another repository takes over a name, the readers of the old one are removed, and the
   next run is a full pass.

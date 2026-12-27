@@ -77,6 +77,11 @@ GROUPS: dict[str, list[Scenario]] = {
         Scenario("Deleted item", test_changes.test_change_arrives, "delete", "delete"),
         Scenario("Lost permission", test_changes.test_change_arrives, "access_lost", "access_lost"),
         Scenario(
+            "Closed to some readers between the listing and the download",
+            test_changes.test_text_that_is_closed_meanwhile,
+            "narrows",
+        ),
+        Scenario(
             "Two organizations at the same time", test_customers.test_two_customers_at_the_same_time
         ),
         Scenario(
@@ -161,6 +166,10 @@ GROUPS: dict[str, list[Scenario]] = {
 _WHEN = {Arrives.next: "yes", Arrives.second: "yes (second)", Arrives.full: "yes (full)"}
 _NO_SOURCES = "the choices are typed in, there is no list to choose from"
 _NO_REVOCATION = "the provider documents no address that takes a token back"
+_NOT_ASKED_AGAIN = (
+    "the connector does not ask for the readers again when it reads the text, so a restriction in "
+    "that moment arrives with a later sync"
+)
 _NO_EXPIRY = "the provider does not say when a token expires"
 
 
@@ -193,6 +202,8 @@ def reason_against(scenario: Scenario, key: str) -> str | None:
         return _NO_SOURCES
     if scenario.name == "revoke" and simulation("probe").sign_in.revoke is None:
         return _NO_REVOCATION
+    if scenario.name == "narrows" and not simulation.narrows:
+        return _NOT_ASKED_AGAIN
     before_use = scenario.test is test_trouble.test_token_about_to_expire_is_refreshed_first
     if before_use and simulation("probe").sign_in.expires_in is None:
         return _NO_EXPIRY

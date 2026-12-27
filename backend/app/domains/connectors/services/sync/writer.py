@@ -19,11 +19,13 @@ from app.core.logging import get_logger, log_connector_event
 from app.core.metrics_workers import record_connector_sync_stopped
 from app.domains.admin.services.audit_service import sanitize_metadata
 from app.domains.connectors.audit import ConnectorAuditAction
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.services.deadline import with_deadline
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
     ConnectorRateLimitError,
+    Download,
 )
 from app.domains.connectors.services.sync.common import (
     FILE_ITEM_TYPES,
@@ -125,6 +127,7 @@ class SyncWriter:
         norm_item: Any,
         decrypted_credential: dict,
         on_failure: Callable[[Exception], None] | None = None,
+        on_access: Callable[[ItemAccess], None] | None = None,
     ) -> tuple[str, str] | None:
         """Download and ingest a file-type ExternalItem through the document lifecycle.
 
@@ -132,7 +135,8 @@ class SyncWriter:
         caller can dispatch the task AFTER the transaction commits. Returns None on skip and
         on failure; a failure is remembered on the item and tried again. A rate limit or an
         expired sign-in is raised: neither is a problem of the item. ``on_failure`` gets the
-        error of a failed download or ingestion.
+        error of a failed download or ingestion, ``on_access`` the readers that came with
+        the text; the caller stores them in this transaction.
         """
         bridge = self.engine.ingestion_bridge
         if bridge is None or norm_item.item_type not in FILE_ITEM_TYPES:
@@ -193,6 +197,8 @@ class SyncWriter:
             )
             return None
 
+        if on_access is not None and isinstance(download, Download):
+            on_access(download.access)
         content, provider_filename, resolved_mime = download
         # Use the human-readable source title as the filename, keeping the
         # extension that came back from the download (handles Google-native export).

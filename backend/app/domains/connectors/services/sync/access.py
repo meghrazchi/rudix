@@ -8,9 +8,10 @@ members stay and the run still succeeds: the access report shows how old they ar
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,6 +23,7 @@ from app.domains.connectors.services.deadline import with_deadline
 from app.domains.connectors.services.sync import lease
 from app.domains.connectors.services.sync.context import RunContext, finalize_checkpoint
 from app.domains.connectors.services.sync.scope import SyncScope
+from app.models.connector_access import ExternalItemAccess
 from app.models.connector_sync import ConnectorSyncRun
 
 if TYPE_CHECKING:
@@ -38,10 +40,18 @@ class SyncAccessWriter:
         self.repository = ItemAccessRepository()
 
     async def record_page(
-        self, session: AsyncSession, run: ConnectorSyncRun, items: Sequence[Any]
+        self,
+        session: AsyncSession,
+        run: ConnectorSyncRun,
+        items: Sequence[Any],
+        narrowed: Mapping[str, ItemAccess],
     ) -> int:
-        """Store the access of a page's items; returns how many changed."""
+        """Store the access of a page's items; returns how many changed. ``narrowed``: readers
+        found with the text of an item, when they were fewer."""
         reported = {item.provider_item_id: item.access or ItemAccess.unknown() for item in items}
+        for provider_item_id in reported.keys() & narrowed.keys():
+            access = reported[provider_item_id].narrowed_by(narrowed[provider_item_id])
+            reported[provider_item_id] = access
         if not reported:
             return 0
         scope = {"organization_id": run.organization_id, "connection_id": run.connection_id}
@@ -53,8 +63,29 @@ class SyncAccessWriter:
             if (row := existing.get(item_id)) is None
             or row.access_hash != reported[provider_item_id].digest()
         }
+        await self._save(session, run, changed, existing)
+        return len(changed)
+
+    async def narrow_stored(
+        self, session: AsyncSession, run: ConnectorSyncRun, item_id: UUID, found: ItemAccess
+    ) -> None:
+        """Keep only the stored readers of an item that ``found`` allows too."""
+        existing = await self.repository.access_rows(session, item_ids=[item_id])
+        stored = await self.repository.stored_access(session, existing.get(item_id))
+        access = stored.narrowed_by(found)
+        if access.digest() != stored.digest():
+            await self._save(session, run, {item_id: access}, existing)
+
+    async def _save(
+        self,
+        session: AsyncSession,
+        run: ConnectorSyncRun,
+        changed: Mapping[UUID, ItemAccess],
+        existing: Mapping[UUID, ExternalItemAccess],
+    ) -> None:
         if not changed:
-            return 0
+            return
+        scope = {"organization_id": run.organization_id, "connection_id": run.connection_id}
         principal_ids = await self.repository.save_principals(
             session,
             **scope,
@@ -63,7 +94,6 @@ class SyncAccessWriter:
         await self.repository.save_item_access(
             session, **scope, changed=changed, existing=existing, principal_ids=principal_ids
         )
-        return len(changed)
 
     async def refresh_groups(self, scope: SyncScope, ctx: RunContext) -> None:
         async with scope.transaction() as session:

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 from app.domains.connectors.providers.gitlab.access import access_modes
 from app.domains.connectors.providers.gitlab.client import HOST, GitLabClient, project_path
+from app.domains.connectors.providers.gitlab.settings import KINDS
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
@@ -53,7 +54,11 @@ class Project:
 
 
 async def read_project(client: GitLabClient, key: str) -> Project:
-    return Project.from_api(key, await client.get_object(project_path(key)))
+    """The project as it is while an item is read. It is not asked whether the members can be
+    listed: when they cannot, the listing already said ``unknown``."""
+    data = await client.get_object(project_path(key))
+    modes = access_modes(data, KINDS, members_readable=True)
+    return replace(Project.from_api(key, data), modes=modes, members_readable=True)
 
 
 async def read_project_access(client: GitLabClient, key: str, kinds: Iterable[str]) -> Project:

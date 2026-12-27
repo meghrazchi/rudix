@@ -48,6 +48,7 @@ class Linear(Service):
     api_hosts = frozenset({"api.linear.app"})
     pages = 6
     main_route = "issues"
+    narrows = True
     arrives = {
         "edit": Arrives.next,
         "new": Arrives.next,
@@ -273,6 +274,16 @@ class Linear(Service):
         # The documentation does not say that these touch the issue or the project.
         self._comment(self.second, self.own("Done for March"), user=self.olga)
         self._update(self.project, self.own("Fuel is late"))
+
+    def restricts(self) -> str:
+        return f"issue:{self.first['id']}"
+
+    def restrict(self) -> str:
+        secret = self.own("Gina did it")
+        self.first.update(team=self.sec, identifier="SEC-90", description=secret)
+        self._touch(self.first)
+        self._expect_issue(self.first)
+        return secret
 
     def rename(self) -> None:
         self.first["title"] = self.own("Login is broken")

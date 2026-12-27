@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, ClassVar
 
-from app.domains.connectors.schemas.access import GroupMembers
+from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.workers.base_task import PermanentTaskError, TransientTaskError
 
@@ -80,6 +80,19 @@ class MissingItem:
     provider_item_id: str
     item_type: str
     provider_parent_id: str | None = None
+
+
+class Download(tuple[bytes, str, str]):
+    """(content, filename, mime type) with who may read it, as the source said when the text
+    was read. The engine then stores what both the listing and this allow, so a text that was
+    restricted in between does not reach the readers from before."""
+
+    access: ItemAccess
+
+    def __new__(cls, content: bytes, filename: str, mime_type: str, access: ItemAccess) -> Download:
+        download = super().__new__(cls, (content, filename, mime_type))
+        download.access = access
+        return download
 
 
 @dataclass
@@ -166,6 +179,7 @@ class ConnectorProviderAdapter(ABC):
         is not downloadable (e.g. it is a folder, comment, or unsupported format).
         Implementations should map provider-native formats (e.g. Google Docs) to a
         supported MIME type (application/pdf or text/plain) before returning.
+        An adapter that reads the item again returns a ``Download``, which adds its readers.
         """
         return None
 

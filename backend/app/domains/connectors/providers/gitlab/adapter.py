@@ -9,7 +9,7 @@ from typing import Any
 
 import httpx
 
-from app.domains.connectors.providers.gitlab.access import parse_group_id, readers
+from app.domains.connectors.providers.gitlab.access import item_access, parse_group_id, readers
 from app.domains.connectors.providers.gitlab.client import (
     HOST,
     GitLabClient,
@@ -21,10 +21,11 @@ from app.domains.connectors.providers.gitlab.files import download_file
 from app.domains.connectors.providers.gitlab.normalizer import (
     ISSUE,
     MERGE_REQUEST,
+    thread_access,
     wiki_document,
 )
 from app.domains.connectors.providers.gitlab.project import read_project
-from app.domains.connectors.providers.gitlab.settings import GitLabSettings
+from app.domains.connectors.providers.gitlab.settings import FILES, WIKI, GitLabSettings
 from app.domains.connectors.providers.gitlab.threads import get_thread, load_document
 from app.domains.connectors.providers.gitlab.walker import (
     Changes,
@@ -32,7 +33,8 @@ from app.domains.connectors.providers.gitlab.walker import (
     Walker,
     is_between_runs,
 )
-from app.domains.connectors.schemas.access import GroupMembers
+from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
+from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.models import ExternalSource
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
@@ -40,6 +42,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderAdapter,
     DeltaItem,
     DeltaPage,
+    Download,
     ItemPage,
     SourcePage,
 )
@@ -68,6 +71,8 @@ class GitLabAdapter(ConnectorProviderAdapter):
     ) -> None:
         self._transport = transport
         self._now = now
+        # Many files follow each other, and the free plan allows 100 requests a minute.
+        self._file_access: ScopedMemory[ItemAccess] = ScopedMemory(ttl_seconds=60)
 
     def _client(self, credential: dict) -> GitLabClient:
         return GitLabClient(str(credential.get("access_token") or ""), transport=self._transport)
@@ -162,17 +167,30 @@ class GitLabAdapter(ConnectorProviderAdapter):
         async with self._client(decrypted_credential) as client:
             if found["kind"] == "file":
                 content = await download_file(client, found["project"], found["name"])
-                return content, "file.txt", "text/plain"
+                access = await self._access_to_files(client, decrypted_credential, found["project"])
+                return Download(content, "file.txt", "text/plain", access)
             project = await read_project(client, found["project"] or found["home"])
             if found["kind"] == "wiki":
                 data = await client.get_object(project_path(project.id, "wikis", found["name"]))
                 name, document = "wiki.txt", wiki_document(project, data)
+                access = item_access(project.modes[WIKI], project.id, WIKI)
             else:
                 kind = ISSUE if found["thread"] == ISSUE.name else MERGE_REQUEST
                 thread = await get_thread(client, kind, project.id, int(found["number"]))
                 name = f"{kind.name}.txt"
                 document = await load_document(client, kind, project, thread)
-        return document.text.encode("utf-8"), name, "text/plain"
+                access = thread_access(kind, project, thread)
+        return Download(document.text.encode("utf-8"), name, "text/plain", access)
+
+    async def _access_to_files(
+        self, client: GitLabClient, credential: dict, project_id: str
+    ) -> ItemAccess:
+        access = self._file_access.get(credential, project_id)
+        if access is None:
+            project = await read_project(client, project_id)
+            access = item_access(project.modes[FILES], project.id, FILES)
+            self._file_access.put(credential, project_id, access)
+        return access
 
     async def fetch_group_members(
         self, *, group_ids: Sequence[str], decrypted_credential: dict

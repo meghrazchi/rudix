@@ -16,6 +16,7 @@ from app.domains.connectors.schemas.access import (
     AccessPrincipal,
     AccessPrincipalKind,
     ItemAccess,
+    ItemAccessMode,
 )
 from app.models.connector import ExternalItem
 from app.models.connector_access import (
@@ -71,6 +72,29 @@ class ItemAccessRepository:
             select(ExternalItemAccess).where(ExternalItemAccess.external_item_id.in_(item_ids))
         )
         return {row.external_item_id: row for row in rows.scalars()}
+
+    async def stored_access(
+        self, session: AsyncSession, row: ExternalItemAccess | None
+    ) -> ItemAccess:
+        """The access of one item as it is stored; unknown when there is none."""
+        if row is None:
+            return ItemAccess.unknown()
+        readers = await session.execute(
+            select(ExternalPrincipal)
+            .join(ExternalItemReader, ExternalItemReader.principal_id == ExternalPrincipal.id)
+            .where(ExternalItemReader.external_item_id == row.external_item_id)
+        )
+        return ItemAccess(
+            mode=ItemAccessMode(row.mode),
+            readers=tuple(
+                AccessPrincipal(
+                    kind=AccessPrincipalKind(reader.kind),
+                    provider_id=reader.provider_id,
+                    email=reader.email,
+                )
+                for reader in readers.scalars()
+            ),
+        )
 
     async def save_principals(
         self,

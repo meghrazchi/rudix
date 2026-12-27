@@ -103,6 +103,20 @@ class ItemAccess(BaseModel):
     def unknown(cls) -> ItemAccess:
         return cls(mode=ItemAccessMode.unknown)
 
+    def narrowed_by(self, other: ItemAccess) -> ItemAccess:
+        """What both allow, never more than one of them. Readers are compared by id, so a
+        group and a person in it count as different, which can only close something."""
+        if ItemAccessMode.unknown in (self.mode, other.mode):
+            return ItemAccess.unknown()
+        if self.mode is ItemAccessMode.public_in_source:
+            return other
+        if other.mode is ItemAccessMode.public_in_source:
+            return self
+        shared = {(reader.kind, reader.provider_id) for reader in other.readers}
+        return ItemAccess.restricted(
+            reader for reader in self.readers if (reader.kind, reader.provider_id) in shared
+        )
+
     def digest(self) -> str:
         """Stable hash of the mode and the readers, whatever their order."""
         readers = sorted([r.kind.value, r.provider_id, r.email or ""] for r in self.readers)
