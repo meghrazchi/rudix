@@ -104,7 +104,10 @@ REGISTRATION = ProviderRegistration(
     oauth=ProviderOAuthConfig(
         authorization_endpoint=f"{_HOST}/oauth_auth.do",
         token_endpoint=f"{_HOST}/oauth_token.do",
-        # Scopes are set on the application in ServiceNow, not asked for here.
+        # Scopes are set on the application in ServiceNow, not asked for here. Without any, the
+        # token answer names this one.
+        optional_scopes=("useraccount",),
+        refresh_sends_scope=False,
         endpoint_params={"instance": INSTANCE_PATTERN},
         exchange_sends=("state",),
     ),
