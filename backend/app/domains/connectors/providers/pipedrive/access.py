@@ -1,5 +1,8 @@
 """Who may read an item: Pipedrive's list of permitted users against the company's users.
 
+Nothing is ever open to everybody: members of the Rudix organization without a Pipedrive seat
+see nothing there either. What all users may read names one group of them.
+
 Pipedrive's visibility levels (owner, visibility group, everyone) cannot be read as such: the
 same number means different things per plan and the API does not name the members of a
 visibility group. ``permittedUsers`` names the people, so it is the only thing trusted here.
@@ -9,12 +12,23 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from app.domains.connectors.schemas.access import AccessPrincipal, ItemAccess, ItemAccessMode
+from app.domains.connectors.schemas.access import (
+    AccessPrincipal,
+    AccessPrincipalKind,
+    GroupMembers,
+    ItemAccess,
+    ItemAccessMode,
+)
 from app.domains.connectors.services.provider_adapter import ConnectorProviderUnavailableError
+
+# ``users:<highest id>``. Users who join later get a higher id. They come in with the full pass
+# that follows, which asks again whether they may read each record.
+_ALL_USERS = re.compile(r"users:([0-9]{1,18})")
 
 
 @dataclass(frozen=True)
@@ -82,15 +96,26 @@ def read_directory(rows: Iterable[Any], me: Mapping[str, Any], settings: str) ->
 
 
 def item_access(permitted: frozenset[int], directory: Directory) -> ItemAccess:
-    """Everyone only when every active user of the company is permitted.
-
-    With a single user that proves nothing: a record of the owner alone looks the same.
-    """
+    """The group of all users only when every active user of the company is permitted."""
     active = directory.active
-    if directory.complete and len(active) > 1 and active <= permitted:
-        return ItemAccess.public()
+    if directory.complete and active and active <= permitted:
+        return ItemAccess.restricted([AccessPrincipal.group(f"users:{max(active)}")])
     return ItemAccess.restricted(
         AccessPrincipal.user(str(key), directory.users[key].email) for key in permitted & active
+    )
+
+
+def group_members(group_id: str, directory: Directory) -> GroupMembers:
+    """The active users behind the group; nobody for a group of another kind."""
+    match = _ALL_USERS.fullmatch(group_id)
+    highest = int(match[1]) if match else -1
+    return GroupMembers(
+        group_id=group_id,
+        members=tuple(
+            AccessPrincipal.user(str(key), directory.users[key].email)
+            for key in sorted(directory.active)
+            if key <= highest
+        ),
     )
 
 
@@ -100,6 +125,6 @@ def all_may_read(
     """Whether every reader of ``access`` may also see what ``permitted`` belongs to."""
     if permitted is None or access.mode is ItemAccessMode.unknown:
         return False
-    if access.mode is ItemAccessMode.public_in_source:
+    if any(reader.kind is AccessPrincipalKind.group for reader in access.readers):
         return directory.active <= permitted
     return {int(reader.provider_id) for reader in access.readers} <= permitted

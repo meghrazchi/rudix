@@ -20,9 +20,11 @@ import httpx
 from app.domains.connectors.providers.freshservice import articles
 from app.domains.connectors.providers.freshservice.access import Space
 from app.domains.connectors.providers.freshservice.client import (
+    PAGE_SIZE,
     FreshserviceClient,
     FreshserviceFolderDeniedError,
     FreshserviceNotFoundError,
+    FreshserviceTooLargeError,
     freshservice_client,
 )
 from app.domains.connectors.providers.freshservice.config import (
@@ -52,8 +54,10 @@ from app.domains.connectors.providers.freshservice.normalizer import (
     ticket_title,
     timestamp,
 )
+from app.domains.connectors.providers.freshservice.paging import after_too_large, size_at
 from app.domains.connectors.providers.freshservice.tickets import (
     MONTH,
+    TICKET_PAGE_SIZE,
     Seen,
     complete,
     iso,
@@ -242,7 +246,7 @@ class FreshserviceConnectorAdapter(ConnectorProviderAdapter):
         left = {row["id"] for row in rows} - present
         state["removed"] = sorted((set(state["removed"]) | left) - present)
         if finished:
-            state = {**state, "phase": "deleted", "page": 1}
+            state = {**state, "phase": "deleted", "offset": 0}
         return items, state
 
     async def download_file_content(
@@ -377,7 +381,7 @@ def _first_state(settings: Settings, space: Space) -> Cursor:
         "phase": "articles",
         "started_at": now.isoformat(),
         "since": iso(now - MONTH * settings.history_months),
-        "page": 1,
+        "offset": 0,
         "space": asdict(space),
         "walk": asdict(walk),
         "known": [],
@@ -423,7 +427,7 @@ async def _walk(
 
 def _after_articles(state: Cursor, settings: Settings, otherwise: str) -> Cursor:
     if settings.include_tickets:
-        return {**state, "phase": "tickets", "page": 1}
+        return {**state, "phase": "tickets", "offset": 0}
     return _done(state) if otherwise == "done" else {**state, "phase": otherwise}
 
 
@@ -440,20 +444,26 @@ async def _ticket_step(
     *,
     only: str | None = None,
 ) -> tuple[list[dict[str, Any]], Cursor, bool]:
-    rows, more = await ticket_page(
-        client,
-        settings,
-        state["since"],
-        state["page"],
-        page_size,
-        only=only,
-        previous=state.get("last"),
-    )
-    state = {key: value for key, value in state.items() if key != "last"}
+    # Deleted and spam tickets are only counted out: no more requests, so larger pages.
+    full = max(1, min(page_size, PAGE_SIZE if only else TICKET_PAGE_SIZE))
+    offset = state["offset"]
+    size = state.get("size") or size_at(offset, full)
+    previous = state.get("last")
+    state = {key: value for key, value in state.items() if key not in ("last", "size")}
+    try:
+        rows, more = await ticket_page(
+            client, settings, state["since"], offset, size, only=only, previous=previous
+        )
+    except FreshserviceTooLargeError as exc:
+        # A single ticket that is too large is neither listed nor removed.
+        following = after_too_large(offset, size, full, more=exc.more)
+        if following is None:
+            return [], state, True
+        return [], {**state, "offset": following[0], "size": following[1]}, False
     if not more:
         return rows, state, True
     last = [row["id"] for row in rows]
-    return rows, {**state, "page": state["page"] + 1, "last": last}, False
+    return rows, {**state, "offset": offset + size, "last": last}, False
 
 
 async def _delta_removed(
@@ -468,7 +478,7 @@ async def _delta_removed(
     state["removed"] = sorted(set(state["removed"]) | ids)
     if finished:
         following = "spam" if phase == "deleted" else "closing"
-        state = {**state, "phase": following, "page": 1}
+        state = {**state, "phase": following, "offset": 0}
     return state
 
 

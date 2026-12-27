@@ -8,7 +8,6 @@ from typing import Any
 
 from tests.connector_simulation.oauth import Revoke, SignIn
 from tests.connector_simulation.service import (
-    PUBLIC,
     UNKNOWN,
     Arrives,
     Expect,
@@ -113,9 +112,7 @@ class Pipedrive(Service):
         self.records[kind][key] = {**row, "update_time": iso(self._time())}
         self.permitted[(kind, key)] = set(permitted)
 
-    def _readers(self, permitted: set[int]) -> Readers:
-        if permitted >= _EVERYONE:
-            return PUBLIC
+    def _readers(self, permitted: set[int] | frozenset[int]) -> Readers:
         return frozenset(self.person_of(user) for user in permitted)
 
     def person_of(self, user: int) -> str:
@@ -314,7 +311,9 @@ class Pipedrive(Service):
     def add_sparse(self) -> None:
         key = str(self._next())
         self._record("deals", key, {"id": int(key)}, set(_EVERYONE))
-        self.expected[f"deal:{key}"] = Expect(f"Deal {key}", PUBLIC, ("Type: Deal",))
+        self.expected[f"deal:{key}"] = Expect(
+            f"Deal {key}", self._readers(_EVERYONE), ("Type: Deal",)
+        )
 
     def add_odd(self) -> None:
         hidden = self._deal(self.own("Untold"), _EVERYONE)
@@ -329,7 +328,7 @@ class Pipedrive(Service):
             del self.expected[self._file(self.first, name, b"skipped", **extra)]
         gone = self._file(self.first, "lost.pdf", b"lost")
         del self.blobs[int(gone.partition(":")[2])]
-        self.expected[gone] = Expect("lost.pdf", PUBLIC)
+        self.expected[gone] = Expect("lost.pdf", self._readers(_EVERYONE))
 
     # -- answers ---------------------------------------------------------------------
 

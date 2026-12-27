@@ -23,6 +23,7 @@ from tests.test_connector_freshservice_support import (
     FakeFreshservice,
     agent,
     article,
+    category,
     credential,
     delta,
     folder,
@@ -149,11 +150,11 @@ async def test_a_listed_subfolder_is_still_limited(desk: FakeFreshservice) -> No
 async def test_category_hidden_from_portals_and_restricted_workspace(
     desk: FakeFreshservice,
 ) -> None:
-    desk.categories = [{"id": 10, "workspace_id": 2, "visible_in_portals": []}]
+    desk.categories = [category(10, visible_in_portals=[])]
     items, _ = await full(desk.adapter(), credential())
     assert ids(items["article:1"].access) == ["agents:2"]
 
-    desk.categories = [{"id": 10, "workspace_id": 2, "visible_in_portals": [1]}]
+    desk.categories = [category(10)]
     desk.workspaces = [workspace(2, restricted=True)]
     items, _ = await full(desk.adapter(), credential())
     assert ids(items["article:1"].access) == ["agents:0"]
@@ -485,7 +486,7 @@ async def test_a_listed_child_of_an_unanswered_parent_is_unknown(
 async def test_an_unanswered_category_does_not_close_the_next_one(
     desk: FakeFreshservice,
 ) -> None:
-    desk.categories.append({"id": 11, "workspace_id": 2})
+    desk.categories.append(category(11))
     desk.folders[30] = folder(30, category_id=11)
     desk.articles[5] = article(5, folder=30)
     desk.fail["/solutions/folders/21/sub-folders"] = httpx.Response(404)
@@ -499,7 +500,7 @@ async def test_an_unanswered_category_does_not_close_the_next_one(
 async def test_half_a_folder_list_is_not_used(
     desk: FakeFreshservice, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    desk.categories.append({"id": 11, "workspace_id": 2})
+    desk.categories.append(category(11))
     desk.folders[30] = folder(30, category_id=11)
     desk.articles[5] = article(5, folder=30)
     original = desk.route

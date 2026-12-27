@@ -37,6 +37,10 @@ def workspace(number: int, **extra: Any) -> dict[str, Any]:
     }
 
 
+def category(number: int, **extra: Any) -> dict[str, Any]:
+    return {"id": number, "workspace_id": 2, "visible_in_portals": [1], **extra}
+
+
 def article(number: int, *, folder: int = 20, status: int = 2, **extra: Any) -> dict[str, Any]:
     return {
         "id": number,
@@ -98,7 +102,7 @@ def requester(number: int, **extra: Any) -> dict[str, Any]:
 class FakeFreshservice:
     def __init__(self) -> None:
         self.workspaces = [workspace(2), workspace(3)]
-        self.categories: list[dict[str, Any]] = [{"id": 10, "workspace_id": 2}]
+        self.categories: list[dict[str, Any]] = [category(10)]
         self.folders = {20: folder(20), 21: folder(21, 3)}
         # parent -> ids of the folders below it
         self.below: dict[int, list[dict[str, Any]]] = {}

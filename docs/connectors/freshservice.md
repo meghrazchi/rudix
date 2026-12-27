@@ -58,17 +58,22 @@ redirects and the addresses in `link` headers are not followed. Resetting the ke
 
 | Folder visibility of an article | Rudix access |
 |---|---|
-| All, or Logged in users, category in a portal, workspace not restricted | everyone |
-| The same in a restricted workspace or a category in no portal | agents of the workspace |
+| All, or Logged in users, category names a portal, workspace not restricted | everyone |
+| The same in a restricted workspace or a category that names no portal | agents of the workspace |
 | Agents | agents of the workspace |
 | Agent groups | members of those groups who belong to the workspace |
 | Departments | active requesters of those departments |
 | Requester groups | active requesters in those groups |
-| Departments or requester groups, category in no portal | nobody |
+| Departments or requester groups, category that names no portal | nobody |
 | Visibility missing or unknown, or its list of ids missing | unknown (closed) |
 | A folder above that cannot be read, or an `ancestry` that cannot be understood | unknown (closed) |
 | A folder that does not name its category | unknown (closed) |
 | Any `sub-folders` call of the category refused or answered with 404 | the whole category unknown (closed) |
+
+A category names a portal when `visible_in_portals` holds at least one. An empty list, `null`, and
+an answer without the field all count as no portal. The API reference offers the field only for
+accounts with several portals. If yours has one portal and Freshservice leaves the field out, open
+articles reach agents only, and articles for departments or requester groups reach nobody.
 
 A subfolder is readable only by those whom it and every folder above it allow. "Everyone" means
 every member of your Rudix organization: connect only a help desk whose requesters are your own
@@ -102,8 +107,9 @@ address opens documents only to the Rudix member it belongs to. There is no acco
   removed. When every folder is refused, the run fails. When only the list of its subfolders is
   refused, the whole category stays closed to everyone, because any folder of it could lie below
   that one. When the folder list of a category breaks off, that category is left out. A timeout or
-  server error ends the run and removes nothing. An article page of more than 20 MB is asked for again
-  in smaller pages; a single article that is still larger is passed over and stays as it was.
+  server error ends the run and removes nothing. A page of articles or tickets of more than 20 MB is
+  asked for again in smaller pages; a single article or ticket that is still larger is passed over
+  and stays as it was.
 
 ## Limits
 
@@ -128,8 +134,8 @@ The tests use a simulated service written from the documentation, never a real a
   levels or only the nearest (all cases are handled).
 - That a subfolder cannot be seen by more people than its parent (the parent is applied anyway).
 - Whether agents outside the listed departments or requester groups can also see such a folder.
-- That `visible_in_portals` is an empty list for a category in no portal, and whether a portal
-  itself can be limited to some employees.
+- What `visible_in_portals` holds in an account with a single portal, and whether a portal itself can
+  be limited to some employees.
 - The answer of `/api/v2/workspaces` for an account without workspaces (403 `require_feature` and
   404 are handled).
 - That the agent list carries `workspace_ids` and `member_of` (an agent without them is not named

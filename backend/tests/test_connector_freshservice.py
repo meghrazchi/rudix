@@ -36,6 +36,7 @@ from tests.test_connector_freshservice_support import (
     FakeFreshservice,
     agent,
     article,
+    category,
     credential,
     delta,
     folder,
@@ -488,7 +489,7 @@ async def test_many_workspaces_are_paged(
 
 
 async def test_categories_and_folders_of_several_pages(desk: FakeFreshservice) -> None:
-    desk.categories.extend({"id": n, "workspace_id": 2} for n in (11, 12))
+    desk.categories.extend(category(n) for n in (11, 12))
     desk.folders.update({22: folder(22), 23: folder(23, category_id=11)})
     desk.articles[5] = article(5, folder=23)
 
