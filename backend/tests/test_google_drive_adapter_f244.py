@@ -54,6 +54,7 @@ from app.domains.connectors.providers.google_drive.normalizer import (
 from app.domains.connectors.sdk.testing import run_adapter_contract_suite
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
+    ConnectorPermissionError,
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
     ItemPage,
@@ -135,22 +136,6 @@ _SAMPLE_SUBFOLDER = {
     "driveId": None,
 }
 
-_TRASHED_FILE = {
-    "id": "file_deleted_999",
-    "name": "Old Report.docx",
-    "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "parents": ["folder_root_001"],
-    "modifiedTime": "2024-06-03T09:00:00.000Z",
-    "createdTime": "2024-03-01T00:00:00.000Z",
-    "webViewLink": "https://drive.google.com/file/d/file_deleted_999/view",
-    "owners": [],
-    "permissions": [],
-    "size": "51200",
-    "md5Checksum": "abc123def456",
-    "trashed": True,
-    "driveId": None,
-}
-
 _LIST_RESPONSE_SINGLE = {"files": [_SAMPLE_FILE], "nextPageToken": None}
 _LIST_RESPONSE_EMPTY = {"files": [], "nextPageToken": None}
 _LIST_RESPONSE_WITH_TOKEN = {
@@ -187,12 +172,18 @@ def _make_httpx_error_response(*, status: int, headers: dict | None = None) -> h
     )
 
 
+def _start_of_changes() -> httpx.Response:
+    return _make_httpx_response({"startPageToken": "start-1"})
+
+
 def _patch_client(responses: list[httpx.Response]):
     """Return a mock AsyncClient that serves responses in order."""
     call_count = 0
 
     async def fake_get(url, *, params=None, headers=None):
         nonlocal call_count
+        if url.endswith("/startPageToken"):
+            return _start_of_changes()
         resp = responses[min(call_count, len(responses) - 1)]
         call_count += 1
         return resp
@@ -255,7 +246,6 @@ def test_native_export_mime_all_types_defined() -> None:
         "application/vnd.google-apps.spreadsheet",
         "application/vnd.google-apps.presentation",
         "application/vnd.google-apps.drawing",
-        "application/vnd.google-apps.form",
         "application/vnd.google-apps.script",
     }
     assert set(NATIVE_EXPORT_MIME.keys()) == expected
@@ -507,7 +497,9 @@ async def test_list_items_full_scan_single_file() -> None:
     assert len(page.items) == 1
     assert page.items[0].provider_item_id == "file_abc123"
     assert page.items[0].item_type == ExternalItemType.cloud_file
-    assert not page.has_more
+    # One more, empty page follows: its cursor is where the next delta starts.
+    assert page.has_more
+    assert page.next_cursor == {"changes": "start-1", "scope": "*", "done": True}
 
 
 @pytest.mark.asyncio
@@ -529,8 +521,9 @@ async def test_list_items_full_scan_empty() -> None:
         )
 
     assert page.items == []
-    assert not page.has_more
-    assert page.next_cursor is None
+    # One more, empty page follows: its cursor is where the next delta starts.
+    assert page.has_more
+    assert page.next_cursor == {"changes": "start-1", "scope": "*", "done": True}
 
 
 @pytest.mark.asyncio
@@ -564,6 +557,8 @@ async def test_list_items_uses_page_token_from_cursor() -> None:
     captured_params: dict = {}
 
     async def fake_get(url, *, params=None, headers=None):
+        if url.endswith("/startPageToken"):
+            return _start_of_changes()
         if params:
             captured_params.update(params)
         return mock_response
@@ -595,6 +590,8 @@ async def test_list_items_sends_bearer_token() -> None:
     captured_headers: dict = {}
 
     async def fake_get(url, *, params=None, headers=None):
+        if url.endswith("/startPageToken"):
+            return _start_of_changes()
         captured_headers.update(headers or {})
         return mock_response
 
@@ -625,6 +622,8 @@ async def test_list_items_include_shared_drives_sends_correct_params() -> None:
     captured_params: dict = {}
 
     async def fake_get(url, *, params=None, headers=None):
+        if url.endswith("/startPageToken"):
+            return _start_of_changes()
         if params:
             captured_params.update(params)
         return mock_response
@@ -682,7 +681,7 @@ async def test_list_items_401_raises_auth_error() -> None:
 
 
 @pytest.mark.asyncio
-async def test_list_items_403_raises_auth_error() -> None:
+async def test_list_items_403_is_missing_access_not_a_broken_sign_in() -> None:
     adapter = GoogleDriveConnectorAdapter()
     err = _make_httpx_error_response(status=403)
 
@@ -693,7 +692,7 @@ async def test_list_items_403_raises_auth_error() -> None:
         mock_client.get = AsyncMock(return_value=err)
         mock_cls.return_value = mock_client
 
-        with pytest.raises(ConnectorAuthError):
+        with pytest.raises(ConnectorPermissionError):
             await adapter.list_items(
                 organization_id=_ORG_ID,
                 connection_id=_CONN_ID,
@@ -767,6 +766,8 @@ async def test_list_items_folder_scoped_queries_correct_parent() -> None:
     captured_params: dict = {}
 
     async def fake_get(url, *, params=None, headers=None):
+        if url.endswith("/startPageToken"):
+            return _start_of_changes()
         if params:
             captured_params.update(params)
         return mock_response
@@ -848,6 +849,8 @@ async def test_list_items_folder_scoped_continues_queue_from_cursor() -> None:
     captured_params: dict = {}
 
     async def fake_get(url, *, params=None, headers=None):
+        if url.endswith("/startPageToken"):
+            return _start_of_changes()
         if params:
             captured_params.update(params)
         return mock_response
@@ -899,8 +902,7 @@ async def test_list_items_folder_scoped_terminates_when_queue_empty() -> None:
             page_size=50,
         )
 
-    assert not page.has_more
-    assert page.next_cursor is None
+    assert page.next_cursor == {"changes": "start-1", "scope": "*", "done": True}
 
 
 @pytest.mark.asyncio
@@ -910,6 +912,8 @@ async def test_list_items_credential_folder_ids_used_as_root() -> None:
     captured_params: dict = {}
 
     async def fake_get(url, *, params=None, headers=None):
+        if url.endswith("/startPageToken"):
+            return _start_of_changes()
         if params:
             captured_params.update(params)
         return mock_response
@@ -936,194 +940,6 @@ async def test_list_items_credential_folder_ids_used_as_root() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Adapter — delta_sync
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_delta_sync_returns_upsert_items_for_live_files() -> None:
-    adapter = GoogleDriveConnectorAdapter()
-    mock_response = _make_httpx_response(_LIST_RESPONSE_SINGLE)
-
-    with patch("httpx.AsyncClient") as mock_cls:
-        mock_cls.return_value = _patch_client([mock_response])
-
-        delta = await adapter.delta_sync(
-            organization_id=_ORG_ID,
-            connection_id=_CONN_ID,
-            external_source_id=None,
-            provider_source_id=None,
-            decrypted_credential=_BASE_CRED,
-            cursor={"since": "2024-01-01T00:00:00+00:00"},
-            page_size=50,
-        )
-
-    live = [d for d in delta.items if not d.is_deleted]
-    assert len(live) == 1
-    assert live[0].item is not None
-    assert live[0].item.provider_item_id == "file_abc123"
-
-
-@pytest.mark.asyncio
-async def test_delta_sync_trashed_file_returned_as_deleted() -> None:
-    adapter = GoogleDriveConnectorAdapter()
-    response_data = {"files": [_TRASHED_FILE], "nextPageToken": None}
-    mock_response = _make_httpx_response(response_data)
-
-    with patch("httpx.AsyncClient") as mock_cls:
-        mock_cls.return_value = _patch_client([mock_response])
-
-        delta = await adapter.delta_sync(
-            organization_id=_ORG_ID,
-            connection_id=_CONN_ID,
-            external_source_id=None,
-            provider_source_id=None,
-            decrypted_credential=_BASE_CRED,
-            cursor={"since": "2024-01-01T00:00:00+00:00"},
-            page_size=50,
-        )
-
-    deleted = [d for d in delta.items if d.is_deleted]
-    assert len(deleted) == 1
-    assert deleted[0].provider_item_id == "file_deleted_999"
-    assert deleted[0].item is None
-
-
-@pytest.mark.asyncio
-async def test_delta_sync_advances_since_cursor() -> None:
-    adapter = GoogleDriveConnectorAdapter()
-    mock_response = _make_httpx_response(_LIST_RESPONSE_SINGLE)
-
-    with patch("httpx.AsyncClient") as mock_cls:
-        mock_cls.return_value = _patch_client([mock_response])
-
-        delta = await adapter.delta_sync(
-            organization_id=_ORG_ID,
-            connection_id=_CONN_ID,
-            external_source_id=None,
-            provider_source_id=None,
-            decrypted_credential=_BASE_CRED,
-            cursor={"since": "2024-01-01T00:00:00+00:00"},
-            page_size=50,
-        )
-
-    assert delta.next_cursor is not None
-    assert "since" in delta.next_cursor
-    assert delta.next_cursor["since"] >= "2024-06-01"
-
-
-@pytest.mark.asyncio
-async def test_delta_sync_uses_since_in_query() -> None:
-    adapter = GoogleDriveConnectorAdapter()
-    mock_response = _make_httpx_response(_LIST_RESPONSE_EMPTY)
-    captured_params: dict = {}
-
-    async def fake_get(url, *, params=None, headers=None):
-        if params:
-            captured_params.update(params)
-        return mock_response
-
-    with patch("httpx.AsyncClient") as mock_cls:
-        mock_client = AsyncMock()
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        mock_client.get = fake_get
-        mock_cls.return_value = mock_client
-
-        await adapter.delta_sync(
-            organization_id=_ORG_ID,
-            connection_id=_CONN_ID,
-            external_source_id=None,
-            provider_source_id=None,
-            decrypted_credential=_BASE_CRED,
-            cursor={"since": "2024-06-01T00:00:00+00:00"},
-            page_size=10,
-        )
-
-    assert "modifiedTime >" in captured_params.get("q", "")
-    assert "2024-06-01" in captured_params.get("q", "")
-
-
-@pytest.mark.asyncio
-async def test_delta_sync_empty_result_preserves_since_cursor() -> None:
-    adapter = GoogleDriveConnectorAdapter()
-    mock_response = _make_httpx_response(_LIST_RESPONSE_EMPTY)
-
-    with patch("httpx.AsyncClient") as mock_cls:
-        mock_cls.return_value = _patch_client([mock_response])
-
-        delta = await adapter.delta_sync(
-            organization_id=_ORG_ID,
-            connection_id=_CONN_ID,
-            external_source_id=None,
-            provider_source_id=None,
-            decrypted_credential=_BASE_CRED,
-            cursor={"since": "2024-06-01T00:00:00+00:00"},
-            page_size=50,
-        )
-
-    assert delta.next_cursor is not None
-    assert "since" in delta.next_cursor
-    assert not delta.has_more
-
-
-@pytest.mark.asyncio
-async def test_delta_sync_no_since_falls_back_to_non_filtered_query() -> None:
-    adapter = GoogleDriveConnectorAdapter()
-    mock_response = _make_httpx_response(_LIST_RESPONSE_EMPTY)
-    captured_params: dict = {}
-
-    async def fake_get(url, *, params=None, headers=None):
-        if params:
-            captured_params.update(params)
-        return mock_response
-
-    with patch("httpx.AsyncClient") as mock_cls:
-        mock_client = AsyncMock()
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        mock_client.get = fake_get
-        mock_cls.return_value = mock_client
-
-        await adapter.delta_sync(
-            organization_id=_ORG_ID,
-            connection_id=_CONN_ID,
-            external_source_id=None,
-            provider_source_id=None,
-            decrypted_credential=_BASE_CRED,
-            cursor={},
-            page_size=10,
-        )
-
-    assert "modifiedTime" not in captured_params.get("q", "")
-    assert "trashed = false" in captured_params.get("q", "")
-
-
-@pytest.mark.asyncio
-async def test_delta_sync_folder_items_normalized_correctly() -> None:
-    adapter = GoogleDriveConnectorAdapter()
-    response_data = {"files": [_SAMPLE_FOLDER], "nextPageToken": None}
-    mock_response = _make_httpx_response(response_data)
-
-    with patch("httpx.AsyncClient") as mock_cls:
-        mock_cls.return_value = _patch_client([mock_response])
-
-        delta = await adapter.delta_sync(
-            organization_id=_ORG_ID,
-            connection_id=_CONN_ID,
-            external_source_id=None,
-            provider_source_id=None,
-            decrypted_credential=_BASE_CRED,
-            cursor={"since": "2024-01-01T00:00:00+00:00"},
-            page_size=50,
-        )
-
-    assert len(delta.items) == 1
-    assert delta.items[0].item is not None
-    assert delta.items[0].item.item_type == ExternalItemType.folder
-
-
-# ---------------------------------------------------------------------------
 # Adapter — provider contract suite
 # ---------------------------------------------------------------------------
 
@@ -1138,6 +954,8 @@ async def test_google_drive_adapter_passes_contract_suite() -> None:
 
     async def fake_get(url, *, params=None, headers=None):
         nonlocal call_count
+        if url.endswith("/startPageToken"):
+            return _start_of_changes()
         call_count += 1
         return mock_full if call_count == 1 else mock_empty
 

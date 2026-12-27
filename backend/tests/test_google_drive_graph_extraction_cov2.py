@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from app.domains.connectors.providers.google_drive import adapter as drive_adapter
 from app.domains.connectors.providers.google_drive.adapter import GoogleDriveConnectorAdapter
+from app.domains.connectors.providers.google_drive.client import DriveClient
 from app.domains.connectors.providers.google_drive.normalizer import _parse_datetime
 from app.domains.graph.services import relation_extraction_service as relation_module
 from app.domains.graph.services.entity_extraction_service import EntityExtractionService
@@ -59,26 +60,27 @@ def test_normalize_files_maps_folders_and_files_separately() -> None:
 
 async def test_folder_scoped_listing_keeps_page_token_for_the_same_folder() -> None:
     adapter = GoogleDriveConnectorAdapter()
-    adapter._list_files = AsyncMock(  # type: ignore[method-assign]
-        return_value=([_file("sub", FOLDER), _file("f1")], "page-2")
-    )
-    page = await adapter.list_items(
-        organization_id=ORG,
-        connection_id=CONN,
-        external_source_id=None,
-        provider_source_id="root-folder",
-        decrypted_credential={"access_token": "t"},
-        cursor={},
-        page_size=50,
-    )
+    listing = AsyncMock(return_value=([_file("sub", FOLDER), _file("f1")], "page-2"))
+    with patch.object(DriveClient, "list_files", listing):
+        page = await adapter.list_items(
+            organization_id=ORG,
+            connection_id=CONN,
+            external_source_id=None,
+            provider_source_id="root-folder",
+            decrypted_credential={"access_token": "t"},
+            cursor={"changes": "5", "scope": "root-folder"},
+            page_size=50,
+        )
     assert page.has_more is True
     assert page.next_cursor == {
+        "changes": "5",
+        "scope": "root-folder",
         "current_folder": "root-folder",
         "folder_queue": ["sub"],
         "page_token": "page-2",
     }
     assert [i.provider_item_id for i in page.items] == ["sub", "f1"]
-    query = adapter._list_files.await_args.kwargs["query"]
+    query = listing.await_args.kwargs["query"]
     assert query == "'root-folder' in parents and trashed = false"
 
 

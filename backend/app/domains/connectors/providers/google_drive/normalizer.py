@@ -20,10 +20,11 @@ GOOGLE_NATIVE_MIME_TYPES: frozenset[str] = frozenset(
         "application/vnd.google-apps.spreadsheet",
         "application/vnd.google-apps.presentation",
         "application/vnd.google-apps.drawing",
-        "application/vnd.google-apps.form",
         "application/vnd.google-apps.script",
     }
 )
+
+SCRIPT_EXPORT_MIME = "application/vnd.google-apps.script+json"
 
 # Maps each Google-native MIME type to its preferred export MIME type for ingestion.
 NATIVE_EXPORT_MIME: dict[str, str] = {
@@ -31,14 +32,15 @@ NATIVE_EXPORT_MIME: dict[str, str] = {
     "application/vnd.google-apps.spreadsheet": "text/csv",
     "application/vnd.google-apps.presentation": "text/plain",
     "application/vnd.google-apps.drawing": "application/pdf",
-    "application/vnd.google-apps.form": "application/pdf",
-    "application/vnd.google-apps.script": "application/json",
+    "application/vnd.google-apps.script": SCRIPT_EXPORT_MIME,
 }
 
 # MIME types that the ingestion bridge should skip (shortcut/unsupported)
 UNSUPPORTED_MIME_TYPES: frozenset[str] = frozenset(
     {
         "application/vnd.google-apps.shortcut",
+        # Google Drive has no export for forms.
+        "application/vnd.google-apps.form",
         "application/vnd.google-apps.link",
         "application/vnd.google-apps.unknown",
     }
