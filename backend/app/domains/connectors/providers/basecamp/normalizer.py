@@ -127,9 +127,10 @@ def html_text(value: object) -> str:
 def moment(value: object) -> datetime:
     try:
         found = datetime.fromisoformat(text_of(value).replace("Z", "+00:00"))
-    except ValueError:
+        found = found if found.tzinfo else found.replace(tzinfo=UTC)
+        return found.astimezone(UTC)
+    except (ValueError, OverflowError):
         return _EPOCH
-    return found if found.tzinfo else found.replace(tzinfo=UTC)
 
 
 def title_of(row: Mapping[str, Any]) -> str:

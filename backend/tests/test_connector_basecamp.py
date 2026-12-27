@@ -393,6 +393,7 @@ def test_small_functions() -> None:
     assert title_of({}) == "Untitled"
     assert moment("nonsense").year == 1970
     assert moment("2026-01-01T00:00:00").tzinfo is not None
+    assert moment("0001-01-01T00:00:00+14:00").year == 1970
     assert parse_group("all:1:2") == ("all", "1", "2")
     assert parse_group("workspace:1") is None
     people = [
