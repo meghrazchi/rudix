@@ -38,7 +38,10 @@ import app.domains.connectors.providers  # noqa: F401 - registers the adapters
 from app.domains.connectors.schemas.connectors import ProviderRegistration
 from app.domains.connectors.services.deadline import with_deadline
 from app.domains.connectors.services.key_sign_in import KeySignInError, key_payload
-from app.domains.connectors.services.provider_adapter import ConnectorContentError
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
+    download_item,
+)
 from app.domains.connectors.services.provider_registry import default_provider_registry
 from app.domains.connectors.services.setup_schema import missing_settings
 from app.domains.connectors.services.sync.common import FILE_ITEM_TYPES
