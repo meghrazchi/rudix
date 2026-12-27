@@ -147,6 +147,8 @@ class ExternalItemType(StrEnum):
     folder = "folder"
     comment = "comment"
     attachment = "attachment"
+    thread = "thread"
+    record = "record"
 
 
 class ExternalItemVisibility(StrEnum):

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.domains.connectors.provider_discovery import discover_provider_modules
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderExportFormat,
@@ -72,6 +73,7 @@ def build_default_provider_registry() -> ProviderRegistry:
         _google_drive_provider(),
         _microsoft_sharepoint_onedrive_provider(),
         _notion_provider(),
+        *(module.REGISTRATION for module in discover_provider_modules("registration")),
     ):
         registry.register(provider)
     return registry

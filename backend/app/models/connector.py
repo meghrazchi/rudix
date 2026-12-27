@@ -237,7 +237,8 @@ class ExternalItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="uq_external_items_org_connection_provider_item",
         ),
         CheckConstraint(
-            "item_type IN ('issue', 'wiki_page', 'cloud_file', 'folder', 'comment', 'attachment')",
+            "item_type IN ('issue', 'wiki_page', 'cloud_file', 'folder', 'comment', "
+            "'attachment', 'thread', 'record')",
             name="external_items_item_type_allowed",
         ),
         CheckConstraint(

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
@@ -40,7 +41,7 @@ from app.models.enums import (
 
 _logger = get_logger("connectors.oauth_lifecycle")
 
-_ATLASSIAN_PROVIDER_KEYS: frozenset[str] = frozenset({"confluence"})
+_ATLASSIAN_PROVIDER_KEYS: frozenset[str] = frozenset({"confluence", "jira"})
 _TOKEN_RESPONSE_IGNORED_SCOPES: frozenset[str] = frozenset(
     {"offline_access", "openid", "profile", "email"}
 )
@@ -153,6 +154,12 @@ class ConnectorOAuthLifecycleService:
         except ProviderRegistryError as exc:
             raise OAuthLifecycleError(str(exc)) from exc
         client_config = self._require_oauth_client(provider_key)
+        try:
+            authorization_endpoint = provider.oauth.resolve_endpoint(
+                provider.oauth.authorization_endpoint, config
+            )
+        except ValueError as exc:
+            raise OAuthLifecycleError(str(exc)) from exc
         effective_redirect_uri = (
             str(client_config.redirect_uri) if client_config.redirect_uri else redirect_uri
         )
@@ -199,7 +206,7 @@ class ConnectorOAuthLifecycleService:
         return OAuthConnectResult(
             state=state,
             authorization_url=_authorization_url(
-                authorization_endpoint=provider.oauth.authorization_endpoint,
+                authorization_endpoint=authorization_endpoint,
                 state=state,
                 redirect_uri=effective_redirect_uri,
                 scopes=scopes,
@@ -334,10 +341,12 @@ class ConnectorOAuthLifecycleService:
             raise OAuthRefreshError("connector credential cannot be refreshed")
 
         try:
+            refresh_key = await self._provider_key(session, connection)
             token_response = await self.token_client.refresh(
-                provider_key=await self._provider_key(session, connection),
+                provider_key=refresh_key,
                 refresh_token=payload.refresh_token,
                 scopes=list(credential.scopes_json or payload.scopes),
+                **self._endpoint_config(refresh_key, credential.metadata_json),
             )
         except Exception as exc:
             await self._mark_refresh_failed(
@@ -400,6 +409,10 @@ class ConnectorOAuthLifecycleService:
             payload=refreshed_payload,
             scopes=scopes,
             metadata={
+                # The chosen sources and the site the token belongs to; without them the
+                # next sync would read everything the token can reach.
+                **(credential.metadata_json or {}),
+                **token_response.metadata,
                 "provider_key": provider_key,
                 "oauth_flow": "refresh",
                 "has_refresh_token": refreshed_payload.refresh_token is not None,
@@ -460,6 +473,7 @@ class ConnectorOAuthLifecycleService:
                 revoked_tokens += await self._revoke_remote_tokens(
                     provider_key=await self._provider_key(session, connection),
                     payload=payload,
+                    config=credential.metadata_json,
                 )
             await self.repository.mark_credential_status(
                 session,
@@ -685,6 +699,7 @@ class ConnectorOAuthLifecycleService:
             code=code.strip(),
             redirect_uri=oauth_state.redirect_uri,
             scopes=list(oauth_state.requested_scopes_json or []),
+            **self._endpoint_config(oauth_state.provider_key, oauth_state.config_json),
         )
         try:
             scopes = _resolve_effective_oauth_scopes(
@@ -719,16 +734,22 @@ class ConnectorOAuthLifecycleService:
             oauth_state=oauth_state,
             external_account_id=token_response.provider_account_id,
         )
+        previous = await self.repository.get_current_credential(
+            session, organization_id=organization_id, connection_id=connection.id
+        )
         await self.vault.store(
             session,
             connection=connection,
             payload=payload,
             scopes=scopes,
             metadata={
+                # Signing in again keeps the chosen sources unless the request changes them.
+                **((previous.metadata_json or {}) if previous is not None else {}),
                 "provider_key": oauth_state.provider_key,
                 "oauth_flow": "callback",
                 "has_refresh_token": token_response.refresh_token is not None,
                 **(oauth_state.config_json or {}),
+                **token_response.metadata,
                 **resource_metadata,
             },
             issued_at=now,
@@ -861,24 +882,35 @@ class ConnectorOAuthLifecycleService:
         *,
         provider_key: str,
         payload: OAuthCredentialPayload,
+        config: dict | None = None,
     ) -> int:
         if self.token_client is None:
             return 0
+        extra = self._endpoint_config(provider_key, config)
         revoked_tokens = 0
         if payload.refresh_token:
             await self.token_client.revoke(
                 provider_key=provider_key,
                 token=payload.refresh_token,
                 token_type_hint="refresh_token",
+                **extra,
             )
             revoked_tokens += 1
         await self.token_client.revoke(
             provider_key=provider_key,
             token=payload.access_token,
             token_type_hint="access_token",
+            **extra,
         )
         revoked_tokens += 1
         return revoked_tokens
+
+    def _endpoint_config(self, provider_key: str, config: dict | None) -> dict[str, Any]:
+        """``config=`` for the token client, only for providers with a host per customer."""
+        provider = self.provider_registry.get(provider_key)
+        if provider is None or provider.oauth is None or not provider.oauth.endpoint_params:
+            return {}
+        return {"config": dict(config or {})}
 
     async def _provider_key(
         self,
@@ -916,19 +948,25 @@ class ConnectorOAuthLifecycleService:
 
     def _require_oauth_client(self, provider_key: str) -> ConnectorOAuthClientSettings:
         normalized_provider_key = provider_key.strip().lower()
-        for client_config in self.oauth_client_settings:
-            if client_config.provider_key == normalized_provider_key:
-                return client_config
-        # Atlassian providers (currently confluence) can share a single "atlassian" credential entry.
-        if normalized_provider_key in _ATLASSIAN_PROVIDER_KEYS:
-            for client_config in self.oauth_client_settings:
-                if client_config.provider_key == "atlassian":
-                    return client_config
+        client_config = find_oauth_client(self.oauth_client_settings, normalized_provider_key)
+        if client_config is not None:
+            return client_config
         raise OAuthLifecycleError(
             f"connector OAuth client is not configured for provider {normalized_provider_key!r}. "
             f"Add an entry with provider_key={normalized_provider_key!r} "
             f"(or 'atlassian' to cover all Atlassian products) to CONNECTOR_OAUTH_CLIENTS."
         )
+
+
+def find_oauth_client(
+    clients: Iterable[ConnectorOAuthClientSettings], provider_key: str
+) -> ConnectorOAuthClientSettings | None:
+    """The app credentials of a provider; Atlassian products can share one ``atlassian`` entry."""
+    by_key = {client.provider_key: client for client in clients}
+    key = provider_key.strip().lower()
+    if key not in by_key and key in _ATLASSIAN_PROVIDER_KEYS:
+        return by_key.get("atlassian")
+    return by_key.get(key)
 
 
 def _hash_state(state: str) -> str:

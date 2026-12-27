@@ -15,7 +15,14 @@ MAX_INTERVAL_MINUTES = 60 * 24 * 7
 
 # Item types whose content should be downloaded and ingested as Documents.
 FILE_ITEM_TYPES: frozenset[str] = frozenset(
-    {ExternalItemType.cloud_file, ExternalItemType.attachment, ExternalItemType.wiki_page}
+    {
+        ExternalItemType.cloud_file,
+        ExternalItemType.attachment,
+        ExternalItemType.wiki_page,
+        ExternalItemType.issue,
+        ExternalItemType.thread,
+        ExternalItemType.record,
+    }
 )
 
 

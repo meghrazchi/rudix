@@ -6,8 +6,9 @@ from typing import Any
 import httpx
 
 from app.core.config import ConnectorOAuthClientSettings, settings
+from app.domains.connectors.schemas.connectors import ProviderOAuthConfig
 from app.domains.connectors.schemas.credentials import OAuthTokenResponse
-from app.domains.connectors.services.oauth_lifecycle import OAuthLifecycleError
+from app.domains.connectors.services.oauth_lifecycle import OAuthLifecycleError, find_oauth_client
 from app.domains.connectors.services.provider_registry import (
     ProviderRegistry,
     default_provider_registry,
@@ -37,6 +38,7 @@ class HttpOAuthTokenClient:
         code: str,
         redirect_uri: str,
         scopes: list[str],
+        config: dict[str, Any] | None = None,
     ) -> OAuthTokenResponse:
         del scopes
         client_config = self._require_client(provider_key)
@@ -53,7 +55,8 @@ class HttpOAuthTokenClient:
             payload["client_id"] = client_config.client_id or ""
             payload["client_secret"] = client_config.client_secret.get_secret_value()
         return await self._post_token(
-            provider.oauth.token_endpoint,
+            provider.oauth,
+            _endpoint(provider.oauth, provider.oauth.token_endpoint, config),
             payload,
             basic_auth=_basic_auth_header(client_config) if use_basic_auth else None,
         )
@@ -64,6 +67,7 @@ class HttpOAuthTokenClient:
         provider_key: str,
         refresh_token: str,
         scopes: list[str],
+        config: dict[str, Any] | None = None,
     ) -> OAuthTokenResponse:
         client_config = self._require_client(provider_key)
         provider = self.provider_registry.require(provider_key)
@@ -80,7 +84,8 @@ class HttpOAuthTokenClient:
         if scopes:
             payload["scope"] = " ".join(scopes)
         return await self._post_token(
-            provider.oauth.token_endpoint,
+            provider.oauth,
+            _endpoint(provider.oauth, provider.oauth.token_endpoint, config),
             payload,
             basic_auth=_basic_auth_header(client_config) if use_basic_auth else None,
         )
@@ -123,6 +128,7 @@ class HttpOAuthTokenClient:
         provider_key: str,
         token: str,
         token_type_hint: str,
+        config: dict[str, Any] | None = None,
     ) -> None:
         client_config = self._require_client(provider_key)
         provider = self.provider_registry.require(provider_key)
@@ -135,27 +141,31 @@ class HttpOAuthTokenClient:
             "client_secret": client_config.client_secret.get_secret_value(),
         }
         async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
-            response = await client.post(provider.oauth.revoke_endpoint, data=payload)
+            response = await client.post(
+                _endpoint(provider.oauth, provider.oauth.revoke_endpoint, config), data=payload
+            )
             # Revocation is best-effort: 4xx means the token is already invalid/expired,
             # which is fine. Only surface 5xx server errors.
             if response.is_server_error:
                 response.raise_for_status()
 
     def _require_client(self, provider_key: str) -> ConnectorOAuthClientSettings:
-        normalized_provider_key = provider_key.strip().lower()
-        for client_config in self.client_settings:
-            if client_config.provider_key == normalized_provider_key:
-                return client_config
-        raise OAuthLifecycleError("connector OAuth client is not configured")
+        client_config = find_oauth_client(self.client_settings, provider_key)
+        if client_config is None:
+            raise OAuthLifecycleError("connector OAuth client is not configured")
+        return client_config
 
     async def _post_token(
         self,
+        oauth: ProviderOAuthConfig,
         token_endpoint: str,
         payload: dict[str, Any],
         *,
         basic_auth: str | None = None,
     ) -> OAuthTokenResponse:
-        headers = {"Authorization": f"Basic {basic_auth}"} if basic_auth else {}
+        headers = {"Accept": "application/json"}
+        if basic_auth:
+            headers["Authorization"] = f"Basic {basic_auth}"
         async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
             try:
                 response = await client.post(token_endpoint, data=payload, headers=headers)
@@ -179,7 +189,39 @@ class HttpOAuthTokenClient:
             data = response.json()
         if not isinstance(data, dict):
             raise OAuthLifecycleError("OAuth token endpoint returned an invalid payload")
-        return OAuthTokenResponse.model_validate(data)
+        # Some providers (Slack, GitHub) report a rejected code with HTTP 200.
+        if not data.get("access_token") and isinstance(data.get("error"), str):
+            raise OAuthLifecycleError(
+                f"OAuth token endpoint rejected the request ({data['error'][:64]})"
+            )
+        return _token_response(oauth, data)
+
+
+def _endpoint(oauth: ProviderOAuthConfig, endpoint: str, config: dict[str, Any] | None) -> str:
+    try:
+        return oauth.resolve_endpoint(endpoint, config)
+    except ValueError as exc:
+        raise OAuthLifecycleError(str(exc)) from exc
+
+
+def _at_path(data: dict[str, Any], path: str) -> str | None:
+    value: Any = data
+    for part in path.split("."):
+        value = value.get(part) if isinstance(value, dict) else None
+    return str(value) if isinstance(value, str | int) else None
+
+
+def _token_response(oauth: ProviderOAuthConfig, data: dict[str, Any]) -> OAuthTokenResponse:
+    response = OAuthTokenResponse.model_validate({**data, "metadata": {}})
+    metadata = {
+        key: value
+        for key, path in oauth.token_metadata_fields.items()
+        if (value := _at_path(data, path)) is not None
+    }
+    updates: dict[str, Any] = {"metadata": metadata}
+    if oauth.account_id_field and (account := _at_path(data, oauth.account_id_field)):
+        updates["provider_account_id"] = account
+    return response.model_copy(update=updates)
 
 
 def _basic_auth_header(client_config: ConnectorOAuthClientSettings) -> str:

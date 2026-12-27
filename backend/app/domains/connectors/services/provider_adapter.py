@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
+from app.domains.connectors.schemas.access import GroupMembers
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.workers.base_task import PermanentTaskError, TransientTaskError
+
+if TYPE_CHECKING:
+    # The SDK package imports this module.
+    from app.domains.connectors.sdk.models import ExternalSource
 
 
 class ConnectorAuthError(PermanentTaskError):
@@ -61,6 +68,14 @@ class DeltaPage:
     items: list[DeltaItem] = field(default_factory=list)
     next_cursor: dict | None = None
     has_more: bool = False
+
+
+@dataclass
+class SourcePage:
+    """Selectable sources; ``next_cursor`` is None on the last page."""
+
+    sources: list[ExternalSource] = field(default_factory=list)
+    next_cursor: str | None = None
 
 
 class ConnectorProviderAdapter(ABC):
@@ -122,6 +137,31 @@ class ConnectorProviderAdapter(ABC):
         supported MIME type (application/pdf or text/plain) before returning.
         """
         return None
+
+    async def fetch_group_members(
+        self,
+        *,
+        group_ids: Sequence[str],
+        decrypted_credential: dict,
+    ) -> list[GroupMembers]:
+        """Optional: the people of the groups named in ``ItemAccess.readers``.
+
+        Called at the end of every sync run, without an open transaction. Leave out a group
+        that could not be read: its stored members stay. Return a deleted group with no
+        members: nobody keeps access through it.
+        """
+        return []
+
+    async def discover_sources(
+        self,
+        *,
+        decrypted_credential: dict,
+        query: str | None = None,
+        cursor: str | None = None,
+        page_size: int = 50,
+    ) -> SourcePage:
+        """Optional: what an admin can choose from (channels, repositories, projects)."""
+        return SourcePage()
 
 
 class SyncAdapterRegistry:

@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.domains.connectors.schemas.access import ItemAccess
 from app.models.enums import (
     ConnectorAuthType,
     ConnectorCapability,
@@ -65,6 +67,27 @@ class ProviderOAuthConfig(BaseModel):
     required_scopes: tuple[str, ...] = Field(default_factory=tuple)
     optional_scopes: tuple[str, ...] = Field(default_factory=tuple)
     additional_authorization_params: dict[str, str] = Field(default_factory=dict)
+    # Providers with one host per customer: endpoints contain ``{name}`` and the value comes
+    # from the connection's config. Maps each name to the pattern its value must fully match;
+    # keep the pattern to a single host label, so nobody can point the sign-in elsewhere.
+    endpoint_params: dict[str, str] = Field(default_factory=dict)
+    # Extra values of the token response to keep with the credential (not secret), as
+    # credential key -> dotted path, e.g. ``{"team_id": "team.id"}``.
+    token_metadata_fields: dict[str, str] = Field(default_factory=dict)
+    # Dotted path of the account id in the token response, e.g. ``team.id``.
+    account_id_field: str | None = Field(default=None, max_length=128)
+
+    def resolve_endpoint(self, endpoint: str, config: dict[str, Any] | None) -> str:
+        """``endpoint`` with its ``{name}`` parts filled in; ValueError on a bad value."""
+        resolved = endpoint
+        for name, pattern in self.endpoint_params.items():
+            if f"{{{name}}}" not in resolved:
+                continue
+            value = str((config or {}).get(name) or "").strip()
+            if re.fullmatch(pattern, value) is None:
+                raise ValueError(f"connector setting {name!r} is missing or not valid")
+            resolved = resolved.replace(f"{{{name}}}", value)
+        return resolved
 
     @field_validator(
         "default_scopes",
@@ -172,6 +195,9 @@ class NormalizedExternalItem(BaseModel):
     acl_hash: str | None = Field(default=None, max_length=128)
     metadata: dict[str, Any] = Field(default_factory=dict)
     permissions: dict[str, Any] = Field(default_factory=dict)
+    # Who can see the item in its source. None: the adapter does not report it yet, stored
+    # as unknown. ``permissions`` stays a snapshot for display and is never enforced.
+    access: ItemAccess | None = None
 
     @field_validator("provider_key")
     @classmethod
