@@ -73,7 +73,12 @@ describe("ListTemplate and DetailTemplate", () => {
       <DetailTemplate title="Report.pdf" tabs={tabs} tabsLabel="Areas" />,
     );
     expect(screen.getByRole("tablist", { name: "Areas" })).toBeInTheDocument();
-    rerender(<DetailTemplate title="Report.pdf">plain</DetailTemplate>);
+    rerender(
+      <DetailTemplate title="Report.pdf" notice={<p>Saved</p>}>
+        plain
+      </DetailTemplate>,
+    );
+    expect(screen.getByText("Saved")).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).toBeNull();
   });
 });
