@@ -83,6 +83,7 @@ CONNECTOR_CLIENTS = {
     f"domains/connectors/providers/{provider}/client.py"
     for provider in (
         "asana",
+        "azure_devops",
         "box",
         "docusign",
         "dropbox",

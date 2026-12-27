@@ -51,6 +51,7 @@ Number 33 is not used.
 What each connector reads, who can see it, how to set it up, and what is not yet proven:
 
 - [Asana](./connectors/asana.md)
+- [Azure DevOps](./connectors/azure_devops.md)
 - [Box](./connectors/box.md)
 - [Confluence](./connectors/confluence.md)
 - [DocuSign](./connectors/docusign.md)
