@@ -392,14 +392,26 @@ def _begin_writing(connection: Any) -> None:
     connection.exec_driver_sql(_BEGIN)
 
 
-async def _without_thread(self: aiosqlite.Connection, fn: Any, *args: Any, **kwargs: Any) -> Any:
+async def _without_thread(self: Any, fn: Any, *args: Any, **kwargs: Any) -> Any:
     """Each statement at once, not by way of a thread: this halves the time of the suite.
 
-    Only the wait for another writer keeps the thread, or the writer could not go on.
+    Only the wait for another writer keeps the thread, or the writer could not go on. When that
+    wait is cancelled the thread is still in SQLite, so whatever comes next (the close) queues up
+    behind it: two threads in one connection crash the interpreter.
     """
-    if args[:1] == (_BEGIN,):
+    if args[:1] != (_BEGIN,) and not getattr(self, "waits_in_thread", False):
+        return fn(*args, **kwargs)
+    if args[:1] != (_BEGIN,):
         return await _IN_THREAD(self, fn, *args, **kwargs)
-    return fn(*args, **kwargs)
+
+    def begin(*args: Any, **kwargs: Any) -> Any:
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            self.waits_in_thread = False
+
+    self.waits_in_thread = True
+    return await _IN_THREAD(self, begin, *args, **kwargs)
 
 
 @asynccontextmanager
