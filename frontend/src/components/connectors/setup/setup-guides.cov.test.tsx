@@ -1,10 +1,12 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AppSetupGuide } from "@/components/connectors/setup/AppSetupGuide";
 import { ConfluenceSetupGuide } from "@/components/connectors/setup/ConfluenceSetupGuide";
 import { GoogleDriveSetupGuide } from "@/components/connectors/setup/GoogleDriveSetupGuide";
 import { MicrosoftSharePointOneDriveSetupGuide } from "@/components/connectors/setup/MicrosoftSetupGuide";
 import { NotionSetupGuide } from "@/components/connectors/setup/NotionSetupGuide";
+import type { ProviderSummary } from "@/lib/api/connector-providers";
 import { renderWithProviders } from "@/test/render";
 
 const runtime = vi.hoisted(() => ({
@@ -84,5 +86,37 @@ describe.each(GUIDES)("$name setup guide", ({ Component, title }) => {
     expect(screen.getByText(placeholder)).toBeInTheDocument();
     fireEvent.click(screen.getByTitle("Copy callback URL"));
     expect(writeText).toHaveBeenCalledWith(placeholder);
+  });
+});
+
+describe("the guide all other sources share", () => {
+  const provider = {
+    key: "demo",
+    display_name: "Demo",
+    app_console_url: "https://console.demo.test/apps/new",
+    app_scopes: ["files:read", "users:read"],
+  } as ProviderSummary;
+
+  it("names the source, its console, its scopes and the server setting", () => {
+    renderWithProviders(<AppSetupGuide provider={provider} defaultOpen />);
+    expect(
+      screen.getByRole("button", { name: /Preparation for Demo/ }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("link", { name: "console.demo.test" }),
+    ).toHaveAttribute("href", "https://console.demo.test/apps/new");
+    expect(screen.getByText(/files:read/)).toBeInTheDocument();
+    expect(screen.getByText(/"provider_key":"demo"/)).toBeInTheDocument();
+  });
+
+  it("leaves out what a source does not have", () => {
+    renderWithProviders(
+      <AppSetupGuide
+        provider={{ ...provider, app_console_url: null, app_scopes: undefined }}
+        defaultOpen
+      />,
+    );
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByText("Allow reading")).not.toBeInTheDocument();
   });
 });

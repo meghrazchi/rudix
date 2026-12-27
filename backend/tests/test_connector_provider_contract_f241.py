@@ -438,3 +438,21 @@ def test_get_provider_google_drive_max_page_size(provider_client) -> None:
     response = provider_client.get("/connectors/providers/google_drive")
     assert response.status_code == 200
     assert response.json()["capabilities"]["max_page_size"] == 1000
+
+
+def test_provider_says_what_setup_needs(provider_client, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.config import ConnectorOAuthClientSettings, settings
+
+    monkeypatch.setattr(settings, "connector_oauth_clients", [])
+    body = provider_client.get("/connectors/providers/confluence").json()
+    assert body["is_prepared"] is False
+    assert body["connect_fields"] == []
+    assert "read:confluence-content.all" in body["app_scopes"]
+    client = ConnectorOAuthClientSettings(
+        provider_key="atlassian", client_id="cid", client_secret="placeholder"
+    )
+    monkeypatch.setattr(settings, "connector_oauth_clients", [client])
+    response = provider_client.get("/connectors/providers/confluence")
+    assert response.json()["is_prepared"] is True
+    # The credentials themselves never leave the server.
+    assert "cid" not in response.text and "placeholder" not in response.text

@@ -43,11 +43,39 @@ Rudix uses a **stateless, 11-rule policy engine** (`PolicyEngine`) that evaluate
  5  owner_admin_override      → allow (owner/admin bypass all resource checks)
  6  explicit_resource_deny    → deny  (admin-created explicit deny on this subject)
  7  explicit_resource_allow   → allow (admin-created explicit grant on this subject)
+7b  source_access             → deny  (the source of a synced document does not show it to the subject)
  8  collection_allow          → allow (document is in a collection accessible to subject)
  9  connector_acl             → allow/deny (document has a connector; subject must be in ACL)
 10  feature_entitlement       → deny  (feature gate is off for this resource)
 11  role_permission           → allow/deny (base role permission check - last resort)
 ```
+
+### Source Access (rule 7b)
+
+A synced document can carry who may open it in its source (people, groups, everyone, or unknown).
+The connection decides what that means (`connector_connections.source_access_policy`):
+
+| Policy | Effect |
+|---|---|
+| `record_only` | Access is stored and shown in the report, nothing is enforced. Default of existing connections and of connectors that do not report access. |
+| `enforced` | Rule 7b denies people the source does not show the document to. Default of new connections whose connector reports access. |
+| `open` | An admin decided that everyone in the organization may use this source. |
+
+- Rule 7b only denies. A person who passes it still needs a collection, grant or role as before.
+- Owners and admins pass at rule 5; an explicit grant (rule 7) also wins over the source.
+- Unknown access is closed: only owners, admins and the person who connected the source pass.
+- People match by the verified email the source reports, compared in lower case with active members
+  at check time. A person whose source account has no such email gets nothing.
+- When the same content was synced from several places, readers of any live copy may read it, and
+  a live copy from a connection that is not `enforced` leaves the document unbound.
+- A denial of rule 7b is enforced even when `FEATURE_ENABLE_AUTHORIZATION_ENFORCEMENT` is off.
+- Group members are read at the end of every sync. If a read fails, the last known members stay
+  and the report shows the age of the oldest read.
+- Not covered yet: the access debugger and the conflict simulation do not explain rule 7b.
+
+Tables: `external_principals`, `external_group_members`, `external_item_access`,
+`external_item_readers` (strict row level security). They are not `source_acl_mappings`: rows there
+would switch on the older rule 9 for the whole connection.
 
 ---
 

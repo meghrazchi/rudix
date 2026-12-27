@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.source_access import SourceAccessPolicy
 from app.core.config import ConnectorRolloutStage, settings
 from app.domains.admin.services.audit_service import AuditLogService, sanitize_metadata
 from app.domains.connectors.audit import ConnectorAuditAction
@@ -99,6 +100,11 @@ class ConnectorPlatformService:
             external_account_id=external_account_id,
             display_name=display_name,
             auth_config=sanitize_metadata(auth_config),
+            source_access_policy=(
+                SourceAccessPolicy.enforced
+                if registration.reports_access
+                else SourceAccessPolicy.record_only
+            ),
         )
         connection.provider = provider
         await self._audit(

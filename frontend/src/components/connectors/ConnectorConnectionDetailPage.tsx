@@ -12,6 +12,7 @@ import {
   syncState,
   syncStateTone,
 } from "@/components/connectors/detail/connection-format";
+import { ConnectionSetup } from "@/components/connectors/setup/ConnectionSetup";
 import { ConnectionMenu } from "@/components/connectors/detail/ConnectionMenu";
 import { CredentialSection } from "@/components/connectors/detail/CredentialSection";
 import { ScheduleSection } from "@/components/connectors/detail/ScheduleSection";
@@ -31,6 +32,7 @@ import { DetailTemplate } from "@/components/templates/DetailTemplate";
 import { PageContainer } from "@/components/templates/PageContainer";
 import { Button } from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/Tabs";
+import { getConnectorSetup } from "@/lib/api/connector-setup";
 import { listSyncConflicts, type SyncJob } from "@/lib/api/connector-sync";
 import { getPermissionReview } from "@/lib/api/connectors";
 import { queryKeys } from "@/lib/api/query";
@@ -93,6 +95,12 @@ export function ConnectorConnectionDetailPage({
     queryKey: queryKeys.connectorPermissionReview(connectionId),
     queryFn: () => getPermissionReview(connectionId),
   });
+  const setupQuery = useQuery({
+    queryKey: queryKeys.connectorSetup(connectionId),
+    queryFn: () => getConnectorSetup(connectionId),
+    // Not there while nobody is signed in; the page works without it.
+    retry: false,
+  });
   const conflictsQuery = useQuery({
     queryKey: queryKeys.connectorConflicts(connectionId, "open"),
     queryFn: () => listSyncConflicts(connectionId, "open", 50),
@@ -115,6 +123,34 @@ export function ConnectorConnectionDetailPage({
         />
         <Button href={CONNECTIONS_HREF}>{t("back")}</Button>
       </PageContainer>
+    );
+  }
+
+  const setup = setupQuery.data;
+  const setupPanel = setup ? (
+    <ConnectionSetup
+      connectionId={connection.id}
+      providerKey={connection.provider_key}
+      providerName={connection.provider.display_name}
+      setup={setup}
+    />
+  ) : null;
+  if (setup && !(setup.confirmed && setup.complete)) {
+    return (
+      <DetailTemplate
+        title={connection.display_name}
+        back={{ href: CONNECTIONS_HREF, label: t("back") }}
+        actions={
+          <ConnectionMenu name={connection.display_name} actions={actions} />
+        }
+      >
+        {actions.error ? (
+          <p role="alert" className="text-app-danger text-sm">
+            {actions.error}
+          </p>
+        ) : null}
+        {setupPanel}
+      </DetailTemplate>
     );
   }
 
@@ -266,6 +302,15 @@ export function ConnectorConnectionDetailPage({
             count: conflictsQuery.data?.total || undefined,
             content: <ConnectorConflictPanel connectionId={connection.id} />,
           },
+          ...(setupPanel
+            ? [
+                {
+                  id: "settings",
+                  label: t("tabs.settings"),
+                  content: setupPanel,
+                },
+              ]
+            : []),
           {
             id: "access",
             label: t("tabs.access"),

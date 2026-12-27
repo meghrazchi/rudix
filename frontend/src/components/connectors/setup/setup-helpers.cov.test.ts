@@ -3,16 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   buildConfigFieldState,
   buildProviderConfig,
-  configSummary,
-  externalAccountPlaceholder,
   fieldLabel,
-  fieldPlaceholder,
   normalizeFieldValue,
   parseConfigValue,
   toStringArray,
   validateConfigField,
 } from "@/components/connectors/setup/configHelpers";
-import { detectScopeRisks } from "@/components/connectors/setup/scopeRisk";
 
 type Field = Parameters<typeof normalizeFieldValue>[0];
 const str: Field = { type: "string" };
@@ -57,33 +53,23 @@ describe("configHelpers", () => {
     expect(toStringArray("ab, cd", true)).toEqual(["AB", "CD"]);
   });
 
-  it("builds labels and placeholders per provider", () => {
+  it("labels a field by its title, or by its name", () => {
     expect(fieldLabel("base_url", str)).toBe("base url");
     expect(fieldLabel("x", { type: "string", title: "Title" })).toBe("Title");
-    const uri: Field = { type: "string", format: "uri" };
-    expect(fieldPlaceholder("u", uri, "microsoft-sharepoint-onedrive")).toBe(
-      "https://contoso.sharepoint.com",
-    );
-    expect(fieldPlaceholder("u", uri)).toBe("https://example.atlassian.net");
-    expect(fieldPlaceholder("space_keys", arr)).toBe(
-      "space keys separated by commas",
-    );
-    expect(fieldPlaceholder("flag", bool)).toBe("true");
-    expect(
-      fieldPlaceholder(
-        "external_account_id",
-        str,
-        "microsoft-sharepoint-onedrive",
-      ),
-    ).toBe("contoso.onmicrosoft.com or user@contoso.com");
-    expect(fieldPlaceholder("external_account_id", str)).toBe(
-      "acme.atlassian.net",
-    );
-    expect(fieldPlaceholder("some_name", str)).toBe("some name");
-    expect(externalAccountPlaceholder("microsoft-sharepoint-onedrive")).toBe(
-      "contoso.onmicrosoft.com or user@contoso.com",
-    );
-    expect(externalAccountPlaceholder("confluence")).toBe("acme.atlassian.net");
+  });
+
+  it("validates numbers and their limits", () => {
+    const months: Field = { type: "integer", minimum: 1, maximum: 60 };
+    const check = (field: Field, value: string) =>
+      validateConfigField("months", field, value, false);
+    expect(check(months, "12")).toBeNull();
+    // A cleared number would silently keep the old one.
+    expect(check(months, "")).toBe("required");
+    expect(check(months, "1.5")).toBe("number");
+    expect(check(months, "12 months")).toBe("number");
+    expect(check(months, "0")).toBe("range");
+    expect(check(months, "61")).toBe("range");
+    expect(check(num, "1.5")).toBeNull();
   });
 
   it("validates required and url fields", () => {
@@ -133,92 +119,5 @@ describe("configHelpers", () => {
     expect(
       buildProviderConfig({ type: "object" } as never, { a: "x" }),
     ).toEqual({});
-  });
-
-  it("summarises configuration including ACL line", () => {
-    const provider = {
-      capabilities: { capabilities: ["acls"] },
-      config_schema: {
-        type: "object",
-        properties: {
-          on: bool,
-          off: bool,
-          keys: arr,
-          emptyKeys: arr,
-          name: { type: "string", title: "Name" },
-          blank: str,
-          spaces: str,
-        },
-      },
-    } as never;
-    const summary = configSummary(
-      provider,
-      {
-        on: true,
-        off: false,
-        keys: "a, b",
-        emptyKeys: true,
-        name: " Acme ",
-        blank: true,
-        spaces: "  ",
-      },
-      "Enabled",
-      "ACLs synced",
-    );
-    expect(summary).toEqual([
-      "on: Enabled",
-      "keys: a, b",
-      "Name: Acme",
-      "ACLs synced",
-    ]);
-    const bare = configSummary(
-      {
-        capabilities: { capabilities: [] },
-        config_schema: { type: "object" },
-      } as never,
-      {},
-      "Enabled",
-      "ACLs",
-    );
-    expect(bare).toEqual([]);
-  });
-});
-
-describe("detectScopeRisks", () => {
-  it("flags write, admin, org-wide and broad scopes", () => {
-    const risks = detectScopeRisks(
-      [
-        "files.ReadWrite",
-        "Directory.Admin",
-        "Sites.Read.All",
-        "https://www.googleapis.com/auth/drive.readonly",
-        "vendor.scope.all",
-        "plain.read",
-      ],
-      "microsoft-sharepoint-onedrive",
-      {},
-    );
-    expect(risks.map((r) => [r.code, r.scope])).toEqual([
-      ["write_permission", "files.ReadWrite"],
-      ["admin_scope", "Directory.Admin"],
-      ["org_wide_access", "Sites.Read.All"],
-      ["broad_read", "vendor.scope.all"],
-    ]);
-    expect(risks[0].message).toContain("read-only");
-  });
-
-  it("suppresses org-wide warnings when a source filter is configured", () => {
-    const scopes = ["https://www.googleapis.com/auth/drive.readonly"];
-    expect(detectScopeRisks(scopes, "google_drive", {})).toHaveLength(1);
-    expect(
-      detectScopeRisks(scopes, "google_drive", { folder_ids: "abc" }),
-    ).toEqual([]);
-    expect(
-      detectScopeRisks(scopes, "google_drive", { folder_ids: "   " }),
-    ).toHaveLength(1);
-    expect(
-      detectScopeRisks(scopes, "google_drive", { site_ids: true }),
-    ).toEqual([]);
-    expect(detectScopeRisks(scopes, "unknown_provider", {})).toEqual([]);
   });
 });

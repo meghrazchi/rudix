@@ -5972,6 +5972,301 @@
         }
       }
     },
+    "/api/v1/connectors/{connection_id}/source-access": {
+      "get": {
+        "tags": ["connectors"],
+        "summary": "Get Source Access",
+        "description": "How many of the connection's documents each member can see in the source.",
+        "operationId": "get_source_access_api_v1_connectors__connection_id__source_access_get",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceAccessReportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["connectors"],
+        "summary": "Set Source Access",
+        "description": "Follow the source's permissions, only record them, or open the source to everyone.",
+        "operationId": "set_source_access_api_v1_connectors__connection_id__source_access_put",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceAccessPolicyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceAccessPolicyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/connectors/{connection_id}/setup": {
+      "get": {
+        "tags": ["connectors"],
+        "summary": "Get Connector Setup",
+        "description": "What still has to be chosen, the settings with their current values, and their steps.",
+        "operationId": "get_connector_setup_api_v1_connectors__connection_id__setup_get",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorSetupResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["connectors"],
+        "summary": "Change Connector Settings",
+        "description": "Store settings and, once nothing is missing, start a full sync with them.",
+        "operationId": "change_connector_settings_api_v1_connectors__connection_id__setup_put",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectorSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorSettingsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/connectors/{connection_id}/sources": {
+      "get": {
+        "tags": ["connectors"],
+        "summary": "List Selectable Sources",
+        "description": "Channels, repositories, folders, or projects the signed-in person can choose from.",
+        "operationId": "list_selectable_sources_api_v1_connectors__connection_id__sources_get",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Query"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4096
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectableSourceListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/connectors/{connection_id}/sync-jobs": {
       "post": {
         "tags": ["connectors"],
@@ -47254,6 +47549,110 @@
         "required": ["credential_status", "scopes", "expires_at"],
         "title": "ConnectorRefreshResponse"
       },
+      "ConnectorSettingsRequest": {
+        "properties": {
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "maxProperties": 50,
+            "title": "Settings"
+          }
+        },
+        "type": "object",
+        "required": ["settings"],
+        "title": "ConnectorSettingsRequest"
+      },
+      "ConnectorSettingsResponse": {
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "title": "Connection Id"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "sync_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Run Id"
+          }
+        },
+        "type": "object",
+        "required": ["connection_id", "complete", "missing"],
+        "title": "ConnectorSettingsResponse"
+      },
+      "ConnectorSetupResponse": {
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "title": "Connection Id"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "has_source_list": {
+            "type": "boolean",
+            "title": "Has Source List"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/SetupFieldResponse"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "values": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Values"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connection_id",
+          "complete",
+          "missing",
+          "has_source_list",
+          "fields",
+          "values",
+          "warnings",
+          "confirmed"
+        ],
+        "title": "ConnectorSetupResponse"
+      },
       "ContentDetectorKind": {
         "type": "string",
         "enum": ["builtin_pii", "regex", "keywords", "topic"],
@@ -53032,6 +53431,25 @@
           "created_at"
         ],
         "title": "DocumentVersionResponse"
+      },
+      "DocumentsByModeResponse": {
+        "properties": {
+          "public_in_source": {
+            "type": "integer",
+            "title": "Public In Source"
+          },
+          "restricted": {
+            "type": "integer",
+            "title": "Restricted"
+          },
+          "unknown": {
+            "type": "integer",
+            "title": "Unknown"
+          }
+        },
+        "type": "object",
+        "required": ["public_in_source", "restricted", "unknown"],
+        "title": "DocumentsByModeResponse"
       },
       "DomainCheckResponse": {
         "properties": {
@@ -62616,6 +63034,36 @@
         "required": ["notification_id", "is_read"],
         "title": "MarkReadResponse"
       },
+      "MemberAccessResponse": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "readable_documents": {
+            "type": "integer",
+            "title": "Readable Documents"
+          }
+        },
+        "type": "object",
+        "required": ["user_id", "name", "email", "readable_documents"],
+        "title": "MemberAccessResponse"
+      },
       "MemoryPreferenceResponse": {
         "properties": {
           "preference_id": {
@@ -70409,6 +70857,36 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Config Schema"
+          },
+          "connect_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Connect Fields"
+          },
+          "is_prepared": {
+            "type": "boolean",
+            "title": "Is Prepared",
+            "default": true
+          },
+          "app_console_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Console Url"
+          },
+          "app_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "App Scopes"
           }
         },
         "type": "object",
@@ -77439,6 +77917,83 @@
         ],
         "title": "SecurityPosture"
       },
+      "SelectableSourceListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SelectableSourceResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": ["items", "next_cursor"],
+        "title": "SelectableSourceListResponse"
+      },
+      "SelectableSourceResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source_type": {
+            "type": "string",
+            "title": "Source Type"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "selectable": {
+            "type": "boolean",
+            "title": "Selectable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "source_type",
+          "parent_id",
+          "url",
+          "selectable"
+        ],
+        "title": "SelectableSourceResponse"
+      },
       "ServiceAccountListResponse": {
         "properties": {
           "items": {
@@ -78012,6 +78567,31 @@
         "required": ["member_id"],
         "title": "SetMemberPasswordResponse"
       },
+      "SetupFieldResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "step": {
+            "type": "string",
+            "enum": ["connect", "choose", "advanced"],
+            "title": "Step"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "definition": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Definition"
+          }
+        },
+        "type": "object",
+        "required": ["name", "step", "required", "definition"],
+        "title": "SetupFieldResponse"
+      },
       "SharedAnswerCitationResponse": {
         "properties": {
           "document_id": {
@@ -78454,6 +79034,107 @@
           "rationale"
         ],
         "title": "SloSuggestion"
+      },
+      "SourceAccessPolicy": {
+        "type": "string",
+        "enum": ["record_only", "enforced", "open"],
+        "title": "SourceAccessPolicy"
+      },
+      "SourceAccessPolicyRequest": {
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/SourceAccessPolicy"
+          }
+        },
+        "type": "object",
+        "required": ["policy"],
+        "title": "SourceAccessPolicyRequest"
+      },
+      "SourceAccessPolicyResponse": {
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "title": "Connection Id"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/SourceAccessPolicy"
+          }
+        },
+        "type": "object",
+        "required": ["connection_id", "policy"],
+        "title": "SourceAccessPolicyResponse"
+      },
+      "SourceAccessReportResponse": {
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "title": "Connection Id"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/SourceAccessPolicy"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "documents_by_mode": {
+            "$ref": "#/components/schemas/DocumentsByModeResponse"
+          },
+          "people": {
+            "type": "integer",
+            "title": "People"
+          },
+          "people_matched": {
+            "type": "integer",
+            "title": "People Matched"
+          },
+          "groups": {
+            "type": "integer",
+            "title": "Groups"
+          },
+          "groups_never_read": {
+            "type": "integer",
+            "title": "Groups Never Read"
+          },
+          "oldest_group_read_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Group Read At"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/MemberAccessResponse"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "members_total": {
+            "type": "integer",
+            "title": "Members Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connection_id",
+          "policy",
+          "documents",
+          "documents_by_mode",
+          "people",
+          "people_matched",
+          "groups",
+          "groups_never_read",
+          "oldest_group_read_at",
+          "members",
+          "members_total"
+        ],
+        "title": "SourceAccessReportResponse"
       },
       "SourceFreshnessRecord": {
         "properties": {
