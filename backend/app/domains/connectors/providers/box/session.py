@@ -8,13 +8,13 @@ from typing import Any
 from app.domains.connectors.providers.box.access import item_access
 from app.domains.connectors.providers.box.client import BoxClient
 from app.domains.connectors.providers.box.collaborations import (
-    FolderReaderCache,
     Readers,
     read_collaborators,
 )
 from app.domains.connectors.providers.box.config import BoxConfig, is_box_id
 from app.domains.connectors.providers.box.normalizer import SyncScope, normalize_entry
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import ConnectorProviderUnavailableError
 
 ITEM_FIELDS = (
@@ -34,20 +34,25 @@ def ancestors(entry: dict[str, Any]) -> list[str]:
     return [item for item in ids if item != "0"]
 
 
+# Readers are wrapped in a tuple so that "unreadable" (None) can be remembered too.
+FolderMemory = ScopedMemory[tuple[Readers]]
+
+
 @dataclass
 class Session:
     client: BoxClient
     config: BoxConfig
     scope: SyncScope
-    cache: FolderReaderCache
-    run_key: tuple[str, ...]
+    memory: FolderMemory
+    credential: dict[str, Any]
+    run: str
 
     async def folder_readers(self, folder_id: str) -> Readers:
-        key = (*self.run_key, folder_id)
-        found, readers = self.cache.get(key)
-        if not found:
-            readers = await read_collaborators(self.client, "folder", folder_id)
-            self.cache.put(key, readers)
+        key = (self.run, folder_id)
+        if (known := self.memory.get(self.credential, key)) is not None:
+            return known[0]
+        readers = await read_collaborators(self.client, "folder", folder_id)
+        self.memory.put(self.credential, key, (readers,))
         return readers
 
     async def item(

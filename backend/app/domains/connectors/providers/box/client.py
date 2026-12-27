@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import Awaitable, Callable
 from types import TracebackType
 from typing import Any
 from urllib.parse import urlsplit
@@ -23,10 +21,6 @@ API_BASE = "https://api.box.com/2.0"
 _DOWNLOAD_DOMAIN = ".boxcloud.com"
 _TIMEOUT = 30.0
 _MAX_REDIRECTS = 3
-_MAX_DOWNLOAD_ATTEMPTS = 3
-_MAX_DOWNLOAD_WAIT_SECONDS = 10
-
-Sleep = Callable[[float], Awaitable[None]]
 
 
 class BoxNotFoundError(ConnectorContentError):
@@ -81,16 +75,11 @@ class BoxClient:
     """One access token; use as an async context manager."""
 
     def __init__(
-        self,
-        access_token: str,
-        *,
-        transport: httpx.AsyncBaseTransport | None = None,
-        sleep: Sleep = asyncio.sleep,
+        self, access_token: str, *, transport: httpx.AsyncBaseTransport | None = None
     ) -> None:
         if not access_token:
             raise ConnectorAuthError("Box credential has no access token")
         self._auth = {"Authorization": f"Bearer {access_token}"}
-        self._sleep = sleep
         # No default authorization header: download hosts must not receive the token.
         self._http = httpx.AsyncClient(
             transport=transport, timeout=_TIMEOUT, follow_redirects=False
@@ -141,7 +130,7 @@ class BoxClient:
     async def download(self, file_id: str, *, max_bytes: int) -> bytes:
         url = f"{API_BASE}/files/{file_id}/content"
         headers = self._auth
-        redirects = attempts = 0
+        redirects = 0
         while True:
             try:
                 async with self._http.stream("GET", url, headers=headers) as response:
@@ -153,16 +142,9 @@ class BoxClient:
                         url = _download_url(response.headers.get("location", ""))
                         headers = {}
                         continue
-                    if status in (202, 429):
-                        # The engine does not retry downloads, so wait out a short delay.
-                        wait = parse_retry_after(response.headers)
-                        attempts += 1
-                        if attempts >= _MAX_DOWNLOAD_ATTEMPTS or wait > _MAX_DOWNLOAD_WAIT_SECONDS:
-                            raise ConnectorRateLimitError(
-                                "Box file is not ready", retry_after_seconds=wait
-                            )
-                        await self._sleep(wait)
-                        continue
+                    if status == 202:
+                        # Still being prepared: the engine tries this file again later.
+                        raise ConnectorProviderUnavailableError("Box file is not ready yet")
                     raise_for_status(response)
                     content = bytearray()
                     async for chunk in response.aiter_bytes():

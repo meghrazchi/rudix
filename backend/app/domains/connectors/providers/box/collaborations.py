@@ -1,9 +1,7 @@
-"""Reads collaborations and group members, with a small per-run cache for folders."""
+"""Reads collaborations and group members."""
 
 from __future__ import annotations
 
-import time
-from collections import OrderedDict
 from datetime import UTC, datetime
 
 from app.domains.connectors.providers.box.access import collaboration_reader, user_principal
@@ -21,29 +19,8 @@ _PAGE = 1000
 _MAX_PAGES = 50
 # Box refuses membership offsets above this.
 _MAX_OFFSET = 10_000
-_CACHE_SIZE = 2000
-_CACHE_SECONDS = 600.0
 
 Readers = list[AccessPrincipal] | None
-
-
-class FolderReaderCache:
-    """Folder collaborations, keyed by (organization, connection, run, folder)."""
-
-    def __init__(self) -> None:
-        self._entries: OrderedDict[tuple[str, ...], tuple[float, Readers]] = OrderedDict()
-
-    def get(self, key: tuple[str, ...]) -> tuple[bool, Readers]:
-        entry = self._entries.get(key)
-        if entry is None or time.monotonic() - entry[0] > _CACHE_SECONDS:
-            return False, None
-        return True, entry[1]
-
-    def put(self, key: tuple[str, ...], readers: Readers) -> None:
-        self._entries[key] = (time.monotonic(), readers)
-        self._entries.move_to_end(key)
-        while len(self._entries) > _CACHE_SIZE:
-            self._entries.popitem(last=False)
 
 
 async def read_collaborators(client: BoxClient, kind: str, item_id: str) -> Readers:

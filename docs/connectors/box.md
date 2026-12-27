@@ -17,9 +17,10 @@ Read-only. Indexes files and folders of the Box folders an admin chooses.
 2. Set the redirect URI of this installation and enable the scopes below. A Box admin may need
    to approve the app for the enterprise.
 3. Add the client id and secret to `CONNECTOR_OAUTH_CLIENTS` with provider key `box`.
-4. Connect, with the settings `folder_ids` (required), `file_types` (default `pdf, docx, txt,
-   csv`), and `max_file_size_mb` (never above `MAX_UPLOAD_SIZE_MB`). A folder id is the number
-   at the end of the folder's address, `https://app.box.com/folder/<id>`.
+4. Connect, sign in, and pick the folders. Under "Advanced": `file_types` (default `pdf, docx,
+   txt, csv`) and `max_file_size_mb` (default 25, never above `MAX_UPLOAD_SIZE_MB`). The picker
+   lists top-level folders and finds others by name. A folder id is the number at the end of its
+   address, `https://app.box.com/folder/<id>`.
 
 The connected account must be able to see the chosen folders, their collaborators, and, for
 group access, the group memberships (usually a co-admin or a dedicated service user).
@@ -46,7 +47,12 @@ optional scopes are wider than reading, so an admin has to ask for them.
 - Shared links (also `company` and `open`) never make an item public. No item is public.
 - When any level's collaborations cannot be read, the item is `unknown` (closed).
 - An account that is not allowed to see all collaborators gets a shorter list, never a longer one.
-- Emails are the Box login of the user.
+- Emails are the Box login of the user, and Rudix matches people by them. Box's documentation
+  does not say that every login is verified; an enterprise admin controls the logins of managed
+  users.
+- A deactivated Box user who is still listed as a collaborator or group member is only left out
+  when Box says so in that listing.
+- Folder collaborations are remembered in memory for at most 10 minutes, per connection.
 - Restrictions beyond collaborations (information barriers, Shield access policies) are not read.
 
 ## Changes
@@ -59,23 +65,19 @@ optional scopes are wider than reading, so an admin has to ask for them.
   collaboration event; changed settings; a position older than 13 days (Box keeps user events
   for two weeks to two months) or refused by Box; no permission to read events; and always once
   every 24 hours, because collaboration expiry and some permission changes produce no event for
-  the connected user. A delta run that decides this stores an empty cursor.
+  the connected user. The delta run that decides this reads nothing and asks the engine for a
+  full pass next time, so such a change arrives one sync interval later.
+- Failed and rate limited downloads are retried by the engine.
 
 ## Limits
 
 - Box allows 1000 API requests per minute per user. A full pass makes one request per folder
   listing page, one per folder for collaborations, and one per file that has collaborators.
-  429 answers are honoured with `Retry-After`.
+  429 answers are honoured with `Retry-After`. A file Box is still preparing is tried again
+  later.
 - At most 100 chosen folders and 50 levels of nesting.
 - Downloads go to `*.boxcloud.com` over HTTPS without the token.
 - Box refresh tokens work once and expire after 60 days; Rudix stores the new one each time.
-
-## Known gaps of the shared base
-
-- Item access is reported but not yet stored or enforced by the sync engine, and group members
-  are not yet requested. Do not rely on Box permissions in search until that exists.
-- An item removed and later returned with the same content (restored from trash, moved back)
-  stays removed until its content changes.
 
 ## What the tests cannot prove
 
@@ -83,7 +85,7 @@ Tests use a handwritten fake and no network. Not verified against real Box: that
 reads collaborations and events; which scope downloads and group memberships need; whether
 `has_collaborations` and folder collaboration lists include inherited entries (the union above is
 safe either way); event source shapes; download hosts other than `dl.boxcloud.com`; how Box
-answers an expired stream position; and token refresh with a `scope` parameter.
+answers an expired stream position; and token refresh and disconnect against the real service.
 
 ## Sources
 

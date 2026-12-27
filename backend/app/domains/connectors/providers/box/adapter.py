@@ -5,8 +5,7 @@ Delta cursor: ``{phase: "delta", cfg, pos, read_at, full_at, chunks}``.
 
 The engine takes a full pass only when no cursor is stored. A delta that cannot be trusted
 (old or refused stream position, changed settings, folder or collaboration changes, or the
-last full pass being a day old) returns a page whose next cursor is empty, followed by an
-empty last page. The stored cursor is then empty and the next run is a full pass.
+last full pass being a day old) returns ``full_pass_needed``.
 """
 
 from __future__ import annotations
@@ -21,7 +20,7 @@ import httpx
 from app.domains.connectors.providers.box import delta
 from app.domains.connectors.providers.box.access import parse_time
 from app.domains.connectors.providers.box.client import BoxClient, BoxRequestError
-from app.domains.connectors.providers.box.collaborations import FolderReaderCache, read_group
+from app.domains.connectors.providers.box.collaborations import read_group
 from app.domains.connectors.providers.box.config import (
     MIME_TYPES,
     BoxConfig,
@@ -30,9 +29,10 @@ from app.domains.connectors.providers.box.config import (
     parse_config,
 )
 from app.domains.connectors.providers.box.normalizer import SyncScope
-from app.domains.connectors.providers.box.session import Session
+from app.domains.connectors.providers.box.session import FolderMemory, Session
 from app.domains.connectors.providers.box.walk import walk_step
 from app.domains.connectors.schemas.access import GroupMembers
+from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.models import ExternalSource
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
@@ -52,14 +52,10 @@ FULL_PASS_EVERY = timedelta(hours=24)
 _MAX_CHUNKS_PER_RUN = 500
 
 
-def _full_pass_next_run() -> DeltaPage:
-    return DeltaPage(next_cursor={}, has_more=True)
-
-
 class BoxConnectorAdapter(ConnectorProviderAdapter):
     def __init__(self, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
-        self._cache = FolderReaderCache()
+        self._folders: FolderMemory = ScopedMemory(max_entries=2000, ttl_seconds=600)
 
     def _client(self, credential: dict[str, Any]) -> BoxClient:
         token = str(credential.get("access_token") or "")
@@ -72,6 +68,7 @@ class BoxConnectorAdapter(ConnectorProviderAdapter):
         organization_id: str,
         connection_id: str,
         external_source_id: str | None,
+        credential: dict[str, Any],
         run: str,
     ) -> Session:
         scope = SyncScope(
@@ -79,7 +76,7 @@ class BoxConnectorAdapter(ConnectorProviderAdapter):
             connection_id=UUID(connection_id),
             external_source_id=UUID(external_source_id) if external_source_id else None,
         )
-        return Session(client, config, scope, self._cache, (organization_id, connection_id, run))
+        return Session(client, config, scope, self._folders, credential, run)
 
     async def list_items(
         self,
@@ -111,6 +108,7 @@ class BoxConnectorAdapter(ConnectorProviderAdapter):
                 organization_id,
                 connection_id,
                 external_source_id,
+                decrypted_credential,
                 state["started"],
             )
             items = await walk_step(session, state, limit=max(1, min(page_size, 100)))
@@ -145,8 +143,6 @@ class BoxConnectorAdapter(ConnectorProviderAdapter):
         cursor: dict,
         page_size: int,
     ) -> DeltaPage:
-        if not cursor:
-            return DeltaPage()  # The second page of a full-pass request.
         config = parse_config(decrypted_credential, provider_source_id)
         now = datetime.now(UTC)
         first = cursor.get("phase") == "full"
@@ -161,23 +157,24 @@ class BoxConnectorAdapter(ConnectorProviderAdapter):
             or now - read_at > MAX_POSITION_AGE
             or now - full_at > FULL_PASS_EVERY
         ):
-            return _full_pass_next_run()
+            return DeltaPage(full_pass_needed=True)
         async with self._client(decrypted_credential) as client:
             try:
                 events, following = await delta.stream_position(client, position)
             except (ConnectorPermissionError, BoxRequestError):
-                return _full_pass_next_run()
+                return DeltaPage(full_pass_needed=True)
             if events and following == position:
                 raise ConnectorProviderUnavailableError("Box repeated an event position")
             changes = delta.classify(events)
             if changes.needs_full_pass:
-                return _full_pass_next_run()
+                return DeltaPage(full_pass_needed=True)
             session = self._session(
                 client,
                 config,
                 organization_id,
                 connection_id,
                 external_source_id,
+                decrypted_credential,
                 f"delta:{now.isoformat()}",
             )
             items = [await delta.file_change(session, file_id) for file_id in changes.file_ids]

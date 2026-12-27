@@ -153,7 +153,8 @@ def standard_box() -> FakeBox:
 
 
 def credential(**extra: Any) -> dict[str, Any]:
-    return {"access_token": TOKEN, "folder_ids": ["10"], **extra}
+    base = {"access_token": TOKEN, "connection_scope": f"{ORG}:{CONN}", "folder_ids": ["10"]}
+    return {**base, **extra}
 
 
 def call_args(cursor: dict[str, Any], **extra: Any) -> dict[str, Any]:
@@ -192,7 +193,7 @@ async def delta_pass(
     while True:
         page = await adapter.delta_sync(**call_args(cursor, **extra))
         changes.extend(page.items)
-        cursor_after = dict(page.next_cursor or cursor)
+        cursor_after = {} if page.full_pass_needed else dict(page.next_cursor or cursor)
         if not (page.has_more and page.next_cursor is not None):
             return changes, cursor_after
         cursor = dict(page.next_cursor)

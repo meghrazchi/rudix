@@ -1,5 +1,6 @@
 """Box registration: metadata only, no I/O."""
 
+from app.domains.connectors.providers.box.config import DEFAULT_MAX_MB, DEFAULT_TYPES
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderOAuthConfig,
@@ -40,24 +41,29 @@ REGISTRATION = ProviderRegistration(
                 "items": {"type": "string", "pattern": "^[1-9][0-9]{0,19}$"},
                 "minItems": 1,
                 "maxItems": 100,
-                "title": "Folder IDs",
-                "description": "Box folders to index, with their subfolders. 0 is not allowed.",
+                "title": "Folders",
+                "description": "The folders to search, including everything inside them.",
             },
             "file_types": {
                 "type": "array",
                 "items": {"type": "string", "enum": ["pdf", "docx", "txt", "csv", "json"]},
+                "minItems": 1,
+                "default": list(DEFAULT_TYPES),
                 "title": "File types",
-                "description": "Default: pdf, docx, txt, csv.",
+                "description": "Which kinds of files to search.",
             },
             "max_file_size_mb": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 100,
-                "title": "Maximum file size (MB)",
-                "description": "Never above the upload limit of this installation.",
+                "default": DEFAULT_MAX_MB,
+                "title": "Largest file (MB)",
+                "description": "Bigger files are left out, as are files above the upload limit.",
             },
         },
     },
+    source_field="folder_ids",
+    app_console_url="https://account.box.com/developers/console",
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://account.box.com/api/oauth2/authorize",
         token_endpoint="https://api.box.com/oauth2/token",
@@ -66,5 +72,7 @@ REGISTRATION = ProviderRegistration(
         required_scopes=("root_readonly",),
         # root_readwrite: Box requires it to download content. manage_groups: group members.
         optional_scopes=("root_readwrite", "manage_groups"),
+        # Box documents no scope parameter for a refresh.
+        refresh_sends_scope=False,
     ),
 )

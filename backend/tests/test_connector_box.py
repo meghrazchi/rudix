@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from typing import Any
-from unittest.mock import AsyncMock
 
 import httpx
 import pytest
@@ -19,7 +18,6 @@ from app.domains.connectors.providers.box.access import (
 )
 from app.domains.connectors.providers.box.adapter import BoxConnectorAdapter
 from app.domains.connectors.providers.box.client import BoxClient
-from app.domains.connectors.providers.box.collaborations import FolderReaderCache
 from app.domains.connectors.providers.box.plugin import ADAPTER, PROVIDER_KEY
 from app.domains.connectors.providers.box.registration import REGISTRATION
 from app.domains.connectors.providers.box.session import ancestors
@@ -33,6 +31,13 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorRateLimitError,
 )
 from app.domains.connectors.services.provider_registry import default_provider_registry
+from app.domains.connectors.services.setup_schema import (
+    SettingsError,
+    checked_changes,
+    current_settings,
+    missing_settings,
+)
+from tests.connector_contract import setup_problems, shared_state
 from tests.test_connector_box_support import (
     CONN,
     ORG,
@@ -55,7 +60,8 @@ def readers(item: Any) -> set[str]:
 def test_registration_is_discovered_and_read_only_by_default() -> None:
     assert PROVIDER_KEY == REGISTRATION.key == "box"
     assert isinstance(ADAPTER, BoxConnectorAdapter)
-    assert default_provider_registry.require("box") is REGISTRATION
+    registered = default_provider_registry.require("box")
+    assert registered.reports_access and registered.source_field == "folder_ids"
     assert default_provider_registry.validate_scopes("box", None) == ["root_readonly"]
 
 
@@ -231,15 +237,38 @@ def test_access_edge_cases() -> None:
     assert item_access([[]], owner=None).readers == ()
 
 
-def test_folder_cache_is_bounded_and_expires(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(collaborations, "_CACHE_SIZE", 1)
-    cache = FolderReaderCache()
-    cache.put(("a",), [])
-    cache.put(("b",), [])
-    assert cache.get(("a",)) == (False, None)
-    assert cache.get(("b",)) == (True, [])
-    monkeypatch.setattr(collaborations, "_CACHE_SECONDS", -1.0)
-    assert cache.get(("b",)) == (False, None)
+async def test_another_connection_never_sees_remembered_readers() -> None:
+    """Two organizations with the same token and the same folder ids."""
+    box = standard_box()
+    box.page = 1
+    adapter = box.adapter()
+    ours = credential(connection_scope="org-a:1")
+    theirs = credential(connection_scope="org-b:2")
+    first = await adapter.list_items(**call_args({}, decrypted_credential=ours))
+    assert first.next_cursor is not None
+    cursor = first.next_cursor
+    before = await adapter.list_items(**call_args(cursor, decrypted_credential=ours))
+    box.collabs["folder:10"] = [collab(user("999"))]
+    # The same run of the same connection remembers the folder ...
+    again = await adapter.list_items(**call_args(cursor, decrypted_credential=ours))
+    assert readers(again.items[0]) == readers(before.items[0])
+    # ... another connection reads it itself, even with an identical cursor.
+    other = await adapter.list_items(**call_args(cursor, decrypted_credential=theirs))
+    assert readers(other.items[0]) == {"user:100", "user:999"}
+    with pytest.raises(ValueError, match="which connection"):
+        await adapter.list_items(
+            **call_args(cursor, decrypted_credential=credential(connection_scope=""))
+        )
+
+
+def test_setup_asks_only_for_folders() -> None:
+    assert setup_problems(REGISTRATION, ADAPTER) == []
+    assert shared_state(BoxConnectorAdapter()) == []
+    assert missing_settings(REGISTRATION, {}) == ["folder_ids"]
+    values = current_settings(REGISTRATION, {"folder_ids": ["10"]})
+    assert checked_changes(REGISTRATION, values) == values
+    with pytest.raises(SettingsError):
+        checked_changes(REGISTRATION, {"folder_ids": ["0"]})
 
 
 @pytest.mark.parametrize(
@@ -266,6 +295,7 @@ async def test_bad_settings_fail_before_any_request(extra: dict[str, Any]) -> No
 
 
 def test_size_limit_never_exceeds_the_installation_limit() -> None:
+    assert config.limits({})[1] <= config.DEFAULT_MAX_MB * 1024 * 1024
     _, size = config.limits({"max_file_size_mb": 100000})
     assert size <= config.settings.max_upload_size_mb * 1024 * 1024
 
@@ -346,6 +376,10 @@ async def test_depth_limit_and_stale_cursor(monkeypatch: pytest.MonkeyPatch) -> 
         await full_pass(box.adapter())
     with pytest.raises(ConnectorProviderUnavailableError):
         await box.adapter().list_items(**call_args({"phase": "full", "cfg": "other"}))
+    monkeypatch.setattr(walk, "MAX_DEPTH", 50)
+    monkeypatch.setattr(walk, "MAX_PAGES", 1)
+    with pytest.raises(ConnectorProviderUnavailableError, match="does not end"):
+        await full_pass(box.adapter())
 
 
 def test_bad_folder_paths_are_errors() -> None:
@@ -431,23 +465,21 @@ async def test_download_errors_and_endless_redirects() -> None:
             await client.download("1", max_bytes=10)
 
 
-async def test_download_waits_briefly_for_a_file_that_is_not_ready() -> None:
-    answers = [
-        httpx.Response(202, headers={"retry-after": "2"}),
-        httpx.Response(200, content=b"ok"),
-    ]
-    sleep = AsyncMock()
-    transport = httpx.MockTransport(lambda request: answers.pop(0))
-    async with BoxClient(TOKEN, transport=transport, sleep=sleep) as client:
-        assert await client.download("1", max_bytes=10) == b"ok"
-    sleep.assert_awaited_once_with(2)
-    for wait in ("600", "1"):
-        transport = httpx.MockTransport(
-            lambda request, wait=wait: httpx.Response(429, headers={"retry-after": wait})
-        )
-        async with BoxClient(TOKEN, transport=transport, sleep=AsyncMock()) as client:
-            with pytest.raises(ConnectorRateLimitError):
-                await client.download("1", max_bytes=10)
+@pytest.mark.parametrize(
+    ("response", "error"),
+    [
+        (httpx.Response(202, headers={"retry-after": "2"}), ConnectorProviderUnavailableError),
+        (httpx.Response(429, headers={"retry-after": "9"}), ConnectorRateLimitError),
+        (httpx.Response(401), ConnectorAuthError),
+    ],
+)
+async def test_download_failures_reach_the_engine(
+    response: httpx.Response, error: type[Exception]
+) -> None:
+    transport = httpx.MockTransport(lambda request: response)
+    async with BoxClient(TOKEN, transport=transport) as client:
+        with pytest.raises(error):
+            await client.download("1", max_bytes=10)
 
 
 async def test_group_members() -> None:

@@ -72,10 +72,19 @@ async def test_full_delta_and_requested_full_pass(db: SqliteDb) -> None:
     assert (await run())["phase"] == "full"
     assert await live() == {"folder:10", "folder:11", "file:1", "file:3"}
 
-    del box.files["1"]
+    trashed = box.files.pop("1")
     box.event("ITEM_TRASH", "file", "1")
     assert (await run())["phase"] == "delta"
     assert await live() == {"folder:10", "folder:11", "file:3"}
+
+    # Restored with the same content: it comes back.
+    box.files["1"] = trashed
+    box.event("ITEM_UNDELETE_VIA_TRASH", "file", "1")
+    await run()
+    assert "file:1" in await live()
+    box.files.pop("1")
+    box.event("ITEM_TRASH", "file", "1")
+    await run()
 
     # A folder leaves: the delta asks for a full pass, and the next run is one.
     box.folders["11"]["parent_id"] = "20"

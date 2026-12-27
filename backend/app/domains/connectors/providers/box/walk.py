@@ -19,6 +19,8 @@ from app.domains.connectors.services.provider_adapter import (
 )
 
 MAX_DEPTH = 50
+# Stops a listing whose markers go in a circle.
+MAX_PAGES = 200_000
 _FOLDER_FIELDS = "type,id,name,modified_at,etag,owned_by,item_status,path_collection"
 
 
@@ -49,6 +51,9 @@ async def walk_step(
 ) -> list[NormalizedExternalItem]:
     """List one folder page and advance ``state`` in place."""
     items: list[NormalizedExternalItem] = []
+    state["pages"] = state.get("pages", 0) + 1
+    if state["pages"] > MAX_PAGES:
+        raise ConnectorProviderUnavailableError("Box folder listing does not end")
     stack: list[list[Any]] = state["stack"]
     if not stack:
         items.append(await _open_root(session, state, state["roots"].pop(0)))

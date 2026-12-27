@@ -18,7 +18,8 @@ MIME_TYPES: dict[str, str] = {
     "csv": "text/csv",
     "json": "application/json",
 }
-_DEFAULT_TYPES = ("pdf", "docx", "txt", "csv")
+DEFAULT_TYPES = ("pdf", "docx", "txt", "csv")
+DEFAULT_MAX_MB = 25
 _ID = re.compile(r"[0-9]{1,20}")
 MAX_FOLDERS = 100
 # The ingestion bridge refuses anything larger.
@@ -60,12 +61,12 @@ def limits(credential: dict[str, Any]) -> tuple[frozenset[str], int]:
         raise ConnectorContentError(f"Box settings name {len(unknown)} unsupported file types")
     ceiling = min(settings.max_upload_size_mb, _BRIDGE_LIMIT_MB)
     try:
-        size_mb = int(credential.get("max_file_size_mb") or ceiling)
+        size_mb = int(credential.get("max_file_size_mb") or DEFAULT_MAX_MB)
     except (TypeError, ValueError) as exc:
         raise ConnectorContentError("Box maximum file size is not a number") from exc
     if size_mb < 1:
         raise ConnectorContentError("Box maximum file size must be at least 1 MB")
-    return frozenset(types or _DEFAULT_TYPES), min(size_mb, ceiling) * 1024 * 1024
+    return frozenset(types or DEFAULT_TYPES), min(size_mb, ceiling) * 1024 * 1024
 
 
 def parse_config(credential: dict[str, Any], provider_source_id: str | None) -> BoxConfig:

@@ -13,6 +13,7 @@ from app.domains.connectors.providers.box.delta import classify
 from app.domains.connectors.services.provider_adapter import ConnectorProviderUnavailableError
 from tests.test_connector_box_support import (
     FakeBox,
+    call_args,
     credential,
     delta_pass,
     full_pass,
@@ -120,6 +121,7 @@ async def test_untrusted_cursors_ask_for_a_full_pass_without_reading() -> None:
         {"token": "something-else"},
     ]
     box.requests.clear()
+    assert (await box.adapter().delta_sync(**call_args({}))).full_pass_needed
     for stale in old:
         assert (await delta_pass(box.adapter(), stale))[1] == {}
     assert not box.requests
