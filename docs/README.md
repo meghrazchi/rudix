@@ -68,6 +68,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Freshdesk](./connectors/freshdesk.md)
 - [Freshservice](./connectors/freshservice.md)
 - [Front](./connectors/front.md)
+- [GitBook](./connectors/gitbook.md)
 - [GitHub](./connectors/github.md)
 - [Google Cloud Storage](./connectors/google_cloud_storage.md)
 - [GitLab](./connectors/gitlab.md)
