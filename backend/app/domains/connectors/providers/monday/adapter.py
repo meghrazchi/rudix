@@ -8,6 +8,7 @@ from uuid import UUID
 
 import httpx
 
+from app.domains.connectors.providers.monday.access import own_account
 from app.domains.connectors.providers.monday.client import monday_client
 from app.domains.connectors.providers.monday.config import parse_settings, require_boards
 from app.domains.connectors.providers.monday.delta_pass import delta_page
@@ -15,6 +16,7 @@ from app.domains.connectors.providers.monday.download import read_content
 from app.domains.connectors.providers.monday.full_pass import full_page
 from app.domains.connectors.providers.monday.members import read_members
 from app.domains.connectors.providers.monday.normalizer import Scope
+from app.domains.connectors.providers.monday.queries import OWN_ACCOUNT
 from app.domains.connectors.providers.monday.reader import Memory, Reader
 from app.domains.connectors.providers.monday.sources import list_sources
 from app.domains.connectors.schemas.access import GroupMembers
@@ -109,6 +111,11 @@ class MondayConnectorAdapter(ConnectorProviderAdapter):
             return []
         async with monday_client(decrypted_credential, self._transport) as client:
             return await read_members(client, group_ids)
+
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        async with monday_client(decrypted_credential, self._transport) as client:
+            me = (await client.ask(OWN_ACCOUNT)).get("me")
+        return own_account(me)
 
     async def discover_sources(
         self,

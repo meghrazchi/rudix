@@ -7,6 +7,7 @@ from app.domains.connectors.providers.dropbox.config import (
     DEFAULT_MAX_MB,
     MAX_MB,
 )
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderOAuthConfig,
@@ -70,6 +71,11 @@ REGISTRATION = ProviderRegistration(
     source_field="folders",
     reports_access=True,
     app_console_url="https://www.dropbox.com/developers/apps",
+    account_link=ProviderAccountLink(
+        # Without offline access: the token is not needed after one call.
+        scopes=("account_info.read",),
+        authorization_params={},
+    ),
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://www.dropbox.com/oauth2/authorize",
         token_endpoint="https://api.dropboxapi.com/oauth2/token",

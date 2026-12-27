@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderOAuthConfig,
@@ -73,6 +74,14 @@ REGISTRATION = ProviderRegistration(
     source_field="channel_ids",
     app_console_url=(
         "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+    ),
+    account_link=ProviderAccountLink(
+        scopes=("User.Read",),
+        # At the tenant of the connection: that is where guests have the listed id, and
+        # nobody can sign in with an account that is not in it.
+        authorization_endpoint=("https://login.microsoftonline.com/{tenant}/oauth2/v2.0/authorize"),
+        token_endpoint="https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token",
+        endpoint_params={"tenant": r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"},
     ),
     oauth=ProviderOAuthConfig(
         # Teams has no personal accounts, so only work and school accounts may sign in.

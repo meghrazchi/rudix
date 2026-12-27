@@ -159,6 +159,7 @@ DOC_ID = Query("query DocId($ids: [ID!]!) { docs(object_ids: $ids) { id object_i
 DOC_TEXT = Query(
     "query DocText($id: ID!) { export_markdown_from_doc(docId: $id) { success markdown } }"
 )
+OWN_ACCOUNT = Query("query OwnAccount { me { id status } }")
 FILE = Query("query File($ids: [ID!]!) { assets(ids: $ids) { id name file_size public_url } }")
 TEAM_PEOPLE = Query(
     f"""query TeamPeople($ids: [ID!]!, $page: Int!) {{

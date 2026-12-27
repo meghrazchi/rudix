@@ -11,6 +11,7 @@ import httpx
 from app.domains.connectors.providers.github.access import (
     is_public,
     item_access,
+    own_account,
     parse_group_id,
     readers,
 )
@@ -200,6 +201,10 @@ class GitHubAdapter(ConnectorProviderAdapter):
                 if not cut:
                     groups.append(GroupMembers(group_id=group, members=readers(people)))
         return groups
+
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        async with self._client(decrypted_credential) as client:
+            return own_account(await client.get_object("/user"))
 
     async def discover_sources(
         self,

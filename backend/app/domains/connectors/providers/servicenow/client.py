@@ -123,6 +123,26 @@ class ServiceNowClient:
             raise ConnectorContentError("ServiceNow returned a record without a usable id")
         return TablePage(rows=rows, total=response[1], limit=limit)
 
+    async def own_user_id(self) -> str | None:
+        """The person whose token this is. The instance itself puts the id into the query."""
+        rows, total = await self._get(
+            "sys_user",
+            {
+                "sysparm_query": "sys_id=javascript:gs.getUserID()^active=true",
+                "sysparm_fields": "sys_id,active,web_service_access_only",
+                "sysparm_limit": "2",
+                "sysparm_exclude_reference_link": "true",
+                "sysparm_suppress_pagination_header": "true",
+            },
+        )
+        # An instance that does not accept a part of a query leaves it out and answers with
+        # more people. Then nobody is meant.
+        if len(rows) != 1 or total != 1 or value_of(rows[0], "active") != "true":
+            return None
+        user_id = value_of(rows[0], "sys_id") or ""
+        is_service = value_of(rows[0], "web_service_access_only") == "true"
+        return user_id if SYS_ID.fullmatch(user_id) and not is_service else None
+
     async def _get(self, table: str, params: dict[str, str]) -> tuple[list[Row], int]:
         try:
             async with self._http.stream(

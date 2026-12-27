@@ -9,6 +9,7 @@ from app.domains.connectors.providers.monday.config import (
     MAX_MB,
     MIME_TYPES,
 )
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderOAuthConfig,
@@ -116,6 +117,11 @@ REGISTRATION = ProviderRegistration(
     reports_access=True,
     # The Developer Center itself has another address in every account; this page leads there.
     app_console_url="https://developer.monday.com/apps/docs/the-developer-center",
+    account_link=ProviderAccountLink(
+        scopes=("me:read",),
+        # Giving a token back ends the whole permission of that account.
+        shares_grant=True,
+    ),
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://auth.monday.com/oauth2/authorize",
         token_endpoint="https://auth.monday.com/oauth_ms/oauth/token",

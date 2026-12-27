@@ -69,3 +69,10 @@ def item_access(levels: Iterable[list[AccessPrincipal] | None], *, owner: object
     if principal := user_principal(owner):
         readers.append(principal)
     return ItemAccess.restricted(readers)
+
+
+def own_account(user: dict[str, Any]) -> str | None:
+    if user.get("type") != "user" or user.get("status") != "active":
+        return None
+    principal = user_principal(user)
+    return principal.provider_id if principal is not None else None

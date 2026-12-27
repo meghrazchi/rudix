@@ -94,3 +94,8 @@ def _open_board(board: Mapping[str, Any], members: list[AccessPrincipal]) -> Ite
             [*members, AccessPrincipal.group(f"{WORKSPACE_PREFIX}{number}")]
         )
     return ItemAccess.unknown()
+
+
+def own_account(me: Any) -> str | None:
+    principal = person(me)
+    return principal.provider_id if principal is not None else None

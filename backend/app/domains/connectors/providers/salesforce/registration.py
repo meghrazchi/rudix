@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderOAuthConfig,
@@ -102,6 +103,7 @@ REGISTRATION = ProviderRegistration(
         "required": ["my_domain"],
         "additionalProperties": False,
     },
+    account_link=ProviderAccountLink(scopes=("id",)),
     oauth=ProviderOAuthConfig(
         authorization_endpoint=f"{_HOST}/authorize",
         token_endpoint=f"{_HOST}/token",
