@@ -81,13 +81,24 @@ theirs.
 - The sign-in is the only proof. Nobody types an account id, and admins cannot assign one.
 - Only the member who started a sign-in can finish it, once, within a few minutes, in the same
   organization. It cannot be used to connect a source, and a connection's sign-in cannot make a link.
-- Rudix asks the provider who signed in, keeps the account id, and gives the token back. The token is
-  never stored or logged.
+- Rudix asks the provider who signed in and keeps the account id. The token is never stored or logged.
+  It is given back where the provider has an address for that; elsewhere it is only forgotten and ends
+  by itself.
+- An API key acts for its member, so it reads what the member's links open. It cannot make, see, or
+  remove a link.
+- Only sources that the member may see are offered. An existing link stays in the list, so that it can
+  be removed.
+- Jira, monday.com, and Miro keep one permission per account and app. There, owners, admins, people who
+  made a connection of that provider or did its latest sign-in, and the accounts the connections of the
+  organization use are not linked. Use a dedicated account for such connections, also when several
+  organizations share a deployment: each organization knows only its own connections.
 - One account per member and connection, and one member per account and connection.
 - A link opens what its account may read in that one connection. It passes rule 7 like an email does;
   collections, grants and roles still apply.
 - It ends at once when the member removes it or leaves the organization, or when the source is
   disconnected, deleted, or signed in to another tenant or workspace. Cached answers end with it.
+- After a sign-in to another tenant or workspace the stored readers of the connection end too. Its
+  items stay closed until the next full pass, which is planned at once, has read their access.
 - Links are not part of an organization export; members link again after a move.
 - Linking is offered for `enforced` connections of GitHub, GitLab, Bitbucket, Jira, Microsoft Teams,
   Slack, Zendesk, Box, Dropbox, monday.com, Miro, Salesforce, and ServiceNow.

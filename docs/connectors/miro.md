@@ -68,8 +68,10 @@ account (Profile, Linked accounts). They choose the connected team at the sign-i
 another team is refused. A team that lets only admins install apps has to allow the app first.
 
 Miro keeps one token per person, app, and team, and a new sign-in ends the earlier one. Rudix
-therefore offers no link to owners, admins, and the person who made the connection. Nobody else
-should link the account the connection uses, or the source has to be connected again.
+therefore offers no link to owners, admins, and people who made or last
+signed in a connection of this provider, and does not link an account that a connection of the
+organization uses. Use a dedicated account for the connection, also when several organizations share
+a deployment: a second sign-in with the same account can end it.
 
 Members of the board, team and organization are read again after every sync. When they cannot be
 read, the stored members stay for at most seven days. Access through a Space (project), or given

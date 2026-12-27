@@ -3958,13 +3958,14 @@ organization-scoped:
   `{"policy": "record_only" | "enforced" | "open"}`: changes the policy and is audited. A
   connection of another organization answers `404`.
 - `GET /connectors/account-links` (any member): the connected sources where the caller linked their
-  own account or can: `linked_at`, `matched_by_email`, `can_link`; `sees_everything` for owners and
+  own account or can (only sources they may see): `linked_at`, `matched_by_email`, `can_link`; `sees_everything` for owners and
   admins. Nothing about other people.
 - `POST /connectors/{connection_id}/account-link` (any member): `authorization_url` and `expires_at`
   of a sign-in at the provider. The provider returns to `/connectors/oauth/callback`, which hands the
   result to the profile page.
 - `POST /connectors/account-links/complete` with `state` and `code`: finishes the sign-in; only the
-  member who started it can. Answers `connection_id`.
+  member who started it can. Answers `connection_id`. `not_needed` also means that the account is the one a
+  connection uses.
 - `DELETE /connectors/{connection_id}/account-link`: removes the caller's link (204, also when there
   is none).
 - These four use the connector rate limit and refuse API keys and service accounts (403). Errors have

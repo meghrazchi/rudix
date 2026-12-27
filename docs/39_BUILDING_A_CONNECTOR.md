@@ -122,8 +122,13 @@ When readers can lack a verified address, let members prove which account is the
 - Use the address of the tenant when ids of people differ per tenant (`endpoint_params` and
   `account_link_values`).
 - Set `shares_grant` when a second sign-in of the same account, or giving its token back, ends the
-  first one.
-- Never store, log, or return the token. Rudix gives it back after the call.
+  first one. `read_own_account` is then also asked with the credential of the connection and an empty
+  `sign_in`, so that this account is left alone.
+- When the token answer does not name the tenant of a new connection, declare `connected_account` in the
+  OAuth part of the registration: one call after the sign-in whose values are kept with the credential.
+  A change of them ends links and stored readers, like `endpoint_params` and `token_metadata_fields`.
+- Never store, log, or return the token. Rudix gives it back after the call, where
+  the provider has an address for that.
 
 Without `account_link` the connector offers no linking. Add the provider to
 `tests/test_connector_account_link_providers.py`.

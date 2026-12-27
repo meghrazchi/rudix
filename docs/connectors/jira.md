@@ -109,9 +109,10 @@ Other people link their own account (Profile, Linked accounts) before they find 
 access to the connected site; app and portal accounts cannot be linked.
 
 Atlassian keeps one permission per account and app, and a new sign-in replaces it. Rudix therefore
-offers no link to owners, admins, and the person who made the connection. Nobody else should link
-the account the connection uses, because the sync would stop until it is connected again. A
-dedicated account for the connection avoids this.
+offers no link to owners, admins, and people who made or last
+signed in a connection of this provider, and does not link an account that a connection of the
+organization uses. Use a dedicated account for the connection, also when several organizations share
+a deployment: a second sign-in with the same account can end it.
 
 ## Limits
 
