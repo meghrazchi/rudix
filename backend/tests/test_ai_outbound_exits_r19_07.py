@@ -83,6 +83,7 @@ CONNECTOR_CLIENTS = {
     f"domains/connectors/providers/{provider}/client.py"
     for provider in (
         "box",
+        "docusign",
         "dropbox",
         "github",
         "hubspot",

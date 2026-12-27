@@ -52,6 +52,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 
 - [Box](./connectors/box.md)
 - [Confluence](./connectors/confluence.md)
+- [DocuSign](./connectors/docusign.md)
 - [Dropbox](./connectors/dropbox.md)
 - [GitHub](./connectors/github.md)
 - [HubSpot](./connectors/hubspot.md)
