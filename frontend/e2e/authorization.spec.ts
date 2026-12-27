@@ -197,9 +197,7 @@ test("member gets forbidden page at /admin/permissions", async ({ page }) => {
   await page.goto("/admin/people/roles?tab=access");
 
   // Should show a forbidden/access-denied state (not crash)
-  await expect(
-    page.getByText(/forbidden|access denied|permission/i).first(),
-  ).toBeVisible({
+  await expect(page.getByText(/you do not have access/i).first()).toBeVisible({
     timeout: 5000,
   });
 });
