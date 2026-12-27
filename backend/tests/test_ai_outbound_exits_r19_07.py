@@ -100,6 +100,7 @@ CONNECTOR_CLIENTS = {
         "salesforce",
         "servicenow",
         "slack",
+        "smartsheet",
         "zendesk",
         "zoom",
     )
