@@ -26,7 +26,6 @@ from app.domains.connectors.providers.servicenow.cursors import (
 from app.domains.connectors.providers.servicenow.directory import Directory, People
 from app.domains.connectors.providers.servicenow.groups import resolve_groups
 from app.domains.connectors.providers.servicenow.knowledge import (
-    BASE_TABLE,
     Knowledge,
     load_knowledge,
     read_criteria,
@@ -35,9 +34,7 @@ from app.domains.connectors.providers.servicenow.query import (
     SYS_ID,
     Condition,
     Row,
-    after,
     at_least,
-    display_of,
     equals,
     format_time,
     ids_of,
@@ -47,14 +44,12 @@ from app.domains.connectors.providers.servicenow.query import (
 )
 from app.domains.connectors.providers.servicenow.settings import (
     KNOWLEDGE,
-    TABLES,
     ServiceNowSettings,
     parse_settings,
 )
 from app.domains.connectors.providers.servicenow.walker import (
     CREATED,
     UPDATED,
-    HiddenRowsError,
     Walk,
     WalkPage,
     next_page,
@@ -64,7 +59,6 @@ from app.domains.connectors.providers.servicenow.walker import (
 from app.domains.connectors.schemas.access import GroupMembers
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_dict
-from app.domains.connectors.sdk.models import ExternalSource
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
@@ -72,7 +66,6 @@ from app.domains.connectors.services.provider_adapter import (
     DeltaItem,
     DeltaPage,
     ItemPage,
-    SourcePage,
 )
 
 DELETED = "sys_audit_delete"
@@ -103,18 +96,6 @@ class _Seen:
     item: NormalizedExternalItem | None
 
 
-def _narrow(settings: ServiceNowSettings, source_id: str | None) -> ServiceNowSettings:
-    """Only the chosen source: ``kb:<sys_id>`` or ``table:<name>``."""
-    if source_id is None:
-        return settings
-    kind, _, name = source_id.partition(":")
-    if kind == "kb" and SYS_ID.fullmatch(name):
-        return replace(settings, tables=(KNOWLEDGE,), knowledge_base_ids=(name,))
-    if kind == "table" and name in TABLES:
-        return replace(settings, tables=(name,))
-    raise ConnectorContentError("This is not a ServiceNow source")
-
-
 class ServiceNowConnectorAdapter(ConnectorProviderAdapter):
     def __init__(
         self,
@@ -126,7 +107,12 @@ class ServiceNowConnectorAdapter(ConnectorProviderAdapter):
         self._now = now
 
     def _client(self, credential: dict, source_id: str | None = None) -> ServiceNowClient:
-        return ServiceNowClient(_narrow(parse_settings(credential), source_id), self._transport)
+        if source_id is not None:
+            # A change outside one base or table would look like a removal to such a job.
+            raise ConnectorContentError(
+                "ServiceNow is synced as a whole; choose content in settings"
+            )
+        return ServiceNowClient(parse_settings(credential), self._transport)
 
     async def list_items(
         self,
@@ -142,13 +128,11 @@ class ServiceNowConnectorAdapter(ConnectorProviderAdapter):
         target = _Target(organization_id, connection_id, external_source_id)
         async with self._client(decrypted_credential, provider_source_id) as client:
             state = read_cursor(cursor)
-            if state is None:
+            if state is None or state.mode != FULL:
                 # An empty first page: a full pass then always leaves a cursor for the delta.
                 state = await self._new_state(client, FULL)
                 return ItemPage([], state.to_cursor(), True)
-            if state.mode != FULL:
-                raise ConnectorContentError("The ServiceNow cursor belongs to a delta")
-            table = _step(client.settings.tables, state)
+            table = _step(client.settings.tables, state, client.settings)
             page = await next_page(
                 client, _walk(client.settings, table, state), state.position, _limit(page_size)
             )
@@ -174,14 +158,16 @@ class ServiceNowConnectorAdapter(ConnectorProviderAdapter):
         target = _Target(organization_id, connection_id, external_source_id)
         async with self._client(decrypted_credential, provider_source_id) as client:
             state = read_cursor(cursor)
-            if state is None or state.mode != DELTA:
+            if state is not None and state.mode != DELTA:
                 state = await self._new_delta(client, state)
+            if state is None:
+                return DeltaPage(full_pass_needed=True)
             steps = (DELETED, *client.settings.tables)
-            table = _step(steps, state)
+            table = _step(steps, state, client.settings)
             if table == DELETED:
                 items, page = await _deletions(client, state, _limit(page_size))
             else:
-                if state.position is None and state.since:
+                if state.position is None:
                     await require_utc(client, table, UPDATED)
                 page = await next_page(
                     client, _walk(client.settings, table, state), state.position, _limit(page_size)
@@ -212,14 +198,15 @@ class ServiceNowConnectorAdapter(ConnectorProviderAdapter):
             mode=mode,
             started_at=format_time(now),
             scope=hash_dict([settings.fingerprint(), knowledge.fingerprint()]),
+            settings=hash_dict(settings.fingerprint()),
             history_from=format_time(history),
         )
 
-    async def _new_delta(self, client: ServiceNowClient, last: PassState | None) -> PassState:
-        """Changes since the last pass started; everything when settings or bases changed."""
+    async def _new_delta(self, client: ServiceNowClient, last: PassState) -> PassState | None:
+        """Changes since the last pass started; None when settings or bases changed."""
         state = await self._new_state(client, DELTA)
-        if last is None or last.scope != state.scope:
-            return state
+        if last.scope != state.scope:
+            return None
         return replace(state, since=format_time(parse_time(last.started_at) - OVERLAP))
 
     async def _records(
@@ -289,7 +276,7 @@ class ServiceNowConnectorAdapter(ConnectorProviderAdapter):
             page = await client.get_rows(
                 table,
                 [equals("sys_id", sys_id)],
-                fields=_fields(client.settings, table),
+                fields=_fields(table),
                 order=("sys_id",),
                 limit=1,
                 display=True,
@@ -299,7 +286,7 @@ class ServiceNowConnectorAdapter(ConnectorProviderAdapter):
             row = page.rows[0]
             if table == KNOWLEDGE and not normalizer.is_published(row, self._now().date()):
                 return None
-            text = normalizer.record_text(table, row, client.settings)
+            text = normalizer.record_text(table, row)
         return text.encode("utf-8"), f"{table}-{sys_id}.txt", "text/plain"
 
     async def fetch_group_members(
@@ -308,52 +295,20 @@ class ServiceNowConnectorAdapter(ConnectorProviderAdapter):
         async with self._client(decrypted_credential) as client:
             return await resolve_groups(client, group_ids, self._now().date())
 
-    async def discover_sources(
-        self,
-        *,
-        decrypted_credential: dict,
-        query: str | None = None,
-        cursor: str | None = None,
-        page_size: int = 50,
-    ) -> SourcePage:
-        """Knowledge bases by sys_id. ``query`` is matched here and never sent as a query."""
-        conditions = [after("sys_id", cursor)] if cursor else []
-        async with self._client(decrypted_credential) as client:
-            page = await client.get_rows(
-                BASE_TABLE,
-                conditions,
-                fields=("title", "active"),
-                order=("sys_id",),
-                limit=_limit(page_size),
-            )
-            if not page.rows and not page.is_last:
-                raise HiddenRowsError("The connected account cannot see the knowledge bases")
-            url = client.settings.base_url
-        needle = (query or "").strip().casefold()
-        sources = []
-        for row in page.rows:
-            sys_id, title = value_of(row, "sys_id") or "", display_of(row, "title").strip()
-            if value_of(row, "active") != "false" and needle in title.casefold():
-                link = f"{url}/{BASE_TABLE}.do?sys_id={sys_id}"
-                sources.append(
-                    ExternalSource(f"kb:{sys_id}", title or sys_id, "knowledge_base", link)
-                )
-        return SourcePage(sources, None if page.is_last else value_of(page.rows[-1], "sys_id"))
-
 
 def _limit(page_size: int) -> int:
     return max(1, min(page_size, MAX_PAGE_SIZE))
 
 
-def _fields(settings: ServiceNowSettings, table: str) -> tuple[str, ...]:
+def _fields(table: str) -> tuple[str, ...]:
     if table == KNOWLEDGE:
         return normalizer.ARTICLE_FIELDS
-    return normalizer.ticket_fields(settings)
+    return normalizer.TICKET_QUERY_FIELDS
 
 
-def _step(steps: Sequence[str], state: PassState) -> str:
-    """The table of this step; the settings may have changed while a pass was waiting."""
-    if not 0 <= state.step < len(steps):
+def _step(steps: Sequence[str], state: PassState, settings: ServiceNowSettings) -> str:
+    """The table of this step. With other settings the number could skip a table."""
+    if state.settings != hash_dict(settings.fingerprint()) or not 0 <= state.step < len(steps):
         raise ConnectorContentError("ServiceNow settings changed during the sync; start it again")
     return steps[state.step]
 
@@ -382,7 +337,7 @@ def _walk(settings: ServiceNowSettings, table: str, state: PassState) -> Walk:
     return Walk(
         table,
         tuple(conditions),
-        _fields(settings, table),
+        _fields(table),
         body_fields=normalizer.BODY_FIELDS,
         display=True,
     )
@@ -405,8 +360,6 @@ async def _deletions(
 ) -> tuple[list[DeltaItem], WalkPage]:
     """Deleted records, when the account may read them; the next full pass finds the others."""
     nothing: tuple[list[DeltaItem], WalkPage] = ([], WalkPage([], None))
-    if not state.since:
-        return nothing
     walk = Walk(
         DELETED,
         (one_of("tablename", client.settings.tables), at_least(CREATED, state.since)),

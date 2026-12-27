@@ -25,9 +25,11 @@ class PassState:
     started_at: str
     # Digest of the settings and of what is known about knowledge bases.
     scope: str
+    # Digest of the settings alone: a pass must end with the settings it started with.
+    settings: str = ""
     # Oldest ticket update to keep.
     history_from: str = ""
-    # Delta: lower bound of changes; empty reads everything again.
+    # Delta: lower bound of changes.
     since: str = ""
     step: int = 0
     position: Position | None = None
@@ -37,6 +39,7 @@ class PassState:
             "mode": self.mode,
             "started_at": self.started_at,
             "scope": self.scope,
+            "settings": self.settings,
             "history_from": self.history_from,
             "since": self.since,
             "step": self.step,
@@ -47,7 +50,7 @@ class PassState:
 
 
 def read_cursor(cursor: dict[str, Any]) -> PassState | None:
-    """None for a cursor that is empty or not ours: the pass then reads everything."""
+    """None for a cursor that is empty, damaged, or not ours: a full pass is needed."""
     if cursor.get("mode") not in (FULL, DELTA, DONE):
         return None
     try:
@@ -57,12 +60,13 @@ def read_cursor(cursor: dict[str, Any]) -> PassState | None:
             mode=cursor["mode"],
             started_at=cursor["started_at"],
             scope=cursor["scope"],
+            settings=cursor["settings"],
             history_from=cursor["history_from"],
             since=cursor["since"],
             step=int(cursor["step"]),
             position=position,
         )
-    except (KeyError, IndexError, TypeError, ValueError) as exc:
-        raise ConnectorContentError("The stored ServiceNow cursor is not valid") from exc
-    parse_time(state.started_at)
+        parse_time(state.started_at)
+    except (KeyError, IndexError, TypeError, ValueError, ConnectorContentError):
+        return None
     return state

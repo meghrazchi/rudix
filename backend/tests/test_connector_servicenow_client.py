@@ -34,7 +34,7 @@ from tests.test_connector_servicenow_fake import credential, sid
     "bad",
     [
         {"instance": "evil.com/"},
-        {"instance": "acme\n"},
+        {"instance": "ac\nme"},
         {"instance": None},
         {"access_token": ""},
         {"access_token": None},
@@ -45,8 +45,7 @@ from tests.test_connector_servicenow_fake import credential, sid
         {"knowledge_base_ids": [sid(n) for n in range(201)]},
         {"history_months": 0},
         {"history_months": True},
-        {"ticket_fields": ["work_notes"]},
-        {"include_comments": "yes"},
+        {"trust_user_emails": "yes"},
         {"ticket_reader_roles": ["admin"]},
     ],
 )
@@ -57,8 +56,8 @@ def test_bad_settings_are_refused(bad: dict[str, Any]) -> None:
 
 
 def test_settings_do_not_depend_on_order() -> None:
-    first = parse_settings(credential(tables=["incident", "kb_knowledge"], ticket_fields=[]))
-    second = parse_settings(credential(tables=["kb_knowledge", "incident"]))
+    first = parse_settings(credential(tables=["incident", "kb_knowledge"], knowledge_base_ids=[]))
+    second = parse_settings(credential(instance=" acme "))
     assert first.fingerprint() == second.fingerprint()
 
 
@@ -157,7 +156,6 @@ def test_article_text_and_dates() -> None:
 
 
 def test_ticket_text_never_holds_work_notes_or_people() -> None:
-    settings = parse_settings(credential())
     row = {
         "number": "INC1",
         "short_description": "Printer",
@@ -168,11 +166,8 @@ def test_ticket_text_never_holds_work_notes_or_people() -> None:
         "work_notes": "secret",
         "caller_id": {"value": sid(1), "display_value": "Ann Example"},
     }
-    assert normalizer.ticket_text(row, settings) == (
+    assert normalizer.ticket_text(row) == (
         "INC1: Printer\n\nState: Resolved\nOpened: 2026-12-01 10:00:00 UTC\n\n"
         "Description:\nBroken\n\nCustomer-visible comments:\n2026-12-01 - Ann (Comments)\nHelp\n"
     )
-    assert "work_notes" not in normalizer.ticket_fields(settings)
-    quiet = parse_settings(credential(include_comments=False))
-    assert "comments" not in normalizer.ticket_fields(quiet)
-    assert "Help" not in normalizer.ticket_text(row, quiet)
+    assert "work_notes" not in normalizer.TICKET_QUERY_FIELDS

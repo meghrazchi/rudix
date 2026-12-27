@@ -5,13 +5,11 @@ from __future__ import annotations
 from app.domains.connectors.providers.servicenow.settings import (
     DEFAULT_HISTORY_MONTHS,
     DEFAULT_TABLES,
-    DEFAULT_TICKET_FIELDS,
     INSTANCE_PATTERN,
     MAX_HISTORY_MONTHS,
     MAX_KNOWLEDGE_BASES,
     READER_ROLES,
     TABLES,
-    TICKET_FIELDS,
 )
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
@@ -25,6 +23,10 @@ _HOST = "https://{instance}.service-now.com"
 REGISTRATION = ProviderRegistration(
     key="servicenow",
     display_name="ServiceNow",
+    app_console_url=(
+        "https://www.servicenow.com/docs/r/platform-security/authentication/"
+        "t_CreateEndpointforExternalClients.html"
+    ),
     capabilities=ProviderCapabilities(
         auth_type=ConnectorAuthType.oauth2,
         capabilities=frozenset(
@@ -50,43 +52,32 @@ REGISTRATION = ProviderRegistration(
             "instance": {
                 "type": "string",
                 "pattern": f"^{INSTANCE_PATTERN}$",
-                "title": "Instance name",
-                "description": "The part before .service-now.com, for example acme.",
+                "title": "ServiceNow address",
+                "description": "Only the part before .service-now.com, for example acme.",
             },
             "tables": {
                 "type": "array",
                 "items": {"type": "string", "enum": list(TABLES)},
+                "minItems": 1,
                 "default": list(DEFAULT_TABLES),
-                "title": "Content",
-                "description": "Knowledge articles, incidents, problems, and changes to sync.",
+                "title": "What to sync",
+                "description": "Knowledge articles, incidents, problems, or changes.",
             },
             "knowledge_base_ids": {
                 "type": "array",
                 "items": {"type": "string", "pattern": "^[0-9A-Za-z_-]{1,32}$"},
                 "maxItems": MAX_KNOWLEDGE_BASES,
-                "title": "Knowledge base IDs",
-                "description": "sys_id of each knowledge base. Leave blank for all.",
+                "default": [],
+                "title": "Only these knowledge bases",
+                "description": "The ID (sys_id) of each one. Leave empty for all.",
             },
             "history_months": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": MAX_HISTORY_MONTHS,
                 "default": DEFAULT_HISTORY_MONTHS,
-                "title": "Ticket history (months)",
-                "description": "Tickets not updated for longer are left out.",
-            },
-            "ticket_fields": {
-                "type": "array",
-                "items": {"type": "string", "enum": list(TICKET_FIELDS)},
-                "default": list(DEFAULT_TICKET_FIELDS),
-                "title": "Ticket fields",
-                "description": "Fields added to the text of a ticket.",
-            },
-            "include_comments": {
-                "type": "boolean",
-                "default": True,
-                "title": "Include customer-visible comments",
-                "description": "Work notes are never read.",
+                "title": "Months of tickets",
+                "description": "Older tickets without changes are left out.",
             },
             "ticket_reader_roles": {
                 "type": "array",
@@ -115,5 +106,6 @@ REGISTRATION = ProviderRegistration(
         token_endpoint=f"{_HOST}/oauth_token.do",
         # Scopes are set on the application in ServiceNow, not asked for here.
         endpoint_params={"instance": INSTANCE_PATTERN},
+        exchange_sends=("state",),
     ),
 )

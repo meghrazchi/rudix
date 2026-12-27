@@ -182,7 +182,9 @@ def adapter_for(fake: FakeServiceNow, now: datetime = NOW) -> ServiceNowConnecto
     return ServiceNowConnectorAdapter(transport=transport, now=lambda: now)
 
 
-def _call(cursor: dict, page_size: int, source: str | None, config: dict) -> dict[str, Any]:
+def call_arguments(
+    cursor: dict, page_size: int, source: str | None, config: dict
+) -> dict[str, Any]:
     return {
         "organization_id": ORG,
         "connection_id": CONNECTION,
@@ -208,7 +210,7 @@ async def full(
     cursor: dict[str, Any] = {}
     items: dict[str, Any] = {}
     for count in range(60):
-        page = await adapter.list_items(**_call(cursor, page_size, source, config))
+        page = await adapter.list_items(**call_arguments(cursor, page_size, source, config))
         items.update({item.provider_item_id: item for item in page.items})
         if not page.has_more:
             assert page.next_cursor is None
@@ -230,7 +232,7 @@ async def delta(
     adapter = adapter_for(fake, now)
     items: dict[str, DeltaItem] = {}
     for _ in range(60):
-        page = await adapter.delta_sync(**_call(cursor, page_size, None, config))
+        page = await adapter.delta_sync(**call_arguments(cursor, page_size, None, config))
         items.update({item.provider_item_id: item for item in page.items})
         assert page.next_cursor is not None
         cursor = page.next_cursor

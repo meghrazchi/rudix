@@ -42,17 +42,20 @@ ARTICLE_FIELDS = (
     "valid_to",
     *ARTICLE_ACCESS_FIELDS,
 )
+# The caller and the opener decide who may read; their names are not in the text.
+TICKET_QUERY_FIELDS = (
+    "number",
+    "short_description",
+    "sys_domain",
+    "caller_id",
+    "opened_by",
+    "comments",
+    *TICKET_FIELDS,
+)
 BODY_FIELDS = frozenset({"text", "wiki", "comments", "description", "close_notes"})
-_TIMES = frozenset({"opened_at", "resolved_at"})
+_TIMES = frozenset({"opened_at"})
 _LONG = ("description", "close_notes")
 _MAX_TITLE = 500
-
-
-def ticket_fields(settings: ServiceNowSettings) -> tuple[str, ...]:
-    """The fields to ask for: chosen ones, and those that decide access."""
-    comments = ("comments",) if settings.include_comments else ()
-    needed = ("number", "short_description", "sys_domain", "caller_id", "opened_by")
-    return (*needed, *settings.ticket_fields, *comments)
 
 
 def item_id(table: str, sys_id: str) -> str:
@@ -91,29 +94,29 @@ def article_text(row: Row) -> str:
     )
 
 
-def ticket_text(row: Row, settings: ServiceNowSettings) -> str:
+def ticket_text(row: Row) -> str:
     """Times come from the stored value, so a display format does not change the text."""
     short: dict[str, str | None] = {}
     sections: list[str] = []
-    for name in settings.ticket_fields:
+    for name, label in TICKET_FIELDS.items():
         if name in _LONG:
             text = display_of(row, name).strip()
             if text:
-                sections.append(f"{TICKET_FIELDS[name]}:\n{text}")
+                sections.append(f"{label}:\n{text}")
         elif name in _TIMES:
             stored = value_of(row, name)
-            short[TICKET_FIELDS[name]] = f"{stored} UTC" if stored else None
+            short[label] = f"{stored} UTC" if stored else None
         else:
-            short[TICKET_FIELDS[name]] = display_of(row, name)
+            short[label] = display_of(row, name)
     # The field "comments" holds only customer-visible entries; work notes are another field.
-    comments = display_of(row, "comments").strip() if settings.include_comments else ""
+    comments = display_of(row, "comments").strip()
     if comments:
         sections.append(f"Customer-visible comments:\n{comments}")
     return render_document(_title(row), fields=short, body="\n\n".join(sections))
 
 
-def record_text(table: str, row: Row, settings: ServiceNowSettings) -> str:
-    return article_text(row) if table == KNOWLEDGE else ticket_text(row, settings)
+def record_text(table: str, row: Row) -> str:
+    return article_text(row) if table == KNOWLEDGE else ticket_text(row)
 
 
 def normalize(
@@ -132,7 +135,7 @@ def normalize(
     is_article = table == KNOWLEDGE
     path = f"kb_view.do?sys_kb_id={sys_id}" if is_article else f"{table}.do?sys_id={sys_id}"
     # The body of a record over the size limit was not read, so its time stands in for it.
-    text = f"too large {updated}" if oversized else record_text(table, row, settings)
+    text = f"too large {updated}" if oversized else record_text(table, row)
     return NormalizedExternalItem(
         organization_id=UUID(organization_id),
         connection_id=UUID(connection_id),

@@ -34,25 +34,12 @@ TICKET_FIELDS: dict[str, str] = {
     "state": "State",
     "priority": "Priority",
     "category": "Category",
-    "subcategory": "Subcategory",
-    "assignment_group": "Assignment group",
     "cmdb_ci": "Configuration item",
     "close_code": "Resolution code",
     "opened_at": "Opened",
-    "resolved_at": "Resolved",
     "description": "Description",
     "close_notes": "Resolution notes",
 }
-DEFAULT_TICKET_FIELDS = (
-    "state",
-    "priority",
-    "category",
-    "cmdb_ci",
-    "close_code",
-    "opened_at",
-    "description",
-    "close_notes",
-)
 
 DEFAULT_HISTORY_MONTHS = 24
 MAX_HISTORY_MONTHS = 120
@@ -66,8 +53,6 @@ class ServiceNowSettings:
     tables: tuple[str, ...]
     knowledge_base_ids: tuple[str, ...]
     history_months: int
-    ticket_fields: tuple[str, ...]
-    include_comments: bool
     ticket_reader_roles: tuple[str, ...]
     trust_user_emails: bool
 
@@ -81,8 +66,6 @@ class ServiceNowSettings:
             list(self.tables),
             list(self.knowledge_base_ids),
             self.history_months,
-            list(self.ticket_fields),
-            self.include_comments,
             list(self.ticket_reader_roles),
             self.trust_user_emails,
         ]
@@ -121,7 +104,9 @@ def _flag(raw: Mapping[str, Any], name: str, default: bool) -> bool:
 
 def parse_settings(raw: Mapping[str, Any]) -> ServiceNowSettings:
     instance = raw.get("instance")
-    if not isinstance(instance, str) or re.fullmatch(INSTANCE_PATTERN, instance) is None:
+    # Spaces around it are ignored at sign-in too.
+    instance = instance.strip() if isinstance(instance, str) else ""
+    if re.fullmatch(INSTANCE_PATTERN, instance) is None:
         raise _bad("instance")
     token = raw.get("access_token")
     if not isinstance(token, str) or not token:
@@ -138,8 +123,6 @@ def parse_settings(raw: Mapping[str, Any]) -> ServiceNowSettings:
         tables=_choices(raw, "tables", TABLES, DEFAULT_TABLES),
         knowledge_base_ids=tuple(sorted(set(bases))),
         history_months=months,
-        ticket_fields=_choices(raw, "ticket_fields", TICKET_FIELDS, DEFAULT_TICKET_FIELDS),
-        include_comments=_flag(raw, "include_comments", True),
         ticket_reader_roles=_choices(raw, "ticket_reader_roles", READER_ROLES, ()),
         trust_user_emails=_flag(raw, "trust_user_emails", False),
     )

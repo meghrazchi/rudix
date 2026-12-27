@@ -18,13 +18,14 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorPermissionError,
 )
 from app.models.enums import ExternalItemType
+from tests.connector_contract import shared_state
 from tests.test_connector_servicenow_fake import (
     CONNECTION,
     NOW,
     ORG,
-    SOURCE,
     FakeServiceNow,
     adapter_for,
+    call_arguments,
     credential,
     delta,
     full,
@@ -64,6 +65,7 @@ async def test_contract_and_registration(fake: FakeServiceNow) -> None:
     assert plugin.PROVIDER_KEY == REGISTRATION.key == "servicenow"
     oauth = REGISTRATION.oauth
     assert oauth is not None
+    assert oauth.exchange_sends == ("state",)
     url = oauth.resolve_endpoint(oauth.token_endpoint, {"instance": "acme"})
     assert url == "https://acme.service-now.com/oauth_token.do"
     for bad in ("evil.com/", "a.b", "-a", "a-", "", "A"):
@@ -193,14 +195,34 @@ async def test_refused_table_fails_the_pass(fake: FakeServiceNow) -> None:
         await full(fake)
 
 
-async def test_changed_settings_or_bases_read_everything_again(fake: FakeServiceNow) -> None:
+@pytest.mark.parametrize("change", ["settings", "base", "damaged"])
+async def test_a_delta_that_cannot_tell_everything_asks_for_a_full_pass(
+    fake: FakeServiceNow, change: str
+) -> None:
     _, cursor = await full(fake)
-    changes, cursor = await delta(fake, cursor, now=LATER, ticket_reader_roles=["itil"])
-    assert len(changes) == 8
-    fake.tables["kb_knowledge_base"][0]["active"] = "false"
-    changes, _ = await delta(fake, cursor, now=LATER, ticket_reader_roles=["itil"])
-    assert changes[kb(101)].is_deleted
-    assert not changes[inc(201)].is_deleted
+    config: dict[str, Any] = {"ticket_reader_roles": ["itil"]} if change == "settings" else {}
+    if change == "base":
+        fake.tables["kb_knowledge_base"][0]["active"] = "false"
+    if change == "damaged":
+        cursor["started_at"] = "x"
+    page = await adapter_for(fake, LATER).delta_sync(**call_arguments(cursor, 5, None, config))
+    assert (page.items, page.next_cursor, page.has_more) == ([], None, False)
+    assert page.full_pass_needed
+    items, _ = await full(fake, now=LATER, **config)
+    assert (kb(101) in items) is (change != "base")
+
+
+async def test_connections_with_the_same_token_share_no_text(fake: FakeServiceNow) -> None:
+    """Two organizations on one instance: each call reads ServiceNow again for its own scope."""
+    adapter = adapter_for(fake)
+    ours = credential(connection_scope="org-a:1")
+    theirs = credential(connection_scope="org-b:2")
+    call = {"provider_item_id": kb(101), "mime_type": None}
+    first = await adapter.download_file_content(**call, decrypted_credential=ours)
+    assert first is not None and b"Body 101" in first[0]
+    fake.hidden = {sid(101)}
+    assert await adapter.download_file_content(**call, decrypted_credential=theirs) is None
+    assert shared_state(adapter) == []
 
 
 async def test_moved_article_leaves_a_chosen_base(fake: FakeServiceNow) -> None:
@@ -214,22 +236,26 @@ async def test_moved_article_leaves_a_chosen_base(fake: FakeServiceNow) -> None:
     assert {key: entry.is_deleted for key, entry in changes.items()} == {kb(101): True}
 
 
-async def test_one_source_only(fake: FakeServiceNow) -> None:
-    items, _ = await full(fake, source="table:incident")
-    assert set(items) == {inc(n) for n in (201, 202, 203)}
-    assert str(items[inc(201)].external_source_id) == SOURCE
-    items, _ = await full(fake, source=f"kb:{sid(1)}")
-    assert set(items) == {kb(n) for n in range(101, 106)}
-    for bad in ("table:sys_user", "kb:a^b", "other"):
-        with pytest.raises(ConnectorContentError, match="source"):
-            await full(fake, source=bad)
+async def test_a_job_for_one_source_is_refused(fake: FakeServiceNow) -> None:
+    with pytest.raises(ConnectorContentError, match="as a whole"):
+        await full(fake, source=f"kb:{sid(1)}")
+
+
+async def test_delta_with_many_changes_reads_every_page(fake: FakeServiceNow) -> None:
+    _, cursor = await full(fake)
+    for table in ("kb_knowledge", "incident"):
+        for row in fake.tables[table]:
+            row["sys_updated_on"] = CHANGED
+    changes, _ = await delta(fake, cursor, page_size=1, now=LATER)
+    assert len(changes) == 8
+    assert not any(entry.is_deleted for entry in changes.values())
 
 
 def test_default_clock_is_utc() -> None:
     assert plugin.ADAPTER._now().utcoffset() == timedelta(0)
 
 
-async def test_bad_cursors_are_refused(fake: FakeServiceNow) -> None:
+async def test_a_damaged_cursor_starts_the_pass_again(fake: FakeServiceNow) -> None:
     _, cursor = await full(fake)
     adapter = adapter_for(fake)
     base: dict[str, Any] = {
@@ -240,13 +266,15 @@ async def test_bad_cursors_are_refused(fake: FakeServiceNow) -> None:
         "decrypted_credential": credential(),
         "page_size": 5,
     }
-    for bad in ({"mode": "full"}, {**cursor, "position": ["x"]}, {**cursor, "started_at": "x"}):
-        with pytest.raises(ConnectorContentError, match="not valid"):
-            await adapter.list_items(**base, cursor=bad)
-    with pytest.raises(ConnectorContentError, match="delta"):
-        await adapter.list_items(**base, cursor={**cursor, "mode": "delta"})
+    for bad in ({"mode": "full"}, {**cursor, "position": ["x"]}, {**cursor, "mode": "delta"}):
+        page = await adapter.list_items(**base, cursor=bad)
+        assert (page.items, page.has_more) == ([], True)
+        assert page.next_cursor is not None and page.next_cursor["step"] == 0
     with pytest.raises(ConnectorContentError, match="settings changed"):
         await adapter.list_items(**base, cursor={**cursor, "step": 9})
+    base["decrypted_credential"] = credential(tables=["incident", "problem"])
+    with pytest.raises(ConnectorContentError, match="settings changed"):
+        await adapter.list_items(**base, cursor=cursor)
 
 
 async def test_large_answers_are_split_and_a_huge_record_is_marked(
@@ -303,23 +331,3 @@ async def test_download_gives_the_hashed_text(fake: FakeServiceNow) -> None:
     for bad in ("sys_user:" + sid(1), "incident:a^b", "incident"):
         with pytest.raises(ConnectorContentError, match="not a ServiceNow item"):
             await adapter.download_file_content(provider_item_id=bad, **config)
-
-
-async def test_discovery(fake: FakeServiceNow) -> None:
-    fake.base(2)
-    fake.base(3)
-    fake.tables["kb_knowledge_base"][2]["active"] = "false"
-    adapter = adapter_for(fake)
-    config = {"decrypted_credential": credential(), "page_size": 2}
-    first = await adapter.discover_sources(**config)
-    assert [entry.provider_source_id for entry in first.sources] == [f"kb:{sid(1)}", f"kb:{sid(2)}"]
-    second = await adapter.discover_sources(**config, cursor=first.next_cursor)
-    assert (second.sources, second.next_cursor) == ([], None)
-    found = await adapter.discover_sources(**config, query="base 2^")
-    assert found.sources == []
-    assert "base" not in fake.requests[-1][1]["sysparm_query"]
-    with pytest.raises(ConnectorContentError, match="query value"):
-        await adapter.discover_sources(**config, cursor="a^b")
-    fake.hidden = {sid(1), sid(2)}
-    with pytest.raises(ConnectorContentError, match="cannot see"):
-        await adapter.discover_sources(**config)

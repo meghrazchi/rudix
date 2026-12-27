@@ -8,7 +8,7 @@ Read-only sync of published knowledge articles and tickets (key `servicenow`). I
 | ServiceNow | In Rudix | Notes |
 |---|---|---|
 | `kb_knowledge` | `wiki_page` | Published and not past "valid to"; HTML and wiki text |
-| `incident`, optional `problem`, `change_request` | `issue` | Chosen fields and customer-visible comments |
+| `incident`, optional `problem`, `change_request` | `issue` | Description, state, priority, category, configuration item, resolution, and customer-visible comments |
 
 Not synced: work notes, attachments, the names of callers and assignees as fields, and the
 separate fields of article templates. Comments keep the author line ServiceNow puts above them.
@@ -38,14 +38,14 @@ days, so the connection must be signed in again when the refresh token ends.
 
 ### Settings
 
+Only the address (`instance`) is asked. The rest is under Advanced and has a default.
+
 | Setting | Default | Meaning |
 |---|---|---|
 | `instance` | required | The label before `.service-now.com` |
 | `tables` | articles, incidents | From a fixed list |
 | `knowledge_base_ids` | all | `sys_id` of each base |
 | `history_months` | 24 | Tickets not updated for longer are left out (30-day months) |
-| `ticket_fields` | see the form | From a fixed list |
-| `include_comments` | on | Customer-visible comments |
 | `ticket_reader_roles` | none | Roles whose members may read **every** synced ticket |
 | `trust_user_emails` | off | Match people by the email in `sys_user` |
 
@@ -78,7 +78,7 @@ known reader is `unknown`.
 sent only with `trust_user_emails`. Without it people must link their account.
 
 A changed group, role, or criterion takes effect through the group members in the next run. When a
-base becomes readable or unknown, or is switched off, the next delta reads all content again.
+base becomes readable or unknown, or is switched off, the next delta asks for a full pass.
 
 ## Sync behavior
 
@@ -91,9 +91,9 @@ base becomes readable or unknown, or is switched off, the next delta reads all c
   its time; a difference stops the pass and asks for GMT.
 - A delta covers changes since the last pass started, plus 10 minutes. Retired articles and articles
   moved out of the chosen bases are removed.
-- Deletions come from `sys_audit_delete` when readable. Otherwise, and for articles whose "valid to"
-  day passes, tickets that become too old, and tables removed from the settings, a **full resync** is
-  needed. After changing settings, run one.
+- Deletions come from `sys_audit_delete` when readable. Deletions it does not show, articles whose
+  "valid to" day passes, and tickets that become too old are found by the regular full pass (every
+  `CONNECTOR_SYNC_FULL_PASS_DAYS` days). Changed settings make the next run a full pass.
 - [Rate limits][rate] are rules set by each instance; `Retry-After` is followed.
 - An answer is limited to 32 MB. A single larger record appears without its content.
 
@@ -107,7 +107,6 @@ The tests use an in-memory ServiceNow. Check on a real instance:
   `cannot_read_user_criteria` and `sys_domain`;
 - how the account's time zone changes query times, and the text ServiceNow gives for `comments`;
 - the names and fields of the two `kb_uc_*` tables in the release in use;
-- sign-in when the instance requires `state` in the token request, which Rudix does not send;
 - that the standard rule for callers and openers of incidents was not made stricter.
 
 [acl]: https://www.servicenow.com/docs/r/zurich/platform-security/access-control/query-acl-rule.html
