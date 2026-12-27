@@ -8,7 +8,7 @@ import re
 from datetime import datetime
 from typing import Any
 
-from tests.connector_simulation.oauth import SignIn
+from tests.connector_simulation.oauth import Revoke, SignIn
 from tests.connector_simulation.service import PUBLIC, Arrives, Expect, Service, iso
 from tests.connector_simulation.wire import Answer, Call, check, route
 from tests.test_connector_monday_graphql import execute
@@ -44,6 +44,12 @@ class Monday(Service):
         pkce=True,
         rotates=True,
         expires_in=86400,
+        revoke=Revoke(
+            "POST",
+            "https://auth.monday.com/oauth_ms/oauth/revoke",
+            "json",
+            answer={"success": True},
+        ),
         answer=lambda: {"token_type": "bearer", "region": "us"},
     )
     api_hosts = frozenset({"api.monday.com"})

@@ -193,6 +193,13 @@ async def test_exchange_sends_nothing_extra_by_default(monkeypatch: pytest.Monke
         ("bearer_post", "POST", "Bearer tok", ""),
         ("bearer_delete", "DELETE", "Bearer tok", ""),
         ("client_delete", "DELETE", "Basic Y2lkOnNlYw==", '{"access_token":"tok"}'),
+        ("client_form", "POST", "Basic Y2lkOnNlYw==", "token=tok"),
+        (
+            "json",
+            "POST",
+            None,
+            '{"token":"tok","token_type_hint":"access_token","client_id":"cid","client_secret":"sec"}',
+        ),
     ],
 )
 async def test_revocation_styles(

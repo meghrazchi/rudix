@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from typing import Any
 from urllib.parse import unquote
 
-from tests.connector_simulation.oauth import SignIn
+from tests.connector_simulation.oauth import Revoke, SignIn
 from tests.connector_simulation.service import Arrives, Expect, Service, iso
 from tests.connector_simulation.wire import Answer, Call, check, route
 
@@ -41,6 +41,14 @@ class Zoom(Service):
         scopes=_GRANTED,
         client_auth="basic",
         rotates=True,
+        # Only access tokens are documented here.
+        revoke=Revoke(
+            "POST",
+            "https://zoom.us/oauth/revoke",
+            "basic_form",
+            gives_back=("access",),
+            answer={"status": "success"},
+        ),
         answer=lambda: {"scope": " ".join(_GRANTED), "api_url": "https://api.zoom.us"},
     )
     # Downloads need the token too, also after the redirect to another host of Zoom.

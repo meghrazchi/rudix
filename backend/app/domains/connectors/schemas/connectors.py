@@ -86,9 +86,16 @@ class ProviderOAuthConfig(BaseModel):
     # How a token is given back on disconnect. ``form``: RFC 7009. ``bearer``: the token signs
     # its own revocation (Dropbox: POST, Zendesk: DELETE). ``client``: DELETE with the client's
     # basic auth and the token as JSON (GitHub; ``{client_id}`` in the endpoint is filled in),
-    # or POST (Notion).
+    # or POST (Notion). ``client_form``: a form with only the token, and the client's basic auth
+    # (Zoom). ``json``: the fields of ``form`` as JSON (monday.com).
     revoke_style: Literal[
-        "form", "bearer_post", "bearer_delete", "client_delete", "client_post"
+        "form",
+        "bearer_post",
+        "bearer_delete",
+        "client_delete",
+        "client_post",
+        "client_form",
+        "json",
     ] = "form"
     # Providers with one host per customer: endpoints contain ``{name}`` and the value comes
     # from the connection's config. Maps each name to the pattern its value must fully match;

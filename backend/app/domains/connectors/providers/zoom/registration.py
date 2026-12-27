@@ -65,9 +65,8 @@ REGISTRATION = ProviderRegistration(
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://zoom.us/oauth/authorize",
         token_endpoint="https://zoom.us/oauth/token",
-        # Zoom takes a token back only as a form with the client's basic auth, which no
-        # ``revoke_style`` sends; see docs/connectors/zoom.md.
-        revoke_endpoint=None,
+        revoke_endpoint="https://zoom.us/oauth/revoke",
+        revoke_style="client_form",
         token_endpoint_auth_method="client_secret_basic",
         default_scopes=SCOPES,
         required_scopes=SCOPES,

@@ -108,9 +108,9 @@ monday.com keeps for it.
 - The token goes to `api.monday.com` only. Files are read without it, from the short-lived
   address monday.com names, and only from `monday.com` and `amazonaws.com` hosts over HTTPS.
   Redirects are not followed.
-- **Disconnecting does not end the grant at monday.com.** Its revocation endpoint expects a JSON
-  body with the client secret, which the shared sign-in client cannot send. Rudix deletes its
-  tokens; to end the grant, remove the app in monday.com.
+- Disconnecting gives the refresh token back to monday.com, which ends the whole authorization:
+  no token of it works any more. Rudix then deletes its own copies. The app stays listed in
+  monday.com until somebody uninstalls it there.
 
 ## What the tests cannot prove
 

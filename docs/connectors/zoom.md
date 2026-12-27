@@ -88,10 +88,9 @@ There is nothing to pick: signing in is the whole setup.
 
 ## Disconnecting
 
-Rudix stops using its tokens but does not revoke them at Zoom, where the refresh token stays valid
-for up to 90 days. Zoom takes a token back only as a form with
-the client's basic authentication, which the shared sign-in code cannot send yet. Remove the app under
-**Added Apps** in the Zoom App Marketplace to end the access there as well.
+Rudix gives the access token back to Zoom (`POST https://zoom.us/oauth/revoke`) and deletes its own
+copies of both tokens. Zoom documents this for access tokens only and does not say whether the refresh
+token ends with it. To be sure, also remove the app under **Added Apps** in the Zoom App Marketplace.
 
 ## Not included: Zoom Canvas (Docs) and My Notes
 

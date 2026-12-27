@@ -119,9 +119,8 @@ REGISTRATION = ProviderRegistration(
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://auth.monday.com/oauth2/authorize",
         token_endpoint="https://auth.monday.com/oauth_ms/oauth/token",
-        # monday.com takes a token back only as JSON with the client secret in the body, which
-        # the shared sign-in client cannot send yet.
-        revoke_endpoint=None,
+        revoke_endpoint="https://auth.monday.com/oauth_ms/oauth/revoke",
+        revoke_style="json",
         default_scopes=_SCOPES,
         required_scopes=_SCOPES,
         use_pkce=True,
