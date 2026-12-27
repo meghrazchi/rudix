@@ -57,6 +57,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [HubSpot](./connectors/hubspot.md)
 - [Jira](./connectors/jira.md)
 - [Microsoft Teams](./connectors/microsoft_teams.md)
+- [monday.com](./connectors/monday.md)
 - [Notion](./connectors/notion.md)
 - [Salesforce](./connectors/salesforce.md)
 - [ServiceNow](./connectors/servicenow.md)

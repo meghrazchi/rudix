@@ -88,6 +88,7 @@ CONNECTOR_CLIENTS = {
         "hubspot",
         "jira",
         "microsoft_teams",
+        "monday",
         "salesforce",
         "servicenow",
         "slack",

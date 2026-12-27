@@ -9,6 +9,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   jira: "Jira",
   "microsoft-sharepoint-onedrive": "SharePoint / OneDrive",
   "microsoft-teams": "Microsoft Teams",
+  monday: "monday.com",
   notion: "Notion",
   salesforce: "Salesforce",
   servicenow: "ServiceNow",
