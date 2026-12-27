@@ -159,7 +159,3 @@ workspace_portability_jobs.created_by_user_id
 authorization_conflicts.decision_log_id @db-only
 authorization_conflicts.deny_id @db-only
 authorization_conflicts.grant_id @db-only
-
-# Drift: the model declares this column with a foreign key, but no migration creates the
-# column (migration 20260605_0003 builds org_model_provider_change_log without it).
-org_model_provider_change_log.org_model_provider_settings_id @model-only
