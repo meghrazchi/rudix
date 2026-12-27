@@ -129,7 +129,7 @@ def _check(response: httpx.Response, answer: Any) -> None:
         wait = str(response.headers.get(_RESET) or "")
         raise ConnectorRateLimitError(
             "The call limit of Contentful is reached.",
-            retry_after_seconds=int(wait)
+            retry_after_seconds=max(1, int(wait))
             if wait.isdigit()
             else parse_retry_after(response.headers, default_seconds=2),
         )

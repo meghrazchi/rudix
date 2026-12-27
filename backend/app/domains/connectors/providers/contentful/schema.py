@@ -52,7 +52,12 @@ def ident(value: object) -> str:
 
 
 def one_line(value: object) -> str:
-    return " ".join(value.split()) if isinstance(value, str) else ""
+    return " ".join(storable(value).split()) if isinstance(value, str) else ""
+
+
+def storable(text: str) -> str:
+    """Without zero characters and half emoji, which no database or file takes."""
+    return text.replace("\x00", "").encode("utf-8", "replace").decode()
 
 
 async def read_types(client: ContentfulClient) -> dict[str, ContentType]:

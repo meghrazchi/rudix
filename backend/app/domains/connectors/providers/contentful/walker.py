@@ -15,7 +15,7 @@ from app.domains.connectors.providers.contentful.client import (
     query_value,
 )
 from app.domains.connectors.providers.contentful.config import Settings
-from app.domains.connectors.providers.contentful.links import locale_query, read_linked
+from app.domains.connectors.providers.contentful.links import read_linked, read_query
 from app.domains.connectors.providers.contentful.normalizer import (
     Scope,
     asset_file,
@@ -70,6 +70,7 @@ class Walker:
             if not state.get("next"):
                 step += 1
                 state.pop("restarted", None)
+                state.pop("limit", None)
             state["step"] = step
         state["done"] = step >= len(steps)
         return items, state
@@ -80,12 +81,13 @@ class Walker:
         limit = min(int(state.get("limit") or MAX_PAGE), max(1, size))
         token = state.get("next")
         while True:
-            query = {"cursor": "true", "limit": str(limit)}
+            # The position holds every other parameter of the first request.
+            query = {"limit": str(limit)}
             if token:
                 query["pageNext"] = str(token)
             else:
-                query["order"] = "sys.createdAt"
-                query.update(locale_query(self.settings.locale, asset=kind == ASSETS))
+                query.update(cursor="true", order="sys.createdAt")
+                query.update(read_query(self.settings.locale, asset=kind == ASSETS))
                 if kind != ASSETS:
                     query["content_type"] = kind
             try:
@@ -111,16 +113,19 @@ class Walker:
         state["next"] = following
         rows = [row for row in dicts(answer.get("items"), path) if ident(row)]
         if kind == ASSETS:
-            return self._assets(rows)
+            return self._assets(rows, state)
         return await self._entries(rows)
 
-    def _assets(self, rows: list[dict[str, Any]]) -> list[NormalizedExternalItem]:
+    def _assets(self, rows: list[dict[str, Any]], state: State) -> list[NormalizedExternalItem]:
         account, settings = self.client.account, self.settings
-        return [
-            asset_item(row, file, self.scope, account, settings)
-            for row in rows
-            if (file := asset_file(row, account, settings))
-        ]
+        items = []
+        for row in rows:
+            if file := asset_file(row, account, settings):
+                items.append(asset_item(row, file, self.scope, account, settings))
+            elif "since" in state and str(row["sys"].get("updatedAt")) > str(state["since"] or ""):
+                # Its file may have been one Rudix took before; a full pass then removes that.
+                state["full"] = True
+        return items
 
     async def _entries(self, rows: list[dict[str, Any]]) -> list[NormalizedExternalItem]:
         source = Source(self.schema, self.settings.locale)
