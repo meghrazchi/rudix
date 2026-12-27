@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from app.core.config import ConnectorOAuthClientSettings
 from app.domains.connectors import provider_discovery
+from app.domains.connectors.providers import register_plugins
 from app.domains.connectors.schemas.access import (
     AccessPrincipal,
     GroupMembers,
@@ -24,6 +25,7 @@ from app.domains.connectors.sdk.transcript import Entry, render_document
 from app.domains.connectors.services import oauth_http_client
 from app.domains.connectors.services.oauth_http_client import HttpOAuthTokenClient
 from app.domains.connectors.services.oauth_lifecycle import OAuthLifecycleError, find_oauth_client
+from app.domains.connectors.services.provider_adapter import SyncAdapterRegistry
 
 
 def test_access_digest_ignores_order_and_duplicates() -> None:
@@ -188,3 +190,10 @@ def test_document_layout_is_stable() -> None:
         "Bo (2026-12-01 10:05 UTC):\nSecond\nline\n"
     )
     assert render_document("T", body=" text ") == "T\n\ntext\n"
+
+
+def test_plugins_are_registered_under_their_key() -> None:
+    module, registry = ModuleType("demo"), SyncAdapterRegistry()
+    module.PROVIDER_KEY, module.ADAPTER = "demo", FakeProviderAdapter()  # type: ignore[attr-defined]
+    register_plugins(registry, [module])
+    assert registry.require("demo") is module.ADAPTER
