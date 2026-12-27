@@ -107,6 +107,7 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "documents.backfill": _route(settings.celery_queue_documents_reindex),
     "safety_evals.run": _route(settings.celery_queue_evaluations),
     "agents.approvals.expire": _route(settings.celery_task_default_queue),
+    "agents.traces.purge": _route(settings.celery_task_default_queue),
     "usage.touch.flush": _route(settings.celery_task_default_queue),
     "documents.reap_stale": _route(settings.celery_task_default_queue),
     "maintenance.retention.purge": _route(settings.celery_task_default_queue),
@@ -202,6 +203,10 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
     "maintenance-retention-purge": {
         "task": "maintenance.retention.purge",
         "schedule": crontab(hour=3, minute=15),
+    },
+    "agents-traces-purge": {
+        "task": "agents.traces.purge",
+        "schedule": crontab(hour=3, minute=30),
     },
     "maintenance-partitions-ensure": {
         "task": "maintenance.partitions.ensure",

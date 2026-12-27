@@ -9,6 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.chat.pipeline.deps import default_deps
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.db.session import get_db_session
@@ -620,7 +621,6 @@ async def create_from_chat_message(
     The message's answer text and its attached citations are copied to the
     new card. The caller can supply a title and optional question override.
     """
-    from app.models.chat import ChatMessage
     from app.models.citation import Citation
 
     org_id = _org_id(principal)
@@ -630,11 +630,12 @@ async def create_from_chat_message(
     if payload.collection_id:
         collection_uuid = _parse_uuid(payload.collection_id, "Collection")
 
-    # Load the chat message within this org context.
     from sqlalchemy import select as sa_select
 
-    msg_result = await db.execute(sa_select(ChatMessage).where(ChatMessage.id == msg_uuid))
-    msg = msg_result.scalar_one_or_none()
+    # Only from the person's own chats; other answers reach a card through feedback review.
+    msg = await default_deps.chat_repository.get_message_for_user(
+        db, message_id=msg_uuid, organization_id=org_id, user_id=user_id
+    )
     if msg is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat message not found")
 

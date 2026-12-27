@@ -98,6 +98,10 @@ Use this sequence for a new provider or a major connector change:
 
 ### Sync runs are failing
 
+A failed sync writes an in-app notice (`connector_sync_issue`) for the organization's active
+owners and admins. A person has at most one unread notice per connection; the next failure after
+it was read writes a new one. The notice names the connection, not the error.
+
 - Check `/api/v1/admin/connectors/health` for provider-specific error codes.
 - Inspect the connector sync run and audit logs for rate limits, skipped items,
   ingestion failures, and OAuth refresh failures.
