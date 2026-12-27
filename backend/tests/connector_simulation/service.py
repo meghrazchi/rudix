@@ -126,6 +126,8 @@ class Service(ABC):
     # Scenario -> why the provider or the connector has no such thing.
     unsupported: ClassVar[dict[str, str]] = {}
     title_limit: ClassVar[int] = 1024
+    # Refusals in a row after which the connector waits.
+    refusals: ClassVar[int] = 1
     # What the answer to a limit of half an hour makes the connector wait.
     long_wait: ClassVar[int] = 1800
 

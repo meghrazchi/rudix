@@ -112,11 +112,12 @@ async def test_short_limit_is_waited_out(world: World, key: str) -> None:
     service = SIMULATIONS[key]("alpha")
     tenant = await world.connect(service)
     fault = Fault(lambda call, clock: service.rate_limited(4), on_list(service), times=2)
+    fault.times += service.refusals - 1
     world.internet.faults = [fault]
     run_id = await world.queue(tenant)
     result = await world.work(tenant, run_id)
     assert (result.status, result.requeue_after_seconds) == ("completed", None)
-    assert fault.hits == 2
+    assert fault.hits == fault.times
     assert 8 <= world.internet.clock.ahead <= 20, "it waited another time than asked"
     await world.check(tenant)
 
@@ -126,7 +127,11 @@ async def test_long_limit_puts_the_run_off(world: World, key: str) -> None:
     service = SIMULATIONS[key]("alpha")
     tenant = await world.connect(service)
     world.internet.faults = [
-        Fault(lambda call, clock: service.rate_limited(1800), on_list(service))
+        Fault(
+            lambda call, clock: service.rate_limited(1800),
+            on_list(service),
+            times=service.refusals,
+        )
     ]
     run_id = await world.queue(tenant)
     result = await world.work(tenant, run_id)

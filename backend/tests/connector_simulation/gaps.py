@@ -16,6 +16,11 @@ ONE_OUTAGE = (
 NEVER_ENDING = f"{ENGINE}limit the time of a whole provider call; today only each read is limited"
 ENDLESS = f"{ENGINE}notice a page cursor that repeats; the connector follows it forever"
 
+# Connectors that reach the wanted result on their own.
+DONE = {
+    # It keeps what it read before the outage and asks again on the next page.
+    "one_outage": frozenset({"slack"}),
+}
 # Scenario -> reason and the connectors it holds for ("*": all but those in ``DONE``).
 GAPS: dict[str, tuple[str, frozenset[str]]] = {
     "one_outage": (ONE_OUTAGE, frozenset({"*"})),
@@ -26,6 +31,8 @@ GAPS: dict[str, tuple[str, frozenset[str]]] = {
 
 def gap(scenario: str, key: str) -> str | None:
     reason, keys = GAPS.get(scenario, ("", frozenset()))
+    if key in DONE.get(scenario, ()):
+        return None
     return reason if keys & {"*", key} else None
 
 
