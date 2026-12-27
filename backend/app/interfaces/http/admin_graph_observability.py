@@ -10,6 +10,7 @@ All data is org-scoped.  Neo4j outage degrades gracefully (telemetry_missing).
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated
 from uuid import UUID
@@ -255,20 +256,18 @@ async def _gather_metrics(
     from_dt: datetime,
     to_dt: datetime,
 ) -> tuple:
-    """Run PostgreSQL and Neo4j metric queries concurrently."""
-    import asyncio
+    """Read the PostgreSQL metrics one after the other and the Neo4j metrics together.
 
-    extraction_task = asyncio.create_task(
-        get_extraction_metrics(db, organization_id=organization_id, from_dt=from_dt, to_dt=to_dt)
+    Both PostgreSQL reads share the session of the request, which allows one query at a time.
+    """
+    extraction = await get_extraction_metrics(
+        db, organization_id=organization_id, from_dt=from_dt, to_dt=to_dt
     )
-    entities_task = asyncio.create_task(get_entity_metrics(organization_id=organization_id))
-    relations_task = asyncio.create_task(get_relation_metrics(organization_id=organization_id))
-    queries_task = asyncio.create_task(
-        get_query_metrics(db, organization_id=organization_id, from_dt=from_dt, to_dt=to_dt)
+    queries = await get_query_metrics(
+        db, organization_id=organization_id, from_dt=from_dt, to_dt=to_dt
     )
-
-    extraction = await extraction_task
-    entities = await entities_task
-    relations = await relations_task
-    queries = await queries_task
+    entities, relations = await asyncio.gather(
+        get_entity_metrics(organization_id=organization_id),
+        get_relation_metrics(organization_id=organization_id),
+    )
     return extraction, entities, relations, queries
