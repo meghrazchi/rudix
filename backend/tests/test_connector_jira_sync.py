@@ -19,6 +19,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorPermissionError,
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
+    SourcePage,
 )
 from app.models.enums import ExternalItemType
 from tests.test_connector_jira_fake import (
@@ -26,6 +27,9 @@ from tests.test_connector_jira_fake import (
     CONNECTION,
     CREDENTIAL,
     ORG,
+    OTHER_CLOUD,
+    OTHER_SITE,
+    SITE,
     FakeJira,
     call,
     comment,
@@ -120,14 +124,16 @@ async def test_permission_change_reads_the_project_again(
     assert "2025-06-01" not in jira.queries[-1]
 
 
-async def test_changed_settings_read_everything_again(
-    jira: FakeJira, clock: list[datetime]
-) -> None:
+async def test_changed_settings_ask_for_a_full_pass(jira: FakeJira) -> None:
     _, cursor = await full_pass(jira)
-    await delta(jira, cursor, {**CREDENTIAL, "jql_filter": "labels = a OR labels = b"})
-    assert jira.queries[-1].startswith(
-        '((project in (10) AND updated >= "2025-06-01 12:00")) AND (labels = a OR labels = b)'
-    )
+    jira.requests.clear()
+    changed = {**CREDENTIAL, "jql_filter": "labels = a OR labels = b"}
+    for old in (cursor, {**cursor, "phase": "delta"}, {**cursor, "v": 0}, {"token": "x"}):
+        page = await jira.adapter.delta_sync(**call(old, changed))
+        assert (page.items, page.full_pass_needed) == ([], True)
+    assert jira.requests == []
+    await full_pass(jira, changed)
+    assert ") AND (labels = a OR labels = b) ORDER BY" in jira.queries[-1]
 
 
 async def test_settings_changed_between_pages_stop_the_run(jira: FakeJira) -> None:
@@ -317,26 +323,44 @@ async def test_unsafe_downloads_are_refused(
 
 
 async def test_projects_can_be_chosen_from_a_list(jira: FakeJira) -> None:
-    seen: list[dict[str, str]] = []
+    seen: list[tuple[str, dict[str, str]]] = []
 
     def answer(request: httpx.Request) -> httpx.Response:
-        seen.append(dict(request.url.params))
+        seen.append((request.url.path.split("/")[3], dict(request.url.params)))
         last = request.url.params["startAt"] != "0"
         values = [{"key": "XY"}] if last else [{"key": "ABC", "name": "Alphabet"}, {}, "x"]
         return httpx.Response(200, json={"values": values, "isLast": last})
 
     jira.answers["project/search"] = answer
-    first = await jira.adapter.discover_sources(
-        decrypted_credential=CREDENTIAL, query=" alpha ", page_size=500
-    )
+
+    async def page(credential: dict[str, Any], **kwargs: Any) -> SourcePage:
+        return await jira.adapter.discover_sources(decrypted_credential=credential, **kwargs)
+
+    first = await page(CREDENTIAL, query=" alpha ", page_size=500)
     assert [(s.provider_source_id, s.name, s.url) for s in first.sources] == [
-        ("ABC", "Alphabet", "https://acme.atlassian.net/browse/ABC")
+        ("acme.atlassian.net/ABC", "Alphabet (ABC)", "https://acme.atlassian.net/browse/ABC")
     ]
-    assert (seen[0]["query"], seen[0]["maxResults"]) == ("alpha", "100")
-    second = await jira.adapter.discover_sources(
-        decrypted_credential=CREDENTIAL, cursor=first.next_cursor
-    )
-    assert (seen[1]["startAt"], second.sources[0].name, second.next_cursor) == ("3", "XY", None)
+    assert (seen[0][1]["query"], seen[0][1]["maxResults"]) == ("alpha", "100")
+    second = await page(CREDENTIAL, cursor=first.next_cursor)
+    assert (seen[1][1]["startAt"], second.next_cursor) == ("3", None)
+
+    # What the list gives is accepted as the setting.
+    chosen = {**CREDENTIAL, "project_keys": [first.sources[0].provider_source_id]}
+    await full_pass(jira, chosen)
+
+    several = {**CREDENTIAL, "accessible_resources": [OTHER_SITE, SITE]}
+    names, cursor, seen[:] = [], None, []
+    while True:
+        found = await page(several, cursor=cursor)
+        names += [source.name for source in found.sources]
+        cursor = found.next_cursor
+        if cursor is None:
+            break
+    assert names[1:3] == ["XY (XY) - acme.atlassian.net", "Alphabet (ABC) - other.atlassian.net"]
+    assert [cloud for cloud, _ in seen] == [CLOUD, CLOUD, OTHER_CLOUD, OTHER_CLOUD]
+
+    jira.fail("project/search", 404)
+    assert (await page(CREDENTIAL, query="none")).sources == []
     jira.reply("project/search", {"values": []})
     with pytest.raises(ConnectorProviderUnavailableError):
-        await jira.adapter.discover_sources(decrypted_credential=CREDENTIAL)
+        await page(CREDENTIAL)

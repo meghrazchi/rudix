@@ -31,6 +31,7 @@ few times in the life of an issue.
    one for `atlassian` is used.
 5. Connect with an account that has the global permission **Administer Jira** and can browse the
    projects. With less, issues sync but their readers stay `unknown` (see Access).
+6. Pick the projects from the list and start. Everything else has a default.
 
 | Scope | Why |
 |---|---|
@@ -47,11 +48,14 @@ Jira. The granular scopes only read; Atlassian marks them as beta.
 
 | Field | Meaning |
 |---|---|
-| `project_keys` | Required, 1 to 50 keys. Empty is an error, never "everything" |
-| `jira_site` | Address of the site. Required when the sign-in covers several Jira sites |
-| `jql_filter` | Narrows the projects. `ORDER BY` and unbalanced brackets or quotes are refused |
-| `include_attachments` | Off by default |
-| `history_months` | Issues changed in this time, 1 to 120, default 12 |
+| `project_keys` | Picked from the list, 1 to 50, such as `acme.atlassian.net/ABC`. A key alone works when the sign-in covers one site. Empty is an error, never "everything" |
+| `include_attachments` | Advanced, off by default |
+| `history_months` | Advanced. Issues changed in this time, 1 to 120, default 12 |
+| `jql_filter` | Advanced, empty by default. Narrows the projects. `ORDER BY` and unbalanced brackets or quotes are refused |
+
+A sign-in can cover several Jira sites. The list then shows the projects of all of them with
+the site's address. One connection reads one site: projects of two sites are refused when the
+sync starts.
 
 The filter is put in brackets behind the project restriction. In addition, an issue of any other
 project in an answer stops the sync.
@@ -62,9 +66,9 @@ project in an answer stops the sync.
   times in the time zone of the signed-in person, to the minute. When that zone is not known,
   the time is moved back 12 more hours, so nothing is missed.
 - Deleted issues, issues moved out of the chosen projects, deleted attachments, and issues that
-  became older than the history are found by a full pass only.
-- Changed settings are applied by the next delta for issues that are added. Issues that no
-  longer match leave with the next full pass.
+  became older than the history are found by the full pass, every
+  `CONNECTOR_SYNC_FULL_PASS_DAYS` days.
+- Changed settings start a full pass.
 - A project that is not found stops the sync. Going on would remove its documents.
 
 ## Access
@@ -81,8 +85,10 @@ security level, who are also in that level.
 | Customers of a service portal | Not a reader: they cannot open Jira itself |
 
 The people behind roles and groups are read again at the end of every run, so a removed member
-loses access without touching the issues. When the permission scheme or the levels change in a
-way that changes reader lists, the next delta reads the whole project again.
+loses access without touching the issues. Members of a Jira group are read once per run and
+kept in memory for at most 15 minutes, separately for each connection. When the permission
+scheme or the levels change in a way that changes reader lists, the next delta reads the whole
+project again.
 
 Access is `unknown` (closed) when:
 

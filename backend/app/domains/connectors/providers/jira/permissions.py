@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
+from uuid import uuid4
 
 from app.domains.connectors.providers.jira.access import (
     UNREADABLE,
@@ -17,6 +19,7 @@ from app.domains.connectors.providers.jira.access import (
 )
 from app.domains.connectors.providers.jira.client import JiraClient, JiraNotFoundError
 from app.domains.connectors.schemas.access import AccessPrincipal, GroupMembers
+from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
@@ -44,9 +47,36 @@ class _Expansion:
     complete: bool
 
 
+class GroupMemory:
+    """Members of Jira groups, remembered for the rest of one sync run of one connection.
+
+    The engine asks for members in small batches. Without this, every batch would read a large
+    group again, person by person.
+    """
+
+    def __init__(self) -> None:
+        self._entries: ScopedMemory[Any] = ScopedMemory(max_entries=500)
+
+    def start_run(self, credential: dict[str, Any]) -> None:
+        """Forget what an earlier run read: somebody may have left a group since."""
+        self._entries.put(credential, "run", uuid4().hex)
+
+    def get(self, credential: dict[str, Any], group_id: str) -> People | None:
+        run = self._entries.get(credential, "run")
+        found: People | None = self._entries.get(credential, (run, group_id)) if run else None
+        return found
+
+    def put(self, credential: dict[str, Any], group_id: str, people: People) -> None:
+        if self._entries.get(credential, "run") is None:
+            self.start_run(credential)  # a long run, or one that another worker began
+        self._entries.put(credential, (self._entries.get(credential, "run"), group_id), people)
+
+
 class PermissionReader:
-    def __init__(self, client: JiraClient) -> None:
+    def __init__(self, client: JiraClient, credential: dict[str, Any], memory: GroupMemory) -> None:
         self._client = client
+        self._credential = credential
+        self._memory = memory
         self._projects: dict[str, ProjectPolicy] = {}
         self._levels: dict[str, Levels] = {}
         self._groups: dict[str, People | None] = {}
@@ -114,20 +144,27 @@ class PermissionReader:
     async def _group(self, group_id: str) -> People | None:
         """The people of a Jira group; None when they cannot be read."""
         if group_id not in self._groups:
+            self._groups[group_id] = await self._read_group(group_id)
+        return self._groups[group_id]
+
+    async def _read_group(self, group_id: str) -> People | None:
+        people = self._memory.get(self._credential, group_id)
+        if people is None:
             try:
                 rows = await self._client.pages(
                     "group/member", key="values", size=50, groupId=group_id
                 )
-                self._groups[group_id] = {
+                people = {
                     account: str(row.get("emailAddress") or "") or None
                     for row in rows
                     if row.get("active") is True and (account := person_id(row))
                 }
             except JiraNotFoundError:
-                self._groups[group_id] = {}  # deleted
+                people = {}  # deleted
             except _UNREADABLE_ERRORS:
-                self._groups[group_id] = None
-        return self._groups[group_id]
+                return None
+            self._memory.put(self._credential, group_id, people)
+        return people
 
     async def _role(self, project_id: str, role_id: str) -> tuple[set[str], set[str], bool]:
         """Accounts and groups of a project role, and whether it could be read."""

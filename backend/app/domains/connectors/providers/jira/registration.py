@@ -12,6 +12,8 @@ from app.models.enums import ConnectorAuthType, ConnectorCapability
 
 DEFAULT_HISTORY_MONTHS = 12
 MAX_HISTORY_MONTHS = 120
+MAX_PROJECTS = 50
+MAX_FILTER_LENGTH = 2000
 
 REGISTRATION = ProviderRegistration(
     key="jira",
@@ -33,10 +35,12 @@ REGISTRATION = ProviderRegistration(
         max_page_size=100,
         notes=(
             "Reads issues with their comments, and attachments if chosen, of the projects you "
-            "name. Sign in as a Jira administrator, or nobody else can find the issues: "
+            "choose. Sign in as a Jira administrator, or nobody else can find the issues: "
             "only administrators can read who may see a project."
         ),
     ),
+    source_field="project_keys",
+    app_console_url="https://developer.atlassian.com/console/myapps/",
     config_schema={
         "type": "object",
         "properties": {
@@ -44,39 +48,30 @@ REGISTRATION = ProviderRegistration(
                 "type": "array",
                 "items": {"type": "string"},
                 "minItems": 1,
-                "title": "Project keys",
-                "description": "Keys of the Jira projects to sync, for example ABC.",
-            },
-            "jira_site": {
-                "type": "string",
-                "format": "uri",
-                "title": "Jira site",
-                "description": (
-                    "Address of the Jira site. Needed only when the sign-in covers several sites."
-                ),
-            },
-            "jql_filter": {
-                "type": "string",
-                "title": "JQL filter",
-                "description": (
-                    "Narrows the chosen projects, for example: issuetype != Sub-task. "
-                    "It cannot add projects. Leave out ORDER BY."
-                ),
+                "maxItems": MAX_PROJECTS,
+                "title": "Projects",
+                "description": "The Jira projects to sync. All must be on the same Jira site.",
             },
             "include_attachments": {
                 "type": "boolean",
-                "title": "Include attachments",
+                "default": False,
+                "title": "Include attached files",
                 "description": "Also sync PDF, Word, text, CSV, and JSON files of the issues.",
             },
             "history_months": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": MAX_HISTORY_MONTHS,
-                "title": "History in months",
-                "description": (
-                    "Sync issues changed in this many months. "
-                    f"Leave blank for {DEFAULT_HISTORY_MONTHS}."
-                ),
+                "default": DEFAULT_HISTORY_MONTHS,
+                "title": "How many months back",
+                "description": "Issues that did not change in this time are left out.",
+            },
+            "jql_filter": {
+                "type": "string",
+                "maxLength": MAX_FILTER_LENGTH,
+                "default": "",
+                "title": "Only issues that match",
+                "description": "A Jira search (JQL) without ORDER BY, such as issuetype = Bug.",
             },
         },
         "required": ["project_keys"],

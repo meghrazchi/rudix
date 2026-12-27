@@ -8,7 +8,8 @@ Cursors (``v`` 1):
 - ``idle``: after a delta; only ``started_at`` and the digests.
 
 A delta reads issues updated since ``started_at`` of the run before. A project whose permission
-digest changed is read in full instead, so that every issue gets its new readers.
+digest changed is read in full instead, so that every issue gets its new readers. After a change
+of the settings the delta asks for a full pass.
 """
 
 from __future__ import annotations
@@ -24,8 +25,9 @@ from app.domains.connectors.providers.jira.access import issue_access, issue_lev
 from app.domains.connectors.providers.jira.client import JiraClient, JiraNotFoundError
 from app.domains.connectors.providers.jira.config import (
     SyncSettings,
+    approved_sites,
     build_jql,
-    choose_site,
+    chosen_projects,
     jql_time,
     read_settings,
 )
@@ -44,7 +46,7 @@ from app.domains.connectors.providers.jira.normalizer import (
     normalize_issue,
     parse_time,
 )
-from app.domains.connectors.providers.jira.permissions import PermissionReader
+from app.domains.connectors.providers.jira.permissions import GroupMemory, PermissionReader
 from app.domains.connectors.schemas.access import GroupMembers
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_text
@@ -70,6 +72,11 @@ EMBEDDED_COMMENTS = 20
 
 def _now() -> datetime:
     return datetime.now(UTC)
+
+
+def _fits(cursor: dict[str, Any], settings: SyncSettings) -> bool:
+    """Whether the cursor was written by this version and with the settings of today."""
+    return cursor.get("v") == CURSOR_VERSION and cursor.get("settings") == settings.digest()
 
 
 def _next_cursor(cursor: dict[str, Any], token: str) -> dict[str, Any]:
@@ -101,6 +108,7 @@ async def _comments(client: JiraClient, issue: dict[str, Any]) -> list[dict[str,
 class JiraConnectorAdapter(ConnectorProviderAdapter):
     def __init__(self, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
+        self._groups = GroupMemory()
 
     def _client(self, credential: dict[str, Any], cloud_id: str) -> JiraClient:
         return JiraClient(
@@ -122,13 +130,17 @@ class JiraConnectorAdapter(ConnectorProviderAdapter):
     ) -> ItemPage:
         settings = read_settings(decrypted_credential, provider_source_id)
         async with self._client(decrypted_credential, settings.site.cloud_id) as client:
+            reader = PermissionReader(client, decrypted_credential, self._groups)
             if cursor.get("phase") != "full":
+                self._groups.start_run(decrypted_credential)
                 # The engine keeps the cursor of the last page request, never the first empty
                 # one, so what the first delta needs is prepared in a page of its own.
-                start = await self._begin(client, settings, phase="full", previous={})
+                start = await self._begin(client, reader, settings, phase="full")
                 return ItemPage(items=[], next_cursor=start, has_more=True)
             context = _context(organization_id, connection_id, external_source_id, settings)
-            items, following = await self._page(client, settings, context, cursor, page_size)
+            items, following = await self._page(
+                client, reader, settings, context, cursor, page_size
+            )
         return ItemPage(items=items, next_cursor=following, has_more=following is not None)
 
     async def delta_sync(
@@ -143,11 +155,17 @@ class JiraConnectorAdapter(ConnectorProviderAdapter):
         page_size: int,
     ) -> DeltaPage:
         settings = read_settings(decrypted_credential, provider_source_id)
+        if not _fits(cursor, settings):
+            return DeltaPage(full_pass_needed=True)
         async with self._client(decrypted_credential, settings.site.cloud_id) as client:
+            reader = PermissionReader(client, decrypted_credential, self._groups)
             if cursor.get("phase") != "delta":
-                cursor = await self._begin(client, settings, phase="delta", previous=cursor)
+                self._groups.start_run(decrypted_credential)
+                cursor = await self._begin(client, reader, settings, phase="delta", previous=cursor)
             context = _context(organization_id, connection_id, external_source_id, settings)
-            items, following = await self._page(client, settings, context, cursor, page_size)
+            items, following = await self._page(
+                client, reader, settings, context, cursor, page_size
+            )
         done = {name: cursor[name] for name in ("v", "settings", "started_at", "projects")}
         return DeltaPage(
             items=[DeltaItem(item.provider_item_id, item=item) for item in items],
@@ -158,29 +176,26 @@ class JiraConnectorAdapter(ConnectorProviderAdapter):
     async def _begin(
         self,
         client: JiraClient,
+        reader: PermissionReader,
         settings: SyncSettings,
         *,
         phase: str,
-        previous: dict[str, Any],
+        previous: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """The cursor of the first page: the query, fixed for the whole run."""
         started_at = _now()
-        reader = PermissionReader(client)
         projects: dict[str, str] = {}
         for key in settings.project_keys:
             project_id = await _project_id(client, key)
             projects[project_id] = await reader.digest(project_id)
         zone = await _time_zone(client)
         oldest = jql_time(started_at - timedelta(days=settings.history_months * 365 // 12), zone)
-        windows: dict[str, list[str]] = {oldest: []}
-        if previous.get("v") == CURSOR_VERSION and previous.get("settings") == settings.digest():
-            since = jql_time(parse_time(previous["started_at"]) - OVERLAP, zone)
-            windows.setdefault(since, [])
-            known = previous["projects"]
-        else:
-            since, known = oldest, {}
+        windows: dict[str, list[str]] = {}
         for project_id, digest in projects.items():
-            windows[since if known.get(project_id) == digest else oldest].append(project_id)
+            since = oldest
+            if previous and previous["projects"].get(project_id) == digest:
+                since = jql_time(parse_time(previous["started_at"]) - OVERLAP, zone)
+            windows.setdefault(since, []).append(project_id)
         return {
             "v": CURSOR_VERSION,
             "phase": phase,
@@ -193,12 +208,13 @@ class JiraConnectorAdapter(ConnectorProviderAdapter):
     async def _page(
         self,
         client: JiraClient,
+        reader: PermissionReader,
         settings: SyncSettings,
         context: ItemContext,
         cursor: dict[str, Any],
         page_size: int,
     ) -> tuple[list[NormalizedExternalItem], dict[str, Any] | None]:
-        if cursor.get("v") != CURSOR_VERSION or cursor.get("settings") != settings.digest():
+        if not _fits(cursor, settings):
             raise ConnectorContentError(
                 "The Jira settings changed while a sync was running. Start the sync again."
             )
@@ -209,7 +225,6 @@ class JiraConnectorAdapter(ConnectorProviderAdapter):
             token=cursor.get("token"),
         )
         following = _next_cursor(cursor, token) if token else None
-        reader = PermissionReader(client)
         items: list[NormalizedExternalItem] = []
         for issue in issues:
             project_id = str(check_issue(issue)["project"]["id"])
@@ -250,7 +265,7 @@ class JiraConnectorAdapter(ConnectorProviderAdapter):
         mime_type: str | None,
         decrypted_credential: dict,
     ) -> tuple[bytes, str, str] | None:
-        site = choose_site(decrypted_credential)
+        site, _ = chosen_projects(decrypted_credential)
         issue_id = provider_item_id.removeprefix(ISSUE_PREFIX)
         attachment_id = provider_item_id.removeprefix(ATTACHMENT_PREFIX)
         async with self._client(decrypted_credential, site.cloud_id) as client:
@@ -275,9 +290,10 @@ class JiraConnectorAdapter(ConnectorProviderAdapter):
     async def fetch_group_members(
         self, *, group_ids: Sequence[str], decrypted_credential: dict
     ) -> list[GroupMembers]:
-        site = choose_site(decrypted_credential)
+        site, _ = chosen_projects(decrypted_credential)
         async with self._client(decrypted_credential, site.cloud_id) as client:
-            return await PermissionReader(client).members(group_ids, site.cloud_id)
+            reader = PermissionReader(client, decrypted_credential, self._groups)
+            return await reader.members(group_ids, site.cloud_id)
 
     async def discover_sources(
         self,
@@ -287,32 +303,44 @@ class JiraConnectorAdapter(ConnectorProviderAdapter):
         cursor: str | None = None,
         page_size: int = 50,
     ) -> SourcePage:
-        site = choose_site(decrypted_credential)
-        start = int(cursor) if cursor and cursor.isdigit() else 0
+        """Projects of every approved site, one site after the other."""
+        sites = approved_sites(decrypted_credential)
+        host, _, offset = (cursor or "").partition("/")
+        position = next((n for n, site in enumerate(sites) if site.host == host), 0)
+        site, start = sites[position], int(offset) if offset.isdigit() else 0
         params: dict[str, Any] = {"query": query.strip()} if query and query.strip() else {}
         async with self._client(decrypted_credential, site.cloud_id) as client:
-            data = await client.get(
-                "project/search",
-                startAt=start,
-                maxResults=max(1, min(page_size, MAX_PAGE_SIZE)),
-                orderBy="key",
-                **params,
-            )
+            try:
+                data = await client.get(
+                    "project/search",
+                    startAt=start,
+                    maxResults=max(1, min(page_size, MAX_PAGE_SIZE)),
+                    orderBy="key",
+                    **params,
+                )
+            except JiraNotFoundError:
+                data = {"values": [], "isLast": True}  # documented answer when none matches
         projects = data.get("values")
         if not isinstance(projects, list) or not isinstance(data.get("isLast"), bool):
             raise ConnectorProviderUnavailableError("Jira left out a needed field of a list.")
+        following = None
+        if projects and not data["isLast"]:
+            following = f"{site.host}/{start + len(projects)}"
+        elif position + 1 < len(sites):
+            following = f"{sites[position + 1].host}/0"
+        suffix = f" - {site.host}" if len(sites) > 1 else ""
         return SourcePage(
             sources=[
                 ExternalSource(
-                    provider_source_id=str(project["key"]),
-                    name=str(project.get("name") or project["key"]),
+                    provider_source_id=f"{site.host}/{project['key']}",
+                    name=f"{project.get('name') or project['key']} ({project['key']}){suffix}",
                     source_type="project",
                     url=f"{site.url}/browse/{project['key']}",
                 )
                 for project in projects
                 if isinstance(project, dict) and project.get("key")
             ],
-            next_cursor=None if data["isLast"] or not projects else str(start + len(projects)),
+            next_cursor=following,
         )
 
 

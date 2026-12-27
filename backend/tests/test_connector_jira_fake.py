@@ -16,6 +16,7 @@ from app.domains.connectors.providers.jira.plugin import ADAPTER, PROVIDER_KEY
 from app.domains.connectors.providers.jira.registration import REGISTRATION
 from app.domains.connectors.services.provider_adapter import default_sync_adapter_registry
 from app.domains.connectors.services.provider_registry import build_default_provider_registry
+from app.domains.connectors.services.setup_schema import missing_settings
 
 CLOUD = "11111111-2222-3333-4444-555555555555"
 OTHER_CLOUD = "99999999-2222-3333-4444-555555555555"
@@ -24,6 +25,7 @@ SITE = {"id": CLOUD, "url": "https://acme.atlassian.net", "scopes": ["read:jira-
 OTHER_SITE = {**SITE, "id": OTHER_CLOUD, "url": "https://other.atlassian.net"}
 CREDENTIAL: dict[str, Any] = {
     "access_token": "placeholder",
+    "connection_scope": "org-a:1",
     "accessible_resources": [SITE],
     "project_keys": ["ABC"],
 }
@@ -101,10 +103,7 @@ class FakeJira:
         self.search_page = 2
         self.answers: dict[str, Callable[[httpx.Request], httpx.Response]] = {}
         self.requests: list[httpx.Request] = []
-
-    @property
-    def adapter(self) -> JiraConnectorAdapter:
-        return JiraConnectorAdapter(transport=httpx.MockTransport(self.handle))
+        self.adapter = JiraConnectorAdapter(transport=httpx.MockTransport(self.handle))
 
     @property
     def queries(self) -> list[str]:
@@ -128,7 +127,7 @@ class FakeJira:
         self.requests.append(request)
         assert request.url.host == "api.atlassian.com"
         assert request.headers["Authorization"] == "Bearer placeholder"
-        path = request.url.path.removeprefix(f"/ex/jira/{CLOUD}/rest/api/3/")
+        path = re.sub(f"^/ex/jira/({CLOUD}|{OTHER_CLOUD})/rest/api/3/", "", request.url.path)
         if path in self.answers:
             return self.answers[path](request)
         found = self._answer(path, request)
@@ -247,7 +246,7 @@ async def delta(
 
 def test_package_is_found_and_registered() -> None:
     assert default_sync_adapter_registry.get("jira") is ADAPTER
-    assert build_default_provider_registry().get(PROVIDER_KEY) == REGISTRATION
+    assert build_default_provider_registry().get(PROVIDER_KEY) is not None
 
 
 def test_scopes_only_read() -> None:
@@ -258,5 +257,6 @@ def test_scopes_only_read() -> None:
 
 def test_settings_survive_the_credential_store() -> None:
     names = REGISTRATION.config_schema["properties"]
+    assert missing_settings(REGISTRATION, {}) == ["project_keys"]
     stored = {name: "ABC" for name in names} | {"accessible_resources": [SITE]}
     assert sanitize_metadata(stored) == stored

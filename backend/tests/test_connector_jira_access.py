@@ -97,6 +97,7 @@ async def test_people_of_a_project(jira: FakeJira) -> None:
     }
     jira.groups["g1"] = [person("ann")]
     del jira.roles["5"]
+    await full_pass(jira)
     assert await _members(jira, PROJECT) == {PROJECT: ["ann", "lea", "uma"]}
 
 
@@ -173,6 +174,7 @@ async def test_level_for_the_reporter_needs_the_project_too(jira: FakeJira) -> N
     assert await _access(jira, **SECURED) == _groups(person_in_project)
     assert await _members(jira, person_in_project) == {person_in_project: []}
     jira.groups["g1"].append(person("rita", emailAddress="r@example.com"))
+    await full_pass(jira)
     assert await _members(jira, person_in_project) == {person_in_project: ["rita"]}
     jira.browse = [holder("anyone")]
     assert await _members(jira, person_in_project) == {person_in_project: ["rita"]}
@@ -280,6 +282,25 @@ async def test_deleted_groups_and_projects_admit_nobody(jira: FakeJira) -> None:
     assert await _members(jira, PROJECT) == {PROJECT: []}
     jira.projects.clear()
     assert await _members(jira, PROJECT, LEVEL) == {PROJECT: [], LEVEL: []}
+
+
+async def test_groups_are_read_once_per_run_and_connection(jira: FakeJira) -> None:
+    async def names(credential: dict[str, Any]) -> list[str]:
+        (group,) = await jira.adapter.fetch_group_members(
+            group_ids=[PROJECT], decrypted_credential=credential
+        )
+        return [member.provider_id for member in group.members]
+
+    theirs = {**CREDENTIAL, "connection_scope": "org-b:2"}
+    assert await names(CREDENTIAL) == await names(CREDENTIAL) == ["ann", "bob"]
+    assert jira.calls("group/member") == 1
+    # Same token, other connection: it reads for itself and never gets what we remembered.
+    jira.groups["g1"] = [person("eve")]
+    assert await names(theirs) == ["eve"]
+    assert await names(CREDENTIAL) == ["ann", "bob"]
+    # The next run sees who left.
+    await full_pass(jira)
+    assert await names(CREDENTIAL) == ["eve"]
 
 
 async def test_foreign_group_ids_are_ignored(jira: FakeJira) -> None:

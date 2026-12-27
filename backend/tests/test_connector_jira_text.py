@@ -10,9 +10,10 @@ import pytest
 
 from app.domains.connectors.providers.jira.adf import MAX_DEPTH, adf_to_text, has_media
 from app.domains.connectors.providers.jira.config import (
+    approved_sites,
     build_jql,
     check_filter,
-    choose_site,
+    chosen_projects,
     jql_time,
     read_settings,
 )
@@ -45,20 +46,18 @@ from tests.test_connector_jira_fake import (
 CONTEXT = ItemContext(UUID(ORG), UUID(CONNECTION), None, "https://acme.atlassian.net")
 
 
-@pytest.mark.parametrize("wanted", ["https://other.atlassian.net/jira/x", " OTHER.atlassian.net "])
-def test_site_is_chosen_by_its_address(wanted: str) -> None:
-    site = choose_site({"accessible_resources": [SITE, OTHER_SITE], "jira_site": wanted})
-    assert (site.cloud_id, site.url) == (OTHER_CLOUD, "https://other.atlassian.net")
-
-
-def test_several_sites_need_a_choice() -> None:
-    # What the shared sign-in stored for the first site is not used.
-    credential = {"accessible_resources": [SITE, OTHER_SITE], "cloud_id": CLOUD}
+def test_site_comes_from_the_chosen_projects() -> None:
+    sites = {"accessible_resources": [SITE, OTHER_SITE], "cloud_id": CLOUD}
+    site, keys = chosen_projects({**sites, "project_keys": ["other.atlassian.net/xy", ""]})
+    assert (site.cloud_id, site.url, keys) == (OTHER_CLOUD, OTHER_SITE["url"], ("XY",))
+    # What the shared sign-in stored for the first site is not used as a guess.
+    for keys_ in (["XY"], ["evil.example.com/XY"]):
+        with pytest.raises(ConnectorContentError, match="not clear"):
+            chosen_projects({**sites, "project_keys": keys_})
     with pytest.raises(ConnectorContentError, match="several Jira sites"):
-        choose_site(credential)
-    for wanted in ("https://evil.example.com", "http://[bad"):
-        with pytest.raises(ConnectorContentError, match="not approved"):
-            choose_site({**credential, "jira_site": wanted})
+        chosen_projects(
+            {**sites, "project_keys": ["other.atlassian.net/XY", "acme.atlassian.net/ABC"]}
+        )
 
 
 @pytest.mark.parametrize(
@@ -72,16 +71,17 @@ def test_several_sites_need_a_choice() -> None:
         [{**SITE, "id": "../../evil"}],
         [{**SITE, "url": "http://acme.atlassian.net"}],
         [{**SITE, "url": "https://"}],
+        [{**SITE, "url": "https://[bad"}],
     ],
 )
 def test_no_usable_site_needs_a_new_sign_in(resources: Any) -> None:
     with pytest.raises(ConnectorAuthError):
-        choose_site({"accessible_resources": resources})
+        approved_sites({"accessible_resources": resources})
 
 
 def test_same_site_for_another_product_is_not_a_second_site() -> None:
     wiki = {**OTHER_SITE, "scopes": ["read:confluence-user"]}
-    assert choose_site({"accessible_resources": [wiki, SITE]}).cloud_id == CLOUD
+    assert [s.cloud_id for s in approved_sites({"accessible_resources": [wiki, SITE]})] == [CLOUD]
 
 
 @pytest.mark.parametrize(
@@ -127,7 +127,7 @@ def test_settings_defaults() -> None:
     ],
 )
 def test_filter_cannot_leave_its_brackets(text: str) -> None:
-    with pytest.raises(ConnectorContentError, match="JQL filter"):
+    with pytest.raises(ConnectorContentError, match="Jira search"):
         check_filter(text)
 
 
@@ -142,7 +142,7 @@ def test_good_filters_pass() -> None:
 
 
 def test_query_joins_windows() -> None:
-    query = build_jql({"2026-01-01 00:00": ["11", "10"], "2025-01-01 00:00": []}, "a = 1 OR b = 2")
+    query = build_jql({"2026-01-01 00:00": ["11", "10"]}, "a = 1 OR b = 2")
     assert query == (
         '((project in (10, 11) AND updated >= "2026-01-01 00:00")) AND (a = 1 OR b = 2)'
         " ORDER BY created ASC, key ASC"

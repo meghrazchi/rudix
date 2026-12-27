@@ -11,7 +11,9 @@ from zoneinfo import ZoneInfo
 
 from app.domains.connectors.providers.jira.registration import (
     DEFAULT_HISTORY_MONTHS,
+    MAX_FILTER_LENGTH,
     MAX_HISTORY_MONTHS,
+    MAX_PROJECTS,
 )
 from app.domains.connectors.sdk.content_hash import hash_dict
 from app.domains.connectors.services.provider_adapter import (
@@ -19,9 +21,8 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
 )
 
-MAX_PROJECTS = 50
-MAX_FILTER_LENGTH = 2000
-_PROJECT_KEY = re.compile(r"[A-Z][A-Z0-9_]{0,254}")
+# "acme.atlassian.net/ABC" as the list of choices gives it, or "ABC" when there is one site.
+_PROJECT = re.compile(r"(?:([a-z0-9][a-z0-9.-]{0,252})/)?([A-Za-z][A-Za-z0-9_]{0,254})")
 _CLOUD_ID = re.compile(r"[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}")
 _ORDER_BY = re.compile(r"\border\s+by\b", re.IGNORECASE)
 # The furthest a user's clock can be behind UTC.
@@ -32,6 +33,10 @@ _WESTMOST = timedelta(hours=12)
 class JiraSite:
     cloud_id: str
     url: str
+
+    @property
+    def host(self) -> str:
+        return _host(self.url)
 
 
 @dataclass(frozen=True)
@@ -55,16 +60,15 @@ class SyncSettings:
         )[:16]
 
 
-def _host(url: object) -> str:
-    text = str(url or "").strip()
+def _host(url: str) -> str:
     try:
-        return (urlsplit(text if "//" in text else f"//{text}").hostname or "").lower()
+        return (urlsplit(url).hostname or "").lower()
     except ValueError:
         return ""
 
 
-def choose_site(credential: dict[str, Any]) -> JiraSite:
-    """The Jira site to read. Several sites and no choice is an error, never a guess."""
+def approved_sites(credential: dict[str, Any]) -> list[JiraSite]:
+    """The Jira sites the signed-in person approved, in a stable order."""
     resources = credential.get("accessible_resources")
     sites: dict[str, JiraSite] = {}
     for resource in resources if isinstance(resources, list) else []:
@@ -78,31 +82,37 @@ def choose_site(credential: dict[str, Any]) -> JiraSite:
             sites[cloud_id] = JiraSite(cloud_id=cloud_id, url=url)
     if not sites:
         raise ConnectorAuthError("No Jira site was approved at sign-in. Connect Jira again.")
-    wanted = str(credential.get("jira_site") or "").strip()
-    if wanted:
-        matches = [site for site in sites.values() if _host(site.url) == _host(wanted)]
-        if len(matches) != 1:
-            raise ConnectorContentError(
-                "The chosen Jira site was not approved at sign-in. Check the setting 'Jira site'."
-            )
-        return matches[0]
-    if len(sites) > 1:
-        raise ConnectorContentError(
-            "This sign-in covers several Jira sites. Set 'Jira site' to the address of one."
-        )
-    return next(iter(sites.values()))
+    return sorted(sites.values(), key=lambda site: site.host)
 
 
-def _project_keys(raw: object) -> tuple[str, ...]:
-    values = raw if isinstance(raw, list) else []
-    keys = {str(value).strip().upper() for value in values if str(value).strip()}
-    if not keys:
+def chosen_projects(
+    credential: dict[str, Any], provider_source_id: str | None = None
+) -> tuple[JiraSite, tuple[str, ...]]:
+    """The chosen projects and their site. An unclear site is an error, never a guess."""
+    raw = [provider_source_id] if provider_source_id else credential.get("project_keys")
+    chosen = [str(value).strip() for value in raw] if isinstance(raw, list) else []
+    matches = [_PROJECT.fullmatch(value) for value in chosen if value]
+    if not matches:
         raise ConnectorContentError("Choose at least one Jira project.")
-    if len(keys) > MAX_PROJECTS:
+    if len(matches) > MAX_PROJECTS:
         raise ConnectorContentError(f"At most {MAX_PROJECTS} Jira projects per connection.")
-    if any(_PROJECT_KEY.fullmatch(key) is None for key in keys):
-        raise ConnectorContentError("A Jira project key is not valid.")
-    return tuple(sorted(keys))
+    hosts: set[str] = set()
+    keys: set[str] = set()
+    for match in matches:
+        if match is None:
+            raise ConnectorContentError("A chosen Jira project is not valid.")
+        keys.add(match[2].upper())
+        hosts.add(match[1] or "")
+    sites = [site for site in approved_sites(credential) if hosts <= {"", site.host}]
+    if len(hosts - {""}) > 1:
+        raise ConnectorContentError(
+            "The chosen projects are on several Jira sites. Connect each site on its own."
+        )
+    if len(sites) != 1:
+        raise ConnectorContentError(
+            "The site of the Jira projects is not clear. Choose them again."
+        )
+    return sites[0], tuple(sorted(keys))
 
 
 def _history_months(raw: object) -> int:
@@ -117,7 +127,7 @@ def check_filter(raw: object) -> str:
     """The extra filter, refused when it could close the bracket that is put around it."""
     text = str(raw or "").strip()
     invalid = ConnectorContentError(
-        "The JQL filter is not valid. Check its brackets and quotes, and leave out ORDER BY."
+        "The Jira search is not valid. Check its brackets and quotes, and leave out ORDER BY."
     )
     if len(text) > MAX_FILTER_LENGTH or any(ord(char) < 32 for char in text):
         raise invalid
@@ -147,10 +157,10 @@ def check_filter(raw: object) -> str:
 
 
 def read_settings(credential: dict[str, Any], provider_source_id: str | None) -> SyncSettings:
-    keys = [provider_source_id] if provider_source_id else credential.get("project_keys")
+    site, keys = chosen_projects(credential, provider_source_id)
     return SyncSettings(
-        site=choose_site(credential),
-        project_keys=_project_keys(keys),
+        site=site,
+        project_keys=keys,
         jql_filter=check_filter(credential.get("jql_filter")),
         include_attachments=credential.get("include_attachments") is True,
         history_months=_history_months(credential.get("history_months")),
@@ -180,7 +190,6 @@ def build_jql(windows: dict[str, list[str]], jql_filter: str) -> str:
     parts = [
         f'(project in ({", ".join(sorted(ids))}) AND updated >= "{since}")'
         for since, ids in sorted(windows.items())
-        if ids
     ]
     query = f"({' OR '.join(parts)})"
     if jql_filter:
