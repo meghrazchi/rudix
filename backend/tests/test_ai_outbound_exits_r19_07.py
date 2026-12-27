@@ -91,6 +91,7 @@ CONNECTOR_CLIENTS = {
         "docusign",
         "dropbox",
         "figma",
+        "freshdesk",
         "github",
         "google_cloud_storage",
         "gitlab",
