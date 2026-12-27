@@ -75,6 +75,8 @@ class RunContext:
     incremental: bool
     has_credential: bool
     state: LoopState
+    # Set when the provider refused a download for now; the rest of the page waits.
+    downloads_paused: bool = False
 
     @property
     def mode(self) -> str:

@@ -27,6 +27,8 @@ CIPHER = CredentialCipher(secret="vault-secret", key_id="kv1")
 
 def _credential(payload: Any, auth_type: str, **overrides: Any) -> Any:
     base: dict[str, Any] = {
+        "organization_id": "org",
+        "connection_id": "conn",
         "encrypted_payload": CIPHER.encrypt(json.dumps(payload)).ciphertext,
         "auth_type": auth_type,
         "metadata_json": {"provider_key": "notion", "extra": "meta"},
@@ -70,6 +72,7 @@ def test_sync_vault_decrypt_merges_metadata_and_rejects_bad_input() -> None:
     )
     decrypted = vault.decrypt(credential)
     assert decrypted["api_token"] == "tok"
+    assert decrypted["connection_scope"] == "org:conn"
     assert decrypted["extra"] == "meta" and decrypted["provider_key"] == "notion"
 
     plain = _credential(

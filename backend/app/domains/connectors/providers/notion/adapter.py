@@ -9,11 +9,9 @@ Credential dict shape (OAuth2, stored in decrypted_credential):
         "workspace_id": "workspace-uuid",         # from OAuth callback; used as root_id
         "page_ids": ["page-id"],                   # optional – scope to specific pages
         "database_ids": ["db-id"],                 # optional – scope to specific databases
-        "include_child_pages": true,               # optional, default True
         "include_comments": false,                 # optional, default False
         "include_attachments": false,              # optional, default False
         "max_page_depth": 5,                       # optional, default 5 (block traversal)
-        "import_property_metadata": true,          # optional, default True
     }
 
 Full-sync cursor:  {"start_cursor": null | str}

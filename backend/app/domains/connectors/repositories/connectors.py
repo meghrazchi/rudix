@@ -96,6 +96,7 @@ class ConnectorRepository:
         created_by_user_id: UUID | None = None,
         external_account_id: str | None = None,
         auth_config: dict | None = None,
+        source_access_policy: str = "record_only",
     ) -> ConnectorConnection:
         connection = ConnectorConnection(
             organization_id=organization_id,
@@ -106,6 +107,7 @@ class ConnectorRepository:
             display_name=display_name.strip(),
             status=ConnectorConnectionStatus.active.value,
             auth_config_json=auth_config or {},
+            source_access_policy=str(source_access_policy),
         )
         session.add(connection)
         await session.flush()
@@ -128,6 +130,14 @@ class ConnectorRepository:
             )
         )
         return result.scalar_one_or_none()
+
+    async def lock_connection(self, session: AsyncSession, *, connection_id: UUID) -> None:
+        """Hold the connection's row until the transaction ends (PostgreSQL)."""
+        await session.execute(
+            select(ConnectorConnection.id)
+            .where(ConnectorConnection.id == connection_id)
+            .with_for_update()
+        )
 
     async def update_connection_auth_metadata(
         self,
@@ -641,20 +651,29 @@ class ConnectorRepository:
         reason: str | None = None,
         metadata: dict | None = None,
     ) -> ExternalItemTombstone:
-        tombstone = ExternalItemTombstone(
-            organization_id=organization_id,
-            connection_id=connection_id,
-            external_source_id=external_source_id,
-            sync_run_id=sync_run_id,
-            provider_item_id=provider_item_id,
-            item_type=item_type,
-            source_url=source_url,
-            tombstoned_at=tombstoned_at,
-            last_seen_sync_version=last_seen_sync_version,
-            reason=reason,
-            metadata_json=metadata or {},
+        """Record the removal; one row per item, so a second removal replaces the first."""
+        tombstone = await session.scalar(
+            select(ExternalItemTombstone).where(
+                ExternalItemTombstone.organization_id == organization_id,
+                ExternalItemTombstone.connection_id == connection_id,
+                ExternalItemTombstone.provider_item_id == provider_item_id,
+            )
         )
-        session.add(tombstone)
+        if tombstone is None:
+            tombstone = ExternalItemTombstone(
+                organization_id=organization_id,
+                connection_id=connection_id,
+                provider_item_id=provider_item_id,
+            )
+            session.add(tombstone)
+        tombstone.external_source_id = external_source_id
+        tombstone.sync_run_id = sync_run_id
+        tombstone.item_type = item_type
+        tombstone.source_url = source_url
+        tombstone.tombstoned_at = tombstoned_at
+        tombstone.last_seen_sync_version = last_seen_sync_version
+        tombstone.reason = reason
+        tombstone.metadata_json = metadata or {}
         await session.flush()
         await session.refresh(tombstone)
         return tombstone
@@ -790,3 +809,49 @@ def apply_external_item_fields(external_item: ExternalItem, item: NormalizedExte
     external_item.metadata_json = item.metadata
     external_item.permissions_json = item.permissions
     external_item.deleted_at = None
+    external_item.ingest_pending_at = None
+    external_item.ingest_attempts = 0
+
+
+def refresh_external_item_fields(external_item: ExternalItem, item: NormalizedExternalItem) -> None:
+    """Take over what can change while the content stays the same; writes only differences."""
+    values = {
+        "provider_parent_id": item.provider_parent_id,
+        "root_provider_item_id": item.root_provider_item_id,
+        "title": item.title,
+        "source_url": item.source_url,
+        "visibility": item.visibility.value,
+        "acl_hash": item.acl_hash,
+        "metadata_json": item.metadata,
+        "permissions_json": item.permissions,
+    }
+    for name, value in values.items():
+        if getattr(external_item, name) != value:
+            setattr(external_item, name, value)
+
+
+def normalized_item(external_item: ExternalItem, *, provider_key: str) -> NormalizedExternalItem:
+    """The stored row as the provider item it came from, to ingest it again."""
+    return NormalizedExternalItem.model_validate(
+        {
+            "organization_id": external_item.organization_id,
+            "provider_key": provider_key,
+            "connection_id": external_item.connection_id,
+            "external_source_id": external_item.external_source_id,
+            "collection_id": external_item.collection_id,
+            "provider_item_id": external_item.provider_item_id,
+            "provider_parent_id": external_item.provider_parent_id,
+            "root_provider_item_id": external_item.root_provider_item_id,
+            "item_type": external_item.item_type,
+            "title": external_item.title,
+            "source_url": external_item.source_url,
+            "content_hash": external_item.content_hash,
+            "updated_at": external_item.source_updated_at,
+            "sync_version": external_item.sync_version,
+            "mime_type": external_item.mime_type,
+            "visibility": external_item.visibility,
+            "acl_hash": external_item.acl_hash,
+            "metadata": external_item.metadata_json,
+            "permissions": external_item.permissions_json,
+        }
+    )

@@ -7,13 +7,18 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application import outbox
 from app.core.logging import get_logger, log_connector_event
 from app.domains.admin.services.audit_service import sanitize_metadata
 from app.domains.connectors.audit import ConnectorAuditAction
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorAuthError,
+    ConnectorContentError,
+    ConnectorRateLimitError,
+)
 from app.domains.connectors.services.sync.common import (
     FILE_ITEM_TYPES,
     SyncRunResult,
@@ -27,6 +32,18 @@ if TYPE_CHECKING:
     from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
 
 _logger = get_logger("connectors.sync_engine")
+
+
+def _mark_failed(ext_item: ExternalItem | None) -> None:
+    if ext_item is not None:
+        ext_item.ingest_pending_at = datetime.now(UTC)
+        ext_item.ingest_attempts += 1
+
+
+def _clear_failed(ext_item: ExternalItem | None) -> None:
+    if ext_item is not None:
+        ext_item.ingest_pending_at = None
+        ext_item.ingest_attempts = 0
 
 
 def _provider_key(run: ConnectorSyncRun) -> str | None:
@@ -98,7 +115,9 @@ class SyncWriter:
         """Download and ingest a file-type ExternalItem through the document lifecycle.
 
         Returns (document_id, user_id) when a document is ready for processing so the
-        caller can dispatch the task AFTER the transaction commits. Returns None on skip.
+        caller can dispatch the task AFTER the transaction commits. Returns None on skip and
+        on failure; a failure is remembered on the item and tried again. A rate limit or an
+        expired sign-in is raised: neither is a problem of the item.
         """
         bridge = self.engine.ingestion_bridge
         if bridge is None or norm_item.item_type not in FILE_ITEM_TYPES:
@@ -119,7 +138,11 @@ class SyncWriter:
                 mime_type=norm_item.mime_type,
                 decrypted_credential=decrypted_credential,
             )
+        except (ConnectorRateLimitError, ConnectorAuthError):
+            raise
         except Exception as exc:
+            if not isinstance(exc, ConnectorContentError):
+                _mark_failed(ext_item)
             await self._item_outcome(
                 session,
                 run=run,
@@ -137,6 +160,7 @@ class SyncWriter:
             )
             return None
 
+        _clear_failed(ext_item)
         if download is None:
             await self._item_outcome(
                 session,
@@ -203,6 +227,7 @@ class SyncWriter:
                 return (str(result.document_id), str(uploader_user_id))
             return None
         except Exception as exc:
+            _mark_failed(ext_item)
             await self._item_outcome(
                 session,
                 run=run,
@@ -219,6 +244,22 @@ class SyncWriter:
                 error=str(exc)[:300],
             )
         return None
+
+    async def mark_ingest_pending(
+        self, session: AsyncSession, run: ConnectorSyncRun, norm_item: Any
+    ) -> None:
+        """Leave an item to the end of the run without counting an attempt."""
+        if self.engine.ingestion_bridge is None or norm_item.item_type not in FILE_ITEM_TYPES:
+            return
+        await session.execute(
+            update(ExternalItem)
+            .where(
+                ExternalItem.organization_id == run.organization_id,
+                ExternalItem.connection_id == run.connection_id,
+                ExternalItem.provider_item_id == norm_item.provider_item_id,
+            )
+            .values(ingest_pending_at=datetime.now(UTC))
+        )
 
     # -- run progress and outcomes ---------------------------------------------
 

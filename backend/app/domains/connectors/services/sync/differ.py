@@ -14,6 +14,7 @@ from app.domains.connectors.audit import ConnectorAuditAction
 from app.domains.connectors.repositories.connectors import (
     apply_external_item_fields,
     new_external_item,
+    refresh_external_item_fields,
 )
 from app.domains.connectors.services.provider_adapter import DeltaItem
 from app.domains.connectors.services.sync.common import source_id_str
@@ -24,6 +25,11 @@ from app.models.enums import SyncConflictType
 
 if TYPE_CHECKING:
     from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
+
+
+def is_unchanged(existing: ExternalItem, item: Any) -> bool:
+    """Same content and still live. A removed item that returns is ingested again."""
+    return existing.deleted_at is None and existing.content_hash == item.content_hash
 
 
 class SyncDiffer:
@@ -42,9 +48,10 @@ class SyncDiffer:
             )
         )
         existing = existing_result.scalar_one_or_none()
-        if existing is not None and existing.content_hash == norm_item.content_hash:
+        if existing is not None and is_unchanged(existing, norm_item):
             existing.sync_version = run.sync_version
             await self.detect_unchanged_item_conflicts(session, run, existing, norm_item)
+            refresh_external_item_fields(existing, norm_item)
             await session.flush()
             # Treat as changed if no SourceDocument exists yet (e.g. prior sync had no bridge).
             orphaned_result = await session.execute(
@@ -139,8 +146,9 @@ class SyncDiffer:
                 known[item.provider_item_id] = new_row = new_external_item(versioned)
                 session.add(new_row)
                 changed[item.provider_item_id] = True
-            elif existing.content_hash == item.content_hash:
+            elif is_unchanged(existing, item):
                 await self.detect_unchanged_item_conflicts(session, run, existing, item)
+                refresh_external_item_fields(existing, item)
                 unchanged[item.provider_item_id] = existing
             else:
                 apply_external_item_fields(existing, versioned)
@@ -163,6 +171,12 @@ class SyncDiffer:
         """One UPDATE per page: every item the page returned was seen by this run."""
         if not provider_item_ids:
             return
+        values: dict[str, Any] = {
+            "last_seen_sync_run_id": run.id,
+            "sync_version": run.sync_version,
+        }
+        if run.external_source_id is not None:
+            values["external_source_id"] = run.external_source_id
         await session.execute(
             update(ExternalItem)
             .where(
@@ -170,7 +184,7 @@ class SyncDiffer:
                 ExternalItem.connection_id == run.connection_id,
                 ExternalItem.provider_item_id.in_(provider_item_ids),
             )
-            .values(last_seen_sync_run_id=run.id, sync_version=run.sync_version)
+            .values(**values)
             .execution_options(synchronize_session=False)
         )
 
@@ -180,8 +194,12 @@ class SyncDiffer:
         """Tombstone up to ``limit`` live items this full sync did not see.
 
         Seen means ``last_seen_sync_run_id = run.id`` (persisted per page, so a resumed run
-        keeps what earlier attempts saw); items written by a newer run are left alone.
+        keeps what earlier attempts saw); items written by a newer run are left alone. A run
+        of one source only removes items of that source.
         """
+        source: tuple[Any, ...] = ()
+        if run.external_source_id is not None:
+            source = (ExternalItem.external_source_id == run.external_source_id,)
         result = await session.execute(
             select(ExternalItem)
             .where(
@@ -190,6 +208,7 @@ class SyncDiffer:
                 ExternalItem.deleted_at.is_(None),
                 ExternalItem.sync_version <= run.sync_version,
                 ExternalItem.last_seen_sync_run_id.is_distinct_from(run.id),
+                *source,
             )
             .order_by(ExternalItem.id)
             .limit(limit)

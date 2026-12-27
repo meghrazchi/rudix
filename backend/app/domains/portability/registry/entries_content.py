@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.domains.portability.registry.model import (
+    Policy,
     TableEntry,
     child,
     drop,
@@ -12,6 +13,8 @@ from app.domains.portability.registry.model import (
     target_org,
     tenant,
 )
+
+_SOURCE_ACCESS = "who can see an item in its source; read again by the first sync"
 
 CONTENT: tuple[TableEntry, ...] = (
     tenant("activity_timeline_events"),
@@ -69,8 +72,12 @@ CONTENT: tuple[TableEntry, ...] = (
             "storage_bucket": object_ref(),
         },
     ),
+    tenant("external_group_members", policy=Policy.SKIP, note=_SOURCE_ACCESS),
+    tenant("external_item_access", policy=Policy.SKIP, note=_SOURCE_ACCESS),
+    tenant("external_item_readers", policy=Policy.SKIP, note=_SOURCE_ACCESS),
     tenant("external_item_tombstones"),
     tenant("external_items"),
+    tenant("external_principals", policy=Policy.SKIP, note=_SOURCE_ACCESS),
     tenant(
         "external_sources",
         rules={
