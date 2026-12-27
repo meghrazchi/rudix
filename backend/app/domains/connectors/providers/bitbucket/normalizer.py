@@ -200,9 +200,14 @@ def pull_request_item(
     )
 
 
+# In place of a text; no text of a file holds a zero byte.
+_UNREADABLE = b"\x00unreadable"
+
+
 def file_item(
-    organization_id: str, repository: Repository, path: str, text: bytes, changed_at: str
+    organization_id: str, repository: Repository, path: str, text: bytes | None, changed_at: str
 ) -> NormalizedExternalItem:
+    """``text`` is None for a file that is there and cannot be read now."""
     folder = path.rpartition("/")[0]
     place = f"{quote(repository.full_name)}/src/{quote(repository.branch or 'HEAD', safe='')}"
     return _item(
@@ -212,7 +217,7 @@ def file_item(
         item_type=ExternalItemType.cloud_file,
         title=f"{repository.name}/{path}",
         source_url=f"{SITE}/{place}/{quote(path)}",
-        content_hash=hashlib.sha256(text).hexdigest(),
+        content_hash=hashlib.sha256(_UNREADABLE if text is None else text).hexdigest(),
         updated_at=parse_time(changed_at),
         provider_parent_id=(
             f"folder:{repository.key}:{folder}" if folder else f"repo:{repository.key}"

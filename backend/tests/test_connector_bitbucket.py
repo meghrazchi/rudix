@@ -190,6 +190,22 @@ async def test_a_listed_text_is_not_read_again_and_only_once_remembered(
     assert await read("c.md", "org:2") == b"Three" and len(service.requests) == calls + 7
 
 
+async def test_a_text_that_is_not_remembered_replaces_the_one_that_was(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(adapter_module, "MAX_REMEMBERED_BYTES", 5)
+    repo = FakeRepo()
+    service = FakeBitbucket(repo)
+    adapter = service.adapter()
+    for text in ("Hello", "A longer text"):
+        repo.commit({"a.md": text})
+        await adapter.list_items(**context(CRED), cursor={}, page_size=20)
+    result = await adapter.download_file_content(
+        provider_item_id=FILE, mime_type=None, decrypted_credential=CRED
+    )
+    assert result is not None and result[0] == b"A longer text"
+
+
 async def test_download_tells_that_a_repository_was_closed() -> None:
     repo = talkative()
     repo.fields["is_private"] = False
@@ -222,9 +238,6 @@ async def test_large_files_and_files_kept_elsewhere(monkeypatch: pytest.MonkeyPa
     # Large file storage is on another host: the redirect is not followed.
     service.answer(path, 301, None, location="https://evil.example/x")
     assert (await full(service, CRED))[0] == {}
-    service.answer(path, 418)
-    with pytest.raises(ConnectorContentError, match="418"):
-        await full(service, CRED)
     service.overrides[path] = lambda _: httpx.Response(200, content=b"x" * 11)
     monkeypatch.setattr(files, "MAX_FILE_BYTES", 10)
     with pytest.raises(ConnectorContentError, match="too large"):

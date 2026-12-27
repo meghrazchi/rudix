@@ -112,8 +112,10 @@ the last hour. A 429 waits as long as the answer says, otherwise 15 minutes.
 A first sync of 3,000 files and pull requests takes about three hours for this reason alone. Choose
 repositories with documentation, and leave source code off for large ones.
 
-One repository that cannot be read stops the sync of the connection, because a full pass that leaves it
-out would remove its documents.
+A chosen repository that was deleted, or that the signed-in person may no longer open, is left out. A full
+pass follows, and its documents leave through the usual checks before deletions. When none of the chosen
+repositories can be opened, the sync stops with a message and nothing is removed. A single file that
+Bitbucket refuses keeps its last text; it is read again when it changes and in every full pass.
 
 The token goes only to `api.bitbucket.org`. Addresses of next pages are followed only there, and no
 redirect is followed. Links to items are built for `bitbucket.org`, not taken from answers.

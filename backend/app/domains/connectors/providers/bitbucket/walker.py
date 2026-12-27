@@ -34,7 +34,10 @@ from app.domains.connectors.providers.bitbucket.settings import (
     BitbucketSettings,
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
-from app.domains.connectors.services.provider_adapter import ConnectorContentError
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
+    ConnectorPermissionError,
+)
 
 # Repeated at the start of a delta: clocks differ, and lists lag behind writes.
 OVERLAP = timedelta(minutes=10)
@@ -46,8 +49,8 @@ MIN_PULL_REQUESTS, MAX_PULL_REQUESTS = 10, 15
 _STATES = 'state IN ("OPEN", "MERGED", "DECLINED", "SUPERSEDED")'
 CHANGED_FILES = "changed_files"
 
-# Keeps the text of a listed item for its download, which often follows at once.
-Remember = Callable[[NormalizedExternalItem, bytes], None]
+# Keeps the text of a listed item for its download, which often follows at once; None forgets it.
+Remember = Callable[[NormalizedExternalItem, bytes | None], None]
 
 
 class FullPassNeeded(Exception):
@@ -99,6 +102,11 @@ class Walker:
                 break
         page.cursor = {"config": fingerprint, "repos": synced}
         page.finished = run["index"] == len(self.settings.repositories)
+        if page.finished and not synced:
+            raise ConnectorPermissionError(
+                "None of the chosen Bitbucket repositories can be read; connect again with an "
+                "account that can read them, or choose others"
+            )
         if not page.finished:
             page.cursor["run"] = run
         return page
@@ -110,7 +118,12 @@ class Walker:
         key = self.settings.repositories[run["index"]]
         known = synced.get(key)
         if "repo" not in run:
-            run = await self._open(key, known, run["index"])
+            try:
+                run = await self._open(key, known, run["index"])
+            except ConnectorPermissionError:
+                if known is not None:
+                    raise FullPassNeeded from None  # only a full pass finds what to remove
+                return {"index": run["index"] + 1}
         if run["steps"]:
             at = await self._step(Repository(**run["repo"]), run, page, known)
             run["at"] = at or {}
@@ -200,7 +213,7 @@ class Walker:
                 raise FullPassNeeded from None
         for change in found:
             item = None
-            if change.text is not None:
+            if change.text is not None or change.refused:
                 item = file_item(
                     self.organization_id, repository, change.path, change.text, run["changed_at"]
                 )
