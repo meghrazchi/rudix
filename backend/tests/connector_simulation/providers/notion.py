@@ -48,6 +48,8 @@ class Notion(Service):
         scopes=(),
         authorize_extra={"owner": "user"},
         client_auth="basic",
+        body="json",
+        headers={"Notion-Version": "2026-12-01"},
         rotates=True,
         expires_in=None,
         revoke=Revoke(

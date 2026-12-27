@@ -33,7 +33,8 @@ A user connects, signs in, picks from a list, and is done. So:
 
 `ProviderOAuthConfig` covers a proof key (`use_pkce`), commas between scopes (`scope_separator`),
 a code exchange that repeats scope or state (`exchange_sends`), a refresh without scopes
-(`refresh_sends_scope`), and four ways to give a token back (`revoke_style`). Do not add a client
+(`refresh_sends_scope`), token requests as JSON (`token_request_format`, only when the provider
+documents it) or with extra headers (`token_request_headers`), and several ways to give a token back (`revoke_style`). Do not add a client
 of your own for these.
 
 ### Memory

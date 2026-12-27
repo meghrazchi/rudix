@@ -82,6 +82,9 @@ REGISTRATION = ProviderRegistration(
         token_endpoint="https://auth.atlassian.com/oauth/token",
         revoke_endpoint="https://auth.atlassian.com/oauth/revoke",
         accessible_resources_endpoint="https://api.atlassian.com/oauth/token/accessible-resources",
+        # The body as Atlassian documents it: JSON, and no scope in a refresh.
+        token_request_format="json",
+        refresh_sends_scope=False,
         default_scopes=(
             "read:jira-work",
             "read:jira-user",

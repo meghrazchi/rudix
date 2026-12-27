@@ -151,7 +151,7 @@ class HttpOAuthTokenClient:
             response = await client.send(
                 _revoke_request(
                     client,
-                    provider.oauth.revoke_style,
+                    provider.oauth,
                     endpoint,
                     client_config,
                     token=token,
@@ -177,12 +177,15 @@ class HttpOAuthTokenClient:
         *,
         basic_auth: str | None = None,
     ) -> OAuthTokenResponse:
-        headers = {"Accept": "application/json"}
+        headers = {"Accept": "application/json", **oauth.token_request_headers}
         if basic_auth:
             headers["Authorization"] = f"Basic {basic_auth}"
         async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
             try:
-                response = await client.post(token_endpoint, data=payload, headers=headers)
+                if oauth.token_request_format == "json":
+                    response = await client.post(token_endpoint, json=payload, headers=headers)
+                else:
+                    response = await client.post(token_endpoint, data=payload, headers=headers)
                 response.raise_for_status()
             except httpx.HTTPStatusError as exc:
                 status_code = exc.response.status_code if exc.response is not None else None
@@ -220,7 +223,7 @@ class HttpOAuthTokenClient:
 
 def _revoke_request(
     client: httpx.AsyncClient,
-    style: str,
+    oauth: ProviderOAuthConfig,
     endpoint: str,
     client_config: ConnectorOAuthClientSettings,
     *,
@@ -228,6 +231,7 @@ def _revoke_request(
     token_type_hint: str,
 ) -> httpx.Request:
     client_id = client_config.client_id or ""
+    style = oauth.revoke_style
     if style in ("bearer_post", "bearer_delete"):
         method = "POST" if style == "bearer_post" else "DELETE"
         return client.build_request(method, endpoint, headers={"Authorization": f"Bearer {token}"})
@@ -238,6 +242,7 @@ def _revoke_request(
             headers={
                 "Authorization": f"Basic {_basic_auth_header(client_config)}",
                 "Accept": "application/json",
+                **oauth.token_request_headers,
             },
             json={"access_token" if style == "client_delete" else "token": token},
         )

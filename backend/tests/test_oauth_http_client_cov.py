@@ -16,7 +16,10 @@ from app.domains.connectors.services.oauth_lifecycle import (
     OAuthLifecycleError,
     OAuthUnavailableError,
 )
-from app.domains.connectors.services.provider_registry import ProviderRegistry
+from app.domains.connectors.services.provider_registry import (
+    ProviderRegistry,
+    default_provider_registry,
+)
 
 _REAL_CLIENT = httpx.AsyncClient
 
@@ -231,3 +234,37 @@ def test_default_registry_and_timeout_fallbacks() -> None:
     client = HttpOAuthTokenClient(client_settings=[])
     assert isinstance(client.provider_registry, ProviderRegistry)
     assert client.timeout_seconds > 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("key", ["confluence", "jira", "notion"])
+async def test_documented_json_bodies_for_sign_in_and_refresh(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, key: str
+) -> None:
+    caplog.set_level("DEBUG")
+    seen = _patch_transport(monkeypatch, lambda r: httpx.Response(200, json={"access_token": "at"}))
+    await _client(key).exchange_code(
+        provider_key=key, code="c0de", redirect_uri="https://x/cb", scopes=["a"]
+    )
+    await _client(key).refresh(provider_key=key, refresh_token="old-value", scopes=["a"])
+    login = {} if key == "notion" else {"client_id": "cid", "client_secret": "csecret"}
+    assert [json.loads(request.content) for request in seen] == [
+        {
+            "grant_type": "authorization_code",
+            "code": "c0de",
+            "redirect_uri": "https://x/cb",
+            **login,
+        },
+        {"grant_type": "refresh_token", "refresh_token": "old-value", **login},
+    ]
+    assert {request.headers["content-type"] for request in seen} == {"application/json"}
+    assert ("notion-version" in seen[0].headers) == (key == "notion")
+    assert not any(value in caplog.text for value in ("csecret", "c0de", "old-value"))
+
+
+@pytest.mark.parametrize("key", [row.key for row in default_provider_registry.list()])
+def test_form_bodies_stay_the_default(key: str) -> None:
+    oauth = default_provider_registry.require(key).oauth
+    documented = {"confluence", "jira", "notion"}
+    if oauth is not None:
+        assert (oauth.token_request_format == "json") == (key in documented)

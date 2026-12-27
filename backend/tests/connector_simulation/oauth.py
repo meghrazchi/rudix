@@ -47,6 +47,10 @@ class SignIn:
     authorize_extra: dict[str, str] = field(default_factory=dict)
     pkce: bool = False
     client_auth: Literal["body", "basic"] = "body"
+    # How the documentation sends the fields; the other one is refused.
+    body: Literal["form", "json"] = "form"
+    # Headers it asks for besides those of HTTP.
+    headers: dict[str, str] = field(default_factory=dict)
     # Exact fields of the two requests, besides grant_type, code, redirect_uri, and client auth.
     exchange_extra: tuple[str, ...] = ()
     # None: the provider hands out no refresh token.
@@ -138,7 +142,9 @@ class SignInServer:
     def token(self, call: Call) -> Answer:
         check(call.method == "POST", "the token endpoint takes POST only")
         check(not call.query, "sign-in values belong in the body")
-        fields = dict(call.form)
+        self._check_headers(call)
+        check(bool(call.json) == (self.spec.body == "json"), f"the body must be {self.spec.body}")
+        fields = dict(call.json if self.spec.body == "json" else call.form)
         if self.spec.client_auth == "basic":
             check(call.headers.get("authorization") == _BASIC, "client login is missing")
         else:
@@ -151,6 +157,10 @@ class SignInServer:
         check(grant == "refresh_token", f"grant_type {grant!r} is not documented")
         check(self.spec.refresh_extra is not None, "this provider has no refresh")
         return self._refresh(fields)
+
+    def _check_headers(self, call: Call) -> None:
+        for name, value in self.spec.headers.items():
+            check(call.headers.get(name) == value, f"the header {name} is missing")
 
     def _exchange(self, fields: dict[str, str]) -> Answer:
         code = fields.pop("code", "")
@@ -223,6 +233,7 @@ class SignInServer:
         spec = self.spec.revoke
         assert spec is not None
         check(call.method == spec.method, f"giving a token back takes {spec.method}")
+        self._check_headers(call)
         bearer = call.headers.get("authorization", "")
         if spec.style == "bearer":
             token = bearer.removeprefix("Bearer ")

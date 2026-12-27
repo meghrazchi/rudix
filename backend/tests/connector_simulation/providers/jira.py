@@ -30,9 +30,9 @@ def atlassian_sign_in(scopes: tuple[str, ...]) -> SignIn:
         token_url="https://auth.atlassian.com/oauth/token",
         scopes=scopes,
         authorize_extra={"audience": "api.atlassian.com", "prompt": "consent"},
-        # Not on the page, but RFC 6749 (section 6) allows the scopes of the sign-in.
-        refresh_extra=("scope",),
+        body="json",
         rotates=True,
+        # Only the address is published (openid-configuration), so the body is that of RFC 7009.
         revoke=Revoke("POST", "https://auth.atlassian.com/oauth/revoke", "form"),
         answer=lambda: {"scope": " ".join(scopes)},
     )

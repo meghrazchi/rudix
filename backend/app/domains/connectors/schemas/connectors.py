@@ -75,9 +75,15 @@ class ProviderOAuthConfig(BaseModel):
     exchange_sends: tuple[Literal["scope", "state"], ...] = ()
     # Off for providers that refuse a scope parameter when a token is refreshed (Salesforce).
     refresh_sends_scope: bool = True
+    # Body of the token request (code and refresh). ``form`` is RFC 6749; ``json`` only for
+    # providers that document JSON (Atlassian, Notion).
+    token_request_format: Literal["form", "json"] = "form"
+    # Extra headers the provider asks for on its sign-in addresses (Notion: the API version).
+    token_request_headers: dict[str, str] = Field(default_factory=dict)
     # How a token is given back on disconnect. ``form``: RFC 7009. ``bearer``: the token signs
     # its own revocation (Dropbox: POST, Zendesk: DELETE). ``client``: DELETE with the client's
-    # basic auth and the token as JSON (GitHub; ``{client_id}`` in the endpoint is filled in), or POST (Notion).
+    # basic auth and the token as JSON (GitHub; ``{client_id}`` in the endpoint is filled in),
+    # or POST (Notion).
     revoke_style: Literal[
         "form", "bearer_post", "bearer_delete", "client_delete", "client_post"
     ] = "form"
