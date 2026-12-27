@@ -647,7 +647,7 @@ clean up) and a hard limit (the child process is killed). Built-in values:
 
 | Task | Soft / hard (s) |
 |---|---|
-| `documents.ingest.extract`, `documents.graph_extract`, `documents.process`, `documents.reindex`, `documents.graph_reindex`, `evaluations.run`, `safety_evals.run`, `connectors.sync.run`, `maintenance.retention.purge` | 1500 / 1620 |
+| `documents.ingest.extract`, `documents.graph_extract`, `documents.process`, `documents.reindex`, `documents.graph_reindex`, `evaluations.run`, `safety_evals.run`, `connectors.sync.run`, `maintenance.retention.purge`, `agents.traces.purge` | 1500 / 1620 |
 | `documents.ingest.embed` | 900 / 960 |
 | `documents.ingest.clean_detect`, `.dlp`, `.chunk`, `documents.delete`, `documents.backfill` | 600 / 660 |
 | `documents.ingest.index`, `.finalize` | 300 / 360 |

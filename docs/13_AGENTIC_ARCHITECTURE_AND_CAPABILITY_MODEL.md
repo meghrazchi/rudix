@@ -194,6 +194,14 @@ The question is embedded once, one tool call makes at most three vector searches
 count toward the run. Without any match the most recent documents are used. The model of a
 `tool_loop` run and MCP clients do not see the `question` argument.
 
+### Run retention
+
+Owners and admins set `retain_days` with `PATCH /admin/trace-retention`. Once an organization has
+saved a policy, the daily task `agents.traces.purge` deletes its finished runs that ended longer
+ago, with everything that belongs to them, so they leave the run list, traces, and share links.
+Without a saved policy (`is_default` in `GET /admin/trace-retention`) nothing is deleted. See
+`docs/06_DATABASE_SCHEMA.md` for the batch settings.
+
 ### Run access
 
 `app/application/agents/run_access.py` holds the one owner rule of agent runs: own runs, all
