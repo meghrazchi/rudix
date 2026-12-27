@@ -13,6 +13,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   dropbox: "Dropbox",
   figma: "Figma",
   freshdesk: "Freshdesk",
+  freshservice: "Freshservice",
   github: "GitHub",
   google_cloud_storage: "Google Cloud Storage",
   gitlab: "GitLab",
