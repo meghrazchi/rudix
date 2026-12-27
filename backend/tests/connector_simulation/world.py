@@ -193,6 +193,13 @@ class World:
             ), "setup is not complete"
         return Tenant(service, org.id, user.id, connection.id, self.adapters[service.key])
 
+    def name_token_scopes(self, key: str, scopes: list[str]) -> None:
+        """The operator names the scopes of the app in ``CONNECTOR_OAUTH_CLIENTS``."""
+        self.lifecycle.oauth_client_settings = [
+            client.model_copy(update={"token_scopes": scopes if client.provider_key == key else []})
+            for client in self.lifecycle.oauth_client_settings
+        ]
+
     async def sign_in_again(self, tenant: Tenant) -> None:
         async with self.sessions() as session, session.begin():
             started = await self.lifecycle.begin_connect(

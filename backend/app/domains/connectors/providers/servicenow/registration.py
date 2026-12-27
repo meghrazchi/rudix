@@ -107,6 +107,7 @@ REGISTRATION = ProviderRegistration(
         # Scopes are set on the application in ServiceNow, not asked for here. Without any, the
         # token answer names this one.
         optional_scopes=("useraccount",),
+        accepts_operator_scopes=True,
         refresh_sends_scope=False,
         endpoint_params={"instance": INSTANCE_PATTERN},
         exchange_sends=("state",),

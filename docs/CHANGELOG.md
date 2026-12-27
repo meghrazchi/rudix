@@ -121,6 +121,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ### Fixed
 
+- ServiceNow: a REST API Auth Scope of your own is accepted when it is named in `token_scopes` of the client in `CONNECTOR_OAUTH_CLIENTS`. Every other provider ignores that setting.
 - Sign-in to Atlassian (Confluence, Jira) and Notion sends its token requests as JSON, as they document it (`token_request_format`); every other provider keeps the form body.
 - Notion: a page that the search leaves out is no longer removed. It is read by id first, at most `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` (200) per run; other connectors can use the same check (`listing_may_omit`, `find_gone`).
 - Connectors, found with the simulated services. Confluence: a space with more than one page of results was listed without end, later changes were not found, and comments used an address that no longer exists. Google Drive: changes ignored the chosen folders, moves and deletions arrived only with a full pass, a rate limit looked like a broken sign-in, and files of shared drives failed. SharePoint and OneDrive: changes arrived only with a full pass, only the first of several chosen sources was read, and text files were left out. Notion: a sync read pages that were not chosen, left out the pages of a chosen database, and did not notice the trash. ServiceNow: the sign-in could not finish. Jira, Confluence, and Notion: disconnecting did not give the token back. Confluence, Google Drive, SharePoint, OneDrive, and Notion connections run one full pass after the update.

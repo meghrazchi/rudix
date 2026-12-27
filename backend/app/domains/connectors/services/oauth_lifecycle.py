@@ -419,6 +419,7 @@ class ConnectorOAuthLifecycleService:
                 provider_key,
                 token_response.resolved_scopes(list(credential.scopes_json or payload.scopes)),
                 fallback_scopes=list(credential.scopes_json or payload.scopes),
+                operator_scopes=self._operator_scopes(provider_key),
             )
         except ProviderRegistryError as exc:
             await self._mark_refresh_failed(
@@ -753,6 +754,7 @@ class ConnectorOAuthLifecycleService:
                 oauth_state.provider_key,
                 token_response.resolved_scopes(list(oauth_state.requested_scopes_json or [])),
                 fallback_scopes=list(oauth_state.requested_scopes_json or []),
+                operator_scopes=self._operator_scopes(oauth_state.provider_key),
             )
         except ProviderRegistryError as exc:
             raise OAuthLifecycleError(str(exc)) from exc
@@ -1004,6 +1006,10 @@ class ConnectorOAuthLifecycleService:
             metadata=metadata,
         )
 
+    def _operator_scopes(self, provider_key: str) -> list[str]:
+        client = find_oauth_client(self.oauth_client_settings, provider_key)
+        return list(client.token_scopes) if client is not None else []
+
     def _require_oauth_client(self, provider_key: str) -> ConnectorOAuthClientSettings:
         normalized_provider_key = provider_key.strip().lower()
         client_config = find_oauth_client(self.oauth_client_settings, normalized_provider_key)
@@ -1082,6 +1088,7 @@ def _resolve_effective_oauth_scopes(
     token_scopes: list[str] | tuple[str, ...] | None,
     *,
     fallback_scopes: list[str] | tuple[str, ...] | None,
+    operator_scopes: Iterable[str] = (),
 ) -> list[str]:
     provider = provider_registry.require(provider_key)
     if provider.oauth is None:
@@ -1110,7 +1117,10 @@ def _resolve_effective_oauth_scopes(
             f"requested OAuth scopes are missing required scopes: {missing_text}"
         )
 
-    unsupported = set(effective_scopes).difference(provider.oauth.allowed_scopes)
+    allowed = set(provider.oauth.allowed_scopes)
+    if provider.oauth.accepts_operator_scopes:
+        allowed.update(operator_scopes)
+    unsupported = set(effective_scopes).difference(allowed)
     if unsupported:
         unsupported_text = ", ".join(sorted(unsupported))
         raise ProviderRegistryError(

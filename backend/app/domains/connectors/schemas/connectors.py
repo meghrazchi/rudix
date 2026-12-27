@@ -71,6 +71,9 @@ class ProviderOAuthConfig(BaseModel):
     use_pkce: bool = False
     # Some providers separate scopes with commas (Slack), in the request and in the answer.
     scope_separator: Literal[" ", ","] = " "
+    # On only where customers define scopes of their own on the app (ServiceNow): the token may
+    # then also carry those the operator named in ``token_scopes`` of the client.
+    accepts_operator_scopes: bool = False
     # Extra parameters the code exchange must repeat (Zendesk: scope, ServiceNow: state).
     exchange_sends: tuple[Literal["scope", "state"], ...] = ()
     # Off for providers that refuse a scope parameter when a token is refreshed (Salesforce).
