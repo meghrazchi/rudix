@@ -62,6 +62,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [DocuSign](./connectors/docusign.md)
 - [Dropbox](./connectors/dropbox.md)
 - [Figma](./connectors/figma.md)
+- [Canva](./connectors/canva.md)
 - [Freshdesk](./connectors/freshdesk.md)
 - [GitHub](./connectors/github.md)
 - [Google Cloud Storage](./connectors/google_cloud_storage.md)
