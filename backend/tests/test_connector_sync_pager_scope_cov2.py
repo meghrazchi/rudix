@@ -51,7 +51,7 @@ async def test_delta_chunk_skips_items_of_another_organization() -> None:
         _audit=AsyncMock(),
     )
     pager = SyncPager(engine)  # type: ignore[arg-type]
-    seen: list[str] = []
+    seen: list[Any] = []
     chunk = [
         DeltaItem(provider_item_id="foreign", item=_item(uuid4(), "foreign")),
         DeltaItem(provider_item_id="other-connection", item=_item(ORG, "x", uuid4())),
@@ -62,7 +62,7 @@ async def test_delta_chunk_skips_items_of_another_organization() -> None:
     part = await pager._apply_delta_chunk(
         AsyncMock(), _ctx(), SimpleNamespace(), SimpleNamespace(), chunk, seen
     )
-    assert seen == ["mine"]
+    assert [item.provider_item_id for item in seen] == ["mine"]
     assert part.deleted == 1 and part.upserted == 0
     engine._upsert_item_if_changed.assert_awaited_once()
     assert engine._upsert_item_if_changed.await_args.args[2].provider_item_id == "mine"
@@ -93,7 +93,7 @@ async def test_credential_refresh_without_a_current_credential_returns_nothing(
         repository=SimpleNamespace(get_current_credential=AsyncMock(return_value=None)),
         fetcher=SimpleNamespace(refreshed_credential=refreshed),
     )
-    result = await SyncPager(engine)._refresh_credential(_Scope(), _ctx())  # type: ignore[arg-type]
+    result = await SyncPager(engine).refresh_credential(_Scope(), _ctx())  # type: ignore[arg-type]
     assert result is None
     refreshed.assert_not_awaited()
     assert engine.repository.get_current_credential.await_args.kwargs == {

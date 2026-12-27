@@ -34,6 +34,10 @@ export type ProviderConfigSchemaField = {
   description?: string | null;
   format?: string | null;
   items?: { type: string } | null;
+  enum?: string[];
+  minimum?: number;
+  maximum?: number;
+  default?: unknown;
 };
 
 export type ProviderConfigSchema = {

@@ -14,6 +14,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.policy_engine import ResourceContext, ResourceType
+from app.auth.source_access import source_access_by_document
 from app.models.authorization import ResourceAccessDeny, ResourceAccessGrant, SourceAclMapping
 from app.models.collection import CollectionDocument
 from app.models.connector import ExternalItem
@@ -266,6 +267,10 @@ async def build_document_resource_context(
                 connector_connection_id=connection_id,
             )
 
+    source_access = await source_access_by_document(
+        db_session, organization_id=organization_id, documents=[document]
+    )
+
     return ResourceContext(
         resource_type=ResourceType.document,
         resource_id=doc_id_str,
@@ -277,6 +282,7 @@ async def build_document_resource_context(
         explicit_deny_user_ids=denies.get(doc_id_str, []),
         connector_allowed_user_ids=connector_allowed_user_ids,
         subject_accessible_collection_ids=subject_accessible_collection_ids,
+        source_access=source_access.get(doc_id_str),
     )
 
 
@@ -289,7 +295,7 @@ async def build_document_resource_contexts_batch(
 ) -> list[ResourceContext]:
     """Build ResourceContext for a list of Documents using batched DB queries.
 
-    Runs 4 queries regardless of list length.
+    The number of queries does not depend on the list length.
     """
     if not documents:
         return []
@@ -333,6 +339,10 @@ async def build_document_resource_contexts_batch(
             connection_ids=unique_conn_ids,
         )
 
+    source_access = await source_access_by_document(
+        db_session, organization_id=organization_id, documents=documents
+    )
+
     contexts: list[ResourceContext] = []
     for doc in documents:
         doc_id_str = str(doc.id)
@@ -356,6 +366,7 @@ async def build_document_resource_contexts_batch(
                 explicit_deny_user_ids=denies_by_doc.get(doc_id_str, []),
                 connector_allowed_user_ids=connector_allowed,
                 subject_accessible_collection_ids=subject_accessible_collection_ids,
+                source_access=source_access.get(doc_id_str),
             )
         )
     return contexts

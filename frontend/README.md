@@ -407,8 +407,8 @@ Split in this part (every resulting file is under 500 lines; the original module
 path keeps its exports):
 
 - `components/connectors/ConnectorSetupPage.tsx` -> `components/connectors/setup/`
-  (config helpers, wizard steps, scope-risk analysis, permission review step, and
-  one setup guide per provider).
+  (config helpers, `ConnectionSetup` with `SourcePicker` and `SettingField`, and the setup
+  guides; sources without a guide of their own use `AppSetupGuide`).
 - `components/admin/AdminPermissionsPage.tsx` -> `components/admin/permissions/`
   (role matrix, resource access, conflicts, conflict drawer, access debugger tabs).
 - `components/settings/OrganizationSettingsTab.tsx` -> `components/settings/organization/`
