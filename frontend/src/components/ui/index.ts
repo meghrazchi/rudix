@@ -30,6 +30,7 @@ export type { TabItem } from "@/components/ui/Tabs";
 export { useTabParam } from "@/components/ui/use-tab-param";
 export {
   useUrlFilter,
+  useUrlFilters,
   useUrlPage,
   useUrlState,
 } from "@/components/ui/use-url-state";

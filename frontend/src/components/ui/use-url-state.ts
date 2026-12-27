@@ -64,3 +64,48 @@ export function useUrlPage(param = "page"): [number, (next: number) => void] {
   );
   return [Math.max(1, Number.parseInt(value, 10) || 1), change];
 }
+
+type FilterValues<K extends string> = Partial<Record<K, string>>;
+
+/**
+ * Several filters as one object that holds only the ones in use. `allowed`
+ * lists the values of each filter; null accepts any text.
+ */
+export function useUrlFilters<K extends string>(
+  allowed: Readonly<Record<K, readonly string[] | null>>,
+  prefix = "",
+): [FilterValues<K>, (changed: Partial<Record<K, string | null>>) => void] {
+  const searchParams = useSearchParams();
+  const [values, setValues] = useState<FilterValues<K>>(() => {
+    const found: FilterValues<K> = {};
+    for (const key of Object.keys(allowed) as K[]) {
+      const requested = searchParams.get(prefix + key);
+      if (requested && (allowed[key]?.includes(requested) ?? true)) {
+        found[key] = requested;
+      }
+    }
+    return found;
+  });
+  const change = useCallback(
+    (changed: Partial<Record<K, string | null>>) => {
+      setValues((current) => {
+        const next = { ...current };
+        for (const key of Object.keys(changed) as K[]) {
+          const value = changed[key];
+          if (value) next[key] = value;
+          else delete next[key];
+        }
+        return next;
+      });
+      const url = new URL(window.location.href);
+      for (const key of Object.keys(changed) as K[]) {
+        const value = changed[key];
+        if (value) url.searchParams.set(prefix + key, value);
+        else url.searchParams.delete(prefix + key);
+      }
+      window.history.replaceState(window.history.state, "", url);
+    },
+    [prefix],
+  );
+  return [values, change];
+}

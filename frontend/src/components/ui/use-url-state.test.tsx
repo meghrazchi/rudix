@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   useUrlFilter,
+  useUrlFilters,
   useUrlPage,
   useUrlState,
 } from "@/components/ui/use-url-state";
@@ -53,5 +54,18 @@ describe("state in the address", () => {
     expect(renderHook(() => useUrlPage()).result.current[0]).toBe(1);
     open("?page=x");
     expect(renderHook(() => useUrlPage()).result.current[0]).toBe(1);
+  });
+
+  it("holds several filters as one object, with a prefix of their own", () => {
+    const allowed = { status: ["open", "done"], owner: null };
+    open("?list_status=nonsense&list_owner=u1&status=open");
+    const { result } = renderHook(() => useUrlFilters(allowed, "list_"));
+    expect(result.current[0]).toEqual({ owner: "u1" });
+    act(() => result.current[1]({ status: "done", owner: null }));
+    expect(result.current[0]).toEqual({ status: "done" });
+    expect(window.location.search).toBe("?list_status=done&status=open");
+    expect(renderHook(() => useUrlFilters(allowed)).result.current[0]).toEqual({
+      status: "open",
+    });
   });
 });
