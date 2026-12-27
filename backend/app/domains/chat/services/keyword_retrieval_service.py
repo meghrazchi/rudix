@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import partial
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -121,8 +122,8 @@ class KeywordRetrievalService:
             candidate_limit=settings.keyword_search_candidate_limit,
             question_config=question_fts_config(query, query_language),
         )
-        stmt = build_keyword_search_statement(
-            plan=search,
+        statement = partial(
+            build_keyword_search_statement,
             query=query,
             organization_id=organization_id,
             document_ids=document_ids,
@@ -130,8 +131,13 @@ class KeywordRetrievalService:
             index_version=index_version,
             index_versions=allowed_versions,
         )
-
-        rows = (await session.execute(stmt)).mappings().all()
+        rows = list((await session.execute(statement(plan=search))).mappings().all())
+        if len(rows) < top_k and settings.keyword_search_any_word_fallback:
+            found = {str(row["chunk_id"]) for row in rows}
+            any_word = await session.execute(statement(plan=replace(search, any_word=True)))
+            # Chunks with every word keep the first ranks.
+            rows += [r for r in any_word.mappings().all() if str(r["chunk_id"]) not in found]
+            rows = rows[:top_k]
 
         candidates: list[KeywordRetrievedCandidate] = []
         for row in rows:
