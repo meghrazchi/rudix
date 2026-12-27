@@ -20,9 +20,7 @@ from app.application.chat.pipeline.stages._packing import (
     apply_parent_context_expansion,
     drop_repeated_evidence,
 )
-from app.application.chat.pipeline.stages._related_expansion import (
-    apply_related_document_expansion,
-)
+from app.application.chat.pipeline.stages._relation_context import apply_file_relations
 from app.application.chat.pipeline.stages._retrieval_quality import not_found_threshold
 from app.application.chat.pipeline.stages._topics import topic_blocks_context
 from app.application.chat.pipeline.stages.policies import record_stage_degradation, run_with_budget
@@ -87,8 +85,8 @@ class RerankPackStage:
         drop_repeated_evidence(ctx)
         apply_context_packing(ctx)
         self._decide_not_found(ctx)
-        # R14-09: chunks of related documents join an answer that goes ahead.
-        await apply_related_document_expansion(ctx)
+        # Relations between files: the current version, no copies, amendments, attachments.
+        await apply_file_relations(ctx)
         apply_parent_context_expansion(ctx)
         if await topic_blocks_context(ctx):
             return
