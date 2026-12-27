@@ -529,6 +529,7 @@ async def test_uploaded_documents_are_not_bound(db_session: AsyncSession) -> Non
     class Upload:
         id: UUID
         connector_external_item_id: UUID | None = None
+        ingestion_source: str = "upload"
 
     bound = await source_access_by_document(
         db_session, organization_id=uuid4(), documents=[Upload(uuid4())]
