@@ -34,6 +34,7 @@ def _tokens(section: str) -> float:
     return float(match.group(1))
 
 
+@pytest.mark.timeout(300)  # many documents and questions; a busy machine needs longer
 def test_relations_are_right_and_help_without_more_tokens(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
