@@ -1,5 +1,6 @@
 /** Product names as their makers write them; keys come from the server. */
 const PROVIDER_NAMES: Readonly<Record<string, string>> = {
+  azure_devops: "Azure DevOps",
   box: "Box",
   confluence: "Confluence",
   dropbox: "Dropbox",
