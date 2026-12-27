@@ -11,13 +11,6 @@ export type UsageSummaryPoint = Served<Schemas["UsageSummaryPointResponse"]>;
 
 export type UsageSummaryResponse = Served<Schemas["UsageSummaryResponse"]>;
 
-export type UsageSummaryQuery = {
-  from?: string;
-  to?: string;
-  granularity?: UsageGranularity;
-  user_id?: string;
-};
-
 export type AuditLogListItemResponse = Served<
   Schemas["AuditLogListItemResponse"]
 >;
@@ -47,14 +40,6 @@ export type AuditLogListQuery = {
 };
 
 export type AuditLogExportFormat = "csv" | "json";
-
-export async function getUsageSummary(
-  query: UsageSummaryQuery = {},
-): Promise<UsageSummaryResponse> {
-  return apiRequest<UsageSummaryResponse>("/admin/usage", {
-    query,
-  });
-}
 
 export async function listAuditLogs(
   query: AuditLogListQuery = {},
