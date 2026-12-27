@@ -5047,7 +5047,8 @@
         "lastSyncFailed": "Échec de la dernière synchronisation",
         "paused": "En pause",
         "noSchedule": "Aucune planification",
-        "healthy": "En bon état"
+        "healthy": "En bon état",
+        "waiting": "En attente"
       },
       "time": {
         "never": "Jamais",
@@ -5055,7 +5056,7 @@
         "dueNow": "Prévue maintenant"
       },
       "currentJob": {
-        "inProgress": "{trigger, select, scheduled {Synchronisation planifiée} other {Synchronisation manuelle}} en cours",
+        "inProgress": "{trigger, select, scheduled {Synchronisation planifiée} confirm {Second contrôle} other {Synchronisation manuelle}} en cours",
         "counts": "{done} éléments sur {seen}"
       },
       "credentials": {
@@ -5207,7 +5208,8 @@
       },
       "triggers": {
         "manual": "Manuelle",
-        "scheduled": "Planifiée"
+        "scheduled": "Planifiée",
+        "confirm": "Second contrôle"
       },
       "confirm": {
         "fullResyncTitle": "Tout relire ?",
@@ -5237,6 +5239,64 @@
           "empty": "Ce compte n'a rien à proposer.",
           "noMatch": "Aucun résultat.",
           "selected": "{count, plural, =0 {Aucune sélection} one {# sélectionné} other {# sélectionnés}}"
+        }
+      },
+      "progress": {
+        "syncing": "Synchronisation en cours, {count, plural, one {# élément} other {# éléments}} jusqu’ici",
+        "lastProgress": "Dernière avancée <when></when>",
+        "queued": "En attente d’une place libre pour démarrer",
+        "waiting_for_other_syncs": "En attente de la fin d’une autre synchronisation",
+        "waiting_for_source": "La source demande d’attendre. Reprise à {time}",
+        "retrying": "Nouvel essai à {time} après une erreur (essai {attempt} sur {max})",
+        "confirming": "Beaucoup d’éléments manquaient. À {time}, un nouveau contrôle a lieu avant toute suppression",
+        "interrupted": "La synchronisation a été interrompue. Elle reprend d’elle-même",
+        "skipped": "{count, plural, one {# élément n’a pas pu être lu} other {# éléments n’ont pas pu être lus}}",
+        "held": "{count, plural, one {# élément manquant est conservé} other {# éléments manquants sont conservés}} jusqu’à un second contrôle",
+        "reasons": {
+          "auth_error": "La source a refusé la connexion au compte.",
+          "connection_not_active": "La connexion n’est pas active.",
+          "permission_denied": "Le compte ne peut pas lire cette source.",
+          "setup_incomplete": "Ce qu’il faut synchroniser n’est pas encore choisi.",
+          "paging_loop": "La source a envoyé la même page encore et encore.",
+          "listing_incomplete": "La source a envoyé une liste incomplète. Rien n’a été supprimé.",
+          "too_many_bad_items": "Trop d’éléments n’ont pas pu être lus.",
+          "worker_lost": "La synchronisation a été interrompue plusieurs fois au même endroit.",
+          "rate_limited_too_long": "La source a demandé d’attendre encore et encore.",
+          "source_unavailable": "La source n’a pas répondu.",
+          "source_timeout": "La source a mis trop de temps à répondre.",
+          "no_progress": "La synchronisation n’a pas avancé.",
+          "database_unavailable": "Notre base de données n’a pas répondu."
+        },
+        "next": {
+          "signIn": "Connectez-vous à nouveau avec « Reconnecter ».",
+          "access": "Donnez l’accès au compte, puis relancez la synchronisation.",
+          "choose": "Choisissez ce qu’il faut synchroniser dans « Paramètres ».",
+          "again": "Utilisez « Tout relire ». Si cela se reproduit, contactez le support.",
+          "later": "La prochaine synchronisation réessaiera."
+        }
+      },
+      "check": {
+        "title": "Connexion",
+        "description": "Se connecte, liste une page et lit un élément. Rien n’est enregistré.",
+        "action": "Vérifier la connexion",
+        "checking": "Vérification…",
+        "allGood": "La connexion fonctionne.",
+        "problem": "La connexion a un problème.",
+        "steps": {
+          "sign_in": "Se connecter",
+          "list": "Lister les éléments",
+          "read": "Lire un élément"
+        },
+        "status": {
+          "ok": "Fonctionne",
+          "failed": "Échec",
+          "skipped": "Non vérifié"
+        },
+        "notes": {
+          "nothing_found": "Il n’y a encore rien à synchroniser.",
+          "nothing_to_read": "Il n’y avait rien à lire.",
+          "item_not_readable": "Le premier élément n’a pas de texte.",
+          "rate_limit": "La source est occupée. Réessayez plus tard."
         }
       }
     },

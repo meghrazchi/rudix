@@ -5047,7 +5047,8 @@
         "lastSyncFailed": "Letzte Synchronisierung fehlgeschlagen",
         "paused": "Pausiert",
         "noSchedule": "Kein Zeitplan",
-        "healthy": "In Ordnung"
+        "healthy": "In Ordnung",
+        "waiting": "Wartet"
       },
       "time": {
         "never": "Nie",
@@ -5055,7 +5056,7 @@
         "dueNow": "Jetzt fällig"
       },
       "currentJob": {
-        "inProgress": "{trigger, select, scheduled {Geplante Synchronisierung} other {Manuelle Synchronisierung}} läuft",
+        "inProgress": "{trigger, select, scheduled {Geplante Synchronisierung} confirm {Zweite Prüfung} other {Manuelle Synchronisierung}} läuft",
         "counts": "{done} von {seen} Elementen"
       },
       "credentials": {
@@ -5207,7 +5208,8 @@
       },
       "triggers": {
         "manual": "Manuell",
-        "scheduled": "Geplant"
+        "scheduled": "Geplant",
+        "confirm": "Zweite Prüfung"
       },
       "confirm": {
         "fullResyncTitle": "Alles neu einlesen?",
@@ -5237,6 +5239,64 @@
           "empty": "Dieses Konto hat nichts zur Auswahl.",
           "noMatch": "Nichts gefunden.",
           "selected": "{count, plural, =0 {Nichts ausgewählt} one {# ausgewählt} other {# ausgewählt}}"
+        }
+      },
+      "progress": {
+        "syncing": "Synchronisiert, bisher {count, plural, one {# Element} other {# Elemente}}",
+        "lastProgress": "Letzter Fortschritt <when></when>",
+        "queued": "Wartet auf einen freien Platz zum Starten",
+        "waiting_for_other_syncs": "Wartet, bis eine andere Synchronisierung fertig ist",
+        "waiting_for_source": "Die Quelle bittet um eine Pause. Weiter um {time}",
+        "retrying": "Neuer Versuch um {time} nach einem Fehler (Versuch {attempt} von {max})",
+        "confirming": "Viele Elemente fehlten. Um {time} wird noch einmal geprüft, bevor etwas entfernt wird",
+        "interrupted": "Die Synchronisierung wurde unterbrochen. Sie geht von selbst weiter",
+        "skipped": "{count, plural, one {# Element konnte} other {# Elemente konnten}} nicht gelesen werden",
+        "held": "{count, plural, one {# fehlendes Element bleibt} other {# fehlende Elemente bleiben}} bis zu einer zweiten Prüfung erhalten",
+        "reasons": {
+          "auth_error": "Die Quelle hat die Anmeldung abgelehnt.",
+          "connection_not_active": "Die Verbindung ist nicht aktiv.",
+          "permission_denied": "Das Konto darf diese Quelle nicht lesen.",
+          "setup_incomplete": "Es ist noch nicht gewählt, was synchronisiert wird.",
+          "paging_loop": "Die Quelle hat immer wieder dieselbe Seite geschickt.",
+          "listing_incomplete": "Die Quelle hat eine unvollständige Liste geschickt. Es wurde nichts entfernt.",
+          "too_many_bad_items": "Zu viele Elemente konnten nicht gelesen werden.",
+          "worker_lost": "Die Synchronisierung wurde mehrmals an derselben Stelle unterbrochen.",
+          "rate_limited_too_long": "Die Quelle hat immer wieder um eine Pause gebeten.",
+          "source_unavailable": "Die Quelle hat nicht geantwortet.",
+          "source_timeout": "Die Quelle hat zu lange für eine Antwort gebraucht.",
+          "no_progress": "Die Synchronisierung kam nicht voran.",
+          "database_unavailable": "Unsere Datenbank hat nicht geantwortet."
+        },
+        "next": {
+          "signIn": "Melden Sie sich mit \"Neu verbinden\" noch einmal an.",
+          "access": "Geben Sie dem Konto Zugriff und synchronisieren Sie erneut.",
+          "choose": "Wählen Sie unter \"Einstellungen\", was synchronisiert wird.",
+          "again": "Nutzen Sie \"Alles neu einlesen\". Passiert es wieder, wenden Sie sich an den Support.",
+          "later": "Die nächste Synchronisierung versucht es erneut."
+        }
+      },
+      "check": {
+        "title": "Verbindung",
+        "description": "Meldet sich an, listet eine Seite und liest ein Element. Nichts wird gespeichert.",
+        "action": "Verbindung prüfen",
+        "checking": "Wird geprüft…",
+        "allGood": "Die Verbindung funktioniert.",
+        "problem": "Die Verbindung hat ein Problem.",
+        "steps": {
+          "sign_in": "Anmelden",
+          "list": "Elemente auflisten",
+          "read": "Ein Element lesen"
+        },
+        "status": {
+          "ok": "Funktioniert",
+          "failed": "Fehlgeschlagen",
+          "skipped": "Nicht geprüft"
+        },
+        "notes": {
+          "nothing_found": "Es gibt noch nichts zu synchronisieren.",
+          "nothing_to_read": "Es gab nichts zu lesen.",
+          "item_not_readable": "Das erste Element hat keinen Text.",
+          "rate_limit": "Die Quelle ist ausgelastet. Versuchen Sie es später erneut."
         }
       }
     },

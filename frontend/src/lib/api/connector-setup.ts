@@ -21,6 +21,10 @@ export type SelectableSourceList = Schemas["SelectableSourceListResponse"];
 
 export type ConnectorSettingsResult = Schemas["ConnectorSettingsResponse"];
 
+export type ConnectionCheckResult = Schemas["ConnectionCheckResponse"];
+
+export type ConnectionCheckStep = Schemas["CheckStepResponse"];
+
 const base = (connectionId: string) =>
   `/connectors/${encodeURIComponent(connectionId)}`;
 
@@ -53,4 +57,13 @@ export async function listSelectableSources(
   return apiRequest<SelectableSourceList>(
     `${base(connectionId)}/sources${suffix}`,
   );
+}
+
+/** Signs in, lists one page and reads one item; stores nothing. */
+export async function checkConnection(
+  connectionId: string,
+): Promise<ConnectionCheckResult> {
+  return apiRequest<ConnectionCheckResult>(`${base(connectionId)}/check`, {
+    method: "POST",
+  });
 }

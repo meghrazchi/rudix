@@ -13,6 +13,7 @@ import {
   syncStateTone,
 } from "@/components/connectors/detail/connection-format";
 import { ConnectionSetup } from "@/components/connectors/setup/ConnectionSetup";
+import { ConnectionCheck } from "@/components/connectors/detail/ConnectionCheck";
 import { ConnectionMenu } from "@/components/connectors/detail/ConnectionMenu";
 import { CredentialSection } from "@/components/connectors/detail/CredentialSection";
 import { ScheduleSection } from "@/components/connectors/detail/ScheduleSection";
@@ -317,6 +318,7 @@ export function ConnectorConnectionDetailPage({
             content: (
               <div className="max-w-3xl space-y-8">
                 <ConnectorPermissionReviewPanel connectionId={connection.id} />
+                <ConnectionCheck connectionId={connection.id} />
                 <CredentialSection diagnostics={connection.diagnostics} />
               </div>
             ),
