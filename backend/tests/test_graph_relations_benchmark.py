@@ -36,8 +36,10 @@ def _tokens(section: str) -> float:
 
 @pytest.mark.timeout(300)  # many documents and questions; a busy machine needs longer
 def test_relations_are_right_and_help_without_more_tokens(
-    capsys: pytest.CaptureFixture[str],
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # The settings of the test run stay as they are for the tests after this one.
+    monkeypatch.setattr(graph_relations_benchmark, "prepare_environment", lambda: None)
     assert graph_relations_benchmark.main(["--languages", "en", "de", "--errors"]) == 0
     printed = capsys.readouterr().out
     assert "relations between organizations: 0, unreadable shown: 0" in printed
