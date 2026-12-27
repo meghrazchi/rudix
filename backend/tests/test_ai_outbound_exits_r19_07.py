@@ -88,6 +88,7 @@ CONNECTOR_CLIENTS = {
         "google_cloud_storage",
         "hubspot",
         "jira",
+        "linear",
         "microsoft_teams",
         "salesforce",
         "servicenow",

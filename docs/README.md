@@ -57,6 +57,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Google Cloud Storage](./connectors/google_cloud_storage.md)
 - [HubSpot](./connectors/hubspot.md)
 - [Jira](./connectors/jira.md)
+- [Linear](./connectors/linear.md)
 - [Microsoft Teams](./connectors/microsoft_teams.md)
 - [Notion](./connectors/notion.md)
 - [Salesforce](./connectors/salesforce.md)
