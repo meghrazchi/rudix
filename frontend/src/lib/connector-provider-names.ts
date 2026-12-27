@@ -1,6 +1,7 @@
 /** Product names as their makers write them; keys come from the server. */
 const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   asana: "Asana",
+  azure_blob_storage: "Azure Blob Storage",
   azure_devops: "Azure DevOps",
   amazon_s3: "Amazon S3",
   box: "Box",
