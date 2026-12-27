@@ -159,6 +159,19 @@ stale-run sweep), and `scope` (transaction scopes).
    deletes and permission revocations are tombstoned as they arrive. Completion writes
    `cursor_after`, `job.cursor_json`, and the success audit.
 
+   Before that, downloads that failed or had to wait are tried again (see below).
+
+**Waiting downloads.** An item whose download or ingestion failed keeps
+`external_items.ingest_pending_at` and counts `ingest_attempts`. The end of every run tries it
+again, up to `CONNECTOR_INGEST_MAX_ATTEMPTS` runs. When the provider refuses a download because of
+its rate limit or an expired sign-in, the page stores its items without more downloads and the end
+of the same run fetches them. A file that cannot be read is not tried again until it changes.
+
+**Full passes.** Change lists leave out some removals and permission changes, so a scheduled sync is
+a full pass every `CONNECTOR_SYNC_FULL_PASS_DAYS` days (default 7, 0 = never), after settings were
+changed, and when the adapter asks for one (`DeltaPage.full_pass_needed`). A job limited to one
+source only removes items of that source. A removed item that returns is ingested again.
+
 **Resume.** A `running` run with a checkpoint continues from `checkpoint_cursor` with its
 persisted counters: after a worker restart (broker redelivery, or the
 `connectors.sync.reap` sweep, which re-enqueues running runs with a stale heartbeat every
@@ -241,6 +254,24 @@ Confluence, Google Drive, and the fake provider used in CI.
 Provider-specific code must stay in connector adapters. Shared ingestion and
 chat services should depend only on `documents`, chunks, citations, and
 provider-neutral source references.
+
+## Setup
+
+An admin signs in, picks what to sync from a list, and saves. Everything else has a default.
+`GET /connectors/{id}/setup` sorts the settings into three steps: `connect` (the customer's own
+address, only for providers that need it), `choose` (`source_field`), and `advanced`. Saving with
+`PUT` also confirms the permission review, whose warnings the setup answer contains, and starts a
+full sync once nothing is missing. No sync starts before that. The address cannot be changed after
+signing in: the stored sign-in would go to another host.
+
+## Separate Customers
+
+- Every query names the organization and the connection, and row-level security backs that up.
+- Items an adapter returns for another organization or connection are dropped.
+- One adapter object serves all organizations, so it may keep data in memory only in
+  `sdk.memory.ScopedMemory`, whose keys start with the organization and connection.
+- `backend/tests/test_connector_registry_contract.py` checks this, and that setup asks for nothing
+  else, for every connector in the repository.
 
 ## Source Access
 

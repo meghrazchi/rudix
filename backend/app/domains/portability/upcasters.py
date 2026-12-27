@@ -173,3 +173,6 @@ no_change(
     "connector_connections",
     "one column added; archived connections read as record_only, the default",
 )
+no_change("20261227_0003", "external_items", "one nullable column and one with a default added")
+no_change("20261227_0003", "connector_sync_jobs", "one nullable column added")
+no_change("20261227_0004", "external_items", "one index added")

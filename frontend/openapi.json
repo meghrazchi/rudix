@@ -6087,6 +6087,186 @@
         }
       }
     },
+    "/api/v1/connectors/{connection_id}/setup": {
+      "get": {
+        "tags": ["connectors"],
+        "summary": "Get Connector Setup",
+        "description": "What still has to be chosen, the settings with their current values, and their steps.",
+        "operationId": "get_connector_setup_api_v1_connectors__connection_id__setup_get",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorSetupResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["connectors"],
+        "summary": "Change Connector Settings",
+        "description": "Store settings and, once nothing is missing, start a full sync with them.",
+        "operationId": "change_connector_settings_api_v1_connectors__connection_id__setup_put",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectorSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorSettingsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/connectors/{connection_id}/sources": {
+      "get": {
+        "tags": ["connectors"],
+        "summary": "List Selectable Sources",
+        "description": "Channels, repositories, folders, or projects the signed-in person can choose from.",
+        "operationId": "list_selectable_sources_api_v1_connectors__connection_id__sources_get",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Query"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4096
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectableSourceListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/connectors/{connection_id}/sync-jobs": {
       "post": {
         "tags": ["connectors"],
@@ -47369,6 +47549,110 @@
         "required": ["credential_status", "scopes", "expires_at"],
         "title": "ConnectorRefreshResponse"
       },
+      "ConnectorSettingsRequest": {
+        "properties": {
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "maxProperties": 50,
+            "title": "Settings"
+          }
+        },
+        "type": "object",
+        "required": ["settings"],
+        "title": "ConnectorSettingsRequest"
+      },
+      "ConnectorSettingsResponse": {
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "title": "Connection Id"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "sync_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Run Id"
+          }
+        },
+        "type": "object",
+        "required": ["connection_id", "complete", "missing"],
+        "title": "ConnectorSettingsResponse"
+      },
+      "ConnectorSetupResponse": {
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "title": "Connection Id"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "has_source_list": {
+            "type": "boolean",
+            "title": "Has Source List"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/SetupFieldResponse"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "values": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Values"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connection_id",
+          "complete",
+          "missing",
+          "has_source_list",
+          "fields",
+          "values",
+          "warnings",
+          "confirmed"
+        ],
+        "title": "ConnectorSetupResponse"
+      },
       "ContentDetectorKind": {
         "type": "string",
         "enum": ["builtin_pii", "regex", "keywords", "topic"],
@@ -70573,6 +70857,36 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Config Schema"
+          },
+          "connect_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Connect Fields"
+          },
+          "is_prepared": {
+            "type": "boolean",
+            "title": "Is Prepared",
+            "default": true
+          },
+          "app_console_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Console Url"
+          },
+          "app_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "App Scopes"
           }
         },
         "type": "object",
@@ -77603,6 +77917,83 @@
         ],
         "title": "SecurityPosture"
       },
+      "SelectableSourceListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SelectableSourceResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": ["items", "next_cursor"],
+        "title": "SelectableSourceListResponse"
+      },
+      "SelectableSourceResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source_type": {
+            "type": "string",
+            "title": "Source Type"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "selectable": {
+            "type": "boolean",
+            "title": "Selectable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "source_type",
+          "parent_id",
+          "url",
+          "selectable"
+        ],
+        "title": "SelectableSourceResponse"
+      },
       "ServiceAccountListResponse": {
         "properties": {
           "items": {
@@ -78175,6 +78566,31 @@
         "type": "object",
         "required": ["member_id"],
         "title": "SetMemberPasswordResponse"
+      },
+      "SetupFieldResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "step": {
+            "type": "string",
+            "enum": ["connect", "choose", "advanced"],
+            "title": "Step"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "definition": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Definition"
+          }
+        },
+        "type": "object",
+        "required": ["name", "step", "required", "definition"],
+        "title": "SetupFieldResponse"
       },
       "SharedAnswerCitationResponse": {
         "properties": {

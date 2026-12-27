@@ -16,6 +16,32 @@ backend package; the sync engine, ingestion, chat, and graph need no provider br
 
 `provider_discovery.py` finds the package. No shared file has to change.
 
+### Settings: ask for as little as possible
+
+A user connects, signs in, picks from a list, and is done. So:
+
+- Set `source_field` to the one setting `discover_sources` offers choices for (channels,
+  repositories, folders). Leave it out when the connector can sync everything the sign-in shows.
+- An address the customer has to type is allowed only when the sign-in needs it
+  (`oauth.endpoint_params`).
+- Every other setting needs a `default` and appears under "Advanced".
+- Every setting has a `title`, in plain words.
+- Set `app_console_url` to the page where an operator registers the app. The setup guide in the UI
+  is built from it and from `default_scopes`; no frontend change is needed.
+
+### Sign-in variants
+
+`ProviderOAuthConfig` covers a proof key (`use_pkce`), commas between scopes (`scope_separator`),
+a code exchange that repeats scope or state (`exchange_sends`), a refresh without scopes
+(`refresh_sends_scope`), and four ways to give a token back (`revoke_style`). Do not add a client
+of your own for these.
+
+### Memory
+
+One adapter object serves all organizations. Keep nothing on it, on its helpers, or in a module,
+except in a `ScopedMemory` (`sdk/memory.py`), which separates connections and forgets. Never use a
+token, a workspace id, or an item id alone as a key.
+
 ## 2. What the adapter gets and returns
 
 - `decrypted_credential` holds the token (`access_token`), the connection's config values (as
@@ -27,6 +53,8 @@ backend package; the sync engine, ingestion, chat, and graph need no provider br
   first delta needs in every full cursor (for example `started_at`), and make the delta accept
   it. When a full pass has one page its cursor is empty and the next run is a full pass again;
   return a page with `has_more=True` first when that must be avoided.
+- When a change list has expired or is incomplete, return `DeltaPage(full_pass_needed=True)`: the
+  next run reads everything. Full passes also run every `CONNECTOR_SYNC_FULL_PASS_DAYS` days.
 - `content_hash` covers only text that is embedded. A status, access, or reaction change must
   not change it unless that text is in the document.
 - `download_file_content` returns the text of a page, issue, thread, or record as
@@ -71,6 +99,7 @@ Messages and logs never hold tokens, item text, titles, people, or full addresse
 `httpx.MockTransport`. No network, no real accounts, no tokens. Cover:
 
 - `run_adapter_contract_suite`;
+- settings and memory: `test_connector_registry_contract.py` finds the connector by itself;
 - full pass with several pages, then a change, an edit, a deletion, and a repeat without
   changes that gives the same hashes;
 - every row of the error table;

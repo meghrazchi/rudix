@@ -61,6 +61,7 @@ from app.interfaces.http import (
     connector_access,
     connector_discovery,
     connector_platform,
+    connector_setup,
     connector_sync,
     connectors,
     content_detectors,
@@ -167,6 +168,7 @@ protected_router.include_router(connector_platform.router)
 protected_router.include_router(connector_discovery.router)
 protected_router.include_router(connectors.router)
 protected_router.include_router(connector_access.router)
+protected_router.include_router(connector_setup.router)
 protected_router.include_router(connector_sync.router)
 protected_router.include_router(chat.router)
 protected_router.include_router(chat_ws_ticket.router)

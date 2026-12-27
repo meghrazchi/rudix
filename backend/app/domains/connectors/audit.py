@@ -14,6 +14,7 @@ class ConnectorAuditAction(StrEnum):
     oauth_refresh_failed = "connector.oauth.refresh_failed"
     oauth_token_refreshed = "connector.oauth.token_refreshed"
     source_selected = "connector.source.selected"
+    settings_changed = "connector.settings.changed"
     source_permission_changed = "connector.source.permission_changed"
     source_deleted = "connector.source.deleted"
     sync_job_created = "connector.sync.job.created"

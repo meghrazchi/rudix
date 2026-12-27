@@ -93,7 +93,7 @@ async def test_credential_refresh_without_a_current_credential_returns_nothing(
         repository=SimpleNamespace(get_current_credential=AsyncMock(return_value=None)),
         fetcher=SimpleNamespace(refreshed_credential=refreshed),
     )
-    result = await SyncPager(engine)._refresh_credential(_Scope(), _ctx())  # type: ignore[arg-type]
+    result = await SyncPager(engine).refresh_credential(_Scope(), _ctx())  # type: ignore[arg-type]
     assert result is None
     refreshed.assert_not_awaited()
     assert engine.repository.get_current_credential.await_args.kwargs == {

@@ -15,6 +15,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -262,6 +263,13 @@ class ExternalItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Index("idx_external_items_collection_id", "collection_id"),
         Index("idx_external_items_parent", "organization_id", "provider_parent_id"),
         Index("idx_external_items_hash", "organization_id", "content_hash"),
+        Index(
+            "idx_external_items_ingest_pending",
+            "connection_id",
+            "id",
+            postgresql_where=text("ingest_pending_at IS NOT NULL"),
+            sqlite_where=text("ingest_pending_at IS NOT NULL"),
+        ),
         Index("idx_external_items_connection", "connection_id"),
     )
 
@@ -308,6 +316,14 @@ class ExternalItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     metadata_json: Mapped[dict] = mapped_column("metadata", JSON, nullable=False, default=dict)
     permissions_json: Mapped[dict] = mapped_column(
         "permissions", JSON, nullable=False, default=dict
+    )
+    # A download or ingestion that failed is tried again by later runs until it succeeds or
+    # ``CONNECTOR_INGEST_MAX_ATTEMPTS`` is reached (migration 20261227_0003).
+    ingest_pending_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    ingest_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
     )
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # 0.6.0 (migration 20261128_0002): last sync run that saw the item; no foreign key

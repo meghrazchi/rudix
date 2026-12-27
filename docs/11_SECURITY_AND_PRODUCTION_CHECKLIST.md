@@ -458,6 +458,8 @@ Connector operations must also enforce:
   `CONNECTOR_ROLLOUT_STAGE`) must be explicit in staging/production
 - connector health should remain visible through the admin health endpoint even
   when the rollout is disabled
+- connector isolation: an adapter keeps data in memory only in `ScopedMemory` (keyed by organization
+  and connection); `test_connector_registry_contract.py` must pass for every connector
 - source access: connections with the policy `enforced` hide a synced document from members the
   source does not show it to, and unknown access stays closed (`docs/22`, "Source Access"). Review
   the report (`GET /connectors/{id}/source-access`) before switching an older connection. Rolling

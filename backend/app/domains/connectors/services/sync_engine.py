@@ -26,6 +26,10 @@ from app.domains.connectors.services.provider_adapter import (
     SyncAdapterRegistry,
     default_sync_adapter_registry,
 )
+from app.domains.connectors.services.provider_registry import (
+    ProviderRegistry,
+    default_provider_registry,
+)
 from app.domains.connectors.services.sync.access import SyncAccessWriter
 from app.domains.connectors.services.sync.common import (
     DEFAULT_PAGE_SIZE,
@@ -76,10 +80,12 @@ class ConnectorSyncEngine:
         ingestion_bridge: ConnectorIngestionBridge | None = None,
         audit_service: AuditLogService | None = None,
         oauth_lifecycle: ConnectorOAuthLifecycleService | None = None,
+        provider_registry: ProviderRegistry | None = None,
     ) -> None:
         self.repository = repository or ConnectorRepository()
         self.adapter_registry = adapter_registry or default_sync_adapter_registry
         self.credential_vault = credential_vault or CredentialVault()
+        self.provider_registry = provider_registry or default_provider_registry
         self.ingestion_bridge = ingestion_bridge
         self.audit_service = audit_service or AuditLogService()
         self._oauth_lifecycle = oauth_lifecycle

@@ -15,7 +15,7 @@ cd backend && .venv/bin/python scripts/export_route_index.py
 
 CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 
-651 routes: 21 public, 236 internal, 394 admin.
+654 routes: 21 public, 239 internal, 394 admin.
 
 | Method | Path | Audience | Tag | Deprecated |
 |---|---|---|---|---|
@@ -404,8 +404,11 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | GET | `/api/v1/connectors/{connection_id}/permission-review` | internal | connectors |  |
 | POST | `/api/v1/connectors/{connection_id}/permission-review/confirm` | internal | connectors |  |
 | POST | `/api/v1/connectors/{connection_id}/refresh` | internal | connectors |  |
+| GET | `/api/v1/connectors/{connection_id}/setup` | internal | connectors |  |
+| PUT | `/api/v1/connectors/{connection_id}/setup` | internal | connectors |  |
 | GET | `/api/v1/connectors/{connection_id}/source-access` | internal | connectors |  |
 | PUT | `/api/v1/connectors/{connection_id}/source-access` | internal | connectors |  |
+| GET | `/api/v1/connectors/{connection_id}/sources` | internal | connectors |  |
 | GET | `/api/v1/connectors/{connection_id}/sync-jobs` | internal | connectors |  |
 | POST | `/api/v1/connectors/{connection_id}/sync-jobs` | internal | connectors |  |
 | GET | `/api/v1/connectors/{connection_id}/sync-jobs/{job_id}` | internal | connectors |  |

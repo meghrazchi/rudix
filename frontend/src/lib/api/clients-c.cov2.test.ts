@@ -5,6 +5,7 @@ vi.mock("@/lib/api/request", () => ({
   apiRequest: (...args: unknown[]) => apiRequest(...args),
 }));
 
+import * as connectorSetup from "@/lib/api/connector-setup";
 import * as connectors from "@/lib/api/connectors";
 import * as documents from "@/lib/api/documents";
 import * as evaluations from "@/lib/api/evaluations";
@@ -83,6 +84,25 @@ describe("connectors client", () => {
     expect(last()[0]).toBe(
       "/connectors/connections/c1/providers/pk/discover/drives",
     );
+  });
+});
+
+describe("connector setup client", () => {
+  it("reads and saves the setup and pages through the sources", async () => {
+    await connectorSetup.getConnectorSetup("c/1");
+    expect(last()[0]).toBe("/connectors/c%2F1/setup");
+    await connectorSetup.saveConnectorSettings("c1", { rooms: ["R1"] });
+    expect(last()).toEqual([
+      "/connectors/c1/setup",
+      { method: "PUT", json: { settings: { rooms: ["R1"] } } },
+    ]);
+    await connectorSetup.listSelectableSources("c1");
+    expect(last()[0]).toBe("/connectors/c1/sources");
+    await connectorSetup.listSelectableSources("c1", {
+      query: "a b",
+      cursor: "n",
+    });
+    expect(last()[0]).toBe("/connectors/c1/sources?query=a+b&cursor=n");
   });
 });
 

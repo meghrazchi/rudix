@@ -64,37 +64,6 @@ export function fieldLabel(
   return field.title ?? name.replace(/_/g, " ");
 }
 
-export function fieldPlaceholder(
-  name: string,
-  field: ProviderConfigSchemaField,
-  providerKey?: string,
-): string {
-  if (field.format === "uri") {
-    return providerKey === "microsoft-sharepoint-onedrive"
-      ? "https://contoso.sharepoint.com"
-      : "https://example.atlassian.net";
-  }
-  if (field.type === "array") {
-    return `${name.replace(/_/g, " ")} separated by commas`;
-  }
-  if (field.type === "boolean") {
-    return "true";
-  }
-  if (name === "external_account_id") {
-    return providerKey === "microsoft-sharepoint-onedrive"
-      ? "contoso.onmicrosoft.com or user@contoso.com"
-      : "acme.atlassian.net";
-  }
-  return name.replace(/_/g, " ");
-}
-
-export function externalAccountPlaceholder(providerKey: string): string {
-  if (providerKey === "microsoft-sharepoint-onedrive") {
-    return "contoso.onmicrosoft.com or user@contoso.com";
-  }
-  return "acme.atlassian.net";
-}
-
 /** IDs are pasted from web addresses; a part of the address is no ID. */
 function isIdList(name: string): boolean {
   return name === "folder_ids" || name === "drive_ids";
@@ -105,17 +74,29 @@ export function validateConfigField(
   field: ProviderConfigSchemaField,
   rawValue: string | boolean,
   required: boolean,
-): "required" | "url" | "id" | null {
+): "required" | "url" | "id" | "number" | "range" | null {
   if (field.type === "boolean") {
     return null;
   }
 
   const value = typeof rawValue === "string" ? rawValue.trim() : "";
-  if (!value && required) {
+  const isNumber = field.type === "integer" || field.type === "number";
+  if (!value && (required || isNumber)) {
     return "required";
   }
   if (!value) {
     return null;
+  }
+  if (isNumber) {
+    const number = Number(value);
+    if (
+      Number.isNaN(number) ||
+      (field.type === "integer" && !Number.isInteger(number))
+    ) {
+      return "number";
+    }
+    const { minimum = -Infinity, maximum = Infinity } = field;
+    return number < minimum || number > maximum ? "range" : null;
   }
   if (field.format === "uri" && !/^https?:\/\/.+/i.test(value)) {
     return "url";
@@ -164,43 +145,4 @@ export function buildProviderConfig(
   }
 
   return payload;
-}
-
-export function configSummary(
-  provider: ProviderSummary,
-  values: Record<string, string | boolean>,
-  enabledLabel: string,
-  aclSummary: string,
-  labelOf: typeof fieldLabel = fieldLabel,
-): string[] {
-  const fields = provider.config_schema.properties ?? {};
-  const selected: string[] = [];
-
-  for (const [name, field] of Object.entries(fields)) {
-    const value = values[name];
-    const label = labelOf(name, field);
-    if (field.type === "boolean") {
-      if (Boolean(value)) {
-        selected.push(`${label}: ${enabledLabel}`);
-      }
-      continue;
-    }
-    if (field.type === "array") {
-      const items =
-        typeof value === "string" ? toStringArray(value) : ([] as string[]);
-      if (items.length > 0) {
-        selected.push(`${label}: ${items.join(", ")}`);
-      }
-      continue;
-    }
-    const text = typeof value === "string" ? value.trim() : "";
-    if (text) {
-      selected.push(`${label}: ${text}`);
-    }
-  }
-
-  if (provider.capabilities.capabilities.includes("acls")) {
-    selected.push(aclSummary);
-  }
-  return selected;
 }

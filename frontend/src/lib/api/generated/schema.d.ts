@@ -1882,6 +1882,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connectors/{connection_id}/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Connector Setup
+         * @description What still has to be chosen, the settings with their current values, and their steps.
+         */
+        get: operations["get_connector_setup_api_v1_connectors__connection_id__setup_get"];
+        /**
+         * Change Connector Settings
+         * @description Store settings and, once nothing is missing, start a full sync with them.
+         */
+        put: operations["change_connector_settings_api_v1_connectors__connection_id__setup_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/{connection_id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Selectable Sources
+         * @description Channels, repositories, folders, or projects the signed-in person can choose from.
+         */
+        get: operations["list_selectable_sources_api_v1_connectors__connection_id__sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connectors/{connection_id}/sync-jobs": {
         parameters: {
             query?: never;
@@ -14951,6 +14995,45 @@ export interface components {
             /** Expires At */
             expires_at: string | null;
         };
+        /** ConnectorSettingsRequest */
+        ConnectorSettingsRequest: {
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+        };
+        /** ConnectorSettingsResponse */
+        ConnectorSettingsResponse: {
+            /** Connection Id */
+            connection_id: string;
+            /** Complete */
+            complete: boolean;
+            /** Missing */
+            missing: string[];
+            /** Sync Run Id */
+            sync_run_id?: string | null;
+        };
+        /** ConnectorSetupResponse */
+        ConnectorSetupResponse: {
+            /** Connection Id */
+            connection_id: string;
+            /** Complete */
+            complete: boolean;
+            /** Missing */
+            missing: string[];
+            /** Has Source List */
+            has_source_list: boolean;
+            /** Fields */
+            fields: components["schemas"]["SetupFieldResponse"][];
+            /** Values */
+            values: {
+                [key: string]: unknown;
+            };
+            /** Warnings */
+            warnings: string[];
+            /** Confirmed */
+            confirmed: boolean;
+        };
         /**
          * ContentDetectorKind
          * @enum {string}
@@ -22898,6 +22981,17 @@ export interface components {
             config_schema: {
                 [key: string]: unknown;
             };
+            /** Connect Fields */
+            connect_fields?: string[];
+            /**
+             * Is Prepared
+             * @default true
+             */
+            is_prepared: boolean;
+            /** App Console Url */
+            app_console_url?: string | null;
+            /** App Scopes */
+            app_scopes?: string[];
         };
         /** ProvidersListResponse */
         ProvidersListResponse: {
@@ -25708,6 +25802,28 @@ export interface components {
             /** Last Audit At */
             last_audit_at: string | null;
         };
+        /** SelectableSourceListResponse */
+        SelectableSourceListResponse: {
+            /** Items */
+            items: components["schemas"]["SelectableSourceResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** SelectableSourceResponse */
+        SelectableSourceResponse: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Source Type */
+            source_type: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Url */
+            url: string | null;
+            /** Selectable */
+            selectable: boolean;
+        };
         /** ServiceAccountListResponse */
         ServiceAccountListResponse: {
             /** Items */
@@ -25914,6 +26030,22 @@ export interface components {
              * @default true
              */
             password_set: boolean;
+        };
+        /** SetupFieldResponse */
+        SetupFieldResponse: {
+            /** Name */
+            name: string;
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "connect" | "choose" | "advanced";
+            /** Required */
+            required: boolean;
+            /** Definition */
+            definition: {
+                [key: string]: unknown;
+            };
         };
         /**
          * SharedAnswerCitationResponse
@@ -33165,6 +33297,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceAccessPolicyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_connector_setup_api_v1_connectors__connection_id__setup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorSetupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_connector_settings_api_v1_connectors__connection_id__setup_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectorSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorSettingsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_selectable_sources_api_v1_connectors__connection_id__sources_get: {
+        parameters: {
+            query?: {
+                query?: string | null;
+                cursor?: string | null;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelectableSourceListResponse"];
                 };
             };
             /** @description Validation Error */
