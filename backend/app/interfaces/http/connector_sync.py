@@ -29,6 +29,7 @@ from app.domains.connectors.services.connector_service import (
     ensure_connector_platform_enabled,
 )
 from app.domains.connectors.services.permission_review_service import PermissionReviewService
+from app.domains.connectors.services.sync.status import describe_run
 from app.domains.connectors.services.sync_engine import ConnectorSyncEngine, SyncEngineError
 from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.plan_enforcement_service import plan_enforcement_service
@@ -121,6 +122,7 @@ def _run_response(run: ConnectorSyncRun) -> SyncRunResponse:
         updated_at=run.updated_at.isoformat(),
         checkpoint_at=run.checkpoint_at.isoformat() if run.checkpoint_at else None,
         pages_committed=run.pages_committed or 0,
+        progress=describe_run(run),
     )
 
 

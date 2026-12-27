@@ -7,13 +7,20 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+from celery.exceptions import SoftTimeLimitExceeded  # type: ignore[import-untyped]
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics_workers import record_connector_sync_rate_limited
-from app.domains.connectors.services.provider_adapter import ConnectorRateLimitError
+from app.domains.connectors.services.deadline import CallTimeoutError, with_deadline
+from app.domains.connectors.services.oauth_lifecycle import OAuthRefreshUnavailableError
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorProviderUnavailableError,
+    ConnectorRateLimitError,
+)
 from app.domains.connectors.services.sync.context import RunContext
+from app.domains.connectors.services.sync.errors import is_temporary
 from app.models.connector import ConnectorConnection
 from app.models.connector_credential import ConnectorCredential
 from app.models.connector_sync import ConnectorSyncJob
@@ -25,6 +32,8 @@ if TYPE_CHECKING:
 _logger = get_logger("connectors.sync_engine")
 _PROACTIVE_REFRESH_SECONDS = 60
 _HEARTBEAT_EVERY_SECONDS = 15.0
+# Pauses before a page is asked for again after a short outage; then the run is released.
+_OUTAGE_PAUSES = (5, 15)
 
 
 class RateLimitDeferred(Exception):
@@ -49,7 +58,7 @@ class SyncFetcher:
     async def fetch_page(self, ctx: RunContext, cursor: dict) -> Any:
         """One provider call (an ``ItemPage`` or ``DeltaPage``); uses no database session."""
         call = ctx.adapter.delta_sync if ctx.incremental else ctx.adapter.list_items
-        return await call(
+        page = call(
             organization_id=str(ctx.organization_id),
             connection_id=str(ctx.connection_id),
             external_source_id=str(ctx.external_source_id) if ctx.external_source_id else None,
@@ -58,6 +67,7 @@ class SyncFetcher:
             cursor=cursor,
             page_size=settings.connector_sync_page_size,
         )
+        return await with_deadline(page, settings.connector_sync_call_timeout_seconds)
 
     async def fetch_with_backoff(
         self, ctx: RunContext, cursor: dict, heartbeat: Callable[[], Awaitable[None]]
@@ -68,8 +78,12 @@ class SyncFetcher:
         heartbeats) and the same page retried, up to ``CONNECTOR_SYNC_MAX_INLINE_RETRIES``
         times; anything longer raises ``RateLimitDeferred`` so the run checkpoints and is
         re-enqueued with the provider's countdown instead of failing.
+
+        Another temporary error gets two short pauses. A call that used up its whole time
+        limit gets none: the run is released and continues later.
         """
         attempts = 0
+        outages = 0
         while True:
             try:
                 return await self.fetch_page(ctx, cursor)
@@ -95,6 +109,22 @@ class SyncFetcher:
                     raise RateLimitDeferred(max(retry_after, 1)) from exc
                 attempts += 1
                 await self._sleep_with_heartbeat(retry_after, heartbeat)
+            except Exception as exc:
+                if (
+                    not is_temporary(exc)
+                    or isinstance(exc, CallTimeoutError | SoftTimeLimitExceeded)
+                    or outages == len(_OUTAGE_PAUSES)
+                ):
+                    raise
+                _logger.info(
+                    "connector.sync.page_retried",
+                    sync_run_id=str(ctx.run_id),
+                    organization_id=str(ctx.organization_id),
+                    provider_key=ctx.provider_key,
+                    error=type(exc).__name__,
+                )
+                await self._sleep_with_heartbeat(_OUTAGE_PAUSES[outages], heartbeat)
+                outages += 1
 
     async def _sleep_with_heartbeat(
         self, seconds: int, heartbeat: Callable[[], Awaitable[None]]
@@ -170,7 +200,8 @@ class SyncFetcher:
         """After an auth error: refresh the OAuth token and return the new decrypted secret.
 
         None when the connection is not OAuth, no lifecycle service is configured, or the
-        refresh fails.
+        refresh is refused. A token service that does not answer is a temporary error: it
+        says nothing about the sign-in.
         """
         lifecycle = self.engine._oauth_lifecycle
         if lifecycle is None or credential.auth_type != ConnectorAuthType.oauth2.value:
@@ -193,6 +224,10 @@ class SyncFetcher:
             if new_credential is None:
                 return None
             decrypted: dict = self.engine.credential_vault.decrypt(new_credential)
+        except OAuthRefreshUnavailableError as exc:
+            raise ConnectorProviderUnavailableError(
+                "The sign-in could not be renewed because the source did not answer."
+            ) from exc
         except Exception as exc:
             _logger.warning(
                 "connector.sync.auth_error_refresh_failed",

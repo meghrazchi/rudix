@@ -42,6 +42,8 @@ if TYPE_CHECKING:
     from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
 
 MANUAL_ONLY_NEXT_RUN_AT = datetime(9999, 1, 1, tzinfo=UTC)
+# Trigger of the second full pass before many deletions.
+CONFIRM_TRIGGER = "confirm"
 _ACTIVE = (ConnectorSyncRunStatus.queued.value, ConnectorSyncRunStatus.running.value)
 _logger = get_logger("connectors.sync_engine")
 
@@ -190,6 +192,29 @@ class SyncScheduler:
         if runs:
             _logger.info("connector.sync.due_jobs_claimed", jobs=len(rows), runs=len(runs))
         return [(run.id, run.organization_id) for run in runs]
+
+    def plan_confirmation(
+        self, session: AsyncSession, job: ConnectorSyncJob, run: ConnectorSyncRun
+    ) -> None:
+        """After a full pass that held deletions back: queue the second one for a little later
+        (``connectors.sync.reap`` sends it). A second pass that is just as doubtful plans no
+        third: the next scheduled runs are full passes until one is clear."""
+        if run.deletions_held == 0:
+            job.deletions_held_run_id = None
+            return
+        job.deletions_held_run_id = run.id
+        job.cursor_json = {}
+        if run.trigger_type == CONFIRM_TRIGGER:
+            return
+        now = datetime.now(UTC)
+        confirmation = self._queued_run(job, now)
+        confirmation.trigger_type = CONFIRM_TRIGGER
+        confirmation.waiting_reason = "confirm"
+        confirmation.resume_at = now + timedelta(
+            seconds=settings.connector_sync_delete_confirm_seconds
+        )
+        confirmation.heartbeat_at = confirmation.resume_at
+        session.add(confirmation)
 
     @staticmethod
     def _queued_run(job: ConnectorSyncJob, now: datetime) -> ConnectorSyncRun:

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.db.session import get_db_session
+from app.domains.connectors.services.connection_check import ConnectionCheckService
 from app.domains.connectors.services.credential_vault import ConnectorCredentialError
 from app.domains.connectors.services.oauth_lifecycle import OAuthLifecycleError
 from app.domains.connectors.services.provider_adapter import (
@@ -90,6 +91,19 @@ class SelectableSourceResponse(BaseModel):
 class SelectableSourceListResponse(BaseModel):
     items: list[SelectableSourceResponse]
     next_cursor: str | None
+
+
+class CheckStepResponse(BaseModel):
+    name: Literal["sign_in", "list", "read"]
+    status: Literal["ok", "failed", "skipped"]
+    code: str
+    message: str
+
+
+class ConnectionCheckResponse(BaseModel):
+    connection_id: str
+    ok: bool
+    steps: list[CheckStepResponse]
 
 
 def _not_ready(exc: Exception) -> HTTPException:
@@ -245,4 +259,30 @@ async def list_selectable_sources(
             for source in page.sources
         ],
         next_cursor=page.next_cursor,
+    )
+
+
+@router.post("/{connection_id}/check", response_model=ConnectionCheckResponse)
+async def check_connection(
+    connection_id: UUID, principal: _Admin, db_session: _Session
+) -> ConnectionCheckResponse:
+    """Sign in, list one page, and read one item, without storing any of it."""
+    try:
+        steps = await ConnectionCheckService(_setup_service).check(
+            db_session,
+            organization_id=_org_id(principal),
+            connection_id=connection_id,
+            lifecycle=_service(),
+        )
+    except ConnectionNotReadyError as exc:
+        raise _not_ready(exc) from exc
+    return ConnectionCheckResponse(
+        connection_id=str(connection_id),
+        ok=all(step.status != "failed" for step in steps),
+        steps=[
+            CheckStepResponse(
+                name=step.name, status=step.status, code=step.code, message=step.message
+            )
+            for step in steps
+        ],
     )

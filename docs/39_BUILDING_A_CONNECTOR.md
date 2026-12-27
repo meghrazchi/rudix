@@ -84,6 +84,28 @@ finds them. Say which in the provider's page.
 | One unreadable item | `ConnectorContentError` |
 | A paging token that repeats, or a page without a needed field | An error, never an endless loop or a silent stop |
 
+The type decides what happens next, never the text, so do not raise a plain `RuntimeError` or
+`ValueError`:
+
+- **Temporary**: `ConnectorProviderUnavailableError`, `ConnectorRateLimitError`, network errors of
+  `httpx`, HTTP 408, 425, 429 and 5xx, an answer that is no JSON. The run keeps its checkpoint, waits,
+  and tries again, up to `CONNECTOR_SYNC_MAX_RETRIES` times without progress. Some sources answer a
+  quota with 403: read the reason and raise `ConnectorRateLimitError`.
+- **Permanent**: `ConnectorAuthError`, `ConnectorPermissionError`, and every other error. The run
+  fails at once. People read the message of the connector errors, so write one plain sentence.
+- **About one item**: `ConnectorContentError`. The item is left out and counted, the run goes on.
+
+Paging rules the engine enforces:
+
+- `has_more=True` needs a `next_cursor`. Without one the run fails with `listing_incomplete`.
+- A cursor must not repeat within a run (`paging_loop`). Empty pages are fine, but only
+  `CONNECTOR_SYNC_MAX_IDLE_PAGES` in a row without an item the run has not seen.
+- One call (a page, a file, a batch of groups) must end within `CONNECTOR_SYNC_CALL_TIMEOUT_SECONDS`.
+  It is cancelled after that, so return smaller pages instead of looping over many requests, and do
+  not catch `asyncio.CancelledError`.
+- A longer pause belongs to the engine: raise `ConnectorRateLimitError` instead of sleeping more
+  than a few seconds in the adapter.
+
 Messages and logs never hold tokens, item text, titles, people, or full addresses.
 
 ## 5. Security

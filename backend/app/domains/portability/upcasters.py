@@ -176,3 +176,6 @@ no_change(
 no_change("20261227_0003", "external_items", "one nullable column and one with a default added")
 no_change("20261227_0003", "connector_sync_jobs", "one nullable column added")
 no_change("20261227_0004", "external_items", "one index added")
+# Sync reliability: an archived run has no progress details, and its counts are 0.
+no_change("20261228_0006", "connector_sync_runs", "columns added, nullable or with a default")
+no_change("20261228_0006", "connector_sync_jobs", "one nullable column added")

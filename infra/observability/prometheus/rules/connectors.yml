@@ -1,0 +1,37 @@
+# Connector sync alerts. Series come from backend/app/core/metrics_workers.py; the gauge is set
+# by connectors.sync.reap (beat). Runbook: docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md
+# "A sync makes no progress".
+groups:
+  - name: rudix-connector-sync
+    rules:
+      - alert: RudixConnectorSyncStalled
+        expr: max by (state) (rudix_connector_sync_stalled_runs{state=~"running|queued"}) > 0
+        for: 30m
+        labels:
+          severity: warning
+          service: connectors
+        annotations:
+          summary: "Connector syncs are {{ $labels.state }} without progress"
+          description: "At least one unfinished run committed nothing for longer than CONNECTOR_SYNC_STALL_SECONDS, and the sweep did not get it going. queued: check that worker-sync is up and how long its queue is. running: check the workers' logs for connector.sync.interrupted and connector.sync.heartbeat_failed."
+          runbook: "docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md#a-sync-makes-no-progress"
+
+      - alert: RudixConnectorSyncWaitingLong
+        expr: max(rudix_connector_sync_stalled_runs{state="waiting"}) > 0
+        for: 6h
+        labels:
+          severity: info
+          service: connectors
+        annotations:
+          summary: "Connector syncs have been waiting for their source for 6 hours"
+          description: "The source keeps asking to wait or keeps failing. The runs end by themselves (CONNECTOR_SYNC_MAX_DEFERRALS, CONNECTOR_SYNC_MAX_RETRIES). See rudix_connector_sync_rate_limited_total for the provider."
+          runbook: "docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md#a-sync-makes-no-progress"
+
+      - alert: RudixConnectorSyncLoopStopped
+        expr: sum by (code) (increase(rudix_connector_sync_stopped_total{code=~"paging_loop|listing_incomplete|worker_lost|no_progress|too_many_bad_items|task_terminal_failure"}[1h])) > 0
+        labels:
+          severity: warning
+          service: connectors
+        annotations:
+          summary: "A connector sync was stopped ({{ $labels.code }})"
+          description: "The engine ended a run that could not finish. The code names the reason; the run row holds the plain sentence. Repeated paging_loop or listing_incomplete for one provider points to a defect in its connector."
+          runbook: "docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md#a-sync-makes-no-progress"

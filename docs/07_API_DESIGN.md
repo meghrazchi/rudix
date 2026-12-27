@@ -3819,6 +3819,12 @@ organization-scoped:
 - `GET /connectors/{connection_id}/sources` (owner/admin; `query`, `cursor`, `page_size` up to 200):
   what can be chosen. 409 when signing in again or more rights are needed, 429 with `Retry-After`
   when the source is busy, 502 when it does not answer.
+- `POST /connectors/{connection_id}/check` (owner/admin, connector rate limit): signs in with the
+  stored credential, lists one page, and reads one item. Answers `ok` and `steps` (`sign_in`, `list`,
+  `read`), each with `status` (`ok`, `failed`, `skipped`), `code`, and one plain `message`. A step
+  ends after `CONNECTOR_CHECK_TIMEOUT_SECONDS`; steps after a failed one are skipped. Nothing is
+  stored except a renewed token, and no title, text, or token is returned. `404` for a connection
+  of another organization.
 - `GET /connectors/{connection_id}/source-access` (owner/admin): the source access policy,
   documents by access mode, people and groups with how many match a member, the oldest group
   read, and per member (`limit` up to 100, `offset`) how many documents the source shows them.
@@ -3835,7 +3841,13 @@ organization-scoped:
   original cursor snapshot, respects connector rate limits and permission checks,
   and returns the same safe sync-queue response shape as a manual trigger.
 - `GET /connectors/{connection_id}` includes source permission snapshots so the UI can surface access-review hooks without exposing raw credentials.
-- Connector sync run responses (`GET /connectors/sync-runs/{run_id}`, `GET /connectors/{connection_id}/sync-runs`, `POST /connectors/sync-runs/{run_id}/cancel`) carry the additive 0.6.0 fields `checkpoint_at` (ISO timestamp of the last committed page, or `null`) and `pages_committed` (integer, default `0`). Both stay set on cancelled and interrupted runs. A run can stay `running` with no progress while it waits for a provider Retry-After; it is not failed for a rate limit (R06-11).
+- Connector sync run responses (`GET /connectors/sync-runs/{run_id}`, `GET /connectors/{connection_id}/sync-runs`, `POST /connectors/sync-runs/{run_id}/cancel`) carry the additive 0.6.0 fields `checkpoint_at` (ISO timestamp of the last committed page, or `null`) and `pages_committed` (integer, default `0`). Both stay set on cancelled and interrupted runs. A run can stay `running` while it waits for a provider Retry-After.
+- The same responses carry `progress`: `state` (`queued`, `waiting_for_other_syncs`, `syncing`,
+  `waiting_for_source`, `retrying`, `confirming`, `interrupted`, `completed`, `failed`, `cancelled`),
+  one plain English `message`, `items_seen`, `items_skipped` (left out or not readable),
+  `deletions_held` (missing items kept until a second full pass), `last_progress_at`, `resume_at`,
+  `attempt` and `max_attempts`, `reason_code`, and `next_step`. `trigger_type` can be `confirm`: the
+  second full pass before many items are removed.
 - Connector sync completion and failure paths emit audit-safe lifecycle events for start, success, failure, source selection, and permission changes.
 
 Safe-output guarantees:

@@ -79,11 +79,11 @@ async def test_mark_run_failed_ignores_invalid_ids() -> None:
     await cst._mark_run_failed_async(sync_run_id="x", organization_id="y", error_message="e")
 
 
-@pytest.mark.parametrize("status", ["running", "completed", None])
-async def test_mark_run_failed_only_fails_running_runs(
+@pytest.mark.parametrize("status", ["running", "queued", "completed", None])
+async def test_mark_run_failed_only_fails_unfinished_runs(
     monkeypatch: pytest.MonkeyPatch, status: str | None
 ) -> None:
-    run = None if status is None else SimpleNamespace(status=status)
+    run = None if status is None else SimpleNamespace(status=status, lease_owner=None)
     engine = MagicMock()
     engine.get_sync_run = AsyncMock(return_value=run)
     engine._fail_run = AsyncMock()
@@ -92,7 +92,7 @@ async def test_mark_run_failed_only_fails_running_runs(
     await cst._mark_run_failed_async(
         sync_run_id=str(uuid4()), organization_id=str(uuid4()), error_message="boom"
     )
-    if status == "running":
+    if status in ("running", "queued"):
         engine._fail_run.assert_awaited_once()
         assert engine._fail_run.await_args.args[2] == "boom"
         assert engine._fail_run.await_args.kwargs["error_code"] == "task_terminal_failure"
@@ -138,6 +138,9 @@ async def test_reap_stale_requeues_runs(monkeypatch: pytest.MonkeyPatch) -> None
     rows = [(uuid4(), uuid4())]
     reap = AsyncMock(return_value=rows)
     monkeypatch.setattr(cst, "reap_stale_runs", reap)
+    monkeypatch.setattr(cst, "count_stalled_runs", AsyncMock(return_value={"running": 2}))
+    stalled: list[tuple[str, int]] = []
+    monkeypatch.setattr(cst, "set_connector_sync_stalled", lambda *a: stalled.append(a))
     monkeypatch.setattr(cst, "maintenance_session", _factory(_Session()))
     sent: list[dict[str, Any]] = []
     monkeypatch.setattr(cst.celery_app, "send_task", lambda name, kwargs: sent.append(kwargs))
@@ -146,6 +149,7 @@ async def test_reap_stale_requeues_runs(monkeypatch: pytest.MonkeyPatch) -> None
 
     assert await cst._reap_stale_async() == {"requeued": 1}
     assert deferred == ["stale"]
+    assert stalled == [("running", 2)]
     assert sent == [{"sync_run_id": str(rows[0][0]), "organization_id": str(rows[0][1])}]
 
     reap.return_value = []
@@ -200,7 +204,7 @@ def test_terminal_failure_marks_run_and_emails(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(
         email_helper, "emit_connector_sync_failure_email", lambda **kw: emails.append(kw)
     )
-    task = cst.ConnectorSyncTask()
+    task = cst.run_connector_sync
     task.on_terminal_failure(
         exc=RuntimeError("provider down"),
         args=(),
@@ -211,14 +215,14 @@ def test_terminal_failure_marks_run_and_emails(monkeypatch: pytest.MonkeyPatch) 
             "connector_name": "Drive",
         },
     )
-    assert marks and marks[0]["error_message"] == "provider down"
+    assert marks and marks[0]["error_message"] == "Unexpected error (RuntimeError)."
     assert emails[0]["connector_name"] == "Drive" and emails[0]["user_id"] == "u1"
-    assert emails[0]["error_summary"] == "provider down"
+    assert emails[0]["error_summary"] == "Unexpected error (RuntimeError)."
 
 
 def test_terminal_failure_without_ids_is_a_noop(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cst, "run_async", lambda coro: pytest.fail("must not run"))
-    cst.ConnectorSyncTask().on_terminal_failure(exc=RuntimeError("x"), args=(), kwargs={})
+    cst.run_connector_sync.on_terminal_failure(exc=RuntimeError("x"), args=(), kwargs={})
 
 
 def test_terminal_failure_swallows_helper_errors(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -234,7 +238,7 @@ def test_terminal_failure_swallows_helper_errors(monkeypatch: pytest.MonkeyPatch
         raise RuntimeError("smtp")
 
     monkeypatch.setattr(email_helper, "emit_connector_sync_failure_email", email_boom)
-    cst.ConnectorSyncTask().on_terminal_failure(
+    cst.run_connector_sync.on_terminal_failure(
         exc=RuntimeError("x"),
         args=(),
         kwargs={"sync_run_id": str(uuid4()), "organization_id": str(UUID(int=1))},

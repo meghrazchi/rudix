@@ -11,7 +11,10 @@ import pytest
 from app.core.config import ConnectorOAuthClientSettings
 from app.domains.connectors.services import oauth_http_client as mod
 from app.domains.connectors.services.oauth_http_client import HttpOAuthTokenClient
-from app.domains.connectors.services.oauth_lifecycle import OAuthLifecycleError
+from app.domains.connectors.services.oauth_lifecycle import (
+    OAuthLifecycleError,
+    OAuthUnavailableError,
+)
 from app.domains.connectors.services.provider_registry import ProviderRegistry
 
 _REAL_CLIENT = httpx.AsyncClient
@@ -141,7 +144,7 @@ async def test_token_endpoint_error_mapping(monkeypatch: pytest.MonkeyPatch) -> 
         await client.refresh(provider_key="google_drive", refresh_token="r", scopes=[])
 
     _patch_transport(monkeypatch, lambda r: httpx.Response(500, text="<html>secret</html>"))
-    with pytest.raises(OAuthLifecycleError) as exc:
+    with pytest.raises(OAuthUnavailableError) as exc:
         await call()
     assert str(exc.value).endswith("(HTTP 500)")
     assert "secret" not in str(exc.value)
@@ -162,7 +165,11 @@ async def test_token_endpoint_error_mapping(monkeypatch: pytest.MonkeyPatch) -> 
         raise httpx.ConnectError("down", request=r)
 
     _patch_transport(monkeypatch, unreachable)
-    with pytest.raises(OAuthLifecycleError, match="unreachable"):
+    with pytest.raises(OAuthUnavailableError, match="unreachable"):
+        await call()
+
+    _patch_transport(monkeypatch, lambda r: httpx.Response(200, text="<html>secret</html>"))
+    with pytest.raises(OAuthUnavailableError, match="no JSON"):
         await call()
 
     _patch_transport(monkeypatch, lambda r: httpx.Response(200, json=["not", "dict"]))

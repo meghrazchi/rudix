@@ -94,6 +94,14 @@ def _run(connection_id: UUID, org_id: UUID, **kw: Any) -> SimpleNamespace:
         "updated_at": NOW,
         "checkpoint_at": None,
         "pages_committed": None,
+        "last_progress_at": None,
+        "waiting_reason": None,
+        "resume_at": None,
+        "retry_count": 0,
+        "items_skipped": 0,
+        "deletions_held": 0,
+        "lease_owner": None,
+        "heartbeat_at": None,
     }
     base.update(kw)
     return SimpleNamespace(**base)

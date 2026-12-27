@@ -36,11 +36,13 @@ from app.domains.connectors.providers.google_drive.normalizer import (
     normalize_folder,
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
-from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
+from app.domains.connectors.sdk.rate_limits import parse_retry_after, raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
+    ConnectorContentError,
     ConnectorProviderAdapter,
     ConnectorProviderUnavailableError,
+    ConnectorRateLimitError,
     DeltaItem,
     DeltaPage,
     ItemPage,
@@ -78,8 +80,30 @@ def _bearer_headers(access_token: str) -> dict[str, str]:
     }
 
 
+# Google reports its limits, and files that cannot be downloaded, as 403 with a reason.
+_LIMIT_REASONS = frozenset({"rateLimitExceeded", "userRateLimitExceeded", "dailyLimitExceeded"})
+_FILE_REASONS = frozenset({"cannotDownloadFile", "exportSizeLimitExceeded", "fileNotDownloadable"})
+
+
+def _error_reasons(response: httpx.Response) -> set[str]:
+    try:
+        errors = response.json()["error"]["errors"]
+        return {str(entry.get("reason")) for entry in errors}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return set()
+
+
 def _raise_for_status(response: httpx.Response) -> None:
     raise_for_rate_limit(response.status_code, dict(response.headers))
+    if response.status_code == 403:
+        reasons = _error_reasons(response)
+        if reasons & _LIMIT_REASONS:
+            raise ConnectorRateLimitError(
+                "Google Drive asked to slow down.",
+                retry_after_seconds=parse_retry_after(dict(response.headers)),
+            )
+        if reasons & _FILE_REASONS:
+            raise ConnectorContentError("Google Drive does not allow this file to be read.")
     if response.status_code in (401, 403):
         raise ConnectorAuthError(
             f"Google Drive returned {response.status_code}: "

@@ -36,6 +36,25 @@ class SyncJobResponse(BaseModel):
     updated_at: str
 
 
+class SyncRunProgress(BaseModel):
+    """What the run is doing now. ``state``: queued, waiting_for_other_syncs, syncing,
+    waiting_for_source, retrying, confirming, interrupted, completed, failed, cancelled."""
+
+    state: str
+    message: str
+    items_seen: int
+    # Items left out or not readable; files among them are tried again by the next syncs.
+    items_skipped: int = 0
+    # Items missing from a full pass that stay until a second one confirms it.
+    deletions_held: int = 0
+    last_progress_at: str | None = None
+    resume_at: str | None = None
+    attempt: int | None = None
+    max_attempts: int | None = None
+    reason_code: str | None = None
+    next_step: str | None = None
+
+
 class SyncRunResponse(BaseModel):
     id: str
     organization_id: str
@@ -60,6 +79,7 @@ class SyncRunResponse(BaseModel):
     # have committed. A cancelled or interrupted run keeps both.
     checkpoint_at: str | None = None
     pages_committed: int = 0
+    progress: SyncRunProgress | None = None
 
 
 class TriggerSyncNowResponse(BaseModel):

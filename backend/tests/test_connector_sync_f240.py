@@ -754,6 +754,8 @@ async def test_maybe_ingest_file_item_dispatches_process_document_task() -> None
     mock_ext_item.collection_id = None
 
     mock_session = AsyncMock()
+    mock_session.begin_nested = MagicMock()
+    mock_session.begin_nested.return_value.__aexit__.return_value = False
     mock_execute_result = MagicMock()
     mock_execute_result.scalar_one_or_none.return_value = mock_ext_item
     mock_session.execute = AsyncMock(return_value=mock_execute_result)
@@ -835,6 +837,8 @@ async def test_maybe_ingest_file_item_does_not_dispatch_on_skipped_result() -> N
     mock_ext_item.collection_id = None
 
     mock_session = AsyncMock()
+    mock_session.begin_nested = MagicMock()
+    mock_session.begin_nested.return_value.__aexit__.return_value = False
     mock_execute_result = MagicMock()
     mock_execute_result.scalar_one_or_none.return_value = mock_ext_item
     mock_session.execute = AsyncMock(return_value=mock_execute_result)

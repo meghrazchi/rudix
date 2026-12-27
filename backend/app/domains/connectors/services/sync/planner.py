@@ -187,8 +187,7 @@ class SyncPlanner:
             job = await self._default_job(
                 session, organization_id=organization_id, connection_id=connection_id
             )
-        await self.assert_no_active_run(session, job_id=job.id)
-        run = await self.create_queued_run(session, job=job, trigger_type="manual")
+        run = await self._new_or_planned_run(session, job)
         await self.engine._audit(
             session,
             organization_id=organization_id,
@@ -280,12 +279,8 @@ class SyncPlanner:
             job = await self._default_job(
                 session, organization_id=organization_id, connection_id=connection_id
             )
-        await self.assert_no_active_run(session, job_id=job.id)
         # Wipe the cursor so the next run is a full sync regardless of prior state.
-        job.cursor_json = {}
-        await session.flush()
-
-        run = await self.create_queued_run(session, job=job, trigger_type="manual")
+        run = await self._new_or_planned_run(session, job, full=True)
         await self.engine._audit(
             session,
             organization_id=organization_id,
@@ -312,6 +307,34 @@ class SyncPlanner:
             )
             .values(last_full_run_at=FULL_PASS_NOW)
         )
+
+    async def _new_or_planned_run(
+        self, session: AsyncSession, job: ConnectorSyncJob, *, full: bool = False
+    ) -> ConnectorSyncRun:
+        """A queued run for a manual trigger. A second full pass that waits for its time (held
+        deletions) is taken forward instead of refusing the request."""
+        result = await session.execute(
+            select(ConnectorSyncRun)
+            .where(
+                ConnectorSyncRun.sync_job_id == job.id,
+                ConnectorSyncRun.status == ConnectorSyncRunStatus.queued.value,
+                ConnectorSyncRun.waiting_reason == "confirm",
+            )
+            .limit(1)
+        )
+        planned = result.scalar_one_or_none()
+        if planned is not None:
+            planned.waiting_reason = None
+            planned.resume_at = None
+            planned.heartbeat_at = datetime.now(UTC)
+            await session.flush()
+            await session.refresh(planned)
+            return planned
+        await self.assert_no_active_run(session, job_id=job.id)
+        if full:
+            job.cursor_json = {}
+            await session.flush()
+        return await self.create_queued_run(session, job=job, trigger_type="manual")
 
     # -- runs ---------------------------------------------------------------
 

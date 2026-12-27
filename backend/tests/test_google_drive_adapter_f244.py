@@ -37,6 +37,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 
+from app.domains.connectors.providers.google_drive import adapter as drive_adapter
 from app.domains.connectors.providers.google_drive.adapter import (
     GoogleDriveConnectorAdapter,
     _get_root_folders,
@@ -54,6 +55,7 @@ from app.domains.connectors.providers.google_drive.normalizer import (
 from app.domains.connectors.sdk.testing import run_adapter_contract_suite
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
+    ConnectorContentError,
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
     ItemPage,
@@ -1168,3 +1170,17 @@ def test_google_drive_adapter_is_registered() -> None:
     adapter = default_sync_adapter_registry.get("google_drive")
     assert adapter is not None
     assert isinstance(adapter, GoogleDriveConnectorAdapter)
+
+
+@pytest.mark.parametrize(
+    ("body", "error"),
+    [
+        ({"error": {"errors": [{"reason": "userRateLimitExceeded"}]}}, ConnectorRateLimitError),
+        ({"error": {"errors": [{"reason": "cannotDownloadFile"}]}}, ConnectorContentError),
+        ({"error": {"errors": [{"reason": "insufficientPermissions"}]}}, ConnectorAuthError),
+        ({"error": "forbidden"}, ConnectorAuthError),
+    ],
+)
+def test_a_403_is_read_by_its_reason(body: dict, error: type[Exception]) -> None:
+    with pytest.raises(error):
+        drive_adapter._raise_for_status(httpx.Response(403, json=body))

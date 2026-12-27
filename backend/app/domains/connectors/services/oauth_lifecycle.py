@@ -28,6 +28,8 @@ from app.domains.connectors.services.credential_vault import (
     ConnectorCredentialError,
     ConnectorCredentialVault,
 )
+from app.domains.connectors.services.deadline import with_deadline
+from app.domains.connectors.services.provider_adapter import ConnectorProviderUnavailableError
 from app.domains.connectors.services.provider_registry import (
     ProviderRegistry,
     ProviderRegistryError,
@@ -50,6 +52,10 @@ _TOKEN_RESPONSE_IGNORED_SCOPES: frozenset[str] = frozenset(
 )
 
 
+# The connection row is locked while the token is exchanged.
+_REFRESH_DEADLINE_SECONDS = 60
+
+
 class OAuthLifecycleError(ValueError):
     """Base safe error for connector OAuth lifecycle failures."""
 
@@ -60,6 +66,14 @@ class OAuthStateValidationError(OAuthLifecycleError):
 
 class OAuthRefreshError(OAuthLifecycleError):
     """Raised when OAuth refresh fails and the connector must stop syncing."""
+
+
+class OAuthUnavailableError(OAuthLifecycleError):
+    """The token endpoint did not answer: nothing is known about the sign-in."""
+
+
+class OAuthRefreshUnavailableError(OAuthRefreshError):
+    """The token could not be refreshed now; the credential stays as it is."""
 
 
 class ConnectorSyncBlockedError(OAuthLifecycleError):
@@ -366,12 +380,18 @@ class ConnectorOAuthLifecycleService:
 
         try:
             refresh_key = await self._provider_key(session, connection)
-            token_response = await self.token_client.refresh(
-                provider_key=refresh_key,
-                refresh_token=payload.refresh_token,
-                scopes=list(credential.scopes_json or payload.scopes),
-                **self._endpoint_config(refresh_key, credential.metadata_json),
+            token_response = await with_deadline(
+                self.token_client.refresh(
+                    provider_key=refresh_key,
+                    refresh_token=payload.refresh_token,
+                    scopes=list(credential.scopes_json or payload.scopes),
+                    **self._endpoint_config(refresh_key, credential.metadata_json),
+                ),
+                _REFRESH_DEADLINE_SECONDS,
             )
+        except (OAuthUnavailableError, ConnectorProviderUnavailableError) as exc:
+            # The connection must not stop working because of a short outage.
+            raise OAuthRefreshUnavailableError("the sign-in service did not answer") from exc
         except Exception as exc:
             await self._mark_refresh_failed(
                 session,
