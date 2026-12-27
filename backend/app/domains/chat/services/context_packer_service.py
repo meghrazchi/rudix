@@ -25,7 +25,7 @@ Answer rules enforced in the returned metadata:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 from app.domains.chat.services.token_count import count_tokens
 
@@ -233,8 +233,16 @@ class ContextPackerService:
         _freshness = freshness_state_map or {}
 
         # --- score and sort ---
-        scored: list[tuple[float, object]] = [(_compute_pack_score(c), c) for c in chunks]
+        scored: list[tuple[float, Any]] = [
+            (_compute_pack_score(chunk, similarity=similarity), chunk)
+            for chunk, similarity in zip(chunks, _similarities(chunks), strict=True)
+        ]
         scored.sort(key=lambda t: t[0], reverse=True)
+        # Weak OCR text is dropped in favour of clean text, never when it is the only evidence.
+        reject_weak_ocr = reject_weak_ocr and any(
+            score >= min_relevance and not _is_weak_ocr(_ocr.get(str(chunk.document_id)))
+            for score, chunk in scored
+        )
 
         selected: list = []
         rejected: list[RejectedChunk] = []
@@ -295,10 +303,9 @@ class ContextPackerService:
                         )
                         n_budget += 1
                         # mark all remaining as budget-rejected
-                        for _, remaining_chunk in scored[scored.index((pack_score, chunk)) + 1 :]:
+                        for rp, remaining_chunk in scored[scored.index((pack_score, chunk)) + 1 :]:
                             rc_id = str(remaining_chunk.chunk_id)
                             rd_id = str(remaining_chunk.document_id)
-                            rp = _compute_pack_score(remaining_chunk)
                             rejected.append(
                                 RejectedChunk(
                                     chunk_id=rc_id,
@@ -360,14 +367,32 @@ def _total_tokens(chunks: list) -> int:
     return sum(_estimate_tokens(getattr(c, "text", "")) for c in chunks)
 
 
-def _compute_pack_score(chunk) -> float:
+def _similarities(chunks: list) -> list[float]:
+    """Similarity per chunk; one only the keyword search found takes its ranked neighbour's.
+
+    Such a chunk has no measured similarity (0.0 is a placeholder), which must neither reject
+    it nor move it behind every other chunk.
+    """
+    known = [
+        None if getattr(c, "retrieval_source", "vector") == "keyword" else float(c.similarity_score)
+        for c in chunks
+    ]
+    last = next((value for value in known if value is not None), 1.0)
+    filled = []
+    for value in known:
+        last = last if value is None else value
+        filled.append(last)
+    return filled
+
+
+def _compute_pack_score(chunk, *, similarity: float | None = None) -> float:
     """Compute a composite priority score for context packing ordering.
 
     The score blends similarity and rerank signals, then applies type bonuses
     for table and graph evidence.  The result is unit-free and only meaningful
     in comparison to other chunks in the same pack pass.
     """
-    sim = float(getattr(chunk, "similarity_score", 0.0))
+    sim = float(getattr(chunk, "similarity_score", 0.0)) if similarity is None else similarity
     rerank = getattr(chunk, "rerank_score", None)
 
     if rerank is not None:

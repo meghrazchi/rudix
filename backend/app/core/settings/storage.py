@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import (
     AnyHttpUrl,
@@ -65,7 +65,14 @@ class StorageSettings(BaseModel):
     ocr_page_timeout_seconds: int = Field(default=60, ge=5, le=300)
     ocr_min_text_chars_per_page: int = Field(default=30, ge=1, le=1000)
     ocr_min_text_chars_document: int = Field(default=300, ge=1, le=10000)
+    # Highest resolution a page is rendered at; the tesseract recognizer uses the scan's own
+    # resolution between 200 and this value.
     ocr_image_dpi: int = Field(default=300, ge=72, le=600)
+    # tesseract: the program, with columns, rotation, tables, and word confidence. pymupdf:
+    # the built-in engine used up to 1.9.0. auto: the program when it is installed.
+    ocr_recognizer: Literal["auto", "tesseract", "pymupdf"] = "auto"
+    # Read the text of pictures (charts, scanned parts) on pages that have a text layer.
+    ocr_read_pictures: bool = True
 
     @field_validator("qdrant_collection")
     @classmethod

@@ -90,6 +90,7 @@ async def test_links_skip_other_types_disabled_graph_and_other_organizations(
     document_id = document.id
     ctx = _ctx(world.session, document)
     monkeypatch.setattr(settings, "enterprise_graph_enabled", False)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     assert await store_reference_links(ctx, document, path) is None
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
     monkeypatch.setattr(settings, "graph_references_enabled", False)
@@ -162,7 +163,9 @@ async def test_sync_commits_what_the_references_builder_stored(
 
 
 async def test_identifier_pattern_setting_is_validated() -> None:
-    assert GraphSettings().graph_reference_identifier_patterns == [r"\b[A-Z]{2,6}-\d{2,6}\b"]
+    assert GraphSettings().graph_reference_identifier_patterns == [
+        r"\b[A-Z][A-Z0-9]{1,9}-\d{1,7}\b"
+    ]
     ok = GraphSettings(graph_reference_identifier_patterns=[r"DOC\d+"])
     assert ok.graph_reference_identifier_patterns == [r"DOC\d+"]
     for bad in (["("], [""], ["x" * 201], [r"a*"], [r"A\d"] * 11):

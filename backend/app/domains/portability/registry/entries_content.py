@@ -14,6 +14,7 @@ from app.domains.portability.registry.model import (
     tenant,
 )
 
+_RELATIONS = "derived from the documents, computed again after the import"
 _SOURCE_ACCESS = "who can see an item in its source; read again by the first sync"
 
 CONTENT: tuple[TableEntry, ...] = (
@@ -58,10 +59,12 @@ CONTENT: tuple[TableEntry, ...] = (
         },
         note="organization_id is nullable, so the document is the tenant anchor",
     ),
+    tenant("document_link_keys", policy=Policy.SKIP, note=_RELATIONS),
     tenant("document_metadata"),
     child("document_pages", (("document_id", "documents"),)),
     tenant("document_processing_stages"),
     tenant("document_references", users=("reviewer_id",)),
+    tenant("document_relations", policy=Policy.SKIP, note=_RELATIONS),
     tenant("document_stage_artifacts"),
     tenant("document_versions", users=("created_by_user_id",)),
     tenant(

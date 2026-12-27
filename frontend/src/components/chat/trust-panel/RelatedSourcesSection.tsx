@@ -9,9 +9,8 @@ import {
 import type { RelatedSourcesRecord } from "@/lib/api/trust_metadata";
 
 /**
- * Related sources (R14-09): documents related to the top sources in the document
- * relationship graph that joined the answer context, each with the relation reason.
- * Hidden when the expansion did not run.
+ * Related sources (R14-09): documents related to the top sources that joined the
+ * answer context, each with the relation reason. Hidden when relations changed nothing.
  */
 export function RelatedSourcesSection({
   relatedSources,
@@ -65,6 +64,12 @@ export function RelatedSourcesSection({
           <StatRow
             label={t("superseded")}
             value={String(relatedSources.superseded_document_ids.length)}
+          />
+        ) : null}
+        {relatedSources.copies_removed_count ? (
+          <StatRow
+            label={t("copiesRemoved")}
+            value={String(relatedSources.copies_removed_count)}
           />
         ) : null}
         {relatedSources.injection_dropped_count ? (

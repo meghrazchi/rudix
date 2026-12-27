@@ -104,14 +104,13 @@ stateDiagram-v2
   queued --> planning
   planning --> running
   running --> waiting_approval
-  waiting_approval --> running
   running --> completed
   running --> failed
   queued --> cancelled
   planning --> cancelled
   running --> cancelled
   waiting_approval --> cancelled
-  waiting_approval --> queued: approved (worker mode)
+  waiting_approval --> queued: approved
   running --> queued: lease expired (reaper)
   running --> failed: worker_lost / principal_revoked
 ```
@@ -121,7 +120,7 @@ Inline mode (`AGENT_RUN_EXECUTION=inline`, the default) moves through `planning`
 the run's lease and moves it to `running`. A run is `running` only while a task holds the
 lease (`lease_owner`, `lease_expires_at`); on exit the lease is cleared and the run is
 `completed`, `failed`, `cancelled`, or `waiting_approval`. An approval puts a waiting run
-back to `queued`; the reaper puts a run whose lease expired back to `queued`
+back to `queued` in both modes, and a worker continues it; the reaper puts a run whose lease expired back to `queued`
 (`resume_count + 1`) or fails it with `worker_lost` after `AGENT_RUN_MAX_RESUMES`.
 
 ## Worker Execution (R06-13)
@@ -174,6 +173,42 @@ Runtime modules: `runtime.py` (facade: `execute`, `execute_queued`, `fail_queued
 (the step loop), `runtime_start.py` (preparation and planning step), `runtime_resume.py`
 (resume). Settings: `AGENT_RUN_EXECUTION`, `CELERY_QUEUE_AGENTS`, `AGENT_RUN_LEASE_SECONDS`,
 `AGENT_RUN_MAX_RESUMES`, `AGENT_RUN_REAP_INTERVAL_SECONDS`, `AGENT_RUN_REAP_BATCH_SIZE`.
+
+### Time limits of tools
+
+A tool call may take `AGENT_TOOL_TIMEOUT_MS`. Tools that wait for a chat model
+(`MODEL_TOOL_NAMES`: `answer_from_context`, `summarize_document`, `compare_documents`,
+`chat.answer`) get `AGENT_MODEL_TOOL_TIMEOUT_MS`, or `AGENT_TOOL_TIMEOUT_MS` when that is higher.
+An organization's override can lower either limit, never raise it. The default runtime budget of a
+run is at least the model tool limit.
+
+### Choosing documents in a plan run
+
+A `plan` run without `document_ids` starts with `search_documents` and the task's `question`
+(`document_relevance.py`): documents are ranked by their best matching passage over everything the
+person may read, not by date, and the best 10 are used (`summarize_document` takes the best one).
+Members search only their readable documents; above `GRAPH_RELATION_READABLE_MAX_DOCUMENTS`
+documents the organization is searched as a whole. Every hit is checked for `view` and `cite`
+again. `document_query` narrows the search when it matches file names and is ignored otherwise.
+The question is embedded once, one tool call makes at most three vector searches, and its tokens
+count toward the run. Without any match the most recent documents are used. The model of a
+`tool_loop` run and MCP clients do not see the `question` argument.
+
+### Run retention
+
+Owners and admins set `retain_days` with `PATCH /admin/trace-retention`. Once an organization has
+saved a policy, the daily task `agents.traces.purge` deletes its finished runs that ended longer
+ago, with everything that belongs to them, so they leave the run list, traces, and share links.
+Without a saved policy (`is_default` in `GET /admin/trace-retention`) nothing is deleted. See
+`docs/06_DATABASE_SCHEMA.md` for the batch settings.
+
+### Run access
+
+`app/application/agents/run_access.py` holds the one owner rule of agent runs: own runs, all
+runs of the organisation for owner and admin, otherwise `404`. Every `/agent/runs/{run_id}`
+route loads its run through `visible_run_or_404`; a new route must do the same. The run list
+returns the caller's own runs, realtime events go to the starter, owners and admins, and the
+approval queue and decisions are for owners and admins.
 
 ### Run stream
 
@@ -278,13 +313,13 @@ Safe errors may contain a request ID and sanitized details, but never secrets or
    - `agent.approval.requested`
    - `agent.approval.approved`
    - `agent.approval.rejected`
-6. Resume (R06-13): in worker mode, approving a `waiting_approval` run moves it back to
-   `queued` and writes an outbox row for `agents.run.resume` (dedupe key: the approval id)
+6. Resume (R06-13): approving a `waiting_approval` run moves it back to `queued` and writes an outbox row for `agents.run.resume` (dedupe key: the approval id)
    in the decision's transaction. The resume task checks the approval is `approved`, adds it
    to the snapshot's `approval_ids` under its tool name, takes the lease, and continues the
-   run from the waiting step; the executor's approval check then passes. Inline mode keeps
-   the 0.5.0 behaviour (resubmit with `request.approval_ids`). Rejected and expired
-   approvals fail the run in both modes.
+   run from the waiting step; the executor's approval check then passes. An inline run stores its request only when it
+   pauses and continues the same way, in a worker. A waiting run that cannot continue (paused
+   by an earlier release, or an approval that names no tool) fails with `run_not_resumable`.
+   Rejected and expired approvals fail the run in both modes.
 
 ### Prompt-Injection Defenses
 
@@ -498,11 +533,11 @@ Document relation tools (1.4.0, R14-09; read-only, surfaces `api` and `mcp`, cap
   only reaches documents the caller may view (docs/21). They return identifiers, file names,
   codes and scores, never chunk text. A disabled or unreadable graph is `tool_unavailable`
   (new safe error code, retryable; the cause is never returned).
-- Selection: offered only when the graph is enabled and the `graph_rag` feature flag is on for
-  the organization (otherwise excluded as `unavailable`); `lookup` and `research` questions
+- Selection: offered only when document relations are on (`DOCUMENT_RELATIONS_ENABLED`, no Neo4j
+  needed) and the `graph_rag` feature flag is on for the organization (otherwise excluded as `unavailable`); `lookup` and `research` questions
   rank `get_related_documents`, `compare` ranks `explain_relation`. The organization-resolved
   `graph_rag` flag affects only this loop selection: MCP calls and direct API tool executions
-  check `ENTERPRISE_GRAPH_ENABLED` (as the R14-08 relation REST routes do), plus the permission
+  check that document relations are on (as the R14-08 relation REST routes do), plus the permission
   and access rules above. Adding them changed the
   `tool_loop` static prefix once (snapshot updated).
 - MCP: both are public MCP tools when the graph is enabled (`tool_catalog.py`); they run the
@@ -695,11 +730,10 @@ Guardrails and policy on every step (1.3.0, R13-05):
 - Approvals bind to their tool. An approval authorizes only the tool named in its
   `request_payload.tool_name`; an approval without one (created by hand through
   `POST /agent-runs/{id}/approvals` with no `tool_name`) authorizes no tool call.
-- Approvals need worker execution. Only the worker resumes a `tool_loop` run paused for an
-  approval (`AGENT_RUN_EXECUTION=worker`). With the default `inline` execution, `tool_loop`
-  selection does not offer a tool that needs approval (its own flag or the organization's
-  override; reason `approval_inline`), so an inline run cannot pause on an approval that
-  nothing would resume.
+- `tool_loop` offers tools that need approval only with worker execution
+  (`AGENT_RUN_EXECUTION=worker`). With the default `inline` execution, selection leaves out a
+  tool that needs approval (its own flag or the organization's override; reason
+  `approval_inline`). A `plan` run pauses and continues in both modes.
 - Chat capability overrides are advisory in 1.3.0. The agent policy endpoints accept the
   chat capability names and the chat pipeline records the decision in trust metadata, but
   retrieval and graph context still run whatever the decision; the upsert response says so
@@ -970,6 +1004,7 @@ AGENT_MAX_STEPS=12
 AGENT_MAX_PARALLEL_TOOL_CALLS=4
 AGENT_TOOL_MAX_CALLS_PER_RUN=30
 AGENT_TOOL_TIMEOUT_MS=8000
+AGENT_MODEL_TOOL_TIMEOUT_MS=60000
 AGENT_TOOL_MAX_INPUT_BYTES=32768
 AGENT_TOOL_MAX_OUTPUT_BYTES=65536
 AGENT_TOOL_MAX_RETRY_ATTEMPTS=1

@@ -86,21 +86,20 @@ describe("TrustPanelModalContent", () => {
     expect(ctx.overlays.setSaveKnowledgeCardMessageId).toHaveBeenCalledTimes(2);
   });
 
-  it("opens a citation preview with same-document siblings", async () => {
+  it("finds the opened citation in the answer, also for a copy of it", async () => {
     const ctx = setup({ showDebug: true });
     await screen.findByTestId("trust-panel");
     expect(h.panelProps?.showInterpretationDetails).toBe(true);
     const siblingTarget = ctx.turn.response.citations[1];
-    (h.panelProps?.onOpenCitation as (c: unknown) => void)(siblingTarget);
+    (h.panelProps?.onOpenCitation as (c: unknown) => void)({
+      ...siblingTarget,
+    });
     expect(ctx.session.setSelectedResponseMessageId).toHaveBeenCalledWith(
       "answer-1",
     );
     expect(ctx.panel.setIsKnowledgeHubOpen).toHaveBeenCalledWith(false);
     expect(ctx.panel.setPreviewCitationSet).toHaveBeenCalledWith({
-      citations: [
-        ctx.turn.response.citations[0],
-        ctx.turn.response.citations[1],
-      ],
+      citations: ctx.turn.response.citations,
       initialIndex: 1,
     });
   });

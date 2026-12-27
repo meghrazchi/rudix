@@ -33,6 +33,7 @@ from app.auth.models import AuthenticatedPrincipal
 from app.auth.permission_service import PermissionService
 from app.auth.policy_engine import Action
 from app.core.config import settings
+from app.core.settings.graph import document_relations_on
 from app.db.session import SessionLocal
 from app.domains.agents.schemas import ToolCall
 from app.domains.agents.services.document_access import is_document_authorized
@@ -96,8 +97,8 @@ class DocumentRelationToolService:
 
     @staticmethod
     def _require_graph() -> None:
-        if not settings.enterprise_graph_enabled:
-            raise ToolUnavailableError("enterprise graph disabled")
+        if not document_relations_on(settings):
+            raise ToolUnavailableError("document relations disabled")
 
     async def _require_graph_view(
         self, session: AsyncSession, principal: AuthenticatedPrincipal, organization_id: UUID

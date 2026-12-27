@@ -203,8 +203,9 @@ async def test_document_membership_queries(
     listed = await repo.list_documents(
         db_session, collection_id=visible.id, review_status="nonexistent"
     )
-    assert listed == []
-    current = await repo.list_documents(db_session, collection_id=visible.id)
+    assert listed == ([], 0)
+    current, total = await repo.list_documents(db_session, collection_id=visible.id)
+    assert total == 1
     assert [d.id for d in current] == [document_id]
 
     owner = await repo.get_owner(db_session, user_id=owner_id)

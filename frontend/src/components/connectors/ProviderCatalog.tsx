@@ -11,10 +11,20 @@ import { queryKeys } from "@/lib/api/query";
 
 /** Message key of the description per provider; others get a general one. */
 const DESCRIPTION_KEYS: Record<string, string> = {
+  box: "boxDesc",
   confluence: "confluenceDesc",
+  dropbox: "dropboxDesc",
+  github: "githubDesc",
   google_drive: "googleDriveDesc",
+  hubspot: "hubspotDesc",
+  jira: "jiraDesc",
   "microsoft-sharepoint-onedrive": "sharepointDesc",
+  "microsoft-teams": "teamsDesc",
   notion: "notionDesc",
+  salesforce: "salesforceDesc",
+  servicenow: "servicenowDesc",
+  slack: "slackDesc",
+  zendesk: "zendeskDesc",
 };
 
 /** The sources this server can connect, each with a link to its setup. */

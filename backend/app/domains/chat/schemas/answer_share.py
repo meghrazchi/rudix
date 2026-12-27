@@ -53,6 +53,8 @@ class SharedAnswerCitationResponse(BaseModel):
     filename: str | None = None
     page_number: int | None = None
     text_snippet: str | None = None
+    start_offset: int | None = None
+    end_offset: int | None = None
     source_provider_label: str | None = None
     source_title: str | None = None
     source_section: str | None = None

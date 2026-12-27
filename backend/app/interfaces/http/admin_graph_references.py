@@ -24,6 +24,7 @@ from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.settings.graph import document_relations_on
 from app.db.session import get_db_session
 from app.domains.admin.audit_events import GRAPH_REFERENCE_DECIDED
 from app.domains.admin.services.audit_service import AuditLogService
@@ -48,7 +49,7 @@ _logger = get_logger("events.graph_references")
 
 
 def _require_graph_enabled() -> None:
-    if not settings.enterprise_graph_enabled:
+    if not document_relations_on(settings):
         raise HTTPException(status_code=503, detail="enterprise_graph_disabled")
 
 

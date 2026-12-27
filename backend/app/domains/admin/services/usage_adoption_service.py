@@ -56,6 +56,7 @@ from app.models.collection import CollectionDocument
 from app.models.connector import ConnectorConnection, ExternalItem
 from app.models.connector_source import SourceDocument
 from app.models.document import Document
+from app.models.enums import DocumentIngestionSource
 from app.models.message_feedback import MessageFeedback
 from app.models.organization_invitation import OrganizationInvitation
 from app.models.organization_member import OrganizationMember
@@ -507,6 +508,8 @@ class UsageAdoptionService:
             Document.organization_id == organization_id,
             Document.created_at >= from_dt,
             Document.created_at <= to_dt,
+            # Files a connector synced were not uploaded by anyone.
+            Document.ingestion_source.is_distinct_from(DocumentIngestionSource.connector.value),
         )
         if role_ids is not None:
             stmt = stmt.where(Document.uploaded_by_user_id.in_(role_ids))

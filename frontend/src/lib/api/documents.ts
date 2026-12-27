@@ -263,6 +263,10 @@ export type BulkAdminTrustStatusRequest =
 export type BulkAdminTrustStatusResult = Schemas["BulkAdminTrustStatusResult"];
 export type BulkAdminTrustStatusResponse =
   Schemas["BulkAdminTrustStatusResponse"];
+type PassagePage = Required<Schemas["PassagePageResponse"]>;
+export type DocumentPassageResponse = Required<
+  Omit<Schemas["DocumentPassageResponse"], "pages">
+> & { pages: PassagePage[] };
 export type DocumentChunkPreviewResponse =
   Schemas["DocumentChunkPreviewResponse"] & {
     section_path?: string | null;
@@ -454,6 +458,28 @@ export async function getDocumentChunks(
   );
 }
 
+/** The cited chunk with its quote and, for a PDF, the page with the quote marked. */
+export async function getDocumentPassage(
+  documentId: string,
+  chunkId: string,
+  options: {
+    start?: number | null;
+    end?: number | null;
+    signal?: AbortSignal;
+  } = {},
+): Promise<DocumentPassageResponse> {
+  return apiRequest<DocumentPassageResponse>(
+    `/documents/${encodeURIComponent(documentId)}/chunks/${encodeURIComponent(chunkId)}/passage`,
+    {
+      query: {
+        start: options.start ?? undefined,
+        end: options.end ?? undefined,
+      },
+      signal: options.signal,
+    },
+  );
+}
+
 export async function getCitationPreview(
   documentId: string,
   citationId: string,
@@ -640,4 +666,6 @@ export const OCR_LANGUAGES: ReadonlyArray<{
   { code: "de", label: "German", tesseract: "deu" },
   { code: "es", label: "Spanish", tesseract: "spa" },
   { code: "fr", label: "French", tesseract: "fra" },
+  { code: "ar", label: "Arabic", tesseract: "ara" },
+  { code: "fa", label: "Persian", tesseract: "fas" },
 ];

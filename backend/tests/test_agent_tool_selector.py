@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import AuthenticatedPrincipal
+from app.core.config import settings
 from app.domains.agents.repositories.agent_policy import AgentToolPolicyRepository
 from app.domains.agents.schemas import (
     AgentRuntimeMode,
@@ -141,9 +142,10 @@ def test_lookup_without_scope_selection_and_exclusion_reasons() -> None:
     )
     assert selection.excluded == {
         "compare_documents": "not_selected",
-        # R14-09: the graph tools need the enterprise graph (off by default).
+        # R14-09: the path tool needs the enterprise graph (off by default); the relations
+        # between documents need the organization's graph flag only.
         "explain_relation": "unavailable",
-        "get_related_documents": "unavailable",
+        "get_related_documents": "feature_flag",
         "get_document_detail": "scope",
         "list_document_chunks": "not_selected",
         "list_documents": "not_selected",
@@ -226,7 +228,7 @@ def test_feature_flagged_tools_need_the_flag(monkeypatch: pytest.MonkeyPatch) ->
     rules = dict(selector_module.LOOP_TOOL_RULES)
     rules["read_chunks"] = ToolSelectionRule(feature_flag="feature_enable_graph_rag")
     monkeypatch.setattr(selector_module, "LOOP_TOOL_RULES", rules)
-    assert flags_to_resolve() == ("feature_enable_graph_rag",)
+    assert flags_to_resolve() == ("feature_enable_graph_rag", "graph_rag")
     off = select_tools(_full_registry(), _input())
     assert off.excluded["read_chunks"] == "feature_flag"
     on = select_tools(
@@ -235,7 +237,9 @@ def test_feature_flagged_tools_need_the_flag(monkeypatch: pytest.MonkeyPatch) ->
     assert "read_chunks" in on.tool_names
 
 
-def test_no_loop_tool_needs_a_flag_today() -> None:
+def test_only_the_relation_tools_need_a_flag(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert flags_to_resolve() == ("graph_rag",)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     assert flags_to_resolve() == ()
 
 
@@ -309,7 +313,8 @@ async def test_org_disabled_tools_apply_to_their_organization_only(
     monkeypatch.setattr(loop_setup.FeatureFlagService, "is_enabled", _is_enabled)
     assert (await _select(org_a.id)).excluded["get_document_outline"] == "feature_flag"
     assert "get_document_outline" in (await _select(org_b.id)).tool_names
-    assert seen == [org_a.id, org_b.id]
+    # Two flags for each organization: this tool's and the relation tools'.
+    assert seen == [org_a.id, org_a.id, org_b.id, org_b.id]
 
 
 def test_selection_carries_no_question_text() -> None:

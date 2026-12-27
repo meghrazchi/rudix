@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import {
@@ -16,8 +16,7 @@ import {
 } from "@/components/chat/chat-format";
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { ChatCitationResponse } from "@/lib/api/chat";
-import { downloadDocumentFile, getDocumentChunks } from "@/lib/api/documents";
-import { queryKeys } from "@/lib/api/query";
+import { downloadDocumentFile } from "@/lib/api/documents";
 
 export function useCitationPanel({
   selectedCitationTurn,
@@ -69,28 +68,6 @@ export function useCitationPanel({
     previewCitationSet && previewCitationIndex >= 0
       ? previewCitationSet.citations[previewCitationIndex]
       : null;
-  const activePreviewCitationChunkQuery = useQuery({
-    queryKey: queryKeys.citationChunk(
-      activePreviewCitation?.document_id ?? "none",
-      activePreviewCitation?.chunk_id ?? "none",
-    ),
-    // The chunk_id filter returns just the cited chunk (R07-06) instead of
-    // scanning the first 200 chunks of the document for it.
-    queryFn: () =>
-      activePreviewCitation?.chunk_id
-        ? getDocumentChunks(activePreviewCitation.document_id, {
-            limit: 1,
-            include_full_text: true,
-            chunk_id: activePreviewCitation.chunk_id,
-          })
-        : Promise.reject(new Error("No citation id")),
-    enabled: Boolean(activePreviewCitation?.chunk_id),
-    retry: false,
-  });
-  const activePreviewCitationChunk =
-    activePreviewCitationChunkQuery.data?.items.find(
-      (item) => item.chunk_id === activePreviewCitation?.chunk_id,
-    ) ?? null;
   const activePreviewCitationTitle = activePreviewCitation
     ? citationDisplayTitle(activePreviewCitation, tc("unknownDocument"))
     : null;
@@ -112,13 +89,19 @@ export function useCitationPanel({
   const activePreviewCitationScorePercent = normalizeScorePercent(
     activePreviewCitationScore,
   );
+  // The set holds every citation of the answer, so an index is the number shown in it.
   const relatedPreviewCitations = useMemo(() => {
     if (!previewCitationSet || previewCitationIndex < 0) {
       return [];
     }
     return previewCitationSet.citations
       .map((citation, index) => ({ citation, index }))
-      .filter(({ index }) => index !== previewCitationIndex);
+      .filter(
+        ({ citation, index }) =>
+          index !== previewCitationIndex &&
+          citation.document_id ===
+            previewCitationSet.citations[previewCitationIndex].document_id,
+      );
   }, [previewCitationIndex, previewCitationSet]);
 
   return {
@@ -132,8 +115,6 @@ export function useCitationPanel({
     selectedCitationDocumentCount,
     previewCitationIndex,
     activePreviewCitation,
-    activePreviewCitationChunkQuery,
-    activePreviewCitationChunk,
     activePreviewCitationTitle,
     activePreviewCitationDocumentHref,
     activePreviewCitationSourceHref,

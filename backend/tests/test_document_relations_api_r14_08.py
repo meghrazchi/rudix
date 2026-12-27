@@ -31,6 +31,8 @@ pytest_plugins = ["tests.cov_http3_support"]
 def graph(monkeypatch: pytest.MonkeyPatch) -> QueryFakeGraph:
     fake = QueryFakeGraph()
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    # These tests cover the reads from Neo4j; test_stored_relations_* cover PostgreSQL.
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     monkeypatch.setattr(settings, "neo4j_database", "neo4j")
     monkeypatch.setattr(settings, "graph_relation_cache_ttl_seconds", 0)
     monkeypatch.setattr(neo4j_module, "_neo4j_driver", fake)

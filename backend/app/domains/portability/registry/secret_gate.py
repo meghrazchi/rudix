@@ -34,6 +34,7 @@ NON_SECRET_COLUMNS: dict[str, frozenset[str]] = {
     "connector_oauth_states": frozenset(["provider_key"]),
     "connector_providers": frozenset(["auth_type", "key"]),
     "document_chunks": frozenset(["chunk_hash", "token_count"]),
+    "document_link_keys": frozenset(["key_hash"]),
     "document_references": frozenset(["mention_hash"]),
     "document_versions": frozenset(["content_hash", "extraction_hash"]),
     "documents": frozenset(["storage_object_key"]),

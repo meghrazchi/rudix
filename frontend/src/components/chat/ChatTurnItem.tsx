@@ -14,6 +14,7 @@ import {
   type ChatTurnView,
 } from "@/components/chat/ChatTurnActions";
 import { ConflictWarningCard } from "@/components/chat/ConflictIndicators";
+import { RelatedFilesNote } from "@/components/chat/RelatedFilesNote";
 import { citationDisplayTitle } from "@/components/chat/chat-citations";
 import { agentRunStatusClass } from "@/components/chat/chat-session-utils";
 import type { ChatTurn } from "@/components/chat/chat-types";
@@ -157,6 +158,9 @@ export const ChatTurnItem = memo(function ChatTurnItem({
                 </span>
               </button>
             ) : null}
+            <RelatedFilesNote
+              related={response.trust_metadata?.related_sources}
+            />
           </>
         )}
         {response.agent_run_error ? (

@@ -171,11 +171,14 @@
                 "REFERENCES",
                 "SIMILAR_TO",
                 "SHARES_ENTITY",
-                "CO_CITED_WITH"
+                "CO_CITED_WITH",
+                "AMENDS",
+                "PART_OF",
+                "SHARES_IDENTIFIER"
               ],
               "type": "string"
             },
-            "maxItems": 8,
+            "maxItems": 11,
             "minItems": 1,
             "type": "array"
           }

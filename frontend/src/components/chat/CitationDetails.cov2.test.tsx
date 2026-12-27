@@ -8,6 +8,11 @@ vi.mock("@/lib/export-utils", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/export-utils")>()),
   copyToClipboard: h.copy,
 }));
+vi.mock("@/components/citations/CitedPassage", () => ({
+  CitedPassage: (props: Record<string, unknown>) => (
+    <p data-testid="passage">{JSON.stringify(props)}</p>
+  ),
+}));
 
 import { CitationDetails } from "@/components/chat/CitationDetails";
 import type { ChatCitationResponse } from "@/lib/api/chat";
@@ -27,8 +32,7 @@ function panel(over: Record<string, unknown> = {}) {
     previewCitationSet: null,
     setPreviewCitationSet: vi.fn(),
     previewCitationIndex: 0,
-    activePreviewCitationChunkQuery: { isLoading: false },
-    activePreviewCitationChunk: null,
+    activePreviewCitationKey: "d1:chunk:0",
     activePreviewCitationTitle: "Policy",
     activePreviewCitationDocumentHref: "/documents/d1",
     activePreviewCitationScore: 0.82,
@@ -58,13 +62,11 @@ describe("CitationDetails header and metrics", () => {
         page_number: 3,
         source_provider_label: "Confluence",
         doc_expired_warning: true,
-        source_section: "Leave > Annual",
         source_last_synced_at: "2026-05-01T00:00:00Z",
       }),
     );
     expect(screen.getByText("Confluence")).toBeInTheDocument();
     expect(screen.getByText("Expired")).toBeInTheDocument();
-    expect(screen.getByText(/Leave > Annual/)).toBeInTheDocument();
     expect(screen.getByText("Page 3")).toBeInTheDocument();
     expect(screen.getByText(/synced/i)).toBeInTheDocument();
   });
@@ -82,12 +84,12 @@ describe("CitationDetails header and metrics", () => {
     expect(screen.getByText("high trust")).toBeInTheDocument();
   });
 
-  it("shows a short chunk id when there is no page number", () => {
-    renderDetails(cit({ page_number: null }));
-    expect(screen.getByText(/chunk-12/)).toBeInTheDocument();
+  it("shows the section when there is no page number", () => {
+    renderDetails(cit({ page_number: null, source_section: "Leave > Annual" }));
+    expect(screen.getByText("Leave > Annual")).toBeInTheDocument();
   });
 
-  it("leaves the position out when neither page nor chunk are known", () => {
+  it("leaves the position out when neither page nor section are known", () => {
     renderDetails(cit({ page_number: null, chunk_id: "" }));
     expect(screen.queryByText("Position")).toBeNull();
   });
@@ -106,25 +108,21 @@ describe("CitationDetails header and metrics", () => {
 });
 
 describe("CitationDetails excerpt and actions", () => {
-  it("shows a loading note while the chunk text loads", () => {
-    renderDetails(cit(), {
-      activePreviewCitationChunkQuery: { isLoading: true },
+  it("shows the cited passage with its offsets", () => {
+    renderDetails(cit({ start_offset: 4, end_offset: 9 }));
+    expect(JSON.parse(screen.getByTestId("passage").textContent!)).toEqual({
+      documentId: "d1",
+      chunkId: "chunk-12345678-abc",
+      start: 4,
+      end: 9,
+      snippet: "Relevant snippet text for the citation.",
     });
-    expect(screen.getByText(/loading/i)).toBeInTheDocument();
   });
 
-  it("prefers the chunk text excerpt over the cited snippet", () => {
-    const { container } = render(<div />);
-    container.remove();
-    renderDetails(cit(), {
-      activePreviewCitationChunk: {
-        chunk_id: "c",
-        text: "Full chunk body with Relevant snippet text for the citation. end",
-      },
-    });
-    expect(document.querySelector("mark")?.textContent).toBe(
-      "Relevant snippet text for the citation.",
-    );
+  it("shows the quote alone when the passage is unknown", () => {
+    renderDetails(cit({ chunk_id: "" }));
+    expect(screen.queryByTestId("passage")).toBeNull();
+    expect(screen.getByText(/Relevant snippet text/)).toBeInTheDocument();
   });
 
   it("copies share text with the unknown-document fallback title", async () => {

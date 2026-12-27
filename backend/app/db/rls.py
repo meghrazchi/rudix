@@ -267,6 +267,12 @@ RLS_STRICT_TABLES_CONNECTOR_ACCESS: tuple[str, ...] = (
     "external_item_readers",
 )
 
+# Migration 20261228_0002 created them (relations between documents).
+RLS_STRICT_TABLES_DOCUMENT_RELATIONS: tuple[str, ...] = (
+    "document_relations",
+    "document_link_keys",
+)
+
 RLS_STRICT_TABLES: tuple[str, ...] = (
     RLS_STRICT_TABLES_0_4_0
     + RLS_STRICT_TABLES_0_6_0
@@ -279,6 +285,7 @@ RLS_STRICT_TABLES: tuple[str, ...] = (
     + RLS_STRICT_TABLES_1_8_0_SCHEDULE
     + RLS_STRICT_TABLES_1_9_0
     + RLS_STRICT_TABLES_CONNECTOR_ACCESS
+    + RLS_STRICT_TABLES_DOCUMENT_RELATIONS
 )
 
 # Tables that carry a tenant column but no policy yet (0.6.0, R06-09). Existing rows are

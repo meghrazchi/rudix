@@ -21,9 +21,18 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.models.enums import DocumentStatus
+
+# Documents on their way out: never an endpoint of a relation (R14-04 removes their edges).
+INACTIVE_DOCUMENT_STATUSES: tuple[str, ...] = (
+    DocumentStatus.deleted.value,
+    DocumentStatus.deleting.value,
+    DocumentStatus.delete_requested.value,
+)
+
 
 class DocumentRelationType(StrEnum):
-    """Mirrors ``schema.DOCUMENT_RELATIONSHIP_TYPES`` (migration 0005); a test checks."""
+    """Mirrors ``schema.DOCUMENT_RELATIONSHIP_TYPES`` (migrations 0005, 0006); a test checks."""
 
     HAS_CHUNK = "HAS_CHUNK"
     VERSION_OF = "VERSION_OF"
@@ -38,6 +47,9 @@ class DocumentRelationType(StrEnum):
     SIMILAR_TO = "SIMILAR_TO"
     SHARES_ENTITY = "SHARES_ENTITY"
     CO_CITED_WITH = "CO_CITED_WITH"
+    AMENDS = "AMENDS"
+    PART_OF = "PART_OF"
+    SHARES_IDENTIFIER = "SHARES_IDENTIFIER"
 
 
 class RelationSource(StrEnum):
@@ -66,6 +78,9 @@ RELATION_ENDPOINTS: dict[DocumentRelationType, tuple[str, str]] = {
             DocumentRelationType.SIMILAR_TO,
             DocumentRelationType.SHARES_ENTITY,
             DocumentRelationType.CO_CITED_WITH,
+            DocumentRelationType.AMENDS,
+            DocumentRelationType.PART_OF,
+            DocumentRelationType.SHARES_IDENTIFIER,
         )
     },
 }
@@ -77,6 +92,7 @@ SYMMETRIC_RELATION_TYPES: frozenset[DocumentRelationType] = frozenset(
         DocumentRelationType.SHARES_ENTITY,
         DocumentRelationType.CO_CITED_WITH,
         DocumentRelationType.NEAR_DUPLICATE_OF,
+        DocumentRelationType.SHARES_IDENTIFIER,
     }
 )
 

@@ -30,6 +30,18 @@ class BoundingBox:
         return max(0.0, (self.x1 - self.x0) * (self.y1 - self.y0))
 
 
+# x0, y0, x1, y1 as fractions 0 to 1 of the displayed page, origin top left.
+PageBox = tuple[float, float, float, float]
+
+
+@dataclass(frozen=True)
+class TextLine:
+    """One line of a text block with its place on the page (citation highlighting)."""
+
+    text: str
+    box: PageBox
+
+
 @dataclass(frozen=True)
 class TextBlock:
     page_number: int
@@ -37,6 +49,7 @@ class TextBlock:
     bbox: BoundingBox | None
     block_type: str
     confidence: float = 1.0
+    lines: tuple[TextLine, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -59,6 +72,9 @@ class TableBlock:
     confidence: float
     extraction_engine: str
     bbox: BoundingBox | None
+    # Places of the table and of the markdown rows on the displayed page.
+    page_box: PageBox | None = None
+    row_boxes: tuple[PageBox, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -149,9 +165,7 @@ def page_to_section(page: PageExtractionResult) -> ExtractedSection:
         if stripped:
             parts.append(stripped)
     for img in page.image_blocks:
-        ref = _build_visual_reference(img)
-        if ref:
-            parts.append(ref)
+        parts.append(image_reference(img))
     combined = "\n\n".join(parts).strip()
     return ExtractedSection(page_number=page.page_number, text=combined, char_count=len(combined))
 
@@ -212,7 +226,7 @@ class ExtractionResult:
         }
 
 
-def _build_visual_reference(img: ImageBlock) -> str:
+def image_reference(img: ImageBlock) -> str:
     label = img.block_type.replace("_", " ").title()
     if img.caption:
         return f"[{label} on page {img.page_number} — {img.caption}]"

@@ -1,8 +1,10 @@
 """Retrieved chunk value object and converters from retrieval candidates (R05-01)."""
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from uuid import UUID
 
+from app.core.config import settings
 from app.domains.chat.services.graph_retrieval_service import (
     GraphRetrievedChunk,
 )
@@ -35,6 +37,26 @@ class RetrievedChunk:
     # Parent-child context (F300): present when a child chunk was retrieved.
     chunk_level: int = 0
     parent_text: str | None = None
+
+
+def retrieval_order(chunk: RetrievedChunk) -> tuple[float, float]:
+    """Sort key of retrieved chunks, best first with ``reverse=True``.
+
+    A merged vector and keyword search is ordered by its fused score: a chunk only the keyword
+    search found has no similarity and would otherwise always come last, whatever its rank.
+    """
+    if chunk.hybrid_score is None:
+        return chunk.similarity_score, chunk.similarity_score
+    return chunk.hybrid_score * (settings.hybrid_retrieval_rrf_k + 1), chunk.similarity_score
+
+
+def rescored(chunk: RetrievedChunk, adjust: Callable[[float], float]) -> RetrievedChunk:
+    """The chunk with ``adjust`` applied to its similarity and, when merged, its fused score."""
+    hybrid = chunk.hybrid_score
+    if hybrid is not None:
+        scale = settings.hybrid_retrieval_rrf_k + 1
+        hybrid = adjust(hybrid * scale) / scale
+    return replace(chunk, similarity_score=adjust(chunk.similarity_score), hybrid_score=hybrid)
 
 
 def _to_retrieved_chunk(candidate: RetrievedCandidate) -> RetrievedChunk:
@@ -122,6 +144,8 @@ def _merge_retrieved_chunks(
             )
             or None,
             graph_hops=_merge_graph_hops(existing.graph_hops, chunk.graph_hops),
+            keyword_score=existing.keyword_score,
+            hybrid_score=existing.hybrid_score,
             chunk_type=existing.chunk_type,
             chunk_level=existing.chunk_level,
             parent_text=existing.parent_text or chunk.parent_text,

@@ -10,6 +10,7 @@ import type {
   DocumentStatusResponse,
   SortOrder,
 } from "@/lib/api/documents";
+import { connectorProviderName } from "@/lib/connector-provider-names";
 
 export type DocumentsPageTranslator = ReturnType<
   typeof useTranslations<"documents.page">
@@ -152,15 +153,8 @@ function documentSourceLabel(
 ): string | null {
   if (sourceProviderLabel) return sourceProviderLabel;
   if (!sourceProvider) return null;
-  const map: Record<string, string> = {
-    confluence: "Confluence",
-    google_drive: "Google Drive",
-    "microsoft-sharepoint-onedrive": "SharePoint / OneDrive",
-    notion: "Notion",
-    jira: "Jira",
-    upload: localUploadLabel,
-  };
-  return map[sourceProvider] ?? sourceProvider.replace(/_/g, " ");
+  if (sourceProvider === "upload") return localUploadLabel;
+  return connectorProviderName(sourceProvider);
 }
 
 function buildPaginationItems(

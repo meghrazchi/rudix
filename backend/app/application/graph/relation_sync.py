@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics_workers import record_graph_relation_sync
+from app.core.settings.graph import document_relations_on
 from app.domains.graph.schemas.document_relations import RelationSyncStatus
 from app.domains.graph.services.graph_relation_service import GraphRelationService
 from app.domains.graph.services.relation_builders import metadata_relation_service
@@ -108,7 +109,7 @@ async def run_relation_sync(
     service: GraphRelationService | None = None,
 ) -> RelationSyncOutcome:
     """Sync the relations of one document and record the outcome on the document."""
-    if not settings.enterprise_graph_enabled:
+    if not document_relations_on(settings):
         outcome = RelationSyncOutcome(GraphRelationsStatus.skipped)
     else:
         started = time.monotonic()

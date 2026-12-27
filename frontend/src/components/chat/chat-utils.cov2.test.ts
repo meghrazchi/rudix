@@ -3,12 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildCitationDocumentHref,
   citationFreshnessLabel,
-  splitSentences,
 } from "@/components/chat/chat-citations";
 import {
   buildConnectorRootChips,
   formatConnectorSourceRoots,
-  getConnectorProviderLabel,
 } from "@/components/chat/chat-connectors";
 import { formatDate } from "@/components/chat/chat-format";
 import { toConversationOrder } from "@/components/chat/chat-history";
@@ -19,6 +17,7 @@ import {
 } from "@/components/chat/chat-session-utils";
 import { parsePositiveIntegerEnv } from "@/components/chat/chat-types";
 import type { ConnectorConnectionSummary } from "@/lib/api/connectors";
+import { connectorProviderName } from "@/lib/connector-provider-names";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -58,9 +57,9 @@ describe("connector source roots", () => {
   });
 
   it("labels providers", () => {
-    expect(getConnectorProviderLabel("confluence")).toBe("Confluence");
-    expect(getConnectorProviderLabel("google_drive")).toBe("Google Drive");
-    expect(getConnectorProviderLabel("sharepoint_online")).toBe(
+    expect(connectorProviderName("confluence")).toBe("Confluence");
+    expect(connectorProviderName("google_drive")).toBe("Google Drive");
+    expect(connectorProviderName("sharepoint_online")).toBe(
       "Sharepoint Online",
     );
   });
@@ -163,11 +162,6 @@ describe("chat format and citations edges", () => {
       throw new Error("locale");
     });
     expect(formatDate("2026-01-01")).toBe("2026-01-01");
-  });
-
-  it("splits an empty string into a single empty sentence", () => {
-    expect(splitSentences("")).toEqual([""]);
-    expect(splitSentences(" One. Two ")).toEqual(["One.", "Two"]);
   });
 
   it("builds a document href with chunk and page", () => {

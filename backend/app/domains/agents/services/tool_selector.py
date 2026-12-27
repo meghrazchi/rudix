@@ -41,6 +41,7 @@ from enum import StrEnum
 from typing import Any
 
 from app.core.config import settings
+from app.core.settings.graph import document_relations_on
 from app.domains.agents.schemas import AgentRuntimeMode, ToolEffectPolicy, ToolSpec, ToolSurface
 from app.domains.agents.services.tool_input_schemas import input_schema_for
 from app.domains.agents.services.tool_registry import ToolRegistry
@@ -71,16 +72,18 @@ class ToolSelectionRule:
     # R14-09: reads the document relationship graph; unavailable without the enterprise
     # graph (``ENTERPRISE_GRAPH_ENABLED``).
     requires_graph: bool = False
+    # Reads relations between documents, which PostgreSQL holds without Neo4j.
+    requires_relations: bool = False
 
 
 LOOP_TOOL_RULES: dict[str, ToolSelectionRule] = {
     "answer_from_context": ToolSelectionRule(),
     "compare_documents": ToolSelectionRule(),
-    # R14-09: graph tools follow the organization-resolved graph flag (FEATURE_ENABLE_GRAPH_RAG).
+    # R14-09: the relation tools follow the organization-resolved graph flag (FEATURE_ENABLE_GRAPH_RAG).
     "explain_relation": ToolSelectionRule(feature_flag="graph_rag", requires_graph=True),
     "get_document_detail": ToolSelectionRule(scoped_only=True),
     "get_document_outline": ToolSelectionRule(),
-    "get_related_documents": ToolSelectionRule(feature_flag="graph_rag", requires_graph=True),
+    "get_related_documents": ToolSelectionRule(feature_flag="graph_rag", requires_relations=True),
     "list_document_chunks": ToolSelectionRule(),
     "list_documents": ToolSelectionRule(discovery=True),
     "read_chunks": ToolSelectionRule(),
@@ -205,6 +208,13 @@ def spec_tokens(tool: ProviderToolSpec) -> int:
     return -(-len(serialize_tool(tool)) // CHARS_PER_TOKEN)
 
 
+def _reachable(rule: ToolSelectionRule) -> bool:
+    """What the tool reads exists in this deployment (Neo4j, or the stored relations)."""
+    if rule.requires_graph:
+        return settings.enterprise_graph_enabled
+    return not rule.requires_relations or document_relations_on(settings)
+
+
 def _exclusion(
     registry: ToolRegistry, name: str, rule: ToolSelectionRule, selection: ToolSelectionInput
 ) -> str | None:
@@ -212,7 +222,7 @@ def _exclusion(
     schema = input_schema_for(name)
     if registered is None or schema is None:
         return EXCLUDED_UNAVAILABLE
-    if rule.requires_graph and not settings.enterprise_graph_enabled:
+    if not _reachable(rule):
         return EXCLUDED_UNAVAILABLE
     spec = registered.spec
     if spec.effect_policy is not ToolEffectPolicy.read_only:
@@ -269,16 +279,15 @@ def select_tools(registry: ToolRegistry, selection: ToolSelectionInput) -> ToolS
 def flags_to_resolve() -> tuple[str, ...]:
     """The feature flags any loop tool depends on (resolved per organization).
 
-    Flags of graph tools are left out while the enterprise graph is off: those tools are
-    unavailable anyway, so no flag lookup is spent on them.
+    Flags of tools whose data does not exist in this deployment are left out: those tools
+    are unavailable anyway, so no flag lookup is spent on them.
     """
-    graph_on = settings.enterprise_graph_enabled
     return tuple(
         sorted(
             {
                 rule.feature_flag
                 for rule in LOOP_TOOL_RULES.values()
-                if rule.feature_flag and (graph_on or not rule.requires_graph)
+                if rule.feature_flag and _reachable(rule)
             }
         )
     )

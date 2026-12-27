@@ -287,6 +287,8 @@ async def test_resolve_engine_uses_the_agentic_profile(monkeypatch: pytest.Monke
     )
     assert plan_setup == EngineSetup()
     monkeypatch.setattr(settings, "agent_runtime_mode", "tool_loop")
+    # No relations, no flag to look up in the (missing) session.
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     profile = SimpleNamespace(
         provider_type="openai", base_model="gpt-x", temperature=None, max_tokens=256
     )
