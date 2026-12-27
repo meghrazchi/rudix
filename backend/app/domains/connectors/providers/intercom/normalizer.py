@@ -21,6 +21,7 @@ from app.models.enums import ExternalItemType, ExternalItemVisibility
 ARTICLE = "article"
 INTERNAL = "internal"
 CONVERSATION = "conversation"
+UNREAD_NOTE = "\n[The answers could not be read.]\n"
 MAX_TEXT_CHARS = 1_000_000
 # Parts that can carry a message of the customer or an answer to them. Notes are left out.
 MESSAGE_PARTS = ("comment", "open", "close", "assignment", "assign_and_reopen", "quick_reply")
@@ -133,8 +134,18 @@ def _author(author: object) -> str:
 
 
 def item_of(
-    scope: Scope, kind: str, record: Mapping[str, Any], access: ItemAccess
+    scope: Scope,
+    kind: str,
+    record: Mapping[str, Any],
+    access: ItemAccess,
+    *,
+    is_complete: bool = True,
 ) -> NormalizedExternalItem:
+    """``is_complete`` is False for a record that is only known from a list."""
+    text = text_of(kind, record)
+    if not is_complete:
+        # Another hash than that of the whole text, and the same one in every run.
+        text += UNREAD_NOTE
     number = record_id(record)
     public = access.mode is ItemAccessMode.public_in_source
     metadata: dict[str, Any] = {}
@@ -149,7 +160,7 @@ def item_of(
         item_type=ExternalItemType.thread if kind == CONVERSATION else ExternalItemType.wiki_page,
         title=title_of(kind, record),
         source_url=_url(scope, kind, number, record.get("url")),
-        content_hash=hash_text(text_of(kind, record)),
+        content_hash=hash_text(text),
         updated_at=moment(record.get("updated_at")),
         sync_version=1,
         mime_type="text/plain",

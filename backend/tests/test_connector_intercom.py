@@ -7,7 +7,7 @@ from typing import Any
 import httpx
 import pytest
 
-from app.domains.connectors.providers.intercom import listing, plugin
+from app.domains.connectors.providers.intercom import client, listing, plugin
 from app.domains.connectors.providers.intercom.registration import REGISTRATION
 from app.domains.connectors.sdk.testing import run_adapter_contract_suite
 from app.domains.connectors.services.provider_adapter import (
@@ -281,6 +281,41 @@ async def test_conversation_that_cannot_be_read_leaves(fake: FakeIntercom) -> No
     fake.answers["/conversations/20"] = [error(403)]
     items, _ = await full(fake, WITH_TALKS)
     assert "conversation:20" not in items
+
+
+@pytest.mark.parametrize("problem", [400, 422, "too large"])
+async def test_one_unreadable_conversation_stays_known(
+    fake: FakeIntercom, monkeypatch: pytest.MonkeyPatch, problem: int | str
+) -> None:
+    fake.talks.append(talk(22))
+    before, cursor = await full(fake, WITH_TALKS)
+    path = "/conversations/20"
+    large = httpx.Response(200, content=b" " * 100_001)
+    if problem == "too large":
+        monkeypatch.setattr(client, "MAX_RESPONSE_BYTES", 100_000)
+    fake.answers[path] = [large if problem == "too large" else error(int(problem))] * 5
+    first, _ = await full(fake, WITH_TALKS)
+    second, _ = await full(fake, WITH_TALKS)
+    assert set(first) == set(before)
+    changed, known = first["conversation:20"], before["conversation:20"]
+    assert changed.content_hash != known.content_hash
+    assert (changed.title, changed.access) == (known.title, known.access)
+    assert second["conversation:20"].content_hash == changed.content_hash
+    fake.talks[0]["updated_at"] = NOW + 5
+    items, gone, _ = await delta(fake, WITH_TALKS, cursor)
+    assert "conversation:20" not in gone
+    assert items["conversation:20"].content_hash == changed.content_hash
+    # The text of the last sync stays, and a missing item is not taken for a deleted one.
+    with pytest.raises(ConnectorContentError):
+        await _download(fake, "conversation:20")
+    assert await _find_gone(fake, WITH_TALKS, "conversation:20") == set()
+    assert fake.answers[path] == []
+
+
+async def test_a_temporary_error_of_one_conversation_stops_the_run(fake: FakeIntercom) -> None:
+    fake.answers["/conversations/20"] = [error(503)]
+    with pytest.raises(ConnectorProviderUnavailableError):
+        await full(fake, WITH_TALKS)
 
 
 async def test_find_gone(fake: FakeIntercom) -> None:
