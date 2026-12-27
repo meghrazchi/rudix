@@ -14,6 +14,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   github: "GitHub",
   google_cloud_storage: "Google Cloud Storage",
   gitlab: "GitLab",
+  gong: "Gong",
   google_drive: "Google Drive",
   hubspot: "HubSpot",
   intercom: "Intercom",
