@@ -26,8 +26,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorRateLimitError,
 )
 
-# Only a label of the guard's metric and log. The shared list has no name for connectors yet.
-EGRESS_TARGET = cast(EgressTarget, "web_pages")
+EGRESS_TARGET: EgressTarget = "connector"
 # The name in front of the slash is the one to use in robots.txt.
 ROBOT = "RudixBot"
 USER_AGENT = f"{ROBOT}/1.0 (reads public pages for document search)"

@@ -4872,6 +4872,16 @@
         "miroDesc": "ابحث في نصوص وملفات اللوحات التي تختارها.",
         "smartsheetDesc": "ابحث في صفوف وتعليقات الجداول التي تختارها.",
         "trelloDesc": "ابحث في البطاقات والتعليقات والملفات في اللوحات التي تختارها.",
+        "canvaDesc": "ابحث في نصوص التصاميم داخل المجلدات التي تختارها.",
+        "codaDesc": "ابحث في صفحات المستندات التي تختارها وصفوف جداولها.",
+        "dynamics365Desc": "ابحث في مقالات المساعدة، وفي الحالات والحسابات إن أردت.",
+        "egnyteDesc": "ابحث في مستندات المجلدات المشتركة التي تختارها.",
+        "freshserviceDesc": "ابحث في مقالات المساعدة، وفي تذاكر تقنية المعلومات إن أردت.",
+        "frontDesc": "ابحث في مقالات المساعدة، وفي صناديق البريد المشتركة إن أردت.",
+        "guruDesc": "ابحث في بطاقات المجموعات التي تختارها.",
+        "pipedriveDesc": "ابحث في الصفقات والمؤسسات والعملاء المحتملين وملاحظاتهم.",
+        "stackOverflowDesc": "ابحث في أسئلة فريقك وإجاباته ومقالاته.",
+        "webPagesDesc": "ابحث في صفحات موقع ويب عام.",
         "genericDesc": "زامن المحتوى من {name} إلى Rudix."
       },
       "attention": "{count, plural, one {مصدر واحد يحتاج إلى انتباه} two {مصدران يحتاجان إلى انتباه} few {# مصادر تحتاج إلى انتباه} many {# مصدرًا يحتاج إلى انتباه} other {# مصدر يحتاج إلى انتباه}}"
@@ -5293,6 +5303,66 @@
             "label": "الرمز",
             "description": "أُنشئ مع scope=read للحساب الذي يفتح اللوحات."
           }
+        },
+        "freshservice": {
+          "subdomain": {
+            "label": "النطاق الفرعي في Freshservice",
+            "description": "إذا كان العنوان acme.freshservice.com فأدخل acme."
+          },
+          "api_key": {
+            "label": "مفتاح API",
+            "description": "في إعدادات ملفك الشخصي في Freshservice."
+          }
+        },
+        "guru": {
+          "email": {
+            "label": "البريد الإلكتروني في Guru",
+            "description": "عنوان الشخص الذي أنشأ الرمز."
+          },
+          "user_token": {
+            "label": "رمز المستخدم",
+            "description": "في Guru ضمن Apps and integrations ثم API access."
+          }
+        },
+        "dynamics_365": {
+          "environment": {
+            "label": "عنوان البيئة",
+            "description": "مثل acme.crm4.dynamics.com."
+          },
+          "tenant_id": {
+            "label": "معرّف الدليل (المستأجر)",
+            "description": "في صفحة النظرة العامة لتسجيل التطبيق."
+          },
+          "client_id": {
+            "label": "معرّف التطبيق (العميل)",
+            "description": "في صفحة النظرة العامة لتسجيل التطبيق."
+          },
+          "client_secret": {
+            "label": "سر العميل",
+            "description": "قيمة السر، وليس معرّفه."
+          }
+        },
+        "stack_overflow": {
+          "address": {
+            "label": "عنوان الفريق",
+            "description": "انسخه من المتصفح، مثل https://stackoverflowteams.com/c/acme."
+          },
+          "token": {
+            "label": "رمز الوصول",
+            "description": "رمز وصول شخصي من دون صلاحية الكتابة."
+          }
+        },
+        "coda": {
+          "api_token": {
+            "label": "رمز API",
+            "description": "اقصره على القراءة عند إنشائه."
+          }
+        },
+        "web_pages": {
+          "address": {
+            "label": "عنوان الموقع",
+            "description": "موقع مثل https://www.example.com/docs، أو خريطة الموقع الخاصة به."
+          }
         }
       },
       "confluenceGuide": {
@@ -5407,6 +5477,30 @@
         "trello": {
           "description": "يقرأ البطاقات المفتوحة في لوحات Trello المختارة.",
           "instruction": "أنشئ Power-Up ومفتاح API الخاص به. ثم افتح https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=Rudix&key=YOUR_API_KEY مع وضع مفتاحك مكان YOUR_API_KEY، واسمح بالوصول، وانسخ الرمز."
+        },
+        "freshservice": {
+          "description": "يقرأ مقالات المساعدة، والتذاكر إذا فعّلتها، في مساحة عمل واحدة من Freshservice.",
+          "instruction": "سجّل الدخول إلى Freshservice كمسؤول عن الحساب، وافتح إعدادات ملفك الشخصي، ثم انسخ مفتاح API."
+        },
+        "guru": {
+          "description": "يقرأ البطاقات المنشورة في مجموعات Guru المختارة.",
+          "instruction": "في Guru، سجّل الدخول باسم شخص يمكنه فتح كل المجموعات المطلوبة، وأنشئ رمز مستخدم، ثم أدخله مع البريد الإلكتروني لذلك الشخص."
+        },
+        "dynamics_365": {
+          "description": "يقرأ مقالات المساعدة، والحالات والحسابات والفرص إذا فعّلتها، في بيئة واحدة من Dynamics 365.",
+          "instruction": "سجّل تطبيقًا في Microsoft Entra وأنشئ له سر عميل. ثم أضفه كمستخدم تطبيق للبيئة في مركز إدارة Power Platform، مع دور أمان للقراءة فقط."
+        },
+        "stack_overflow": {
+          "description": "يقرأ أسئلة فريق واحد في Stack Overflow Internal وإجاباته ومقالاته.",
+          "instruction": "بصفتك مسؤولًا، أنشئ ضمن Account settings رمز وصول شخصيًا من دون صلاحية الكتابة، وأدخله مع عنوان فريقك."
+        },
+        "coda": {
+          "description": "يقرأ صفحات مستندات Coda المختارة وصفوف جداولها.",
+          "instruction": "في إعدادات حسابك في Coda، أنشئ رمز API يقتصر على القراءة دون أن يقتصر على مستند واحد، ثم انسخه."
+        },
+        "web_pages": {
+          "description": "يقرأ صفحات موقع ويب عام. يمكن لكل من في مؤسستك العثور عليها.",
+          "instruction": "أدخل عنوان موقع ويب عام. أضف فقط المواقع التي يحق لك استخدام محتواها. خريطة الموقع تعثر على أكبر عدد من الصفحات."
         }
       },
       "connect": {
@@ -5453,7 +5547,8 @@
           "key_check_failed": "تعذّر التحقق من المفتاح.",
           "source_unavailable": "لم يستجب المصدر. حاول مرة أخرى لاحقًا.",
           "source_busy": "المصدر مشغول. حاول مرة أخرى بعد دقيقة."
-        }
+        },
+        "nextNoSecret": "يُجرَّب العنوان مرة واحدة قبل قراءة أي شيء."
       }
     }
   },

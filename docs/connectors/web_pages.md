@@ -19,8 +19,7 @@ Read-only connector for the pages of one public website. Provider key `web_pages
 
 ## Setup
 
-1. Add **Web pages** and enter the address. Only `https` is read. The field is hidden while typing
-   like a password, because the shared sign-in needs one secret field; the address is no secret.
+1. Add **Web pages** and enter the address. Only `https` is read.
 2. Rudix reads `robots.txt`, the sitemap, and one page before it stores anything.
 
 Only add a website whose content your organization may use. Public does not mean free to copy: the

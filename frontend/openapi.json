@@ -73027,6 +73027,11 @@
               }
             ],
             "title": "Policy"
+          },
+          "needs_secret": {
+            "type": "boolean",
+            "title": "Needs Secret",
+            "default": true
           }
         },
         "type": "object",

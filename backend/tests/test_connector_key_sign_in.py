@@ -526,6 +526,9 @@ def test_declarations_that_cannot_work() -> None:
         ProviderKeySignIn(fields=(token, token), instruction="x")
     with pytest.raises(ValueError, match="needs a secret field"):
         ProviderKeySignIn(fields=(site,), instruction="x")
+    with pytest.raises(ValueError, match="one without has none"):
+        ProviderKeySignIn(fields=(token,), instruction="x", needs_secret=False)
+    assert ProviderKeySignIn(fields=(site,), instruction="x", needs_secret=False).fields == (site,)
     with pytest.raises(ValueError, match="no regular expression"):
         SignInField(name="site", title="Site", pattern="(")
     two = ProviderKeySignIn(fields=(token, site), instruction="x")

@@ -46,6 +46,7 @@ setup page and both routes are built from it. `amazon_s3` is the example.
   together as `service_account_json`.
 - Each field has a `title`, `help`, `secret`, `max_length`, and a `pattern` that Python and JavaScript
   read the same way. Mark every value that opens something as `secret`.
+- A source anyone can read without a key (`web_pages`) sets `needs_secret=False` and has no secret field.
 - `settings` names optional settings the first check needs, because they limit what the key may read.
 - `instruction` is one or two sentences; `policy` is the least-privilege policy to copy.
 - The key is tried with `discover_sources` when there is a `source_field`, otherwise with one

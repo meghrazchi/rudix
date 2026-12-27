@@ -4878,6 +4878,16 @@
         "miroDesc": "Recherchez dans le texte et les fichiers des tableaux choisis.",
         "smartsheetDesc": "Recherchez dans les lignes et les commentaires des feuilles choisies.",
         "trelloDesc": "Recherchez dans les cartes, les commentaires et les fichiers des tableaux choisis.",
+        "canvaDesc": "Recherchez le texte des designs dans les dossiers choisis.",
+        "codaDesc": "Recherchez les pages et les lignes de tableaux des documents choisis.",
+        "dynamics365Desc": "Recherchez les articles d'aide et, si vous le souhaitez, les incidents et les comptes.",
+        "egnyteDesc": "Recherchez les documents des dossiers partagés choisis.",
+        "freshserviceDesc": "Recherchez les articles d'aide et, si vous le souhaitez, les tickets informatiques.",
+        "frontDesc": "Recherchez les articles d'aide et, si vous le souhaitez, les boîtes partagées.",
+        "guruDesc": "Recherchez les fiches des collections choisies.",
+        "pipedriveDesc": "Recherchez les affaires, organisations et prospects avec leurs notes.",
+        "stackOverflowDesc": "Recherchez les questions, réponses et articles de votre équipe.",
+        "webPagesDesc": "Recherchez dans les pages d'un site web public.",
         "genericDesc": "Synchronisez le contenu de {name} dans Rudix."
       },
       "attention": "{count, plural, one {# source demande votre attention} other {# sources demandent votre attention}}"
@@ -5299,6 +5309,66 @@
             "label": "Jeton",
             "description": "Créé avec scope=read pour le compte qui ouvre les tableaux."
           }
+        },
+        "freshservice": {
+          "subdomain": {
+            "label": "Sous-domaine Freshservice",
+            "description": "Pour acme.freshservice.com, saisissez acme."
+          },
+          "api_key": {
+            "label": "Clé API",
+            "description": "Dans les paramètres de votre profil Freshservice."
+          }
+        },
+        "guru": {
+          "email": {
+            "label": "Adresse e-mail Guru",
+            "description": "L'adresse de la personne qui a créé le jeton."
+          },
+          "user_token": {
+            "label": "Jeton utilisateur",
+            "description": "Dans Guru, sous Apps and integrations, API access."
+          }
+        },
+        "dynamics_365": {
+          "environment": {
+            "label": "Adresse de l'environnement",
+            "description": "Par exemple acme.crm4.dynamics.com."
+          },
+          "tenant_id": {
+            "label": "ID de l'annuaire (locataire)",
+            "description": "Sur la page Vue d'ensemble de l'inscription d'application."
+          },
+          "client_id": {
+            "label": "ID d'application (client)",
+            "description": "Sur la page Vue d'ensemble de l'inscription d'application."
+          },
+          "client_secret": {
+            "label": "Secret client",
+            "description": "La valeur du secret, pas son ID."
+          }
+        },
+        "stack_overflow": {
+          "address": {
+            "label": "Adresse de l'équipe",
+            "description": "Copiez-la depuis votre navigateur, par exemple https://stackoverflowteams.com/c/acme."
+          },
+          "token": {
+            "label": "Jeton d'accès",
+            "description": "Un jeton d'accès personnel sans droit d'écriture."
+          }
+        },
+        "coda": {
+          "api_token": {
+            "label": "Jeton API",
+            "description": "Limitez-le à la lecture lors de sa création."
+          }
+        },
+        "web_pages": {
+          "address": {
+            "label": "Adresse du site web",
+            "description": "Un site web comme https://www.example.com/docs, ou son plan de site."
+          }
         }
       },
       "confluenceGuide": {
@@ -5413,6 +5483,30 @@
         "trello": {
           "description": "Lit les cartes ouvertes des tableaux Trello choisis.",
           "instruction": "Créez un Power-Up et sa clé API. Ouvrez ensuite https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=Rudix&key=YOUR_API_KEY avec votre clé à la place de YOUR_API_KEY, autorisez l'accès et copiez le jeton."
+        },
+        "freshservice": {
+          "description": "Lit les articles d'aide et, si vous l'activez, les tickets d'un espace de travail Freshservice.",
+          "instruction": "Connectez-vous à Freshservice en tant qu'administrateur du compte, ouvrez les paramètres de votre profil et copiez la clé API."
+        },
+        "guru": {
+          "description": "Lit les fiches publiées des collections Guru choisies.",
+          "instruction": "Dans Guru, connectez-vous avec une personne qui peut ouvrir toutes les collections à synchroniser, créez un jeton utilisateur et saisissez-le avec l'adresse e-mail de cette personne."
+        },
+        "dynamics_365": {
+          "description": "Lit les articles d'aide et, si vous l'activez, les incidents, comptes et opportunités d'un environnement Dynamics 365.",
+          "instruction": "Inscrivez une application dans Microsoft Entra et donnez-lui un secret client. Ajoutez-la ensuite comme utilisateur d'application de l'environnement dans le centre d'administration Power Platform, avec un rôle de sécurité en lecture seule."
+        },
+        "stack_overflow": {
+          "description": "Lit les questions, réponses et articles d'une équipe Stack Overflow Internal.",
+          "instruction": "En tant qu'administrateur, créez sous Account settings un jeton d'accès personnel sans droit d'écriture et saisissez-le avec l'adresse de votre équipe."
+        },
+        "coda": {
+          "description": "Lit les pages et les lignes de tableaux des documents Coda choisis.",
+          "instruction": "Dans les paramètres de votre compte Coda, créez un jeton API limité à la lecture, mais pas à un seul document, et copiez-le."
+        },
+        "web_pages": {
+          "description": "Lit les pages d'un site web public. Toute votre organisation peut les trouver.",
+          "instruction": "Saisissez l'adresse d'un site web public. N'ajoutez que des sites dont vous pouvez utiliser le contenu. Un plan de site permet de trouver le plus de pages."
         }
       },
       "connect": {
@@ -5459,7 +5553,8 @@
           "key_check_failed": "La clé n'a pas pu être vérifiée.",
           "source_unavailable": "La source n'a pas répondu. Réessayez plus tard.",
           "source_busy": "La source est occupée. Réessayez dans une minute."
-        }
+        },
+        "nextNoSecret": "L'adresse est testée une fois avant toute lecture."
       }
     }
   },

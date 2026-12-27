@@ -4751,6 +4751,16 @@
         "miroDesc": "Search the text and files on the boards you choose.",
         "smartsheetDesc": "Search the rows and comments of the sheets you choose.",
         "trelloDesc": "Search cards, comments, and files on the boards you choose.",
+        "canvaDesc": "Search the text in the designs of the folders you choose.",
+        "codaDesc": "Search pages and table rows of the docs you choose.",
+        "dynamics365Desc": "Search help articles and, if you like, cases and accounts.",
+        "egnyteDesc": "Search documents in the shared folders you choose.",
+        "freshserviceDesc": "Search help articles and, if you like, IT tickets.",
+        "frontDesc": "Search help articles and, if you like, shared inboxes.",
+        "guruDesc": "Search the cards of the collections you choose.",
+        "pipedriveDesc": "Search deals, organizations and leads with their notes.",
+        "stackOverflowDesc": "Search the questions, answers and articles of your team.",
+        "webPagesDesc": "Search the pages of a public website.",
         "genericDesc": "Sync content from {name} into Rudix."
       },
       "attention": "{count, plural, one {# source needs attention} other {# sources need attention}}"
@@ -5172,6 +5182,66 @@
             "label": "Token",
             "description": "Made with scope=read for the account that opens the boards."
           }
+        },
+        "freshservice": {
+          "subdomain": {
+            "label": "Freshservice subdomain",
+            "description": "For acme.freshservice.com, enter acme."
+          },
+          "api_key": {
+            "label": "API key",
+            "description": "In your Freshservice profile settings."
+          }
+        },
+        "guru": {
+          "email": {
+            "label": "Guru email address",
+            "description": "The address of the person who created the token."
+          },
+          "user_token": {
+            "label": "User token",
+            "description": "In Guru under Apps and integrations, API access."
+          }
+        },
+        "dynamics_365": {
+          "environment": {
+            "label": "Environment address",
+            "description": "For example acme.crm4.dynamics.com."
+          },
+          "tenant_id": {
+            "label": "Directory (tenant) ID",
+            "description": "On the overview page of the app registration."
+          },
+          "client_id": {
+            "label": "Application (client) ID",
+            "description": "On the overview page of the app registration."
+          },
+          "client_secret": {
+            "label": "Client secret",
+            "description": "The value of the secret, not its ID."
+          }
+        },
+        "stack_overflow": {
+          "address": {
+            "label": "Team address",
+            "description": "Copy it from your browser, for example https://stackoverflowteams.com/c/acme."
+          },
+          "token": {
+            "label": "Access token",
+            "description": "A personal access token without write access."
+          }
+        },
+        "coda": {
+          "api_token": {
+            "label": "API token",
+            "description": "Limit it to reading when you create it."
+          }
+        },
+        "web_pages": {
+          "address": {
+            "label": "Website address",
+            "description": "A website such as https://www.example.com/docs, or its sitemap."
+          }
         }
       },
       "confluenceGuide": {
@@ -5286,6 +5356,30 @@
         "trello": {
           "description": "Read the open cards of chosen Trello boards.",
           "instruction": "Create a Power-Up and its API key. Then open https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=Rudix&key=YOUR_API_KEY with your key in place of YOUR_API_KEY, allow access, and copy the token."
+        },
+        "freshservice": {
+          "description": "Read the help articles and, if you turn them on, the tickets of one Freshservice workspace.",
+          "instruction": "Sign in to Freshservice as an account administrator, open your profile settings, and copy the API key."
+        },
+        "guru": {
+          "description": "Read the published cards of chosen Guru collections.",
+          "instruction": "In Guru, sign in as a person who can open every collection to be synced, create a user token, and enter it with that person's email address."
+        },
+        "dynamics_365": {
+          "description": "Read the help articles and, if you turn them on, cases, accounts and opportunities of one Dynamics 365 environment.",
+          "instruction": "Register an app in Microsoft Entra and give it a client secret. Then add it as an application user of the environment in the Power Platform admin center, with a security role that can only read."
+        },
+        "stack_overflow": {
+          "description": "Read the questions, answers and articles of one Stack Overflow Internal team.",
+          "instruction": "As an administrator, create a personal access token without write access under Account settings, and enter it with the address of your team."
+        },
+        "coda": {
+          "description": "Read the pages and table rows of chosen Coda docs.",
+          "instruction": "In your Coda account settings, create an API token that is limited to reading but not to a single doc, and copy it."
+        },
+        "web_pages": {
+          "description": "Read the pages of one public website. Everyone in your organization can find them.",
+          "instruction": "Enter the address of a public website. Only add websites whose content you may use. A sitemap finds the most pages."
         }
       },
       "connect": {
@@ -5332,7 +5426,8 @@
           "key_check_failed": "The key could not be checked.",
           "source_unavailable": "The source did not answer. Try again later.",
           "source_busy": "The source is busy. Try again in a minute."
-        }
+        },
+        "nextNoSecret": "The address is tried once before anything is read."
       }
     }
   },

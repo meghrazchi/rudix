@@ -4878,6 +4878,16 @@
         "miroDesc": "Busca en el texto y los archivos de los tableros que elijas.",
         "smartsheetDesc": "Busca en las filas y los comentarios de las hojas que elijas.",
         "trelloDesc": "Busca en tarjetas, comentarios y archivos de los tableros que elijas.",
+        "canvaDesc": "Busca el texto de los diseños en las carpetas que elijas.",
+        "codaDesc": "Busca páginas y filas de tablas en los documentos que elijas.",
+        "dynamics365Desc": "Busca artículos de ayuda y, si quieres, casos y cuentas.",
+        "egnyteDesc": "Busca documentos en las carpetas compartidas que elijas.",
+        "freshserviceDesc": "Busca artículos de ayuda y, si quieres, tickets de TI.",
+        "frontDesc": "Busca artículos de ayuda y, si quieres, bandejas compartidas.",
+        "guruDesc": "Busca las tarjetas de las colecciones que elijas.",
+        "pipedriveDesc": "Busca tratos, organizaciones y prospectos con sus notas.",
+        "stackOverflowDesc": "Busca las preguntas, respuestas y artículos de tu equipo.",
+        "webPagesDesc": "Busca en las páginas de un sitio web público.",
         "genericDesc": "Sincronice contenido de {name} con Rudix."
       },
       "attention": "{count, plural, one {# fuente requiere atención} other {# fuentes requieren atención}}"
@@ -5299,6 +5309,66 @@
             "label": "Token",
             "description": "Creado con scope=read para la cuenta que abre los tableros."
           }
+        },
+        "freshservice": {
+          "subdomain": {
+            "label": "Subdominio de Freshservice",
+            "description": "Para acme.freshservice.com, escribe acme."
+          },
+          "api_key": {
+            "label": "Clave de API",
+            "description": "En la configuración de tu perfil de Freshservice."
+          }
+        },
+        "guru": {
+          "email": {
+            "label": "Correo electrónico de Guru",
+            "description": "La dirección de la persona que creó el token."
+          },
+          "user_token": {
+            "label": "Token de usuario",
+            "description": "En Guru, en Apps and integrations, API access."
+          }
+        },
+        "dynamics_365": {
+          "environment": {
+            "label": "Dirección del entorno",
+            "description": "Por ejemplo, acme.crm4.dynamics.com."
+          },
+          "tenant_id": {
+            "label": "Id. de directorio (inquilino)",
+            "description": "En la página de información general del registro de la aplicación."
+          },
+          "client_id": {
+            "label": "Id. de aplicación (cliente)",
+            "description": "En la página de información general del registro de la aplicación."
+          },
+          "client_secret": {
+            "label": "Secreto de cliente",
+            "description": "El valor del secreto, no su id."
+          }
+        },
+        "stack_overflow": {
+          "address": {
+            "label": "Dirección del equipo",
+            "description": "Cópiala del navegador, por ejemplo, https://stackoverflowteams.com/c/acme."
+          },
+          "token": {
+            "label": "Token de acceso",
+            "description": "Un token de acceso personal sin permiso de escritura."
+          }
+        },
+        "coda": {
+          "api_token": {
+            "label": "Token de API",
+            "description": "Limítalo a lectura al crearlo."
+          }
+        },
+        "web_pages": {
+          "address": {
+            "label": "Dirección del sitio web",
+            "description": "Un sitio web como https://www.example.com/docs, o su mapa del sitio."
+          }
         }
       },
       "confluenceGuide": {
@@ -5413,6 +5483,30 @@
         "trello": {
           "description": "Lee las tarjetas abiertas de los tableros de Trello elegidos.",
           "instruction": "Cree un Power-Up y su clave de API. Después abra https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=Rudix&key=YOUR_API_KEY con su clave en lugar de YOUR_API_KEY, permita el acceso y copie el token."
+        },
+        "freshservice": {
+          "description": "Lee los artículos de ayuda y, si los activas, los tickets de un espacio de trabajo de Freshservice.",
+          "instruction": "Inicia sesión en Freshservice como administrador de la cuenta, abre la configuración de tu perfil y copia la clave de API."
+        },
+        "guru": {
+          "description": "Lee las tarjetas publicadas de las colecciones de Guru elegidas.",
+          "instruction": "En Guru, inicia sesión con una persona que pueda abrir todas las colecciones que quieras sincronizar, crea un token de usuario y escríbelo con el correo de esa persona."
+        },
+        "dynamics_365": {
+          "description": "Lee los artículos de ayuda y, si los activas, los casos, cuentas y oportunidades de un entorno de Dynamics 365.",
+          "instruction": "Registra una aplicación en Microsoft Entra y asígnale un secreto de cliente. Después, añádela como usuario de aplicación del entorno en el centro de administración de Power Platform, con un rol de seguridad de solo lectura."
+        },
+        "stack_overflow": {
+          "description": "Lee las preguntas, respuestas y artículos de un equipo de Stack Overflow Internal.",
+          "instruction": "Como administrador, crea en Account settings un token de acceso personal sin permiso de escritura y escríbelo con la dirección de tu equipo."
+        },
+        "coda": {
+          "description": "Lee las páginas y filas de tablas de los documentos de Coda elegidos.",
+          "instruction": "En la configuración de tu cuenta de Coda, crea un token de API limitado a lectura, pero no a un solo documento, y cópialo."
+        },
+        "web_pages": {
+          "description": "Lee las páginas de un sitio web público. Todas las personas de tu organización pueden encontrarlas.",
+          "instruction": "Escribe la dirección de un sitio web público. Añade solo sitios cuyo contenido puedas usar. Con un mapa del sitio se encuentran más páginas."
         }
       },
       "connect": {
@@ -5459,7 +5553,8 @@
           "key_check_failed": "No se pudo comprobar la clave.",
           "source_unavailable": "La fuente no respondió. Inténtelo más tarde.",
           "source_busy": "La fuente está ocupada. Inténtelo de nuevo en un minuto."
-        }
+        },
+        "nextNoSecret": "La dirección se prueba una vez antes de leer nada."
       }
     }
   },

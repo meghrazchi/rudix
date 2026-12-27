@@ -11,8 +11,7 @@ REGISTRATION = ProviderRegistration(
     key="web_pages",
     display_name="Web pages",
     capabilities=ProviderCapabilities(
-        # There is no key. The address takes its place, stored as ``service_account_json``: the
-        # shared base has no connection without a secret (see docs/connectors/web_pages.md).
+        # There is no key: the address is the whole sign-in, stored like one.
         auth_type=ConnectorAuthType.service_account,
         capabilities=frozenset(
             {
@@ -56,16 +55,14 @@ REGISTRATION = ProviderRegistration(
                 name="address",
                 title="Website address",
                 help="A website such as https://www.example.com/docs, or its sitemap such as "
-                "https://www.example.com/sitemap.xml. This is no password; it is only hidden "
-                "while you type.",
-                secret=True,
+                "https://www.example.com/sitemap.xml.",
                 pattern=r"\S+",
                 max_length=2048,
             ),
         ),
         instruction="Enter the address of a public website. Only add websites whose content you "
         "may use. A sitemap finds the most pages.",
+        needs_secret=False,
     ),
     reports_access=True,
-    app_console_url="https://www.sitemaps.org/protocol.html",
 )
