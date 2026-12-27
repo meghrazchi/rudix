@@ -160,3 +160,58 @@ addresses (`?runId=`) still lead to the run.
 ## 7. Not part of this plan
 
 A dark theme, a new component library, and changes to what the server measures.
+
+## 8. Page check
+
+Every signed-in route against 2.1 and 2.2, read in the code on 2026-12-27. "Filters" means that search,
+filters and paging moved into the address (rule 9). Evaluations are covered by section 3; the graph,
+the citation viewer and the connector setup are changed on their own branches. The browser check of
+section 6 is still open.
+
+| Page | Kind | What was different | Result |
+|---|---|---|---|
+| Chat | Own | Share dialogs asked for user IDs; four own dialogs | Shared dialogs, people by name |
+| Shared chat, shared answer | Detail | Own header, no heading, warning tone for a hint | Shared header and buttons |
+| Documents | List | Upload dialog with own parts and English texts | Shared dialog, six languages |
+| Document | Detail | Owner and reviewer were typed IDs | Picked by name |
+| Collections, saved answers | List | Capitals in "New Collection" | Fixed |
+| Graph, entity | Own | Not part of this check | - |
+| Connectors, connection, setup | List, detail, form | Nothing | - |
+| Agent tasks, task steps | List, detail | Nothing | - |
+| Processing steps | Detail | Sample run, typed run ID | Rebuilt |
+| Insights overview | Dashboard | Nothing | - |
+| Reports and sections | Dashboard | Several periods, repeated numbers | One period, each number once |
+| Profile | Form | Nothing | - |
+| Admin overview | Dashboard | Wrapped change text, wrong reasons for empty tiles | Fixed |
+| Members | List | Filters | Fixed |
+| Roles and access | List | Rules needed IDs; filters | Picked by name, fixed |
+| Access checker | Form | Typed IDs | Picked by name |
+| Sign-in (SSO) | Form | Edit and remove at the bottom | Top right |
+| Security overview, security policy, data and export | Dashboard, form | Nothing (deletion list: filters) | Fixed |
+| Audit log | List | IDs instead of names, two export buttons, filters | Names, one menu, fixed |
+| Models | List | Filter of the change list | Fixed |
+| Answer settings, agents and tools | Form, list | Filters | Fixed |
+| Slack and Teams | List | People as IDs | Picked by name |
+| API keys | List | Filter | Fixed |
+| Service accounts, webhooks | List | Nothing | - |
+| Usage and cost | Dashboard | People chart repeated from Adoption; filters | Link instead, fixed |
+| Adoption, answer quality, graph health | Dashboard | Filters, own period pickers | Fixed |
+| Feedback | List | Typed IDs, filters | Picked by name, fixed |
+| Safety tests | List | Filters | Fixed |
+| Organization, defaults, email, features, limits | Form, list | Filters | Fixed |
+| Billing | Detail | Numbers repeated from Usage | Links |
+| Source health, memory, metadata, processing, verified answers | List | Filters | Fixed |
+| System health | Dashboard | Own period picker, averages without a base | Fixed |
+| Incidents, search index | List | Filters | Fixed |
+| Troubleshooting | Form | Typed IDs | Picked by name |
+| AI Protect (9 pages) | All | Own table, form and page parts | Shared parts, filters |
+| No access | State | "Forbidden", "Rudix Access Control" | Plain words, one way on |
+| Not found (in the app) | State | Public marketing page inside the app | Calm page with a link to the chat |
+| Page error | State | "A runtime error interrupted rendering" | Plain words |
+| Loading | State | Nothing | - |
+| Cookie banner and settings | Dialog | Own colours; refusing looked weaker than accepting | Tokens, equal buttons |
+| Invitation, password reset, e-mail check | Form | Text field fixed to the left in Arabic and Persian | Fixed |
+
+Not changed on purpose: the source picker of the chat and the trust panel keep their own dialogs (they
+are wider than the shared one, use the tokens and already hold the focus), and the evaluation area keeps
+its 1,075 hard-coded colours until section 3 is merged.
