@@ -54,6 +54,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Azure DevOps](./connectors/azure_devops.md)
 - [Amazon S3](./connectors/amazon_s3.md)
 - [Box](./connectors/box.md)
+- [ClickUp](./connectors/clickup.md)
 - [Confluence](./connectors/confluence.md)
 - [DocuSign](./connectors/docusign.md)
 - [Dropbox](./connectors/dropbox.md)
