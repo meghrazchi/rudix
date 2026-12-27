@@ -53,6 +53,7 @@ Number 33 is not used.
 
 ## Roadmap Specs (`0.2.0` to `0.9.0` implemented on `develop`, not tagged; `1.0.0` in progress)
 
+- [roadmap/PAGE_CONSISTENCY_PLAN.md](./roadmap/PAGE_CONSISTENCY_PLAN.md) - One way of working on every page: page kinds, rules, evaluation pages, work packages
 - [roadmap/APP_UI_REDESIGN_PLAN.md](./roadmap/APP_UI_REDESIGN_PLAN.md) - Application redesign: rules, navigation, dashboards, work packages
 - [roadmap/V1_6_0_APP_AND_ADMIN_DESIGN_BRIEF.md](./roadmap/V1_6_0_APP_AND_ADMIN_DESIGN_BRIEF.md) - User pages in detail
 - [roadmap/V1_6_0_ADMIN_CONSOLE_PAGES.md](./roadmap/V1_6_0_ADMIN_CONSOLE_PAGES.md) - Every admin page in detail
