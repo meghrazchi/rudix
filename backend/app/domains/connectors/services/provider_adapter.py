@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
@@ -113,6 +113,9 @@ class ConnectorProviderAdapter(ABC):
     # On for a provider whose full listing is not a complete inventory, such as a search: the
     # engine then removes a missing item only when ``find_gone`` confirms it.
     listing_may_omit: ClassVar[bool] = False
+    # The id of an item is not enough to read it: ``download_file_content`` also takes
+    # ``metadata``, the metadata of the item as it was listed, kept with the stored item.
+    download_needs_metadata: ClassVar[bool] = False
 
     @abstractmethod
     async def list_items(
@@ -207,6 +210,21 @@ class ConnectorProviderAdapter(ABC):
     ) -> SourcePage:
         """Optional: what an admin can choose from (channels, repositories, projects)."""
         return SourcePage()
+
+
+async def download_item(
+    adapter: ConnectorProviderAdapter, item: NormalizedExternalItem, decrypted_credential: dict
+) -> tuple[bytes, str, str] | None:
+    """The bytes of an item as it was listed or stored."""
+    more: dict[str, Any] = {}
+    if getattr(adapter, "download_needs_metadata", False) is True:
+        more["metadata"] = dict(item.metadata)
+    return await adapter.download_file_content(
+        provider_item_id=item.provider_item_id,
+        mime_type=item.mime_type,
+        decrypted_credential=decrypted_credential,
+        **more,
+    )
 
 
 class SyncAdapterRegistry:

@@ -26,6 +26,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorRateLimitError,
     Download,
+    download_item,
 )
 from app.domains.connectors.services.sync.common import (
     FILE_ITEM_TYPES,
@@ -153,11 +154,7 @@ class SyncWriter:
 
         try:
             download = await with_deadline(
-                adapter.download_file_content(
-                    provider_item_id=norm_item.provider_item_id,
-                    mime_type=norm_item.mime_type,
-                    decrypted_credential=decrypted_credential,
-                ),
+                download_item(adapter, norm_item, decrypted_credential),
                 settings.connector_sync_call_timeout_seconds,
             )
         except (ConnectorRateLimitError, ConnectorAuthError, SoftTimeLimitExceeded):

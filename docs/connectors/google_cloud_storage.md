@@ -54,8 +54,8 @@ token is kept.
   read again, except for files under a customer-managed key, which have no checksum.
 - A rename or move is a copy and a deletion in Cloud Storage: a new item, and the old one goes.
 - An item id is the bucket and a digest of the path, because ids are written to logs and paths can
-  name people or customers. The path is kept in memory between listing and download. After a restart
-  it is found again by listing.
+  name people or customers. The path is kept with the stored item, and a download uses it only
+  when its digest is the one of the id.
 - The cursor holds a page token and a digest of the settings. Google's page token names the last
   file of a page.
 
@@ -78,8 +78,7 @@ and a partial answer would be wrong. A public bucket is not marked public either
 - Buckets that bill the reader (Requester Pays) are refused.
 - Google charges the owner of the bucket for listing and downloads, and a retrieval fee for Nearline,
   Coldline, and Archive files. A listing request is sent for about every 100 files in every run.
-- Very large buckets: choose a folder. After a restart in the middle of a run, finding a path again
-  means listing up to that file.
+- Very large buckets: choose a folder, because every run lists all of it.
 - An account that may read only a managed folder of a bucket cannot choose the bucket in the search,
   because the check lists the bucket itself.
 - An organization can limit the length of Google Cloud sign-ins. The connection then has to be signed

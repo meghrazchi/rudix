@@ -79,6 +79,7 @@ class WatchedAdapter(ConnectorProviderAdapter):
     def __init__(self, adapter: ConnectorProviderAdapter) -> None:
         self.adapter = adapter
         self.listing_may_omit = adapter.listing_may_omit  # type: ignore[misc]
+        self.download_needs_metadata = adapter.download_needs_metadata  # type: ignore[misc]
         self.pages = 0
         self.downloads: list[str] = []
         self.stop_before_page = 0

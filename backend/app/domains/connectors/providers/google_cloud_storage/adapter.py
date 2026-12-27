@@ -17,7 +17,6 @@ from app.domains.connectors.providers.google_cloud_storage.client import (
     StorageClient,
 )
 from app.domains.connectors.providers.google_cloud_storage.config import (
-    StorageConfig,
     chosen_buckets,
     is_bucket_name,
     is_project_id,
@@ -31,13 +30,11 @@ from app.domains.connectors.providers.google_cloud_storage.normalizer import (
     require,
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
-from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.models import ExternalSource
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
     ConnectorProviderAdapter,
-    ConnectorProviderUnavailableError,
     DeltaItem,
     DeltaPage,
     ItemPage,
@@ -50,10 +47,11 @@ _MAX_REQUESTS = 10
 
 
 class GoogleCloudStorageAdapter(ConnectorProviderAdapter):
+    # The id holds a digest of the path, the metadata the path itself.
+    download_needs_metadata = True
+
     def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
-        # Object names by item id, from the listing to the download that follows it.
-        self._names: ScopedMemory[str] = ScopedMemory(max_entries=50_000, ttl_seconds=3600)
 
     def _client(self, credential: dict[str, Any]) -> StorageClient:
         return StorageClient(str(credential.get("access_token") or ""), self._transport)
@@ -138,7 +136,6 @@ class GoogleCloudStorageAdapter(ConnectorProviderAdapter):
                     )
                     if item is not None:
                         found.append(item)
-                        self._names.put(credential, item.provider_item_id, entry["name"])
                 if found or token is None:
                     break
                 limit = MAX_RESULTS
@@ -150,47 +147,20 @@ class GoogleCloudStorageAdapter(ConnectorProviderAdapter):
         provider_item_id: str,
         mime_type: str | None,
         decrypted_credential: dict,
+        metadata: dict[str, Any] | None = None,
     ) -> tuple[bytes, str, str] | None:
         # The bucket comes from the item: a schedule can have a bucket of its own.
         config = parse_config(decrypted_credential, source_id=bucket_of(provider_item_id))
+        name = str((metadata or {}).get("path") or "")
+        if object_id(config.bucket, name) != provider_item_id:
+            raise ConnectorContentError("The path of this Google Cloud Storage file is not known")
+        resolved = mime_for(name, config.file_types)
+        # The settings may have changed since the file was listed.
+        if resolved is None or not name.startswith(config.prefix):
+            return None
         async with self._client(decrypted_credential) as client:
-            name = self._names.get(decrypted_credential, provider_item_id)
-            if name is None:
-                name = await self._find_name(client, config, decrypted_credential, provider_item_id)
-            resolved = mime_for(name, config.file_types)
-            if resolved is None:
-                return None
             content = await client.download(config.bucket, name, config.max_bytes)
         return None if content is None else (content, name.rpartition("/")[2], resolved)
-
-    async def _find_name(
-        self,
-        client: StorageClient,
-        config: StorageConfig,
-        credential: dict[str, Any],
-        item_id: str,
-    ) -> str:
-        """The name behind an id that is not in memory, such as after a restart: the listing
-        is read until it appears, and what was read is kept for the next download."""
-        token = None
-        while True:
-            entries, following = await client.list_objects(
-                config.bucket, prefix=config.prefix, token=token
-            )
-            names = [require(entry, "name") for entry in entries]
-            for name in names:
-                if mime_for(name, config.file_types):
-                    self._names.put(credential, object_id(config.bucket, name), name)
-            for name in names:
-                if object_id(config.bucket, name) == item_id:
-                    return name
-            if following is None:
-                raise ConnectorContentError("The file is not in the bucket any more")
-            if following == token:
-                raise ConnectorProviderUnavailableError(
-                    "Google Cloud Storage sent the same page again"
-                )
-            token = following
 
     async def discover_sources(
         self,

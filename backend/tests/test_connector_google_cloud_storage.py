@@ -98,16 +98,18 @@ class Google:
         return await self.call("delta_sync", cursor, **more)
 
     async def download(self, name: str = "a.txt", **settings: Any) -> Any:
-        """As right after the listing, with the name still in memory."""
-        item_id, signed_in = object_id(BUCKET, name), credential(**settings)
-        self.adapter._names.put(signed_in, item_id, name)
-        return await self.download_id(item_id, signed_in)
+        """As the engine asks: with the metadata of the listed item."""
+        item_id = object_id(BUCKET, name)
+        return await self.download_id(item_id, credential(**settings), metadata={"path": name})
 
-    async def download_id(self, item_id: str, signed_in: dict[str, Any] | None = None) -> Any:
+    async def download_id(
+        self, item_id: str, signed_in: dict[str, Any] | None = None, **more: Any
+    ) -> Any:
         return await self.adapter.download_file_content(
             provider_item_id=item_id,
             mime_type=None,
             decrypted_credential=signed_in or credential(),
+            **more,
         )
 
     async def sources(self, query: str | None, **more: Any) -> Any:
@@ -373,32 +375,20 @@ async def test_ids_that_are_no_files() -> None:
     assert google.requests == []
 
 
-async def test_a_name_is_found_again_after_a_restart() -> None:
-    google = Google(
-        objects(entry("a.txt"), entry("b.png"), token="t1"),
-        objects(entry("c.txt"), token="t2"),
-        httpx.Response(200, content=b"hello"),
-    )
-    assert (await google.download_id(object_id(BUCKET, "c.txt")))[1] == "c.txt"
-    # Seen on the way, so it needs no listing.
-    assert (await google.download_id(object_id(BUCKET, "a.txt")))[1] == "a.txt"
-    assert [r.url.params.get("pageToken") for r in google.requests] == [None, "t1", None, None]
-    assert [r.url.path.startswith("/download/") for r in google.requests] == [0, 0, 1, 1]
+async def test_a_path_that_does_not_belong_to_the_file_is_not_opened() -> None:
+    google = Google(httpx.Response(200, content=b"hello"))
+    item_id = object_id(BUCKET, "a.txt")
+    for metadata in (None, {}, {"path": "b.txt"}):
+        with pytest.raises(ConnectorContentError, match="path"):
+            await google.download_id(item_id, metadata=metadata)
+    assert google.requests == []
 
 
-async def test_names_are_not_shared_between_connections() -> None:
-    google = Google(objects())
-    google.adapter._names.put(credential(), object_id(BUCKET, "a.txt"), "a.txt")
-    with pytest.raises(ConnectorContentError):
-        await google.download_id(object_id(BUCKET, "a.txt"), credential(connection_scope="org:2"))
-    assert not google.requests[0].url.path.startswith("/download/")
-
-
-async def test_a_search_for_a_name_does_not_loop() -> None:
-    google = Google(objects(entry("a.txt"), token="same"))
-    with pytest.raises(ConnectorProviderUnavailableError):
-        await google.download_id(object_id(BUCKET, "gone.txt"))
-    assert len(google.requests) == 2
+async def test_a_file_outside_of_the_chosen_folder_is_not_read() -> None:
+    google = Google(httpx.Response(200, content=b"hello"))
+    assert await google.download("hr/a.txt", prefix="sales/") is None
+    assert google.requests == []
+    assert await google.download("hr/a.txt", prefix="hr/") is not None
 
 
 async def test_the_client_refuses_a_bad_bucket_itself() -> None:

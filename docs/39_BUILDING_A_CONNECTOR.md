@@ -66,6 +66,10 @@ token, a workspace id, or an item id alone as a key.
   there is an item or about ten calls were made, so that many quiet projects are no problem.
 - `content_hash` covers only text that is embedded. A status, access, or reaction change must
   not change it unless that text is in the document.
+- Is the id not enough to read an item again, for example because it holds a digest instead of a
+  path? Set `download_needs_metadata = True` and take `metadata: dict[str, Any] | None = None` in
+  `download_file_content`: the engine passes the metadata of the listed or stored item, also after
+  a restart. Do not list the source again to find one item.
 - `download_file_content` returns the text of a page, issue, thread, or record as
   `text/plain`, built with `sdk.transcript.render_document`. The same content must give the
   same bytes.

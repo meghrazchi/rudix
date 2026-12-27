@@ -28,6 +28,7 @@ from app.domains.connectors.services.oauth_lifecycle import (
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorRateLimitError,
+    download_item,
 )
 from app.domains.connectors.services.setup import ConnectionNotReadyError, ConnectorSetupService
 from app.domains.connectors.services.setup_schema import missing_settings
@@ -194,13 +195,7 @@ class ConnectionCheckService:
         if item is None:
             return CheckStep("read", "skipped", "nothing_to_read", "There was nothing to read.")
         try:
-            await _limited(
-                adapter.download_file_content(
-                    provider_item_id=item.provider_item_id,
-                    mime_type=item.mime_type,
-                    decrypted_credential=credential,
-                )
-            )
+            await _limited(download_item(adapter, item, credential))
         except _StepFailed as failed:
             if not isinstance(failed.__cause__, ConnectorContentError):
                 raise
