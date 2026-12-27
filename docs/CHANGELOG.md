@@ -117,6 +117,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ### Fixed
 
+- Sharing an answer, rating it, and saving it as a verified answer apply the same rule as reading a chat: it must be the person's own. Reviewers save answers of others through feedback review, as before.
 - Agent trace retention is applied: the daily task `agents.traces.purge` deletes finished runs that ended more than `retain_days` ago, in batches, for organizations that saved a retention policy. Check the saved value before upgrading, because deleted runs cannot be recovered; `RETENTION_ENABLED=false` stops the task.
 - Connectors: a failed sync writes the in-app notice `connector_sync_issue` for the organization's owners and admins, at most one unread notice per person and connection.
 - Agent runs: with `AGENT_RUN_EXECUTION=inline`, a run that waits for an approval continues in a worker once the approval is granted, instead of staying `running`. A waiting run that cannot continue (paused by an earlier release, or an approval that names no tool) fails with `run_not_resumable`. Deciding an expired approval keeps it `expired`.
