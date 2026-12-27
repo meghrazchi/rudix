@@ -281,11 +281,11 @@ Sources:
 
 Features:
 
-- Create evaluation set.
-- Add test questions.
-- Run evaluation.
-- View metric dashboard.
-- Inspect failed examples.
+- List of question sets with the last result and the change to the check before.
+- Add questions by hand, from a file or from chat feedback.
+- "Check quality": one dialog with the cost before the start and a closed Advanced part.
+- One check: the result first, then the questions that went wrong.
+- Compare two checks, plan checks, set pass marks.
 
 Metrics:
 

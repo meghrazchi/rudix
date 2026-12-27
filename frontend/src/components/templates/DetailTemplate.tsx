@@ -10,6 +10,8 @@ export type DetailTemplateProps<T extends string> = PageHeaderProps & {
   tabs?: readonly TabItem<T>[];
   /** Accessible name of the tabs; the title is used when left out. */
   tabsLabel?: string;
+  /** Result of an action or a warning, above the facts. */
+  notice?: ReactNode;
   children?: ReactNode;
 };
 
@@ -18,12 +20,14 @@ export function DetailTemplate<T extends string = string>({
   facts,
   tabs,
   tabsLabel,
+  notice,
   children,
   ...header
 }: DetailTemplateProps<T>) {
   return (
     <PageContainer>
       <PageHeader {...header} />
+      {notice}
       {facts ? (
         <dl className="flex flex-wrap gap-x-10 gap-y-4 text-sm">
           {facts.map((fact) => (

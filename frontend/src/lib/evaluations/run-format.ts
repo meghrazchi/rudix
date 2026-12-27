@@ -10,16 +10,6 @@ export function percent(done: number, total: number): number {
   return total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
 }
 
-export function score(value: unknown): string {
-  return typeof value === "number" && Number.isFinite(value)
-    ? value.toFixed(3)
-    : "-";
-}
-
-export function usd(value: number | null | undefined): string {
-  return typeof value === "number" ? `$${value.toFixed(4)}` : "-";
-}
-
 export function shortId(value: string): string {
   return value.slice(0, 8);
 }

@@ -13,7 +13,7 @@ import { listCollections } from "@/lib/api/collections";
 import { listSyncRuns } from "@/lib/api/connector-sync";
 import { listConnectorConnections } from "@/lib/api/connectors";
 import { listDocuments } from "@/lib/api/documents";
-import { listEvaluationRuns } from "@/lib/api/evaluations";
+import { listRuns } from "@/lib/api/evaluation-runs";
 import { listFailedJobs } from "@/lib/api/failed-jobs";
 import { listVerifiedAnswers } from "@/lib/api/verified-answers";
 
@@ -66,7 +66,7 @@ const LOADERS = {
       at: item.askedAt,
     })),
   evaluation_run: async () =>
-    (await listEvaluationRuns({ limit: LATEST })).items.map((item) => ({
+    (await listRuns({ limit: LATEST })).items.map((item) => ({
       id: item.evaluation_run_id,
       name: item.run_name || item.evaluation_run_id.slice(0, 8),
       at: item.created_at,

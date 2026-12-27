@@ -1,4 +1,4 @@
-import { RunsPage } from "@/components/evaluations/run-center/RunsPage";
+import { RunsPage } from "@/components/evaluations/runs/RunsPage";
 
 export default function EvaluationRunsRoutePage() {
   return <RunsPage />;

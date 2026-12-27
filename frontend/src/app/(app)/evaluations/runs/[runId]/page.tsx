@@ -1,4 +1,4 @@
-import { RunPage } from "@/components/evaluations/run-center/RunPage";
+import { RunPage } from "@/components/evaluations/run/RunPage";
 
 type EvaluationRunDetailRoutePageProps = {
   params: Promise<{

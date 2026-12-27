@@ -33,6 +33,8 @@ export type ScheduleUpdate = Omit<Schemas["ScheduleUpdateRequest"], "config">;
 /** Run settings the dialogs send; everything else keeps the server default. */
 export type RunOptions = {
   run_name?: string;
+  model_name?: string;
+  selected_document_ids?: string[];
   top_k?: number;
   rerank?: boolean;
   trials?: number;
@@ -111,8 +113,11 @@ export function listRuns<Given extends RunListQuery>(
   return apiRequest<RunList>(RUNS, { query: params ?? {} });
 }
 
-export function getRun(runId: string): Promise<RunDetail> {
-  const query: DetailQuery = { limit: 20, offset: 0 };
+export function getRun(
+  runId: string,
+  { limit = 20, offset = 0 }: DetailQuery = {},
+): Promise<RunDetail> {
+  const query: DetailQuery = { limit, offset };
   return apiRequest<RunDetail>(runPath(runId), { query });
 }
 
@@ -247,7 +252,7 @@ const SCHEDULES = "/evaluations/schedules";
 const schedulePath = (id: string) => `${SCHEDULES}/${encodeURIComponent(id)}`;
 
 export function listSchedules(afterId?: string): Promise<ScheduleList> {
-  const query: ScheduleQuery = { after_id: afterId, limit: 20 };
+  const query: ScheduleQuery = { after_id: afterId, limit: 100 };
   return apiRequest<ScheduleList>(SCHEDULES, { query });
 }
 
