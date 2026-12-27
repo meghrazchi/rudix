@@ -116,7 +116,7 @@ class Service(ABC):
     file_hosts: ClassVar[frozenset[str]] = frozenset()
     # Settings asked before the sign-in (a customer's address), and after it.
     connect: ClassVar[dict[str, Any]] = {}
-    settings: ClassVar[dict[str, Any]] = {}
+    settings: dict[str, Any] = {}  # noqa: RUF012 - ``seed`` may set its own
     page_size: ClassVar[int] = 2
     # Pages of the first full sync; every one of them is a place to stop and go on.
     pages: ClassVar[int]
@@ -126,6 +126,8 @@ class Service(ABC):
     # Scenario -> why the provider or the connector has no such thing.
     unsupported: ClassVar[dict[str, str]] = {}
     title_limit: ClassVar[int] = 1024
+    # What the answer to a limit of half an hour makes the connector wait.
+    long_wait: ClassVar[int] = 1800
 
     def __init__(self, name: str) -> None:
         self.name = name

@@ -273,11 +273,13 @@ def route(
 
 
 def routes_of(service: Any) -> list[tuple[Route, Any]]:
-    return [
+    found = [
         (entry, getattr(service, name))
         for name in dir(type(service))
         for entry in getattr(getattr(type(service), name), "routes", [])
     ]
+    # ``project/search`` before ``project/{id}``.
+    return sorted(found, key=lambda row: row[0].pattern.pattern.count("(?P<"))
 
 
 def dispatch(table: list[tuple[Route, Any]], call: Call) -> Answer:

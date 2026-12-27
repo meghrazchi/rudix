@@ -181,7 +181,12 @@ class SignInServer:
             "state": self.state,
         }
         expected = {name: values[name] for name in names}
-        check(fields == expected, f"extra sign-in fields {sorted(fields)}, not {sorted(names)}")
+        if "scope" in names:
+            # RFC 6749, section 6: the scopes of the sign-in or fewer, in any order.
+            asked = set(fields.get("scope", "").split(self.spec.scope_separator))
+            check(asked <= set(self.spec.scopes), f"scopes never approved: {sorted(asked)}")
+            fields = {**fields, "scope": expected["scope"]} if "scope" in fields else fields
+        check(fields == expected, f"extra sign-in fields {fields}, not {expected}")
 
     def _refused(self, error: str) -> Answer:
         body = {"error": error, "error_description": "simulated"}
@@ -225,5 +230,7 @@ class SignInServer:
             token = call.form.get("token", "")
         known = {self.access: "access", self.refresh: "refresh"}
         check(token in known, "an unknown token is given back")
+        if spec.style == "bearer" and known[token] == "refresh":
+            return Answer(401)  # only an access token can sign a call
         self.revoked.append(known[token])
         return Answer(204 if spec.style != "form" else 200)

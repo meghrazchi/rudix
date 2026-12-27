@@ -131,7 +131,7 @@ async def test_long_limit_puts_the_run_off(world: World, key: str) -> None:
     run_id = await world.queue(tenant)
     result = await world.work(tenant, run_id)
     assert result.requeue_after_seconds is not None
-    assert 1800 <= result.requeue_after_seconds <= 1810
+    assert 0 <= result.requeue_after_seconds - service.long_wait <= 10
     assert world.internet.clock.ahead < 60, "the worker waited instead of the queue"
     result = await world.work(tenant, run_id)
     assert result.status == "completed", result.error_message
@@ -169,10 +169,10 @@ async def test_token_about_to_expire_is_refreshed_first(world: World, key: str) 
         pytest.skip("the provider does not say when a token expires")
     service.auth.lifetime = 30
     tenant = await world.connect(service)
-    old = service.auth.access
+    old, before = service.auth.access, len(world.internet.calls)
     await world.sync_ok(tenant)
     assert service.auth.refreshes == 1
-    api_calls = [c for c in world.internet.calls if service.route_name(c)]
+    api_calls = [c for c in world.internet.calls[before:] if service.route_name(c)]
     assert not any(old in call.headers.get("authorization", "") for call in api_calls)
 
 
