@@ -27,6 +27,9 @@ def _split_page(page: dict[str, Any]) -> list[dict[str, Any]]:
     size = len(encode_artifact(page))
     if size <= limit:
         return [page]
+    # Text is worth more than its places on the page.
+    if page.pop("blocks", None) is not None:
+        return _split_page(page)
     text = str(page.get("text") or "")
     count = max(2, math.ceil(size / limit) + 1)
     for _ in range(_MAX_SPLIT_ROUNDS):
@@ -194,11 +197,15 @@ def table_to_dict(table: TableBlock) -> dict[str, Any]:
                 "y1": table.bbox.y1,
             }
         ),
+        # Fractions of the displayed page: the table and its rows (as in json_data,
+        # without the header repeated from the page before).
+        "page_box": None if table.page_box is None else list(table.page_box),
+        "row_boxes": [list(box) for box in table.row_boxes],
     }
 
 
 def table_from_dict(data: dict[str, Any]) -> TableBlock:
-    bbox = data.get("bbox")
+    bbox, page_box = data.get("bbox"), data.get("page_box")
     return TableBlock(
         page_number=int(data["page_number"]),
         table_index=int(data["table_index"]),
@@ -211,4 +218,6 @@ def table_from_dict(data: dict[str, Any]) -> TableBlock:
         confidence=float(data["confidence"]),
         extraction_engine=str(data["extraction_engine"]),
         bbox=BoundingBox(**bbox) if bbox else None,
+        page_box=(page_box[0], page_box[1], page_box[2], page_box[3]) if page_box else None,
+        row_boxes=tuple((x0, y0, x1, y1) for x0, y0, x1, y1 in data.get("row_boxes", [])),
     )

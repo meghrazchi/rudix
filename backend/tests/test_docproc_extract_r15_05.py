@@ -85,7 +85,7 @@ def test_rust_fixture_converts_to_the_python_result() -> None:
 
 
 async def test_rust_fingerprint_matches_the_page_sink_fingerprint() -> None:
-    """The service hashes exactly like ``_PageSink.fingerprint`` (cross-language contract)."""
+    """The service hashes exactly like ``PageSink.fingerprint`` (cross-language contract)."""
 
     class Writer:
         parts_written = 0
@@ -93,8 +93,8 @@ async def test_rust_fingerprint_matches_the_page_sink_fingerprint() -> None:
         async def add(self, record: Any, slot: int | None = None) -> None:
             return None
 
-    sink = extract_stage._PageSink.__new__(extract_stage._PageSink)
-    extract_stage._PageSink.__init__(sink, SimpleNamespace(), defer_ocr_candidates=False)  # type: ignore[arg-type]
+    sink = extract_stage.PageSink.__new__(extract_stage.PageSink)
+    extract_stage.PageSink.__init__(sink, SimpleNamespace(), defer_ocr_candidates=False)  # type: ignore[arg-type]
     sink.writer = Writer()  # type: ignore[assignment]
     for page in _parse(_raw(), _manifest()).pages:
         await sink.add(page_to_section(page), extract_stage._page_extras(page))

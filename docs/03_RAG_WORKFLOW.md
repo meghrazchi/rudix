@@ -333,7 +333,53 @@ language-aware ingestion and query path.
   language, then the workspace default OCR language.
 - OCR languages are validated before use and mapped to Tesseract codes.
 - Admins can override OCR languages per document when scanned text is noisy or
-  the detector chooses the wrong language.
+  the detector chooses the wrong language. Accepted: `en`, `de`, `es`, `fr`, `ar`, `fa`.
+  An override is used as it is. Without one, the recognizer reads the page again with the
+  language its words show, or with Arabic and Persian when it sees that script.
+
+### OCR, tables, and charts
+
+Pages are read from the text layer whenever it is usable. The extract stage recognizes
+
+- a page with fewer than `OCR_MIN_TEXT_CHARS_PER_PAGE` characters (the `[Image on page N]`
+  lines do not count),
+- a page whose text layer is wrong (private-use characters, `(cid:N)` codes, or letters no
+  Latin-script language has in that mix); the text layer stays when the result is not clear,
+- the pictures of a page that has a text layer (`OCR_READ_PICTURES`). A scan with an
+  invisible text layer is not read again.
+
+`OCR_RECOGNIZER` selects the engine. `auto` uses the Tesseract program when it is installed
+(the worker image has it) and else `pymupdf`, the engine before this setting. The program is
+called per page with one thread; `app/domains/documents/ocr/` prepares the image and builds
+the page from words with places and confidence:
+
+- The page is turned upright and straight, shading and noise are removed, light text on dark
+  paper is inverted. The resolution is that of the scan, between 200 dpi and `OCR_IMAGE_DPI`.
+- A page is read again only for a reason: low confidence (upside down, other script, noise,
+  faint print), another language, or ink no word covers (single digits, axis titles).
+- Columns are read one after the other, from the right in right-to-left text.
+- Tables with ruling lines, and tables whose cells are only aligned, become rows with a
+  header. A header of two rows is joined (`2024 Plan`), and a table that goes on at the top of
+  the next page gets its header again in the table record. `PDF_EXTRACTION_ALIGNED_TABLES`
+  (default on) does the same for the text layer.
+- A chart with a printed value axis is put together under
+  `[Chart on page N, printed text only]`: title, axis labels, legend, printed values, and
+  caption. Values are never estimated from bars or curves. A chart without a value axis keeps
+  its text but is not marked.
+- The confidence of a page is Tesseract's word confidence, weighted by length. Ink without a
+  readable word counts as 0; a blank page has none. F299 uses it to mark poor documents and
+  rank them lower.
+
+Page records carry `blocks`: `[{"text", "bbox": [x0, y0, x1, y1]}]`, one per printed line or
+table row in text order, as fractions of the page as displayed, origin top left. Without
+white space, the block texts equal the page text, so a chunk finds its places by its
+characters. A page without a place for every line has no `blocks`. They add about 1.9 times
+the size of the page text before compression. Ligatures and positional Arabic letters are
+stored as plain letters.
+
+Limits: handwriting and formulas are not covered, and languages without installed data are
+not recognized. Measured accuracy: `docs/12_EVALUATION_AND_MONITORING.md`, "OCR accuracy".
+Documents indexed earlier keep their old text until they are indexed again.
 
 ### Query language and answer language
 

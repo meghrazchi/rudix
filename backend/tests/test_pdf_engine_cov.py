@@ -106,13 +106,11 @@ def test_text_blocks_of_skips_images_and_keeps_text() -> None:
 
 def test_extract_text_blocks_filters(monkeypatch: pytest.MonkeyPatch) -> None:
     raw = [
-        (0, 0, 1, 1, "short"),  # too few fields
-        (0, 0, 10, 10, "img", 0, 1),  # non-text type
         (0, 0, 10, 10, "   ", 0, 0),  # blank
         (0, 0, 10, 10, "covered", 0, 0),  # inside table
         (50, 50, 80, 60, " kept ", 1, 0),
     ]
-    monkeypatch.setattr(pdf_engine, "text_blocks_of", lambda _p: raw)
+    monkeypatch.setattr(pdf_engine, "_blocks_with_lines", lambda _p: [(b, ()) for b in raw])
     blocks, chars, area = pdf_engine._extract_text_blocks(
         SimpleNamespace(),  # type: ignore[arg-type]
         3,
@@ -140,7 +138,11 @@ def test_extract_tables_success_empty_and_failures() -> None:
         _Table([["a", None], ["b", "c"]]),
         _Table(RuntimeError("explode")),
     ]
-    page = SimpleNamespace(find_tables=lambda: SimpleNamespace(tables=tables))
+    page = SimpleNamespace(
+        find_tables=lambda: SimpleNamespace(tables=tables),
+        rotation=0,
+        rect=fitz.Rect(0, 0, 100, 100),
+    )
     blocks, rects, warnings = pdf_engine._extract_tables(page, 2)  # type: ignore[arg-type]
     assert len(blocks) == 1 and len(rects) == 1
     assert blocks[0].markdown == "| a |  |\n| --- | --- |\n| b | c |"
