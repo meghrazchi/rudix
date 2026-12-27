@@ -42,8 +42,11 @@ def _check(status: int, headers: httpx.Headers) -> None:
         raise ConnectorAuthError("Guru rejected the user token. Connect again with a new token.")
     if status == 403:
         raise ConnectorPermissionError("Guru denied access to this user token.")
-    if status == 404:
+    if status in (404, 410):
         raise GuruNotFoundError("The Guru record was not found.")
+    if 400 <= status < 500 and status not in (408, 425):
+        # About this one request: asking again gives the same answer.
+        raise ConnectorContentError(f"Guru refused the request with status {status}")
     if status != 200:
         raise ConnectorProviderUnavailableError(f"Guru returned status {status}")
 

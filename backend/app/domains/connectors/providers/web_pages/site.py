@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from urllib.parse import urljoin
@@ -37,6 +38,7 @@ from app.domains.connectors.services.provider_adapter import (
 _MAX_PAGE_BYTES = 5 * 1024 * 1024
 _MAX_SITEMAPS = 50
 _MAX_DEPTH = 3
+_ENTRIES_AT_ONCE = 100
 # Everything before the first page: robots.txt, sitemaps, or the start page.
 _LISTING_SECONDS = 120.0
 _HTML = frozenset({"text/html", "application/xhtml+xml"})
@@ -155,7 +157,8 @@ def _result(answer: WebAnswer) -> PageResult:
         outcome,
         page,
         address=answer.address,
-        etag=etag if len(etag) <= _ETAG_LENGTH else "",
+        # It is sent back in a header, which takes ASCII only.
+        etag=etag if len(etag) <= _ETAG_LENGTH and etag.isascii() else "",
         last_modified=answer.headers.get("last-modified", ""),
     )
 
@@ -195,11 +198,7 @@ class _Lister:
         if config.is_sitemap:
             await self._read_all([config.address], needed=True)
             return SiteList(self.robots, self.pages, self.complete)
-        named = [
-            address
-            for written in self.robots.sitemaps
-            if (address := canonical(written, base=config.at("/"), host=config.host))
-        ]
+        named = self._own_files(self.robots.sitemaps, config.at("/"))
         await self._read_all(named or [config.at("/sitemap.xml")], needed=False)
         if self.pages:
             return SiteList(self.robots, self.pages, self.complete)
@@ -223,13 +222,17 @@ class _Lister:
             if file is None:
                 self.complete = False
             elif file.is_index:
-                inner = [
-                    canonical(written, base=address, host=self.config.host)
-                    for written, _ in file.entries
-                ]
-                waiting.extendleft((part, depth + 1) for part in reversed(inner) if part)
+                inner = self._own_files([written for written, _ in file.entries], address)
+                waiting.extendleft((part, depth + 1) for part in reversed(inner))
             else:
-                self._take(file.entries, address)
+                await self._take(file.entries, address)
+
+    def _own_files(self, written: Iterable[str], base: str) -> list[str]:
+        """Sitemaps on the chosen host. One on another host is not read, but it can name pages
+        of this one, so the list is not complete without it."""
+        found = [canonical(link, base=base, host=self.config.host) for link in written]
+        self.complete = self.complete and None not in found
+        return [address for address in found if address]
 
     async def _read_file(self, address: str, *, needed: bool) -> SitemapFile | None:
         """None when it does not exist, or is not a sitemap at a place that was only a guess."""
@@ -256,8 +259,11 @@ class _Lister:
             _refused(answer.status)
         return None
 
-    def _take(self, entries: tuple[tuple[str, str], ...], base: str) -> None:
-        for written, changed in entries:
+    async def _take(self, entries: tuple[tuple[str, str], ...], base: str) -> None:
+        for number, (written, changed) in enumerate(entries):
+            if number % _ENTRIES_AT_ONCE == 0:
+                # Many entries times many rules take long; this lets the time limit end it.
+                await asyncio.sleep(0)
             address = canonical(written, base=base, host=self.config.host)
             if address is None or not self._is_page(address):
                 continue
@@ -285,8 +291,11 @@ class _Lister:
                 "There is no page to read at this address, or it forwards to another address. "
                 "Nothing was removed."
             )
-        base = urljoin(found.address, found.page.base)
-        self._take(((start, ""), *((link, "") for link in found.page.links)), base)
+        try:
+            base = urljoin(found.address, found.page.base)
+        except ValueError:
+            base = found.address
+        await self._take(((start, ""), *((link, "") for link in found.page.links)), base)
 
 
 def _refused(status: int) -> None:

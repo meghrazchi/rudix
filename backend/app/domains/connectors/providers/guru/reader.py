@@ -59,12 +59,16 @@ class Reader:
         self._members: dict[str, Members | None] = {}
 
     async def require_collections(self, settings: Settings) -> None:
-        """A collection that vanished would look like all of its cards deleted."""
+        """At least one chosen collection can be seen; without any the user lost the access.
+
+        One that was deleted must not stop the others for good. Going on without it is safe:
+        a missing card is read by id before it is removed.
+        """
         visible = {str(row.get("id")) for row in await self.client.rows("/collections")}
-        if not settings.collections <= visible:
+        if not settings.collections & visible:
             raise ConnectorPermissionError(
-                "A chosen Guru collection is not visible to this user any more. "
-                "Restore the access or remove it from the selection."
+                "None of the chosen Guru collections is visible to this user any more. "
+                "Restore the access or choose other collections."
             )
 
     async def card(self, card_id: str) -> dict[str, Any]:

@@ -44,7 +44,8 @@ _PAUSE = 0.5
 _LONG_PAUSE = 5.0
 # Pages in a row that fail before the website itself is asked whether it is there.
 _FAILED_IN_A_ROW = 3
-# Broken pages of a run that are too many when they are also more than the others.
+# Broken pages of a run that are too many when they are also more than those that answered and
+# more than half of the website: one broken folder must not stop every sync at the same place.
 _MANY_BROKEN = 10
 # A ``lastmod`` can be a date in any time zone, written a while after the change.
 _LASTMOD_MARGIN = timedelta(days=2)
@@ -251,7 +252,8 @@ class Walk:
         except ConnectorProviderUnavailableError:
             # One broken page must not stop the others. Several mean that the website is down.
             broken = state["broken"] + 1
-            if broken >= _MANY_BROKEN and broken > state["answered"]:
+            most = max(state["answered"], len(site.pages) // 2)
+            if broken >= _MANY_BROKEN and broken > most:
                 raise
             if state["failed"] + 1 >= _FAILED_IN_A_ROW:
                 await client.get(self._config.at("/robots.txt"), limit=1024, cut=True)

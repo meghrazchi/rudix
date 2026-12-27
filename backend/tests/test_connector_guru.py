@@ -20,6 +20,7 @@ from app.domains.connectors.providers.guru.normalizer import (
 )
 from app.domains.connectors.providers.guru.plugin import ADAPTER, PROVIDER_KEY
 from app.domains.connectors.providers.guru.registration import REGISTRATION
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.sdk.testing import run_adapter_contract_suite
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -132,6 +133,49 @@ async def test_a_collection_that_vanishes_ends_the_run() -> None:
         await fake.adapter().find_gone(
             items=[], provider_source_id=None, decrypted_credential=credential()
         )
+
+
+async def test_one_deleted_collection_does_not_stop_the_others() -> None:
+    both = credential(collections=["c1", "c2"])
+    fake = Fake(card("a"), card("sold", collection={"id": "c2"}), card("late"))
+    _, cursor = await full(fake, both)
+    fake.collections = fake.collections[:1]
+    del fake.cards["sold"]
+    fake.cards["a"]["content"] = "<p>new</p>"
+    # Not listed this time, but there: it stays.
+    fake.listed = ["a"]
+
+    changes, following, needs_full = await delta(fake, cursor, both)
+    items, _ = await full(fake, both)
+    gone = await fake.adapter().find_gone(
+        items=[MissingItem(name, "wiki_page") for name in ("sold", "late")],
+        provider_source_id=None,
+        decrypted_credential=both,
+    )
+
+    assert {c.provider_item_id for c in changes if c.is_deleted} == {"sold"} and not needs_full
+    assert following["known"] == ["a", "late"]
+    assert set(items) == {"a"} and gone == {"sold"}
+
+
+@pytest.mark.parametrize("status", [400, 410, 422])
+async def test_one_card_that_guru_refuses_does_not_stop_the_others(status: int) -> None:
+    fake = Fake(card("a", shareStatus="PRIVATE"), card("b", boards=None), card("c"))
+    for path in ("/cards/a/extended", "/cards/b/folders"):
+        fake.fail[path] = lambda: Answer(status)
+    items, _ = await full(fake)
+    assert set(items) == {"a", "b", "c"}
+    assert items["a"].access == ItemAccess.unknown()
+    gone = await fake.adapter().find_gone(
+        items=[MissingItem("a", "wiki_page")],
+        provider_source_id=None,
+        decrypted_credential=credential(),
+    )
+    # Only "not there" says that a card is gone.
+    assert gone == ({"a"} if status == 410 else set())
+    fake.fail["/search/cardmgr"] = lambda: Answer(status)
+    with pytest.raises(ConnectorContentError):
+        await full(fake)
 
 
 async def test_empty_pages_go_on_within_one_call_and_then_hand_on(

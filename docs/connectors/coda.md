@@ -59,7 +59,7 @@ All pages and rows of a doc have the readers of the doc, from its permission lis
 | Workspace | the members of the workspace |
 | Coda group | nobody: the API lists no members of a group |
 | Anyone with the link, published doc | adds nobody |
-| Level `none` for a person | that person is removed, and group, domain, and workspace entries of the doc do not count |
+| Level `none` for a person, group, domain, or workspace | that entry is removed, and all group, domain, and workspace entries of the doc do not count |
 
 An address opens documents only to the Rudix member it belongs to. Coda does not say through this
 list whether an address is verified.
@@ -77,8 +77,12 @@ text is downloaded only when the page changed. Edits, new items, and permission 
 with the next sync. Deletions, and docs moved out of a folder, are removed by the next full pass
 (every other run), behind the guard of the sync engine against mass deletions.
 
-A doc or folder that was deleted is left out. When none of the choices can be read, or Coda
-refuses a chosen doc (403), the run ends and nothing is removed.
+A doc or folder that was deleted, or that the token may not read any more (403), is left out and the
+others go on; what was synced from it is removed by the next full pass. When none of the choices can
+be read, or the pages, tables, or rows of no doc at all, the token lost its access: the run ends and
+nothing is removed. When Coda does not serve a doc or table for another reason (400, or an answer
+over 20 MB for a single row), the rest is synced, and the full pass ends with an error so that
+nothing is removed.
 
 ## Limits
 

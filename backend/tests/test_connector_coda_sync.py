@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from app.domains.connectors.providers.coda import client as client_module
+from app.domains.connectors.providers.coda import normalizer as normalizer_module
 from app.domains.connectors.providers.coda import walker as walker_module
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.sdk.memory import ScopedMemory
@@ -19,6 +20,12 @@ from app.domains.connectors.services.provider_adapter import (
     download_item,
 )
 from tests.test_connector_coda_fake import IDS, Account
+
+
+@pytest.fixture(autouse=True)
+def no_pause_between_lists(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(client_module, "SECONDS_BETWEEN_LISTS", 0.0)
+
 
 # -- listing -------------------------------------------------------------------------
 
@@ -116,12 +123,175 @@ async def test_deleted_docs_are_left_out_but_not_all_of_them() -> None:
         await account.page(source="doc:gone")
 
 
-async def test_a_refused_doc_ends_the_run() -> None:
+@pytest.mark.parametrize("sources", [None, ["folder:fl-alpha", "doc:D-plan-alpha"]])
+async def test_a_refused_doc_is_left_out(sources: list[str] | None) -> None:
+    """One closed doc must not keep the others from syncing; it is gone for this token."""
     account = Account()
-    for part in ("D-plan-alpha", "D-plan-alpha/pages", "grid-tasks/rows"):
+    settings = {"sources": sources} if sources else {}
+    whole = await account.everything(**settings)
+    for closed in (account.service.team, account.service.plan):
+        account.fail(closed, 403)
+        items = await account.everything(**settings)
+        assert set(items) == {key for key in whole if key.split(":")[1] != closed} != set()
+
+
+async def test_a_doc_refused_on_the_way_is_left_out() -> None:
+    account = Account()
+    account.override = lambda r: (
+        httpx.Response(403) if r.url.path.endswith("D-plan-alpha/pages") else None
+    )
+    assert {key.split(":")[1] for key in await account.everything()} == {account.service.team}
+    account.override = lambda r: None
+    first = await account.page()
+    account.override = lambda r: httpx.Response(403) if account.service.plan in r.url.path else None
+    for _ in range(2):
+        rest = await account.page(first.next_cursor)
+        assert rest.items
+        assert all(account.service.team in item.provider_item_id for item in rest.items)
+        account.adapter._memory.docs = ScopedMemory()  # a new worker
+
+
+async def test_a_refused_folder_is_left_out() -> None:
+    account = Account()
+    for part in ("folders/fl-alpha", "fl-alpha/children", "v1/docs"):
         account.fail(part, 403)
-        with pytest.raises(ConnectorPermissionError):
+        items = await account.everything()
+        assert account.service.intro in items
+
+
+async def test_access_lost_to_everything_ends_the_run() -> None:
+    """With 403 everywhere the token lost its rights; an empty listing would empty the source."""
+    account = Account()
+    account.override = lambda r: httpx.Response(403) if "/docs/" in r.url.path else None
+    for sources in (None, ["folder:fl-alpha"]):
+        with pytest.raises(ConnectorPermissionError, match="None of the chosen"):
+            await account.everything(**({"sources": sources} if sources else {}))
+    for part in ("/pages", "/tables", "/rows"):
+        account.fail(part, 403)
+        with pytest.raises(ConnectorPermissionError, match="Nothing was removed"):
             await account.everything()
+
+
+async def stored(account: Account, error: type[Exception], match: str) -> dict[str, Any]:
+    """What a run stores before it ends with ``error``."""
+    items: dict[str, Any] = {}
+    cursor = None
+    with pytest.raises(error, match=match):
+        for _ in range(50):
+            page = await account.page(cursor)
+            items.update({item.provider_item_id: item for item in page.items})
+            assert page.has_more
+            cursor = page.next_cursor
+    return items
+
+
+async def test_a_part_that_is_not_served_does_not_look_deleted() -> None:
+    account = Account()
+    whole = set(await account.everything())
+    cases = {
+        "D-team-alpha": account.service.team,
+        "D-team-alpha/pages": account.service.team,
+        "grid-tasks/rows": "grid-tasks",
+        "grid-tasks": "grid-tasks",
+        "fl-alpha/children": "nothing",
+        "folders/fl-alpha": account.service.team,
+    }
+    for part, missing in cases.items():
+        account.fail(part, 400)
+        items = await stored(account, ConnectorContentError, "nothing was removed")
+        assert set(items) == {key for key in whole if missing not in key}
+    account.fail("grid-tasks/rows", 400)
+    cursor: dict[str, Any] = {}
+    for _ in range(20):
+        page = await account.adapter.delta_sync(
+            **IDS,
+            external_source_id=None,
+            provider_source_id=None,
+            decrypted_credential=account.credential(),
+            cursor=cursor,
+            page_size=100,
+        )
+        cursor = page.next_cursor or {}
+        if not page.has_more:
+            break
+    assert page.full_pass_needed  # changes remove nothing, so they need no error
+
+
+async def test_too_large_answers_are_asked_for_in_smaller_pages(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(client_module, "MAX_ANSWER_BYTES", 20_000)
+    account = Account()
+    limits: list[int] = []
+    most = 1
+
+    def reply(request: httpx.Request) -> httpx.Response | None:
+        if not request.url.path.endswith("/rows"):
+            return None
+        limits.append(int(request.url.params["limit"]))
+        return httpx.Response(200, content=b"x" * 20_001) if limits[-1] > most else None
+
+    async def every(size: int) -> dict[str, Any]:
+        items: dict[str, Any] = {}
+        cursor: dict[str, Any] = {}
+        for _ in range(50):
+            page = await account.adapter.list_items(
+                **IDS,
+                external_source_id=None,
+                provider_source_id=None,
+                decrypted_credential=account.credential(),
+                cursor=cursor,
+                page_size=size,
+            )
+            items.update({item.provider_item_id: item for item in page.items})
+            if not page.has_more:
+                return items
+            cursor = page.next_cursor or {}
+        raise AssertionError("the listing does not end")
+
+    account.override = reply
+    assert len(await every(100)) == 6
+    assert limits[:4] == [100, 25, 6, 1]
+    most = 0
+    with pytest.raises(ConnectorContentError, match="nothing was removed"):
+        await every(100)
+
+
+async def test_a_page_token_that_never_works_is_an_error() -> None:
+    account = Account()
+    account.override = lambda r: (
+        httpx.Response(400)
+        if "pageToken" in r.url.params
+        else httpx.Response(200, json={"items": [], "nextPageToken": "old"})
+        if r.url.path.endswith("/pages")
+        else None
+    )
+    with pytest.raises(ConnectorProviderUnavailableError, match="does not let"):
+        await account.everything()
+
+
+async def test_a_long_page_is_read_only_as_far_as_it_is_stored(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(normalizer_module, "MAX_TEXT_CHARS", 100)
+    account = Account()
+    calls = 0
+
+    def reply(request: httpx.Request) -> httpx.Response | None:
+        nonlocal calls
+        if not request.url.path.endswith("/content"):
+            return None
+        calls += 1
+        lines = [{"itemContent": {"content": "x" * 60}}, {"itemContent": None}]
+        return httpx.Response(200, json={"items": lines, "nextPageToken": f"t{calls}"})
+
+    account.override = reply
+    found = await account.adapter.download_file_content(
+        provider_item_id=account.service.intro,
+        mime_type=None,
+        decrypted_credential=account.credential(),
+    )
+    assert found is not None and found[0].endswith(b"[truncated]\n") and calls == 2
 
 
 async def test_a_doc_or_table_deleted_on_the_way() -> None:
@@ -190,16 +360,6 @@ async def test_a_refused_page_token_starts_the_list_again(part: str) -> None:
     account.service._page(account.service.plan, "More", "more")
     items = await account.everything()
     assert not refusals and len(items) >= 3
-
-
-async def test_a_refused_first_page_is_an_error() -> None:
-    account = Account()
-    account.fail("/pages", 400)
-    with pytest.raises(ConnectorProviderUnavailableError, match="does not let"):
-        await account.everything()
-    account.fail("fl-alpha/children", 400)
-    with pytest.raises(ConnectorProviderUnavailableError, match="does not let"):
-        await account.everything()
 
 
 async def test_a_folder_list_starts_again() -> None:

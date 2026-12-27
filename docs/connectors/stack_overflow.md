@@ -91,6 +91,8 @@ change of the question, or with the next full pass, which reads every listed ite
   and daily limits. Enterprise subscriptions started or renewed since 1 October 2025 have low
   daily limits (500 calls per application), so the first sync of a large site can take days.
   Rudix waits as the `429` answer says.
+- A question, article or collection that the API refuses (4xx) is listed without its text and tried
+  again; the others go on.
 - At most 30,000 items per team, 300 answers per question, 1,000,000 characters per document.
 
 ## Terms

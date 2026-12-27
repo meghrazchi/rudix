@@ -7,7 +7,12 @@ from typing import Any
 
 from app.domains.connectors.providers.coda.client import CodaClient, CodaMissingError
 from app.domains.connectors.providers.coda.config import DOC_PATTERN, ID_PATTERN
-from app.domains.connectors.providers.coda.normalizer import one_line, page_text, row_text
+from app.domains.connectors.providers.coda.normalizer import (
+    is_enough_text,
+    one_line,
+    page_text,
+    row_text,
+)
 from app.domains.connectors.providers.coda.reader import read_access, read_table_columns
 from app.domains.connectors.providers.coda.walker import Memory
 from app.domains.connectors.schemas.access import ItemAccess
@@ -62,7 +67,8 @@ async def _page(client: CodaClient, doc_name: str, doc_id: str, page_id: str) ->
     if page.get("contentType") != "canvas":
         raise ConnectorContentError("The Coda page has no text of its own.")
     query = {"limit": str(LINES_PER_CALL), "contentFormat": "plainText"}
-    return page_text(doc_name, page, await client.every(f"{path}/content", query))
+    lines = await client.every(f"{path}/content", query, enough=is_enough_text)
+    return page_text(doc_name, page, lines)
 
 
 async def _row(

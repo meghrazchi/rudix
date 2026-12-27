@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import time
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -418,3 +419,17 @@ def test_item() -> None:
 def test_the_registration_is_plain_data() -> None:
     assert "address" in json.dumps(REGISTRATION.model_dump(mode="json"))
     assert isinstance(parse_config(credential()), SiteConfig)
+
+
+@pytest.mark.parametrize(
+    ("body", "content_type"),
+    [
+        (b"<p>a</p><pre>x" + b" " * 300_000 + b"y</pre>", "text/html"),
+        (b"<p>" + b"abc" * 500_000 + b"-" + b"a" * 500_000, "text/html; charset=punycode"),
+    ],
+)
+def test_no_page_takes_long(body: bytes, content_type: str) -> None:
+    """Both took minutes to hours, and nothing else runs meanwhile."""
+    started = time.process_time()
+    assert parse_page(body, content_type) is not None
+    assert time.process_time() - started < 5

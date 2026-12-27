@@ -1,5 +1,9 @@
 """The listing of the chosen docs and folders; the full pass and the changes are both one.
 
+What the token may not read (403) is left out and the rest goes on, as long as something of the
+same kind can be read; a lost permission ends the run instead. What Coda does not serve for another
+reason is left out too, but then a full pass ends with an error, so that nothing is removed.
+
 Coda has no list of changes, so every run lists everything: first the docs behind the chosen
 folders, then per doc its pages, its tables, and their rows. What is gone only a full pass can
 tell, so every other run asks for one next.
@@ -14,8 +18,10 @@ from typing import Any
 
 from app.domains.connectors.providers.coda.client import (
     CodaClient,
+    CodaDeniedError,
     CodaMissingError,
     CodaRefusedError,
+    CodaTooLargeError,
     workspace_of_key,
 )
 from app.domains.connectors.providers.coda.config import Settings
@@ -35,12 +41,13 @@ from app.domains.connectors.providers.coda.reader import (
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
     ConnectorPermissionError,
     ConnectorProviderUnavailableError,
 )
 
 State = dict[str, Any]
-CURSOR_VERSION = 1
+CURSOR_VERSION = 2
 PER_CALL = 100
 # Rows with a longer text are read again at the download instead of being remembered.
 MAX_REMEMBERED_CHARS = 100_000
@@ -89,19 +96,20 @@ class Walker:
             state = {**mark, **await self._start()}
         items: list[NormalizedExternalItem] = []
         for _ in range(MAX_STEPS):
+            if items or not (state["tasks"] or state["docs"]):
+                break
             if state["tasks"]:
                 await self._find_docs(state)
             else:
                 items = await self._doc_step(state, max(1, min(PER_CALL, page_size)))
-            if items or not (state["tasks"] or state["docs"]):
-                break
         if state["tasks"] or state["docs"]:
             return items, state
-        if not state["found"]:
-            raise ConnectorPermissionError(
-                "None of the chosen Coda docs and folders can be read. Choose them again."
-            )
-        return items, None
+        error = _error_at_the_end(kind, state)
+        if error is None:
+            return items, None
+        if items:
+            return items, state  # these are stored first; the next page tells the error
+        raise error
 
     async def _start(self) -> State:
         workspace = self._settings.workspace_id or await workspace_of_key(self._client)
@@ -112,7 +120,17 @@ class Walker:
                 tasks.append(["folder", found])
             else:
                 docs.append(found)
-        return {"ws": workspace, "tasks": tasks, "docs": docs, "found": False, "folders": []}
+        return {
+            "ws": workspace,
+            "tasks": tasks,
+            "docs": docs,
+            "found": False,
+            "folders": [],
+            # Kinds of lists that were read, and that the token may not read.
+            "read": [],
+            "denied": [],
+            "unclear": False,
+        }
 
     def _own_workspace(self, state: State, entry: dict[str, Any]) -> None:
         workspace = entry.get("workspaceId")
@@ -153,9 +171,15 @@ class Walker:
                         state["tasks"].append(["folder", child])
         except CodaMissingError:
             following = None  # the folder was deleted; its docs go with it
+        except CodaDeniedError:
+            _note(state["denied"], "docs")
+            following = None
         except CodaRefusedError:
-            self._restart(state)
-            return
+            if "token" in state:
+                self._restart(state)
+                return
+            state["unclear"] = True
+            following = None
         if len(state["docs"]) > MAX_DOCS or len(state["tasks"]) > MAX_FOLDERS:
             raise ConnectorPermissionError("The chosen Coda folders hold too many docs.")
         if following:
@@ -167,7 +191,7 @@ class Walker:
     def _restart(self, state: State) -> None:
         """A page token that Coda no longer takes: the list starts again, a few times."""
         state["restarts"] = state.get("restarts", 0) + 1
-        if "token" not in state or state["restarts"] > MAX_RESTARTS:
+        if state["restarts"] > MAX_RESTARTS:
             raise ConnectorProviderUnavailableError("Coda does not let Rudix read a list.")
         del state["token"]
 
@@ -183,33 +207,49 @@ class Walker:
             if doc is None:
                 _next_doc(state)
                 return []
-            if state["stage"] == "pages":
-                return await self._pages(state, doc, limit)
-            if state["stage"] == "tables":
+            stage, items = state["stage"], []
+            if stage == "pages":
+                items = await self._pages(state, doc, min(limit, state.get("limit", limit)))
+            elif stage == "tables":
                 await self._tables(state, doc)
-                return []
-            return await self._rows(state, doc, limit)
-        except (CodaRefusedError, ConnectorPermissionError) as exc:
-            return await self._refused(state, doc_id, exc)
+            else:
+                items = await self._rows(state, doc, min(limit, state.get("limit", limit)))
+            _note(state["read"], stage)
+            return items
+        except (CodaRefusedError, CodaDeniedError) as exc:
+            await self._refused(state, doc_id, exc, limit)
+            return []
 
-    async def _refused(
-        self, state: State, doc_id: str, error: Exception
-    ) -> list[NormalizedExternalItem]:
-        """A deleted doc or table is passed over; any other refusal is told as it is."""
-        try:
-            await self._client.get(f"docs/{doc_id}")
-        except CodaMissingError:
-            _next_doc(state)
-            return []
-        if isinstance(error, ConnectorPermissionError):
-            raise error
-        if state.get("stage") == "rows" and isinstance(error, CodaMissingError):
-            _next_table(state)
-            return []
-        self._restart(state)
-        if state.get("stage") == "tables":
-            state["tables"] = []
-        return []
+    async def _refused(self, state: State, doc_id: str, error: Exception, limit: int) -> None:
+        """Leave out what cannot be read: one table, or the rest of the doc."""
+        stage = state.get("stage", "docs")
+        if stage != "docs":
+            try:
+                await self._client.get(f"docs/{doc_id}")
+            except CodaMissingError:
+                _next_doc(state)
+                return
+            except (CodaRefusedError, CodaDeniedError) as exc:
+                stage, error = "docs", exc
+        leave_out = _next_table if stage == "rows" else _next_doc
+        if isinstance(error, CodaDeniedError):
+            _note(state["denied"], stage)
+        elif isinstance(error, CodaTooLargeError) and stage in ("pages", "rows"):
+            smaller = min(limit, state.get("limit", limit)) // 4
+            if smaller:
+                # A page token belongs to the size it was asked with, so the list starts again.
+                state.pop("token", None)
+                state["limit"] = smaller
+                return
+            state["unclear"] = True
+        elif "token" in state and stage != "docs" and not isinstance(error, CodaMissingError):
+            self._restart(state)
+            if stage == "tables":
+                state["tables"] = []
+            return
+        elif not (stage == "rows" and isinstance(error, CodaMissingError)):
+            state["unclear"] = True
+        leave_out(state)
 
     async def _read_doc(self, state: State, doc_id: str) -> Doc | None:
         """None when the doc is gone or larger than Coda's API serves."""
@@ -219,6 +259,7 @@ class Walker:
             return None
         self._own_workspace(state, entry)
         state["found"] = True
+        _note(state["read"], "docs")
         size = entry.get("docSize")
         if isinstance(size, dict) and size.get("overApiSizeLimit") is True:
             return None
@@ -303,14 +344,44 @@ class Walker:
         return items
 
 
+def _note(kinds: list[str], kind: str) -> None:
+    if kind not in kinds:
+        kinds.append(kind)
+
+
+def _lost(state: State) -> set[str]:
+    """What the token may read nowhere: a lost permission, and not one closed doc or table."""
+    return set(state["denied"]) - set(state["read"])
+
+
+def _error_at_the_end(kind: str, state: State) -> Exception | None:
+    """Why the listing must not count as whole, although there is nothing left to read."""
+    if not state["found"] or "docs" in _lost(state):
+        return ConnectorPermissionError(
+            "None of the chosen Coda docs and folders can be read. Choose them again."
+        )
+    if _lost(state):
+        return ConnectorPermissionError(
+            "Coda does not let this API token read the pages or tables of the chosen docs. "
+            "Nothing was removed."
+        )
+    if state["unclear"] and kind == "full":
+        return ConnectorContentError(
+            "Coda did not serve a part of the chosen docs. The rest was synced and nothing "
+            "was removed."
+        )
+    return None
+
+
 def _next_table(state: State) -> None:
     state.pop("token", None)
+    state.pop("limit", None)
     state["tables"] = state["tables"][1:]
     if not state["tables"]:
         _next_doc(state)
 
 
 def _next_doc(state: State) -> None:
-    for name in ("token", "stage", "tables", "restarts"):
+    for name in ("token", "limit", "stage", "tables", "restarts"):
         state.pop(name, None)
     state["docs"] = state["docs"][1:]

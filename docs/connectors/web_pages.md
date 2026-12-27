@@ -61,12 +61,14 @@ the address of your Rudix server. Do not connect such a website.
 - Full passes read every page without conditions, so a wrong `lastmod` or ETag is made good then.
 - **Removed pages** go one sync later: a sync that misses a page asks for a full pass, which asks for
   each missing page again. It is removed when it is gone (404, 410), closed, forwards elsewhere,
-  or is not in a completely read sitemap any more.
+  or is not in a completely read sitemap any more. A sitemap with a part on another host is not
+  read completely.
 - Without a sitemap, a page that is not linked any more stays until it is gone itself.
 - **Nothing is removed** when the website does not answer, `robots.txt` or the sitemap cannot be read,
   the list is empty, or none of its pages can be read. When at least 20 pages and half of all are
   missing, a second full pass has to agree. Page errors (5xx), pages that are too large, and pages
-  without text leave the stored text as it is.
+  without text leave the stored text as it is. When at least ten pages and more than half of the
+  website answer with errors, the sync takes it for an outage and tries again later.
 - Another address on "connect again" replaces the pages of the first website.
 
 ## Limits

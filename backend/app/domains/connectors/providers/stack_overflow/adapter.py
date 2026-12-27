@@ -52,6 +52,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderAdapter,
     DeltaItem,
     DeltaPage,
+    Download,
     ItemPage,
     MissingItem,
 )
@@ -84,7 +85,8 @@ class StackOverflowConnectorAdapter(ConnectorProviderAdapter):
         scope = _scope(organization_id, connection_id, external_source_id)
         state: Cursor = dict(cursor)
         async with stack_client(settings.account, self._transport) as client:
-            if "phase" not in state:
+            # The numbers another team has used say nothing about this one.
+            if state.get("team") != members_group_id(settings.account):
                 await require_admin(client)
                 state = start(settings, {})
             found, state = await walk(client, settings, state, page_size)
@@ -108,7 +110,7 @@ class StackOverflowConnectorAdapter(ConnectorProviderAdapter):
             return DeltaPage(full_pass_needed=True)
         settings = _settings(decrypted_credential, provider_source_id)
         # What was known of another team says nothing about this one.
-        if cursor.get("phase") == DONE and cursor.get("team") != members_group_id(settings.account):
+        if cursor.get("team") != members_group_id(settings.account):
             return DeltaPage(full_pass_needed=True)
         scope = _scope(organization_id, connection_id, external_source_id)
         state: Cursor = dict(cursor)
@@ -200,11 +202,13 @@ class StackOverflowConnectorAdapter(ConnectorProviderAdapter):
                     if row is None:
                         return None
                     text = await read_text(client, kind, row)
-                except StackNotFoundError as exc:
-                    raise ConnectorContentError("The item no longer exists.") from exc
+                except (StackNotFoundError, ConnectorPermissionError) as exc:
+                    raise ConnectorContentError("The item can no longer be read.") from exc
         title = text.partition("\n")[0] or title_of(kind, {"id": number})
         name = "".join(c if c.isalnum() or c in " -_" else "_" for c in title)[:100]
-        return text.encode("utf-8"), f"{name}.txt", "text/plain"
+        # Named again: an item of the team before this one never opens with the text of this one.
+        access = team_access(settings.account)
+        return Download(text.encode("utf-8"), f"{name}.txt", "text/plain", access)
 
     async def find_gone(
         self,

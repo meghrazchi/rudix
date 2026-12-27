@@ -36,6 +36,8 @@ _TIMEOUT = httpx.Timeout(20.0)
 _ANSWER_SECONDS = 45.0
 _REDIRECTS = frozenset({301, 302, 303, 307, 308})
 _TEMPORARY = frozenset({408, 421, 425})
+_GZIP = b"\x1f\x8b"
+_MAX_PARTS = 100
 
 
 class UnreadableAnswerError(ConnectorContentError):
@@ -181,15 +183,21 @@ async def _read(response: httpx.Response, limit: int, cut: bool) -> bytes:
 
 def unpacked(data: bytes, limit: int, *, cut: bool = False) -> bytes:
     """Never more than ``limit`` bytes in memory, however small ``data`` is."""
-    unpacker = zlib.decompressobj(16 + zlib.MAX_WBITS)
-    try:
-        body = unpacker.decompress(data, limit + 1)
-    except zlib.error as exc:
-        raise UnreadableAnswerError("The page is damaged") from exc
-    if cut:
-        return body[:limit]
-    if len(body) > limit:
-        raise UnreadableAnswerError("The page is too large")
-    if not unpacker.eof:
-        raise UnreadableAnswerError("The page is not complete")
-    return body
+    body = bytearray()
+    # RFC 1952, 2.2: a file can have several parts, one after the other.
+    for _ in range(_MAX_PARTS):
+        unpacker = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        try:
+            body += unpacker.decompress(data, limit + 1 - len(body))
+        except zlib.error as exc:
+            raise UnreadableAnswerError("The page is damaged") from exc
+        if cut and (len(body) >= limit or not unpacker.eof):
+            return bytes(body[:limit])
+        if len(body) > limit:
+            raise UnreadableAnswerError("The page is too large")
+        if not unpacker.eof:
+            raise UnreadableAnswerError("The page is not complete")
+        data = unpacker.unused_data
+        if not data.startswith(_GZIP):
+            return bytes(body)
+    raise UnreadableAnswerError("The page is packed in too many parts")
