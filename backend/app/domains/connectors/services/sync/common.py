@@ -48,6 +48,10 @@ class SyncEngineError(Exception):
     """Raised for engine-level validation failures (not task-level retries)."""
 
 
+# ``last_full_run_at`` of a job whose settings changed while a run was active.
+FULL_PASS_NOW = datetime(1970, 1, 1, tzinfo=UTC)
+
+
 def schedule_interval_minutes(job: ConnectorSyncJob) -> int | None:
     """Interval of an interval schedule clamped to 5..10080 minutes; None for manual_only."""
     schedule = job.schedule_json or {}

@@ -12,10 +12,14 @@ import {
   SetupGuide,
 } from "@/components/connectors/setup/SetupGuide";
 
-export function ConfluenceSetupGuide() {
+export function ConfluenceSetupGuide({
+  defaultOpen,
+}: {
+  defaultOpen?: boolean;
+}) {
   const t = useTranslations("connectors.setup.confluenceGuide");
   return (
-    <SetupGuide guide="confluenceGuide">
+    <SetupGuide guide="confluenceGuide" defaultOpen={defaultOpen}>
       <GuideStep
         title={t("step1Title")}
         link={{

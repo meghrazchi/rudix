@@ -5192,7 +5192,8 @@
       "tabs": {
         "sync": "Sincronización",
         "conflicts": "Conflictos",
-        "access": "Permisos"
+        "access": "Permisos",
+        "settings": "Ajustes"
       },
       "triggers": {
         "manual": "Manual",
@@ -5205,6 +5206,28 @@
         "disconnect": "La sincronización se detiene y se revoca el acceso guardado. La fuente sigue en la lista.",
         "stopSyncTitle": "¿Detener esta sincronización?",
         "stopSync": "Lo guardado hasta ahora se conserva. La programación no cambia."
+      },
+      "setup": {
+        "chooseTitle": "Elige qué sincronizar",
+        "chooseDescription": "Has iniciado sesión en {provider}. Elige al menos un elemento. Puedes cambiarlo más tarde.",
+        "readyTitle": "Listo para sincronizar",
+        "readyDescription": "Has iniciado sesión en {provider}. Se sincroniza todo lo que esta cuenta puede abrir.",
+        "advanced": "Ajustes avanzados",
+        "advancedDescription": "Opcional. Los valores predeterminados sirven para la mayoría de los equipos.",
+        "warningsTitle": "Revisa esto antes de empezar",
+        "start": "Empezar a sincronizar",
+        "startHint": "Al empezar confirmas que Rudix puede leer este contenido.",
+        "save": "Guardar y sincronizar",
+        "saveHint": "Los cambios se aplican en la próxima sincronización, que vuelve a leer todo.",
+        "saved": "Guardado. La próxima sincronización usa estos ajustes.",
+        "picker": {
+          "search": "Buscar en {list}",
+          "searchPlaceholder": "Buscar por nombre",
+          "more": "Mostrar más",
+          "empty": "Esta cuenta no tiene nada que elegir.",
+          "noMatch": "No se encontró nada.",
+          "selected": "{count, plural, =0 {Nada seleccionado} one {# seleccionado} other {# seleccionados}}"
+        }
       }
     },
     "setup": {
@@ -5213,68 +5236,19 @@
       "loadErrorDescription": "No hay información de configuración disponible.",
       "backToConnectors": "Volver a las fuentes",
       "connectTitle": "Conectar {provider}",
-      "authType": "Inicio de sesión",
       "providerDescriptionFallback": "Conecte esta fuente y elija qué sincronizar.",
-      "common": {
-        "enabled": "activado"
-      },
       "wizard": {
-        "back": "Atrás",
-        "cancel": "Cancelar",
-        "connecting": "Conectando…",
-        "complete": "Conectar",
-        "next": "Siguiente"
-      },
-      "steps": {
-        "basics": "Nombre",
-        "scope": "Alcance",
-        "permissions": "Permisos",
-        "review": "Revisión"
+        "cancel": "Cancelar"
       },
       "validation": {
         "required": "Este campo es obligatorio.",
         "url": "Use una URL http(s) completa.",
-        "id": "Introduzca solo los ID, sin espacios ni barras."
+        "id": "Introduzca solo los ID, sin espacios ni barras.",
+        "number": "Introduce un número.",
+        "range": "Introduce un número entre {min} y {max}."
       },
       "basics": {
-        "connectionName": "Nombre de la conexión",
-        "namePlaceholder": "{provider} para Ingeniería",
-        "tenantAccountId": "ID de inquilino o cuenta",
-        "externalAccountId": "ID de cuenta externa",
-        "tenantHelper": "Opcional. Ayuda a distinguir varios inquilinos o cuentas de Microsoft 365.",
-        "accountHelper": "Opcional. Ayuda a distinguir varias cuentas de la misma fuente."
-      },
-      "scope": {
-        "noFields": "Esta fuente no tiene más ajustes.",
-        "aclSummary": "Los permisos de acceso se leen junto con el contenido."
-      },
-      "review": {
-        "sourceScope": "Qué se sincroniza",
-        "noFilter": "Sin filtro: todo lo que la cuenta puede abrir.",
-        "nextTitle": "Qué ocurre después",
-        "oauthNext": "Inicie sesión en el proveedor y conceda acceso. La conexión se guarda cuando regrese.",
-        "directNext": "La conexión se guarda con estos ajustes."
-      },
-      "permissions": {
-        "broadTitle": "Acceso muy amplio",
-        "broadDescription": "La configuración elegida concede un acceso amplio. Revise las advertencias y reduzca el alcance cuando sea posible antes de confirmar.",
-        "requestedScopes": "Permisos de OAuth solicitados",
-        "noOAuthScopes": "Este proveedor usa un token de API; no se solicitan permisos de OAuth.",
-        "syncDirection": "Dirección de la sincronización",
-        "syncDescription": "Solo lectura. Rudix nunca escribe, edita ni elimina contenido en la fuente conectada.",
-        "retention": "Conservación",
-        "retentionDescription": "El contenido indexado se guarda hasta que se quite la conexión o se elimine un documento en la fuente.",
-        "access": "Acceso",
-        "accessDescription": "El contenido indexado está disponible para todos los miembros de su organización a través de la colección asignada.",
-        "confirmTitle": "Confirmo que he revisado los permisos solicitados",
-        "confirmBroad": "Entiendo que este conector solicita un acceso amplio y acepto la responsabilidad del alcance configurado.",
-        "confirmNormal": "Entiendo a qué datos accederá este conector y confirmo que es adecuado indexarlos.",
-        "risks": {
-          "write_permission": "«{scope}» permite escribir o eliminar. Rudix solo necesita permisos de lectura.",
-          "admin_scope": "«{scope}» concede acceso de administrador, más de lo que requiere la indexación.",
-          "org_wide_access": "«{scope}» da acceso a toda su organización sin filtro. Considere limitarlo a carpetas o sitios concretos.",
-          "broad_read": "«{scope}» parece conceder un acceso de lectura amplio. Confirme que es el permiso mínimo necesario."
-        }
+        "connectionName": "Nombre de la conexión"
       },
       "fields": {
         "google_drive": {
@@ -5282,11 +5256,6 @@
             "label": "ID de carpetas",
             "description": "Sincroniza solo estas carpetas y su contenido. El ID es la última parte de la dirección web de la carpeta.",
             "placeholder": "folder-id-1, folder-id-2"
-          },
-          "drive_ids": {
-            "label": "ID de unidades compartidas",
-            "description": "Limita la sincronización a unidades compartidas concretas.",
-            "placeholder": "drive-id-1, drive-id-2"
           },
           "include_shared_drives": {
             "label": "Incluir unidades compartidas",
@@ -5304,10 +5273,6 @@
             "description": "Limita la sincronización a bases de datos concretas de Notion (UUID).",
             "placeholder": "database-id-1, database-id-2"
           },
-          "include_child_pages": {
-            "label": "Incluir subpáginas",
-            "description": "Incluye las subpáginas de todos los niveles."
-          },
           "include_comments": {
             "label": "Incluir comentarios de página",
             "description": "Importa los comentarios como elementos que se pueden buscar."
@@ -5319,10 +5284,6 @@
           "max_page_depth": {
             "label": "Profundidad máxima de bloques",
             "description": "Cuántos niveles de bloques anidados se leen."
-          },
-          "import_property_metadata": {
-            "label": "Importar propiedades de la base de datos",
-            "description": "Permite buscar por los valores de las propiedades."
           }
         },
         "microsoft-sharepoint-onedrive": {
@@ -5345,22 +5306,6 @@
           "max_file_size_mb": {
             "label": "Tamaño máximo de archivo (MB)",
             "description": "Se omiten los archivos más grandes."
-          },
-          "include_folder_paths": {
-            "label": "Rutas de carpetas incluidas",
-            "description": "Solo sincroniza rutas que empiecen así."
-          },
-          "exclude_folder_paths": {
-            "label": "Rutas de carpetas excluidas",
-            "description": "Omite las rutas que empiecen así."
-          },
-          "sync_frequency_minutes": {
-            "label": "Frecuencia de sincronización (minutos)",
-            "description": "Intervalo sugerido para esta fuente."
-          },
-          "max_downloads_per_sync": {
-            "label": "Máximo de descargas por sincronización",
-            "description": "Límite de archivos descargados en una ejecución."
           },
           "permission_import_behavior": {
             "label": "Importación de permisos",
@@ -5391,52 +5336,6 @@
         "step5Instruction": "copie el Client ID y el Client Secret de los ajustes de la app y defina la variable de entorno del backend:",
         "credentialsNote": "Puede reutilizar las mismas credenciales de Atlassian con otros proveedores compatibles añadiendo otra entrada al array.",
         "readOnlyNote": "Rudix solo solicita permisos de lectura. No puede crear, editar ni eliminar contenido de Confluence."
-      },
-      "capabilities": {
-        "delta_sync": {
-          "label": "Solo cambios",
-          "description": "Tras la primera sincronización completa solo se leen los cambios"
-        },
-        "webhooks": {
-          "label": "Actualizaciones en tiempo real",
-          "description": "El proveedor puede avisar de los cambios mediante webhooks"
-        },
-        "acls": {
-          "label": "Permisos de acceso",
-          "description": "Las listas de acceso se sincronizan junto con el contenido"
-        },
-        "attachments": {
-          "label": "Adjuntos",
-          "description": "Los archivos adjuntos se incluyen en la sincronización"
-        },
-        "comments": {
-          "label": "Comentarios",
-          "description": "Los comentarios se incluyen en la sincronización"
-        },
-        "folders": {
-          "label": "Estructura de carpetas",
-          "description": "Se conserva la estructura de carpetas y espacios"
-        },
-        "export_formats": {
-          "label": "Formatos de exportación",
-          "description": "Este proveedor ofrece varios formatos de exportación"
-        },
-        "files": {
-          "label": "Archivos",
-          "description": "Los archivos se indexan igual que los documentos subidos"
-        },
-        "deletions": {
-          "label": "Eliminaciones",
-          "description": "Los elementos eliminados en la fuente también se eliminan aquí"
-        },
-        "deep_links": {
-          "label": "Enlaces al original",
-          "description": "Las citas pueden abrir directamente el elemento original"
-        },
-        "rate_limits": {
-          "label": "Respeta los límites del proveedor",
-          "description": "La sincronización respeta los límites de la API y reintenta automáticamente"
-        }
       },
       "googleDriveGuide": {
         "title": "Configuración necesaria del proyecto de Google Cloud",
@@ -5512,13 +5411,29 @@
           "description": "Conecte sitios, bibliotecas, carpetas y contenido de OneDrive de Microsoft 365 con su origen y permisos."
         }
       },
-      "capabilitiesTitle": "Qué incluye",
-      "authTypes": {
-        "oauth2": "Con su cuenta del proveedor (OAuth)",
-        "api_token": "Token de API",
-        "service_account": "Cuenta de servicio",
-        "basic": "Usuario y contraseña",
-        "none": "No requiere inicio de sesión"
+      "connect": {
+        "signIn": "Iniciar sesión en {provider}",
+        "next": "Rudix solo lee. Después de iniciar sesión, elige qué sincronizar.",
+        "nameHint": "Esta fuente ya está conectada. El nombre permite distinguirlas.",
+        "unpreparedTitle": "Falta un paso de preparación",
+        "unprepared": "Quien administra este servidor debe registrar Rudix una vez en {provider}. Los pasos están abajo."
+      },
+      "listHint": "Separa varios con comas.",
+      "appGuide": {
+        "title": "Preparación para {provider}",
+        "subtitle": "Solo una vez, por la persona que administra este servidor",
+        "introduction": "Rudix inicia sesión en {provider} mediante una aplicación que te pertenece. Créala una vez; después todos se conectan con un clic.",
+        "open": "abre",
+        "step1Title": "Crear una aplicación",
+        "step1Instruction": "crea una aplicación o integración para el inicio de sesión OAuth y llámala, por ejemplo, Rudix.",
+        "step2Title": "Añadir la URL de retorno",
+        "step2Instruction": "introduce exactamente esta dirección como URL de redirección o de retorno:",
+        "copyCallback": "Copiar URL de retorno",
+        "step3Title": "Permitir la lectura",
+        "step3Instruction": "añade estos permisos a la aplicación:",
+        "step4Title": "Añadir la aplicación al servidor",
+        "step4Instruction": "copia el ID y el secreto de cliente de la aplicación en este ajuste del backend y reinícialo:",
+        "readOnlyNote": "Rudix nunca cambia nada en {provider}."
       }
     }
   },

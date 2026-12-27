@@ -1,0 +1,107 @@
+"""Stores who can see synced items, page by page, and refreshes group members (C0a).
+
+Access is written in the page transaction, also for items whose content did not change. An
+item without reported access is stored as unknown, which is closed. Group members are read
+from the provider at the end of a run, with no transaction open. When that fails the stored
+members stay and the run still succeeds: the access report shows how old they are.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.logging import get_logger
+from app.domains.connectors.repositories.item_access import ItemAccessRepository
+from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
+from app.domains.connectors.services.sync import lease
+from app.domains.connectors.services.sync.context import RunContext
+from app.domains.connectors.services.sync.scope import SyncScope
+from app.models.connector_sync import ConnectorSyncRun
+
+if TYPE_CHECKING:
+    from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
+
+_logger = get_logger("connectors.sync_engine")
+_GROUPS_PER_CALL = 20
+
+
+class SyncAccessWriter:
+    def __init__(self, engine: ConnectorSyncEngine) -> None:
+        self.engine = engine
+        self.repository = ItemAccessRepository()
+
+    async def record_page(
+        self, session: AsyncSession, run: ConnectorSyncRun, items: Sequence[Any]
+    ) -> int:
+        """Store the access of a page's items; returns how many changed."""
+        reported = {item.provider_item_id: item.access or ItemAccess.unknown() for item in items}
+        if not reported:
+            return 0
+        scope = {"organization_id": run.organization_id, "connection_id": run.connection_id}
+        ids = await self.repository.item_ids(session, **scope, provider_item_ids=reported)
+        existing = await self.repository.access_rows(session, item_ids=ids.values())
+        changed = {
+            item_id: reported[provider_item_id]
+            for provider_item_id, item_id in ids.items()
+            if (row := existing.get(item_id)) is None
+            or row.access_hash != reported[provider_item_id].digest()
+        }
+        if not changed:
+            return 0
+        principal_ids = await self.repository.save_principals(
+            session,
+            **scope,
+            principals=[reader for access in changed.values() for reader in access.readers],
+        )
+        await self.repository.save_item_access(
+            session, **scope, changed=changed, existing=existing, principal_ids=principal_ids
+        )
+        return len(changed)
+
+    async def refresh_groups(self, scope: SyncScope, ctx: RunContext) -> None:
+        async with scope.transaction() as session:
+            group_ids = await self.repository.group_ids(
+                session, organization_id=ctx.organization_id, connection_id=ctx.connection_id
+            )
+        for start in range(0, len(group_ids), _GROUPS_PER_CALL):
+            batch = group_ids[start : start + _GROUPS_PER_CALL]
+            try:
+                groups = await ctx.adapter.fetch_group_members(
+                    group_ids=batch, decrypted_credential=ctx.decrypted
+                )
+            except Exception as exc:
+                _logger.warning(
+                    "connector.sync.group_members_failed",
+                    sync_run_id=str(ctx.run_id),
+                    organization_id=str(ctx.organization_id),
+                    connection_id=str(ctx.connection_id),
+                    provider_key=ctx.provider_key,
+                    groups_left=len(group_ids) - start,
+                    error=exc.__class__.__name__,
+                )
+                return
+            await self._save_groups(scope, ctx, batch, groups)
+
+    async def _save_groups(
+        self, scope: SyncScope, ctx: RunContext, asked: Sequence[str], groups: list[GroupMembers]
+    ) -> None:
+        now = datetime.now(UTC)
+        async with scope.transaction() as session:
+            for group in groups:
+                if group.group_id not in asked:
+                    continue
+                await self.repository.save_group_members(
+                    session,
+                    organization_id=ctx.organization_id,
+                    connection_id=ctx.connection_id,
+                    group_id=group.group_id,
+                    members=group.members,
+                    now=now,
+                )
+            await lease.owned_update(
+                session, run_id=ctx.run_id, owner=ctx.owner, values={"heartbeat_at": now}
+            )

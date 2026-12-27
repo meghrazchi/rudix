@@ -8,7 +8,6 @@ Credential dict shape (OAuth2, stored in decrypted_credential):
         "access_token": "<token>",
         "refresh_token": "<token>",         # optional
         "folder_ids": ["folder_id_1"],      # optional – root folders to sync recursively
-        "drive_ids": ["drive_id_1"],        # optional – shared drive IDs to include
         "include_shared_drives": true,      # optional – default False
     }
 

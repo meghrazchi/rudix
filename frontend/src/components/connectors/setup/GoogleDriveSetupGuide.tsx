@@ -12,10 +12,14 @@ import {
   SetupGuide,
 } from "@/components/connectors/setup/SetupGuide";
 
-export function GoogleDriveSetupGuide() {
+export function GoogleDriveSetupGuide({
+  defaultOpen,
+}: {
+  defaultOpen?: boolean;
+}) {
   const t = useTranslations("connectors.setup.googleDriveGuide");
   return (
-    <SetupGuide guide="googleDriveGuide">
+    <SetupGuide guide="googleDriveGuide" defaultOpen={defaultOpen}>
       <GuideStep
         title={t("step1Title")}
         link={{

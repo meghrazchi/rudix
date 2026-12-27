@@ -164,3 +164,15 @@ no_change("20261220_0008", "chat_shares", "one nullable column added")
 no_change("20261220_0008", "webhooks", "four nullable columns added, dropped on export")
 no_change("20261220_0009", "ai_security_issues", "one column with a default and an index added")
 no_change("20261220_0009", "org_ai_security_settings", "one column with a default added")
+
+# Connector expansion (C0a, C0c): wider item types and who can see an item in its source.
+for _table in ("external_items", "external_item_tombstones"):
+    no_change("20261227_0001", _table, "item_type allows two more values; no column changes")
+no_change(
+    "20261227_0002",
+    "connector_connections",
+    "one column added; archived connections read as record_only, the default",
+)
+no_change("20261227_0003", "external_items", "one nullable column and one with a default added")
+no_change("20261227_0003", "connector_sync_jobs", "one nullable column added")
+no_change("20261227_0004", "external_items", "one index added")

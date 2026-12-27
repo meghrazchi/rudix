@@ -10,10 +10,14 @@ import {
   SetupGuide,
 } from "@/components/connectors/setup/SetupGuide";
 
-export function MicrosoftSharePointOneDriveSetupGuide() {
+export function MicrosoftSharePointOneDriveSetupGuide({
+  defaultOpen,
+}: {
+  defaultOpen?: boolean;
+}) {
   const t = useTranslations("connectors.setup.microsoftGuide");
   return (
-    <SetupGuide guide="microsoftGuide">
+    <SetupGuide guide="microsoftGuide" defaultOpen={defaultOpen}>
       <GuideStep
         title={t("step1Title")}
         link={{
