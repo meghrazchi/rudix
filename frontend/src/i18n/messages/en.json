@@ -7180,7 +7180,7 @@
       "legend": "A tick means the role has the permission. A tick with * differs from the default that ships with Rudix."
     },
     "access": {
-      "principalPlaceholder": "e.g. user-uuid or team-name",
+      "principalPlaceholder": "e.g. name@example.com or reviewer",
       "reasonPlaceholder": "Optional audit note"
     },
     "conflicts": {
@@ -7208,14 +7208,23 @@
     "edit": "Edit",
     "rules": {
       "who": "Who",
-      "whoValue": "User ID or name",
+      "whoValue": "User ID, email or role",
       "what": "What",
       "idHint": "Leave empty to cover all of this kind.",
       "allOfThem": "All",
       "remove": "Remove rule",
+      "notApplied": {
+        "label": "Not applied",
+        "principal_not_supported": "Teams and groups are not supported",
+        "person_not_found": "This person is not a member",
+        "role_not_found": "This role does not exist",
+        "full_access": "Owners and admins always have access",
+        "resource_not_supported": "Not possible for this kind of resource",
+        "action_not_supported": "Not possible for this action"
+      },
       "grant": {
         "title": "Allow rules",
-        "description": "Give a person, team or role access to something their role does not include.",
+        "description": "Give a person or role access to something their role does not include.",
         "add": "Add allow rule",
         "formTitle": "New allow rule",
         "empty": "No allow rules",
@@ -7224,7 +7233,7 @@
       },
       "deny": {
         "title": "Block rules",
-        "description": "Block a person, team or role, even if their role would allow it. A block always wins.",
+        "description": "Block a person or role, even if their role would allow it. A block always wins.",
         "add": "Add block rule",
         "formTitle": "New block rule",
         "empty": "No block rules",

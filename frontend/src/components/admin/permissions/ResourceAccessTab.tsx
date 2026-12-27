@@ -27,7 +27,8 @@ import { queryKeys } from "@/lib/api/query";
 const STATUSES = ["active", "revoked", "expired"] as const;
 const PRINCIPALS = new Set(["user", "team", "group", "role"]);
 const ruleId = (rule: ResourceAccessEntry) => rule.id;
-const ruleName = (rule: ResourceAccessEntry) => rule.principal_value;
+const ruleName = (rule: ResourceAccessEntry) =>
+  rule.principal_label ?? rule.principal_value;
 
 /** Rules for single resources that allow (grant) or block (deny) an action. */
 export function ResourceAccessTab({
@@ -86,7 +87,7 @@ export function ResourceAccessTab({
         header: t("rules.who"),
         cell: (rule) => (
           <>
-            <span className="block break-all">{rule.principal_value}</span>
+            <span className="block break-all">{ruleName(rule)}</span>
             <span className="text-app-ink-subtle block text-[13px] font-normal">
               {PRINCIPALS.has(rule.principal_type)
                 ? t(`principals.${rule.principal_type}`)
@@ -123,6 +124,12 @@ export function ResourceAccessTab({
         cell: (rule) => (
           <>
             <span className="block">{statusName(rule.status)}</span>
+            {rule.status === "active" && rule.not_applied_reason ? (
+              <span className="text-app-warning block text-[13px]">
+                {t("rules.notApplied.label")}:{" "}
+                {t(`rules.notApplied.${rule.not_applied_reason}`)}
+              </span>
+            ) : null}
             {rule.expires_at ? (
               <span className="text-app-ink-subtle block text-[13px]">
                 {t("columns.expires")} <When value={rule.expires_at} />
@@ -228,7 +235,7 @@ export function ResourceAccessTab({
           open
           title={t(`rules.${kind}.removeTitle`)}
           description={t(`rules.${kind}.removeDescription`, {
-            who: revokeTarget.principal_value,
+            who: ruleName(revokeTarget),
             action: actionName(revokeTarget.action),
             resource: resourceName(revokeTarget.resource_type),
           })}

@@ -7307,7 +7307,7 @@
       "legend": "Una marca indica que el rol tiene el permiso. Una marca con * difiere del valor predeterminado de Rudix."
     },
     "access": {
-      "principalPlaceholder": "p. ej., UUID de usuario o nombre de equipo",
+      "principalPlaceholder": "p. ej., name@example.com o reviewer",
       "reasonPlaceholder": "Nota de auditoría opcional"
     },
     "conflicts": {
@@ -7335,14 +7335,23 @@
     "edit": "Editar",
     "rules": {
       "who": "Quién",
-      "whoValue": "ID de usuario o nombre",
+      "whoValue": "ID de usuario, correo o rol",
       "what": "Qué",
       "idHint": "Déjelo vacío para incluir todos los de este tipo.",
       "allOfThem": "Todos",
       "remove": "Quitar regla",
+      "notApplied": {
+        "label": "No se aplica",
+        "principal_not_supported": "No se admiten equipos ni grupos",
+        "person_not_found": "Esta persona no es miembro",
+        "role_not_found": "Este rol no existe",
+        "full_access": "Los propietarios y administradores siempre tienen acceso",
+        "resource_not_supported": "No es posible para este tipo de recurso",
+        "action_not_supported": "No es posible para esta acción"
+      },
       "grant": {
         "title": "Reglas para permitir",
-        "description": "Dé a una persona, equipo o rol acceso a algo que su rol no incluye.",
+        "description": "Dé a una persona o rol acceso a algo que su rol no incluye.",
         "add": "Añadir regla",
         "formTitle": "Nueva regla para permitir",
         "empty": "No hay reglas para permitir",
@@ -7351,7 +7360,7 @@
       },
       "deny": {
         "title": "Reglas para bloquear",
-        "description": "Bloquee a una persona, equipo o rol, aunque su rol lo permita. Un bloqueo siempre prevalece.",
+        "description": "Bloquee a una persona o rol, aunque su rol lo permita. Un bloqueo siempre prevalece.",
         "add": "Añadir bloqueo",
         "formTitle": "Nueva regla para bloquear",
         "empty": "No hay reglas para bloquear",

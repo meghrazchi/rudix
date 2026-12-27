@@ -20981,6 +20981,12 @@ export interface components {
             /** Event Retention Days */
             event_retention_days: number | null;
         };
+        /**
+         * NotApplied
+         * @description Why an active rule has no effect.
+         * @enum {string}
+         */
+        NotApplied: "principal_not_supported" | "person_not_found" | "role_not_found" | "full_access" | "resource_not_supported" | "action_not_supported";
         /** NotificationListResponse */
         NotificationListResponse: {
             /** Items */
@@ -24649,6 +24655,14 @@ export interface components {
             updated_at: string;
             /** Kind */
             kind: string;
+            /** Principal Label */
+            principal_label?: string | null;
+            /**
+             * Applies
+             * @default true
+             */
+            applies: boolean;
+            not_applied_reason?: components["schemas"]["NotApplied"] | null;
         };
         /** ResourceAccessListResponse */
         ResourceAccessListResponse: {

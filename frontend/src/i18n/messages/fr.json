@@ -7307,7 +7307,7 @@
       "legend": "Une coche signifie que le rôle a la permission. Une coche avec * diffère de la valeur par défaut de Rudix."
     },
     "access": {
-      "principalPlaceholder": "p. ex. UUID utilisateur ou nom d’équipe",
+      "principalPlaceholder": "p. ex. name@example.com ou reviewer",
       "reasonPlaceholder": "Note d’audit facultative"
     },
     "conflicts": {
@@ -7335,14 +7335,23 @@
     "edit": "Modifier",
     "rules": {
       "who": "Qui",
-      "whoValue": "ID utilisateur ou nom",
+      "whoValue": "ID utilisateur, e-mail ou rôle",
       "what": "Quoi",
       "idHint": "Laissez vide pour couvrir tous ceux de ce type.",
       "allOfThem": "Tous",
       "remove": "Retirer la règle",
+      "notApplied": {
+        "label": "Non appliquée",
+        "principal_not_supported": "Les équipes et les groupes ne sont pas pris en charge",
+        "person_not_found": "Cette personne n'est pas membre",
+        "role_not_found": "Ce rôle n'existe pas",
+        "full_access": "Les propriétaires et administrateurs ont toujours accès",
+        "resource_not_supported": "Impossible pour ce type de ressource",
+        "action_not_supported": "Impossible pour cette action"
+      },
       "grant": {
         "title": "Règles d'autorisation",
-        "description": "Donnez à une personne, une équipe ou un rôle l'accès à un élément que son rôle ne comprend pas.",
+        "description": "Donnez à une personne ou un rôle l'accès à un élément que son rôle ne comprend pas.",
         "add": "Ajouter une règle",
         "formTitle": "Nouvelle règle d'autorisation",
         "empty": "Aucune règle d'autorisation",
@@ -7351,7 +7360,7 @@
       },
       "deny": {
         "title": "Règles de blocage",
-        "description": "Bloquez une personne, une équipe ou un rôle, même si son rôle l'autorise. Un blocage l'emporte toujours.",
+        "description": "Bloquez une personne ou un rôle, même si son rôle l'autorise. Un blocage l'emporte toujours.",
         "add": "Ajouter un blocage",
         "formTitle": "Nouvelle règle de blocage",
         "empty": "Aucune règle de blocage",

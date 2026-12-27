@@ -17,8 +17,8 @@ export const RESOURCE_TYPES = [
   "api_key",
 ];
 
-/** Actions a grant or deny can name. */
-export const ACTIONS = [
+/** Actions a saved rule can name; older rules may have any of them. */
+const ACTIONS = [
   "read_only",
   "manage",
   "sync",
@@ -27,6 +27,21 @@ export const ACTIONS = [
   "cite",
   "search",
 ];
+
+/** What a new rule can name: allow and block rules by resource type (docs/22). */
+const DOCUMENT_ACTIONS = ["read_only", "search", "cite", "export", "manage"];
+const COLLECTION_ACTIONS = ["read_only", "search", "cite", "export"];
+export const RULE_ACTIONS: Record<
+  "grant" | "deny",
+  Record<string, string[]>
+> = {
+  grant: { document: DOCUMENT_ACTIONS, collection: COLLECTION_ACTIONS },
+  deny: {
+    document: DOCUMENT_ACTIONS,
+    collection: COLLECTION_ACTIONS,
+    connector: ["read_only"],
+  },
+};
 
 /** Actions the access checker can test. */
 export const CHECK_ACTIONS = [

@@ -113,6 +113,26 @@ describe("permissions client", () => {
     );
   });
 
+  it("keeps who a rule names and why it has no effect", async () => {
+    apiRequest.mockResolvedValue({
+      items: [
+        {
+          principal_label: "ana@example.com",
+          applies: false,
+          not_applied_reason: "full_access",
+        },
+        { not_applied_reason: "something new" },
+      ],
+    });
+    const { items } = await permissions.listResourceDenies();
+    expect(items[0]).toMatchObject({
+      principal_label: "ana@example.com",
+      applies: false,
+      not_applied_reason: "full_access",
+    });
+    expect(items[1]).toMatchObject({ applies: true, not_applied_reason: null });
+  });
+
   it("creates and revokes grants and denies", async () => {
     apiRequest.mockResolvedValue({ id: "n1", kind: "grant" });
     const req = {
