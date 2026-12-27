@@ -53,7 +53,7 @@ def title_of(row: Mapping[str, Any], fallback: str) -> str:
     return (_line(row.get("name")) or fallback)[:1024]
 
 
-def task_text(task: Mapping[str, Any], comments: Iterable[Mapping[str, Any]], *, cut: bool) -> str:
+def task_text(task: Mapping[str, Any], comments: Iterable[Mapping[str, Any]], *, note: str) -> str:
     """The document of a task. Names of its Space, Folder, and List stay out, and so do custom
     fields: a reader of one task may not see them."""
     status = task.get("status")
@@ -67,7 +67,7 @@ def task_text(task: Mapping[str, Any], comments: Iterable[Mapping[str, Any]], *,
             "Tags": ", ".join(filter(None, tags)),
             "Start": _day(task.get("start_date")),
             "Due": _day(task.get("due_date")),
-            "Note": "Only the latest comments are included." if cut else "",
+            "Note": note,
         },
         body=str(
             task.get("markdown_description")
