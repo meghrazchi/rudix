@@ -53,6 +53,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Box](./connectors/box.md)
 - [Confluence](./connectors/confluence.md)
 - [Dropbox](./connectors/dropbox.md)
+- [Figma](./connectors/figma.md)
 - [GitHub](./connectors/github.md)
 - [HubSpot](./connectors/hubspot.md)
 - [Jira](./connectors/jira.md)

@@ -84,6 +84,7 @@ CONNECTOR_CLIENTS = {
     for provider in (
         "box",
         "dropbox",
+        "figma",
         "github",
         "hubspot",
         "jira",
