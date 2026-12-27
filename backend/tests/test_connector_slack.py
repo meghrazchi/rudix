@@ -222,10 +222,12 @@ async def test_newly_chosen_channel_is_read_from_the_start_of_the_history() -> N
     assert "day:C02:2026-03-07" not in items
 
 
-async def test_unknown_cursor_reads_the_whole_history() -> None:
-    items, deleted, _ = await delta(make_adapter(workspace()), {"token": "x"})
-    assert "day:C01:2026-05-06" in items
-    assert not deleted
+async def test_unusable_cursor_asks_for_a_full_pass() -> None:
+    slack = workspace()
+    for cursor in ({"token": "x"}, {"v": 1, "started_at": at(1), "seen": None}):
+        page = await make_adapter(slack).delta_sync(**arguments(cursor))
+        assert (page.full_pass_needed, page.items, page.has_more) == (True, [], False)
+    assert slack.calls == []
 
 
 async def test_history_setting_limits_the_start() -> None:
@@ -255,9 +257,6 @@ async def test_files_are_items_and_follow_their_message() -> None:
     assert "file:C01:F01" in deleted
     assert "file:C01:F02" not in deleted
 
-    items, _ = await full(adapter, credential(include_files=False))
-    assert not [key for key in items if key.startswith("file:")]
-
 
 async def test_thread_deleted_between_two_calls_is_left_out() -> None:
     slack = workspace()
@@ -278,33 +277,40 @@ async def test_channel_that_turned_private_or_disappeared_closes() -> None:
     adapter = make_adapter(slack)
     _, cursor = await full(adapter, cred)
     slack.channels["C01"]["is_private"] = True
-    items, deleted, after = await delta(adapter, cursor, cred)
-    assert THREAD in deleted
-    assert all(key.startswith("day:C02") for key in items)
-    assert set(after["seen"]) == {"C02"}
+    page = await adapter.delta_sync(**arguments(cursor, cred))
+    changes = {change.provider_item_id: change for change in page.items}
+    assert changes[THREAD].is_deleted
+    assert {key for key, change in changes.items() if change.item} == {"day:C02:2026-06-14"}
+    assert page.full_pass_needed  # Older documents of the channel have to go as well.
+    page = await adapter.delta_sync(**arguments(page.next_cursor or {}, cred))
+    assert not page.full_pass_needed
 
-    del slack.channels["C01"]
-    items, _ = await full(adapter, cred)
-    assert set(items) == {"day:C02:2026-06-14"}
-    with pytest.raises(SlackSetupError, match="None of the chosen"):
-        await full(adapter)
+    for gone in ({"is_member": False}, {"is_im": True}, None):
+        slack.channel("C01")
+        if gone is None:
+            del slack.channels["C01"]
+        else:
+            slack.channels["C01"].update(gone)
+        items, _ = await full(adapter, cred)
+        assert set(items) == {"day:C02:2026-06-14"}
+    assert (await full(adapter))[0] == {}  # Ends well, so that the documents are removed.
 
 
 async def test_private_channel_needs_the_option_and_the_scope() -> None:
     slack = workspace()
     slack.channels["C01"]["is_private"] = True
-    items, _ = await full(make_adapter(slack), credential(include_private_channels=True))
+    assert (await full(make_adapter(slack)))[0] == {}
+    private = credential(include_private_channels=True)
+    items, _ = await full(make_adapter(slack), private)
     assert items[THREAD].metadata["channel_type"] == "private"
-    denied = {"ok": False, "error": "missing_scope"}
-    slack.script["conversations.info"] = [denied]
-    with pytest.raises(ConnectorPermissionError, match="missing_scope"):
-        await full(make_adapter(slack), credential(include_private_channels=True))
-    slack.script["conversations.info"] = [denied]
-    with pytest.raises(SlackSetupError):
-        await full(make_adapter(slack))
+    slack.script["conversations.info"] = [{"ok": False, "error": "missing_scope"}]
+    assert (await full(make_adapter(slack), private))[0] == {}
+    slack.script["conversations.info"] = [{"ok": False, "error": "access_denied"}]
+    with pytest.raises(ConnectorPermissionError, match="access_denied"):
+        await full(make_adapter(slack), private)
 
 
-async def test_setup_problems_fail_clearly_and_never_sync_everything() -> None:
+async def test_missing_or_invalid_choice_fails_and_never_syncs_everything() -> None:
     slack = workspace()
     adapter = make_adapter(slack)
     with pytest.raises(SlackSetupError, match="at least one"):
@@ -312,12 +318,40 @@ async def test_setup_problems_fail_clearly_and_never_sync_everything() -> None:
     with pytest.raises(SlackSetupError, match="not valid"):
         await full(adapter, credential(channel_ids=["D01ABC"]))
     assert slack.calls == []
-    slack.channels["C01"]["is_member"] = False
-    with pytest.raises(SlackSetupError, match="Invite the Slack app to channel C01"):
-        await full(adapter)
-    slack.channels["C01"] = {"id": "C01", "is_im": True}
-    with pytest.raises(SlackSetupError, match="None of the chosen"):
-        await full(adapter, credential(include_private_channels=True))
+
+
+async def test_connections_with_the_same_token_share_no_text() -> None:
+    slack = workspace()
+    adapter = make_adapter(slack)
+    await full(adapter)
+    theirs = credential(connection_scope="another-organization:another-connection")
+    slack.posts["C01"] = [message(at(2), "Theirs"), reply(at(2), at(1.9), "Only theirs")]
+    calls = len(slack.calls)
+    assert "Only theirs" in await text_of(adapter, THREAD, theirs)
+    assert len(slack.calls) > calls
+    assert "Run the script" in await text_of(adapter, THREAD)  # Ours is still in memory.
+    with pytest.raises(ValueError, match="which connection"):
+        await full(adapter, credential(connection_scope=None))
+
+
+@pytest.mark.parametrize(
+    ("item_id", "method"),
+    [(THREAD, "conversations.replies"), (DAY, "conversations.history")],
+)
+async def test_reading_again_goes_on_after_a_rate_limit(item_id: str, method: str) -> None:
+    slack = workspace()
+    slack.page_cap = 1
+    expected = (await full(make_adapter(slack)))[0][item_id].content_hash
+    limited = httpx.Response(429, headers={"Retry-After": "60"})
+    slack.script[method] = [limited, None, limited, None, limited]
+    adapter = make_adapter(slack)
+    before = slack.count(method)
+    for _ in range(3):
+        with pytest.raises(ConnectorRateLimitError):
+            await text_of(adapter, item_id)
+    assert hash_text(await text_of(adapter, item_id)) == expected
+    pages = {THREAD: 3, DAY: 5}[item_id]
+    assert slack.count(method) == before + 3 + pages
 
 
 async def test_chosen_source_of_a_job_is_the_only_channel() -> None:

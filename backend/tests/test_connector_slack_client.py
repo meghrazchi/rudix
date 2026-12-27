@@ -13,7 +13,6 @@ from app.domains.connectors.providers.slack import plugin
 from app.domains.connectors.providers.slack.client import Patience, SlackClient
 from app.domains.connectors.providers.slack.config import SlackConfig
 from app.domains.connectors.providers.slack.directory import Directory, read_person
-from app.domains.connectors.providers.slack.memory import Memory
 from app.domains.connectors.providers.slack.normalizer import (
     Channel,
     Origin,
@@ -22,10 +21,13 @@ from app.domains.connectors.providers.slack.normalizer import (
     readable_file,
     thread_document,
 )
-from app.domains.connectors.providers.slack.registration import REGISTRATION
+from app.domains.connectors.providers.slack.registration import (
+    PRIVATE_CHANNEL_SCOPES,
+    REGISTRATION,
+)
 from app.domains.connectors.providers.slack.timeline import history_start, ts_time
-from app.domains.connectors.schemas.credentials import OAuthTokenResponse
 from app.domains.connectors.services import oauth_lifecycle
+from app.domains.connectors.services.oauth_http_client import _token_response
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
@@ -322,9 +324,12 @@ async def test_discovery_lists_channels_that_can_be_chosen() -> None:
     slack.channel("X", "odd")
     adapter = make_adapter(slack)
     page = await adapter.discover_sources(decrypted_credential=credential())
-    assert [source.name for source in page.sources] == ["general", "sales"]
+    assert [source.name for source in page.sources] == [
+        "general",
+        "sales (invite the Slack app first)",
+    ]
     assert page.sources[1].metadata == {
-        "app_is_member": False,
+        "selectable": False,
         "shared_with_other_organizations": True,
     }
     assert slack.calls[0][1]["types"] == "public_channel"
@@ -383,11 +388,12 @@ async def test_unclear_channel_answer_is_an_error() -> None:
 
 
 def test_registration_and_sign_in_values() -> None:
-    assert default_provider_registry.require("slack") is REGISTRATION
+    assert default_provider_registry.require("slack") == REGISTRATION
     assert default_sync_adapter_registry.require("slack") is plugin.ADAPTER
     oauth = REGISTRATION.oauth
     assert oauth is not None
     scopes = list(oauth.default_scopes)
+    assert not set(PRIVATE_CHANNEL_SCOPES) & set(scopes)
     url = oauth_lifecycle._authorization_url(
         authorization_endpoint=oauth.authorization_endpoint,
         state="s",
@@ -395,27 +401,22 @@ def test_registration_and_sign_in_values() -> None:
         scopes=scopes,
         client_id="placeholder",
         additional_params=oauth.additional_authorization_params,
+        scope_separator=oauth.scope_separator,
     )
     assert parse_qs(urlsplit(url).query)["scope"] == [
         "channels:read,channels:history,users:read,users:read.email,files:read"
     ]
-    # Slack's comma list is not split by the shared code, which then keeps what was asked for.
-    answer = OAuthTokenResponse(access_token="placeholder", scope=",".join(reversed(scopes)))
-    assert (
-        oauth_lifecycle._resolve_effective_oauth_scopes(
-            default_provider_registry,
-            "slack",
-            answer.resolved_scopes(scopes),
-            fallback_scopes=scopes,
-        )
-        == scopes
-    )
+    assert REGISTRATION.reports_access
+    # The answer has commas as well, and names what was really granted.
+    granted = [*reversed(scopes), "groups:read"]
+    answer = _token_response(oauth, {"access_token": "placeholder", "scope": ",".join(granted)})
+    assert answer.resolved_scopes(scopes) == granted
 
 
 def test_settings_have_safe_defaults() -> None:
     config = SlackConfig.read({"access_token": "x", "history_months": True, "channel_ids": "C01"})
     assert (config.history_months, config.channel_ids) == (12, ())
-    assert (config.include_private, config.include_files) == (False, True)
+    assert config.include_private is False
     assert SlackConfig.read({"access_token": "x", "history_months": 900}).history_months == 60
 
 
@@ -450,14 +451,3 @@ def test_long_openings_are_cut_and_empty_threads_give_nothing() -> None:
 
 def test_history_starts_at_a_full_day() -> None:
     assert ts_time(history_start(NOW, 12)).isoformat() == "2025-06-15T00:00:00+00:00"
-
-
-def test_memory_forgets() -> None:
-    clock = [0.0]
-    memory: Memory[int] = Memory(max_entries=2, ttl_seconds=10, clock=lambda: clock[0])
-    for key in "abc":
-        memory.put(key, 1)
-    assert (memory.get("a"), memory.get("c")) == (None, 1)
-    memory.drop("c")
-    clock[0] = 11
-    assert (memory.get("b"), memory.get("c")) == (None, None)

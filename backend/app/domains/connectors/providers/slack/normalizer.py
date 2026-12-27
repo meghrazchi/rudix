@@ -10,11 +10,17 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from app.domains.connectors.providers.slack.access import channel_access
+from app.domains.connectors.providers.slack.access import (
+    channel_access,
+    is_direct_message,
+    is_private,
+)
+from app.domains.connectors.providers.slack.config import CHANNEL_ID
 from app.domains.connectors.providers.slack.directory import Directory
 from app.domains.connectors.providers.slack.timeline import is_ts, ts_time
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_dict, hash_text
+from app.domains.connectors.sdk.models import ExternalSource
 from app.domains.connectors.sdk.transcript import Entry, render_document
 from app.models.enums import ExternalItemType, ExternalItemVisibility
 
@@ -256,4 +262,24 @@ def file_item(
         updated_at=created,
         mime_type=raw["mimetype"],
         metadata=_channel_metadata(channel),
+    )
+
+
+def channel_source(raw: Any, *, include_private: bool) -> ExternalSource | None:
+    """A channel as a choice for the admin."""
+    if not isinstance(raw, dict) or is_direct_message(raw):
+        return None
+    channel_id, private = str(raw.get("id") or ""), is_private(raw)
+    if CHANNEL_ID.fullmatch(channel_id) is None or (private and not include_private):
+        return None
+    invited = raw.get("is_member") is not False
+    name = str(raw.get("name") or "").strip() or channel_id
+    return ExternalSource(
+        provider_source_id=channel_id,
+        name=name if invited else f"{name} (invite the Slack app first)",
+        source_type="private_channel" if private else "public_channel",
+        metadata={
+            "selectable": invited,
+            "shared_with_other_organizations": bool(raw.get("is_ext_shared")),
+        },
     )

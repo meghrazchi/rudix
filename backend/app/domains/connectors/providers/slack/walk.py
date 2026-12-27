@@ -1,7 +1,7 @@
 """Walks the chosen channels, newest message first, in small steps that can stop anywhere.
 
 One step is one Slack call. The state is a JSON cursor with ids and times but no message text:
-texts of a partly read thread or day wait in ``Memory``, and when they are gone (restart, other
+texts of a partly read thread or day wait in memory, and when they are gone (restart, other
 worker) that thread or day is read again. So a run makes progress even at one call per minute.
 
 ``seen`` lists the items found in the days that the next change run reads again. What was seen
@@ -24,9 +24,8 @@ from app.domains.connectors.providers.slack.client import (
     next_cursor,
     rows,
 )
-from app.domains.connectors.providers.slack.config import SlackConfig, SlackSetupError
+from app.domains.connectors.providers.slack.config import SlackConfig
 from app.domains.connectors.providers.slack.directory import Directory
-from app.domains.connectors.providers.slack.memory import Memory
 from app.domains.connectors.providers.slack.normalizer import (
     Channel,
     Document,
@@ -51,6 +50,7 @@ from app.domains.connectors.providers.slack.timeline import (
     ts_time,
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
@@ -58,7 +58,7 @@ from app.domains.connectors.services.provider_adapter import (
 
 STATE_VERSION = 1
 # A reply does not move its parent and an edit leaves no trace, so a change run reads the
-# last days again. Only a full pass finds changes to older messages.
+# last days again. Full passes find changes to older messages.
 REREAD_DAYS = 7
 # Slack calls per page of the engine; each page is stored before the next one starts.
 MAX_STEPS = 10
@@ -84,18 +84,28 @@ def new_state(
     """The first cursor of a run; ``previous`` is the last cursor of the run before."""
     before = previous or {}
     since, known = before.get("started_at"), before.get("seen")
-    usable = is_ts(since) and isinstance(known, dict)
     return {
         "v": STATE_VERSION,
         "mode": mode,
         "started_at": ts_of(now),
         "history": history,
-        "window": max(history, window_start(str(since))) if usable else history,
+        "window": max(history, window_start(since)) if since else history,
         "todo": channels,
-        "known": known if usable else {},
+        "known": known or {},
         "seen": {},
+        "lost": False,
         "ch": None,
     }
+
+
+def can_continue(cursor: dict[str, Any]) -> bool:
+    """True for the last cursor of an earlier run."""
+    known = cursor.get("seen")
+    return (
+        cursor.get("v") == STATE_VERSION
+        and is_ts(cursor.get("started_at"))
+        and (isinstance(known, dict))
+    )
 
 
 def is_state(cursor: dict[str, Any], mode: str) -> bool:
@@ -105,12 +115,16 @@ def is_state(cursor: dict[str, Any], mode: str) -> bool:
 async def open_channel(
     client: SlackClient, channel_id: str, *, include_private: bool
 ) -> Channel | None:
-    """The channel, or None when it is gone, not visible to the app, or not allowed."""
+    """The channel, or None when Slack says that the app may not read it, or Rudix may not.
+
+    That is an answer, not a failure: the run goes on, so the documents of this channel are
+    removed and the readers of all other channels stay up to date.
+    """
     try:
         data = await client.call("conversations.info", channel=channel_id)
     except SlackPermissionError as exc:
         # Slack answers like this for a channel that was deleted or turned private.
-        if exc.code == "channel_not_found" or (exc.code == "missing_scope" and not include_private):
+        if exc.code in ("channel_not_found", "missing_scope"):
             return None
         raise
     raw = data.get("channel")
@@ -119,8 +133,8 @@ async def open_channel(
     private = is_private(raw)
     if is_direct_message(raw) or (private and not include_private):
         return None
-    if raw.get("is_member") is False:
-        raise SlackSetupError(f"Invite the Slack app to channel {channel_id}, then sync again.")
+    if raw.get("is_member") is False:  # Never invited, or removed again.
+        return None
     return Channel(id=channel_id, name=str(raw.get("name") or channel_id), private=private)
 
 
@@ -182,7 +196,8 @@ class Walk:
         config: SlackConfig,
         origin: Origin,
         directory: Directory,
-        buffers: Memory[Buffer],
+        credential: dict[str, Any],
+        buffers: ScopedMemory[Buffer],
         page_size: int,
         max_file_bytes: int,
     ) -> None:
@@ -194,6 +209,7 @@ class Walk:
         self._config = config
         self._origin = origin
         self._directory = directory
+        self._credential = credential
         self._buffers = buffers
         self._page_size = page_size
         self._max_file_bytes = max_file_bytes
@@ -213,8 +229,6 @@ class Walk:
                 if step == 0:
                     raise
                 break
-        if self.finished and self.state["mode"] == "full" and not self.state["seen"]:
-            raise SlackSetupError("None of the chosen Slack channels can be read by the app.")
 
     async def _step(self) -> None:
         ch = self.state["ch"]
@@ -236,7 +250,9 @@ class Walk:
         self.state["todo"] = self.state["todo"][1:]
         if channel is None:
             _logger.warning("connector.slack.channel_not_readable", channel_id=channel_id)
-            self.deleted.extend(known or ())
+            if known is not None:
+                self.deleted.extend(known)
+                self.state["lost"] = True  # Older documents need a full pass.
             return
         self.state["seen"][channel_id] = {}
         # A channel chosen since the last run is read from the start of the history.
@@ -274,7 +290,7 @@ class Walk:
         waiting: Buffer = ()
         latest = ch["latest"]
         if ch["buffer"] is not None:
-            stored = self._buffers.get(self._key(ch["buffer"]))
+            stored = self._buffers.get(self._credential, ch["buffer"])
             if stored is None:
                 latest = ch["restart"]
             else:
@@ -317,7 +333,7 @@ class Walk:
         read: Buffer = ()
         cursor = None
         if ch["replies"] is not None:
-            stored = self._buffers.get(self._key(ch["replies"]["buffer"]))
+            stored = self._buffers.get(self._credential, ch["replies"]["buffer"])
             if stored is not None:
                 read, cursor = stored, ch["replies"]["cursor"]
         try:
@@ -353,8 +369,6 @@ class Walk:
     def _emit_files(
         self, ch: dict[str, Any], messages: list[Message], *, anchor: str | None = None
     ) -> None:
-        if not self._config.include_files:
-            return
         for message in filter(is_human, messages):
             files = message.get("files")
             for raw in files if isinstance(files, list) else ():
@@ -371,15 +385,12 @@ class Walk:
 
     def _keep(self, messages: Buffer) -> str:
         token = uuid4().hex
-        self._buffers.put(self._key(token), messages)
+        self._buffers.put(self._credential, token, messages)
         return token
 
     def _drop(self, token: str | None) -> None:
         if token is not None:
-            self._buffers.drop(self._key(token))
-
-    def _key(self, token: str) -> tuple[str, str]:
-        return (self._origin.connection_id, token)
+            self._buffers.pop(self._credential, token)
 
 
 def _channel(ch: dict[str, Any]) -> Channel:

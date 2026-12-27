@@ -28,7 +28,6 @@ class SlackConfig:
     channel_ids: tuple[str, ...]
     include_private: bool
     history_months: int
-    include_files: bool
 
     @classmethod
     def read(cls, credential: Mapping[str, Any]) -> SlackConfig:
@@ -46,7 +45,6 @@ class SlackConfig:
             channel_ids=tuple(dict.fromkeys(value for value in ids if value)),
             include_private=credential.get("include_private_channels") is True,
             history_months=min(max(months, 1), MAX_HISTORY_MONTHS),
-            include_files=credential.get("include_files") is not False,
         )
 
     def selection(self, provider_source_id: str | None) -> list[str]:

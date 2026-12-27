@@ -52,10 +52,12 @@ are part of the text; reactions are not.
 3. Give the client id and secret (**Basic Information**, **App Credentials**) to Rudix. Today
    this is one entry with `provider_key` `slack` in `CONNECTOR_OAUTH_CLIENTS` for the whole
    deployment.
-4. For private channels only: choose **Install to Workspace** on the app page first. Slack adds
-   the scopes of all installs to the same token. Rudix itself asks only for the public scopes.
-5. Connect Slack in Rudix and choose the channels.
-6. Invite the app to every chosen channel: `/invite @Rudix Knowledge`.
+4. For private channels only: add the two `groups` scopes and choose **Install to Workspace** on
+   the app page first. Slack adds the scopes of all installs to the same token. Rudix itself
+   asks only for the public scopes.
+5. In Slack, invite the app to every channel that Rudix may read: `/invite @Rudix Knowledge`.
+6. Connect Slack in Rudix and choose the channels. Channels without the app are shown, but
+   cannot be chosen yet.
 
 ```json
 {
@@ -87,7 +89,8 @@ are part of the text; reactions are not.
 }
 ```
 
-Add `"groups:read"` and `"groups:history"` to `bot` only when private channels are wanted.
+Add `"groups:read"` and `"groups:history"` to `bot` only when private channels are wanted. Add
+no other scopes: Rudix refuses a sign-in that can do more than the table says.
 Install the app in one workspace; installs for a whole Enterprise organization are refused.
 
 | Scope | Why | Required |
@@ -96,17 +99,16 @@ Install the app in one workspace; installs for a whole Enterprise organization a
 | `channels:history` | Read messages of public channels the app was invited to | Yes |
 | `users:read` | Names of authors; who is a member or a guest | Yes |
 | `users:read.email` | Match people to Rudix accounts. Without it nobody gets access | Yes |
-| `files:read` | Download shared files | For files |
+| `files:read` | Download shared files | Yes |
 | `groups:read`, `groups:history` | The same for private channels | For private channels |
 
 ## Settings
 
-| Setting | Default | Meaning |
-|---|---|---|
-| `channel_ids` | none | Channels to sync. An empty list is an error, never "all channels" |
-| `include_private_channels` | off | Read chosen private channels |
-| `history_months` | 12 | How far back messages are read (1 to 60) |
-| `include_files` | on | Read shared files |
+| Setting | Step | Default | Meaning |
+|---|---|---|---|
+| `channel_ids` | Choose | none | Channels to sync. Nothing is synced without a choice |
+| `include_private_channels` | Advanced | off | Offer private channels and read the chosen ones |
+| `history_months` | Advanced | 12 | How far back messages are read (1 to 60) |
 
 ## Who can find what
 
@@ -128,7 +130,7 @@ of each run.
   messages in a chosen channel are synced, with their user id when Slack does not list a name.
 - Deactivated people, bots, and people who never signed in are left out. An address is used
   only when Slack marks it as confirmed; others stay without a match.
-- When Slack cannot be asked, the stored readers stay as they were. No item is `unknown`:
+- When Slack cannot be asked, the stored readers stay as they were until the next run. No item is `unknown`:
   items exist only for channels whose type and id Slack returned, and an unclear type counts
   as private.
 
@@ -136,14 +138,15 @@ of each run.
 
 - A change run reads the 7 days before the last run again, with every thread that **started**
   in them. It finds new messages, edits, deletions, and new replies there.
-- Changes to older threads and messages are found only by a full pass. A full pass also removes
-  what is older than the history setting, and channels that are no longer chosen. Rudix does
-  not start full passes by itself yet: use the full resync of the connection, about weekly.
-- Channels chosen later are read from the start of the history.
+- Changes to older threads and messages are found by the full pass, which runs every
+  `CONNECTOR_SYNC_FULL_PASS_DAYS` days and after a change of settings. A full pass also removes
+  what is older than the history setting, and channels that are no longer chosen.
 - Active threads are not held back, so no reply can be missed. Today's documents change with
   each run that finds something new.
-- One chosen channel the app was not invited to stops the run with an error, because a partial
-  full pass would delete documents.
+- A chosen channel that is deleted, turned private while the option is off, or lost the app is
+  left out, and its documents are removed. The other channels go on. The log names the channel id.
+- Any other refusal or an incomplete answer stops the run, because a partial full pass would
+  delete documents.
 
 ## Limits
 
@@ -158,7 +161,8 @@ take longer than its schedule. Whether Slack treats an app made from this manife
 depends on the terms above. Files over `MAX_UPLOAD_SIZE_MB` are left out.
 
 Message text is never stored in the sync cursor. It waits in the memory of the worker while a
-long thread or day is read; after a restart that thread or day is read again.
+long thread or day is read, kept apart per connection; after a restart that thread or day is
+read again.
 
 ## What the tests do not prove
 

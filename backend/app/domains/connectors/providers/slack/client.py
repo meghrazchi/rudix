@@ -43,15 +43,14 @@ _UNAVAILABLE_CODES = frozenset(
         "external_channel_migrating",
         "fatal_error",
         "internal_error",
+        "invalid_cursor",
         "org_login_required",
         "request_timeout",
         "service_unavailable",
         "team_added_to_org",
     }
 )
-_CONTENT_CODES = frozenset(
-    {"file_deleted", "file_not_found", "invalid_cursor", "not_visible", "thread_not_found"}
-)
+_CONTENT_CODES = frozenset({"file_deleted", "file_not_found", "not_visible", "thread_not_found"})
 _PAGE_SIZE_CODES = frozenset({"invalid_arguments", "invalid_limit"})
 _SMALL_PAGE = 15  # The most messages Slack gives to unlisted apps per call.
 
@@ -76,7 +75,7 @@ class SlackContentError(ConnectorContentError):
 
 @dataclass
 class Patience:
-    """Short waits for calls that cannot be paused and resumed by the sync engine."""
+    """Short waits while reading channel members, which the sync engine does not repeat."""
 
     seconds_left: float = 300.0
     longest_wait: int = 60

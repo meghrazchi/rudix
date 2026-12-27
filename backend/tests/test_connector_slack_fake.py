@@ -185,7 +185,13 @@ class FakeSlack:
 
 
 def credential(**changes: Any) -> dict[str, Any]:
-    return {"access_token": TOKEN, "team_id": "T1", "channel_ids": ["C01"], **changes}
+    return {
+        "access_token": TOKEN,
+        "team_id": "T1",
+        "channel_ids": ["C01"],
+        "connection_scope": f"{ORG}:{CONNECTION}",
+        **changes,
+    }
 
 
 def make_adapter(slack: FakeSlack, *, now: datetime = NOW) -> SlackConnectorAdapter:

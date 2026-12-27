@@ -6,7 +6,6 @@ settings of ``registration.py``. See ``walk.py`` for cursors and change detectio
 
 from __future__ import annotations
 
-import hashlib
 import re
 from collections.abc import Callable, Sequence
 from copy import deepcopy
@@ -36,9 +35,9 @@ from app.domains.connectors.providers.slack.config import (
     SlackSetupError,
 )
 from app.domains.connectors.providers.slack.directory import Directory
-from app.domains.connectors.providers.slack.memory import Memory
 from app.domains.connectors.providers.slack.normalizer import (
     Origin,
+    channel_source,
     day_document,
     file_name,
     readable_file,
@@ -53,6 +52,7 @@ from app.domains.connectors.providers.slack.walk import (
     STATE_VERSION,
     Buffer,
     Walk,
+    can_continue,
     has_thread,
     history_page,
     is_reply,
@@ -62,6 +62,7 @@ from app.domains.connectors.providers.slack.walk import (
     replies_page,
 )
 from app.domains.connectors.schemas.access import GroupMembers
+from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.models import ExternalSource
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -91,10 +92,6 @@ def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-def _digest(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
-
-
 def _site(url: object) -> str | None:
     """The workspace address for links, when it is really one of Slack's."""
     if not isinstance(url, str):
@@ -114,11 +111,13 @@ class SlackConnectorAdapter(ConnectorProviderAdapter):
         self._transport = transport
         self._now = now
         self._sleep = sleep
-        # Caches only, see memory.py. Keys hold the connection or a hash of the token, so
-        # nothing is shared between customers.
-        self._directories: Memory[Directory] = Memory(max_entries=32, ttl_seconds=900)
-        self._buffers: Memory[Buffer] = Memory(max_entries=256, ttl_seconds=7200)
-        self._texts: Memory[dict[str, str]] = Memory(max_entries=32, ttl_seconds=900)
+        # Values that are costly to read twice. Each can vanish and is then read again.
+        self._names: ScopedMemory[Directory] = ScopedMemory(max_entries=50)
+        self._people: ScopedMemory[Directory] = ScopedMemory(max_entries=50, ttl_seconds=240)
+        self._buffers: ScopedMemory[Buffer] = ScopedMemory(ttl_seconds=7200)
+        self._texts: ScopedMemory[str] = ScopedMemory(ttl_seconds=7200)
+        # Documents that are read again after a rate limit: messages so far, and where to go on.
+        self._progress: ScopedMemory[tuple[Buffer, str | None]] = ScopedMemory(ttl_seconds=7200)
 
     def _client(self, config: SlackConfig, *, patient: bool = False) -> SlackClient:
         patience = None
@@ -147,7 +146,7 @@ class SlackConnectorAdapter(ConnectorProviderAdapter):
         else:
             state = await self._start("full", config, client, channels, None)
         origin = _origin(state, organization_id, connection_id, external_source_id)
-        walk = await self._walk(state, config, client, origin, page_size)
+        walk = await self._walk(state, config, decrypted_credential, client, origin, page_size)
         if walk is None:
             return ItemPage(items=[])
         # The end is a page of its own: its cursor, which holds what was seen, is what the
@@ -170,16 +169,22 @@ class SlackConnectorAdapter(ConnectorProviderAdapter):
         client = self._client(config)
         if is_state(cursor, "delta"):
             state = deepcopy(cursor)
+        elif not can_continue(cursor):
+            return DeltaPage(full_pass_needed=True)
         else:
             state = await self._start("delta", config, client, channels, cursor)
         origin = _origin(state, organization_id, connection_id, external_source_id)
-        walk = await self._walk(state, config, client, origin, page_size)
+        walk = await self._walk(state, config, decrypted_credential, client, origin, page_size)
         if walk is None:  # Every channel was read before this call.
-            return DeltaPage(next_cursor=_last_cursor(state))
+            return DeltaPage(next_cursor=_last_cursor(state), full_pass_needed=state["lost"])
         changes = {item_id: DeltaItem(item_id, is_deleted=True) for item_id in walk.deleted}
         changes |= {key: DeltaItem(key, item=item) for key, item in walk.items.items()}
         if walk.finished:
-            return DeltaPage(items=list(changes.values()), next_cursor=_last_cursor(walk.state))
+            return DeltaPage(
+                items=list(changes.values()),
+                next_cursor=_last_cursor(walk.state),
+                full_pass_needed=walk.state["lost"],
+            )
         return DeltaPage(items=list(changes.values()), next_cursor=walk.state, has_more=True)
 
     async def _start(
@@ -205,6 +210,7 @@ class SlackConnectorAdapter(ConnectorProviderAdapter):
         self,
         state: dict[str, Any],
         config: SlackConfig,
+        credential: dict[str, Any],
         client: SlackClient,
         origin: Origin,
         page_size: int,
@@ -216,24 +222,17 @@ class SlackConnectorAdapter(ConnectorProviderAdapter):
             client=client,
             config=config,
             origin=origin,
-            directory=await self._directory(config, client, origin.team_id),
+            directory=await _load(self._names, credential, client, origin.team_id),
+            credential=credential,
             buffers=self._buffers,
             page_size=min(max(page_size, 1), _MAX_PAGE_SIZE),
             max_file_bytes=_max_file_bytes(),
         )
         await walk.run()
-        # The engine asks for these texts next; the same bytes as the hash was made from.
-        self._texts.put(_digest(config.token), walk.texts)
+        # The engine asks for these texts next: the same bytes the hashes were made from.
+        for item_id, text in walk.texts.items():
+            self._texts.put(credential, item_id, text)
         return walk
-
-    async def _directory(self, config: SlackConfig, client: SlackClient, team_id: str) -> Directory:
-        key = (_digest(config.token), team_id)
-        directory = self._directories.get(key)
-        if directory is None:
-            directory = Directory(team_id)
-            self._directories.put(key, directory)
-        await directory.load(client)
-        return directory
 
     # -- content ----------------------------------------------------------------------
 
@@ -248,17 +247,20 @@ class SlackConnectorAdapter(ConnectorProviderAdapter):
         match = _ITEM_ID.fullmatch(provider_item_id)
         if match is None:
             return None
-        client = self._client(config, patient=True)
+        client = self._client(config)
         if match["kind"] == "file":
             return await self._file(client, config, match["channel"], match["part"])
-        texts = self._texts.get(_digest(config.token)) or {}
-        text = texts.get(provider_item_id)
+        text = self._texts.pop(decrypted_credential, provider_item_id)
         if text is None:
-            text = await self._read_again(client, config, match)
+            text = await self._read_again(client, config, decrypted_credential, match)
         return text.encode(), "slack.txt", "text/plain"
 
     async def _read_again(
-        self, client: SlackClient, config: SlackConfig, match: re.Match[str]
+        self,
+        client: SlackClient,
+        config: SlackConfig,
+        credential: dict[str, Any],
+        match: re.Match[str],
     ) -> str:
         channel = await open_channel(
             client, match["channel"], include_private=config.include_private
@@ -266,28 +268,31 @@ class SlackConnectorAdapter(ConnectorProviderAdapter):
         if channel is None:
             raise ConnectorPermissionError("The Slack channel can no longer be read.")
         team_id, _ = await _workspace(client, config)
-        directory = await self._directory(config, client, team_id)
-        read: Buffer = ()
-        part = match["part"]
-        if match["kind"] == "thread":
-            cursor = None
-            while True:
-                read, cursor = await replies_page(
-                    client, channel.id, part, cursor, read, _MAX_PAGE_SIZE
-                )
-                if cursor is None:
-                    break
-            document = thread_document(channel, part, list(read), directory)
-        else:
-            day = date.fromisoformat(part)
-            latest, more = next_day(day), True
-            while more:
-                page, more = await history_page(
-                    client, channel.id, day_start(day), latest, _MAX_PAGE_SIZE
-                )
-                read += tuple(m for m in page if not has_thread(m) and not is_reply(m))
-                latest = page[-1]["ts"] if more else latest
-            document = day_document(channel, part, list(read), directory)
+        directory = await _load(self._names, credential, client, team_id)
+        thread, part = match["kind"] == "thread", match["part"]
+        read, position = self._progress.pop(credential, match[0]) or ((), None)
+        more = True
+        while more:
+            try:
+                if thread:
+                    read, position = await replies_page(
+                        client, channel.id, part, position, read, _MAX_PAGE_SIZE
+                    )
+                    more = position is not None
+                else:
+                    day = date.fromisoformat(part)
+                    latest = position or next_day(day)
+                    page, more = await history_page(
+                        client, channel.id, day_start(day), latest, _MAX_PAGE_SIZE
+                    )
+                    read += tuple(m for m in page if not has_thread(m) and not is_reply(m))
+                    position = page[-1]["ts"] if more else None
+            except ConnectorRateLimitError:
+                # The engine asks again later. Starting over each time would never end.
+                self._progress.put(credential, match[0], (read, position))
+                raise
+        build = thread_document if thread else day_document
+        document = build(channel, part, list(read), directory)
         if document is None:
             raise ConnectorContentError("The Slack messages no longer exist.")
         return document.text
@@ -341,8 +346,7 @@ class SlackConnectorAdapter(ConnectorProviderAdapter):
             return result
         try:
             team_id, _ = await _workspace(client, config)
-            directory = Directory(team_id)
-            await directory.load(client)
+            directory = await _load(self._people, decrypted_credential, client, team_id)
         except _NOT_READ as exc:
             _log_group(None, exc)
             return result
@@ -396,7 +400,7 @@ class SlackConnectorAdapter(ConnectorProviderAdapter):
                     raise
                 break
             for raw in rows("conversations.list", data, "channels"):
-                source = _source(raw, include_private=config.include_private)
+                source = channel_source(raw, include_private=config.include_private)
                 if source is not None and wanted in source.name.lower():
                     found.append(source)
             cursor = next_cursor(data)
@@ -411,6 +415,18 @@ _NOT_READ = (
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
+
+
+async def _load(
+    memory: ScopedMemory[Directory], credential: dict[str, Any], client: SlackClient, team_id: str
+) -> Directory:
+    """The people of the workspace. A rate limit keeps what was read for the next call."""
+    directory = memory.get(credential, team_id)
+    if directory is None:
+        directory = Directory(team_id)
+        memory.put(credential, team_id, directory)
+    await directory.load(client)
+    return directory
 
 
 def _log_group(channel_id: str | None, exc: Exception) -> None:
@@ -470,21 +486,3 @@ async def _channel_for_access(client: SlackClient, channel_id: str) -> dict[str,
     if not isinstance(raw, dict) or raw.get("id") != channel_id:
         raise ConnectorProviderUnavailableError("Unexpected answer of conversations.info.")
     return raw
-
-
-def _source(raw: Any, *, include_private: bool) -> ExternalSource | None:
-    if not isinstance(raw, dict) or is_direct_message(raw):
-        return None
-    channel_id, private = str(raw.get("id") or ""), is_private(raw)
-    if CHANNEL_ID.fullmatch(channel_id) is None or (private and not include_private):
-        return None
-    return ExternalSource(
-        provider_source_id=channel_id,
-        name=str(raw.get("name") or "").strip() or channel_id,
-        source_type="private_channel" if private else "public_channel",
-        metadata={
-            # False: the app has to be invited before the channel can be synced.
-            "app_is_member": raw.get("is_member") is True,
-            "shared_with_other_organizations": bool(raw.get("is_ext_shared")),
-        },
-    )

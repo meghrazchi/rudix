@@ -10,14 +10,21 @@ from app.domains.connectors.schemas.connectors import (
 )
 from app.models.enums import ConnectorAuthType, ConnectorCapability
 
-REQUIRED_SCOPES = ("channels:read", "channels:history", "users:read", "users:read.email")
-FILE_SCOPES = ("files:read",)
+REQUIRED_SCOPES = (
+    "channels:read",
+    "channels:history",
+    "users:read",
+    "users:read.email",
+    "files:read",
+)
 PRIVATE_CHANNEL_SCOPES = ("groups:read", "groups:history")
-_DEFAULT_SCOPES = (*REQUIRED_SCOPES, *FILE_SCOPES)
 
 REGISTRATION = ProviderRegistration(
     key="slack",
     display_name="Slack",
+    source_field="channel_ids",
+    reports_access=True,
+    app_console_url="https://api.slack.com/apps",
     capabilities=ProviderCapabilities(
         auth_type=ConnectorAuthType.oauth2,
         capabilities=frozenset(
@@ -52,15 +59,15 @@ REGISTRATION = ProviderRegistration(
                 "items": {"type": "string", "pattern": "^[CG][A-Z0-9]{2,63}$"},
                 "minItems": 1,
                 "title": "Channels",
-                "description": "The channels to sync. Nothing is synced until you choose one.",
+                "description": "The channels Rudix reads. Nothing is read until you choose one.",
             },
             "include_private_channels": {
                 "type": "boolean",
                 "default": False,
                 "title": "Include private channels",
                 "description": (
-                    "Also read chosen private channels. The Slack app needs the groups:read "
-                    "and groups:history scopes. Only channel members can find the content."
+                    "Also show private channels in the list. Only their members can find the "
+                    "content. The Slack app needs extra permissions for this."
                 ),
             },
             "history_months": {
@@ -69,13 +76,7 @@ REGISTRATION = ProviderRegistration(
                 "maximum": 60,
                 "default": 12,
                 "title": "History (months)",
-                "description": "How far back messages are read.",
-            },
-            "include_files": {
-                "type": "boolean",
-                "default": True,
-                "title": "Include shared files",
-                "description": "Also read PDF, Word, and text files shared in the channels.",
+                "description": "Older messages are left out.",
             },
         },
         "required": ["channel_ids"],
@@ -86,13 +87,10 @@ REGISTRATION = ProviderRegistration(
         token_endpoint="https://slack.com/api/oauth.v2.access",
         revoke_endpoint="https://slack.com/api/auth.revoke",
         token_endpoint_auth_method="client_secret_basic",
-        default_scopes=_DEFAULT_SCOPES,
+        default_scopes=REQUIRED_SCOPES,
         required_scopes=REQUIRED_SCOPES,
-        optional_scopes=(*FILE_SCOPES, *PRIVATE_CHANNEL_SCOPES),
-        # Slack documents a comma-separated list; the shared sign-in joins scopes with spaces.
-        # This replaces that value. Private channel scopes come from the app's own install
-        # (Slack adds them to the same token), see docs/connectors/slack.md.
-        additional_authorization_params={"scope": ",".join(_DEFAULT_SCOPES)},
+        optional_scopes=PRIVATE_CHANNEL_SCOPES,
+        scope_separator=",",
         token_metadata_fields={"team_id": "team.id"},
         account_id_field="team.id",
     ),
