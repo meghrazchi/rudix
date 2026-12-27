@@ -139,6 +139,32 @@ Use RAGAS for:
 
 Keep custom metrics too because production systems need business-specific checks.
 
+## Chunking and retrieval benchmark
+
+```bash
+cd backend && PYTHONPATH=. .venv/bin/python scripts/rag_precision_benchmark.py --by-kind
+```
+
+It chunks 72 generated documents (manuals in six languages, contracts, price tables, slides,
+OCR-like scans, chat threads) and asks 294 questions with known answer spans, without network,
+provider, or database. It reports whether one chunk holds the whole answer, recall at 1, 3,
+and 5, MRR, the tokens of five chunks, chunks cut inside a word, and the page. A hashed bag
+of words stands in for the embedding model. `tests/test_rag_precision_benchmark.py` runs a
+smaller set as a regression test.
+
+Measured once with a small local model instead of the stand-in
+(`intfloat/multilingual-e5-small`, not part of the product), top 5:
+
+| | answer in one chunk | @1 | @5 | MRR | tokens | cut in a word | page right |
+|---|---|---|---|---|---|---|---|
+| `token_recursive` 700/120 (before) | 0.976 | 0.463 | 0.762 | 0.597 | 3070 | 0.494 | 0.851 |
+| `structured` 400/60 with header (default) | 1.000 | 0.833 | 0.986 | 0.905 | 1333 | 0 | 0.969 |
+
+With the stand-in, recall at 5 rises but recall at 1 and MRR fall, so the better ranking
+depends on a real embedding model. The documents are synthetic and most questions name the
+product that is also in the title, which favours the context header. Answer quality of a
+language model was not measured; confirm with an evaluation run on your own documents.
+
 ## Evaluation dashboard
 
 Show:

@@ -8,6 +8,7 @@ from uuid import UUID
 
 from app.domains.chat.schemas.chat import ChatCitationResponse
 from app.domains.chat.services.llm_service import ParsedCitation
+from app.domains.chat.services.page_label import real_page
 from app.domains.chat.services.quote_finder import best_passage
 from app.domains.documents.services.text_anchor import find_passage, fold
 
@@ -222,9 +223,12 @@ class CitationService:
 
             if model_citation.filename and model_citation.filename != chunk.filename:
                 metadata_mismatch_count += 1
+            # Without a real page the prompt names none, so there is nothing to compare.
+            page_number = real_page(chunk.filename, chunk.page_number)
             if (
-                model_citation.page_number is not None
-                and model_citation.page_number != chunk.page_number
+                page_number is not None
+                and model_citation.page_number is not None
+                and model_citation.page_number != page_number
             ):
                 metadata_mismatch_count += 1
 

@@ -405,6 +405,12 @@ class DocumentChunk(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     # Structured metadata for table chunks (F298). None for text/image chunks.
     table_metadata: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Where the chunk text comes from, one entry per page: {"page", "start", "end", "boxes"}
+    # (chunking/source_map.py). None for chunks indexed before this column and for
+    # tables indexed on their own.
+    source_regions: Mapped[list[dict] | None] = mapped_column(
+        JSON(none_as_null=True), nullable=True
+    )
     # PostgreSQL generated column for full-text search (F293).
     # GENERATED ALWAYS AS — never written by application code.
     text_search_vector = mapped_column(

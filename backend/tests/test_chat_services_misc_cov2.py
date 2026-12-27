@@ -188,7 +188,7 @@ def test_confidence_category_and_freshness_multiplier(monkeypatch: pytest.Monkey
 
 
 def test_confidence_chunk_signals_follow_rerank_flag() -> None:
-    chunks = [SimpleNamespace(similarity_score=0.6, rerank_score=0.9)]
+    chunks = [SimpleNamespace(similarity_score=0.6, rerank_score=0.9, retrieval_source="vector")]
     with_rerank = cc._to_confidence_signals(chunks=chunks, rerank_applied=True)  # type: ignore[arg-type]
     without = cc._to_confidence_signals(chunks=chunks, rerank_applied=False)  # type: ignore[arg-type]
     assert (with_rerank[0].similarity_score, with_rerank[0].rerank_score) == (0.6, 0.9)

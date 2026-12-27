@@ -86,9 +86,9 @@ REDIS_URL=redis://redis:6379/0
 OPENAI_API_KEY=
 OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 
-CHUNK_SIZE_TOKENS=700
-CHUNK_OVERLAP_TOKENS=120
-CHUNKING_STRATEGY=token_recursive   # set to adaptive_hybrid for auto-selection
+CHUNK_SIZE_TOKENS=400
+CHUNK_OVERLAP_TOKENS=60
+CHUNKING_STRATEGY=structured   # set to adaptive_hybrid for auto-selection
 OPENAI_LLM_MODEL=gpt-5.4-mini
 LLM_RETRY_MAX_ATTEMPTS=2
 LLM_RETRY_BASE_SECONDS=0.4
@@ -216,13 +216,14 @@ The chunking layer is a registry-based strategy system located at
 
 | Name | Class | Best for |
 |---|---|---|
-| `token_recursive` | `TokenRecursiveStrategy` | Default fallback |
+| `structured` | `StructuredStrategy` | Default for every document |
+| `token_recursive` | `TokenRecursiveStrategy` | Unknown structure |
 | `token_fixed` | `TokenFixedStrategy` | Benchmarking / ablation |
 | `paragraph_recursive` | `ParagraphRecursiveStrategy` | Short articles, FAQs |
 | `sentence_window` | `SentenceWindowStrategy` | Conversational / QA text |
 | `page_aware` | `PageAwareStrategy` | PDFs, OCR documents |
 | `heading_aware` | `HeadingAwareStrategy` | DOCX, Markdown, structured text |
-| `adaptive_hybrid` | `AdaptiveHybridStrategy` | Recommended production default |
+| `adaptive_hybrid` | `AdaptiveHybridStrategy` | Choice among the strategies above except `structured` |
 
 ### Adaptive hybrid selection
 
@@ -237,9 +238,9 @@ Force a specific strategy for an individual document by passing
 ### Configuration
 
 ```env
-CHUNKING_STRATEGY=token_recursive     # strategy used for all documents
-CHUNK_SIZE_TOKENS=700
-CHUNK_OVERLAP_TOKENS=120
+CHUNKING_STRATEGY=structured          # strategy used for all documents
+CHUNK_SIZE_TOKENS=400
+CHUNK_OVERLAP_TOKENS=60
 ```
 
 Set `CHUNKING_STRATEGY=adaptive_hybrid` to enable automatic per-document

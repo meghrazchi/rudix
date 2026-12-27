@@ -18,6 +18,7 @@ from app.application.chat.pipeline.stages._packing import (
     apply_context_injection_scan,
     apply_context_packing,
     apply_parent_context_expansion,
+    drop_repeated_evidence,
 )
 from app.application.chat.pipeline.stages._related_expansion import (
     apply_related_document_expansion,
@@ -83,6 +84,7 @@ class RerankPackStage:
             )
 
         apply_context_injection_scan(ctx)
+        drop_repeated_evidence(ctx)
         apply_context_packing(ctx)
         self._decide_not_found(ctx)
         # R14-09: chunks of related documents join an answer that goes ahead.
