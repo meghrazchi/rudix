@@ -62,7 +62,7 @@ CLIENTS = {
     "domains/connectors/providers/confluence/adapter.py": "reads a source",
     "domains/connectors/providers/notion/adapter.py": "reads a source",
     "domains/connectors/providers/google_drive/adapter.py": "reads a source",
-    "domains/connectors/providers/microsoft_sharepoint_onedrive/adapter.py": "reads a source",
+    "domains/connectors/providers/microsoft_sharepoint_onedrive/http.py": "reads a source",
     "domains/connectors/services/oauth_http_client.py": "sign-in with a provider",
     "domains/bots/services/oauth.py": "sign-in with a provider",
     "domains/billing/providers/stripe/client.py": "billing",

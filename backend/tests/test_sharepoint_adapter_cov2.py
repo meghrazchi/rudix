@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.domains.connectors.providers.microsoft_sharepoint_onedrive import adapter as mod
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive import scope
 from app.domains.connectors.providers.microsoft_sharepoint_onedrive.adapter import (
     MicrosoftSharePointOneDriveConnectorAdapter,
 )
@@ -81,7 +81,7 @@ async def test_full_listing_with_include_deletions_still_ignores_deleted_items(
     )
     adapter = MicrosoftSharePointOneDriveConnectorAdapter()
     page = await adapter._page_for_scope(
-        mod._Scope(kind="drive", drive_id="d1"),
+        scope.Scope(kind="drive", drive_id="d1"),
         access_token="t",
         cursor={},
         page_size=10,

@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 import pytest
 
-from app.domains.connectors.providers.microsoft_sharepoint_onedrive import adapter as mod
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive import http
 from app.domains.connectors.providers.microsoft_sharepoint_onedrive.adapter import (
     MicrosoftSharePointOneDriveConnectorAdapter,
 )
@@ -34,8 +34,8 @@ def _install(
     async def fake_sleep(seconds: float) -> None:
         sleeps.append(seconds)
 
-    monkeypatch.setattr(mod.httpx, "AsyncClient", factory)
-    monkeypatch.setattr(mod.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(http.httpx, "AsyncClient", factory)
+    monkeypatch.setattr(http.asyncio, "sleep", fake_sleep)
     return sleeps
 
 
