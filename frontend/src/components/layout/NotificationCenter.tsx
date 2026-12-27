@@ -63,6 +63,10 @@ function eventIcon(eventType: NotificationEventType): string {
       return "warning";
     case "connector_sync_issue":
       return "sync_problem";
+    case "automation_result":
+      return "update";
+    case "automation_paused":
+      return "hourglass_empty";
     default:
       return "notifications";
   }
@@ -76,6 +80,7 @@ function eventIconColor(eventType: NotificationEventType): string {
     case "security_warning":
     case "quota_warning":
     case "connector_sync_issue":
+    case "automation_paused":
       return "text-app-warning";
     default:
       return "text-app-accent";

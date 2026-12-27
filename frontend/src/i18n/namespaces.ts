@@ -93,6 +93,8 @@ export const APP_NAMESPACES = [
   "adminModelDiagnostics",
   "adminSafetyEvals",
   "adminApiKeys",
+  "automations",
+  "adminAutomations",
   "agentWorkspace",
   "graphExplorer",
   "verifiedAnswers",

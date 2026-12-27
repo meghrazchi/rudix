@@ -50,6 +50,7 @@ function Step({ step }: { step: TimelineStep }) {
   const word = (group: string, value: string) =>
     t.has(`${group}.${value}`) ? t(`${group}.${value}`) : value;
   const details = [
+    step.surface && word("surface", step.surface),
     step.tool_name,
     step.destination_type && word("destination", step.destination_type),
     step.audience_size === null

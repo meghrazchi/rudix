@@ -51,6 +51,15 @@ describe("RealtimeInvalidator flush edge cases", () => {
     expect(RESYNC_KEYS).toContainEqual(protectKeys.issueLists);
   });
 
+  it("refreshes results and automations when a run ended", () => {
+    const keys = keysForEvent({
+      type: "automation.result",
+      payload: { automation_id: "a1", run_id: "r1", status: "finished" },
+    } as unknown as RealtimeEvent);
+    expect(keys).toEqual([["automations"]]);
+    expect(RESYNC_KEYS).toContainEqual(["automations"]);
+  });
+
   it("dedupes resync keys and ignores events of unknown type", () => {
     const queryClient = new QueryClient();
     const spy = vi.spyOn(queryClient, "invalidateQueries");

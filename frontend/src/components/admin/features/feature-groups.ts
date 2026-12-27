@@ -16,6 +16,7 @@ const GROUPS = {
   ],
   assistants: [
     "agents",
+    "automations",
     "chat_tool_orchestration",
     "org_memory",
     "mcp",

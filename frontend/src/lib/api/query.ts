@@ -205,6 +205,17 @@ export const queryKeys = {
     abTests: (params: Record<string, unknown>) =>
       ["evaluations", "ab-tests", params] as const,
   },
+  automations: {
+    all: ["automations"] as const,
+    gallery: ["automations", "gallery"] as const,
+    list: ["automations", "list"] as const,
+    results: (params?: Record<string, unknown>) =>
+      params
+        ? (["automations", "results", params] as const)
+        : (["automations", "results"] as const),
+    result: (resultId: string) => ["automations", "result", resultId] as const,
+    run: (runId: string) => ["automations", "run", runId] as const,
+  },
   graph: {
     all: ["graph"] as const,
     entities: (params?: Record<string, unknown>) =>
@@ -271,6 +282,8 @@ export const queryKeys = {
     chatToolsAvailability: ["admin", "chat-tools", "availability"] as const,
     orgMemoryWorkflows: (params?: Record<string, unknown>) =>
       ["admin", "memory", "workflows", params ?? {}] as const,
+    automations: (part: "settings" | "list") =>
+      ["admin", "automations", part] as const,
     failedJobs: (params?: Record<string, unknown>) =>
       ["admin", "failed-jobs", params ?? {}] as const,
     failedJobDetail: (jobId: string) =>

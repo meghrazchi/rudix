@@ -16,13 +16,14 @@ import { queryKeys } from "@/lib/api/query";
 // Email categories grouped for display (R09-06, v090-C1). Types the API returns that are not
 // listed here still show, under "other", so a new server category is never hidden.
 const PREFERENCE_GROUPS: ReadonlyArray<{
-  labelKey: "documents" | "teamSecurity" | "account";
+  labelKey: "documents" | "automations" | "teamSecurity" | "account";
   keys: readonly EmailEventType[];
 }> = [
   {
     labelKey: "documents",
     keys: ["upload_indexed", "upload_failed", "connector_sync_failed"],
   },
+  { labelKey: "automations", keys: ["automation_result"] },
   {
     labelKey: "teamSecurity",
     keys: [

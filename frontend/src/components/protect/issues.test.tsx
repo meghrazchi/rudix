@@ -479,11 +479,13 @@ describe("timeline", () => {
     renderProtect(<IssuesPage initialIssueId="a" />);
     expect(
       await screen.findByText(
-        "link to an answer, anyone with the link, Documents: 2, Findings: 5",
+        "In the app, link to an answer, anyone with the link, Documents: 2, Findings: 5",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Stopped")).toBeInTheDocument();
-    expect(screen.getByText("slack.post, People: 40")).toBeInTheDocument();
+    expect(
+      screen.getByText("In the app, slack.post, People: 40"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/deleted after the retention/)).toBeInTheDocument();
     expect(screen.getByText("teleport")).toBeInTheDocument();
   });
