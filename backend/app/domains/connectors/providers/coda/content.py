@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from app.domains.connectors.providers.coda.client import CodaClient, CodaMissingError
-from app.domains.connectors.providers.coda.config import DOC_PATTERN, ID_PATTERN
+from app.domains.connectors.providers.coda.config import PAGE_ITEM, ROW_ITEM
 from app.domains.connectors.providers.coda.normalizer import (
     is_enough_text,
     one_line,
@@ -23,8 +23,6 @@ from app.domains.connectors.services.provider_adapter import (
 )
 
 LINES_PER_CALL = 500
-_PAGE = re.compile(f"page:({DOC_PATTERN}):({ID_PATTERN})")
-_ROW = re.compile(f"row:({DOC_PATTERN}):({ID_PATTERN}):({ID_PATTERN})")
 
 
 async def read_content(
@@ -34,8 +32,8 @@ async def read_content(
     provider_item_id: str,
     metadata: dict[str, Any],
 ) -> Download | None:
-    page = _PAGE.fullmatch(provider_item_id)
-    row = _ROW.fullmatch(provider_item_id)
+    page = re.fullmatch(PAGE_ITEM, provider_item_id)
+    row = re.fullmatch(ROW_ITEM, provider_item_id)
     found = page or row
     if found is None:
         return None

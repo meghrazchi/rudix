@@ -223,10 +223,7 @@ def _done(known: list[str]) -> Cursor:
 
 
 def _add_ids(known: list[str], ids: Sequence[str]) -> list[str]:
-    merged = sorted({*known, *ids})
-    if len(merged) > MAX_IDS:
-        raise ConnectorProviderUnavailableError("Guru has more cards than supported.")
-    return merged
+    return sorted({*known, *ids})
 
 
 async def _walk(
@@ -255,6 +252,12 @@ async def _walk(
             break
     items = [await _item(reader, scope, card) for card in cards]
     known = _add_ids(state["known"], [item.provider_item_id for item in items])
+    if len(known) > MAX_IDS:
+        # Trying again does not help, and a part of the cards would look like removed ones.
+        raise ConnectorContentError(
+            f"The chosen Guru collections hold more than {MAX_IDS:,} cards. "
+            "Choose fewer collections. Nothing was removed."
+        )
     return items, {**state, "token": token, "known": known}
 
 

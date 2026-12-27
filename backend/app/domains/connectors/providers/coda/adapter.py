@@ -13,6 +13,7 @@ from app.domains.connectors.providers.coda.config import parse_settings, require
 from app.domains.connectors.providers.coda.content import read_content
 from app.domains.connectors.providers.coda.members import read_members
 from app.domains.connectors.providers.coda.normalizer import Scope
+from app.domains.connectors.providers.coda.presence import Presence
 from app.domains.connectors.providers.coda.sources import list_sources
 from app.domains.connectors.providers.coda.walker import Memory, State, Walker
 from app.domains.connectors.schemas.access import GroupMembers
@@ -22,12 +23,15 @@ from app.domains.connectors.services.provider_adapter import (
     DeltaItem,
     DeltaPage,
     ItemPage,
+    MissingItem,
     SourcePage,
 )
 
 
 class CodaConnectorAdapter(ConnectorProviderAdapter):
     download_needs_metadata = True
+    # The docs of a folder are listed by activity, so one can slip past while they are read.
+    listing_may_omit = True
 
     def __init__(self, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
@@ -121,6 +125,20 @@ class CodaConnectorAdapter(ConnectorProviderAdapter):
             return await read_content(
                 client, self._memory, decrypted_credential, provider_item_id, metadata or {}
             )
+
+    async def find_gone(
+        self,
+        *,
+        items: Sequence[MissingItem],
+        provider_source_id: str | None,
+        decrypted_credential: dict,
+    ) -> set[str]:
+        settings = require_sources(
+            parse_settings(decrypted_credential, source_id=provider_source_id)
+        )
+        async with coda_client(decrypted_credential, self._memory.pace, self._transport) as client:
+            presence = Presence(client, decrypted_credential, settings, self._memory)
+            return await presence.gone(items)
 
     async def fetch_group_members(
         self, *, group_ids: Sequence[str], decrypted_credential: dict

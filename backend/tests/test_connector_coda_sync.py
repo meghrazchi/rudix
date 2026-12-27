@@ -9,6 +9,7 @@ import pytest
 
 from app.domains.connectors.providers.coda import client as client_module
 from app.domains.connectors.providers.coda import normalizer as normalizer_module
+from app.domains.connectors.providers.coda import presence as presence_module
 from app.domains.connectors.providers.coda import walker as walker_module
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.sdk.memory import ScopedMemory
@@ -17,6 +18,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
     ConnectorProviderUnavailableError,
+    MissingItem,
     download_item,
 )
 from tests.test_connector_coda_fake import IDS, Account
@@ -393,6 +395,134 @@ async def test_long_rows_are_not_remembered(monkeypatch: pytest.MonkeyPatch) -> 
     account.paths.clear()
     assert await download_item(account.adapter, item, account.credential()) is not None
     assert any("/rows/" in path for path in account.paths)
+
+
+# -- what is gone --------------------------------------------------------------------
+
+
+async def gone(account: Account, *ids: str, **settings: Any) -> set[str]:
+    assert account.adapter.listing_may_omit
+    return await account.adapter.find_gone(
+        items=[MissingItem(item_id, "wiki_page") for item_id in ids],
+        provider_source_id=None,
+        decrypted_credential=account.credential(**settings),
+    )
+
+
+async def test_a_doc_that_slips_past_the_folder_list_is_not_removed() -> None:
+    """Coda sorts the list by activity: opened meanwhile, a doc moves to a page already read."""
+    account = Account()
+    whole = await account.everything()
+    account.body("v1/docs", {"items": []})
+    listed = await account.everything()
+    missing = set(whole) - set(listed)
+    assert missing == {account.service.notes}
+    assert await gone(account, *missing) == set()
+    account.service.move()
+    assert await gone(account, *missing) == missing
+
+
+async def test_only_what_is_gone_is_removed() -> None:
+    account = Account()
+    service = account.service
+    everything = set(await account.everything())
+    assert await gone(account, *everything, "odd") == {"odd"}
+    service.delete()
+    assert await gone(account, *everything) == {service.goals, service.other}
+    rows = {key for key in everything if key.startswith("row:")}
+    assert await gone(account, *everything, include_rows=False) == rows | {service.goals}
+    chosen = await gone(account, service.intro, service.notes, sources=[f"doc:{service.plan}"])
+    assert chosen == {service.notes}
+
+
+@pytest.mark.parametrize(
+    ("part", "answer", "removed"),
+    [
+        ("D-plan-alpha", 403, True),
+        ("D-plan-alpha", 404, True),
+        ("D-plan-alpha", 400, False),
+        ("D-plan-alpha", {"workspaceId": "ws-other"}, True),
+        (
+            "D-plan-alpha",
+            {"workspaceId": "ws-alpha", "docSize": {"overApiSizeLimit": True}},
+            True,
+        ),
+        ("grid-tasks", 404, True),
+        ("grid-tasks", 400, False),
+        ("grid-tasks", {"tableType": "view"}, True),
+        ("i-grid-tasks-0", 403, True),
+        ("i-grid-tasks-0", 400, False),
+        ("i-grid-tasks-0", {"values": {}}, True),
+    ],
+)
+async def test_what_coda_says_about_a_missing_row(part: str, answer: Any, removed: bool) -> None:
+    account = Account()
+    if isinstance(answer, int):
+        account.fail(part, answer)
+    else:
+        account.body(part, answer)
+    assert await gone(account, account.service.task) == (
+        {account.service.task} if removed else set()
+    )
+
+
+async def test_an_outage_says_nothing_about_missing_items() -> None:
+    account = Account()
+    account.fail("D-plan-alpha", 503)
+    with pytest.raises(ConnectorProviderUnavailableError):
+        await gone(account, account.service.intro)
+
+
+async def test_docs_of_folders_below_the_chosen_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    account = Account()
+    notes = account.service.notes
+    team = {"workspaceId": "ws-alpha", "folder": {"id": "fl-child"}}
+    answers: dict[str, Any] = {
+        f"docs/{account.service.team}": team,
+        "folders/fl-child": {"workspace": {"id": "ws-alpha"}},
+        "folders/fl-child/children": {"items": [{"id": "fl-alpha", "visibility": "visible"}]},
+    }
+
+    def reply(request: httpx.Request) -> httpx.Response | None:
+        path = request.url.path.removeprefix("/apis/v1/")
+        if path == "folders/fl-alpha/children":
+            if "pageToken" not in request.url.params:
+                hidden = {"id": "fl-hidden", "visibility": "restricted"}
+                return httpx.Response(200, json={"items": [hidden], "nextPageToken": "2"})
+            child = {"id": "fl-child", "visibility": "visible"}
+            return httpx.Response(200, json={"items": [child]})
+        answer = answers.get(path)
+        if isinstance(answer, int):
+            return httpx.Response(answer)
+        return httpx.Response(200, json=answer) if answer else None
+
+    account.override = reply
+    # The listing leaves the folders in memory; a new worker reads them again, once.
+    await account.everything()
+    account.paths.clear()
+    assert await gone(account, notes) == set()
+    assert not any(path.startswith("folders/") for path in account.paths)
+
+    def forget() -> None:
+        account.adapter._memory.folders = ScopedMemory()
+
+    forget()
+    assert await gone(account, notes) == set()
+    account.paths.clear()
+    assert await gone(account, notes) == set()
+    assert not any(path.startswith("folders/") for path in account.paths)
+    # Two docs, one of them in a folder that was not chosen.
+    intro = account.service.intro
+    assert await gone(account, intro, notes, sources=["folder:fl-alpha"]) == {intro}
+    for status, removed in ((403, {notes}), (400, set())):
+        forget()
+        answers["folders/fl-child"] = status
+        assert await gone(account, notes) == removed
+    answers[f"docs/{account.service.team}"] = {"workspaceId": "ws-alpha"}
+    assert await gone(account, notes) == set()  # the folder is not named
+    answers[f"docs/{account.service.team}"] = team
+    monkeypatch.setattr(presence_module, "MAX_FOLDER_LOOKS", 1)
+    assert await gone(account, notes) == set()
 
 
 # -- downloads -----------------------------------------------------------------------
