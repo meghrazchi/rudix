@@ -186,3 +186,4 @@ no_change("20261228_0004", "automations", "new table; earlier archives have no r
 no_change("20261228_0006", "connector_sync_runs", "columns added, nullable or with a default")
 no_change("20261228_0006", "connector_sync_jobs", "one nullable column added")
 no_change("20261228_0007", "org_model_provider_change_log", "one nullable column added")
+no_change("20261228_0008", "org_model_provider_change_log", "one index added")

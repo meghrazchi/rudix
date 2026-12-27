@@ -139,7 +139,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ### Fixed
 
-- Saving AI model settings and opening their history failed on PostgreSQL, because a column was never created (additive migration `20261228_0007`). A test now compares every column the code uses with the migrated database.
+- Saving AI model settings and opening their history failed on PostgreSQL, because a column was never created (additive migrations `20261228_0007` and `20261228_0008`, which adds an index). A test now compares every column the code uses with the migrated database.
 - The graph health page failed on PostgreSQL.
 - Confluence and Notion: the settings page and `docs/connectors/` no longer promise that comments can be searched or attachments are read; neither is built.
 - ServiceNow: a REST API Auth Scope of your own is accepted when it is named in `token_scopes` of the client in `CONNECTOR_OAUTH_CLIENTS`. Every other provider ignores that setting.

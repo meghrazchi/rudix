@@ -100,6 +100,10 @@ class OrgModelProviderChangeLog(UUIDPrimaryKeyMixin, Base):
         ),
         Index("idx_org_model_provider_change_log_org_id", "organization_id"),
         Index(
+            "idx_org_model_provider_change_log_settings_id",
+            "org_model_provider_settings_id",
+        ),
+        Index(
             "idx_org_model_provider_change_log_org_version",
             "organization_id",
             "version_number",
