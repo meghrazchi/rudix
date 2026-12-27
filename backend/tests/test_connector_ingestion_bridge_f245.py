@@ -893,6 +893,7 @@ async def test_reingest_changed_bytes_updates_document_in_place() -> None:
     bridge = _bridge()
     with (
         patch.object(bridge, "_upsert_source_reference", new=AsyncMock()),
+        patch.object(bridge, "_record_version", new=AsyncMock()) as record_version,
         patch(
             "app.domains.connectors.services.ingestion_bridge._upload_to_storage",
             new=AsyncMock(),
@@ -929,6 +930,7 @@ async def test_reingest_changed_bytes_updates_document_in_place() -> None:
     assert result.document_id == doc_id
     assert result.source_document_id == src_doc.id
     mock_upload.assert_called_once()
+    record_version.assert_awaited_once()
     assert doc.checksum == new_checksum
     assert doc.status == DocumentStatus.pending_scan.value
     assert doc.graph_extraction_status == GraphExtractionStatus.pending.value

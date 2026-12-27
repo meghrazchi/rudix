@@ -76,7 +76,8 @@ model and extension pattern.
     payload metadata in Qdrant (stage `embed`), then records connector source references
     (stage `index`).
 11. Worker updates document status to `indexed` and records the embedding usage event in
-    one transaction (stage `finalize`, the only writer of `indexed`).
+    one transaction (stage `finalize`, the only writer of `indexed`). The same transaction
+    writes `indexed_at` of the current document version once; a repeated run keeps the time.
 12. Graph extraction runs after finalize, on its own queue, when it is enabled (stage
     `graph_extract`); its failure sets only `graph_extraction_status=failed`.
 13. Document relations from metadata (collections, versions, duplicates, folders, topics,
@@ -116,6 +117,8 @@ Connector ingestion adds a provider-neutral pre-step before item 5:
    through `source_documents` and `source_references`. Connector-backed
    documents also carry provider snapshots so citations can deep-link to the
    original connector item even after the source changes.
+5. New content of an item (another checksum) also creates a document version with the reason
+   `connector_sync`; a repeated sync of the same bytes creates none.
 
 ### Ingestion Mermaid diagram
 

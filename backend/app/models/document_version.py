@@ -45,6 +45,8 @@ class DocumentVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Index("idx_document_versions_document_id", "document_id"),
         Index("idx_document_versions_org_id", "organization_id"),
         Index("idx_document_versions_document_current", "document_id", "is_current"),
+        # AU-01: "what was indexed since ..." of an organization (automations).
+        Index("idx_document_versions_org_indexed", "organization_id", "indexed_at"),
     )
 
     document_id: Mapped[UUID] = mapped_column(

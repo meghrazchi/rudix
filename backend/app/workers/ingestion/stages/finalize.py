@@ -17,6 +17,7 @@ from sqlalchemy import select
 
 from app.application.ai_security.rescan import settle_ingestion
 from app.core.logging import get_logger
+from app.domains.documents.services.version_service import record_version_indexed
 from app.models.document import Document
 from app.models.enums import DocumentStatus
 from app.workers.ingestion.context import StageContext
@@ -70,6 +71,14 @@ async def _write_document_state(ctx: StageContext, session: Any, embed: dict[str
             organization_id=UUID(ctx.organization_id),
             document_id=ctx.document_id,
             scanned=ctx.metrics.get(StageName.dlp, {}),
+        )
+        await record_version_indexed(
+            session,
+            document=updated,
+            chunk_count=updated.chunk_count,
+            embedding_model=embed.get("model_name"),
+            embedding_vector_dimension=embed.get("vector_dimension"),
+            index_version=embed.get("index_version"),
         )
     return updated
 

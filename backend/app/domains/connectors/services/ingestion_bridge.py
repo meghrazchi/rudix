@@ -49,6 +49,7 @@ from app.domains.documents.services.malware_scan import (
     MalwareScanService,
     scan_error_is_bypassable,
 )
+from app.domains.documents.services.version_service import create_document_version
 from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.quota_service import check_quota, increment_quota_usage
 from app.models.connector_source import SourceDocument, SourceReference
@@ -56,6 +57,7 @@ from app.models.document import Document
 from app.models.enums import (
     DocumentIngestionSource,
     DocumentStatus,
+    DocumentVersionChangeReason,
     GraphExtractionStatus,
 )
 
@@ -605,8 +607,23 @@ class ConnectorIngestionBridge:
         )
         session.add(doc)
         await session.flush()
+        await self._record_version(session, doc, uploader_user_id=uploader_user_id)
         await session.refresh(doc)
         return doc
+
+    @staticmethod
+    async def _record_version(
+        session: AsyncSession, document: Document, *, uploader_user_id: UUID
+    ) -> None:
+        """One version per content of a synced item (AU-01): the callers get here only for a
+        new item or a new checksum, so a repeated sync adds none."""
+        await create_document_version(
+            session,
+            document=document,
+            change_reason=DocumentVersionChangeReason.connector_sync,
+            content_hash=document.checksum,
+            created_by_user_id=uploader_user_id,
+        )
 
     async def _upsert_source_document(
         self,
@@ -940,6 +957,7 @@ class ConnectorIngestionBridge:
                 doc.storage_bucket = "documents"
                 doc.storage_object_key = storage_key
             await session.flush()
+            await self._record_version(session, doc, uploader_user_id=uploader_user_id)
             await session.refresh(doc)
 
         # Update SourceDocument lineage.

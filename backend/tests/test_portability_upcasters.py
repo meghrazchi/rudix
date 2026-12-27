@@ -69,6 +69,8 @@ UNRESOLVED_ALLOWLIST: dict[str, str] = {
     "evaluation_results (reviewed, registered as no_change)",
     "20261227_0004": "the dynamic statement only reads pg_index for the index name; the index is "
     "on external_items (reviewed, registered as no_change)",
+    "20261228_0003": "the dynamic statement only reads pg_index for the index name; the index is "
+    "on document_versions (reviewed, registered as no_change)",
     "20261227_0001": "one helper replaces the item_type check of external_items and "
     "external_item_tombstones (reviewed, both are registered as no_change)",
     "20261227_0002": "create helper and RLS statements for the four new source access tables "
