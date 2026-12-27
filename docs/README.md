@@ -54,6 +54,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Asana](./connectors/asana.md)
 - [Azure DevOps](./connectors/azure_devops.md)
 - [Amazon S3](./connectors/amazon_s3.md)
+- [Bitbucket](./connectors/bitbucket.md)
 - [Box](./connectors/box.md)
 - [Confluence](./connectors/confluence.md)
 - [DocuSign](./connectors/docusign.md)

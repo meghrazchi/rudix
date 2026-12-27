@@ -86,6 +86,7 @@ CONNECTOR_CLIENTS = {
         "asana",
         "azure_devops",
         "amazon_s3",
+        "bitbucket",
         "box",
         "docusign",
         "dropbox",
