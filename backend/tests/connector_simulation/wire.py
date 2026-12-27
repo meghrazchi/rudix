@@ -51,13 +51,17 @@ class Call:
         kind = request.headers.get("content-type", "").split(";")[0]
         content = request.content
         pairs = parse_qsl(request.url.query.decode(), keep_blank_values=True)
-        assert len({name for name, _ in pairs}) == len(pairs), "a parameter is sent twice"
+        query: dict[str, str] = {}
+        for name, value in pairs:
+            # Only a list such as ``role[]=a&role[]=b`` may name a parameter again.
+            assert name not in query or name.endswith("[]"), "a parameter is sent twice"
+            query[name] = f"{query[name]},{value}" if name in query else value
         return cls(
             request=request,
             method=request.method,
             host=request.url.host,
             path=unquote(request.url.raw_path.decode().split("?")[0]),
-            query=dict(pairs),
+            query=query,
             form=dict(parse_qsl(content.decode(), keep_blank_values=True))
             if kind == "application/x-www-form-urlencoded"
             else {},
