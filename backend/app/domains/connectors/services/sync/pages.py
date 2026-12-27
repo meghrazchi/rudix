@@ -142,7 +142,7 @@ class SyncPager:
         connection = run.connection
         items = list(page.items)
         check_every = settings.connector_sync_cancel_check_items
-        seen: list[str] = []
+        seen: list[Any] = []
         known: dict[str, ExternalItem] = {}
         total = _Chunk()
         processed = 0
@@ -161,7 +161,8 @@ class SyncPager:
             total.upserted += part.upserted
             total.deleted += part.deleted
             processed += len(chunk)
-        await self.engine.differ.mark_seen(session, run, seen)
+        await self.engine.differ.mark_seen(session, run, [item.provider_item_id for item in seen])
+        await self.engine.access.record_page(session, run, seen)
 
         state = replace(
             ctx.state,
@@ -246,13 +247,13 @@ class SyncPager:
         run: ConnectorSyncRun,
         connection: ConnectorConnection,
         chunk: list[Any],
-        seen: list[str],
+        seen: list[Any],
         known: dict[str, ExternalItem],
     ) -> _Chunk:
         part = _Chunk()
         items = [bound for item in chunk if (bound := self._tenant_item(ctx, item)) is not None]
         for item, changed in await self.engine.differ.apply_full_chunk(session, run, items, known):
-            seen.append(item.provider_item_id)
+            seen.append(item)
             if changed:
                 part.upserted += 1
                 await self._ingest(session, ctx, run, connection, item)
@@ -265,7 +266,7 @@ class SyncPager:
         run: ConnectorSyncRun,
         connection: ConnectorConnection,
         chunk: list[Any],
-        seen: list[str],
+        seen: list[Any],
     ) -> _Chunk:
         engine = self.engine
         part = _Chunk()
@@ -279,7 +280,7 @@ class SyncPager:
             item = self._tenant_item(ctx, delta_item.item)
             if item is None:
                 continue
-            seen.append(item.provider_item_id)
+            seen.append(item)
             try:
                 if await engine._upsert_item_if_changed(session, run, item):
                     part.upserted += 1

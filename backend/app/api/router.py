@@ -58,6 +58,7 @@ from app.interfaces.http import (
     chat,
     chat_ws_ticket,
     collections,
+    connector_access,
     connector_discovery,
     connector_platform,
     connector_sync,
@@ -165,6 +166,7 @@ api_router.include_router(billing_webhooks.router)
 protected_router.include_router(connector_platform.router)
 protected_router.include_router(connector_discovery.router)
 protected_router.include_router(connectors.router)
+protected_router.include_router(connector_access.router)
 protected_router.include_router(connector_sync.router)
 protected_router.include_router(chat.router)
 protected_router.include_router(chat_ws_ticket.router)

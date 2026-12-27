@@ -149,6 +149,9 @@ class ProviderRegistration(BaseModel):
     config_schema: dict[str, Any] = Field(default_factory=dict)
     oauth: ProviderOAuthConfig | None = None
     enabled_by_default: bool = Field(default=True)
+    # The adapter puts ``access`` on its items. New connections then follow the source's
+    # permissions from the start; other providers only record.
+    reports_access: bool = False
 
     @field_validator("key")
     @classmethod

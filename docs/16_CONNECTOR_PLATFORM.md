@@ -242,6 +242,13 @@ Provider-specific code must stay in connector adapters. Shared ingestion and
 chat services should depend only on `documents`, chunks, citations, and
 provider-neutral source references.
 
+## Source Access
+
+A connector can report who may open an item (`NormalizedExternalItem.access`) and who is in a
+group (`fetch_group_members`). The sync stores access in the page transaction, also for items whose
+text did not change, and reads the groups before the run completes. `docs/22` describes how the
+policy of the connection enforces it, `docs/39` how a connector reports it.
+
 ## Security Boundaries
 
 Connector operations must:

@@ -5972,6 +5972,121 @@
         }
       }
     },
+    "/api/v1/connectors/{connection_id}/source-access": {
+      "get": {
+        "tags": ["connectors"],
+        "summary": "Get Source Access",
+        "description": "How many of the connection's documents each member can see in the source.",
+        "operationId": "get_source_access_api_v1_connectors__connection_id__source_access_get",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceAccessReportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["connectors"],
+        "summary": "Set Source Access",
+        "description": "Follow the source's permissions, only record them, or open the source to everyone.",
+        "operationId": "set_source_access_api_v1_connectors__connection_id__source_access_put",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceAccessPolicyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceAccessPolicyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/connectors/{connection_id}/sync-jobs": {
       "post": {
         "tags": ["connectors"],
@@ -53033,6 +53148,25 @@
         ],
         "title": "DocumentVersionResponse"
       },
+      "DocumentsByModeResponse": {
+        "properties": {
+          "public_in_source": {
+            "type": "integer",
+            "title": "Public In Source"
+          },
+          "restricted": {
+            "type": "integer",
+            "title": "Restricted"
+          },
+          "unknown": {
+            "type": "integer",
+            "title": "Unknown"
+          }
+        },
+        "type": "object",
+        "required": ["public_in_source", "restricted", "unknown"],
+        "title": "DocumentsByModeResponse"
+      },
       "DomainCheckResponse": {
         "properties": {
           "id": {
@@ -62615,6 +62749,36 @@
         "type": "object",
         "required": ["notification_id", "is_read"],
         "title": "MarkReadResponse"
+      },
+      "MemberAccessResponse": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "readable_documents": {
+            "type": "integer",
+            "title": "Readable Documents"
+          }
+        },
+        "type": "object",
+        "required": ["user_id", "name", "email", "readable_documents"],
+        "title": "MemberAccessResponse"
       },
       "MemoryPreferenceResponse": {
         "properties": {
@@ -78454,6 +78618,107 @@
           "rationale"
         ],
         "title": "SloSuggestion"
+      },
+      "SourceAccessPolicy": {
+        "type": "string",
+        "enum": ["record_only", "enforced", "open"],
+        "title": "SourceAccessPolicy"
+      },
+      "SourceAccessPolicyRequest": {
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/SourceAccessPolicy"
+          }
+        },
+        "type": "object",
+        "required": ["policy"],
+        "title": "SourceAccessPolicyRequest"
+      },
+      "SourceAccessPolicyResponse": {
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "title": "Connection Id"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/SourceAccessPolicy"
+          }
+        },
+        "type": "object",
+        "required": ["connection_id", "policy"],
+        "title": "SourceAccessPolicyResponse"
+      },
+      "SourceAccessReportResponse": {
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "title": "Connection Id"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/SourceAccessPolicy"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "documents_by_mode": {
+            "$ref": "#/components/schemas/DocumentsByModeResponse"
+          },
+          "people": {
+            "type": "integer",
+            "title": "People"
+          },
+          "people_matched": {
+            "type": "integer",
+            "title": "People Matched"
+          },
+          "groups": {
+            "type": "integer",
+            "title": "Groups"
+          },
+          "groups_never_read": {
+            "type": "integer",
+            "title": "Groups Never Read"
+          },
+          "oldest_group_read_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Group Read At"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/MemberAccessResponse"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "members_total": {
+            "type": "integer",
+            "title": "Members Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connection_id",
+          "policy",
+          "documents",
+          "documents_by_mode",
+          "people",
+          "people_matched",
+          "groups",
+          "groups_never_read",
+          "oldest_group_read_at",
+          "members",
+          "members_total"
+        ],
+        "title": "SourceAccessReportResponse"
       },
       "SourceFreshnessRecord": {
         "properties": {

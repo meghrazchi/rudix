@@ -73,7 +73,11 @@ def build_default_provider_registry() -> ProviderRegistry:
         _google_drive_provider(),
         _microsoft_sharepoint_onedrive_provider(),
         _notion_provider(),
-        *(module.REGISTRATION for module in discover_provider_modules("registration")),
+        # Self-contained packages must report access (docs/39_BUILDING_A_CONNECTOR.md).
+        *(
+            module.REGISTRATION.model_copy(update={"reports_access": True})
+            for module in discover_provider_modules("registration")
+        ),
     ):
         registry.register(provider)
     return registry

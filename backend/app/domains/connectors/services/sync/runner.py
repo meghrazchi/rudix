@@ -286,6 +286,7 @@ class SyncRunner:
                 return await self._cancelled(scope, ctx)
             if not ctx.incremental and not await self._tombstone_unseen(scope, ctx):
                 return await self._cancelled(scope, ctx)
+            await self.engine.access.refresh_groups(scope, ctx)
             return await self._complete(scope, ctx)
         except lease.LeaseLostError:
             raise

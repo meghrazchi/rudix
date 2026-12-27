@@ -67,6 +67,10 @@ UNRESOLVED_ALLOWLIST: dict[str, str] = {
     "(reviewed, not exported)",
     "20261216_0002": "dynamic parts are index and constraint names; the table is always "
     "evaluation_results (reviewed, registered as no_change)",
+    "20261227_0001": "one helper replaces the item_type check of external_items and "
+    "external_item_tombstones (reviewed, both are registered as no_change)",
+    "20261227_0002": "create helper and RLS statements for the four new source access tables "
+    "(reviewed, not exported); connector_connections is registered as no_change",
 }
 SNAPSHOT = Path(__file__).parent / "fixtures" / "portability_schema_snapshot.json"
 

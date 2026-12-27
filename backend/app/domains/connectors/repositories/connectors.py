@@ -96,6 +96,7 @@ class ConnectorRepository:
         created_by_user_id: UUID | None = None,
         external_account_id: str | None = None,
         auth_config: dict | None = None,
+        source_access_policy: str = "record_only",
     ) -> ConnectorConnection:
         connection = ConnectorConnection(
             organization_id=organization_id,
@@ -106,6 +107,7 @@ class ConnectorRepository:
             display_name=display_name.strip(),
             status=ConnectorConnectionStatus.active.value,
             auth_config_json=auth_config or {},
+            source_access_policy=str(source_access_policy),
         )
         session.add(connection)
         await session.flush()

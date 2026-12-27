@@ -77,6 +77,10 @@ class ConnectorConnection(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "status IN ('active', 'disabled', 'error', 'revoked')",
             name="connector_connections_status_allowed",
         ),
+        CheckConstraint(
+            "source_access_policy IN ('record_only', 'enforced', 'open')",
+            name="source_access_policy_allowed",
+        ),
         Index("idx_connector_connections_org_provider", "organization_id", "provider_id"),
         Index("idx_connector_connections_collection_id", "collection_id"),
     )
@@ -116,6 +120,10 @@ class ConnectorConnection(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Whether the source decides who sees its items (``app.auth.source_access``).
+    source_access_policy: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="record_only", server_default="record_only"
+    )
 
     organization = relationship("Organization")
     provider = relationship("ConnectorProvider", back_populates="connections")

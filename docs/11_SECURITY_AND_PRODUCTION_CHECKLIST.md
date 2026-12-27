@@ -458,6 +458,10 @@ Connector operations must also enforce:
   `CONNECTOR_ROLLOUT_STAGE`) must be explicit in staging/production
 - connector health should remain visible through the admin health endpoint even
   when the rollout is disabled
+- source access: connections with the policy `enforced` hide a synced document from members the
+  source does not show it to, and unknown access stays closed (`docs/22`, "Source Access"). Review
+  the report (`GET /connectors/{id}/source-access`) before switching an older connection. Rolling
+  back migration `20261227_0002` removes the protection: disconnect such sources first
 - no provider-specific bypasses in RAG, chat, citation, agent, or MCP adapters
 - sync-trigger, sync-start, sync-success, sync-failure, source-selection, source-deletion, disconnect, and permission-change events must be audit logged with safe metadata only
 - authorization decisions and conflicts should be recorded with safe org-scoped metadata only; do not persist raw prompts, raw source text, tokens, or credential material in those records

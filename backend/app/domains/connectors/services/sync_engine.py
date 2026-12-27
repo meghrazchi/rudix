@@ -26,6 +26,7 @@ from app.domains.connectors.services.provider_adapter import (
     SyncAdapterRegistry,
     default_sync_adapter_registry,
 )
+from app.domains.connectors.services.sync.access import SyncAccessWriter
 from app.domains.connectors.services.sync.common import (
     DEFAULT_PAGE_SIZE,
     FILE_ITEM_TYPES,
@@ -90,6 +91,7 @@ class ConnectorSyncEngine:
         self.fetcher = SyncFetcher(self)
         self.differ = SyncDiffer(self)
         self.writer = SyncWriter(self)
+        self.access = SyncAccessWriter(self)
 
     # -- jobs -------------------------------------------------------------------
 

@@ -3809,6 +3809,12 @@ organization-scoped:
   connection metadata only.
 - `POST /connectors/{connection_id}/refresh`: refreshes expired OAuth tokens
   through the shared lifecycle service and records safe audit metadata.
+- `GET /connectors/{connection_id}/source-access` (owner/admin): the source access policy,
+  documents by access mode, people and groups with how many match a member, the oldest group
+  read, and per member (`limit` up to 100, `offset`) how many documents the source shows them.
+- `PUT /connectors/{connection_id}/source-access` (owner/admin) with
+  `{"policy": "record_only" | "enforced" | "open"}`: changes the policy and is audited. A
+  connection of another organization answers `404`.
 - `POST /connectors/{connection_id}/disconnect`: revokes remote tokens when the
   provider supports revocation, marks the local credential revoked, disables
   connector sync jobs, and writes an audit event.

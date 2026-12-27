@@ -1858,6 +1858,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connectors/{connection_id}/source-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Source Access
+         * @description How many of the connection's documents each member can see in the source.
+         */
+        get: operations["get_source_access_api_v1_connectors__connection_id__source_access_get"];
+        /**
+         * Set Source Access
+         * @description Follow the source's permissions, only record them, or open the source to everyone.
+         */
+        put: operations["set_source_access_api_v1_connectors__connection_id__source_access_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connectors/{connection_id}/sync-jobs": {
         parameters: {
             query?: never;
@@ -16794,6 +16818,15 @@ export interface components {
              */
             created_at: string;
         };
+        /** DocumentsByModeResponse */
+        DocumentsByModeResponse: {
+            /** Public In Source */
+            public_in_source: number;
+            /** Restricted */
+            restricted: number;
+            /** Unknown */
+            unknown: number;
+        };
         /** DomainCheckResponse */
         DomainCheckResponse: {
             /** Id */
@@ -20113,6 +20146,17 @@ export interface components {
             notification_id: string;
             /** Is Read */
             is_read: boolean;
+        };
+        /** MemberAccessResponse */
+        MemberAccessResponse: {
+            /** User Id */
+            user_id: string;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string;
+            /** Readable Documents */
+            readable_documents: number;
         };
         /** MemoryPreferenceResponse */
         MemoryPreferenceResponse: {
@@ -26014,6 +26058,44 @@ export interface components {
             unit: string;
             /** Rationale */
             rationale: string;
+        };
+        /**
+         * SourceAccessPolicy
+         * @enum {string}
+         */
+        SourceAccessPolicy: "record_only" | "enforced" | "open";
+        /** SourceAccessPolicyRequest */
+        SourceAccessPolicyRequest: {
+            policy: components["schemas"]["SourceAccessPolicy"];
+        };
+        /** SourceAccessPolicyResponse */
+        SourceAccessPolicyResponse: {
+            /** Connection Id */
+            connection_id: string;
+            policy: components["schemas"]["SourceAccessPolicy"];
+        };
+        /** SourceAccessReportResponse */
+        SourceAccessReportResponse: {
+            /** Connection Id */
+            connection_id: string;
+            policy: components["schemas"]["SourceAccessPolicy"];
+            /** Documents */
+            documents: number;
+            documents_by_mode: components["schemas"]["DocumentsByModeResponse"];
+            /** People */
+            people: number;
+            /** People Matched */
+            people_matched: number;
+            /** Groups */
+            groups: number;
+            /** Groups Never Read */
+            groups_never_read: number;
+            /** Oldest Group Read At */
+            oldest_group_read_at: string | null;
+            /** Members */
+            members: components["schemas"]["MemberAccessResponse"][];
+            /** Members Total */
+            members_total: number;
         };
         /**
          * SourceFreshnessRecord
@@ -33014,6 +33096,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectorDiagnosticsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_source_access_api_v1_connectors__connection_id__source_access_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceAccessReportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_source_access_api_v1_connectors__connection_id__source_access_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceAccessPolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceAccessPolicyResponse"];
                 };
             };
             /** @description Validation Error */
