@@ -35,7 +35,10 @@ import { Button } from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/Tabs";
 import { getConnectorSetup } from "@/lib/api/connector-setup";
 import { listSyncConflicts, type SyncJob } from "@/lib/api/connector-sync";
-import { getPermissionReview } from "@/lib/api/connectors";
+import {
+  getPermissionReview,
+  type ConnectorConnectionDetail,
+} from "@/lib/api/connectors";
 import { queryKeys } from "@/lib/api/query";
 
 /** Interval and name of the schedule, its state when off, and how many more. */
@@ -78,6 +81,16 @@ function NextSyncFact({ at }: { at: string | null }) {
   if (!at) return <>{t("notScheduled")}</>;
   if (new Date(at) <= new Date()) return <>{t("dueNow")}</>;
   return <RelativeDate value={at} />;
+}
+
+/** The page for a new key; a source with an OAuth sign-in has none. */
+function keySignInHref(
+  connection: ConnectorConnectionDetail,
+): string | undefined {
+  const { auth_type: authType } = connection.provider.capabilities;
+  return ["api_token", "service_account"].includes(authType)
+    ? `/connectors/new/${encodeURIComponent(connection.provider_key)}?connection=${encodeURIComponent(connection.id)}`
+    : undefined;
 }
 
 /** One connected source: its state in the header, sync, conflicts, access. */
@@ -127,6 +140,13 @@ export function ConnectorConnectionDetailPage({
     );
   }
 
+  const menu = (
+    <ConnectionMenu
+      name={connection.display_name}
+      reconnectHref={keySignInHref(connection)}
+      actions={actions}
+    />
+  );
   const setup = setupQuery.data;
   const setupPanel = setup ? (
     <ConnectionSetup
@@ -141,9 +161,7 @@ export function ConnectorConnectionDetailPage({
       <DetailTemplate
         title={connection.display_name}
         back={{ href: CONNECTIONS_HREF, label: t("back") }}
-        actions={
-          <ConnectionMenu name={connection.display_name} actions={actions} />
-        }
+        actions={menu}
       >
         {actions.error ? (
           <p role="alert" className="text-app-danger text-sm">
@@ -196,7 +214,7 @@ export function ConnectorConnectionDetailPage({
                 ? t("actions.starting")
                 : t("actions.syncNow")}
           </Button>
-          <ConnectionMenu name={connection.display_name} actions={actions} />
+          {menu}
         </>
       }
       facts={[

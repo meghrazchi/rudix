@@ -47,6 +47,13 @@ export type ProviderConfigSchema = {
   additionalProperties?: boolean;
 };
 
+export type ProviderKeySignIn = Overlay<
+  Schemas["ProviderKeySignIn"],
+  { settings: string[] }
+>;
+
+export type SignInField = Schemas["SignInField"];
+
 // The schema types these as free-form strings and objects; the UI narrows them.
 export type ProviderCapabilities = Overlay<
   Schemas["ProviderCapabilitiesResponse"],
@@ -55,7 +62,11 @@ export type ProviderCapabilities = Overlay<
 
 export type ProviderSummary = Overlay<
   Schemas["ProviderSummaryResponse"],
-  { capabilities: ProviderCapabilities; config_schema: ProviderConfigSchema }
+  {
+    capabilities: ProviderCapabilities;
+    config_schema: ProviderConfigSchema;
+    sign_in?: ProviderKeySignIn | null;
+  }
 >;
 
 export type ProvidersListResponse = Overlay<

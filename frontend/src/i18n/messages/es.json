@@ -5158,7 +5158,8 @@
         "url": "Use una URL http(s) completa.",
         "id": "Introduzca solo los ID, sin espacios ni barras.",
         "number": "Introduce un número.",
-        "range": "Introduce un número entre {min} y {max}."
+        "range": "Introduce un número entre {min} y {max}.",
+        "format": "Esto no parece completo. Compruebe si faltan o sobran caracteres."
       },
       "basics": {
         "connectionName": "Nombre de la conexión"
@@ -5223,6 +5224,28 @@
           "permission_import_behavior": {
             "label": "Importación de permisos",
             "description": "Define si se importan los permisos directos para las citas."
+          }
+        },
+        "amazon_s3": {
+          "access_key_id": {
+            "label": "ID de clave de acceso",
+            "description": "De un usuario de IAM que solo puede leer este bucket."
+          },
+          "secret_access_key": {
+            "label": "Clave de acceso secreta",
+            "description": "AWS la muestra una sola vez, al crear la clave."
+          },
+          "region": {
+            "label": "Región",
+            "description": "Dónde está el bucket, por ejemplo eu-central-1."
+          },
+          "bucket": {
+            "label": "Bucket",
+            "description": "Solo el nombre, sin s3:// ni carpeta."
+          },
+          "prefix": {
+            "label": "Carpeta (opcional)",
+            "description": "Sincronizar solo esta carpeta, por ejemplo handbook/2026. Déjelo vacío para todo el bucket."
           }
         }
       },
@@ -5322,6 +5345,10 @@
         },
         "microsoft-sharepoint-onedrive": {
           "description": "Conecte sitios, bibliotecas, carpetas y contenido de OneDrive de Microsoft 365 con su origen y permisos."
+        },
+        "amazon_s3": {
+          "description": "Lee los documentos de un bucket o una carpeta de Amazon S3.",
+          "instruction": "Cree un usuario de IAM sin acceso a la consola, asígnele la política de abajo con el nombre de su bucket y cree una clave de acceso para él."
         }
       },
       "connect": {
@@ -5347,6 +5374,28 @@
         "step4Title": "Añadir la aplicación al servidor",
         "step4Instruction": "copia el ID y el secreto de cliente de la aplicación en este ajuste del backend y reinícialo:",
         "readOnlyNote": "Rudix nunca cambia nada en {provider}."
+      },
+      "key": {
+        "consoleLink": "Abrir {provider}",
+        "policyTitle": "Política para copiar",
+        "policySubtitle": "Los permisos mínimos que necesita la conexión",
+        "policyCopy": "Copiar política",
+        "submit": "Conectar",
+        "resubmit": "Guardar nueva clave",
+        "next": "La clave se prueba una vez y se guarda cifrada. Después nadie puede leerla aquí.",
+        "reconnectTitle": "Nueva clave para {provider}",
+        "reconnectDescription": "Los ajustes y documentos de esta conexión se conservan.",
+        "reconnectBack": "Volver a la conexión",
+        "errorTitle": "Sin conexión",
+        "errors": {
+          "fields_not_valid": "Uno de los valores no es válido.",
+          "settings_not_valid": "Uno de los ajustes no es válido.",
+          "key_refused": "La fuente rechazó la clave. Compruebe que esté completa y activa.",
+          "key_not_allowed": "La clave funciona, pero no puede leer lo que eligió.",
+          "key_check_failed": "No se pudo comprobar la clave.",
+          "source_unavailable": "La fuente no respondió. Inténtelo más tarde.",
+          "source_busy": "La fuente está ocupada. Inténtelo de nuevo en un minuto."
+        }
       }
     }
   },

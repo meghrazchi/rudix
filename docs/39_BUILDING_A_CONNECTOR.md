@@ -37,6 +37,22 @@ a code exchange that repeats scope or state (`exchange_sends`), a refresh withou
 documents it) or with extra headers (`token_request_headers`), and several ways to give a token back (`revoke_style`). Do not add a client
 of your own for these.
 
+### Key instead of OAuth
+
+For a provider without OAuth, leave out `oauth` and declare `sign_in=ProviderKeySignIn(...)`; the
+setup page and both routes are built from it. `amazon_s3` is the example.
+
+- `api_token` has the one field `api_token`. `service_account` has any fields, which the adapter gets
+  together as `service_account_json`.
+- Each field has a `title`, `help`, `secret`, `max_length`, and a `pattern` that Python and JavaScript
+  read the same way. Mark every value that opens something as `secret`.
+- `settings` names optional settings the first check needs, because they limit what the key may read.
+- `instruction` is one or two sentences; `policy` is the least-privilege policy to copy.
+- The key is tried with `discover_sources` when there is a `source_field`, otherwise with one
+  `list_items` call. Error texts of the adapter are shown to the admin and must not hold the key.
+- Texts in the six languages: `connectors.setup.fields.<key>` and `connectors.setup.providers.<key>`.
+- The simulated service gives its key in `key_fields`.
+
 ### Memory
 
 One adapter object serves all organizations. Keep nothing on it, on its helpers, or in a module,

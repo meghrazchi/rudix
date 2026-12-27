@@ -84,6 +84,7 @@ CONNECTOR_CLIENTS = {
     for provider in (
         "asana",
         "azure_devops",
+        "amazon_s3",
         "box",
         "docusign",
         "dropbox",
