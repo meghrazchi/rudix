@@ -92,9 +92,13 @@ be read again, and the one after it is a full pass, which removes what is no lon
   files the repository is asked at most once a minute.
 - **No emails.** Bitbucket shows an address only when asked about exactly that address (a filter of
   the member list, for workspace administrators). The connector does not know the addresses of the people
-  in Rudix, so it cannot ask, and people are known by their Bitbucket id only. As long as Rudix matches
-  people by email, documents of private repositories are open to owners and admins of the
-  organization only, unless an admin opens the source for everybody.
+  in Rudix, so it cannot ask. Members link their own Bitbucket account (Profile, Linked accounts);
+  Rudix then keeps their Bitbucket id. Without a link, documents of private repositories are open to
+  owners and admins of the organization only, unless an admin opens the source for everybody.
+- **Linking and permissions.** Bitbucket gives every token the permissions of the consumer, so the
+  consent page of a member shows all three. Rudix makes one call (`/user`) and forgets the token at once.
+  Because Bitbucket takes no token back, the access stays listed in the member's App authorizations
+  until they remove it.
 
 ## Limits
 

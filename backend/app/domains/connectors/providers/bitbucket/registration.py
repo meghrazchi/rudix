@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderExportFormat,
@@ -40,6 +41,8 @@ REGISTRATION = ProviderRegistration(
         ),
     ),
     reports_access=True,
+    # Bitbucket gives every token the permissions of the consumer, whatever is asked for.
+    account_link=ProviderAccountLink(scopes=("account",)),
     source_field="repositories",
     app_console_url="https://bitbucket.org/account/workspaces/",
     config_schema={

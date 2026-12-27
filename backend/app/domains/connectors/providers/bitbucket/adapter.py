@@ -8,7 +8,12 @@ from datetime import UTC, datetime
 
 import httpx
 
-from app.domains.connectors.providers.bitbucket.access import item_access, parse_group_id, readers
+from app.domains.connectors.providers.bitbucket.access import (
+    item_access,
+    own_account,
+    parse_group_id,
+    readers,
+)
 from app.domains.connectors.providers.bitbucket.client import (
     API_PATH,
     HOST,
@@ -82,6 +87,10 @@ class BitbucketAdapter(ConnectorProviderAdapter):
 
     def _client(self, credential: dict) -> BitbucketClient:
         return BitbucketClient(str(credential.get("access_token") or ""), transport=self._transport)
+
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        async with self._client(decrypted_credential) as client:
+            return own_account(await client.get_object("/user"))
 
     async def _next_page(
         self,

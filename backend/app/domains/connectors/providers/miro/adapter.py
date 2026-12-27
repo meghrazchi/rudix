@@ -13,7 +13,7 @@ from uuid import UUID
 import httpx
 
 from app.domains.connectors.providers.miro import groups
-from app.domains.connectors.providers.miro.access import board_access
+from app.domains.connectors.providers.miro.access import board_access, own_account
 from app.domains.connectors.providers.miro.boards import (
     is_gone,
     open_board,
@@ -197,6 +197,11 @@ class MiroConnectorAdapter(ConnectorProviderAdapter):
                 memory=self._directory,
                 credential=decrypted_credential,
             )
+
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        team_id = team_id_of(decrypted_credential)
+        async with self._client(decrypted_credential) as client:
+            return own_account(await client.get("/v1/oauth-token"), team_id)
 
     async def discover_sources(
         self,

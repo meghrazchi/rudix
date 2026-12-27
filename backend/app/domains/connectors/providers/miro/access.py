@@ -11,12 +11,22 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.domains.connectors.providers.miro.config import is_number
 from app.domains.connectors.schemas.access import AccessPrincipal, ItemAccess
 
 BOARD_PREFIX = "board:"
 TEAM_PREFIX = "team:"
 ORGANIZATION = "organization"
 _OPEN = frozenset({"view", "comment", "edit"})
+
+
+def own_account(context: Mapping[str, Any], team_id: str) -> str | None:
+    """The person of a token, only when it is for the connected team."""
+    team, user = context.get("team"), context.get("user")
+    if not isinstance(team, dict) or not isinstance(user, dict) or str(team.get("id")) != team_id:
+        return None
+    user_id = str(user.get("id"))
+    return user_id if is_number(user_id) else None
 
 
 def board_access(board: Mapping[str, Any], team_id: str) -> ItemAccess:

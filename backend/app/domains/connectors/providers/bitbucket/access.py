@@ -44,17 +44,22 @@ def item_access(mode: str, key: str) -> ItemAccess:
     return ItemAccess.unknown()
 
 
+def own_account(user: Any) -> str | None:
+    """The id readers have, for an active person; apps and teams are other types."""
+    if (
+        not isinstance(user, dict)
+        or user.get("type") != "user"
+        or user.get("account_status", "active") != "active"
+    ):
+        return None
+    return plain_uuid(user.get("uuid"))
+
+
 def readers(permissions: Iterable[Mapping[str, Any]]) -> tuple[AccessPrincipal, ...]:
     """People who may read; apps are left out. No email: Bitbucket does not show it here."""
-    found = set()
-    for entry in permissions:
-        user = entry.get("user")
-        if (
-            isinstance(user, dict)
-            and user.get("type") == "user"
-            and user.get("account_status", "active") == "active"
-            and entry.get("permission") in _CAN_READ
-            and (user_id := plain_uuid(user.get("uuid")))
-        ):
-            found.add(user_id)
+    found = {
+        user_id
+        for entry in permissions
+        if entry.get("permission") in _CAN_READ and (user_id := own_account(entry.get("user")))
+    }
     return tuple(AccessPrincipal.user(user_id) for user_id in sorted(found))

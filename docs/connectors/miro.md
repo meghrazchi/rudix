@@ -63,9 +63,13 @@ scopes. An address is used only for internal users (`organization_internal_admin
 `organization_internal_user`), whose domain the organization has claimed and verified. Guests,
 external users, and deactivated people are never matched by address.
 
-**Without them** (any other plan, or a sign-in that is no company admin) nobody can be matched,
-so synced documents stay closed. An administrator can then decide in Rudix not to apply the
-source's access to this connection.
+**Without them** (any other plan, or a sign-in that is no company admin) people link their own Miro
+account (Profile, Linked accounts). They choose the connected team at the sign-in; an account in
+another team is refused. A team that lets only admins install apps has to allow the app first.
+
+Miro keeps one token per person, app, and team, and a new sign-in ends the earlier one. Rudix
+therefore offers no link to owners, admins, and the person who made the connection. Nobody else
+should link the account the connection uses, or the source has to be connected again.
 
 Members of the board, team and organization are read again after every sync. When they cannot be
 read, the stored members stay for at most seven days. Access through a Space (project), or given

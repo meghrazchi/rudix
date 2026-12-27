@@ -9,12 +9,14 @@ from typing import Any
 import httpx
 import pytest
 
+from app.domains.connectors.providers.bitbucket.adapter import BitbucketAdapter
 from app.domains.connectors.providers.box.adapter import BoxConnectorAdapter
 from app.domains.connectors.providers.dropbox.adapter import DropboxAdapter
 from app.domains.connectors.providers.github.adapter import GitHubAdapter
 from app.domains.connectors.providers.gitlab.adapter import GitLabAdapter
 from app.domains.connectors.providers.jira.adapter import JiraConnectorAdapter
 from app.domains.connectors.providers.microsoft_teams.adapter import MicrosoftTeamsAdapter
+from app.domains.connectors.providers.miro.adapter import MiroConnectorAdapter
 from app.domains.connectors.providers.monday.adapter import MondayConnectorAdapter
 from app.domains.connectors.providers.salesforce.adapter import SalesforceConnectorAdapter
 from app.domains.connectors.providers.servicenow.adapter import ServiceNowConnectorAdapter
@@ -111,6 +113,22 @@ CASES: dict[str, tuple[Any, dict[str, Any], str, dict[str, Any], str, list[dict[
         {"account_id": "dbid:ann", "disabled": False},
         "dbid:ann",
         [{"disabled": True}],
+    ),
+    "bitbucket": (
+        BitbucketAdapter,
+        {},
+        "https://api.bitbucket.org/2.0/user",
+        {"type": "user", "uuid": f"{{{TENANT}}}", "account_status": "active"},
+        TENANT,
+        [{"type": "team"}, {"type": "app_user"}, {"account_status": "closed"}, {"uuid": "ann"}],
+    ),
+    "miro": (
+        MiroConnectorAdapter,
+        {"team_id": "77"},
+        "https://api.miro.com/v1/oauth-token",
+        {"team": {"id": "77"}, "user": {"id": "1001"}},
+        "1001",
+        [{"team": {"id": "78"}}, {"team": None}, {"user": None}, {"user": {"id": None}}],
     ),
     "monday": (
         MondayConnectorAdapter,

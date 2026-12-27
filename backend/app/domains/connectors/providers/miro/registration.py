@@ -5,6 +5,7 @@ from app.domains.connectors.providers.miro.config import (
     MAX_BOARDS,
     MAX_MB,
 )
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderOAuthConfig,
@@ -79,6 +80,11 @@ REGISTRATION = ProviderRegistration(
     },
     source_field="boards",
     reports_access=True,
+    account_link=ProviderAccountLink(
+        # No scope is needed to name the person; Miro shows what is set on the app.
+        # One token per person, app, and team: a second sign-in ends the first one.
+        shares_grant=True,
+    ),
     app_console_url="https://miro.com/app/settings/user-profile/apps",
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://miro.com/oauth/authorize",
