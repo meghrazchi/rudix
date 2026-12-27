@@ -63,6 +63,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Dropbox](./connectors/dropbox.md)
 - [Egnyte](./connectors/egnyte.md)
 - [Figma](./connectors/figma.md)
+- [Canva](./connectors/canva.md)
 - [Freshdesk](./connectors/freshdesk.md)
 - [Freshservice](./connectors/freshservice.md)
 - [Front](./connectors/front.md)
