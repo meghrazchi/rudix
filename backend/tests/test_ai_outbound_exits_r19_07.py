@@ -82,6 +82,7 @@ CLIENTS = {
 CONNECTOR_CLIENTS = {
     f"domains/connectors/providers/{provider}/client.py"
     for provider in (
+        "airtable",
         "asana",
         "azure_devops",
         "amazon_s3",
