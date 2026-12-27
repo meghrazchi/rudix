@@ -17,7 +17,7 @@ from app.application.agents.run_access import visible_run_or_404
 from app.application.ai_security.activity_sources import SharedContent, emit_share
 from app.application.ai_security.outbound_points import check_share
 from app.application.ai_security.outbound_texts import leaves
-from app.auth.dependencies import require_roles
+from app.auth.dependencies import require_permission, require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.clients import redis_client as redis_module
 from app.core.config import settings
@@ -43,6 +43,7 @@ from app.interfaces.http.outbound_refusal import refuse_or_continue
 from app.models.agent import AgentRun
 from app.models.ai_activity import AudienceKind, DestinationType
 from app.models.enums import AgentRunStatus, OrganizationRole
+from app.models.permissions import PermissionType
 from app.rate_limit import RateLimitScope, enforce_rate_limit
 
 _logger = get_logger("agent.api")
@@ -54,6 +55,23 @@ agent_run_worker_repository = AgentRunWorkerRepository()
 audit_log_service = AuditLogService()
 usage_repository = UsageRepository()
 agent_trace_service = AgentTraceService()
+
+AgentUser = Annotated[
+    AuthenticatedPrincipal, Depends(require_permission(PermissionType.agents_use))
+]
+
+
+async def _require_run_editor(principal: AgentUser) -> AuthenticatedPrincipal:
+    """Viewers start and read their runs; cancelling, exporting, and sharing need more."""
+    if {role.strip().lower() for role in principal.roles} == {OrganizationRole.viewer.value}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient role for requested operation",
+        )
+    return principal
+
+
+AgentRunEditor = Annotated[AuthenticatedPrincipal, Depends(_require_run_editor)]
 
 
 class AgentRunCreateRequest(BaseModel):
@@ -382,17 +400,7 @@ def _to_approval_queue_item(approval: Any, run_objective: str | None) -> AgentAp
 async def create_agent_run(
     payload: AgentRunCreateRequest,
     request: Request,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
-            )
-        ),
-    ],
+    principal: AgentUser,
     _: Annotated[None, Depends(enforce_rate_limit(RateLimitScope.chat))],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AgentRunCreateResponse:
@@ -482,17 +490,7 @@ async def create_agent_run(
 @router.get("/runs/{run_id}", response_model=AgentRunDetailResponse)
 async def get_agent_run(
     run_id: str,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
-            )
-        ),
-    ],
+    principal: AgentUser,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AgentRunDetailResponse:
     _feature_enabled()
@@ -551,17 +549,7 @@ async def get_agent_run(
 
 @router.get("/runs", response_model=AgentRunListResponse)
 async def list_agent_runs(
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
-            )
-        ),
-    ],
+    principal: AgentUser,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
     limit: int = 20,
     offset: int = 0,
@@ -613,16 +601,7 @@ async def list_agent_runs(
 async def cancel_agent_run(
     run_id: str,
     request: Request,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-            )
-        ),
-    ],
+    principal: AgentRunEditor,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AgentRunDetailResponse:
     _feature_enabled()
@@ -736,17 +715,7 @@ _STREAM_DESCRIPTION = (
 async def stream_agent_run(
     run_id: str,
     request: Request,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
-            )
-        ),
-    ],
+    principal: AgentUser,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StreamingResponse:
     _feature_enabled()
@@ -1208,17 +1177,7 @@ async def _load_run_with_relations(
 )
 async def get_agent_run_trace(
     run_id: str,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
-            )
-        ),
-    ],
+    principal: AgentUser,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> dict[str, Any]:
     """Return the sanitized trace timeline for an agent run."""
@@ -1238,16 +1197,7 @@ async def get_agent_run_trace(
 @router.get("/runs/{run_id}/trace/export", response_model=dict)
 async def export_agent_run_trace(
     run_id: str,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-            )
-        ),
-    ],
+    principal: AgentRunEditor,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> dict[str, Any]:
     """Return safe-for-support trace metadata with all sensitive content redacted."""
@@ -1268,16 +1218,7 @@ async def share_agent_run_trace(
     run_id: str,
     payload: AgentTraceShareRequest,
     request: Request,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-            )
-        ),
-    ],
+    principal: AgentRunEditor,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AgentTraceShareResponse:
     """Create a time-limited share token for an agent run trace."""

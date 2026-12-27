@@ -3197,6 +3197,10 @@ opened.
 
 ### POST `/agent/runs`
 
+The agent run routes and `POST /agent/workflows/preview` need the `agents:use` permission (owner,
+admin, member, viewer, reviewer, developer, or a custom role with it). Viewers cannot cancel,
+export or share a run.
+
 Creates and executes an agent run. `agentic_mode` must be explicitly `true`.
 Validation, roles, rate limit, and the `agent_runs` quota are the same in both execution
 modes (`AGENT_RUN_EXECUTION`, R06-13):
@@ -3399,8 +3403,8 @@ cost, spec token cap). Both are additive.
 
 ### GET `/agent/runs/{run_id}/stream`
 
-Server-Sent Events for one run (R06-13; replaces the 0.5.0 `501`). Same roles as
-`GET /agent/runs/{run_id}` (owner, admin, member, viewer) and the same feature flag. The
+Server-Sent Events for one run (R06-13; replaces the 0.5.0 `501`). Same permission as
+`GET /agent/runs/{run_id}` (`agents:use`) and the same feature flag. The
 owner rule above applies.
 
 Frames use the 0.5.0 framing of `POST /chat/query/stream`:

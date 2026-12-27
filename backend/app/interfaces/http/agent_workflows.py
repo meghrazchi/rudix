@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from app.auth.dependencies import require_roles
+from app.auth.dependencies import require_permission
 from app.core.config import settings
 from app.domains.agents.schemas import AgentPlanPreviewResponse, AgentRuntimeRequest
 from app.domains.agents.services import WorkflowPlannerService
@@ -15,7 +15,7 @@ from app.domains.agents.services.workflow_planner_service import (
     WorkflowAction,
     WorkflowType,
 )
-from app.models.enums import OrganizationRole
+from app.models.permissions import PermissionType
 
 router = APIRouter(prefix="/agent/workflows", tags=["agent-workflows"])
 
@@ -44,14 +44,7 @@ async def preview_workflow_plan(
     payload: WorkflowPlanRequest,
     _: Annotated[
         None,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
-            )
-        ),
+        Depends(require_permission(PermissionType.agents_use)),
     ],
 ) -> AgentPlanPreviewResponse:
     _feature_enabled()

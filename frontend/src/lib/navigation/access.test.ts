@@ -11,6 +11,7 @@ import {
   visibleNavItems,
 } from "@/lib/navigation/access";
 import { navItem } from "@/lib/navigation/definition";
+import { ROLE_PERMISSIONS } from "@/lib/role-permissions";
 
 function session(
   role: AppRole = "member",
@@ -133,6 +134,18 @@ describe("listed pages", () => {
     expect(keys({ session: session("reviewer") })).toContain("pipeline");
     // The link still opens for everyone in the workspace.
     expect(denyReason(navItem("pipeline"), session("member"))).toBeNull();
+  });
+
+  it("offers agent tasks to every role that may run agents", () => {
+    // Mirrors `agents:use` in backend/app/models/permissions.py.
+    for (const [role, permissions] of Object.entries(ROLE_PERMISSIONS)) {
+      const mayRun = permissions.has("agents:use");
+      const as = session(role as AppRole);
+      expect(keys({ session: as }).includes("agentTasks"), role).toBe(mayRun);
+      expect(denyReason(navItem("agentTasks"), as) === null, role).toBe(mayRun);
+    }
+    expect(ROLE_PERMISSIONS.reviewer.has("agents:use")).toBe(true);
+    expect(ROLE_PERMISSIONS.developer.has("agents:use")).toBe(true);
   });
 
   it("hides a page only when its flag is known to be off", () => {
