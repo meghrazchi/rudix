@@ -6056,7 +6056,20 @@
       "aria": "Estado de error",
       "conflict": "Conflicto de solicitud",
       "invalidSession": "La sesión no es válida",
-      "unableToLoad": "No se puede cargar"
+      "unableToLoad": "No se puede cargar",
+      "messages": {
+        "401": "Tu sesión ya no es válida. Vuelve a iniciar sesión.",
+        "403": "No tienes permiso para esto. Cambia de organización o pregunta a un administrador.",
+        "404": "No se encontró. Actualiza la página y comprueba la selección.",
+        "409": "Algo ha cambiado mientras tanto. Actualiza la página e inténtalo de nuevo.",
+        "413": "El archivo es demasiado grande. Reduce su tamaño e inténtalo de nuevo.",
+        "415": "Este tipo de archivo no es compatible. Usa otro tipo de archivo.",
+        "503": "El servicio no está disponible en este momento. Inténtalo en breve.",
+        "server": "Algo ha fallado en el servidor. Inténtalo de nuevo.",
+        "unexpected": "No se pudo mostrar esta parte. Inténtalo de nuevo.",
+        "feature_not_available": "Esta función está desactivada aquí. Pide a un administrador que la active.",
+        "plan_limit_exceeded": "Has llegado al límite de tu plan. Cambia de plan o reduce el uso."
+      }
     },
     "forbidden": {
       "aria": "Estado de acceso prohibido",
@@ -9272,7 +9285,7 @@
     "typeToConfirm": "Escribe «{text}» para confirmar",
     "loading": "Cargando",
     "noDataYet": "Aún no hay datos",
-    "vsPreviousPeriod": "vs. periodo anterior",
+    "vsPreviousPeriod": "en comparación con el periodo anterior",
     "chart": {
       "showChart": "Mostrar gráfico",
       "showTable": "Mostrar como tabla"
@@ -9298,7 +9311,8 @@
       "unsavedChanges": "Hay cambios sin guardar",
       "discard": "Descartar",
       "save": "Guardar cambios"
-    }
+    },
+    "vsBefore": "vs. antes"
   },
   "nav": {
     "items": {

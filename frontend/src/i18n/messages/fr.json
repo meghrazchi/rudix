@@ -6056,7 +6056,20 @@
       "aria": "État d’erreur",
       "conflict": "Conflit de requête",
       "invalidSession": "La session n’est pas valide",
-      "unableToLoad": "Chargement impossible"
+      "unableToLoad": "Chargement impossible",
+      "messages": {
+        "401": "Votre session n’est plus valide. Reconnectez-vous.",
+        "403": "Vous n’avez pas l’autorisation nécessaire. Changez d’organisation ou contactez un administrateur.",
+        "404": "Élément introuvable. Actualisez la page et vérifiez votre sélection.",
+        "409": "Quelque chose a changé entre-temps. Actualisez la page et réessayez.",
+        "413": "Le fichier est trop volumineux. Réduisez sa taille et réessayez.",
+        "415": "Ce type de fichier n’est pas pris en charge. Utilisez un autre type.",
+        "503": "Le service est momentanément indisponible. Réessayez dans un instant.",
+        "server": "Une erreur est survenue sur le serveur. Réessayez.",
+        "unexpected": "Cette partie n’a pas pu être affichée. Réessayez.",
+        "feature_not_available": "Cette fonction est désactivée ici. Demandez à un administrateur de l’activer.",
+        "plan_limit_exceeded": "La limite de votre offre est atteinte. Changez d’offre ou réduisez l’utilisation."
+      }
     },
     "forbidden": {
       "aria": "État d’accès interdit",
@@ -9272,7 +9285,7 @@
     "typeToConfirm": "Saisissez « {text} » pour confirmer",
     "loading": "Chargement",
     "noDataYet": "Pas encore de données",
-    "vsPreviousPeriod": "vs période précédente",
+    "vsPreviousPeriod": "par rapport à la période précédente",
     "chart": {
       "showChart": "Afficher le graphique",
       "showTable": "Afficher en tableau"
@@ -9298,7 +9311,8 @@
       "unsavedChanges": "Des modifications ne sont pas enregistrées",
       "discard": "Annuler les modifications",
       "save": "Enregistrer les modifications"
-    }
+    },
+    "vsBefore": "vs avant"
   },
   "nav": {
     "items": {

@@ -5929,7 +5929,20 @@
       "aria": "Error state",
       "conflict": "Request conflict",
       "invalidSession": "Session is not valid",
-      "unableToLoad": "Unable to load"
+      "unableToLoad": "Unable to load",
+      "messages": {
+        "401": "Your session is not valid. Sign in again.",
+        "403": "You do not have permission for this action. Switch organization or contact an administrator.",
+        "404": "The requested resource was not found. Refresh and verify the selected resource.",
+        "409": "The request conflicts with current state. Refresh the page and try again.",
+        "413": "The uploaded file is too large. Reduce file size and retry.",
+        "415": "The uploaded file type is not supported. Use a supported file type and retry.",
+        "503": "The service is temporarily unavailable. Retry shortly.",
+        "server": "Something went wrong on the server. Try again.",
+        "unexpected": "This part could not be shown. Try again.",
+        "feature_not_available": "This feature is turned off here. Ask an admin to turn it on.",
+        "plan_limit_exceeded": "Your plan limit has been reached. Upgrade your plan or reduce usage to continue."
+      }
     },
     "forbidden": {
       "aria": "Forbidden state",
@@ -9145,7 +9158,7 @@
     "typeToConfirm": "Type “{text}” to confirm",
     "loading": "Loading",
     "noDataYet": "No data yet",
-    "vsPreviousPeriod": "vs. previous period",
+    "vsPreviousPeriod": "compared with the period before",
     "chart": {
       "showChart": "Show chart",
       "showTable": "Show as table"
@@ -9171,7 +9184,8 @@
       "unsavedChanges": "You have unsaved changes",
       "discard": "Discard",
       "save": "Save changes"
-    }
+    },
+    "vsBefore": "vs. before"
   },
   "nav": {
     "items": {

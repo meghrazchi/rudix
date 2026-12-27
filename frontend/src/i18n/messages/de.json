@@ -6056,7 +6056,20 @@
       "aria": "Fehlerzustand",
       "conflict": "Anfragekonflikt",
       "invalidSession": "Sitzung ist ungültig",
-      "unableToLoad": "Laden nicht möglich"
+      "unableToLoad": "Laden nicht möglich",
+      "messages": {
+        "401": "Ihre Sitzung ist nicht mehr gültig. Melden Sie sich erneut an.",
+        "403": "Dafür fehlt Ihnen die Berechtigung. Wechseln Sie die Organisation oder fragen Sie einen Admin.",
+        "404": "Das wurde nicht gefunden. Laden Sie die Seite neu und prüfen Sie Ihre Auswahl.",
+        "409": "Inzwischen hat sich etwas geändert. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+        "413": "Die Datei ist zu groß. Verkleinern Sie sie und versuchen Sie es noch einmal.",
+        "415": "Dieser Dateityp wird nicht unterstützt. Verwenden Sie einen anderen Dateityp.",
+        "503": "Der Dienst ist gerade nicht erreichbar. Versuchen Sie es gleich noch einmal.",
+        "server": "Auf dem Server ist etwas schiefgelaufen. Versuchen Sie es noch einmal.",
+        "unexpected": "Dieser Teil konnte nicht angezeigt werden. Versuchen Sie es noch einmal.",
+        "feature_not_available": "Diese Funktion ist hier ausgeschaltet. Bitten Sie einen Admin, sie einzuschalten.",
+        "plan_limit_exceeded": "Das Limit Ihres Tarifs ist erreicht. Wechseln Sie den Tarif oder verringern Sie die Nutzung."
+      }
     },
     "forbidden": {
       "aria": "Zustand „Verboten“",
@@ -9272,7 +9285,7 @@
     "typeToConfirm": "Zum Bestätigen „{text}“ eingeben",
     "loading": "Wird geladen",
     "noDataYet": "Noch keine Daten",
-    "vsPreviousPeriod": "ggü. Vorzeitraum",
+    "vsPreviousPeriod": "im Vergleich zum Zeitraum davor",
     "chart": {
       "showChart": "Diagramm anzeigen",
       "showTable": "Als Tabelle anzeigen"
@@ -9298,7 +9311,8 @@
       "unsavedChanges": "Es gibt nicht gespeicherte Änderungen",
       "discard": "Verwerfen",
       "save": "Änderungen speichern"
-    }
+    },
+    "vsBefore": "zu vorher"
   },
   "nav": {
     "items": {

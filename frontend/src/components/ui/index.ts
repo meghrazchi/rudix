@@ -28,5 +28,10 @@ export { Switch } from "@/components/ui/Switch";
 export { Tabs } from "@/components/ui/Tabs";
 export type { TabItem } from "@/components/ui/Tabs";
 export { useTabParam } from "@/components/ui/use-tab-param";
+export {
+  useUrlFilter,
+  useUrlPage,
+  useUrlState,
+} from "@/components/ui/use-url-state";
 export { EmptyState } from "@/components/states/EmptyState";
 export { SkeletonBlock as Skeleton } from "@/components/states/SkeletonBlock";

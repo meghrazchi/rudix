@@ -116,7 +116,7 @@ export function StatTile({
           {change ? (
             <p
               className={clsx(
-                "mt-1 flex items-center gap-1 text-sm",
+                "mt-1 flex min-w-0 items-center gap-1 text-sm whitespace-nowrap",
                 change.good === undefined
                   ? "text-app-ink-subtle"
                   : change.good
@@ -126,9 +126,15 @@ export function StatTile({
             >
               <ChangeIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
               {change.label}
-              <span className="text-app-ink-subtle">
-                {t("vsPreviousPeriod")}
+              {/* One line in the narrowest tile: short words, in full on hover. */}
+              <span
+                aria-hidden="true"
+                title={t("vsPreviousPeriod")}
+                className="text-app-ink-subtle min-w-0 truncate text-xs"
+              >
+                {t("vsBefore")}
               </span>
+              <span className="sr-only">{t("vsPreviousPeriod")}</span>
             </p>
           ) : null}
         </>

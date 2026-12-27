@@ -3,7 +3,11 @@ import { useTranslations } from "next-intl";
 import { NetworkErrorState } from "@/components/states/NetworkErrorState";
 import { RateLimitState } from "@/components/states/RateLimitState";
 import { RetryAction } from "@/components/states/RetryAction";
-import { getApiErrorMessage, isApiClientError } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  hasStandardMessage,
+  isApiClientError,
+} from "@/lib/api/errors";
 import { extractRequestIdFromError, sanitizeRequestId } from "@/lib/forbidden";
 
 type ErrorStateProps = {
@@ -37,14 +41,31 @@ function resolveTitle(params: {
   return params.t("error.unableToLoad");
 }
 
-function resolveDescription(params: {
-  description?: string;
-  error?: unknown;
-}): string {
-  if (params.description) {
-    return params.description;
+const KNOWN_STATUSES = [401, 403, 404, 409, 413, 415, 503] as const;
+
+/**
+ * The words for an error. The standard texts of the API client are English, so
+ * they are translated here; an error that brings its own words keeps them. A
+ * failed schema check or a TypeError is for developers and never shown.
+ */
+function describeError(
+  error: unknown,
+  t: ReturnType<typeof useTranslations<"states">>,
+): string {
+  if (!isApiClientError(error)) {
+    const ownWords =
+      error instanceof Error && error.name === "Error" ? error.message : "";
+    return ownWords || t("error.messages.unexpected");
   }
-  return getApiErrorMessage(params.error);
+  if (!hasStandardMessage(error)) return getApiErrorMessage(error);
+  if (error.code === "feature_not_available") {
+    return t("error.messages.feature_not_available");
+  }
+  if (error.code === "plan_limit_exceeded") {
+    return t("error.messages.plan_limit_exceeded");
+  }
+  const status = KNOWN_STATUSES.find((known) => known === error.status);
+  return t(`error.messages.${status ?? "server"}`);
 }
 
 export function ErrorState({
@@ -81,7 +102,7 @@ export function ErrorState({
   }
 
   const resolvedTitle = resolveTitle({ title, error, t });
-  const resolvedDescription = resolveDescription({ description, error });
+  const resolvedDescription = description ?? describeError(error, t);
   const safeRequestId = sanitizeRequestId(
     requestId ?? extractRequestIdFromError(error),
   );

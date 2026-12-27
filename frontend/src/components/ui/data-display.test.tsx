@@ -44,6 +44,10 @@ describe("StatTile", () => {
     );
     expect(screen.getByRole("link")).toHaveTextContent("1,204");
     expect(screen.getByText("+12%")).toHaveClass("text-app-success");
+    expect(screen.getByText("vs. before")).toHaveAttribute(
+      "title",
+      "compared with the period before",
+    );
     expect(container.querySelector("polyline")).not.toBeNull();
   });
 
