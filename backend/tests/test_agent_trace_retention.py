@@ -33,7 +33,8 @@ NOW = datetime(2026, 12, 27, 3, 30, tzinfo=UTC)
 
 
 async def _org(session: AsyncSession, *, retain_days: int | None, state: str | None = None) -> UUID:
-    org = Organization(name="Trace retention", slug=f"trace-retention-{uuid4().hex}")
+    unique = uuid4().hex
+    org = Organization(name=f"Trace retention {unique}", slug=f"trace-retention-{unique}")
     if state is not None:
         org.lifecycle_state = state
     session.add(org)
