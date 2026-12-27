@@ -94,6 +94,7 @@ CONNECTOR_CLIENTS = {
         "docusign",
         "dropbox",
         "dynamics_365",
+        "egnyte",
         "figma",
         "freshdesk",
         "freshservice",

@@ -61,6 +61,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Confluence](./connectors/confluence.md)
 - [DocuSign](./connectors/docusign.md)
 - [Dropbox](./connectors/dropbox.md)
+- [Egnyte](./connectors/egnyte.md)
 - [Figma](./connectors/figma.md)
 - [Freshdesk](./connectors/freshdesk.md)
 - [Freshservice](./connectors/freshservice.md)
