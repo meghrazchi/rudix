@@ -137,6 +137,22 @@
     ],
     "total_tokens": 73
    },
+   "structured": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 386,
+      "chunk_hash": "8c989ab54cf7d4953453561a2d553cb018c84fb7097cf7504a86e3c08ce28435",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 3,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 73
+     }
+    ],
+    "total_tokens": 73
+   },
    "token_fixed": {
     "chunk_count": 1,
     "chunks": [
