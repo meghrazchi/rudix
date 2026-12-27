@@ -315,7 +315,7 @@ async def test_delta_site_rejects_bad_queue_entries(monkeypatch: pytest.MonkeyPa
     _install(monkeypatch, {})
     with pytest.raises(ValueError, match="drive:<drive_id>"):
         await MicrosoftSharePointOneDriveConnectorAdapter().delta_sync(
-            cursor={"drive_queue": ["folder:x:y"], "drive_index": 0},
+            cursor={"drive_queue": ["folder:x:y"], "drive_index": 0, "links": {}},
             provider_source_id="site:s1",
             decrypted_credential=CRED,
             page_size=5,

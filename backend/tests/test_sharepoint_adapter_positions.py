@@ -198,3 +198,12 @@ async def test_what_is_downloaded(
     title, stored_kind, conversion = want
     assert found == (b"bytes", title, stored_kind)
     assert graph.requests[-1].url.params.get("format", "") == conversion
+
+
+@pytest.mark.asyncio
+async def test_older_site_position_needs_a_full_pass() -> None:
+    cursor = {"drive_queue": ["drive:d1", "drive:d2"], "drive_index": 1, "drive_cursor": {}}
+    page = await MicrosoftSharePointOneDriveConnectorAdapter().delta_sync(
+        **_call(cursor, site_ids=["site:s1"])
+    )
+    assert page.full_pass_needed

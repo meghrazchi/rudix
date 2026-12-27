@@ -690,6 +690,9 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
         """
         state = dict(cursor or {})
         links: dict[str, str] = dict(state.get("links") or {})
+        if delta and state and "links" not in state:
+            # A position from before links were kept: it would never move on.
+            return _Walk([], full_pass_needed=True)
         finished = bool(state.get("done"))
         if finished and not delta:
             return _Walk([])
