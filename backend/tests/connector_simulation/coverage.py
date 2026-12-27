@@ -263,7 +263,10 @@ def render() -> str:
     for key in keys:
         simulation = SIMULATIONS[key]("probe")
         pages = dict.fromkeys((*simulation.docs, *simulation.sign_in.docs))
-        lines.append(f"- {names[key]}: {', '.join(f'<{page}>' for page in pages)}")
+        # An address may be followed by a note, such as the version that was read.
+        parts = [page.partition(" ") for page in pages]
+        links = ", ".join(f"<{address}> {note}".rstrip() for address, _, note in parts)
+        lines.append(f"- {names[key]}: {links}")
     return "\n".join(lines) + "\n"
 
 
