@@ -459,16 +459,92 @@ async def test_folders_above_the_nearest_one_limit_too(desk: FakeFreshservice) -
     assert ids(items["article:5"].access) == ["agents:2"]
 
 
-async def test_one_closed_sub_folder_list_does_not_close_other_downloads(
+@pytest.mark.parametrize(
+    "answer",
+    [httpx.Response(403, json={"code": "folder_access_denied"}), httpx.Response(404)],
+)
+async def test_a_listed_child_of_an_unanswered_parent_is_unknown(
+    desk: FakeFreshservice, answer: httpx.Response
+) -> None:
+    desk.below = {21: [{"id": 22, "ancestry": "21"}]}
+    desk.folders[22] = folder(22)
+    desk.listed = [20, 21, 22]
+    desk.articles[5] = article(5, folder=22)
+    desk.fail["/solutions/folders/21/sub-folders"] = answer
+
+    items, _ = await full(desk.adapter(), credential())
+    download = await desk.adapter().download_file_content(
+        provider_item_id="article:5", mime_type=None, decrypted_credential=credential()
+    )
+
+    # Nobody can tell which folders lie below the unanswered one.
+    assert {items[f"article:{n}"].access.mode for n in (1, 2, 5)} == {UNKNOWN}
+    assert isinstance(download, Download) and download.access.mode is UNKNOWN
+
+
+async def test_an_unanswered_category_does_not_close_the_next_one(
     desk: FakeFreshservice,
 ) -> None:
-    desk.fail["/solutions/folders/21/sub-folders"] = httpx.Response(
-        403, json={"code": "folder_access_denied"}
-    )
+    desk.categories.append({"id": 11, "workspace_id": 2})
+    desk.folders[30] = folder(30, category_id=11)
+    desk.articles[5] = article(5, folder=30)
+    desk.fail["/solutions/folders/21/sub-folders"] = httpx.Response(404)
+
+    items, _ = await full(desk.adapter(), credential())
+
+    assert items["article:1"].access.mode is UNKNOWN
+    assert items["article:5"].access.mode is PUBLIC
+
+
+async def test_half_a_folder_list_is_not_used(
+    desk: FakeFreshservice, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    desk.categories.append({"id": 11, "workspace_id": 2})
+    desk.folders[30] = folder(30, category_id=11)
+    desk.articles[5] = article(5, folder=30)
+    original = desk.route
+
+    def refuse_page_two(path: str, query: dict[str, str]) -> httpx.Response:
+        if path == "/solutions/folders" and query["category_id"] == "10" and query["page"] == "2":
+            return httpx.Response(403, json={"code": "folder_access_denied"})
+        return original(path, query)
+
+    monkeypatch.setattr(desk, "route", refuse_page_two)
+
+    items, _ = await full(desk.adapter(), credential(), page_size=1)
+
+    assert set(items) == {"article:5"}
+
+
+@pytest.mark.parametrize("category", [None, "10"])
+async def test_a_folder_that_names_no_category_is_unknown(
+    desk: FakeFreshservice, category: object
+) -> None:
+    desk.below = {21: [{"id": 22, "ancestry": "21"}]}
+    desk.listed = [20, 21]
+    desk.folders[22] = folder(22, category_id=category)
+    desk.articles[5] = article(5, folder=22)
+
+    items, _ = await full(desk.adapter(), credential())
     download = await desk.adapter().download_file_content(
-        provider_item_id="article:1", mime_type=None, decrypted_credential=credential()
+        provider_item_id="article:5", mime_type=None, decrypted_credential=credential()
     )
-    assert isinstance(download, Download) and download.access.mode is PUBLIC
+
+    assert items["article:5"].access.mode is UNKNOWN
+    assert isinstance(download, Download) and download.access.mode is UNKNOWN
+
+
+@pytest.mark.parametrize("row", [{"id": 22}, {"id": 22, "ancestry": ""}])
+async def test_a_subfolder_that_names_no_parent_is_unknown(
+    desk: FakeFreshservice, row: dict
+) -> None:
+    desk.below = {21: [row]}
+    desk.folders[22] = folder(22)
+    desk.articles[5] = article(5, folder=22)
+
+    items, _ = await full(desk.adapter(), credential())
+
+    assert items["article:5"].access.mode is UNKNOWN
 
 
 async def test_only_the_nearest_folder_named_in_an_ancestry(desk: FakeFreshservice) -> None:

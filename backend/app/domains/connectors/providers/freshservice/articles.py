@@ -49,6 +49,8 @@ class Walk:
     # Folders the key may not open, and folders whose articles were read.
     refused: int = 0
     opened: int = 0
+    # A ``sub-folders`` call of this category gave no answer: nobody's place is proven.
+    unproven: bool = False
 
 
 def start() -> Walk:
@@ -69,6 +71,9 @@ def in_workspace(record: dict[str, Any], workspace: int) -> bool:
 
 
 def _facts(folder: dict[str, Any]) -> list[Any]:
+    """A folder that does not name its category has no provable place: all facts unknown."""
+    if type(folder.get("category_id")) is not int:
+        return [None] * 4
     names = ("visibility", "department_ids", "group_ids", "requester_group_ids")
     return [folder.get(name) for name in names]
 
@@ -107,7 +112,10 @@ async def _page(
 
 
 def plan(walk: Walk, space: Space, in_portal: bool) -> dict[str, ItemAccess]:
-    """Who may read each folder of the category: its own visibility and that of all above."""
+    """Who may read each folder of the category: its own visibility and that of all above.
+    When a place is not proven, a folder may lie below any other one, so all are unknown."""
+    if walk.unproven:
+        return dict.fromkeys(walk.folders, ItemAccess.unknown())
     return {number: _planned(walk, number, space, in_portal) for number in walk.folders}
 
 
@@ -138,10 +146,7 @@ def _check_size(walk: Walk) -> None:
 
 
 async def _sub_folders(client: FreshserviceClient, number: int) -> list[dict[str, Any]]:
-    try:
-        return await client.whole(f"{_API}/folders/{number}/sub-folders", "sub_folders")
-    except FreshserviceNotFoundError:
-        return []
+    return await client.whole(f"{_API}/folders/{number}/sub-folders", "sub_folders")
 
 
 async def step(
@@ -188,14 +193,19 @@ async def step(
                 ["articles", int(number), access.model_dump(mode="json"), 1, None]
                 for number, access in plan(walk, space, entry[1]).items()
             ]
-            walk.folders, walk.above = {}, {}
+            walk.folders, walk.above, walk.unproven = {}, {}, False
         else:
             found, ahead = await _articles_step(client, walk, entry, workspace, page_size)
-    except FreshserviceFolderDeniedError:
-        walk.refused += 1
-    except FreshserviceNotFoundError:
-        if kind == "categories":
+    except (FreshserviceFolderDeniedError, FreshserviceNotFoundError) as exc:
+        if isinstance(exc, FreshserviceFolderDeniedError):
+            walk.refused += 1
+        elif kind == "categories":
             raise
+        if kind == "sub":
+            walk.unproven = True
+        elif kind == "folders":
+            # Half a category: nothing of it may carry over into the next one.
+            walk.folders, walk.above, walk.unproven = {}, {}, False
     walk.queue = ahead + rest
     return found
 
@@ -270,11 +280,8 @@ async def category_tree(client: FreshserviceClient, category: int) -> Tree:
         walk.folders.update({str(row["id"]): _facts(row) for row in rows})
         _check_size(walk)
     for listed in list(walk.folders):
-        try:
-            rows = await _sub_folders(client, int(listed))
-        except FreshserviceFolderDeniedError:
-            continue
-        for row in rows:
+        # Without this answer no place is proven; the caller takes that as unknown.
+        for row in await _sub_folders(client, int(listed)):
             walk.above[str(row["id"])] = _ancestors(row)
         _check_size(walk)
     for missing in [value for value in walk.above if value not in walk.folders]:

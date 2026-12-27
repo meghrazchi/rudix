@@ -67,6 +67,8 @@ redirects and the addresses in `link` headers are not followed. Resetting the ke
 | Departments or requester groups, category in no portal | nobody |
 | Visibility missing or unknown, or its list of ids missing | unknown (closed) |
 | A folder above that cannot be read, or an `ancestry` that cannot be understood | unknown (closed) |
+| A folder that does not name its category | unknown (closed) |
+| Any `sub-folders` call of the category refused or answered with 404 | the whole category unknown (closed) |
 
 A subfolder is readable only by those whom it and every folder above it allow. "Everyone" means
 every member of your Rudix organization: connect only a help desk whose requesters are your own
@@ -96,7 +98,10 @@ address opens documents only to the Rudix member it belongs to. There is no acco
 - A sync that would remove at least 20 and at least half of the known articles (or tickets)
   removes none and asks for a full pass. A full pass reads each missing item by id first.
 - A folder that the key may not open (`folder_access_denied`) is left out and its articles are
-  removed. When every folder is refused, the run fails.
+  removed. When every folder is refused, the run fails. When only the list of its subfolders is
+  refused, the whole category stays closed to everyone, because any folder of it could lie below
+  that one. When the folder list of a category breaks off, that category is left out. A timeout or
+  server error ends the run and removes nothing.
 
 ## Limits
 
