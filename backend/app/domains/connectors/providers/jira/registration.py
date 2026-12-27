@@ -80,7 +80,7 @@ REGISTRATION = ProviderRegistration(
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://auth.atlassian.com/authorize",
         token_endpoint="https://auth.atlassian.com/oauth/token",
-        revoke_endpoint="https://auth.atlassian.com/oauth/token/revoke",
+        revoke_endpoint="https://auth.atlassian.com/oauth/revoke",
         accessible_resources_endpoint="https://api.atlassian.com/oauth/token/accessible-resources",
         default_scopes=(
             "read:jira-work",
