@@ -2351,6 +2351,25 @@ export interface components {
             prompt_format_version?: number | null;
         };
         /**
+         * OutdatedSourceRecord
+         * @description A source found by the search that a newer version, readable for the person, replaces.
+         */
+        OutdatedSourceRecord: {
+            /** Document Id */
+            document_id: string;
+            /** Filename */
+            filename: string;
+            /** Current Document Id */
+            current_document_id: string;
+            /** Current Filename */
+            current_filename: string;
+            /**
+             * Removed
+             * @default false
+             */
+            removed: boolean;
+        };
+        /**
          * PipelineDepthRecord
          * @description The question's complexity level and signals, and the adaptive decisions taken.
          */
@@ -2584,7 +2603,8 @@ export interface components {
          *     ``unavailable`` is true when the graph could not be read (the answer used the reranked
          *     context as it was). ``superseded_document_ids`` are top sources moved after their
          *     successor. ``injection_dropped_count`` counts related chunks left out because their text
-         *     matched a prompt-injection pattern.
+         *     matched a prompt-injection pattern. ``outdated`` names the newer version of a source, and
+         *     ``copies_removed_count`` counts texts left out because a copy already gave them.
          */
         RelatedSourcesRecord: {
             /**
@@ -2609,6 +2629,13 @@ export interface components {
              * @default 0
              */
             injection_dropped_count: number;
+            /**
+             * Copies Removed Count
+             * @default 0
+             */
+            copies_removed_count: number;
+            /** Outdated */
+            outdated?: components["schemas"]["OutdatedSourceRecord"][];
             /** Sources */
             sources?: components["schemas"]["RelatedSourceRecord"][];
         };

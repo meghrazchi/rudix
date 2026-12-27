@@ -497,6 +497,15 @@ Connector operations must also enforce:
   `get_related_documents` and `explain_relation` require `graph:view` and view access to the
   given documents, treat an unviewable document as missing, return no chunk text, and report a
   disabled or failing graph as `tool_unavailable` without the cause
+- Relations between files (on by default, PostgreSQL): `document_relations` and
+  `document_link_keys` have the strict tenant policy, and every query names the organization.
+  Chat uses a related document only when the person may read it (including connector source
+  permissions), it is in the scope of the question, and AI Protect does not hold it back,
+  checked at every step of a version chain. A relation comes from document text, which is
+  untrusted: another person's file that claims to replace a document never removes that
+  document's text from an answer, and a passage with instructions is dropped. Names and mentions
+  are stored as hashes; a document number also as a short label, and a relation keeps the words
+  that prove it (at most 200 characters), shown only to people who may read both documents
 - Deleting a document removes its graph data too (1.4.0, R14-04): evidence, aliases, entity
   relations, its `Document` node, chunks, extraction runs and every document relation, and
   the collection, folder and topic nodes left without members, all bound to the document's

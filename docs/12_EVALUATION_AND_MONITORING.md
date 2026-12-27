@@ -2328,6 +2328,11 @@ on only when the nightly run with expansion on shows related document recall up 
 citation accuracy and refusal accuracy within `paired_accuracy_tolerance` of the run with it off
 (the R12-11 paired comparison). Record both runs in `docs/roadmap/` when that happens.
 
+File relations in the chat context (`CHAT_RELATION_CONTEXT_ENABLED`) are on by default on the
+strength of an offline benchmark (`backend/scripts/graph_relations_benchmark.py`, no model):
+better rank, no outdated text first, fewer tokens. `docs/roadmap/KNOWLEDGE_GRAPH_PLAN.md` has the
+numbers and what they do not prove. A live nightly comparison with the switch on and off is open.
+
 Relation graph metrics and alerts: docs/21 "Observability of the relation graph".
 
 ### Judge (1.8.0, R18-06)

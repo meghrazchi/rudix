@@ -70,6 +70,8 @@ def _factory(session: AsyncSession) -> Callable[[], _SessionScope]:
 def graph(monkeypatch: pytest.MonkeyPatch) -> QueryFakeGraph:
     fake = QueryFakeGraph()
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    # These tests cover the reads from Neo4j; test_stored_relations_* cover PostgreSQL.
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     monkeypatch.setattr(settings, "neo4j_database", "neo4j")
     monkeypatch.setattr(settings, "graph_relation_cache_ttl_seconds", 0)
     monkeypatch.setattr(neo4j_module, "_neo4j_driver", fake)
@@ -320,6 +322,7 @@ async def test_relation_tools_are_unavailable_without_the_graph(
 ) -> None:
     w = await _world(db_session, "a", "b")
     monkeypatch.setattr(settings, "enterprise_graph_enabled", False)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     for tool, arguments in (
         ("get_related_documents", {"document_id": w.id("a")}),
         ("explain_relation", {"from_document_id": w.id("a"), "to_document_id": w.id("b")}),
@@ -593,9 +596,15 @@ async def test_selection_offers_graph_tools_only_with_the_graph_and_flag(
     compare = select_tools(_loop_registry(), _selection(mode=AgentRuntimeMode.compare))
     assert "explain_relation" in compare.tool_names
     monkeypatch.setattr(settings, "enterprise_graph_enabled", False)
-    assert "graph_rag" not in flags_to_resolve()
+    # Relations between documents are in PostgreSQL: only the path tool needs Neo4j.
+    assert "graph_rag" in flags_to_resolve()
     graph_off = select_tools(_loop_registry(), _selection())
-    assert graph_off.excluded["get_related_documents"] == "unavailable"
+    assert "get_related_documents" in graph_off.tool_names
+    assert graph_off.excluded["explain_relation"] == "unavailable"
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
+    assert "graph_rag" not in flags_to_resolve()
+    relations_off = select_tools(_loop_registry(), _selection())
+    assert relations_off.excluded["get_related_documents"] == "unavailable"
 
 
 async def test_handler_rejects_a_principal_without_a_valid_user_id() -> None:

@@ -84,7 +84,18 @@ from app.models.custom_role import CustomRole, CustomRolePermission
 from app.models.data_scope import DataScopeAssignment, DataScopeLabel, DataScopeMetadataRule
 from app.models.document import Document, DocumentChunk, DocumentPage
 from app.models.document_processing import DocumentProcessingStage, DocumentStageArtifact
-from app.models.document_reference import DocumentReference, ReferenceMatchKind, ReferenceStatus
+from app.models.document_reference import (
+    DocumentReference,
+    ReferenceIntent,
+    ReferenceMatchKind,
+    ReferenceStatus,
+)
+from app.models.document_relation import (
+    DocumentLinkKey,
+    LinkKind,
+    LinkRole,
+    StoredDocumentRelation,
+)
 from app.models.document_version import DocumentVersion
 from app.models.email import EmailDeliveryLog, UserNotificationPreference
 from app.models.evaluation import (
@@ -211,6 +222,7 @@ __all__ = [
     "DataScopeMetadataRule",
     "Document",
     "DocumentChunk",
+    "DocumentLinkKey",
     "DocumentMetadata",
     "DocumentPage",
     "DocumentProcessingStage",
@@ -244,6 +256,8 @@ __all__ = [
     "Incident",
     "IncidentNote",
     "KnowledgeGap",
+    "LinkKind",
+    "LinkRole",
     "MessageFeedback",
     "MetadataAuditLog",
     "MetadataField",
@@ -287,6 +301,7 @@ __all__ = [
     "RagProfile",
     "RagProfileCollectionOverride",
     "RagProfileVersion",
+    "ReferenceIntent",
     "ReferenceMatchKind",
     "ReferenceStatus",
     "ReportEvent",
@@ -301,6 +316,7 @@ __all__ = [
     "SourceAclMapping",
     "SourceDocument",
     "SourceReference",
+    "StoredDocumentRelation",
     "SyncConflict",
     "UsageEvent",
     "User",

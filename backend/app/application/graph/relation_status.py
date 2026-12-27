@@ -1,6 +1,7 @@
 """Status of the document relation graph for one organization (R14-08).
 
-Counts per relation type and the last change come from the graph; the sync outcomes come
+Counts per relation type and the last change come from the stored relations (from Neo4j while
+``DOCUMENT_RELATIONS_ENABLED`` is off); the sync outcomes come
 from Postgres (``documents.graph_relations_status`` of indexed documents). A graph that
 cannot be read reports ``unavailable`` with empty counts instead of failing the page.
 """
@@ -14,11 +15,13 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.graph.relation_backfill_progress import read_backfill_progress
+from app.core.config import settings
 from app.domains.graph.repositories.document_relation_queries import (
     DocumentRelationQueries,
     GraphReadFailed,
 )
 from app.domains.graph.repositories.document_relation_stats import RelationCounts, relation_counts
+from app.domains.graph.repositories.stored_relation_repository import stored_relation_counts
 from app.domains.graph.schemas.relation_admin import RelationStatusResponse, RelationSyncCounts
 from app.models.document import Document
 from app.models.enums import DocumentStatus, GraphRelationsStatus
@@ -47,9 +50,12 @@ async def _sync_counts(session: AsyncSession, organization_id: UUID) -> Relation
 async def relation_status(session: AsyncSession, organization_id: UUID) -> RelationStatusResponse:
     documents = await _sync_counts(session, organization_id)
     try:
-        if not DocumentRelationQueries().is_available():
+        if settings.document_relations_enabled:
+            counts = RelationCounts(*await stored_relation_counts(session, organization_id))
+        elif not DocumentRelationQueries().is_available():
             raise GraphReadFailed("graph_unavailable")
-        counts = await relation_counts(organization_id)
+        else:
+            counts = await relation_counts(organization_id)
         graph_status: Literal["ok", "unavailable"] = "ok"
     except GraphReadFailed:
         counts = RelationCounts(by_type={}, last_changed_at=None)

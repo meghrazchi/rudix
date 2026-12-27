@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application import outbox
 from app.application.graph.relation_events import (
+    NEO4J_REASONS,
     SYNC_TASK_NAME,
     request_relation_sync,
     request_relation_sync_for_external_item,
@@ -84,12 +85,25 @@ def test_window_end_is_the_end_of_the_current_window() -> None:
     assert window_end(end, 300)[0] == window + 1
 
 
-async def test_nothing_is_queued_while_the_graph_is_off(db_session: AsyncSession) -> None:
+async def test_nothing_is_queued_while_relations_are_off(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     org, user = await _org(db_session)
     document = await _doc(db_session, org, user)
     assert await request_relation_sync(db_session, [document.id], reason="x") == 0
     assert await request_relation_sync_for_external_item(db_session, uuid4(), reason="x") == 0
     assert await _queued(db_session) == []
+
+
+async def test_changes_only_neo4j_reads_queue_nothing_without_it(
+    db_session: AsyncSession,
+) -> None:
+    org, user = await _org(db_session)
+    document = await _doc(db_session, org, user)
+    for reason in NEO4J_REASONS:
+        assert await request_relation_sync(db_session, [document.id], reason=reason) == 0
+    assert await request_relation_sync(db_session, [document.id], reason="new_name") == 1
 
 
 async def test_row_is_delayed_deduped_per_window_and_scoped(

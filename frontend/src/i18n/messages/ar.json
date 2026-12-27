@@ -2899,7 +2899,7 @@
     },
     "relations": {
       "title": "مستندات ذات صلة",
-      "description": "مستندات مرتبطة بهذا المستند عبر المراجع أو الإصدارات أو النسخ المكررة أو المحتوى المشابه. لا تظهر إلا المستندات التي يمكنك فتحها.",
+      "description": "مستندات مرتبطة بهذا المستند عبر المراجع أو الإصدارات أو النسخ أو المرفقات أو المحتوى المشابه. لا تظهر إلا المستندات التي يمكنك فتحها.",
       "viewLabel": "العرض",
       "viewList": "قائمة",
       "viewGraph": "مخطط",
@@ -2909,7 +2909,7 @@
       "forbiddenTitle": "لا يمكنك عرض العلاقات",
       "forbiddenDescription": "يتطلب عرض علاقات المستندات إذن عرض المخطط. اطلب الوصول من المسؤول.",
       "unavailableTitle": "العلاقات غير متاحة",
-      "unavailableDescription": "مخطط علاقات المستندات متوقف أو غير متاح حاليًا.",
+      "unavailableDescription": "العلاقات متوقفة أو لا يمكن قراءتها حاليًا.",
       "previous": "السابق",
       "next": "التالي",
       "depthLabel": "العمق",
@@ -2939,6 +2939,11 @@
         "similar_content": "محتوى مشابه",
         "shares_entities": "كيانات مشتركة",
         "co_cited": "استُشهد بهما معًا",
+        "amends": "يعدّل",
+        "amended_by": "عُدّل بواسطة",
+        "part_of": "مرفق بـ",
+        "has_part": "المرفقات والأجزاء",
+        "same_number": "الرقم نفسه",
         "related": "ذو صلة"
       }
     }
@@ -3659,6 +3664,10 @@
         "addedPassages": "المقاطع المضافة",
         "superseded": "مصادر لها بديل أحدث",
         "injectionDropped": "مقاطع استُبعدت لأسباب أمنية",
+        "copiesRemoved": "نسخ مكررة استُبعدت",
+        "outdatedReplaced": "تستخدم الإجابة <current>{currentName}</current>، وهو الإصدار الأحدث من {old}.",
+        "outdatedNotice": "يوجد إصدار أحدث من {old}: <current>{currentName}</current>.",
+        "usedTitle": "الملفات ذات الصلة المستخدمة",
         "reasons": {
           "supersedes": "يحل محل",
           "superseded_by": "حلّ محله",
@@ -3671,6 +3680,11 @@
           "similar_content": "محتوى مشابه",
           "shares_entities": "كيانات مشتركة",
           "co_cited": "استُشهد بهما معًا",
+          "amends": "يعدّل",
+          "amended_by": "عُدّل بواسطة",
+          "part_of": "مرفق بـ",
+          "has_part": "المرفقات والأجزاء",
+          "same_number": "الرقم نفسه",
           "related": "ذو صلة"
         }
       }

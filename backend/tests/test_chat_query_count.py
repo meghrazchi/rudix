@@ -43,7 +43,9 @@ pytestmark = [pytest.mark.asyncio]
 # organization; the warm budget below is unchanged). Measured: 55.
 # Citation places: +3 for the cited chunks and the pages around them, which give the page the
 # quote is on (+2 for documents indexed with ``source_regions``). Measured: 57.
-GROUNDED_HTTP_QUESTION_STATEMENT_BASELINE = 57
+# File relations: +1 for the relations of the found files (one query for all of them).
+# Measured: 58.
+GROUNDED_HTTP_QUESTION_STATEMENT_BASELINE = 58
 # R05-05 (B2), exit criterion "12 or fewer statements per chat request": with warm caches
 # (Redis up, a second identical question, a login-shaped token whose subject is the user
 # id) the configuration reads, the auth principal snapshot, and the quota policy reads are

@@ -2905,7 +2905,7 @@
     },
     "relations": {
       "title": "Documentos relacionados",
-      "description": "Documentos conectados con este mediante referencias, versiones, duplicados o contenido similar. Solo se muestran los documentos que puede abrir.",
+      "description": "Documentos conectados con este mediante referencias, versiones, copias, adjuntos o contenido similar. Solo se muestran los documentos que puede abrir.",
       "viewLabel": "Vista",
       "viewList": "Lista",
       "viewGraph": "Grafo",
@@ -2915,7 +2915,7 @@
       "forbiddenTitle": "No puede ver las relaciones",
       "forbiddenDescription": "Ver las relaciones de documentos requiere el permiso de ver el grafo. Pida acceso a un administrador.",
       "unavailableTitle": "Las relaciones no están disponibles",
-      "unavailableDescription": "El grafo de relaciones de documentos está desactivado o no se puede acceder a él en este momento.",
+      "unavailableDescription": "Las relaciones están desactivadas o no se pueden leer en este momento.",
       "previous": "Anterior",
       "next": "Siguiente",
       "depthLabel": "Profundidad",
@@ -2945,6 +2945,11 @@
         "similar_content": "Contenido similar",
         "shares_entities": "Comparte entidades",
         "co_cited": "Citados juntos",
+        "amends": "Modifica",
+        "amended_by": "Modificado por",
+        "part_of": "Adjunto a",
+        "has_part": "Adjuntos y partes",
+        "same_number": "Mismo número",
         "related": "Relacionado"
       }
     }
@@ -3665,6 +3670,10 @@
         "addedPassages": "Pasajes añadidos",
         "superseded": "Fuentes con un reemplazo más reciente",
         "injectionDropped": "Pasajes omitidos por seguridad",
+        "copiesRemoved": "Copias repetidas omitidas",
+        "outdatedReplaced": "La respuesta usa <current>{currentName}</current>, la versión más reciente de {old}.",
+        "outdatedNotice": "Hay una versión más reciente de {old}: <current>{currentName}</current>.",
+        "usedTitle": "Archivos relacionados usados",
         "reasons": {
           "supersedes": "Sustituye a",
           "superseded_by": "Sustituido por",
@@ -3677,6 +3686,11 @@
           "similar_content": "Contenido similar",
           "shares_entities": "Comparte entidades",
           "co_cited": "Citados juntos",
+          "amends": "Modifica",
+          "amended_by": "Modificado por",
+          "part_of": "Adjunto a",
+          "has_part": "Adjuntos y partes",
+          "same_number": "Mismo número",
           "related": "Relacionado"
         }
       }

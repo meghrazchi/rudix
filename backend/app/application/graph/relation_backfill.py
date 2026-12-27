@@ -27,6 +27,7 @@ from app.application.graph.relation_backfill_progress import (
 from app.application.graph.relation_events import request_relation_sync
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.settings.graph import document_relations_on
 from app.models.document import Document
 from app.models.enums import DocumentStatus
 
@@ -129,8 +130,8 @@ async def run_backfill_task(
     job_id: UUID,
     after_id: UUID | None,
 ) -> BackfillBatch:
-    """One batch in its own transaction (no-op while the graph is off)."""
-    if not settings.enterprise_graph_enabled:
+    """One batch in its own transaction (no-op while relations are off)."""
+    if not document_relations_on(settings):
         return BackfillBatch(queued=0, next_cursor=None)
     async with session_factory() as session:
         batch = await run_backfill_batch(

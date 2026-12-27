@@ -2778,7 +2778,7 @@
     },
     "relations": {
       "title": "Related documents",
-      "description": "Documents connected to this one by references, versions, duplicates, or similar content. Only documents you can open are shown.",
+      "description": "Documents connected to this one by references, versions, copies, attachments, or similar content. Only documents you can open are shown.",
       "viewLabel": "View",
       "viewList": "List",
       "viewGraph": "Graph",
@@ -2788,7 +2788,7 @@
       "forbiddenTitle": "You cannot view relations",
       "forbiddenDescription": "Viewing document relations needs the graph view permission. Ask an administrator for access.",
       "unavailableTitle": "Relations are not available",
-      "unavailableDescription": "The document relationship graph is turned off or not reachable right now.",
+      "unavailableDescription": "Relations are turned off or cannot be read right now.",
       "previous": "Previous",
       "next": "Next",
       "depthLabel": "Depth",
@@ -2818,6 +2818,11 @@
         "similar_content": "Similar content",
         "shares_entities": "Shares entities",
         "co_cited": "Cited together",
+        "amends": "Amends",
+        "amended_by": "Amended by",
+        "part_of": "Attached to",
+        "has_part": "Attachments and parts",
+        "same_number": "Same number",
         "related": "Related"
       }
     }
@@ -3538,6 +3543,10 @@
         "addedPassages": "Passages added",
         "superseded": "Sources with a newer replacement",
         "injectionDropped": "Passages left out for safety",
+        "copiesRemoved": "Repeated copies left out",
+        "outdatedReplaced": "The answer uses <current>{currentName}</current>, the newer version of {old}.",
+        "outdatedNotice": "A newer version of {old} exists: <current>{currentName}</current>.",
+        "usedTitle": "Related files used",
         "reasons": {
           "supersedes": "Supersedes",
           "superseded_by": "Superseded by",
@@ -3550,6 +3559,11 @@
           "similar_content": "Similar content",
           "shares_entities": "Shares entities",
           "co_cited": "Cited together",
+          "amends": "Amends",
+          "amended_by": "Amended by",
+          "part_of": "Attached to",
+          "has_part": "Attachments and parts",
+          "same_number": "Same number",
           "related": "Related"
         }
       }

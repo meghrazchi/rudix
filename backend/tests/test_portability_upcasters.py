@@ -73,6 +73,8 @@ UNRESOLVED_ALLOWLIST: dict[str, str] = {
     "external_item_tombstones (reviewed, both are registered as no_change)",
     "20261227_0002": "create helper and RLS statements for the four new source access tables "
     "(reviewed, not exported); connector_connections is registered as no_change",
+    "20261228_0002": "RLS statements from a literal list of the two new relation tables "
+    "(reviewed, derived data, not exported); document_references is registered as no_change",
 }
 SNAPSHOT = Path(__file__).parent / "fixtures" / "portability_schema_snapshot.json"
 

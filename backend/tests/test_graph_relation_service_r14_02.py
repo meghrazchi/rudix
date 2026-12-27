@@ -97,6 +97,7 @@ def _rel(org: UUID, t: DocumentRelationType, a: Any, b: Any, **kw: Any) -> Docum
 def graph(monkeypatch: pytest.MonkeyPatch) -> FakeGraph:
     fake = FakeGraph()
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     monkeypatch.setattr(settings, "neo4j_database", "neo4j")
     monkeypatch.setattr(settings, "graph_write_batch_size", 2)
     monkeypatch.setattr(neo4j_module, "_neo4j_driver", fake)
@@ -387,6 +388,7 @@ async def test_graph_unavailable_skips_postgres_and_writes(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(settings, "enterprise_graph_enabled", False)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     org, (d1, _d2, _d3) = await _seed(db_session)
     builder = Builder((T.SUPERSEDES,))
     result = await GraphRelationService([builder]).sync_document(db_session, org, d1)

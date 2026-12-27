@@ -144,8 +144,8 @@ export type ResultCacheRecord = Schemas["ResultCacheRecord"];
 export type RelatedSourceRecord = Schemas["RelatedSourceRecord"];
 
 /**
- * Related-document expansion (R14-09): documents related to the top sources that joined
- * the context, with a reason code. Absent (null) when the expansion did not run.
+ * What file relations changed in the context (R14-09): related documents that joined it,
+ * sources with a newer version, and copies left out. Absent (null) when nothing changed.
  */
 export type RelatedSourcesRecord = WithRequired<
   Schemas["RelatedSourcesRecord"],

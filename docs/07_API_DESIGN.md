@@ -878,16 +878,18 @@ when the graph is off.
 
 ### Document relations (1.4.0)
 
-Related documents from the document relationship graph (R14-08). Requires the `graph:view`
+Related documents (R14-08), read from PostgreSQL (`DOCUMENT_RELATIONS_ENABLED`, default on; Neo4j is
+not needed). Requires the `graph:view`
 permission and view access to the document (policy engine; a document the caller cannot view
 is `404 Document not found`). Every document in a response is one the caller may view: the
 readable set is a predicate of the graph traversal, and a graph document unknown to Postgres
-in the caller's organization is dropped. `503 enterprise_graph_disabled` when the graph is off,
+in the caller's organization is dropped. `503 enterprise_graph_disabled` when relations are off,
 `503 enterprise_graph_unavailable` when it cannot be read; an unsupported `types` value or the
 same document twice is `422 invalid_relation_request`. `types` repeats
 (`?types=REFERENCES&types=SIMILAR_TO`) and defaults to all document-to-document types
-(`SUPERSEDES`, `VERSION_OF`, `DUPLICATE_OF`, `NEAR_DUPLICATE_OF`, `REFERENCES`, `SIMILAR_TO`,
-`SHARES_ENTITY`, `CO_CITED_WITH`). Responses hold ids, file names, scores and a short anchor
+(`SUPERSEDES`, `VERSION_OF`, `AMENDS`, `DUPLICATE_OF`, `NEAR_DUPLICATE_OF`, `PART_OF`,
+`REFERENCES`, `SHARES_IDENTIFIER`, `SIMILAR_TO`, `SHARES_ENTITY`, `CO_CITED_WITH`; the last three
+need Neo4j). Responses hold ids, file names, scores and a short anchor
 (at most 200 characters), never chunk text.
 
 - `GET /documents/{id}/relations?types=&limit=&offset=` returns `{document_id, groups, count,
@@ -895,7 +897,7 @@ same document twice is `422 invalid_relation_request`. `types` repeats
   `items`: `document {document_id, filename, file_type}`, `relation_type`, `relation_id`,
   `direction` (`out` when this document is the relation's start), `reason` (a stable code such
   as `supersedes`, `superseded_by`, `references`, `referenced_by`, `similar_content`,
-  `shares_entities`), `source`, `confidence`, `score`, `updated_at` and `evidence` (`anchor`,
+  `shares_entities`, `amends`, `amended_by`, `part_of`, `has_part`, `same_number`), `source`, `confidence`, `score`, `updated_at` and `evidence` (`anchor`,
   `match`, `page_number`, `reviewed`, `similarity`, `overlap`, `entity_count`,
   `shared_entity_ids` up to 10, `count`). `limit` 1 to 50 (default 20), `offset` 0 to 200;
   results beyond `GRAPH_RELATION_QUERY_MAX_LIMIT` are not reachable, so `has_more` is `true`
@@ -930,9 +932,11 @@ same document twice is `422 invalid_relation_request`. `types` repeats
 Use in chat, agents and the UI (1.4.0, R14-09):
 
 - Chat trust metadata (`GET /chat/messages/{id}/trust-metadata`, and the `trust_metadata` of a
-  chat response) gains `related_sources` (additive, `null` when the related-document expansion
-  did not run): `{applied, unavailable, added_chunk_count, superseded_document_ids,
-  injection_dropped_count, sources}`; each source is `{document_id, filename,
+  chat response) has `related_sources` (`null` when relations changed nothing):
+  `{applied, unavailable, added_chunk_count, superseded_document_ids, injection_dropped_count,
+  copies_removed_count, outdated, sources}`; `outdated` names each source with a newer version:
+  `{document_id, filename, current_document_id, current_filename, removed}` (`removed`: the old
+  text left the context); each source is `{document_id, filename,
   related_to_document_id, relation_type, reason, chunk_ids, successor}` with the same reason
   codes as above. `unavailable=true` means the graph could not be read or the stage failed or
   ran out of budget; the answer is still produced from the normal context. Answers stored
