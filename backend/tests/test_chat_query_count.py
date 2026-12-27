@@ -41,7 +41,9 @@ pytestmark = [pytest.mark.asyncio]
 # read-only or importing organization (non-GET requests only). Measured: 54.
 # Token efficiency: +1 without Redis for the organization's token profile read (cached per
 # organization; the warm budget below is unchanged). Measured: 55.
-GROUNDED_HTTP_QUESTION_STATEMENT_BASELINE = 55
+# Citation places: +3 for the cited chunks and the pages around them, which give the page the
+# quote is on (+2 for documents indexed with ``source_regions``). Measured: 57.
+GROUNDED_HTTP_QUESTION_STATEMENT_BASELINE = 57
 # R05-05 (B2), exit criterion "12 or fewer statements per chat request": with warm caches
 # (Redis up, a second identical question, a login-shaped token whose subject is the user
 # id) the configuration reads, the auth principal snapshot, and the quota policy reads are

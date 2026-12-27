@@ -12,14 +12,12 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from app.core.config import settings
-from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.documents.chunking.hashing import compute_chunk_hash
 from app.domains.documents.repositories.chunk_writes import (
     insert_document_chunks,
     insert_document_pages,
 )
 from app.domains.documents.services.fts_config import chunk_search_fields
-from app.domains.documents.services.table_chunking_service import build_table_chunk
 from app.workers.ingestion.context import StageContext
 from app.workers.ingestion.docproc_text import (
     chunk_job_spec,
@@ -41,9 +39,10 @@ from app.workers.ingestion.errors import (
     safe_duration_ms,
 )
 from app.workers.ingestion.offload import run_cpu_coroutine
-from app.workers.ingestion.pages import read_pages, table_from_dict, to_sections
+from app.workers.ingestion.pages import read_pages, to_chunk_pages
 from app.workers.ingestion.stages.base import StageName, StageOutcome
 from app.workers.ingestion.stages.chunk_metrics import chunk_metrics, log_chunk_completed
+from app.workers.ingestion.stages.chunk_tables import match_tables, read_tables, table_rows
 
 
 def chunk_fingerprint(chunks: list[Any]) -> Fingerprint:
@@ -96,7 +95,12 @@ def _rust_call(
 
 
 def _chunk_row_values(
-    ctx: StageContext, chunk: Any, *, document: Any, is_hierarchical: bool
+    ctx: StageContext,
+    chunk: Any,
+    *,
+    document: Any,
+    is_hierarchical: bool,
+    table_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Column values of one chunk payload's row (B1 edits)."""
     is_embeddable = not is_hierarchical or chunk.chunk_level == 1
@@ -126,8 +130,9 @@ def _chunk_row_values(
         "language": document.language,
         "chunk_level": chunk.chunk_level if is_hierarchical else None,
         "child_count": chunk.child_count,
-        "chunk_type": "text",
-        "table_metadata": None,
+        "chunk_type": "text" if table_metadata is None else "table",
+        "table_metadata": table_metadata,
+        "source_regions": chunk.source_regions,
         # R06-09: tenant column and the document language's text search configuration; on
         # PostgreSQL the insert writes fts_vector = to_tsvector(fts_config, text).
         **chunk_search_fields(document),
@@ -138,50 +143,6 @@ def _chunk_row_values(
 # R06-06: per-document point cleanup moved to the index stage, after the upserts, so the
 # old points stay searchable (and reusable as embeddings) until the new ones are written.
 # anchor: A1 index cleanup end
-
-
-async def _table_payloads(ctx: StageContext, base_index: int) -> list[dict[str, Any]]:
-    """Table chunk rows (F298) from the table blocks the extract stage stored."""
-    extract = ctx.metrics.get(StageName.extract, {})
-    if not (
-        settings.feature_enable_table_aware_retrieval
-        and extract.get("advanced_extraction")
-        and int(extract.get("total_table_blocks", 0)) > 0
-    ):
-        return []
-    index_version = _index_version(ctx)
-    rows: list[dict[str, Any]] = []
-    offset = 0
-    for page in await read_pages(ctx, StageName.extract):
-        for table_data in page.get("tables") or []:
-            table = table_from_dict(table_data)
-            result = build_table_chunk(table, section_context=page.get("table_context"))
-            if not result.text.strip():
-                offset += 1
-                continue
-            chunk_index = base_index + offset
-            rows.append(
-                {
-                    "document_id": ctx.document_id,
-                    "page_number": table.page_number,
-                    "chunk_index": chunk_index,
-                    "text": result.text,
-                    "token_count": max(1, len(result.text) // 4),
-                    "qdrant_point_id": ctx.deps.qdrant_service.build_point_id(
-                        document_id=ctx.document_id,
-                        chunk_index=chunk_index,
-                        index_version=index_version,
-                    ),
-                    "embedding_model": default_embedding_model_name(settings),
-                    "index_version": index_version,
-                    "chunk_hash": compute_chunk_hash(result.text),
-                    "section_path": f"page:{table.page_number}:table:{table.table_index}",
-                    "chunk_type": "table",
-                    "table_metadata": result.table_metadata,
-                }
-            )
-            offset += 1
-    return rows
 
 
 def _index_version(ctx: StageContext) -> str:
@@ -211,7 +172,7 @@ async def run(ctx: StageContext) -> StageOutcome:
             "profile_source": ctx.options.profile_source,
         },
     )
-    sections = to_sections(await read_pages(ctx, StageName.clean_detect))
+    sections = to_chunk_pages(await read_pages(ctx, StageName.clean_detect))
     ctx.deps.log_chunking_event(
         event="document.chunking.started",
         document_id=str(document.id),
@@ -255,10 +216,18 @@ async def run(ctx: StageContext) -> StageOutcome:
     metrics = chunk_metrics(ctx, svc, chunks, sections, strategy, index_version)
     await log_chunk_completed(ctx, svc, chunks, sections, metrics, duration_ms)
 
-    tables = await _table_payloads(ctx, len(chunks))
-    embeddable = await _write_rows(ctx, document, sections, chunks, tables)
-    if tables:
-        ctx.log_stage("table_chunk", "completed", table_chunk_count=len(tables))
+    metadata, separate = match_tables(chunks, await read_tables(ctx))
+    tables = table_rows(
+        ctx,
+        separate,
+        base_index=len(chunks),
+        index_version=index_version,
+        max_tokens=getattr(svc, "chunk_size_tokens", settings.chunk_size_tokens),
+    )
+    embeddable = await _write_rows(ctx, document, sections, chunks, tables, metadata)
+    table_count = len(tables) + len(metadata)
+    if table_count:
+        ctx.log_stage("table_chunk", "completed", table_chunk_count=table_count)
     metrics.update(table_chunk_count=len(tables), embeddable_count=embeddable)
     return StageOutcome(metrics=metrics)
 
@@ -275,6 +244,7 @@ async def _write_rows(
     sections: list[Any],
     chunks: list[Any],
     tables: list[dict[str, Any]],
+    table_metadata: dict[int, dict[str, Any]],
 ) -> int:
     """Replace pages and chunk rows in one transaction; returns the embeddable row count."""
     deps = ctx.deps
@@ -284,7 +254,13 @@ async def _write_rows(
     rows = [
         {
             "id": ids[chunk.chunk_index],
-            **_chunk_row_values(ctx, chunk, document=document, is_hierarchical=is_hierarchical),
+            **_chunk_row_values(
+                ctx,
+                chunk,
+                document=document,
+                is_hierarchical=is_hierarchical,
+                table_metadata=table_metadata.get(chunk.chunk_index),
+            ),
             "parent_chunk_id": _parent_id(chunk, ids),
         }
         for chunk in chunks
@@ -294,6 +270,7 @@ async def _write_rows(
         "chunk_level": None,
         "child_count": None,
         "parent_chunk_id": None,
+        "source_regions": None,
         **chunk_search_fields(document),
     }
     rows += [{"id": uuid4(), **shared, **values} for values in tables]

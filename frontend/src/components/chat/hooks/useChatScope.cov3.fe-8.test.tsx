@@ -18,7 +18,6 @@ function setSources(
     collectionDocs?: string[] | null;
     collectionLoading?: boolean;
     total?: number;
-    connectorDocs?: number;
   } = {},
 ) {
   const indexed = overrides.indexed ?? ["d1", "d2"];
@@ -31,7 +30,7 @@ function setSources(
       isLoading: overrides.collectionLoading ?? false,
     },
     totalIndexedDocuments: overrides.total ?? indexed.length,
-    connectorDocumentCount: overrides.connectorDocs ?? 0,
+    hasConnectorSources: false,
   };
 }
 
@@ -155,7 +154,7 @@ describe("useChatScope derived values", () => {
   });
 
   it("labels all-document scope with the total or the picked count", () => {
-    setSources({ total: 2, connectorDocs: 3 });
+    setSources({ total: 5 });
     const view = renderScope();
     expect(view.result.current.buildScopeLabel()).toBe("All documents (5)");
     expect(view.result.current.contextScopeItemCount).toBe(5);

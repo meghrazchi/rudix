@@ -132,6 +132,7 @@ def stream_document(
     max_pages: int | None = None,
     enable_table_extraction: bool = True,
     enable_image_extraction: bool = True,
+    aligned_tables: bool = False,
 ) -> ExtractionStream:
     """Open a page-by-page extraction; the caller closes it."""
     normalized = file_type.strip().lower()
@@ -142,6 +143,7 @@ def stream_document(
             max_pages=max_pages,
             enable_table_extraction=enable_table_extraction,
             enable_image_extraction=enable_image_extraction,
+            aligned_tables=aligned_tables,
         )
     return LegacyExtractionStream(
         source, file_type=normalized, min_chars_per_page=min_chars_per_page

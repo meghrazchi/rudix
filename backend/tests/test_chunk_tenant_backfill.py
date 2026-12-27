@@ -99,6 +99,7 @@ def test_chunk_row_values_carry_tenant_and_configuration() -> None:
         section_path=None,
         chunk_level=None,
         child_count=None,
+        source_regions=None,
     )
     values = chunk_stage._chunk_row_values(
         ctx,  # type: ignore[arg-type]

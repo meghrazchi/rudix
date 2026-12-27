@@ -2581,6 +2581,17 @@
             "title": "Retrieval Candidate Count",
             "default": 0
           },
+          "retrieved_document_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved Document Count"
+          },
           "retrieval_count": {
             "type": "integer",
             "title": "Retrieval Count"
@@ -8115,6 +8126,17 @@
             "type": "integer",
             "title": "Retrieval Candidate Count",
             "default": 0
+          },
+          "retrieved_document_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved Document Count"
           },
           "retrieval_count": {
             "type": "integer",

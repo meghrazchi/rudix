@@ -27,6 +27,7 @@ from app.clients import factory
 from app.clients.docproc_client import CircuitBreaker, DocprocClient
 from app.core.config import settings
 from app.domains.documents.chunking.protocol import ChunkPayload
+from app.domains.documents.services.chunking_service import ChunkingService
 from app.domains.documents.services.ocr_service import OcrDocumentResult, OcrPageResult
 from app.domains.documents.services.text_extraction import ExtractedSection
 from app.domains.documents.services.text_normalization import TextCleaningStats
@@ -140,7 +141,14 @@ async def _state(env: IngestionEnv, seeded: Seeded) -> dict[str, Any]:
 
 
 @pytest.fixture
-def env(ingestion_env: IngestionEnv) -> IngestionEnv:  # noqa: F811
+def env(
+    ingestion_env: IngestionEnv,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> IngestionEnv:
+    # docproc runs the earlier strategies; the default one stays on Python.
+    monkeypatch.setattr(
+        document_tasks, "_chunking_service", ChunkingService(strategy="token_recursive")
+    )
     return ingestion_env
 
 
@@ -320,8 +328,8 @@ async def test_page_sink_fingerprint_counts_pages_chars_and_tables() -> None:
         async def add(self, record: Any, slot: int | None = None) -> None:
             writer_calls.append(record)
 
-    sink = extract_stage._PageSink.__new__(extract_stage._PageSink)
-    extract_stage._PageSink.__init__(sink, SimpleNamespace(), defer_ocr_candidates=False)  # type: ignore[arg-type]
+    sink = extract_stage.PageSink.__new__(extract_stage.PageSink)
+    extract_stage.PageSink.__init__(sink, SimpleNamespace(), defer_ocr_candidates=False)  # type: ignore[arg-type]
     sink.writer = Writer()  # type: ignore[assignment]
     await sink.add(ExtractedSection(1, "hello", 5), {"tables": [{}, {}]})
     await sink.add(ExtractedSection(2, "x", 1), {})
@@ -335,7 +343,7 @@ def test_pdf_and_ocr_jobs_carry_stage_options(monkeypatch: pytest.MonkeyPatch) -
     org = "0b6f3d2a-1c4e-4a8b-9e2f-3d5c7a9b1e0f"
     ctx: Any = SimpleNamespace(organization_id=org, document_id=uuid4())
     document = SimpleNamespace(storage_object_key=f"uploads/{org}/u/d.pdf", current_version_id=None)
-    sink = extract_stage._PageSink(ctx, defer_ocr_candidates=False)
+    sink = extract_stage.PageSink(ctx, defer_ocr_candidates=False)
     call = extract_stage._pdf_rust_call(ctx, document, sink)
     assert call is not None and call.convert is not None
     assert call.job.options["max_pages"] == settings.pdf_extraction_max_pages

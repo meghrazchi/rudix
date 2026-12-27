@@ -3053,7 +3053,6 @@
       "citationDetailsTitle": "Détails de citation",
       "citationPositionMetric": "Position",
       "citationPositionPage": "Page {page}",
-      "citationPositionChunk": "Fragment {chunk}",
       "citationRelevanceMetric": "Score de pertinence",
       "citationReferencedContext": "Contexte référencé",
       "citationFullDocument": "Document complet",
@@ -3068,7 +3067,6 @@
       "citationReadCollectionInsights": "Toutes les sources de cette réponse",
       "citationPage": "• Page {page}",
       "citationPassage": "Le passage ci-dessous a été récupéré depuis la base de connaissances indexée comme correspondance très pertinente pour votre requête.",
-      "citationSection": "Section : {section}",
       "citationSynced": "Synchronisé le {date}",
       "snippetUnavailable": "Extrait non disponible pour cette citation.",
       "retrievalScore": "Score de récupération : {score}.",
@@ -3152,13 +3150,13 @@
       "assistantName": "Rudix AI",
       "explainAnswerShort": "Expliquer la réponse",
       "staleCitationsNotice": "Certaines citations proviennent de sources périmées, expirées ou archivées.",
-      "loadingChunkText": "Chargement du texte de l’extrait...",
       "citationScoreLower": "score {score}",
       "chatActions": "Actions du chat",
       "suggestionsLabel": "Questions avec une réponse vérifiée",
       "stoppedNotice": "Vous avez arrêté cette réponse.",
       "askAgain": "Reposer la question",
-      "offlineNotice": "Vous êtes hors ligne. Vous pourrez envoyer votre question au retour de la connexion."
+      "offlineNotice": "Vous êtes hors ligne. Vous pourrez envoyer votre question au retour de la connexion.",
+      "sourcesFiles": "{count, plural, one {# fichier} other {# fichiers}}"
     },
     "composer": {
       "scopeCollection": "Collection",
@@ -3231,9 +3229,7 @@
       "similarity": "Similarity: {score}",
       "score": "Score: {score}",
       "citedExcerpt": "Extrait cité",
-      "highlightUnavailable": "Exact highlight unavailable. Showing the cited excerpt as received.",
       "keyboardHelp": "Use Left and Right arrows to move between citations, Home and End to jump to the first or last citation, and Escape to close. The highlighted excerpt shows the cited evidence.",
-      "previewLimit": "Showing the first {count} citations to keep the preview responsive.",
       "sourceWarning": "This citation references a source that may be stale, expired, deprecated, or still under review.",
       "loading": "Loading",
       "tryAgain": "Réessayer",
@@ -3309,6 +3305,19 @@
         "extraction": "Table extraction",
         "dimensions": "({rows} rows × {columns} columns)",
         "headers": "Headers: {headers}"
+      },
+      "passage": {
+        "failed": "La source n’a pas pu être ouverte. Voici la citation telle qu’elle a été donnée.",
+        "page": "Page {page}",
+        "pageOf": "Page {page} sur {total}",
+        "pageImage": "Page {page} de {filename}",
+        "placeUnknown": "La phrase exacte n’est pas connue. Voici la partie du fichier utilisée par la réponse.",
+        "pageUnavailable": "La page ne peut pas être affichée pour le moment.",
+        "mark": {
+          "exact": "La citation est surlignée sur la page.",
+          "area": "La citation se trouve dans la partie surlignée de la page. Les mots exacts n’ont pas pu être surlignés.",
+          "none": "La citation n’a pas été trouvée sur l’image de la page : rien n’y est surligné."
+        }
       }
     },
     "trustPanel": {
@@ -3559,7 +3568,8 @@
         "unreviewedSources": "Sources non examinées",
         "deprecatedSources": "Sources dépréciées",
         "allExcludedFallback": "Repli si tout est exclu",
-        "ocrLowChunks": "Extraits OCR peu fiables"
+        "ocrLowChunks": "Extraits OCR peu fiables",
+        "filesFound": "Fichiers avec correspondances"
       },
       "method": {
         "title": "Stratégie de recherche",
@@ -3602,10 +3612,6 @@
         "unsupported": "Non étayées",
         "removed": "Retirées",
         "verifierModel": "Modèle vérificateur"
-      },
-      "excerpt": {
-        "cited": "Extrait cité",
-        "chunk": "Texte de l’extrait cité"
       },
       "depth": {
         "title": "Vérifications pour cette question",

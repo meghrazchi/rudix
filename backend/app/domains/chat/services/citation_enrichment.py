@@ -87,7 +87,7 @@ def _with_provenance(
         source_provider_label=provenance.provider_label,
         source_title=provenance.source_title,
         source_key=provenance.source_key,
-        source_section=provenance.source_section,
+        source_section=provenance.source_section or citation.source_section,
         source_deep_link=provenance.source_deep_link,
         source_last_synced_at=provenance.source_last_synced_at,
         source_trust_status=provenance.source_trust_status,

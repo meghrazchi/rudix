@@ -41,7 +41,11 @@ from app.domains.ai_response_policy.services.policy_engine import (
 from app.domains.chat.schemas.chat import ChatCitationResponse
 from app.domains.chat.services.answer_output import ParsedCitation
 from app.domains.chat.services.aux_llm import AuxCallUsage
-from app.domains.chat.services.citation_service import CitationContextChunk, CitationService
+from app.domains.chat.services.citation_service import (
+    CitationContextChunk,
+    CitationService,
+    renumber_markers,
+)
 from app.domains.chat.services.confidence_service import (
     ConfidenceChunkSignal,
     ConfidenceResult,
@@ -216,7 +220,9 @@ class GroundedAnswerGenerator:
             answer=answer,
             retrieved_chunks=_citation_chunks(request.chunks),
             model_citations=model_citations,
+            question=request.question,
         )
+        answer = renumber_markers(answer, citation_result.marker_numbers)
         if request.require_model_citations and citation_result.accepted_model_citation_count == 0:
             # The loop cannot answer from model memory: no valid chunk citation, no answer.
             result = self._not_found(request, REASON_NO_VALID_CITATIONS)

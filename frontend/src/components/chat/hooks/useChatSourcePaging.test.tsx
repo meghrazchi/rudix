@@ -4,11 +4,9 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useChatSourceQueries } from "@/components/chat/hooks/useChatSourceQueries";
-import { useCitationPanel } from "@/components/chat/hooks/useCitationPanel";
 
 const mockApi = vi.hoisted(() => ({
   listDocuments: vi.fn(),
-  getDocumentChunks: vi.fn(),
   listCollections: vi.fn(),
   listCollectionDocuments: vi.fn(),
   listAvailableConnectorConnections: vi.fn(),
@@ -16,7 +14,6 @@ const mockApi = vi.hoisted(() => ({
 
 vi.mock("@/lib/api/documents", () => ({
   listDocuments: (...args: unknown[]) => mockApi.listDocuments(...args),
-  getDocumentChunks: (...args: unknown[]) => mockApi.getDocumentChunks(...args),
   downloadDocumentFile: vi.fn(),
 }));
 
@@ -161,48 +158,25 @@ describe("useChatSourceQueries paging (R07-06)", () => {
   });
 });
 
-describe("useCitationPanel chunk lookup (R07-06)", () => {
-  it("fetches only the cited chunk with the chunk_id filter", async () => {
-    mockApi.getDocumentChunks.mockResolvedValue({
-      document_id: "doc-1",
-      items: [{ chunk_id: "chunk-9", text_preview: "cited", text: "cited" }],
-      total: 1,
-      limit: 1,
-      offset: 0,
-      include_full_text: true,
+describe("useChatSourceQueries counts", () => {
+  it("counts only documents, and only notes that connectors have sources", async () => {
+    mockApi.listAvailableConnectorConnections.mockResolvedValue({
+      items: [
+        { connection_id: "a", provider_key: "jira", source_count: 0 },
+        { connection_id: "b", provider_key: "slack", source_count: 3 },
+      ],
     });
     const { result } = renderHook(
-      () => useCitationPanel({ selectedCitationTurn: null }),
+      () =>
+        useChatSourceQueries({
+          scopeMode: "all",
+          selectedCollectionIds: [],
+          documentSearchQuery: "",
+        }),
       { wrapper },
     );
-
-    act(() =>
-      result.current.setPreviewCitationSet({
-        citations: [
-          {
-            document_id: "doc-1",
-            chunk_id: "chunk-9",
-            filename: "a.pdf",
-            page_number: 1,
-            text_snippet: null,
-            score: null,
-            similarity_score: null,
-            rerank_score: null,
-          },
-        ],
-        initialIndex: 0,
-      }),
-    );
-
-    await waitFor(() =>
-      expect(result.current.activePreviewCitationChunk?.chunk_id).toBe(
-        "chunk-9",
-      ),
-    );
-    expect(mockApi.getDocumentChunks).toHaveBeenCalledWith("doc-1", {
-      limit: 1,
-      include_full_text: true,
-      chunk_id: "chunk-9",
-    });
+    await waitFor(() => expect(result.current.hasConnectorSources).toBe(true));
+    // Sources of a connector are folders or projects, not files.
+    await waitFor(() => expect(result.current.totalIndexedDocuments).toBe(45));
   });
 });

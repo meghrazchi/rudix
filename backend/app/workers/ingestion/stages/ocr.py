@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from app.core.config import settings
+from app.domains.documents.services.ocr_service import choose_recognizer
 from app.workers.ingestion.context import StageContext
 from app.workers.ingestion.docproc_ocr import convert_ocr_manifest, ocr_manifest_fingerprint
 from app.workers.ingestion.engines import (
@@ -72,6 +73,47 @@ def _page_confidence(page: Any) -> dict[str, Any]:
     return entry
 
 
+async def _call(
+    ocr_fn: Any, document: Any, content: bytes | Path, pages: list[int], languages: str,
+    *, pictures: bool = False,
+) -> Any:  # fmt: skip
+    cancelled = threading.Event()
+    try:
+        return await run_cpu(
+            ocr_fn,
+            content,
+            pages,
+            languages=languages,
+            dpi=settings.ocr_image_dpi,
+            page_timeout_seconds=settings.ocr_page_timeout_seconds,
+            max_pages=settings.ocr_max_pages,
+            cancelled=cancelled,
+            recognizer=choose_recognizer(settings.ocr_recognizer),
+            fixed_languages=bool(document.ocr_languages_override),
+            pictures=pictures,
+        )
+    finally:
+        # A cancelled stage leaves the thread behind; it stops after the current page.
+        cancelled.set()
+
+
+async def read_pictures_step(
+    ctx: StageContext, document: Any, content: Path, pages: list[int], languages: str,
+    *, ocr_fn: Any,
+) -> Any:  # fmt: skip
+    """Reads pictures beside a text layer. A picture that cannot be read never fails the
+    document and does not change its OCR quality: the page keeps its text layer."""
+    result = await _call(ocr_fn, document, content, pages, languages, pictures=True)
+    ctx.log_stage(
+        "ocr_pictures",
+        "completed",
+        ocr_pages_processed=len(result.pages),
+        ocr_pictures_with_text=sum(len(page.pictures) for page in result.pages),
+        ocr_duration_ms=result.duration_ms,
+    )
+    return result
+
+
 async def run_ocr_step(
     ctx: StageContext,
     document: Any,
@@ -97,23 +139,10 @@ async def run_ocr_step(
         },
     )
 
-    cancelled = threading.Event()
+    candidates = detection.ocr_candidate_pages
 
     async def python() -> Any:
-        try:
-            return await run_cpu(
-                ocr_fn,
-                content,
-                detection.ocr_candidate_pages,
-                languages=languages,
-                dpi=settings.ocr_image_dpi,
-                page_timeout_seconds=settings.ocr_page_timeout_seconds,
-                max_pages=settings.ocr_max_pages,
-                cancelled=cancelled,
-            )
-        finally:
-            # A cancelled stage leaves the thread behind; it stops after the current page.
-            cancelled.set()
+        return await _call(ocr_fn, document, content, candidates, languages)
 
     try:
         result = await run_with_engine(
@@ -135,6 +164,9 @@ async def run_ocr_step(
     failed = sum(1 for p in result.pages if p.status == "failed")
     stage_status = "failed" if result.status == "failed" else "completed"
     warnings = [p.warning for p in result.pages if p.warning]
+    skipped = len(candidates) - settings.ocr_max_pages
+    if skipped > 0:
+        warnings.append(f"{skipped} pages without text were not recognized (OCR_MAX_PAGES)")
     snapshot = {
         "status": result.status,
         "mode": detection.mode,
@@ -148,8 +180,8 @@ async def run_ocr_step(
         "page_confidences": [_page_confidence(p) for p in result.pages],
         "warnings": warnings,
     }
-    # The docproc engine also reports Tesseract's own word confidence (R15-04); the
-    # character-density value above stays the one F299 classifies.
+    # Tesseract's own word confidence; for the PyMuPDF engine, which has none, the value
+    # above is an estimate from the number of characters.
     avg_tesseract = getattr(result, "avg_tesseract_confidence", None)
     if avg_tesseract is not None:
         snapshot["avg_tesseract_confidence"] = avg_tesseract

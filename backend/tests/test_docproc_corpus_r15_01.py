@@ -207,6 +207,7 @@ def test_every_strategy_is_recorded_for_small_files() -> None:
         "page_aware",
         "paragraph_recursive",
         "sentence_window",
+        "structured",
         "token_fixed",
         "token_recursive",
     }

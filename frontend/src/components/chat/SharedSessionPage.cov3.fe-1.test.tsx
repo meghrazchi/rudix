@@ -230,7 +230,7 @@ describe("SharedSessionPage content", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens a citation card with its siblings and closes it", async () => {
+  it("opens a citation card among all citations and closes it", async () => {
     mockedGetSharedSession.mockResolvedValue(
       session({
         messages: messages([
@@ -247,7 +247,7 @@ describe("SharedSessionPage content", () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole("button", { name: /Beta/ }));
-    expect(screen.getByText("first,second@1")).toBeInTheDocument();
+    expect(screen.getByText("first,second,other@1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "close preview" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

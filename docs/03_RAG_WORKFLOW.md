@@ -183,13 +183,40 @@ overlap settings.
 
 | Strategy              | When used                       | Key behaviour                                                                                    |
 | --------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `token_recursive`     | Default fallback                | Sliding-window token chunking with page-separator tokens                                         |
+| `structured`          | Default for every document      | Whole sentences, clauses, list items, and table rows under their heading (see below)             |
+| `token_recursive`     | Unknown structure               | Sliding-window token chunking with page-separator tokens                                         |
 | `token_fixed`         | Benchmarking                    | Fixed-size windows, no inter-page separators                                                     |
 | `paragraph_recursive` | Short articles, FAQs            | Paragraph-aligned boundaries                                                                     |
 | `sentence_window`     | Conversational text             | Sentence-level grouping with overlap                                                             |
 | `page_aware`          | PDFs, OCR documents             | Never merges across page boundaries; preserves page provenance for citations                     |
 | `heading_aware`       | DOCX, Markdown, structured text | Flushes at heading boundaries; treats tables/code/lists as atomic blocks; records `section_path` |
-| `adaptive_hybrid`     | Recommended production default  | Selects the best strategy automatically (see below)                                              |
+| `adaptive_hybrid`     | Choice among the strategies above except `structured` | Selects the best strategy automatically (see below)                                              |
+
+### Structured chunking (default)
+
+`structured` reads headings, paragraphs, list items, numbered clauses, table rows, chat
+messages, and code from the page text, native or OCR, and packs them whole:
+
+- Text is repaired first: wrapped lines and words split at the line end are joined,
+  ligatures and Arabic presentation forms become letters, running headers, footers, and page
+  numbers are left out. The stored page text is not changed.
+- A heading starts a chunk; short sections of one page share one. A paragraph longer than a
+  chunk is cut between sentences, a longer sentence between words, never inside a word or
+  number.
+- A chunk that continues a section repeats its heading, a list its lead-in line, a table its
+  header row. Overlap (the last sentence or message, up to `CHUNK_OVERLAP_TOKENS`) is used
+  only inside a paragraph or a chat thread.
+- Table rows in the page text get the table's metadata and `chunk_type=table`; the table is
+  not indexed a second time. A table the page text does not hold is indexed on its own,
+  split by rows when it is longer than a chunk.
+- Each chunk stores `source_regions`: per page the character range in
+  `document_pages.text` and the boxes of the extracted blocks (`[x0, y0, x1, y1]`, fractions
+  of the page, origin top left), `[]` when extraction gave none. It is `NULL` for the other
+  strategies and for documents not indexed again. A repaired chunk text is not always a
+  literal substring of the page text, so citations use the range.
+
+docproc does not run this strategy: with `INGEST_CHUNK_ENGINE=rust` or `shadow` the chunk
+stage stays on Python unless an earlier strategy is configured.
 
 ### Adaptive hybrid selection
 
@@ -220,8 +247,9 @@ Admins can force a specific strategy for individual documents by setting
 ### Default chunk sizes
 
 ```text
-CHUNK_SIZE_TOKENS    = 700
-CHUNK_OVERLAP_TOKENS = 120
+CHUNKING_STRATEGY    = structured
+CHUNK_SIZE_TOKENS    = 400
+CHUNK_OVERLAP_TOKENS = 60
 ```
 
 ### Chunk metadata stored per chunk
@@ -232,7 +260,7 @@ CHUNK_OVERLAP_TOKENS = 120
   "document_id": "uuid",
   "page_number": 4,
   "chunk_index": 12,
-  "token_count": 690,
+  "token_count": 372,
   "section_path": "Policy > Leave > Annual Leave",
   "block_type": "paragraph",
   "chunk_hash": "<sha256>"
@@ -244,6 +272,9 @@ CHUNK_OVERLAP_TOKENS = 120
 Rules:
 
 - Embed every chunk once after ingestion.
+- Embed the chunk with a context header, the document title (from the file name) and the
+  heading path (`EMBEDDING_CONTEXT_HEADER_ENABLED`, default `true`). The header is only in the
+  embedded text: the stored chunk, the prompt, and citations do not contain it.
 - Store embedding model name.
 - Store index version.
 - Use the same embedding model for user queries.
@@ -253,8 +284,9 @@ Reuse, concurrency, and the run marker (R06-06):
 
 - The vector index is the embedding cache. Before an embed batch goes to the provider, one
   Qdrant scroll looks up points with the same `organization_id`, `embedding_model`, and
-  `chunk_hash` (SHA-256 of the NFC-normalised, stripped chunk text; keyword payload index
-  `chunk_hash`). Hits with the configured vector size are reused; only the misses are
+  payload `chunk_hash` (SHA-256 of the NFC-normalised, stripped embedded text, context
+  header included; keyword payload index `chunk_hash`; the column
+  `document_chunks.chunk_hash` stays the hash of the chunk text). Hits with the configured vector size are reused; only the misses are
   embedded. The filter always carries the organisation, so a vector is never reused across
   organisations. The scroll limit is the batch's hash count, so copies of one text in other
   documents of the organisation can fill the page; only then (a full page with hashes still
@@ -301,7 +333,53 @@ language-aware ingestion and query path.
   language, then the workspace default OCR language.
 - OCR languages are validated before use and mapped to Tesseract codes.
 - Admins can override OCR languages per document when scanned text is noisy or
-  the detector chooses the wrong language.
+  the detector chooses the wrong language. Accepted: `en`, `de`, `es`, `fr`, `ar`, `fa`.
+  An override is used as it is. Without one, the recognizer reads the page again with the
+  language its words show, or with Arabic and Persian when it sees that script.
+
+### OCR, tables, and charts
+
+Pages are read from the text layer whenever it is usable. The extract stage recognizes
+
+- a page with fewer than `OCR_MIN_TEXT_CHARS_PER_PAGE` characters (the `[Image on page N]`
+  lines do not count),
+- a page whose text layer is wrong (private-use characters, `(cid:N)` codes, or letters no
+  Latin-script language has in that mix); the text layer stays when the result is not clear,
+- the pictures of a page that has a text layer (`OCR_READ_PICTURES`). A scan with an
+  invisible text layer is not read again.
+
+`OCR_RECOGNIZER` selects the engine. `auto` uses the Tesseract program when it is installed
+(the worker image has it) and else `pymupdf`, the engine before this setting. The program is
+called per page with one thread; `app/domains/documents/ocr/` prepares the image and builds
+the page from words with places and confidence:
+
+- The page is turned upright and straight, shading and noise are removed, light text on dark
+  paper is inverted. The resolution is that of the scan, between 200 dpi and `OCR_IMAGE_DPI`.
+- A page is read again only for a reason: low confidence (upside down, other script, noise,
+  faint print), another language, or ink no word covers (single digits, axis titles).
+- Columns are read one after the other, from the right in right-to-left text.
+- Tables with ruling lines, and tables whose cells are only aligned, become rows with a
+  header. A header of two rows is joined (`2024 Plan`), and a table that goes on at the top of
+  the next page gets its header again in the table record. `PDF_EXTRACTION_ALIGNED_TABLES`
+  (default on) does the same for the text layer.
+- A chart with a printed value axis is put together under
+  `[Chart on page N, printed text only]`: title, axis labels, legend, printed values, and
+  caption. Values are never estimated from bars or curves. A chart without a value axis keeps
+  its text but is not marked.
+- The confidence of a page is Tesseract's word confidence, weighted by length. Ink without a
+  readable word counts as 0; a blank page has none. F299 uses it to mark poor documents and
+  rank them lower.
+
+Page records carry `blocks`: `[{"text", "bbox": [x0, y0, x1, y1]}]`, one per printed line or
+table row in text order, as fractions of the page as displayed, origin top left. Without
+white space, the block texts equal the page text, so a chunk finds its places by its
+characters. A page without a place for every line has no `blocks`. They add about 1.9 times
+the size of the page text before compression. Ligatures and positional Arabic letters are
+stored as plain letters.
+
+Limits: handwriting and formulas are not covered, and languages without installed data are
+not recognized. Measured accuracy: `docs/12_EVALUATION_AND_MONITORING.md`, "OCR accuracy".
+Documents indexed earlier keep their old text until they are indexed again.
 
 ### Query language and answer language
 
@@ -334,6 +412,18 @@ language-aware ingestion and query path.
   `ts_rank` orders them and the best `top_k` are returned. When more chunks match than
   the limit, which ones are ranked depends on scan order, not relevance. A better-ranked
   chunk outside the candidates is then not returned, where `0` would return it.
+- A keyword match needs every word of the question in the chunk.
+  `KEYWORD_SEARCH_ANY_WORD_FALLBACK=true` (default `false`) runs a second search with the same
+  filters for chunks with any of the words when fewer than `top_k` were found; they rank
+  after the complete matches. In the offline benchmark it found slightly more answers in the
+  top five and put fewer first, so test it on your own questions.
+- With hybrid retrieval, chunks are ordered by their fused score, also after the trust, table,
+  and OCR adjustments and without a reranker. A chunk only the keyword search found has no
+  similarity; it is left out of the confidence score as long as another chunk was measured.
+- The prompt names a page only for PDF files. The stored page number of a DOCX or TXT chunk
+  counts paragraphs or segments, so it is left out.
+- Before packing, a chunk whose whole text is part of another selected chunk of the same
+  document is dropped. Weak OCR text is dropped only when clean evidence remains.
 - Tenant scoping: `KEYWORD_SEARCH_TENANT_COLUMN=auto` (default) filters on
   `document_chunks.organization_id` once no chunk has it NULL (checked once per process),
   otherwise on the owning document; `on` / `off` force one path. Both keep the
@@ -449,7 +539,8 @@ staged pipeline (`backend/app/application/chat/pipeline/`; since 0.5.0 the only 
 9. **LLM** (stage 8). Tree search for high-risk questions when enabled, otherwise one
    generation call. No database connection is held while a model is called.
 10. **Citation validation** (stage 9). Model citations are rebuilt from the retrieved chunks;
-    unknown chunk ids are rejected. The grounded verifier (strict mode refuses weak or
+    unknown chunk ids are rejected, the exact quote is found in the chunk on the server (no
+    extra tokens) and placed on its page. The grounded verifier (strict mode refuses weak or
     contradicted answers), critic, refiner, and the AI policy post-check run here.
 11. **Confidence** is calibrated with the citation, freshness, OCR, conflict, and graph
     signals.
@@ -1178,7 +1269,7 @@ Employees receive 20 paid leave days per year.
 - After generation the server joins the citation back from the reference (document,
   chunk, filename, page) and drops any snippet the model wrote; the citation service fills
   the snippet from the cited chunk (a quote from the answer that matches the chunk, else the
-  start of the chunk). An unknown reference stays unresolved and fails citation validation
+  sentences closest to the answer, else the start of the chunk without a mark). An unknown reference stays unresolved and fails citation validation
   as an unknown chunk ID does. The API response shape is unchanged.
 - The boundary rule, its position, the question markers, and the request instructions
   are the same as in the legacy prompt and the cache layout; tree-search candidates use the
@@ -1344,6 +1435,8 @@ Each citation should include:
   "filename": "policy.pdf",
   "page_number": 4,
   "text_snippet": "Employees are entitled to 20 days...",
+  "start_offset": 120,
+  "end_offset": 156,
   "similarity_score": 0.87,
   "source_provider": "confluence",
   "source_title": "PROJ-123",
@@ -1353,6 +1446,10 @@ Each citation should include:
   "source_trust_status": "trusted"
 }
 ```
+
+The page is the page of the quote, not the main page of a chunk that spans several, and is
+`null` for files without pages. How the quote is found, placed, and marked is described in
+[24_CITATION_PREVIEW_ARCHITECTURE.md](./24_CITATION_PREVIEW_ARCHITECTURE.md).
 
 ## Confidence score
 

@@ -23,7 +23,12 @@ from app.models.connector import ConnectorConnection, ConnectorProvider, Externa
 from app.models.connector_source import SourceReference
 from app.models.connector_sync import ConnectorSyncRun
 from app.models.document import Document
-from app.models.enums import ConnectorConnectionStatus, ConnectorSyncRunStatus, ExternalItemType
+from app.models.enums import (
+    ConnectorConnectionStatus,
+    ConnectorSyncRunStatus,
+    DocumentStatus,
+    ExternalItemType,
+)
 from app.models.usage import AuditLog
 
 _DEFAULT_RANGE_DAYS = 30
@@ -316,6 +321,7 @@ class ConnectorPlatformObservabilityService:
             .where(
                 Document.organization_id == organization_id,
                 Document.ingestion_source == "connector",
+                Document.status != DocumentStatus.deleted.value,
             )
         )
         connector_document_counts: dict[str, int] = {}

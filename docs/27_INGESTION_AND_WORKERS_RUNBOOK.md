@@ -231,6 +231,13 @@ candidate pages of a document over child processes, and the Python PDF engine do
   WITHOUT text, with a warning in the snapshot, and the document is still indexed: use it only
   when an incomplete document is better than a failed one. `OCR_PAGE_TIMEOUT_SECONDS` applies to
   the docproc engine only.
+- With the Tesseract program (`OCR_RECOGNIZER`) each page process starts one `tesseract`
+  process at a time, about 60 to 100 MB beside the page process. When a page time limit ends the
+  page process, the `tesseract` process it started still finishes its one image.
+- Pages beyond `OCR_MAX_PAGES` are not recognized. The OCR quality snapshot of the document
+  has a warning with their number.
+- To go back to the engine and tables of before: `OCR_RECOGNIZER=pymupdf`,
+  `OCR_READ_PICTURES=false`, and `PDF_EXTRACTION_ALIGNED_TABLES=false`.
 - A child whose peak memory passed `INGEST_MEMORY_CEILING_MB` is replaced after its batch.
   Only the child's own memory counts (`VmHWM` on Linux), not that of the worker that started it.
 - A cancelled or time-limited stage kills its children at once.
@@ -345,8 +352,12 @@ OCR on the service (`INGEST_OCR_ENGINE`, R15-04):
   result that does not match, falls back with reason `bad_manifest`. `shadow` compares the
   manifest's fingerprint (page counts and hashes of page numbers, statuses, and text) with
   the Python result's.
-- The page confidence that F299 classifies is the Python character-density value, computed
-  identically by the service; the service also reports Tesseract's own mean word confidence,
+- The service reproduces the `pymupdf` recognizer and has no layout, tables, line places, or
+  picture reading. For a shadow or rust soak set `OCR_RECOGNIZER=pymupdf`,
+  `OCR_READ_PICTURES=false`, and `PDF_EXTRACTION_ALIGNED_TABLES=false`; otherwise the
+  fingerprints differ by design, and `rust` loses that accuracy.
+- The page confidence that F299 classifies is the character-density value of the `pymupdf`
+  recognizer, computed identically by the service; the service also reports Tesseract's own mean word confidence,
   stored as `tesseract_confidence` per page and `avg_tesseract_confidence` in the document's
   OCR quality snapshot (only when the service produced the result).
 - A request naming a language the service does not have (`DOCPROC_OCR_LANGUAGES`, checked
@@ -428,7 +439,7 @@ Cleaning and chunking on the service (`INGEST_CLEAN_ENGINE`, `INGEST_CHUNK_ENGIN
 - Chunk (`/v1/chunk`): the worker sends the strategy, sizes, `min_tokens`, and the encoding
   it resolves from the embedding model. `token_recursive`, `token_fixed`,
   `paragraph_recursive`, `sentence_window`, `page_aware`, and `heading_aware` run on the
-  service; `hierarchical` and `adaptive_hybrid` fall back (`unsupported`) without a call.
+  service; `structured` (the default), `hierarchical`, and `adaptive_hybrid` fall back (`unsupported`) without a call.
   The worker computes `chunk_hash` from the returned text, so embedding reuse is unchanged.
 - `rust` reads the result object (only the key it asked for, size and SHA-256 checked) and
   checks pages, statistics, language, DLP counts, strategy, encoding, and chunk indexes;

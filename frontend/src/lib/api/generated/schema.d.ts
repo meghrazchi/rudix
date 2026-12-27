@@ -956,6 +956,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{document_id}/chunks/{chunk_id}/passage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Document Passage
+         * @description The chunk text and, for a PDF, a picture of the page with the quote marked.
+         *
+         *     ``start`` and ``end`` are the citation's ``start_offset`` and ``end_offset``. Without them,
+         *     or when the place is not certain, nothing is marked.
+         */
+        get: operations["get_document_passage_api_v1_documents__document_id__chunks__chunk_id__passage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/relations/path": {
         parameters: {
             query?: never;
@@ -12872,6 +12895,8 @@ export interface components {
              * @default 0
              */
             retrieval_candidate_count: number;
+            /** Retrieved Document Count */
+            retrieved_document_count?: number | null;
             /** Retrieval Count */
             retrieval_count: number;
             /** Selected Count */
@@ -16790,6 +16815,37 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** DocumentPassageResponse */
+        DocumentPassageResponse: {
+            /** Document Id */
+            document_id: string;
+            /** Chunk Id */
+            chunk_id: string;
+            /** Filename */
+            filename: string;
+            /** File Type */
+            file_type: string;
+            /** Page Number */
+            page_number?: number | null;
+            /** Page Count */
+            page_count?: number | null;
+            /** Section */
+            section?: string | null;
+            /** Text */
+            text: string;
+            /** Highlight Start */
+            highlight_start?: number | null;
+            /** Highlight End */
+            highlight_end?: number | null;
+            /** Pages */
+            pages?: components["schemas"]["PassagePageResponse"][];
+            /**
+             * Page Mark
+             * @default none
+             * @enum {string}
+             */
+            page_mark: "exact" | "area" | "none";
         };
         /**
          * DocumentQualityState
@@ -21639,6 +21695,24 @@ export interface components {
             /** Level */
             level: number;
         };
+        /** PassagePageResponse */
+        PassagePageResponse: {
+            /** Page Number */
+            page_number: number;
+            /** Image */
+            image?: string | null;
+            /** Width */
+            width?: number | null;
+            /** Height */
+            height?: number | null;
+            /** Boxes */
+            boxes?: [
+                number,
+                number,
+                number,
+                number
+            ][];
+        };
         /**
          * PasswordPolicyError
          * @description ``422`` body when the new password breaks the policy.
@@ -24735,6 +24809,8 @@ export interface components {
              * @default 0
              */
             retrieval_candidate_count: number;
+            /** Retrieved Document Count */
+            retrieved_document_count?: number | null;
             /**
              * Retrieval Count
              * @default 0
@@ -26062,6 +26138,10 @@ export interface components {
             page_number?: number | null;
             /** Text Snippet */
             text_snippet?: string | null;
+            /** Start Offset */
+            start_offset?: number | null;
+            /** End Offset */
+            end_offset?: number | null;
             /** Source Provider Label */
             source_provider_label?: string | null;
             /** Source Title */
@@ -31210,6 +31290,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoadSampleDatasetResponse"];
+                };
+            };
+        };
+    };
+    get_document_passage_api_v1_documents__document_id__chunks__chunk_id__passage_get: {
+        parameters: {
+            query?: {
+                /** @description Start offset of the quote in the chunk text. */
+                start?: number | null;
+                /** @description End offset (exclusive) of the quote. */
+                end?: number | null;
+            };
+            header?: never;
+            path: {
+                document_id: string;
+                chunk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentPassageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

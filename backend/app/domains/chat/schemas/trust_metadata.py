@@ -129,6 +129,8 @@ class RetrievalDiagnosticsRecord(BaseModel):
     """Safe subset of pipeline retrieval diagnostics."""
 
     retrieval_candidate_count: int = 0
+    # Different files among those chunks; null for answers from before it was recorded.
+    retrieved_document_count: int | None = None
     retrieval_count: int = 0
     selected_count: int = 0
     top_k: int = 0

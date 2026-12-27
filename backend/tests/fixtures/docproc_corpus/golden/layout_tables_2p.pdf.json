@@ -244,6 +244,32 @@
     ],
     "total_tokens": 219
    },
+   "structured": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 440,
+      "chunk_hash": "c01ae6400ca15a7aab5e469e184788ad0ef575ad5349b0aa072f7ffe50af0a62",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 103
+     },
+     {
+      "chars": 455,
+      "chunk_hash": "cd2f7e2fedc8db12b1f8739b6f9a70e5b8b8ed6b4d064d8281b52c5b971fcb08",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 112
+     }
+    ],
+    "total_tokens": 215
+   },
    "token_fixed": {
     "chunk_count": 1,
     "chunks": [
