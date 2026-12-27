@@ -435,6 +435,7 @@ _FEATURE_AREA_PREFIXES: dict[str, str] = {
 _FEATURE_AREA_TO_PREFIX: dict[str, str] = {
     "chat": "chat",
     "agent": "agent",
+    "automation": "automation",
     "evaluation": "evaluation",
     "pipeline": "pipeline",
     "api": "api",
@@ -494,7 +495,7 @@ class _DashboardBucketAccumulator:
                 self.indexing_jobs += 1
         elif area == "api":
             self.api_calls += 1
-        else:
+        elif area != "automation":  # AU-08: nobody asked those questions
             self.questions_asked += 1
 
         confidence = _extract_numeric(metadata, CONFIDENCE_KEYS)

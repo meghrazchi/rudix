@@ -8,7 +8,7 @@ AuditResultFilter = Literal["all", "success", "failure", "unknown"]
 AuditEventResult = Literal["success", "failure", "unknown"]
 AuditExportFormat = Literal["csv", "json"]
 UsageExportFormat = Literal["csv", "json"]
-FeatureArea = Literal["chat", "agent", "evaluation", "pipeline", "api", "all"]
+FeatureArea = Literal["chat", "agent", "automation", "evaluation", "pipeline", "api", "all"]
 
 
 class UsageSummaryRange(BaseModel):
