@@ -19,6 +19,10 @@ import { buildLocalizedPublicPath } from "../src/lib/public-site/seo";
  * Re-recorded for v1.0 (December 2026) after the public site redesign and the
  * em-dash removal from public copy changed the page text, structure and
  * descriptions on purpose.
+ *
+ * Only the /forbidden entries were re-recorded again in December 2026: the page
+ * got the shared design and a heading in plain words. For one page, run the
+ * update with a filter (`-g "/forbidden matches"`), so the others stay as they are.
  */
 
 const BASELINE_PATH = path.join(
