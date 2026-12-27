@@ -13,6 +13,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   coda: "Coda",
   confluence: "Confluence",
   contentful: "Contentful",
+  discourse: "Discourse",
   docusign: "DocuSign",
   dropbox: "Dropbox",
   dynamics_365: "Microsoft Dynamics 365",

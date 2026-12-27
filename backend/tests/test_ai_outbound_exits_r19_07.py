@@ -97,6 +97,7 @@ CONNECTOR_CLIENTS = {
         "canva",
         "clickup",
         "coda",
+        "discourse",
         "docusign",
         "dropbox",
         "dynamics_365",
