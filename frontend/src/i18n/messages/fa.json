@@ -2568,15 +2568,12 @@
       "bodyPlural": "در آستانه حذف دائمی {count} سند هستید. همه بخش‌ها، بردارها، فایل‌های ذخیره‌شده و پیش‌نمایش‌های مرتبط حذف خواهند شد. اسناد تحت دستور حفظ حقوقی نادیده گرفته می‌شوند.",
       "bodySingle": "در آستانه حذف دائمی {filename} هستید. همه بخش‌ها، بردارها، فایل‌های ذخیره‌شده و پیش‌نمایش‌های مرتبط حذف خواهند شد.",
       "warning": "این اقدام قابل بازگشت نیست.",
-      "cancel": "لغو",
       "confirm": "حذف دائمی"
     },
     "uploadModal": {
-      "title": "مرکز بارگذاری",
+      "title": "بارگذاری سندها",
       "subtitle": "فایل‌ها را رها کنید یا برای انتخاب کلیک کنید. قالب‌های پشتیبانی‌شده: {types}.",
-      "historyAriaLabel": "تاریخچه بارگذاری",
-      "closeAriaLabel": "بستن مرکز بارگذاری",
-      "historyTitle": "تاریخچه بارگذاری (این نشست)",
+      "historyTitle": "بارگذاری‌شده از زمان باز شدن این صفحه",
       "historyOk": "موفق",
       "historyFailed": "ناموفق",
       "historyCanceled": "لغوشده",
@@ -2589,25 +2586,35 @@
       "collectionLabel": "مجموعه",
       "collectionNone": "- بدون مجموعه -",
       "tagsLabel": "برچسب‌ها",
-      "tagsHint": "(جداشده با ویرگول)",
+      "tagsHint": "با ویرگول جدا شود",
       "sourceLabel": "منبع",
       "languageLabel": "زبان",
       "languageAuto": "- تشخیص خودکار -",
-      "retentionLabel": "رده نگه‌داری",
+      "retentionLabel": "نگهداری",
       "retentionDefault": "- پیش‌فرض -",
       "notesLabel": "یادداشت‌ها",
       "queueTitle": "صف ({active} فعال)",
       "queueProgress": "{done}/{total} انجام‌شده",
       "cancelAll": "لغو همه",
-      "queuedForIndexing": "برای نمایه‌سازی در صف قرار گرفت",
-      "duplicateQueued": "تکراری؛ در صف قرار گرفت",
-      "uploading": "در حال بارگذاری…",
       "retentionClass": {
         "standard": "استاندارد",
         "confidential": "محرمانه",
         "legal_hold": "حفظ حقوقی",
         "archive": "بایگانی",
         "gdpr_restricted": "محدودشده طبق GDPR"
+      },
+      "historyBatch": "{time}، {count, plural, one {# فایل} other {# فایل}}",
+      "sourceHint": "فایل‌ها از کجا آمده‌اند، مثلاً یک نشانی وب",
+      "retryFile": "بارگذاری دوبارهٔ {name}",
+      "cancelFile": "لغو بارگذاری {name}",
+      "state": {
+        "pending": "در انتظار",
+        "uploading": "در حال بارگذاری",
+        "queued": "بارگذاری شد، در حال آماده‌سازی",
+        "queued_duplicate": "از قبل موجود، در حال آماده‌سازی",
+        "success": "انجام شد",
+        "failed": "ناموفق",
+        "canceled": "لغو شد"
       }
     },
     "chunkingDiagnostics": {
@@ -2827,8 +2834,6 @@
       "qualityWorkflowDescription": "وضعیتی را که اولویت بازیابی و هشدارهای منبع را کنترل می‌کند به‌روز کنید.",
       "saveQuality": "ذخیره کیفیت",
       "qualityState": "وضعیت کیفیت",
-      "qualityOwnerId": "شناسه مسئول کیفیت",
-      "reviewerId": "شناسه بازبین",
       "reviewDue": "مهلت بررسی",
       "reviewDate": "تاریخ بررسی",
       "expiryDate": "تاریخ انقضا",
@@ -2899,7 +2904,8 @@
         "quarantined": "پرونده تا بررسی مدیر نگه داشته می‌شود.",
         "blocked": "یک قانون حفاظت از داده این پرونده را مسدود کرد.",
         "retained_by_policy": "یک قانون نگهداری این پرونده را حفظ می‌کند. هنوز حذف‌شدنی نیست."
-      }
+      },
+      "personIdHint": "فهرست اعضا برای شما نمایش داده نمی‌شود؛ شناسه فرد را وارد کنید."
     },
     "relations": {
       "title": "اسناد مرتبط",
@@ -6362,8 +6368,6 @@
     "unavailable": "گزارش‌های حسابرسی در دسترس نیست",
     "unavailableDescription": "نقش شما دیگر به گزارش‌های حسابرسی دسترسی ندارد.",
     "title": "گزارش‌های حسابرسی",
-    "exportCsv": "خروجی CSV",
-    "exportJson": "خروجی JSON",
     "searchPlaceholder": "جستجوی رویدادها",
     "dateRange": "بازه زمانی",
     "actionType": "نوع اقدام",
@@ -6387,8 +6391,6 @@
     "unknown": "نامشخص",
     "entity": "موجودیت",
     "resourceId": "شناسه منبع",
-    "documentId": "شناسه سند",
-    "collectionId": "شناسه مجموعه",
     "ipAddress": "نشانی IP",
     "sessionId": "شناسه نشست",
     "requestId": "شناسه درخواست",
@@ -6412,7 +6414,12 @@
     "time": "زمان",
     "moreFilters": "فیلترهای بیشتر",
     "moreFiltersCount": "فیلترهای بیشتر ({count})",
-    "technicalDetails": "جزئیات فنی"
+    "technicalDetails": "جزئیات فنی",
+    "document": "سند",
+    "collection": "مجموعه",
+    "systemOnly": "فقط کارهایی که سیستم خودش انجام داده",
+    "exactValues": "پیشرفته: مقدارهای دقیق",
+    "personId": "شناسه شخص"
   },
   "adminSecurityCenter": {
     "restricted": "دسترسی به مرکز امنیت محدود است",
@@ -7238,7 +7245,6 @@
       "legend": "تیک یعنی نقش این مجوز را دارد. تیک همراه با * با پیش‌فرض Rudix فرق دارد."
     },
     "access": {
-      "principalPlaceholder": "برای نمونه، UUID کاربر یا نام تیم",
       "reasonPlaceholder": "یادداشت ممیزی اختیاری"
     },
     "conflicts": {
@@ -7266,7 +7272,6 @@
     "edit": "ویرایش",
     "rules": {
       "who": "چه کسی",
-      "whoValue": "شناسه کاربر یا نام",
       "what": "چه چیزی",
       "idHint": "برای شامل شدن همه موارد این نوع، خالی بگذارید.",
       "allOfThem": "همه",
@@ -7288,7 +7293,9 @@
         "empty": "قاعده منعی نیست",
         "removeTitle": "این قاعده منع حذف شود؟",
         "removeDescription": "این کار دسترسی را برمی‌گرداند: {who} دوباره می‌تواند هر چه نقشش اجازه می‌دهد انجام دهد ({action}، {resource})."
-      }
+      },
+      "whoName": "نام تیم یا گروه",
+      "item": "کدام مورد (اختیاری)"
     },
     "principals": {
       "user": "فرد",
@@ -7360,10 +7367,7 @@
       "accessManagement": "باز کردن قاعده‌های دسترسی"
     },
     "userSearch": {
-      "placeholder": "جستجو با نام یا ایمیل…",
-      "clear": "پاک کردن انتخاب کاربر",
-      "searching": "در حال جستجو…",
-      "empty": "کاربری پیدا نشد"
+      "placeholder": "جستجو با نام یا ایمیل…"
     },
     "result": {
       "rule": "قانون",
@@ -7383,8 +7387,9 @@
       "resourceType": "مورد",
       "action": "عملیات",
       "resourceId": "شناسه مورد (اختیاری)",
-      "resourceIdHelp": "با شناسه، قاعده‌های همان مورد هم بررسی می‌شود.",
-      "simulate": "بررسی دسترسی"
+      "simulate": "بررسی دسترسی",
+      "item": "کدام مورد (اختیاری)",
+      "itemHelp": "بدون انتخاب، فقط قاعده‌های همه موردهای این نوع بررسی می‌شود."
     },
     "errors": {
       "permissionRequired": "برای بررسی دسترسی به مجوز security_center:view نیاز دارید."
@@ -7585,16 +7590,14 @@
       "status": "وضعیت",
       "severity": "شدت",
       "reviewerNotes": "یادداشت",
-      "linkedEvalQuestionId": "شناسه پرسش آزمون",
-      "linkedDocumentId": "شناسه سند",
       "created": "ثبت شده",
       "resolved": "بسته شده",
-      "documentId": "شناسه سند",
       "minConfidence": "اطمینان از (٪)",
       "maxConfidence": "اطمینان تا (٪)",
       "assignee": "واگذار شده به",
       "by": "از طرف",
-      "time": "زمان پاسخ"
+      "time": "زمان پاسخ",
+      "document": "سند"
     },
     "statuses": {
       "new": "جدید",
@@ -10153,9 +10156,6 @@
       "evaluation_run": "آزمون کیفیت",
       "failed_job": "کار ناموفق"
     },
-    "id": "شناسه",
-    "idHint": "شماره بلند مورد، مثلاً از نشانی وب یا گزارش ممیزی.",
-    "idInvalid": "شناسه کامل را وارد کنید، مانند 123e4567-e89b-12d3-a456-426614174000.",
     "leaveOut": "حذف از فایل",
     "leaveOutHint": "گذرواژه، کلید و توکن هرگز در فایل نیست.",
     "redact": {
@@ -10175,7 +10175,11 @@
     "download": "دریافت فایل",
     "done": "فایل {name} دریافت شد.",
     "audited": "هر دریافت در گزارش ممیزی ثبت می‌شود.",
-    "notFound": "در سازمان شما موردی با این نوع و شناسه پیدا نشد."
+    "notFound": "در سازمان شما موردی با این نوع و شناسه پیدا نشد.",
+    "item": "کدام مورد",
+    "itemHint": "با نام جستجو کنید. اگر در فهرست نیست، شناسه آن را از گزارش ممیزی بچسبانید.",
+    "itemHintChat": "فهرست، پرسش‌های اخیر خود شما را دارد. برای پاسخی که به فرد دیگری داده شده، شناسه آن را از گزارش ممیزی بچسبانید.",
+    "itemMissing": "یکی را از فهرست انتخاب کنید."
   },
   "adminKit": {
     "actions": "عملیات",
@@ -10200,7 +10204,15 @@
     "lastChange": "آخرین تغییر",
     "discard": "کنار گذاشتن تغییرات",
     "numberRange": "عددی از {min} تا {max} وارد کنید.",
-    "notApplied": "انتخاب شما ذخیره می‌شود، اما Rudix هنوز آن را اعمال نمی‌کند."
+    "notApplied": "انتخاب شما ذخیره می‌شود، اما Rudix هنوز آن را اعمال نمی‌کند.",
+    "picker": {
+      "placeholder": "جستجو با نام…",
+      "searching": "در حال جستجو…",
+      "empty": "چیزی پیدا نشد",
+      "failed": "فهرست بارگیری نشد.",
+      "clear": "پاک کردن انتخاب",
+      "useId": "استفاده از این شناسه"
+    }
   },
   "adminServiceAccounts": {
     "title": "حساب‌های سرویس",

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { usePeople } from "@/components/admin/insights/use-people";
 import {
+  AREAS,
   NO_FILTERS,
   type UsageFilters,
 } from "@/components/admin/usage/use-usage-data";
@@ -14,15 +15,6 @@ import { Field } from "@/components/ui/Field";
 import { Input, Select } from "@/components/ui/Input";
 import { Popover } from "@/components/ui/Popover";
 import type { FeatureArea } from "@/lib/api/admin-usage";
-
-const AREAS: readonly FeatureArea[] = [
-  "all",
-  "chat",
-  "agent",
-  "evaluation",
-  "pipeline",
-  "api",
-];
 
 /** Area in view, person and model behind "Filters", active ones removable. */
 export function UsageFilterBar({

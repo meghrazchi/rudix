@@ -15,6 +15,7 @@ import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { TableColumn } from "@/components/ui/table/types";
+import { useUrlFilter } from "@/components/ui/use-url-state";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query";
 import {
@@ -44,7 +45,10 @@ export function RagProfilesSection() {
 function SearchSetups() {
   const t = useTranslations("adminSearchSetups");
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useUrlFilter<string>("status", [
+    "all",
+    "archived",
+  ]);
   const [open, setOpen] = useState<Open | null>(null);
 
   const params = { include_archived: status !== null };

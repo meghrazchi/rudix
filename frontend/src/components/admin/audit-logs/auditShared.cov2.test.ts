@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildExportFilename,
   buildRelatedLinks,
   eventName,
   getActorLabel,
@@ -31,12 +30,6 @@ describe("auditShared helpers", () => {
     expect(trimToNull(null)).toBeNull();
     expect(trimToNull("   ")).toBeNull();
     expect(trimToNull(" a ")).toBe("a");
-  });
-
-  it("builds export filenames", () => {
-    expect(buildExportFilename("csv", "2026-01-01", "2026-01-31")).toBe(
-      "audit-logs-2026-01-01-2026-01-31.csv",
-    );
   });
 
   it("normalizes string arrays", () => {
@@ -115,16 +108,24 @@ describe("auditShared helpers", () => {
     ).toEqual([]);
   });
 
-  it("labels actors by id, then email, then the system label", () => {
-    expect(getActorLabel(event({ user_id: "u1" }), "System")).toBe("u1");
+  const name = (id: string) => `Name of ${id}`;
+
+  it("labels actors by name, then email, then the system label", () => {
+    expect(getActorLabel(event({ user_id: "u1" }), "System", name)).toBe(
+      "Name of u1",
+    );
     expect(
-      getActorLabel(event({ metadata: { actor_email: "a@x.test" } }), "System"),
+      getActorLabel(
+        event({ metadata: { actor_email: "a@x.test" } }),
+        "System",
+        name,
+      ),
     ).toBe("a@x.test");
     expect(
-      getActorLabel(event({ metadata: { actor_email: "  " } }), "System"),
+      getActorLabel(event({ metadata: { actor_email: "  " } }), "System", name),
     ).toBe("System");
     expect(
-      getActorLabel(event({ metadata: { actor_email: 5 } }), "System"),
+      getActorLabel(event({ metadata: { actor_email: 5 } }), "System", name),
     ).toBe("System");
   });
 });

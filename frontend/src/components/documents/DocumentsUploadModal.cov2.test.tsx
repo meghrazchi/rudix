@@ -48,35 +48,33 @@ describe("DocumentsUploadModal", () => {
   });
 
   it("closes from the close button and backdrop but not the dialog body", () => {
-    const { props, container } = setup();
+    const { props } = setup();
     fireEvent.click(screen.getByRole("dialog"));
     expect(props.onRequestClose).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByLabelText("Close upload center"));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(props.onRequestClose).toHaveBeenCalledTimes(1);
-    const backdrop = container.querySelector(".backdrop-blur-sm") as Element;
-    fireEvent.click(backdrop);
+    fireEvent.click(screen.getByTestId("overlay-backdrop"));
     expect(props.onRequestClose).toHaveBeenCalledTimes(2);
   });
 
   it("uploads selected files with trimmed metadata and clears the input", async () => {
     const { props, container } = setup();
-    fireEvent.click(screen.getByRole("button", { name: /Upload details/ }));
-    expect(
-      screen.getByRole("button", { name: /Upload details/ }),
-    ).toHaveAttribute("aria-expanded", "true");
+    fireEvent.change(screen.getByLabelText("Collection"), {
+      target: { value: "c2" },
+    });
     fireEvent.change(screen.getByLabelText(/Tags/), {
       target: { value: " legal , ,2026 " },
     });
-    fireEvent.change(screen.getByPlaceholderText("https://example.com/doc"), {
+    fireEvent.change(screen.getByLabelText("Source"), {
       target: { value: "  https://x.test  " },
     });
-    fireEvent.change(screen.getAllByRole("combobox")[1], {
+    fireEvent.change(screen.getByLabelText("Language"), {
       target: { value: "de" },
     });
-    fireEvent.change(screen.getAllByRole("combobox")[2], {
+    fireEvent.change(screen.getByLabelText("How long to keep it"), {
       target: { value: "archive" },
     });
-    fireEvent.change(screen.getByPlaceholderText(/Internal notes/), {
+    fireEvent.change(screen.getByLabelText("Notes"), {
       target: { value: " remember " },
     });
 
@@ -87,7 +85,7 @@ describe("DocumentsUploadModal", () => {
     fireEvent.change(input, { target: { files: [f] } });
     await waitFor(() => expect(props.onFilesSelected).toHaveBeenCalledTimes(1));
     expect(props.onFilesSelected).toHaveBeenCalledWith([f], {
-      collection_id: null,
+      collection_id: "c2",
       source: "https://x.test",
       language: "de",
       retention_class: "archive",
@@ -105,20 +103,17 @@ describe("DocumentsUploadModal", () => {
     expect(props.onFilesSelected).not.toHaveBeenCalled();
   });
 
-  it("opens the file picker from the drop zone by click and keyboard", () => {
+  it("opens the file picker from the drop zone", () => {
     const { container } = setup();
     const input = container.querySelector(
       'input[type="file"]',
     ) as HTMLInputElement;
     const click = vi.spyOn(input, "click").mockImplementation(() => undefined);
     const zone = screen.getByRole("button", {
-      name: "Drop files here or click to browse",
+      name: /Drop files here or click to browse/,
     });
     fireEvent.click(zone);
-    fireEvent.keyDown(zone, { key: "Enter" });
-    fireEvent.keyDown(zone, { key: " " });
-    fireEvent.keyDown(zone, { key: "a" });
-    expect(click).toHaveBeenCalledTimes(3);
+    expect(click).toHaveBeenCalledTimes(1);
   });
 
   it("does not open the picker when uploads are not allowed", () => {
@@ -128,22 +123,21 @@ describe("DocumentsUploadModal", () => {
     ) as HTMLInputElement;
     const click = vi.spyOn(input, "click").mockImplementation(() => undefined);
     const zone = screen.getByRole("button", {
-      name: "Drop files here or click to browse",
+      name: /Drop files here or click to browse/,
     });
     fireEvent.click(zone);
-    fireEvent.keyDown(zone, { key: "Enter" });
     expect(click).not.toHaveBeenCalled();
     expect(
       screen.getByText("Your role can view documents but cannot upload files."),
     ).toBeInTheDocument();
-    expect(zone).toHaveAttribute("tabindex", "-1");
+    expect(zone).toBeDisabled();
     expect(input).toBeDisabled();
   });
 
   it("handles drag over, leave and drop", async () => {
     const { props } = setup();
     const zone = screen.getByRole("button", {
-      name: "Drop files here or click to browse",
+      name: /Drop files here or click to browse/,
     });
     fireEvent.dragOver(zone);
     expect(
@@ -151,7 +145,9 @@ describe("DocumentsUploadModal", () => {
     ).toBeInTheDocument();
     fireEvent.dragLeave(zone);
     expect(
-      screen.getByText("Drop files here or click to browse", { selector: "p" }),
+      screen.getByText("Drop files here or click to browse", {
+        selector: "span",
+      }),
     ).toBeInTheDocument();
     const f = file();
     fireEvent.drop(zone, { dataTransfer: { files: [f] } });
@@ -165,7 +161,7 @@ describe("DocumentsUploadModal", () => {
   it("treats a missing file list as an empty selection", () => {
     const { props, container } = setup();
     const zone = screen.getByRole("button", {
-      name: "Drop files here or click to browse",
+      name: /Drop files here or click to browse/,
     });
     fireEvent.drop(zone, { dataTransfer: {} });
     const input = container.querySelector(
@@ -189,7 +185,6 @@ describe("DocumentsUploadModal", () => {
     });
     try {
       setup();
-      fireEvent.click(screen.getByRole("button", { name: /Upload details/ }));
       expect(
         screen.getByRole("option", { name: "German" }),
       ).toBeInTheDocument();
@@ -204,7 +199,7 @@ describe("DocumentsUploadModal", () => {
   it("ignores drops that are empty, forbidden or during an upload", async () => {
     const empty = setup();
     const zone = screen.getByRole("button", {
-      name: "Drop files here or click to browse",
+      name: /Drop files here or click to browse/,
     });
     fireEvent.drop(zone, { dataTransfer: { files: [] } });
     expect(empty.props.onFilesSelected).not.toHaveBeenCalled();
@@ -212,7 +207,7 @@ describe("DocumentsUploadModal", () => {
 
     const busy = setup({ isUploading: true });
     const busyZone = screen.getByRole("button", {
-      name: "Drop files here or click to browse",
+      name: /Drop files here or click to browse/,
     });
     fireEvent.dragOver(busyZone);
     expect(screen.queryByText("Release to upload your files")).toBeNull();
@@ -225,7 +220,7 @@ describe("DocumentsUploadModal", () => {
     ).toBeInTheDocument();
   });
 
-  it("toggles the upload history panel", () => {
+  it("lists earlier uploads", () => {
     setup({
       uploadHistory: [
         {
@@ -248,11 +243,8 @@ describe("DocumentsUploadModal", () => {
         },
       ],
     });
-    expect(screen.queryByText("Upload History (this session)")).toBeNull();
-    const toggle = screen.getByLabelText("Upload history");
-    fireEvent.click(toggle);
     expect(
-      screen.getByText("Upload History (this session)"),
+      screen.getByText("Uploaded since you opened this page"),
     ).toBeInTheDocument();
     expect(screen.getByText("1 ok")).toBeInTheDocument();
     expect(screen.getByText("1 failed")).toBeInTheDocument();
@@ -260,8 +252,6 @@ describe("DocumentsUploadModal", () => {
     expect(screen.getByText("a.pdf, b.pdf")).toBeInTheDocument();
     expect(screen.getByText(/3 files/)).toBeInTheDocument();
     expect(screen.getByText(/1 file$/)).toBeInTheDocument();
-    fireEvent.click(toggle);
-    expect(screen.queryByText("Upload History (this session)")).toBeNull();
   });
 
   it("shows the queue with per-item states and actions", () => {
@@ -284,9 +274,11 @@ describe("DocumentsUploadModal", () => {
     });
     expect(screen.getByText("Queue (2 active)")).toBeInTheDocument();
     expect(screen.getByText("3/7 done")).toBeInTheDocument();
-    expect(screen.getByText("queued for indexing")).toBeInTheDocument();
-    expect(screen.getByText("duplicate - queued")).toBeInTheDocument();
-    expect(screen.getByText("Uploading…")).toBeInTheDocument();
+    expect(screen.getByText("Uploaded, being prepared")).toBeInTheDocument();
+    expect(
+      screen.getByText("Already here, being prepared"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Uploading")).toBeInTheDocument();
     expect(
       screen.getByText(/Accepted \(Trace ID: req-1\)/),
     ).toBeInTheDocument();
@@ -294,15 +286,16 @@ describe("DocumentsUploadModal", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Some failed (Trace ID: req-9)",
     );
-    expect(screen.queryByText("PDF", { selector: "span" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel all" }));
     expect(props.onCancelAll).toHaveBeenCalled();
-    fireEvent.click(screen.getByLabelText("Cancel upload for pending.pdf"));
+    fireEvent.click(screen.getByLabelText("Cancel the upload of pending.pdf"));
     expect(props.onCancelItem).toHaveBeenCalledWith(0);
-    fireEvent.click(screen.getByLabelText("Cancel upload for uploading.pdf"));
+    fireEvent.click(
+      screen.getByLabelText("Cancel the upload of uploading.pdf"),
+    );
     expect(props.onCancelItem).toHaveBeenCalledWith(1);
-    fireEvent.click(screen.getByLabelText("Retry upload for failed.pdf"));
+    fireEvent.click(screen.getByLabelText("Upload failed.pdf again"));
     expect(props.onRetryItem).toHaveBeenCalledWith(5);
   });
 
@@ -321,8 +314,8 @@ describe("DocumentsUploadModal", () => {
       },
     });
     expect(screen.queryByRole("button", { name: "Cancel all" })).toBeNull();
-    expect(screen.queryByLabelText(/Cancel upload for/)).toBeNull();
-    expect(screen.queryByLabelText(/Retry upload for/)).toBeNull();
+    expect(screen.queryByLabelText(/Cancel the upload/)).toBeNull();
+    expect(screen.queryByLabelText(/again$/)).toBeNull();
   });
 
   it("omits Cancel all when nothing is active and feedback has no trace id", () => {
@@ -343,31 +336,16 @@ describe("DocumentsUploadModal", () => {
   it.each([
     ["queued", "app-warning"],
     ["canceled", "bg-app-subtle"],
-    ["uploading", "bg-app-surface"],
+    ["uploading", "bg-app-subtle"],
   ] as const)("styles %s feedback", (state, marker) => {
     setup({ feedback: { state, message: "msg" } });
     expect(screen.getByRole("status").className).toContain(marker);
   });
 
-  it("shows the idle type badges when the queue is empty", () => {
+  it("shows no queue without files", () => {
     setup({
       progress: { total: 0, completed: 0, currentFileName: null, items: [] },
     });
-    expect(screen.getByText("PDF", { selector: "span" })).toBeInTheDocument();
-    expect(screen.getByText("DOCX", { selector: "span" })).toBeInTheDocument();
-    expect(screen.getByText("TXT", { selector: "span" })).toBeInTheDocument();
-  });
-
-  it("caps the progress bar width at 100 percent", () => {
-    const { container } = setup({
-      progress: {
-        total: 2,
-        completed: 5,
-        currentFileName: null,
-        items: [item("success"), item("success")],
-      },
-    });
-    const bar = container.querySelector(".bg-app-accent.h-full") as HTMLElement;
-    expect(bar.style.width).toBe("100%");
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 });

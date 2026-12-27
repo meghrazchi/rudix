@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { usePeople } from "@/components/admin/insights/use-people";
 import { AdminTable } from "@/components/admin/kit/AdminTable";
 import { When } from "@/components/admin/kit/When";
 import { AccessRuleDialog } from "@/components/admin/permissions/AccessRuleDialog";
@@ -14,6 +15,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { TableColumn } from "@/components/ui/table/types";
+import { useUrlPage, useUrlState } from "@/components/ui/use-url-state";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import {
   listResourceDenies,
@@ -27,7 +29,6 @@ import { queryKeys } from "@/lib/api/query";
 const STATUSES = ["active", "revoked", "expired"] as const;
 const PRINCIPALS = new Set(["user", "team", "group", "role"]);
 const ruleId = (rule: ResourceAccessEntry) => rule.id;
-const ruleName = (rule: ResourceAccessEntry) => rule.principal_value;
 
 /** Rules for single resources that allow (grant) or block (deny) an action. */
 export function ResourceAccessTab({
@@ -39,10 +40,24 @@ export function ResourceAccessTab({
 }) {
   const t = useTranslations("adminPermissions");
   const { resourceName, actionName } = useAccessWords();
+  const { nameOf } = usePeople();
+  const ruleName = (rule: ResourceAccessEntry) =>
+    rule.principal_type === "user"
+      ? nameOf(rule.principal_value)
+      : rule.principal_value;
   const queryClient = useQueryClient();
-  const [resourceType, setResourceType] = useState("");
-  const [status, setStatus] = useState("active");
-  const [page, setPage] = useState(1);
+  const [resourceType, setResourceType] = useUrlState<string>(
+    `${kind}_resource`,
+    "",
+    RESOURCE_TYPES,
+  );
+  // The list starts with the rules in force; "all" stands for no filter.
+  const [shown, setShown] = useUrlState<string>(`${kind}_status`, "active", [
+    ...STATUSES,
+    "all",
+  ]);
+  const status = shown === "all" ? "" : shown;
+  const [page, setPage] = useUrlPage(`${kind}_page`);
   const [isAdding, setIsAdding] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<ResourceAccessEntry | null>(
     null,
@@ -86,7 +101,11 @@ export function ResourceAccessTab({
         header: t("rules.who"),
         cell: (rule) => (
           <>
-            <span className="block break-all">{rule.principal_value}</span>
+            <span className="block break-words">
+              {rule.principal_type === "user"
+                ? nameOf(rule.principal_value)
+                : rule.principal_value}
+            </span>
             <span className="text-app-ink-subtle block text-[13px] font-normal">
               {PRINCIPALS.has(rule.principal_type)
                 ? t(`principals.${rule.principal_type}`)
@@ -132,7 +151,7 @@ export function ResourceAccessTab({
         ),
       },
     ];
-  }, [actionName, resourceName, t]);
+  }, [actionName, nameOf, resourceName, t]);
 
   const filtered =
     (apply: (value: string) => void) => (value: string | null) => {
@@ -178,7 +197,8 @@ export function ResourceAccessTab({
             id: "status",
             label: t("columns.status"),
             value: status || null,
-            onChange: filtered(setStatus),
+            initial: "active",
+            onChange: filtered((value) => setShown(value || "all")),
             options: STATUSES.map((value) => ({
               value,
               label: t(`statuses.${value}`),

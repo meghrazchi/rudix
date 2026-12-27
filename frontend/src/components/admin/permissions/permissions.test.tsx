@@ -37,6 +37,23 @@ vi.mock("@/lib/api/permissions", () => ({
   revokeResourceGrant: (id: string) => m.revokeResourceGrant(id),
   revokeResourceDeny: (id: string) => m.revokeResourceDeny(id),
 }));
+vi.mock("@/lib/api/team", () => ({
+  listTeamMembers: async () => ({
+    items: [{ user_id: "u1", name: "Ada", email: "a@x.test" }],
+  }),
+}));
+vi.mock("@/lib/api/access-debugger", () => ({
+  searchOrgUsers: async () => ({
+    items: [
+      { user_id: "u1", display_name: "Ada", email: "a@x.test", role: "member" },
+    ],
+  }),
+}));
+vi.mock("@/lib/api/documents", () => ({
+  listDocuments: async () => ({
+    items: [{ document_id: "doc-9", filename: "Plan.pdf" }],
+  }),
+}));
 vi.mock("@/lib/api/conflicts", () => ({
   listConflicts: (params: unknown) => m.listConflicts(params),
   getConflict: (id: string) => m.getConflict(id),
@@ -289,16 +306,20 @@ describe("rules for single resources", () => {
     const change = (label: RegExp, value: string) =>
       fireEvent.change(dialog.getByLabelText(label), { target: { value } });
     change(/^Who/, "role");
-    change(/^User ID or name/, " viewer ");
+    await dialog.findByRole("option", { name: "Member" });
+    change(/^Role/, "member");
     change(/^What/, "document");
     change(/^Action/, "export");
-    change(/^Resource ID/, " doc-9 ");
+    fireEvent.focus(dialog.getByLabelText(/^Which one/));
+    fireEvent.mouseDown(
+      await dialog.findByRole("option", { name: "Plan.pdf" }),
+    );
     change(/^Reason/, " Year end ");
     fireEvent.click(add);
     await closed();
     expect(m.createResourceGrant).toHaveBeenCalledWith({
       principal_type: "role",
-      principal_value: "viewer",
+      principal_value: "member",
       resource_type: "document",
       resource_id: "doc-9",
       action: "export",
@@ -313,8 +334,10 @@ describe("rules for single resources", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Add block rule" }),
     );
-    type(/^User ID or name/, "u1");
-    type(/^What/, "document");
+    type(/^Who/, "team");
+    type(/^Name of the team/, " finance ");
+    type(/^What/, "api_key");
+    type(/^Resource ID/, " ");
     fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Unknown person",
@@ -324,6 +347,33 @@ describe("rules for single resources", () => {
     );
     press("Cancel");
     await closed();
+  });
+
+  it("names the person of a rule, and lets one be picked", async () => {
+    m.listResourceDenies.mockResolvedValue(
+      listOf([rule({ principal_type: "user", principal_value: "u1" })]),
+    );
+    renderWithProviders(<AccessSection kind="deny" />);
+    expect(await screen.findByText("Ada")).toBeInTheDocument();
+    press("Add block rule");
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.focus(dialog.getByLabelText(/^Person/));
+    fireEvent.mouseDown(await dialog.findByRole("option", { name: /Ada/ }));
+    const what = dialog.getByLabelText(/^What/);
+    fireEvent.change(what, { target: { value: "api_key" } });
+    const id = dialog.getByLabelText(/^Resource ID/);
+    fireEvent.change(id, { target: { value: "key-1" } });
+    fireEvent.change(id, { target: { value: "" } });
+    fireEvent.change(id, { target: { value: "key-2" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Add block rule" }));
+    await closed();
+    expect(m.createResourceDeny).toHaveBeenCalledWith(
+      expect.objectContaining({
+        principal_type: "user",
+        principal_value: "u1",
+        resource_id: "key-2",
+      }),
+    );
   });
 
   it("warns that removing a block rule gives access back", async () => {

@@ -2570,15 +2570,12 @@
       "bodyPlural": "Sie sind dabei, {count} Dokumente dauerhaft zu löschen. Dabei werden alle zugehörigen Blöcke, Vektoren, Dateien und Vorschauen entfernt. Dokumente mit rechtlicher Aufbewahrungspflicht werden übersprungen.",
       "bodySingle": "Sie sind dabei, {filename} dauerhaft zu löschen. Dabei werden alle zugehörigen Blöcke, Vektoren, Dateien und Vorschauen entfernt.",
       "warning": "Diese Aktion kann nicht rückgängig gemacht werden.",
-      "cancel": "Abbrechen",
       "confirm": "Dauerhaft löschen"
     },
     "uploadModal": {
-      "title": "Upload-Center",
+      "title": "Dokumente hochladen",
       "subtitle": "Dateien ablegen oder klicken, um auszuwählen. Unterstützt: {types}.",
-      "historyAriaLabel": "Upload-Verlauf",
-      "closeAriaLabel": "Upload-Center schließen",
-      "historyTitle": "Upload-Verlauf (diese Sitzung)",
+      "historyTitle": "Hochgeladen, seit diese Seite offen ist",
       "historyOk": "ok",
       "historyFailed": "fehlgeschlagen",
       "historyCanceled": "abgebrochen",
@@ -2591,25 +2588,35 @@
       "collectionLabel": "Sammlung",
       "collectionNone": "- Keine Sammlung -",
       "tagsLabel": "Tags",
-      "tagsHint": "(kommagetrennt)",
+      "tagsHint": "Durch Kommas getrennt",
       "sourceLabel": "Quelle",
       "languageLabel": "Sprache",
       "languageAuto": "- Automatisch erkennen -",
-      "retentionLabel": "Aufbewahrungsklasse",
+      "retentionLabel": "Aufbewahrung",
       "retentionDefault": "- Standard -",
       "notesLabel": "Notizen",
       "queueTitle": "Warteschlange ({active} aktiv)",
       "queueProgress": "{done}/{total} erledigt",
       "cancelAll": "Alle abbrechen",
-      "queuedForIndexing": "zur Indizierung eingereiht",
-      "duplicateQueued": "Duplikat - eingereiht",
-      "uploading": "Wird hochgeladen…",
       "retentionClass": {
         "standard": "Standard",
         "confidential": "Vertraulich",
         "legal_hold": "Juristische Aufbewahrung",
         "archive": "Archiv",
         "gdpr_restricted": "DSGVO-eingeschränkt"
+      },
+      "historyBatch": "{time}, {count, plural, one {# Datei} other {# Dateien}}",
+      "sourceHint": "Woher die Dateien stammen, zum Beispiel eine Webadresse",
+      "retryFile": "{name} erneut hochladen",
+      "cancelFile": "Hochladen von {name} abbrechen",
+      "state": {
+        "pending": "Wartet",
+        "uploading": "Wird hochgeladen",
+        "queued": "Hochgeladen, wird vorbereitet",
+        "queued_duplicate": "Schon vorhanden, wird vorbereitet",
+        "success": "Fertig",
+        "failed": "Fehlgeschlagen",
+        "canceled": "Abgebrochen"
       }
     },
     "chunkingDiagnostics": {
@@ -2829,8 +2836,6 @@
       "qualityWorkflowDescription": "Aktualisieren Sie den Status für Suchpräferenz und Quellenwarnungen.",
       "saveQuality": "Qualität speichern",
       "qualityState": "Qualitätsstatus",
-      "qualityOwnerId": "ID des Qualitätsverantwortlichen",
-      "reviewerId": "Prüfer-ID",
       "reviewDue": "Prüfung fällig",
       "reviewDate": "Prüfdatum",
       "expiryDate": "Ablaufdatum",
@@ -2901,7 +2906,8 @@
         "quarantined": "Die Datei wird zurückgehalten, bis ein Administrator sie geprüft hat.",
         "blocked": "Eine Datenschutzregel hat diese Datei blockiert.",
         "retained_by_policy": "Eine Aufbewahrungsregel hält diese Datei. Sie kann noch nicht gelöscht werden."
-      }
+      },
+      "personIdHint": "Sie sehen die Mitgliederliste nicht. Geben Sie daher die ID der Person ein."
     },
     "relations": {
       "title": "Verwandte Dokumente",
@@ -6364,8 +6370,6 @@
     "unavailable": "Audit-Protokolle nicht verfügbar",
     "unavailableDescription": "Ihre Rolle hat keinen Zugriff mehr auf Audit-Protokolle.",
     "title": "Audit-Protokolle",
-    "exportCsv": "CSV exportieren",
-    "exportJson": "JSON exportieren",
     "searchPlaceholder": "Ereignisse suchen",
     "dateRange": "Zeitraum",
     "actionType": "Aktionstyp",
@@ -6389,8 +6393,6 @@
     "unknown": "Unbekannt",
     "entity": "Entität",
     "resourceId": "Ressourcen-ID",
-    "documentId": "Dokument-ID",
-    "collectionId": "Sammlungs-ID",
     "ipAddress": "IP-Adresse",
     "sessionId": "Sitzungs-ID",
     "requestId": "Anfrage-ID",
@@ -6414,7 +6416,12 @@
     "time": "Wann",
     "moreFilters": "Weitere Filter",
     "moreFiltersCount": "Weitere Filter ({count})",
-    "technicalDetails": "Technische Details"
+    "technicalDetails": "Technische Details",
+    "document": "Dokument",
+    "collection": "Sammlung",
+    "systemOnly": "Nur was das System selbst getan hat",
+    "exactValues": "Erweitert: genaue Werte",
+    "personId": "Personen-ID"
   },
   "adminSecurityCenter": {
     "restricted": "Sicherheitscenter eingeschränkt",
@@ -7240,7 +7247,6 @@
       "legend": "Ein Häkchen bedeutet, dass die Rolle die Berechtigung hat. Ein Häkchen mit * weicht vom Rudix-Standard ab."
     },
     "access": {
-      "principalPlaceholder": "z. B. Benutzer-UUID oder Teamname",
       "reasonPlaceholder": "Optionale Auditnotiz"
     },
     "conflicts": {
@@ -7268,7 +7274,6 @@
     "edit": "Bearbeiten",
     "rules": {
       "who": "Wer",
-      "whoValue": "Benutzer-ID oder Name",
       "what": "Was",
       "idHint": "Leer lassen, um alle dieser Art einzuschließen.",
       "allOfThem": "Alle",
@@ -7290,7 +7295,9 @@
         "empty": "Keine Regeln zum Sperren",
         "removeTitle": "Diese Sperre entfernen?",
         "removeDescription": "Damit wird der Zugriff wieder frei: {who} darf wieder, was die Rolle erlaubt ({action}, {resource})."
-      }
+      },
+      "whoName": "Name des Teams oder der Gruppe",
+      "item": "Welches (optional)"
     },
     "principals": {
       "user": "Person",
@@ -7362,10 +7369,7 @@
       "accessManagement": "Zugriffsregeln öffnen"
     },
     "userSearch": {
-      "placeholder": "Nach Name oder E-Mail suchen…",
-      "clear": "Benutzerauswahl löschen",
-      "searching": "Suche…",
-      "empty": "Keine Benutzer gefunden"
+      "placeholder": "Nach Name oder E-Mail suchen…"
     },
     "result": {
       "rule": "Regel",
@@ -7385,8 +7389,9 @@
       "resourceType": "Element",
       "action": "Aktion",
       "resourceId": "Element-ID (optional)",
-      "resourceIdHelp": "Mit einer ID werden auch die Regeln dieses Elements geprüft.",
-      "simulate": "Zugriff prüfen"
+      "simulate": "Zugriff prüfen",
+      "item": "Welches (optional)",
+      "itemHelp": "Ohne Auswahl werden nur die Regeln für alle Elemente dieser Art geprüft."
     },
     "errors": {
       "permissionRequired": "Sie benötigen die Berechtigung security_center:view, um Zugriffe zu prüfen."
@@ -7587,16 +7592,14 @@
       "status": "Status",
       "severity": "Schweregrad",
       "reviewerNotes": "Notizen",
-      "linkedEvalQuestionId": "ID der Testfrage",
-      "linkedDocumentId": "ID des Dokuments",
       "created": "Abgegeben",
       "resolved": "Abgeschlossen",
-      "documentId": "ID des Dokuments",
       "minConfidence": "Vertrauen ab (%)",
       "maxConfidence": "Vertrauen bis (%)",
       "assignee": "Zugewiesen an",
       "by": "Von",
-      "time": "Antwortzeit"
+      "time": "Antwortzeit",
+      "document": "Dokument"
     },
     "statuses": {
       "new": "Neu",
@@ -10155,9 +10158,6 @@
       "evaluation_run": "Qualitätstest",
       "failed_job": "Fehlgeschlagener Auftrag"
     },
-    "id": "ID",
-    "idHint": "Die lange Nummer des Eintrags, zum Beispiel aus der Webadresse oder dem Prüfprotokoll.",
-    "idInvalid": "Geben Sie eine vollständige ID ein, etwa 123e4567-e89b-12d3-a456-426614174000.",
     "leaveOut": "Weglassen",
     "leaveOutHint": "Passwörter, Schlüssel und Token sind nie enthalten.",
     "redact": {
@@ -10177,7 +10177,11 @@
     "download": "Datei laden",
     "done": "Die Datei {name} wurde geladen.",
     "audited": "Jeder Download steht im Prüfprotokoll.",
-    "notFound": "In Ihrer Organisation wurde nichts mit dieser Art und ID gefunden."
+    "notFound": "In Ihrer Organisation wurde nichts mit dieser Art und ID gefunden.",
+    "item": "Welches Element",
+    "itemHint": "Suchen Sie nach dem Namen. Fehlt es in der Liste, fügen Sie die ID aus dem Prüfprotokoll ein.",
+    "itemHintChat": "Die Liste enthält Ihre eigenen letzten Fragen. Für die Antwort an eine andere Person fügen Sie die ID aus dem Prüfprotokoll ein.",
+    "itemMissing": "Wählen Sie eines aus der Liste."
   },
   "adminKit": {
     "actions": "Aktionen",
@@ -10202,7 +10206,15 @@
     "lastChange": "Letzte Änderung",
     "discard": "Änderungen verwerfen",
     "numberRange": "Geben Sie eine Zahl von {min} bis {max} ein.",
-    "notApplied": "Ihre Auswahl wird gespeichert, aber Rudix wendet sie noch nicht an."
+    "notApplied": "Ihre Auswahl wird gespeichert, aber Rudix wendet sie noch nicht an.",
+    "picker": {
+      "placeholder": "Nach Namen suchen…",
+      "searching": "Suche…",
+      "empty": "Nichts gefunden",
+      "failed": "Die Liste konnte nicht geladen werden.",
+      "clear": "Auswahl löschen",
+      "useId": "Diese ID verwenden"
+    }
   },
   "adminServiceAccounts": {
     "title": "Dienstkonten",

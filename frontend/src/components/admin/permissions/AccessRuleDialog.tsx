@@ -1,9 +1,12 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { ItemPicker, canPick } from "@/components/admin/access/ItemPicker";
+import { PersonPicker } from "@/components/admin/access/PersonPicker";
+import type { PickerOption } from "@/components/admin/kit/SearchPicker";
 import {
   ACTIONS,
   RESOURCE_TYPES,
@@ -14,7 +17,12 @@ import { Field } from "@/components/ui/Field";
 import { Input, Select } from "@/components/ui/Input";
 import { Dialog } from "@/components/ui/Overlay";
 import { getApiErrorMessage } from "@/lib/api/errors";
-import { createResourceDeny, createResourceGrant } from "@/lib/api/permissions";
+import {
+  createResourceDeny,
+  createResourceGrant,
+  getRoleMatrix,
+} from "@/lib/api/permissions";
+import { queryKeys } from "@/lib/api/query";
 
 const PRINCIPALS = ["user", "team", "group", "role"] as const;
 
@@ -35,10 +43,20 @@ export function AccessRuleDialog({
     principalType: "user",
     principalValue: "",
     resourceType: "",
-    resourceId: "",
     action: "read_only",
     reason: "",
   });
+  const [person, setPerson] = useState<PickerOption | null>(null);
+  const [item, setItem] = useState<PickerOption | null>(null);
+  const roles = useQuery({
+    queryKey: queryKeys.adminPermissions.roleMatrix,
+    queryFn: getRoleMatrix,
+    enabled: form.principalType === "role",
+  });
+  const principal =
+    form.principalType === "user"
+      ? (person?.id ?? "")
+      : form.principalValue.trim();
   const set = (key: keyof typeof form) => (value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
 
@@ -46,9 +64,9 @@ export function AccessRuleDialog({
     mutationFn: () => {
       const request = {
         principal_type: form.principalType,
-        principal_value: form.principalValue.trim(),
+        principal_value: principal,
         resource_type: form.resourceType,
-        resource_id: form.resourceId.trim() || null,
+        resource_id: item?.id.trim() || null,
         action: form.action,
         reason: form.reason.trim() || null,
       };
@@ -79,7 +97,7 @@ export function AccessRuleDialog({
             form={formId}
             variant="primary"
             loading={createMutation.isPending}
-            disabled={!form.principalValue.trim() || !form.resourceType}
+            disabled={!principal || !form.resourceType}
           >
             {t(`rules.${kind}.add`)}
           </Button>
@@ -92,7 +110,10 @@ export function AccessRuleDialog({
             <Select
               data-overlay-autofocus="true"
               value={form.principalType}
-              onChange={(event) => set("principalType")(event.target.value)}
+              onChange={(event) => {
+                set("principalType")(event.target.value);
+                set("principalValue")("");
+              }}
             >
               {PRINCIPALS.map((type) => (
                 <option key={type} value={type}>
@@ -101,17 +122,37 @@ export function AccessRuleDialog({
               ))}
             </Select>
           </Field>
-          <Field label={t("rules.whoValue")} required>
-            <Input
-              value={form.principalValue}
-              onChange={(event) => set("principalValue")(event.target.value)}
-              placeholder={t("access.principalPlaceholder")}
-            />
-          </Field>
+          {form.principalType === "user" ? (
+            <PersonPicker required value={person} onSelect={setPerson} />
+          ) : form.principalType === "role" ? (
+            <Field label={t("principals.role")} required>
+              <Select
+                value={form.principalValue}
+                onChange={(event) => set("principalValue")(event.target.value)}
+              >
+                <option value="">{t("select")}</option>
+                {roles.data?.roles.map((role) => (
+                  <option key={role.role} value={role.role}>
+                    {role.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : (
+            <Field label={t("rules.whoName")} required>
+              <Input
+                value={form.principalValue}
+                onChange={(event) => set("principalValue")(event.target.value)}
+              />
+            </Field>
+          )}
           <Field label={t("rules.what")} required>
             <Select
               value={form.resourceType}
-              onChange={(event) => set("resourceType")(event.target.value)}
+              onChange={(event) => {
+                set("resourceType")(event.target.value);
+                setItem(null);
+              }}
             >
               <option value="">{t("select")}</option>
               {RESOURCE_TYPES.map((type) => (
@@ -134,12 +175,26 @@ export function AccessRuleDialog({
             </Select>
           </Field>
         </div>
-        <Field label={t("columns.resourceId")} hint={t("rules.idHint")}>
-          <Input
-            value={form.resourceId}
-            onChange={(event) => set("resourceId")(event.target.value)}
+        {canPick(form.resourceType) ? (
+          <ItemPicker
+            kind={form.resourceType}
+            label={t("rules.item")}
+            hint={t("rules.idHint")}
+            value={item}
+            onSelect={setItem}
           />
-        </Field>
+        ) : form.resourceType ? (
+          // Kinds without a list to pick from.
+          <Field label={t("columns.resourceId")} hint={t("rules.idHint")}>
+            <Input
+              dir="ltr"
+              value={item?.id ?? ""}
+              onChange={({ target: { value } }) =>
+                setItem(value ? { id: value, name: value } : null)
+              }
+            />
+          </Field>
+        ) : null}
         <Field label={t("columns.reason")}>
           <Input
             value={form.reason}

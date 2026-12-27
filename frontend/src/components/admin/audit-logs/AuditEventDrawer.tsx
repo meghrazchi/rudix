@@ -9,6 +9,7 @@ import {
   getActorLabel,
   summarizeBeforeAfter,
 } from "@/components/admin/audit-logs/auditShared";
+import { usePeople } from "@/components/admin/insights/use-people";
 import { Disclosure, Facts } from "@/components/admin/kit/Section";
 import { Drawer } from "@/components/ui/Overlay";
 import type { SupportedLocale } from "@/i18n/routing";
@@ -37,6 +38,7 @@ export function AuditEventDrawer({
   onClose: () => void;
 }) {
   const t = useTranslations("adminAuditLogs");
+  const { nameOf } = usePeople();
   const locale = useLocale() as SupportedLocale;
   const metadata = sanitizeAuditMetadata(event.metadata);
   const change = summarizeBeforeAfter(metadata);
@@ -49,7 +51,10 @@ export function AuditEventDrawer({
       <div className="space-y-6">
         <Facts
           items={[
-            { label: t("actor"), value: id(getActorLabel(event, t("system"))) },
+            {
+              label: t("actor"),
+              value: id(getActorLabel(event, t("system"), nameOf)),
+            },
             {
               label: t("time"),
               value: formatDateTime(event.created_at, locale),
@@ -98,6 +103,7 @@ export function AuditEventDrawer({
                 columns={1}
                 items={[
                   { label: t("action"), value: id(event.action) },
+                  { label: t("personId"), value: id(event.user_id) },
                   {
                     label: t("entity"),
                     value: id(

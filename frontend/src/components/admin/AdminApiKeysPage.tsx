@@ -14,6 +14,7 @@ import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { TableColumn } from "@/components/ui/table/types";
+import { useUrlState } from "@/components/ui/use-url-state";
 import {
   listApiKeys,
   revokeApiKey,
@@ -42,7 +43,12 @@ export function AdminApiKeysPage() {
   const canManage =
     hasPermission("api_keys:create") && hasPermission("api_keys:revoke");
 
-  const [status, setStatus] = useState<string | null>("active");
+  // The list starts with the keys in use; "all" stands for no filter.
+  const [status, setStatus] = useUrlState<string>("status", "active", [
+    "active",
+    "revoked",
+    "all",
+  ]);
   const [task, setTask] = useState<Task | null>(null);
   // Only while the dialog is open.
   const [secret, setSecret] = useState<string | null>(null);
@@ -158,7 +164,7 @@ export function AdminApiKeysPage() {
       <AdminTable
         label={t("title")}
         columns={columns}
-        rows={keys.filter((key) => !status || key.status === status)}
+        rows={keys.filter((key) => status === "all" || key.status === status)}
         rowId={keyId}
         rowLabel={keyName}
         rowActions={
@@ -186,8 +192,9 @@ export function AdminApiKeysPage() {
                 {
                   id: "status",
                   label: t("status"),
-                  value: status,
-                  onChange: setStatus,
+                  value: status === "all" ? null : status,
+                  initial: "active",
+                  onChange: (value) => setStatus(value ?? "all"),
                   options: (["active", "revoked"] as const).map((value) => ({
                     value,
                     label: t(`statuses.${value}`),

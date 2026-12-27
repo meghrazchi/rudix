@@ -2443,15 +2443,12 @@
       "bodyPlural": "You are about to permanently delete {count} documents. This will remove all associated chunks, vectors, stored files, and previews. Documents under a legal hold will be skipped.",
       "bodySingle": "You are about to permanently delete {filename}. This will remove all associated chunks, vectors, stored files, and previews.",
       "warning": "This action cannot be undone.",
-      "cancel": "Cancel",
       "confirm": "Delete permanently"
     },
     "uploadModal": {
-      "title": "Upload Center",
+      "title": "Upload documents",
       "subtitle": "Drop files or click to select. Supported: {types}.",
-      "historyAriaLabel": "Upload history",
-      "closeAriaLabel": "Close upload center",
-      "historyTitle": "Upload History (this session)",
+      "historyTitle": "Uploaded since you opened this page",
       "historyOk": "ok",
       "historyFailed": "failed",
       "historyCanceled": "canceled",
@@ -2464,25 +2461,35 @@
       "collectionLabel": "Collection",
       "collectionNone": "- No collection -",
       "tagsLabel": "Tags",
-      "tagsHint": "(comma-separated)",
+      "tagsHint": "Separated by commas",
       "sourceLabel": "Source",
       "languageLabel": "Language",
       "languageAuto": "- Detect automatically -",
-      "retentionLabel": "Retention class",
+      "retentionLabel": "How long to keep it",
       "retentionDefault": "- Default -",
       "notesLabel": "Notes",
       "queueTitle": "Queue ({active} active)",
       "queueProgress": "{done}/{total} done",
       "cancelAll": "Cancel all",
-      "queuedForIndexing": "queued for indexing",
-      "duplicateQueued": "duplicate - queued",
-      "uploading": "Uploading…",
       "retentionClass": {
         "standard": "Standard",
         "confidential": "Confidential",
         "legal_hold": "Legal Hold",
         "archive": "Archive",
         "gdpr_restricted": "GDPR Restricted"
+      },
+      "historyBatch": "{time}, {count, plural, one {# file} other {# files}}",
+      "sourceHint": "Where the files come from, for example a web address",
+      "retryFile": "Upload {name} again",
+      "cancelFile": "Cancel the upload of {name}",
+      "state": {
+        "pending": "Waiting",
+        "uploading": "Uploading",
+        "queued": "Uploaded, being prepared",
+        "queued_duplicate": "Already here, being prepared",
+        "success": "Done",
+        "failed": "Failed",
+        "canceled": "Canceled"
       }
     },
     "chunkingDiagnostics": {
@@ -2702,8 +2709,6 @@
       "qualityWorkflowDescription": "Update the state that drives retrieval preference and source warnings.",
       "saveQuality": "Save quality",
       "qualityState": "Quality state",
-      "qualityOwnerId": "Quality owner ID",
-      "reviewerId": "Reviewer ID",
       "reviewDue": "Review due",
       "reviewDate": "Review date",
       "expiryDate": "Expiry date",
@@ -2774,7 +2779,8 @@
         "quarantined": "The file is held back until an administrator has checked it.",
         "blocked": "A data protection rule blocked this file.",
         "retained_by_policy": "A retention rule keeps this file. It cannot be deleted yet."
-      }
+      },
+      "personIdHint": "You cannot see the list of members, so enter the ID of the person."
     },
     "relations": {
       "title": "Related documents",
@@ -4735,7 +4741,7 @@
       "sortLastUpdated": "Last Updated",
       "sortNameAZ": "Name A-Z",
       "sortDocCount": "Doc Count",
-      "newCollectionButton": "New Collection",
+      "newCollectionButton": "New collection",
       "traceIdSuffix": "(Trace ID: {id})",
       "collectionsNotAvailableTitle": "Collections not available",
       "collectionsNotAvailableDesc": "Collections are turned off in this environment. Ask your administrator.",
@@ -4748,8 +4754,8 @@
       "noCollectionsYetTitle": "No collections yet.",
       "noCollectionsYetDesc": "Create your first collection to group documents for scoped retrieval and chat.",
       "clearFilters": "Clear filters",
-      "dialogTitleNew": "New Collection",
-      "dialogTitleEdit": "Edit Collection",
+      "dialogTitleNew": "New collection",
+      "dialogTitleEdit": "Edit collection",
       "pageOf": "Page {page} of {total}",
       "feedbackCreated": "Collection \"{name}\" created.",
       "feedbackUpdated": "Collection \"{name}\" updated.",
@@ -6237,8 +6243,6 @@
     "unavailable": "Audit logs unavailable",
     "unavailableDescription": "Your role no longer has access to audit logs.",
     "title": "Audit logs",
-    "exportCsv": "Export CSV",
-    "exportJson": "Export JSON",
     "searchPlaceholder": "Search events",
     "dateRange": "Date range",
     "actionType": "Action type",
@@ -6262,8 +6266,6 @@
     "unknown": "Unknown",
     "entity": "Entity",
     "resourceId": "Resource ID",
-    "documentId": "Document ID",
-    "collectionId": "Collection ID",
     "ipAddress": "IP address",
     "sessionId": "Session ID",
     "requestId": "Request ID",
@@ -6287,7 +6289,12 @@
     "time": "When",
     "moreFilters": "More filters",
     "moreFiltersCount": "More filters ({count})",
-    "technicalDetails": "Technical details"
+    "technicalDetails": "Technical details",
+    "document": "Document",
+    "collection": "Collection",
+    "systemOnly": "Only what the system did by itself",
+    "exactValues": "Advanced: exact values",
+    "personId": "Person ID"
   },
   "adminSecurityCenter": {
     "restricted": "Security center restricted",
@@ -7113,7 +7120,6 @@
       "legend": "A tick means the role has the permission. A tick with * differs from the default that ships with Rudix."
     },
     "access": {
-      "principalPlaceholder": "e.g. user-uuid or team-name",
       "reasonPlaceholder": "Optional audit note"
     },
     "conflicts": {
@@ -7141,7 +7147,6 @@
     "edit": "Edit",
     "rules": {
       "who": "Who",
-      "whoValue": "User ID or name",
       "what": "What",
       "idHint": "Leave empty to cover all of this kind.",
       "allOfThem": "All",
@@ -7163,7 +7168,9 @@
         "empty": "No block rules",
         "removeTitle": "Remove this block rule?",
         "removeDescription": "This gives access back: {who} may do what their role allows again ({action}, {resource})."
-      }
+      },
+      "whoName": "Name of the team or group",
+      "item": "Which one (optional)"
     },
     "principals": {
       "user": "Person",
@@ -7235,10 +7242,7 @@
       "accessManagement": "Open access rules"
     },
     "userSearch": {
-      "placeholder": "Search by name or email…",
-      "clear": "Clear user selection",
-      "searching": "Searching…",
-      "empty": "No users found"
+      "placeholder": "Search by name or email…"
     },
     "result": {
       "rule": "Rule",
@@ -7258,8 +7262,9 @@
       "resourceType": "Item",
       "action": "Action",
       "resourceId": "Item ID (optional)",
-      "resourceIdHelp": "With an ID, the rules of that one item are checked too.",
-      "simulate": "Check access"
+      "simulate": "Check access",
+      "item": "Which one (optional)",
+      "itemHelp": "Without a choice, only the rules for all items of this kind are checked."
     },
     "errors": {
       "permissionRequired": "You need the security_center:view permission to check access."
@@ -7460,16 +7465,14 @@
       "status": "Status",
       "severity": "Severity",
       "reviewerNotes": "Notes",
-      "linkedEvalQuestionId": "ID of the test question",
-      "linkedDocumentId": "ID of the document",
       "created": "Given",
       "resolved": "Closed",
-      "documentId": "ID of the document",
       "minConfidence": "Confidence from (%)",
       "maxConfidence": "Confidence up to (%)",
       "assignee": "Assigned to",
       "by": "From",
-      "time": "Answer time"
+      "time": "Answer time",
+      "document": "Document"
     },
     "statuses": {
       "new": "New",
@@ -10028,9 +10031,6 @@
       "evaluation_run": "Quality test",
       "failed_job": "Failed job"
     },
-    "id": "ID",
-    "idHint": "The long number of the item, for example from its web address or from the audit log.",
-    "idInvalid": "Enter a full ID, such as 123e4567-e89b-12d3-a456-426614174000.",
     "leaveOut": "Leave out",
     "leaveOutHint": "Passwords, keys and tokens are never included.",
     "redact": {
@@ -10050,7 +10050,11 @@
     "download": "Download file",
     "done": "The file {name} was downloaded.",
     "audited": "Each download is written to the audit log.",
-    "notFound": "Nothing with this kind and ID was found in your organization."
+    "notFound": "Nothing with this kind and ID was found in your organization.",
+    "item": "Which one",
+    "itemHint": "Search by name. If it is not in the list, paste its ID from the audit log.",
+    "itemHintChat": "The list holds your own latest questions. For an answer to someone else, paste its ID from the audit log.",
+    "itemMissing": "Choose one from the list."
   },
   "adminKit": {
     "actions": "Actions",
@@ -10075,7 +10079,15 @@
     "lastChange": "Last change",
     "discard": "Discard changes",
     "numberRange": "Enter a number from {min} to {max}.",
-    "notApplied": "Your choice is saved, but Rudix does not apply it yet."
+    "notApplied": "Your choice is saved, but Rudix does not apply it yet.",
+    "picker": {
+      "placeholder": "Search by name…",
+      "searching": "Searching…",
+      "empty": "Nothing found",
+      "failed": "The list could not be loaded.",
+      "clear": "Clear selection",
+      "useId": "Use this ID"
+    }
   },
   "adminServiceAccounts": {
     "title": "Service accounts",

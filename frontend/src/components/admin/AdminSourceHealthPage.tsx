@@ -24,6 +24,11 @@ import { SourceProblemDrawer } from "@/components/admin/source-health/SourceProb
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { Button } from "@/components/ui/Button";
 import type { TableColumn } from "@/components/ui/table/types";
+import {
+  useUrlFilters,
+  useUrlPage,
+  useUrlState,
+} from "@/components/ui/use-url-state";
 import { updateCollection } from "@/lib/api/collections";
 import {
   reindexDocument,
@@ -42,6 +47,15 @@ import { useAuthSession } from "@/lib/use-auth-session";
 import { usePermissions } from "@/lib/use-permissions";
 
 const PAGE_SIZE = 25;
+const FILTERS = {
+  status: SOURCE_VALUES.statuses,
+  freshness: SOURCE_VALUES.freshness,
+  source_type: SOURCE_VALUES.sourceTypes,
+  review_status: SOURCE_VALUES.review,
+  ocr_quality: SOURCE_VALUES.ocr,
+  graph_indexed: SOURCE_VALUES.graph,
+  missing_metadata: ["true"],
+};
 
 const rowKey = (row: SourceHealthRow) => `${row.source_type}-${row.source_id}`;
 const rowName = (row: SourceHealthRow) => row.source_name;
@@ -80,9 +94,9 @@ function SourceHealth() {
   const word = useSourceWords();
   const { hasPermission } = usePermissions();
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
-  const [picked, setPicked] = useState<Record<string, string | null>>({});
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useUrlState("q", "");
+  const [picked, setPicked] = useUrlFilters(FILTERS);
+  const [page, setPage] = useUrlPage();
   const [panel, setPanel] = useState<{
     kind: "problem" | "reviewer";
     row: SourceHealthRow;
@@ -92,9 +106,7 @@ function SourceHealth() {
   const query = {
     page,
     page_size: PAGE_SIZE,
-    ...Object.fromEntries(
-      Object.entries(picked).filter(([, value]) => value !== null),
-    ),
+    ...picked,
     ...(picked.missing_metadata ? { missing_metadata: true } : {}),
     ...(term ? { q: term } : {}),
   } as SourceHealthQuery;
@@ -271,7 +283,11 @@ function SourceHealth() {
       .map(({ label, onSelect, danger }) => ({ label, onSelect, danger }));
   }
 
-  const filter = (id: string, group: SourceValueGroup, label: string) => ({
+  const filter = (
+    id: keyof typeof FILTERS,
+    group: SourceValueGroup,
+    label: string,
+  ) => ({
     id,
     label: t(label),
     options: SOURCE_VALUES[group].map((value) => ({
@@ -280,7 +296,7 @@ function SourceHealth() {
     })),
     value: picked[id] ?? null,
     onChange: (value: string | null) => {
-      setPicked((current) => ({ ...current, [id]: value }));
+      setPicked({ [id]: value });
       setPage(1);
     },
   });

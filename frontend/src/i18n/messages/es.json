@@ -2570,15 +2570,12 @@
       "bodyPlural": "Estás a punto de eliminar permanentemente {count} documentos. Esto eliminará todos los fragmentos, vectores, archivos almacenados y vistas previas asociados. Los documentos bajo retención legal se omitirán.",
       "bodySingle": "Estás a punto de eliminar permanentemente {filename}. Esto eliminará todos los fragmentos, vectores, archivos almacenados y vistas previas asociados.",
       "warning": "Esta acción no se puede deshacer.",
-      "cancel": "Cancelar",
       "confirm": "Eliminar permanentemente"
     },
     "uploadModal": {
-      "title": "Centro de carga",
+      "title": "Subir documentos",
       "subtitle": "Suelta archivos o haz clic para seleccionar. Compatible: {types}.",
-      "historyAriaLabel": "Historial de carga",
-      "closeAriaLabel": "Cerrar centro de carga",
-      "historyTitle": "Historial de carga (esta sesión)",
+      "historyTitle": "Subidos desde que abriste esta página",
       "historyOk": "correcto",
       "historyFailed": "fallido",
       "historyCanceled": "cancelado",
@@ -2591,25 +2588,35 @@
       "collectionLabel": "Colección",
       "collectionNone": "- Sin colección -",
       "tagsLabel": "Etiquetas",
-      "tagsHint": "(separadas por comas)",
+      "tagsHint": "Separadas por comas",
       "sourceLabel": "Fuente",
       "languageLabel": "Idioma",
       "languageAuto": "- Detectar automáticamente -",
-      "retentionLabel": "Clase de retención",
+      "retentionLabel": "Conservación",
       "retentionDefault": "- Predeterminado -",
       "notesLabel": "Notas",
       "queueTitle": "Cola ({active} activos)",
       "queueProgress": "{done}/{total} completados",
       "cancelAll": "Cancelar todo",
-      "queuedForIndexing": "en cola para indexación",
-      "duplicateQueued": "duplicado - en cola",
-      "uploading": "Subiendo…",
       "retentionClass": {
         "standard": "Estándar",
         "confidential": "Confidencial",
         "legal_hold": "Retención legal",
         "archive": "Archivo",
         "gdpr_restricted": "Restringido por RGPD"
+      },
+      "historyBatch": "{time}, {count, plural, one {# archivo} other {# archivos}}",
+      "sourceHint": "De dónde vienen los archivos, por ejemplo una dirección web",
+      "retryFile": "Subir {name} de nuevo",
+      "cancelFile": "Cancelar la subida de {name}",
+      "state": {
+        "pending": "En espera",
+        "uploading": "Subiendo",
+        "queued": "Subido, en preparación",
+        "queued_duplicate": "Ya existe, en preparación",
+        "success": "Listo",
+        "failed": "Falló",
+        "canceled": "Cancelado"
       }
     },
     "chunkingDiagnostics": {
@@ -2829,8 +2836,6 @@
       "qualityWorkflowDescription": "Actualiza el estado que controla la preferencia de recuperación y los avisos de fuentes.",
       "saveQuality": "Guardar calidad",
       "qualityState": "Estado de calidad",
-      "qualityOwnerId": "ID del responsable de calidad",
-      "reviewerId": "ID del revisor",
       "reviewDue": "Revisión pendiente",
       "reviewDate": "Fecha de revisión",
       "expiryDate": "Fecha de caducidad",
@@ -2901,7 +2906,8 @@
         "quarantined": "El archivo está retenido hasta que un administrador lo revise.",
         "blocked": "Una regla de protección de datos bloqueó este archivo.",
         "retained_by_policy": "Una regla de conservación mantiene este archivo. Aún no se puede eliminar."
-      }
+      },
+      "personIdHint": "No puede ver la lista de miembros; escriba el ID de la persona."
     },
     "relations": {
       "title": "Documentos relacionados",
@@ -6364,8 +6370,6 @@
     "unavailable": "Registros de auditoría no disponibles",
     "unavailableDescription": "Tu rol ya no tiene acceso a los registros de auditoría.",
     "title": "Registros de auditoría",
-    "exportCsv": "Exportar CSV",
-    "exportJson": "Exportar JSON",
     "searchPlaceholder": "Buscar eventos",
     "dateRange": "Intervalo de fechas",
     "actionType": "Tipo de acción",
@@ -6389,8 +6393,6 @@
     "unknown": "Desconocido",
     "entity": "Entidad",
     "resourceId": "ID del recurso",
-    "documentId": "ID del documento",
-    "collectionId": "ID de la colección",
     "ipAddress": "Dirección IP",
     "sessionId": "ID de sesión",
     "requestId": "ID de solicitud",
@@ -6414,7 +6416,12 @@
     "time": "Cuándo",
     "moreFilters": "Más filtros",
     "moreFiltersCount": "Más filtros ({count})",
-    "technicalDetails": "Detalles técnicos"
+    "technicalDetails": "Detalles técnicos",
+    "document": "Documento",
+    "collection": "Colección",
+    "systemOnly": "Solo lo que hizo el sistema por sí mismo",
+    "exactValues": "Avanzado: valores exactos",
+    "personId": "ID de la persona"
   },
   "adminSecurityCenter": {
     "restricted": "Centro de seguridad restringido",
@@ -7240,7 +7247,6 @@
       "legend": "Una marca indica que el rol tiene el permiso. Una marca con * difiere del valor predeterminado de Rudix."
     },
     "access": {
-      "principalPlaceholder": "p. ej., UUID de usuario o nombre de equipo",
       "reasonPlaceholder": "Nota de auditoría opcional"
     },
     "conflicts": {
@@ -7268,7 +7274,6 @@
     "edit": "Editar",
     "rules": {
       "who": "Quién",
-      "whoValue": "ID de usuario o nombre",
       "what": "Qué",
       "idHint": "Déjelo vacío para incluir todos los de este tipo.",
       "allOfThem": "Todos",
@@ -7290,7 +7295,9 @@
         "empty": "No hay reglas para bloquear",
         "removeTitle": "¿Quitar este bloqueo?",
         "removeDescription": "Esto devuelve el acceso: {who} podrá hacer de nuevo lo que su rol permite ({action}, {resource})."
-      }
+      },
+      "whoName": "Nombre del equipo o grupo",
+      "item": "Cuál (opcional)"
     },
     "principals": {
       "user": "Persona",
@@ -7362,10 +7369,7 @@
       "accessManagement": "Abrir las reglas de acceso"
     },
     "userSearch": {
-      "placeholder": "Buscar por nombre o correo…",
-      "clear": "Borrar selección",
-      "searching": "Buscando…",
-      "empty": "No se encontraron usuarios"
+      "placeholder": "Buscar por nombre o correo…"
     },
     "result": {
       "rule": "Regla",
@@ -7385,8 +7389,9 @@
       "resourceType": "Elemento",
       "action": "Acción",
       "resourceId": "ID del elemento (opcional)",
-      "resourceIdHelp": "Con un ID también se comprueban las reglas de ese elemento.",
-      "simulate": "Comprobar acceso"
+      "simulate": "Comprobar acceso",
+      "item": "Cuál (opcional)",
+      "itemHelp": "Sin elección, solo se comprueban las reglas para todos los elementos de este tipo."
     },
     "errors": {
       "permissionRequired": "Necesita el permiso security_center:view para comprobar accesos."
@@ -7587,16 +7592,14 @@
       "status": "Estado",
       "severity": "Gravedad",
       "reviewerNotes": "Notas",
-      "linkedEvalQuestionId": "ID de la pregunta de prueba",
-      "linkedDocumentId": "ID del documento",
       "created": "Enviada",
       "resolved": "Cerrada",
-      "documentId": "ID del documento",
       "minConfidence": "Confianza desde (%)",
       "maxConfidence": "Confianza hasta (%)",
       "assignee": "Asignado a",
       "by": "De",
-      "time": "Tiempo de respuesta"
+      "time": "Tiempo de respuesta",
+      "document": "Documento"
     },
     "statuses": {
       "new": "Nueva",
@@ -10155,9 +10158,6 @@
       "evaluation_run": "Prueba de calidad",
       "failed_job": "Tarea fallida"
     },
-    "id": "ID",
-    "idHint": "El número largo del elemento, por ejemplo de su dirección web o del registro de auditoría.",
-    "idInvalid": "Introduzca un ID completo, como 123e4567-e89b-12d3-a456-426614174000.",
     "leaveOut": "Omitir",
     "leaveOutHint": "Nunca se incluyen contraseñas, claves ni tokens.",
     "redact": {
@@ -10177,7 +10177,11 @@
     "download": "Descargar archivo",
     "done": "Se descargó el archivo {name}.",
     "audited": "Cada descarga queda en el registro de auditoría.",
-    "notFound": "No se encontró nada con ese tipo e ID en su organización."
+    "notFound": "No se encontró nada con ese tipo e ID en su organización.",
+    "item": "Cuál",
+    "itemHint": "Busque por nombre. Si no está en la lista, pegue su ID del registro de auditoría.",
+    "itemHintChat": "La lista contiene sus propias preguntas recientes. Para la respuesta a otra persona, pegue su ID del registro de auditoría.",
+    "itemMissing": "Elija uno de la lista."
   },
   "adminKit": {
     "actions": "Acciones",
@@ -10202,7 +10206,15 @@
     "lastChange": "Último cambio",
     "discard": "Descartar cambios",
     "numberRange": "Escriba un número de {min} a {max}.",
-    "notApplied": "Su elección se guarda, pero Rudix todavía no la aplica."
+    "notApplied": "Su elección se guarda, pero Rudix todavía no la aplica.",
+    "picker": {
+      "placeholder": "Buscar por nombre…",
+      "searching": "Buscando…",
+      "empty": "No se encontró nada",
+      "failed": "No se pudo cargar la lista.",
+      "clear": "Borrar selección",
+      "useId": "Usar este ID"
+    }
   },
   "adminServiceAccounts": {
     "title": "Cuentas de servicio",

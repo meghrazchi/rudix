@@ -84,6 +84,7 @@ export function AdminVerifiedAnswersPage() {
             content: (
               <KnowledgeCardList
                 key="pending"
+                paramPrefix="pending_"
                 defaultStatus="pending_review"
                 showStatusFilter={false}
               />
@@ -102,6 +103,7 @@ export function AdminVerifiedAnswersPage() {
             content: (
               <KnowledgeCardList
                 key="deprecated"
+                paramPrefix="deprecated_"
                 defaultStatus="deprecated"
                 showStatusFilter={false}
               />

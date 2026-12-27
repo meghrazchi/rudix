@@ -30,8 +30,14 @@ const open = () =>
   renderWithProviders(<AdminTroubleshootingBundlePage />, {
     session: testSession("admin"),
   });
-const typeId = (value: string) =>
-  fireEvent.change(screen.getByLabelText(/^ID/), { target: { value } });
+const which = () => screen.getByRole("combobox", { name: /^Which one/ });
+/** Pastes the ID of an item that is not in the list. */
+async function pasteId(value: string) {
+  fireEvent.change(which(), { target: { value } });
+  fireEvent.mouseDown(
+    await screen.findByRole("option", { name: /Use this ID/ }),
+  );
+}
 const download = () =>
   fireEvent.click(screen.getByRole("button", { name: "Download file" }));
 const sent = () => api.current.callsTo(EXPORT, "POST");
@@ -41,7 +47,11 @@ beforeEach(() => {
   access.allowed = true;
   access.isLoading = false;
   api.current = createFakeApi();
-  api.current.reply({ [`POST ${EXPORT}`]: new Blob(["{}"]) });
+  api.current.reply({
+    [`POST ${EXPORT}`]: new Blob(["{}"]),
+    "/chat/sessions": { items: [] },
+    "/admin/failed-jobs": { items: [] },
+  });
   names = [];
   vi.stubGlobal(
     "URL",
@@ -81,7 +91,7 @@ describe("troubleshooting file", () => {
 
   it("leaves out everything private by default", async () => {
     open();
-    typeId(` ${ID} `);
+    await pasteId(` ${ID} `);
     download();
     expect(await screen.findByRole("status")).toHaveTextContent(
       /^The file bundle_chat_message_.+\.json was downloaded\.$/,
@@ -112,7 +122,7 @@ describe("troubleshooting file", () => {
     fireEvent.change(screen.getByLabelText("Format"), {
       target: { value: "md" },
     });
-    typeId(ID);
+    await pasteId(ID);
     for (const name of [
       "Questions and instructions to the model",
       "Passages from documents",
@@ -139,14 +149,17 @@ describe("troubleshooting file", () => {
     });
   });
 
-  it.each(["", "12345"])("asks for a full ID instead of %j", (value) => {
+  it("asks for a choice, and drops it when the kind changes", async () => {
     open();
-    typeId(value);
     download();
-    expect(screen.getByRole("alert")).toHaveTextContent("Enter a full ID");
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose one");
     expect(sent()).toHaveLength(0);
-    typeId(ID);
+    await pasteId(ID);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Kind"), {
+      target: { value: "document" },
+    });
+    expect(which()).toHaveValue("");
   });
 
   it.each([
@@ -157,7 +170,7 @@ describe("troubleshooting file", () => {
       [`POST ${EXPORT}`]: apiFailure(status, "Collecting failed"),
     });
     open();
-    typeId(ID);
+    await pasteId(ID);
     download();
     expect(await screen.findByRole("alert")).toHaveTextContent(text);
     expect(names).toEqual([]);

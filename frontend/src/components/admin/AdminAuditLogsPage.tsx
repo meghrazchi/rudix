@@ -1,37 +1,42 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { AuditEventDrawer } from "@/components/admin/audit-logs/AuditEventDrawer";
 import {
   AUDIT_PAGE_LIMIT,
-  buildExportFilename,
   eventName,
   getActorLabel,
-  triggerBlobDownload,
 } from "@/components/admin/audit-logs/auditShared";
 import {
+  DETAIL_FILTERS,
   DetailFilters,
-  type DetailFilterValues,
+  NO_DETAILS,
 } from "@/components/admin/audit-logs/DetailFilters";
+import { ExportMenu } from "@/components/admin/insights/ExportMenu";
+import { usePeople } from "@/components/admin/insights/use-people";
 import { AdminPage } from "@/components/admin/kit/AdminPage";
 import { AdminTable } from "@/components/admin/kit/AdminTable";
-import { Notice } from "@/components/admin/kit/Notice";
 import { StateText } from "@/components/admin/kit/StateText";
 import { When } from "@/components/admin/kit/When";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { Button } from "@/components/ui/Button";
 import type { TableColumn } from "@/components/ui/table/types";
 import {
+  useUrlFilter,
+  useUrlFilters,
+  useUrlPage,
+  useUrlState,
+} from "@/components/ui/use-url-state";
+import {
   exportAuditLogs,
   listAuditLogs,
-  type AuditLogExportFormat,
   type AuditLogListItemResponse,
   type AuditLogListQuery,
 } from "@/lib/api/admin-usage";
-import { getApiErrorMessage, isApiClientError } from "@/lib/api/errors";
+import { isApiClientError } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query";
 import {
   canViewAdminUsage,
@@ -66,11 +71,16 @@ export function AdminAuditLogsPage() {
 function AuditLog({ organizationId }: { organizationId: string | undefined }) {
   const t = useTranslations("adminAuditLogs");
   const exportsEnabled = getFrontendRuntimeConfig().features.exports;
-  const [range, setRange] = useState<DashboardRangePreset>(DEFAULT_RANGE);
-  const [result, setResult] = useState<string | null>(null);
-  const [details, setDetails] = useState<DetailFilterValues>({});
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const { nameOf } = usePeople();
+  const [range, setRange] = useUrlState<DashboardRangePreset>(
+    "range",
+    DEFAULT_RANGE,
+    RANGES,
+  );
+  const [result, setResult] = useUrlFilter<string>("result", RESULTS);
+  const [details, setDetails] = useUrlFilters(DETAIL_FILTERS);
+  const [search, setSearch] = useUrlState("q", "");
+  const [page, setPage] = useUrlPage();
   const [isFiltering, setIsFiltering] = useState(false);
   const [selected, setSelected] = useState<Row | null>(null);
 
@@ -93,16 +103,6 @@ function AuditLog({ organizationId }: { organizationId: string | undefined }) {
     queryKey: queryKeys.admin.auditLogs(query),
     queryFn: () => listAuditLogs(query),
   });
-  const exportMutation = useMutation({
-    mutationFn: (format: AuditLogExportFormat) =>
-      exportAuditLogs(format, filters),
-    onSuccess: (blob, format) =>
-      triggerBlobDownload(
-        blob,
-        buildExportFilename(format, dates.from, dates.to),
-      ),
-  });
-
   const columns = useMemo<TableColumn<Row>[]>(
     () => [
       {
@@ -114,7 +114,9 @@ function AuditLog({ organizationId }: { organizationId: string | undefined }) {
         id: "actor",
         header: t("actor"),
         cell: (row) => (
-          <span className="break-all">{getActorLabel(row, t("system"))}</span>
+          <span className="break-all">
+            {getActorLabel(row, t("system"), nameOf)}
+          </span>
         ),
       },
       {
@@ -145,7 +147,7 @@ function AuditLog({ organizationId }: { organizationId: string | undefined }) {
         cell: (row) => <When value={row.created_at} />,
       },
     ],
-    [t],
+    [nameOf, t],
   );
 
   if (isForbiddenError(auditQuery.error)) {
@@ -178,29 +180,15 @@ function AuditLog({ organizationId }: { organizationId: string | undefined }) {
     <AdminPage
       page="auditLog"
       actions={
-        exportsEnabled
-          ? (["csv", "json"] as const).map((format) => (
-              <Button
-                key={format}
-                onClick={() => exportMutation.mutate(format)}
-                disabled={exportMutation.isPending}
-                loading={
-                  exportMutation.isPending &&
-                  exportMutation.variables === format
-                }
-              >
-                {t(format === "csv" ? "exportCsv" : "exportJson")}
-              </Button>
-            ))
-          : null
+        exportsEnabled ? (
+          <ExportMenu
+            fileName={`audit-logs-${dates.from}-${dates.to}`}
+            load={(format) => exportAuditLogs(format, filters)}
+          />
+        ) : null
       }
     >
       <div className="space-y-4">
-        {exportMutation.isError ? (
-          <Notice tone="danger" onDismiss={() => exportMutation.reset()}>
-            {getApiErrorMessage(exportMutation.error)}
-          </Notice>
-        ) : null}
         <AdminTable
           label={t("title")}
           columns={columns}
@@ -220,6 +208,7 @@ function AuditLog({ organizationId }: { organizationId: string | undefined }) {
           filters={[
             {
               id: "range",
+              initial: DEFAULT_RANGE,
               label: t("dateRange"),
               options: RANGES.map((value) => ({
                 value,
@@ -244,7 +233,7 @@ function AuditLog({ organizationId }: { organizationId: string | undefined }) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => fromStart(setDetails)({})}
+                  onClick={() => fromStart(setDetails)(NO_DETAILS)}
                 >
                   {t("clearFilters")}
                 </Button>
@@ -269,7 +258,7 @@ function AuditLog({ organizationId }: { organizationId: string | undefined }) {
         <DetailFilters
           values={details}
           onApply={(values) => {
-            fromStart(setDetails)(values);
+            fromStart(setDetails)({ ...NO_DETAILS, ...values });
             setIsFiltering(false);
           }}
           onClose={() => setIsFiltering(false)}

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
@@ -10,6 +9,7 @@ import { LoadingState } from "@/components/states/LoadingState";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input, Select } from "@/components/ui/Input";
+import { useUrlPage, useUrlState } from "@/components/ui/use-url-state";
 import { KnowledgeCard } from "@/components/verified-answers/KnowledgeCard";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import {
@@ -26,6 +26,8 @@ type Props = {
   collectionId?: string;
   defaultStatus?: VerifiedAnswerStatus;
   showStatusFilter?: boolean;
+  /** In the address, for lists that share a page (one per tab). */
+  paramPrefix?: string;
 };
 
 /** Answers as a list of titles; each one opens in place. */
@@ -33,13 +35,19 @@ export function KnowledgeCardList({
   collectionId,
   defaultStatus,
   showStatusFilter = true,
+  paramPrefix = "",
 }: Props) {
   const t = useTranslations("verifiedAnswers");
-  const [status, setStatus] = useState<VerifiedAnswerStatus | "">(
+  const [chosen, setStatus] = useUrlState<VerifiedAnswerStatus | "">(
+    "status",
     defaultStatus ?? "",
+    ANSWER_STATUSES,
   );
-  const [searchQuery, setSearchQuery] = useState("");
-  const [page, setPage] = useState(0);
+  const status = showStatusFilter ? chosen : (defaultStatus ?? "");
+  const [searchQuery, setSearchQuery] = useUrlState(`${paramPrefix}q`, "");
+  const [pageNumber, setPageNumber] = useUrlPage(`${paramPrefix}page`);
+  const page = pageNumber - 1;
+  const setPage = (index: number) => setPageNumber(index + 1);
   const search = useDebouncedValue(searchQuery.trim());
 
   const queryKey = [

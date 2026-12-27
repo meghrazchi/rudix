@@ -2564,15 +2564,12 @@
       "bodyPlural": "أنت على وشك حذف {count} مستندات نهائيًا. سيؤدي ذلك إلى إزالة جميع المقاطع والمتجهات والملفات المخزنة والمعاينات المرتبطة بها. سيتم تخطي المستندات الخاضعة لأمر حفظ قانوني.",
       "bodySingle": "أنت على وشك حذف {filename} نهائيًا. سيؤدي ذلك إلى إزالة جميع المقاطع والمتجهات والملفات المخزنة والمعاينات المرتبطة به.",
       "warning": "لا يمكن التراجع عن هذا الإجراء.",
-      "cancel": "إلغاء",
       "confirm": "حذف نهائي"
     },
     "uploadModal": {
-      "title": "مركز الرفع",
+      "title": "رفع المستندات",
       "subtitle": "أفلت الملفات أو انقر للاختيار. الأنواع المدعومة: {types}.",
-      "historyAriaLabel": "سجل الرفع",
-      "closeAriaLabel": "إغلاق مركز الرفع",
-      "historyTitle": "سجل الرفع (هذه الجلسة)",
+      "historyTitle": "ما رُفع منذ فتح هذه الصفحة",
       "historyOk": "نجح",
       "historyFailed": "فشل",
       "historyCanceled": "أُلغي",
@@ -2585,25 +2582,35 @@
       "collectionLabel": "المجموعة",
       "collectionNone": "- بلا مجموعة -",
       "tagsLabel": "الوسوم",
-      "tagsHint": "(مفصولة بفواصل)",
+      "tagsHint": "مفصولة بفواصل",
       "sourceLabel": "المصدر",
       "languageLabel": "اللغة",
       "languageAuto": "- اكتشاف تلقائي -",
-      "retentionLabel": "فئة الاحتفاظ",
+      "retentionLabel": "مدة الاحتفاظ",
       "retentionDefault": "- الافتراضي -",
       "notesLabel": "ملاحظات",
       "queueTitle": "قائمة الانتظار ({active} نشط)",
       "queueProgress": "اكتمل {done}/{total}",
       "cancelAll": "إلغاء الكل",
-      "queuedForIndexing": "أُضيف إلى قائمة انتظار الفهرسة",
-      "duplicateQueued": "مكرر - أُضيف إلى قائمة الانتظار",
-      "uploading": "جارٍ الرفع…",
       "retentionClass": {
         "standard": "قياسي",
         "confidential": "سري",
         "legal_hold": "حفظ قانوني",
         "archive": "أرشيف",
         "gdpr_restricted": "مقيد وفق GDPR"
+      },
+      "historyBatch": "{time}، {count, plural, zero {لا ملفات} one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملف}}",
+      "sourceHint": "مصدر الملفات، مثل عنوان ويب",
+      "retryFile": "رفع {name} مرة أخرى",
+      "cancelFile": "إلغاء رفع {name}",
+      "state": {
+        "pending": "في الانتظار",
+        "uploading": "جارٍ الرفع",
+        "queued": "تم الرفع وجارٍ التجهيز",
+        "queued_duplicate": "موجود بالفعل وجارٍ التجهيز",
+        "success": "تم",
+        "failed": "فشل",
+        "canceled": "أُلغي"
       }
     },
     "chunkingDiagnostics": {
@@ -2823,8 +2830,6 @@
       "qualityWorkflowDescription": "حدّث الحالة التي تتحكم في أولوية الاسترجاع وتحذيرات المصدر.",
       "saveQuality": "حفظ الجودة",
       "qualityState": "حالة الجودة",
-      "qualityOwnerId": "معرّف مسؤول الجودة",
-      "reviewerId": "معرّف المراجع",
       "reviewDue": "موعد المراجعة",
       "reviewDate": "تاريخ المراجعة",
       "expiryDate": "تاريخ الانتهاء",
@@ -2895,7 +2900,8 @@
         "quarantined": "الملف محتجز حتى يراجعه مسؤول.",
         "blocked": "حظرت قاعدة لحماية البيانات هذا الملف.",
         "retained_by_policy": "تُبقي قاعدة احتفاظ هذا الملف. لا يمكن حذفه بعد."
-      }
+      },
+      "personIdHint": "لا يمكنك رؤية قائمة الأعضاء، لذلك أدخل معرّف الشخص."
     },
     "relations": {
       "title": "مستندات ذات صلة",
@@ -6358,8 +6364,6 @@
     "unavailable": "سجلات التدقيق غير متاحة",
     "unavailableDescription": "لم يعد دورك يملك صلاحية الوصول إلى سجلات التدقيق.",
     "title": "سجلات التدقيق",
-    "exportCsv": "تصدير CSV",
-    "exportJson": "تصدير JSON",
     "searchPlaceholder": "البحث في الأحداث",
     "dateRange": "النطاق الزمني",
     "actionType": "نوع الإجراء",
@@ -6383,8 +6387,6 @@
     "unknown": "غير معروف",
     "entity": "الكيان",
     "resourceId": "معرّف المورد",
-    "documentId": "معرّف المستند",
-    "collectionId": "معرّف المجموعة",
     "ipAddress": "عنوان IP",
     "sessionId": "معرّف الجلسة",
     "requestId": "معرّف الطلب",
@@ -6408,7 +6410,12 @@
     "time": "الوقت",
     "moreFilters": "مرشحات إضافية",
     "moreFiltersCount": "مرشحات إضافية ({count})",
-    "technicalDetails": "التفاصيل التقنية"
+    "technicalDetails": "التفاصيل التقنية",
+    "document": "المستند",
+    "collection": "المجموعة",
+    "systemOnly": "فقط ما نفّذه النظام تلقائيًا",
+    "exactValues": "متقدم: قيم دقيقة",
+    "personId": "معرّف الشخص"
   },
   "adminSecurityCenter": {
     "restricted": "مركز الأمان مقيّد",
@@ -7234,7 +7241,6 @@
       "legend": "تعني العلامة أن الدور يملك الإذن. العلامة مع * تختلف عن الإعداد الافتراضي في Rudix."
     },
     "access": {
-      "principalPlaceholder": "مثال: UUID المستخدم أو اسم الفريق",
       "reasonPlaceholder": "ملاحظة تدقيق اختيارية"
     },
     "conflicts": {
@@ -7262,7 +7268,6 @@
     "edit": "تعديل",
     "rules": {
       "who": "من",
-      "whoValue": "معرّف المستخدم أو الاسم",
       "what": "ماذا",
       "idHint": "اتركه فارغًا ليشمل كل ما هو من هذا النوع.",
       "allOfThem": "الكل",
@@ -7284,7 +7289,9 @@
         "empty": "لا توجد قواعد منع",
         "removeTitle": "هل تريد إزالة قاعدة المنع هذه؟",
         "removeDescription": "يعيد هذا الوصول: يمكن لـ {who} مجددًا فعل ما يسمح به دوره ({action}، {resource})."
-      }
+      },
+      "whoName": "اسم الفريق أو المجموعة",
+      "item": "أيّ عنصر (اختياري)"
     },
     "principals": {
       "user": "شخص",
@@ -7356,10 +7363,7 @@
       "accessManagement": "فتح قواعد الوصول"
     },
     "userSearch": {
-      "placeholder": "البحث بالاسم أو البريد الإلكتروني…",
-      "clear": "مسح تحديد المستخدم",
-      "searching": "جارٍ البحث…",
-      "empty": "لم يتم العثور على مستخدمين"
+      "placeholder": "البحث بالاسم أو البريد الإلكتروني…"
     },
     "result": {
       "rule": "القاعدة",
@@ -7379,8 +7383,9 @@
       "resourceType": "العنصر",
       "action": "الإجراء",
       "resourceId": "معرّف العنصر (اختياري)",
-      "resourceIdHelp": "عند إدخال معرّف تُفحص أيضًا قواعد هذا العنصر.",
-      "simulate": "فحص الوصول"
+      "simulate": "فحص الوصول",
+      "item": "أيّ عنصر (اختياري)",
+      "itemHelp": "من دون اختيار تُفحص فقط القواعد التي تنطبق على كل عناصر هذا النوع."
     },
     "errors": {
       "permissionRequired": "تحتاج إلى إذن security_center:view لفحص الوصول."
@@ -7581,16 +7586,14 @@
       "status": "الحالة",
       "severity": "الخطورة",
       "reviewerNotes": "ملاحظات",
-      "linkedEvalQuestionId": "معرّف سؤال الاختبار",
-      "linkedDocumentId": "معرّف المستند",
       "created": "أُرسلت",
       "resolved": "أُغلقت",
-      "documentId": "معرّف المستند",
       "minConfidence": "الثقة من (%)",
       "maxConfidence": "الثقة حتى (%)",
       "assignee": "مُسند إلى",
       "by": "من",
-      "time": "زمن الإجابة"
+      "time": "زمن الإجابة",
+      "document": "المستند"
     },
     "statuses": {
       "new": "جديد",
@@ -10149,9 +10152,6 @@
       "evaluation_run": "اختبار جودة",
       "failed_job": "مهمة فاشلة"
     },
-    "id": "المعرّف",
-    "idHint": "الرقم الطويل للعنصر، مثلًا من عنوان الويب أو سجل التدقيق.",
-    "idInvalid": "أدخل معرّفًا كاملًا مثل 123e4567-e89b-12d3-a456-426614174000.",
     "leaveOut": "استبعاد",
     "leaveOutHint": "لا تُضمَّن كلمات المرور والمفاتيح والرموز أبدًا.",
     "redact": {
@@ -10171,7 +10171,11 @@
     "download": "تنزيل الملف",
     "done": "تم تنزيل الملف {name}.",
     "audited": "يُسجَّل كل تنزيل في سجل التدقيق.",
-    "notFound": "لم يُعثر على شيء بهذا النوع والمعرّف في مؤسستك."
+    "notFound": "لم يُعثر على شيء بهذا النوع والمعرّف في مؤسستك.",
+    "item": "أيّ عنصر",
+    "itemHint": "ابحث بالاسم. إن لم يكن في القائمة، الصق معرّفه من سجل التدقيق.",
+    "itemHintChat": "تحتوي القائمة على أسئلتك الأخيرة. لإجابة وصلت إلى شخص آخر، الصق معرّفها من سجل التدقيق.",
+    "itemMissing": "اختر عنصرًا من القائمة."
   },
   "adminKit": {
     "actions": "إجراءات",
@@ -10196,7 +10200,15 @@
     "lastChange": "آخر تغيير",
     "discard": "تجاهل التغييرات",
     "numberRange": "أدخل رقماً من {min} إلى {max}.",
-    "notApplied": "يتم حفظ اختيارك، لكن Rudix لا يطبقه بعد."
+    "notApplied": "يتم حفظ اختيارك، لكن Rudix لا يطبقه بعد.",
+    "picker": {
+      "placeholder": "البحث بالاسم…",
+      "searching": "جارٍ البحث…",
+      "empty": "لم يُعثر على شيء",
+      "failed": "تعذّر تحميل القائمة.",
+      "clear": "مسح التحديد",
+      "useId": "استخدام هذا المعرّف"
+    }
   },
   "adminServiceAccounts": {
     "title": "حسابات الخدمة",

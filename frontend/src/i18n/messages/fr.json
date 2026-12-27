@@ -2570,15 +2570,12 @@
       "bodyPlural": "Vous êtes sur le point de supprimer définitivement {count} documents. Cela supprimera tous les fragments, vecteurs, fichiers stockés et aperçus associés. Les documents soumis à une conservation légale seront ignorés.",
       "bodySingle": "Vous êtes sur le point de supprimer définitivement {filename}. Cela supprimera tous les fragments, vecteurs, fichiers stockés et aperçus associés.",
       "warning": "Cette action est irréversible.",
-      "cancel": "Annuler",
       "confirm": "Supprimer définitivement"
     },
     "uploadModal": {
-      "title": "Centre de téléversement",
+      "title": "Importer des documents",
       "subtitle": "Déposez des fichiers ou cliquez pour sélectionner. Pris en charge : {types}.",
-      "historyAriaLabel": "Historique des téléversements",
-      "closeAriaLabel": "Fermer le centre de téléversement",
-      "historyTitle": "Historique des téléversements (cette session)",
+      "historyTitle": "Importés depuis l’ouverture de cette page",
       "historyOk": "OK",
       "historyFailed": "échoué",
       "historyCanceled": "annulé",
@@ -2591,25 +2588,35 @@
       "collectionLabel": "Collection",
       "collectionNone": "- Aucune collection -",
       "tagsLabel": "Tags",
-      "tagsHint": "(séparés par des virgules)",
+      "tagsHint": "Séparées par des virgules",
       "sourceLabel": "Source",
       "languageLabel": "Langue",
       "languageAuto": "- Détecter automatiquement -",
-      "retentionLabel": "Classe de conservation",
+      "retentionLabel": "Conservation",
       "retentionDefault": "- Par défaut -",
       "notesLabel": "Notes",
       "queueTitle": "Fichier ({active} active)",
       "queueProgress": "{done}/{total} terminé(s)",
       "cancelAll": "Tout annuler",
-      "queuedForIndexing": "mis en file pour indexation",
-      "duplicateQueued": "duplicate - mis en fichier",
-      "uploading": "Téléversement…",
       "retentionClass": {
         "standard": "Standard",
         "confidential": "Confidentiel",
         "legal_hold": "Rétention légale",
         "archive": "Archive",
         "gdpr_restricted": "Restreint RGPD"
+      },
+      "historyBatch": "{time}, {count, plural, one {# fichier} other {# fichiers}}",
+      "sourceHint": "D’où viennent les fichiers, par exemple une adresse web",
+      "retryFile": "Importer {name} à nouveau",
+      "cancelFile": "Annuler l’import de {name}",
+      "state": {
+        "pending": "En attente",
+        "uploading": "Import en cours",
+        "queued": "Importé, en préparation",
+        "queued_duplicate": "Déjà présent, en préparation",
+        "success": "Terminé",
+        "failed": "Échec",
+        "canceled": "Annulé"
       }
     },
     "chunkingDiagnostics": {
@@ -2829,8 +2836,6 @@
       "qualityWorkflowDescription": "Mettez à jour l’état qui détermine la préférence de recherche et les avertissements de source.",
       "saveQuality": "Enregistrer la qualité",
       "qualityState": "État de qualité",
-      "qualityOwnerId": "ID du responsable qualité",
-      "reviewerId": "ID du réviseur",
       "reviewDue": "Révision attendue",
       "reviewDate": "Date de révision",
       "expiryDate": "Date d’expiration",
@@ -2901,7 +2906,8 @@
         "quarantined": "Le fichier est retenu jusqu’à la vérification par un administrateur.",
         "blocked": "Une règle de protection des données a bloqué ce fichier.",
         "retained_by_policy": "Une règle de conservation garde ce fichier. Il ne peut pas encore être supprimé."
-      }
+      },
+      "personIdHint": "Vous ne voyez pas la liste des membres ; saisissez l'ID de la personne."
     },
     "relations": {
       "title": "Documents liés",
@@ -6364,8 +6370,6 @@
     "unavailable": "Journaux d’audit indisponibles",
     "unavailableDescription": "Votre rôle n’a plus accès aux journaux d’audit.",
     "title": "Journaux d’audit",
-    "exportCsv": "Exporter en CSV",
-    "exportJson": "Exporter en JSON",
     "searchPlaceholder": "Rechercher des événements",
     "dateRange": "Période",
     "actionType": "Type d’action",
@@ -6389,8 +6393,6 @@
     "unknown": "Inconnu",
     "entity": "Entité",
     "resourceId": "ID de ressource",
-    "documentId": "ID du document",
-    "collectionId": "ID de collection",
     "ipAddress": "Adresse IP",
     "sessionId": "ID de session",
     "requestId": "ID de requête",
@@ -6414,7 +6416,12 @@
     "time": "Quand",
     "moreFilters": "Plus de filtres",
     "moreFiltersCount": "Plus de filtres ({count})",
-    "technicalDetails": "Détails techniques"
+    "technicalDetails": "Détails techniques",
+    "document": "Document",
+    "collection": "Collection",
+    "systemOnly": "Uniquement ce que le système a fait seul",
+    "exactValues": "Avancé : valeurs exactes",
+    "personId": "ID de la personne"
   },
   "adminSecurityCenter": {
     "restricted": "Centre de sécurité restreint",
@@ -7240,7 +7247,6 @@
       "legend": "Une coche signifie que le rôle a la permission. Une coche avec * diffère de la valeur par défaut de Rudix."
     },
     "access": {
-      "principalPlaceholder": "p. ex. UUID utilisateur ou nom d’équipe",
       "reasonPlaceholder": "Note d’audit facultative"
     },
     "conflicts": {
@@ -7268,7 +7274,6 @@
     "edit": "Modifier",
     "rules": {
       "who": "Qui",
-      "whoValue": "ID utilisateur ou nom",
       "what": "Quoi",
       "idHint": "Laissez vide pour couvrir tous ceux de ce type.",
       "allOfThem": "Tous",
@@ -7290,7 +7295,9 @@
         "empty": "Aucune règle de blocage",
         "removeTitle": "Retirer ce blocage ?",
         "removeDescription": "Cela rétablit l'accès : {who} pourra de nouveau faire ce que son rôle autorise ({action}, {resource})."
-      }
+      },
+      "whoName": "Nom de l'équipe ou du groupe",
+      "item": "Lequel (facultatif)"
     },
     "principals": {
       "user": "Personne",
@@ -7362,10 +7369,7 @@
       "accessManagement": "Ouvrir les règles d'accès"
     },
     "userSearch": {
-      "placeholder": "Rechercher par nom ou e-mail…",
-      "clear": "Effacer la sélection",
-      "searching": "Recherche…",
-      "empty": "Aucun utilisateur trouvé"
+      "placeholder": "Rechercher par nom ou e-mail…"
     },
     "result": {
       "rule": "Règle",
@@ -7385,8 +7389,9 @@
       "resourceType": "Élément",
       "action": "Action",
       "resourceId": "ID de l'élément (facultatif)",
-      "resourceIdHelp": "Avec un ID, les règles de cet élément sont aussi vérifiées.",
-      "simulate": "Vérifier l'accès"
+      "simulate": "Vérifier l'accès",
+      "item": "Lequel (facultatif)",
+      "itemHelp": "Sans choix, seules les règles valables pour tous les éléments de ce type sont vérifiées."
     },
     "errors": {
       "permissionRequired": "Il vous faut l'autorisation security_center:view pour vérifier les accès."
@@ -7587,16 +7592,14 @@
       "status": "Statut",
       "severity": "Gravité",
       "reviewerNotes": "Notes",
-      "linkedEvalQuestionId": "ID de la question de test",
-      "linkedDocumentId": "ID du document",
       "created": "Envoyé",
       "resolved": "Clôturé",
-      "documentId": "ID du document",
       "minConfidence": "Confiance à partir de (%)",
       "maxConfidence": "Confiance jusqu'à (%)",
       "assignee": "Attribué à",
       "by": "De",
-      "time": "Temps de réponse"
+      "time": "Temps de réponse",
+      "document": "Document"
     },
     "statuses": {
       "new": "Nouveau",
@@ -10155,9 +10158,6 @@
       "evaluation_run": "Test de qualité",
       "failed_job": "Tâche échouée"
     },
-    "id": "Identifiant",
-    "idHint": "Le long numéro de l'élément, par exemple dans son adresse web ou le journal d'audit.",
-    "idInvalid": "Saisissez un identifiant complet, comme 123e4567-e89b-12d3-a456-426614174000.",
     "leaveOut": "Exclure",
     "leaveOutHint": "Les mots de passe, clés et jetons ne sont jamais inclus.",
     "redact": {
@@ -10177,7 +10177,11 @@
     "download": "Télécharger le fichier",
     "done": "Le fichier {name} a été téléchargé.",
     "audited": "Chaque téléchargement figure dans le journal d'audit.",
-    "notFound": "Rien de ce type avec cet identifiant dans votre organisation."
+    "notFound": "Rien de ce type avec cet identifiant dans votre organisation.",
+    "item": "Lequel",
+    "itemHint": "Recherchez par nom. S'il n'est pas dans la liste, collez son ID depuis le journal d'audit.",
+    "itemHintChat": "La liste contient vos propres questions récentes. Pour la réponse donnée à quelqu'un d'autre, collez son ID depuis le journal d'audit.",
+    "itemMissing": "Choisissez-en un dans la liste."
   },
   "adminKit": {
     "actions": "Actions",
@@ -10202,7 +10206,15 @@
     "lastChange": "Dernière modification",
     "discard": "Annuler les modifications",
     "numberRange": "Saisissez un nombre de {min} à {max}.",
-    "notApplied": "Votre choix est enregistré, mais Rudix ne l'applique pas encore."
+    "notApplied": "Votre choix est enregistré, mais Rudix ne l'applique pas encore.",
+    "picker": {
+      "placeholder": "Rechercher par nom…",
+      "searching": "Recherche…",
+      "empty": "Rien trouvé",
+      "failed": "La liste n'a pas pu être chargée.",
+      "clear": "Effacer la sélection",
+      "useId": "Utiliser cet ID"
+    }
   },
   "adminServiceAccounts": {
     "title": "Comptes de service",
