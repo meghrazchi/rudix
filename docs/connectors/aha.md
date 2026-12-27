@@ -59,16 +59,20 @@ another workspace changes its readers at the next sync.
 
 - Aha! lists name records without their text, a comment does not change the time of its record,
   and Rudix uses no list of deletions. So **every run reads every record**: one request per record,
-  plus its comments when it has any. Unchanged text is not embedded again.
+  plus its comments when it has any, and is a full pass: deleted and moved records are found in the
+  same run. Unchanged text is not embedded again.
 - A record that is not listed any more is read by id before it is removed. It goes when it is
-  deleted (404), moved to a workspace that is not chosen, or no longer part of the settings. A
-  refused answer keeps it. A refused or oversized record or list is passed over; the run fails only
-  when every list is refused.
+  deleted (404), closed to the signed-in person (403), moved to a workspace that is not chosen, or
+  no longer part of the settings. Any other refused answer keeps it. A refused or oversized list is
+  passed over; the run fails only when every list is refused.
 - Aha! allows 300 requests a minute and 20 a second for the whole account, shared with other
   integrations. A wait of up to 5 seconds is waited out; a longer one (`X-Ratelimit-Reset`) puts
-  the run off. A workspace with 3,000 records needs at least 3,000 requests, so about 10 minutes.
-- At most 50 workspaces and 50,000 records per connection. Per record at most 150 comments are
-  read, and comments of at most 10 requirements; a note in the text says when some are missing.
+  the run off; what was read before counts. 3,000 records need at least 3,000 requests, so about 10
+  minutes, and 50,000 records about three hours. The place in the walk is kept after every 20
+  requests or so, and a run goes on in as many tasks as it needs. Choose a sync interval that is
+  longer than a run, because the limit is shared with the customer's other integrations.
+- At most 50 workspaces per connection. Per record at most 150 comments are read, and comments of at
+  most 10 requirements; a note in the text says when some are missing.
 
 ## Terms
 
@@ -92,8 +96,9 @@ No real account was used. These are not stated in the pages above:
   (Rudix drops the others either way), and whether `/products/{id}/pages` includes sub-documents;
 - the full response of each record, in particular that goals and ideas carry `product_id`
   (without it a record stays closed);
-- whether `/products/{id}/users` includes people who inherit access from a workspace line, and who
-  may call `/users`;
+- whether `/products/{id}/users` includes people who inherit access from a workspace line (when it
+  does not, they stay without access; Rudix never adds people of another workspace), and who may
+  call `/users`;
 - that the token exchange takes a form body, and that tokens do not expire;
 - the answer for a record the signed-in person may not see (403 or 404);
 - that the numeric roles 20, 30, 35, 40, and 50 are the only ones with access.

@@ -50,6 +50,14 @@ class Requirement:
     note: str = ""
 
 
+def _unescape(text: str) -> str:
+    """Characters written as ``&...;``. Python refuses a number of thousands of digits."""
+    try:
+        return unescape(text)
+    except ValueError:
+        return text
+
+
 def _strip_tags(html: str) -> str:
     """The text between the tags, in one pass.
 
@@ -69,7 +77,7 @@ def _strip_tags(html: str) -> str:
         if closing < 0:
             opening = len(html)
         if not hidden:
-            parts.append(unescape(html[position:opening]))
+            parts.append(_unescape(html[position:opening]))
         if closing < 0:
             break
         tag = html[opening + 1 : min(closing, opening + 20)].lower().split(maxsplit=1)

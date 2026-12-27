@@ -111,6 +111,13 @@ async def test_a_large_list_is_asked_in_smaller_pages(monkeypatch: pytest.Monkey
     fake.handle = large  # type: ignore[method-assign]
     items, _ = await full(fake.adapter(), page_size=10)
     assert len(items) == 20
+    # The lists after it are asked in full pages again.
+    sizes = [
+        call.url.params["per_page"]
+        for call in fake.calls
+        if call.url.path.endswith("/products/1/pages")
+    ]
+    assert sizes == ["10"]
 
 
 async def test_a_list_too_large_at_any_size_is_passed_over(
@@ -167,18 +174,13 @@ async def test_another_record_in_the_answer_is_not_used() -> None:
         )
 
 
-@pytest.mark.parametrize(
-    "rows",
-    [
-        {"features": [{"name": "x"}], "pagination": {"total_pages": 1}},
-        {"features": [{"id": 1}], "pagination": {"total_pages": 10_000}},
-    ],
-)
-async def test_lists_that_cannot_be_trusted(rows: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_a_list_without_end_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(walker, "MAX_LIST_PAGES", 1)
     fake = FakeAha()
-    fake.fail["/products/1/features"] = answer(json=rows)
-    with pytest.raises(ConnectorProviderUnavailableError):
+    fake.fail["/products/1/features"] = answer(
+        json={"features": [{"id": 1}], "pagination": {"total_pages": 10_000}}
+    )
+    with pytest.raises(ConnectorContentError):
         await full(fake.adapter())
 
 
@@ -191,12 +193,6 @@ async def test_a_page_that_repeats_ends_the_run() -> None:
         await full(fake.adapter())
 
 
-async def test_too_many_records_end_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(walker, "MAX_RECORDS", 1)
-    with pytest.raises(ConnectorProviderUnavailableError):
-        await full(FakeAha().adapter())
-
-
 def test_text_of_strange_values() -> None:
     assert rich_text(None) == "" and rich_text({"body": 1}) == ""
     assert rich_text("<p>a</p>\n\n\n<p>  b   c </p>") == "a\n\nb c"
@@ -206,6 +202,8 @@ def test_text_of_strange_values() -> None:
         rich_text(hostile * 200_000)
     assert rich_text("x &amp; y<!-- hidden <p> --><br/>z<style>p{}</style><!-- open") == "x & y\nz"
     assert rich_text("1 < 2") == "1 < 2"
+    # Python refuses to read a number this long.
+    assert rich_text("&#" + "9" * 5000 + "; end").endswith("; end")
     assert time.monotonic() - started < 5
     assert timestamp("nonsense").year == 1970 and timestamp("2026-01-02T03:04:05").tzinfo
     assert title_of("idea", {"id": 5}) == "Idea 5"

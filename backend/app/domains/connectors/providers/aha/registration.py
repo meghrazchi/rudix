@@ -27,7 +27,6 @@ REGISTRATION = ProviderRegistration(
                 ConnectorCapability.comments,
                 ConnectorCapability.deep_links,
                 ConnectorCapability.deletions,
-                ConnectorCapability.delta_sync,
                 ConnectorCapability.rate_limits,
             }
         ),
