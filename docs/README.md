@@ -50,6 +50,7 @@ Number 33 is not used.
 
 What each connector reads, who can see it, how to set it up, and what is not yet proven:
 
+- [Amazon S3](./connectors/amazon_s3.md)
 - [Box](./connectors/box.md)
 - [Confluence](./connectors/confluence.md)
 - [Dropbox](./connectors/dropbox.md)

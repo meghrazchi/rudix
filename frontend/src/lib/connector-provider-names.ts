@@ -1,5 +1,6 @@
 /** Product names as their makers write them; keys come from the server. */
 const PROVIDER_NAMES: Readonly<Record<string, string>> = {
+  amazon_s3: "Amazon S3",
   box: "Box",
   confluence: "Confluence",
   dropbox: "Dropbox",
