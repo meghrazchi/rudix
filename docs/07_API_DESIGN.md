@@ -3922,6 +3922,16 @@ organization-scoped:
 - `POST /connectors/oauth/callback`: validates state, exchanges the code through
   the provider token endpoint, stores encrypted credentials, and returns safe
   connection metadata only.
+- `POST /connectors/key/connect` (connector rate limit) with `provider_key`, `credentials`, and
+  optionally `config`, `display_name`, `collection_id`: connects a source that takes a key instead of
+  an OAuth sign-in. `sign_in` of `GET /connectors/providers` names the `credentials` it wants. The key
+  is tried at the source once and stored encrypted. 201 with the connection, never with a value.
+- `PUT /connectors/{connection_id}/key` (connector rate limit) with `credentials`: replaces the key;
+  settings, schedule, and documents stay, and the next sync is a full pass.
+- Both answer an error with `code` and `message`: 422 `fields_not_valid`, `settings_not_valid`,
+  `no_key_sign_in`, `key_refused`, `key_not_allowed`, `key_check_failed`; 404 `provider_not_found`,
+  `connection_not_found`, `collection_not_found`; 429 `source_busy`; 502 `source_unavailable`.
+- `POST /connectors/connections` refuses these sources with 400: its `config` is not encrypted.
 - `POST /connectors/{connection_id}/refresh`: refreshes expired OAuth tokens
   through the shared lifecycle service and records safe audit metadata.
 - `GET /connectors/{connection_id}/setup` (owner/admin): the settings with their step (`connect`,

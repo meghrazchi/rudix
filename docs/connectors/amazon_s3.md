@@ -2,8 +2,7 @@
 
 Read-only sync of the documents in one Amazon S3 bucket. Provider key: `amazon_s3`.
 
-**Status: the connector is built and tested, but nobody can connect it yet.** Rudix has no screen or
-API that takes an access key and stores it encrypted (see [Not possible yet](#not-possible-yet)).
+**Status:** built and tested against a simulated bucket, not yet against a real AWS account.
 
 ## What is synced
 
@@ -23,9 +22,20 @@ S3 has no sign-in with OAuth. Rudix uses the access key of an IAM user that can 
 2. Give it the policy below.
 3. Create an access key for it. Temporary keys (they start with `ASIA`) are refused.
 
+Then in Rudix, as an owner or admin:
+
+1. Open Connectors, choose Amazon S3, and enter the key id, the secret, the region, and the bucket.
+   Enter the folder, too, when the policy allows only one: the key is tried once with that listing.
+2. Press Connect. Nothing is stored when AWS refuses the key.
+3. On the page that opens, check the settings and start the sync.
+
+For a new key, open the connection and choose Reconnect in its menu. Settings and documents stay. The
+next sync is a full pass, because the new key may open other files.
+
 ### Least-privilege policy
 
-For the folder `handbook/` of the bucket `EXAMPLE-BUCKET`:
+The setup page has the policy for a whole bucket to copy. For the folder `handbook/` of the bucket
+`EXAMPLE-BUCKET`:
 
 ```json
 {
@@ -72,7 +82,7 @@ One encrypted credential of the type `service_account` holds the key and the buc
 
 ## Settings
 
-All three have a default and appear under "Advanced".
+All three have a default and can be changed later. The folder is also asked for when connecting.
 
 | Setting | Meaning |
 |---|---|
@@ -130,12 +140,6 @@ meant for different people.
 | Archived, vanished, or undecryptable file | That file has no document, the run goes on |
 
 AWS bills list and read requests and outgoing traffic to the owner of the bucket.
-
-## Not possible yet
-
-`ServiceAccountCredentialPayload` and the vault can store the credential, but no API route calls them
-for a key: `POST /connectors/connections` stores its `config` unencrypted with the connection, and the
-setup page asks only for the address of an OAuth sign-in. Never send an access key through that route.
 
 ## What the tests cannot prove
 
