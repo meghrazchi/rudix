@@ -7,7 +7,6 @@ import {
 import {
   buildConnectorRootChips,
   formatConnectorSourceRoots,
-  getConnectorProviderLabel,
 } from "@/components/chat/chat-connectors";
 import { formatDate } from "@/components/chat/chat-format";
 import { toConversationOrder } from "@/components/chat/chat-history";
@@ -18,6 +17,7 @@ import {
 } from "@/components/chat/chat-session-utils";
 import { parsePositiveIntegerEnv } from "@/components/chat/chat-types";
 import type { ConnectorConnectionSummary } from "@/lib/api/connectors";
+import { connectorProviderName } from "@/lib/connector-provider-names";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -57,9 +57,9 @@ describe("connector source roots", () => {
   });
 
   it("labels providers", () => {
-    expect(getConnectorProviderLabel("confluence")).toBe("Confluence");
-    expect(getConnectorProviderLabel("google_drive")).toBe("Google Drive");
-    expect(getConnectorProviderLabel("sharepoint_online")).toBe(
+    expect(connectorProviderName("confluence")).toBe("Confluence");
+    expect(connectorProviderName("google_drive")).toBe("Google Drive");
+    expect(connectorProviderName("sharepoint_online")).toBe(
       "Sharepoint Online",
     );
   });

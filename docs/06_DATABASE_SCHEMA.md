@@ -946,6 +946,12 @@ index.
   run. The next run continues where this one stopped.
 - `RETENTION_ENABLED=false` stops every delete.
 
+The beat task `agents.traces.purge` (daily, 03:30 UTC) uses the same three settings for agent
+runs: it deletes the completed, failed, and cancelled `agent_runs` that ended more than
+`agent_trace_retention_policies.retain_days` ago, with their steps, tool calls, approvals, and
+share links (at most 500 runs per batch). Organisations without a stored policy keep every run,
+and queued, running, or waiting runs are never deleted.
+
 The audit window for an organisation is its override when set, and otherwise the platform
 default. The override is set through `PATCH /admin/governance` (30..3650 days, `null`
 clears it), and migration `20261127_0005` enforces the floor with

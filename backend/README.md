@@ -320,6 +320,7 @@ Legacy horizontal layers (`app/services`, `app/repositories`, `app/schemas`) wer
   - `AGENT_MAX_PARALLEL_TOOL_CALLS`
   - `AGENT_TOOL_MAX_CALLS_PER_RUN`
   - `AGENT_TOOL_TIMEOUT_MS`
+  - `AGENT_MODEL_TOOL_TIMEOUT_MS` (tools that call a model)
   - `AGENT_TOOL_MAX_INPUT_BYTES`
   - `AGENT_TOOL_MAX_OUTPUT_BYTES`
   - `AGENT_TOOL_MAX_RETRY_ATTEMPTS`
@@ -1400,6 +1401,8 @@ Celery beat is the scheduler that enqueues periodic tasks. It schedules these en
 - `connector-sync-schedule-poll` (`connectors.sync.schedule_poll`) every
   `CONNECTOR_SYNC_SCHEDULE_POLL_INTERVAL_SECONDS` seconds (default 60).
 - `agent-approvals-expire` (`agents.approvals.expire`) every 60 seconds.
+- `agents-traces-purge` (`agents.traces.purge`) daily at 03:30 UTC: deletes finished agent runs
+  past the `retain_days` their organization saved.
 - `documents-reap-stale` (`documents.reap_stale`) every `DOCUMENT_REAPER_INTERVAL_SECONDS`
   seconds (default 300).
 - `outbox-relay` (`outbox.relay`) every `OUTBOX_RELAY_INTERVAL_SECONDS` seconds (default 5):

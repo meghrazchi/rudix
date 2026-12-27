@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from time import perf_counter
 from typing import Any
@@ -23,6 +24,7 @@ from app.domains.agents.services.document_access import (
     filter_chunks_by_document_access,
     is_document_authorized,
 )
+from app.domains.agents.services.document_relevance import DocumentRelevanceSearch
 from app.domains.agents.services.rerank_usage import rerank_usage
 from app.domains.agents.services.tool_registry import ToolRegistry
 from app.domains.ai.profile.schemas import ResolvedTaskProfile, TaskType
@@ -211,6 +213,12 @@ class DocumentIntelligenceToolService:
         self._llm_service = llm_service or LLMService()
         self._session_factory = session_factory or SessionLocal
         self._qdrant_client = qdrant_client
+        self._relevance = DocumentRelevanceSearch(
+            documents=self._document_repository,
+            retrieval=self._query_retrieval_service,
+            session_factory=self._session_factory,
+            qdrant_client=qdrant_client,
+        )
 
     async def search_documents(
         self,
@@ -243,6 +251,29 @@ class DocumentIntelligenceToolService:
         offset = _coerce_int(
             arguments.get("offset"), field_name="offset", default=0, minimum=0, maximum=100000
         )
+        question = _coerce_optional_string(arguments.get("question"), field_name="question")
+        if question is not None:
+            relevant = await self._relevance.find(
+                principal=principal,
+                organization_id=organization_id,
+                question=question,
+                name_query=query,
+                limit=limit,
+            )
+            # Without any match the most recent documents follow, as without a question.
+            query = None
+            if relevant.documents:
+                async with self._session_factory() as session:
+                    items = await self._search_rows(session, relevant.documents)
+                return {
+                    "status": DocumentStatus.indexed.value,
+                    "sort_by": "relevance",
+                    "limit": limit,
+                    "total": len(items),
+                    "has_more": False,
+                    "items": items,
+                    "debug": {"usage": self._embedding_usage(relevant.embedding_tokens)},
+                }
 
         async with self._session_factory() as session:
             documents = await self._document_repository.list_documents(
@@ -279,28 +310,7 @@ class DocumentIntelligenceToolService:
             if not bypasses_document_policy(principal):
                 total = len(documents)
 
-            items: list[dict[str, Any]] = []
-            for document in documents:
-                chunk_count = await self._document_repository.count_document_chunks(
-                    session,
-                    document_id=document.id,
-                    index_version=settings.document_index_version,
-                )
-                safe_error_message, safe_error_details = _safe_document_error(document)
-                items.append(
-                    {
-                        "document_id": str(document.id),
-                        "filename": document.filename,
-                        "file_type": document.file_type,
-                        "status": document.status,
-                        "page_count": document.page_count,
-                        "chunk_count": chunk_count,
-                        "error_message": safe_error_message,
-                        "error_details": safe_error_details,
-                        "created_at": _ensure_iso(document.created_at),
-                        "updated_at": _ensure_iso(document.updated_at),
-                    }
-                )
+            items = await self._search_rows(session, documents)
 
         return {
             "query": query,
@@ -314,6 +324,42 @@ class DocumentIntelligenceToolService:
             "next_offset": next_offset,
             "items": items,
         }
+
+    @staticmethod
+    def _embedding_usage(tokens: int) -> dict[str, Any]:
+        cost = tokens / 1_000_000 * settings.openai_embedding_cost_per_million_tokens_usd
+        return {
+            "embedding_prompt_tokens": tokens,
+            "total_tokens": tokens,
+            "total_cost_usd": cost,
+        }
+
+    async def _search_rows(
+        self, session: AsyncSession, documents: Sequence[Document]
+    ) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        for document in documents:
+            chunk_count = await self._document_repository.count_document_chunks(
+                session,
+                document_id=document.id,
+                index_version=settings.document_index_version,
+            )
+            safe_error_message, safe_error_details = _safe_document_error(document)
+            rows.append(
+                {
+                    "document_id": str(document.id),
+                    "filename": document.filename,
+                    "file_type": document.file_type,
+                    "status": document.status,
+                    "page_count": document.page_count,
+                    "chunk_count": chunk_count,
+                    "error_message": safe_error_message,
+                    "error_details": safe_error_details,
+                    "created_at": _ensure_iso(document.created_at),
+                    "updated_at": _ensure_iso(document.updated_at),
+                }
+            )
+        return rows
 
     async def get_document_detail(
         self,

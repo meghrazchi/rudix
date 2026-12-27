@@ -46,6 +46,21 @@ Number 33 is not used.
 38. [38_ORGANIZATION_EXPORT_IMPORT.md](./38_ORGANIZATION_EXPORT_IMPORT.md) - Organization export and import (1.7.0): archive format, compatibility policy, operator runbook, what is and is not transferred, identity rules, security
 39. [39_BUILDING_A_CONNECTOR.md](./39_BUILDING_A_CONNECTOR.md) - Building a connector: package layout, items, access, sign-in, tests
 
+## Connectors
+
+What each connector reads, who can see it, how to set it up, and what is not yet proven:
+
+- [Box](./connectors/box.md)
+- [Dropbox](./connectors/dropbox.md)
+- [GitHub](./connectors/github.md)
+- [HubSpot](./connectors/hubspot.md)
+- [Jira](./connectors/jira.md)
+- [Microsoft Teams](./connectors/microsoft_teams.md)
+- [Salesforce](./connectors/salesforce.md)
+- [ServiceNow](./connectors/servicenow.md)
+- [Slack](./connectors/slack.md)
+- [Zendesk](./connectors/zendesk.md)
+
 ## Architecture Decision Records
 
 - [adr/README.md](./adr/README.md) - Index of decision records

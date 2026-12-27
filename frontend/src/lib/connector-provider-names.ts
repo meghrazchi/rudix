@@ -1,0 +1,27 @@
+/** Product names as their makers write them; keys come from the server. */
+const PROVIDER_NAMES: Readonly<Record<string, string>> = {
+  box: "Box",
+  confluence: "Confluence",
+  dropbox: "Dropbox",
+  github: "GitHub",
+  google_drive: "Google Drive",
+  hubspot: "HubSpot",
+  jira: "Jira",
+  "microsoft-sharepoint-onedrive": "SharePoint / OneDrive",
+  "microsoft-teams": "Microsoft Teams",
+  notion: "Notion",
+  salesforce: "Salesforce",
+  servicenow: "ServiceNow",
+  slack: "Slack",
+  zendesk: "Zendesk",
+};
+
+/** The name to show for a provider key, readable even for an unknown one. */
+export function connectorProviderName(providerKey: string): string {
+  return (
+    PROVIDER_NAMES[providerKey] ??
+    providerKey
+      .replace(/[_-]+/g, " ")
+      .replace(/\b\w/g, (char) => char.toUpperCase())
+  );
+}

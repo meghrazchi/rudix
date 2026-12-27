@@ -98,7 +98,7 @@ describe("document source label", () => {
     expect(documentSourceLabel("confluence", null, "Local")).toBe("Confluence");
     expect(documentSourceLabel("upload", undefined, "Local")).toBe("Local");
     expect(documentSourceLabel("some_new_thing", null, "Local")).toBe(
-      "some new thing",
+      "Some New Thing",
     );
   });
 });
