@@ -263,6 +263,10 @@ export type BulkAdminTrustStatusRequest =
 export type BulkAdminTrustStatusResult = Schemas["BulkAdminTrustStatusResult"];
 export type BulkAdminTrustStatusResponse =
   Schemas["BulkAdminTrustStatusResponse"];
+type PassagePage = Required<Schemas["PassagePageResponse"]>;
+export type DocumentPassageResponse = Required<
+  Omit<Schemas["DocumentPassageResponse"], "pages">
+> & { pages: PassagePage[] };
 export type DocumentChunkPreviewResponse =
   Schemas["DocumentChunkPreviewResponse"] & {
     section_path?: string | null;
@@ -450,6 +454,28 @@ export async function getDocumentChunks(
         include_full_text: options.include_full_text,
         chunk_id: options.chunk_id || undefined,
       },
+    },
+  );
+}
+
+/** The cited chunk with its quote and, for a PDF, the page with the quote marked. */
+export async function getDocumentPassage(
+  documentId: string,
+  chunkId: string,
+  options: {
+    start?: number | null;
+    end?: number | null;
+    signal?: AbortSignal;
+  } = {},
+): Promise<DocumentPassageResponse> {
+  return apiRequest<DocumentPassageResponse>(
+    `/documents/${encodeURIComponent(documentId)}/chunks/${encodeURIComponent(chunkId)}/passage`,
+    {
+      query: {
+        start: options.start ?? undefined,
+        end: options.end ?? undefined,
+      },
+      signal: options.signal,
     },
   );
 }

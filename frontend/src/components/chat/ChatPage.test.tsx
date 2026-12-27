@@ -32,7 +32,7 @@ import {
 import { listAvailableConnectorConnections } from "@/lib/api/connectors";
 import {
   downloadDocumentFile,
-  getDocumentChunks,
+  getDocumentPassage,
   listDocuments,
 } from "@/lib/api/documents";
 import { ApiClientError } from "@/lib/api/errors";
@@ -72,7 +72,7 @@ vi.mock("@/lib/use-auth-session", () => ({
 
 vi.mock("@/lib/api/documents", () => ({
   downloadDocumentFile: vi.fn(),
-  getDocumentChunks: vi.fn(),
+  getDocumentPassage: vi.fn(),
   listDocuments: vi.fn(),
 }));
 
@@ -188,33 +188,6 @@ describe("ChatPage", () => {
     vi.clearAllMocks();
     window.localStorage.clear();
     vi.mocked(downloadDocumentFile).mockResolvedValue(new Blob(["document"]));
-    vi.mocked(getDocumentChunks).mockResolvedValue({
-      document_id: "doc-indexed-1",
-      items: [
-        {
-          chunk_id: "chunk-1",
-          page_number: 2,
-          chunk_index: 0,
-          token_count: 48,
-          embedding_model: "model-a",
-          index_version: "v1",
-          section_path: "Policy > Dates",
-          language: "en",
-          chunk_level: 0,
-          child_count: null,
-          source_start_offset: 0,
-          source_end_offset: 180,
-          text_preview:
-            "Introduction. The policy was approved in 2025. Policy became active in May 2026. Review annually. Closing.",
-          text: "Introduction. The policy was approved in 2025. Policy became active in May 2026. Review annually. Closing.",
-          created_at: "2026-05-14T10:00:00Z",
-        },
-      ],
-      total: 1,
-      limit: 200,
-      offset: 0,
-      include_full_text: true,
-    });
     Object.defineProperty(URL, "createObjectURL", {
       configurable: true,
       value: vi.fn().mockReturnValue("blob:document"),
@@ -415,6 +388,21 @@ describe("ChatPage", () => {
       sort_order: "desc",
     });
 
+    vi.mocked(getDocumentPassage).mockResolvedValue({
+      document_id: "doc-indexed-1",
+      chunk_id: "chunk-1",
+      filename: "policy.pdf",
+      file_type: "pdf",
+      page_number: 2,
+      page_count: 3,
+      section: null,
+      text: "Introduction. Policy became active in May 2026. Review annually.",
+      highlight_start: 14,
+      highlight_end: 47,
+      pages: [],
+      page_mark: "none",
+    });
+
     vi.mocked(queryChat).mockResolvedValue({
       chat_session_id: "session-1",
       message_id: "msg-1",
@@ -503,23 +491,12 @@ describe("ChatPage", () => {
       .getByText("Referenced Context")
       .closest("section");
     expect(referencedContext).not.toBeNull();
-    expect(referencedContext as HTMLElement).toHaveTextContent("“...");
-    expect(referencedContext as HTMLElement).toHaveTextContent("Introduction.");
-    expect(referencedContext as HTMLElement).toHaveTextContent("...");
-    expect(referencedContext as HTMLElement).toHaveTextContent(
-      "The policy was approved in 2025.",
+    const citedHighlight = await within(
+      referencedContext as HTMLElement,
+    ).findByText("Policy became active in May 2026.", { selector: "mark" });
+    expect(citedHighlight.parentElement).toHaveTextContent(
+      "Introduction. Policy became active in May 2026. Review annually.",
     );
-    expect(referencedContext as HTMLElement).toHaveTextContent(
-      "Policy became active in May 2026.",
-    );
-    expect(referencedContext as HTMLElement).toHaveTextContent(
-      "Review annually.",
-    );
-    expect(referencedContext as HTMLElement).toHaveTextContent("...”");
-    const citedHighlight = within(referencedContext as HTMLElement).getByText(
-      "Policy became active in May 2026.",
-    );
-    expect(citedHighlight.closest("mark")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Full document" })).toHaveAttribute(
       "href",
       "/documents/doc-indexed-1?chunk_id=chunk-1&page=2&back=%2Fchat",

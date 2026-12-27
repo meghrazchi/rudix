@@ -18,15 +18,57 @@ The preview drawer helps users inspect evidence without leaving the current work
 3. The drawer shows the citation metadata immediately from the chat payload.
 4. The drawer fetches permission-filtered document detail from `GET /documents/{document_id}`.
 5. The response is used to resolve source links, ownership metadata, freshness state, and document-level warnings.
-6. The drawer renders a truncated snippet and, when present, a highlighted excerpt.
+6. The drawer loads the cited passage from `GET /documents/{document_id}/chunks/{chunk_id}/passage` and shows it marked in its text and, for a PDF, on its page. If that fails it shows the quote stored with the citation, unmarked.
 7. The drawer emits safe observability events for open, load failure, permission denial, source missing, and external-link clicks.
 
+## From the Answer to the Marked Passage
+
+1. **Quote** (`citation_service.py`, `quote_finder.py`). The model names chunks only. The quote is
+   a passage of the chunk: what the model or the answer quotes, else the sentences that share the
+   most words with the answer (rare words and numbers count more). Without a clear winner the
+   citation has no offsets.
+2. **Page** (`application/chat/citation_places.py`, `text_anchor.py`). The quote is looked up in the
+   stored page texts, or through `document_chunks.source_regions` when the chunk has them. The
+   comparison ignores line breaks, hyphenation, ligatures, accents, case, and bidi marks. A passage
+   that occurs several times is told apart by the text around it.
+3. **Marks** (`application/documents/passage.py`, `page_render.py`). The page is drawn in a child
+   process and the quote is looked up among the words of its text layer: one box per line, on both
+   pages when it runs over a page break.
+4. **Honest fallback.** A scan without a text layer gets the stored boxes of the chunk (`area`).
+   When the place is not certain, nothing is marked and the drawer says so.
+
+`source_regions` is a JSON list with one entry per page:
+`{"page": 3, "start": 120, "end": 560, "boxes": [[x0, y0, x1, y1]]}`; `start` and `end` are offsets
+in `document_pages.text`, boxes are fractions of the page. It is optional: documents that were not
+indexed again have none.
+
+Known limits: exact marks on scans need word boxes from OCR, which are not stored. A reindex
+replaces the chunks, so citations of older answers lose their passage.
+
+`backend/scripts/citation_evidence_benchmark.py` measures file, page, and passage on generated
+documents without calling a model.
+
+## File Counts
+
+- "Cited in this answer": distinct documents among the citations.
+- "Found by the search": distinct documents among the retrieved chunks
+  (`retrieved_document_count`), saved with the trust metadata.
+- Library and collection counts leave out deleted documents and documents the user may not list.
+  Failed documents and duplicates that were kept are files in the library and are counted; the
+  versions of one document count once.
+- Selected roots of a connector are folders or projects, not files, and are never added to a
+  document count.
+
 ## Frontend Components
+
+- `frontend/src/components/citations/CitedPassageView.tsx`
+  - The passage with its place, mark, and page. Loaded on first use through `CitedPassage.tsx`, so
+    it is not part of the chat bundle.
 
 - `frontend/src/components/chat/DocumentPreviewModal.tsx`
   - Shared drawer implementation.
   - Handles focus management, arrow-key navigation, Escape-to-close, truncation, and error states.
-  - Limits rendered citations to a small bounded window to keep the drawer responsive.
+  - Holds all citations of the answer, so its position is the number shown in the answer.
 - `frontend/src/components/chat/SharedAnswerPage.tsx`
   - Opens the drawer from shared answers.
 - `frontend/src/components/chat/AnswerTrustPanel.tsx`
@@ -91,7 +133,7 @@ These events intentionally carry only identifiers and state flags. They do not i
 
 - The drawer fetches document detail only when opened.
 - The fetch is abortable so closing the drawer cancels in-flight work.
-- The rendered citations are capped to a small, bounded set.
+- One citation is rendered and loaded at a time.
 - Snippets are truncated before rendering.
 - Loading indicators respect reduced-motion preferences.
 

@@ -449,7 +449,8 @@ staged pipeline (`backend/app/application/chat/pipeline/`; since 0.5.0 the only 
 9. **LLM** (stage 8). Tree search for high-risk questions when enabled, otherwise one
    generation call. No database connection is held while a model is called.
 10. **Citation validation** (stage 9). Model citations are rebuilt from the retrieved chunks;
-    unknown chunk ids are rejected. The grounded verifier (strict mode refuses weak or
+    unknown chunk ids are rejected, the exact quote is found in the chunk on the server (no
+    extra tokens) and placed on its page. The grounded verifier (strict mode refuses weak or
     contradicted answers), critic, refiner, and the AI policy post-check run here.
 11. **Confidence** is calibrated with the citation, freshness, OCR, conflict, and graph
     signals.
@@ -1178,7 +1179,7 @@ Employees receive 20 paid leave days per year.
 - After generation the server joins the citation back from the reference (document,
   chunk, filename, page) and drops any snippet the model wrote; the citation service fills
   the snippet from the cited chunk (a quote from the answer that matches the chunk, else the
-  start of the chunk). An unknown reference stays unresolved and fails citation validation
+  sentences closest to the answer, else the start of the chunk without a mark). An unknown reference stays unresolved and fails citation validation
   as an unknown chunk ID does. The API response shape is unchanged.
 - The boundary rule, its position, the question markers, and the request instructions
   are the same as in the legacy prompt and the cache layout; tree-search candidates use the
@@ -1344,6 +1345,8 @@ Each citation should include:
   "filename": "policy.pdf",
   "page_number": 4,
   "text_snippet": "Employees are entitled to 20 days...",
+  "start_offset": 120,
+  "end_offset": 156,
   "similarity_score": 0.87,
   "source_provider": "confluence",
   "source_title": "PROJ-123",
@@ -1353,6 +1356,10 @@ Each citation should include:
   "source_trust_status": "trusted"
 }
 ```
+
+The page is the page of the quote, not the main page of a chunk that spans several, and is
+`null` for files without pages. How the quote is found, placed, and marked is described in
+[24_CITATION_PREVIEW_ARCHITECTURE.md](./24_CITATION_PREVIEW_ARCHITECTURE.md).
 
 ## Confidence score
 

@@ -36,6 +36,11 @@ const server = setupServer(
   http.get(`${apiBaseUrl}/documents/:id`, () =>
     HttpResponse.json(mockDocumentDetail),
   ),
+  // The passage itself is tested with CitedPassageView; here it cannot be opened, so the
+  // quote stored with the citation is shown.
+  http.get(`${apiBaseUrl}/documents/:id/chunks/:chunk/passage`, () =>
+    HttpResponse.json({ detail: "Passage not found" }, { status: 404 }),
+  ),
 );
 
 const baseCitation: ChatCitationResponse = {
@@ -97,10 +102,11 @@ describe("DocumentPreviewModal", () => {
     expect(
       await screen.findByText("Rudix processes enterprise documents securely."),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("Cited excerpt")[0]).toBeInTheDocument();
     expect(
-      screen.getByText(/exact highlight unavailable/i),
+      screen.getByText(/this is the quote as it was cited/i),
     ).toBeInTheDocument();
+    // Nothing is marked when the place in the source is not known.
+    expect(document.querySelector("mark")).toBeNull();
   });
 
   it("truncates oversized snippets before rendering", async () => {
@@ -120,7 +126,7 @@ describe("DocumentPreviewModal", () => {
     await waitFor(() =>
       expect(
         screen.getByText((content, element) => {
-          return element?.tagName === "MARK" && content.endsWith("…");
+          return element?.tagName === "BLOCKQUOTE" && content.endsWith("…");
         }),
       ).toBeInTheDocument(),
     );
@@ -439,59 +445,40 @@ describe("DocumentPreviewModal", () => {
   });
 });
 
-describe("DocumentPreviewModal — offset-based highlighting", () => {
-  it("renders highlighted mark when start_offset and end_offset are provided", async () => {
-    const snippet = "enterprise documents";
-    const startOffset = 16;
-    const endOffset = 36;
-
-    const citation: ChatCitationResponse = {
-      ...baseCitation,
-      text_snippet: snippet,
-      start_offset: startOffset,
-      end_offset: endOffset,
-    };
-
-    render([citation]);
-
-    const highlighted = await screen.findByText(snippet, { selector: "mark" });
-    expect(highlighted).toBeInTheDocument();
-  });
-
-  it("falls back to case-insensitive match when offsets are absent", async () => {
-    // Uppercase snippet — no offsets; the excerpt should still be highlighted.
-    const citation: ChatCitationResponse = {
-      ...baseCitation,
-      text_snippet: "ENTERPRISE DOCUMENTS",
-      start_offset: null,
-      end_offset: null,
-    };
-
-    render([citation]);
+describe("DocumentPreviewModal: cited passage", () => {
+  it("asks for the passage at the citation's offsets and marks it", async () => {
+    const requests: string[] = [];
+    server.use(
+      http.get(
+        `${apiBaseUrl}/documents/:id/chunks/:chunk/passage`,
+        ({ request }) => {
+          requests.push(new URL(request.url).search);
+          return HttpResponse.json({
+            document_id: "doc-1",
+            chunk_id: "chunk-1",
+            filename: "Employee-Handbook.pdf",
+            file_type: "txt",
+            page_number: null,
+            page_count: null,
+            section: null,
+            text: "Rudix processes enterprise documents securely.",
+            highlight_start: 16,
+            highlight_end: 36,
+            pages: [],
+            page_mark: "none",
+          });
+        },
+      ),
+    );
+    render([{ ...baseCitation, start_offset: 16, end_offset: 36 }]);
 
     expect(
-      await screen.findByText("ENTERPRISE DOCUMENTS", { selector: "mark" }),
+      await screen.findByText("enterprise documents", { selector: "mark" }),
     ).toBeInTheDocument();
-  });
-
-  it("shows fallback note when snippet cannot be located in chunk text", async () => {
-    const citation: ChatCitationResponse = {
-      ...baseCitation,
-      text_snippet: "xyzzy no match possible here",
-      start_offset: null,
-      end_offset: null,
-    };
-
-    render([citation]);
-
+    expect(requests).toEqual(["?start=16&end=36"]);
     expect(
-      await screen.findByText(/exact highlight unavailable/i),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByText("xyzzy no match possible here", {
-        selector: "mark",
-      }),
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: /view citation in documents/i }),
+    ).toHaveAttribute("href", expect.stringContaining("&start=16&end=36"));
   });
 });
 
@@ -546,9 +533,7 @@ describe("DocumentPreviewModal — multi-citation navigation", () => {
 
     await screen.findByText("Citation 1 of 2");
     expect(
-      await screen.findByText("First cited passage from this document.", {
-        selector: "mark",
-      }),
+      await screen.findByText("First cited passage from this document."),
     ).toBeInTheDocument();
 
     await userEvent.click(
@@ -557,9 +542,7 @@ describe("DocumentPreviewModal — multi-citation navigation", () => {
 
     expect(screen.getByText("Citation 2 of 2")).toBeInTheDocument();
     expect(
-      await screen.findByText("Second cited passage from the same document.", {
-        selector: "mark",
-      }),
+      await screen.findByText("Second cited passage from the same document."),
     ).toBeInTheDocument();
   });
 
@@ -574,9 +557,7 @@ describe("DocumentPreviewModal — multi-citation navigation", () => {
 
     expect(await screen.findByText("Citation 2 of 2")).toBeInTheDocument();
     expect(
-      await screen.findByText("Second cited passage from the same document.", {
-        selector: "mark",
-      }),
+      await screen.findByText("Second cited passage from the same document."),
     ).toBeInTheDocument();
   });
 
@@ -591,9 +572,7 @@ describe("DocumentPreviewModal — multi-citation navigation", () => {
 
     expect(screen.getByText("Citation 1 of 2")).toBeInTheDocument();
     expect(
-      await screen.findByText("First cited passage from this document.", {
-        selector: "mark",
-      }),
+      await screen.findByText("First cited passage from this document."),
     ).toBeInTheDocument();
   });
 });

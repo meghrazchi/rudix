@@ -762,6 +762,13 @@ entries, a declared total of at most 200 times the archive size plus 16 MiB and 
 `rudix_upload_archive_limit_rejections_total{reason}`. An unreadable archive is still
 accepted on upload and fails extraction as malformed, as before.
 
+PDF pages for citations: `GET /documents/{id}/chunks/{chunk_id}/passage` draws at most two
+pages. The PDF is untrusted input for a native library, so it is opened in a child process
+(`page_render_child.py`) with an empty environment, a 15 second time and CPU limit, and at most
+two at a time per API process, never in the API process itself. A failure or crash returns the
+text without a page picture. Access is checked as for the document, the response is not cached,
+and logs carry ids and the reason only.
+
 Allowed types:
 
 ```text

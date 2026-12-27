@@ -2926,7 +2926,6 @@
       "citationDetailsTitle": "Citation Details",
       "citationPositionMetric": "Position",
       "citationPositionPage": "Page {page}",
-      "citationPositionChunk": "Chunk {chunk}",
       "citationRelevanceMetric": "Relevance Score",
       "citationReferencedContext": "Referenced Context",
       "citationFullDocument": "Full document",
@@ -2941,7 +2940,6 @@
       "citationReadCollectionInsights": "All sources of this answer",
       "citationPage": "• Page {page}",
       "citationPassage": "The passage below was retrieved from the indexed knowledge base as a high-relevance match for your query.",
-      "citationSection": "Section: {section}",
       "citationSynced": "Synced {date}",
       "snippetUnavailable": "Snippet not available for this citation.",
       "retrievalScore": "Retrieval score: {score}.",
@@ -3025,13 +3023,13 @@
       "assistantName": "Rudix AI",
       "explainAnswerShort": "Explain answer",
       "staleCitationsNotice": "Some citations come from stale, expired, or archived sources.",
-      "loadingChunkText": "Loading chunk text...",
       "citationScoreLower": "score {score}",
       "chatActions": "Chat actions",
       "suggestionsLabel": "Questions with a verified answer",
       "stoppedNotice": "You stopped this answer.",
       "askAgain": "Ask again",
-      "offlineNotice": "You are offline. You can send your question when the connection is back."
+      "offlineNotice": "You are offline. You can send your question when the connection is back.",
+      "sourcesFiles": "{count, plural, one {# file} other {# files}}"
     },
     "composer": {
       "selectScope": "select scope",
@@ -3104,9 +3102,7 @@
       "similarity": "Similarity: {score}",
       "score": "Score: {score}",
       "citedExcerpt": "Cited excerpt",
-      "highlightUnavailable": "Exact highlight unavailable. Showing the cited excerpt as received.",
       "keyboardHelp": "Use Left and Right arrows to move between citations, Home and End to jump to the first or last citation, and Escape to close. The highlighted excerpt shows the cited evidence.",
-      "previewLimit": "Showing the first {count} citations to keep the preview responsive.",
       "sourceWarning": "This citation references a source that may be stale, expired, deprecated, or still under review.",
       "loading": "Loading",
       "tryAgain": "Try again",
@@ -3182,6 +3178,19 @@
         "extraction": "Table extraction",
         "dimensions": "({rows} rows × {columns} columns)",
         "headers": "Headers: {headers}"
+      },
+      "passage": {
+        "failed": "The source could not be opened. This is the quote as it was cited.",
+        "page": "Page {page}",
+        "pageOf": "Page {page} of {total}",
+        "pageImage": "Page {page} of {filename}",
+        "placeUnknown": "The exact sentence is not known. This is the part of the file the answer used.",
+        "pageUnavailable": "The page cannot be shown right now.",
+        "mark": {
+          "exact": "The quote is marked on the page.",
+          "area": "The quote is inside the marked part of the page. Its exact words could not be marked.",
+          "none": "The quote could not be found on the page picture, so nothing is marked there."
+        }
       }
     },
     "trustPanel": {
@@ -3432,7 +3441,8 @@
         "unreviewedSources": "Unreviewed sources",
         "deprecatedSources": "Deprecated sources",
         "allExcludedFallback": "All-excluded fallback",
-        "ocrLowChunks": "OCR low-conf chunks"
+        "ocrLowChunks": "OCR low-conf chunks",
+        "filesFound": "Files with matches"
       },
       "method": {
         "title": "Search Strategy",
@@ -3475,10 +3485,6 @@
         "unsupported": "Unsupported",
         "removed": "Removed",
         "verifierModel": "Verifier model"
-      },
-      "excerpt": {
-        "cited": "Cited excerpt",
-        "chunk": "Cited chunk text"
       },
       "depth": {
         "title": "Checks for this question",

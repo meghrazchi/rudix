@@ -3047,7 +3047,6 @@
       "citationDetailsTitle": "تفاصيل الاستشهاد",
       "citationPositionMetric": "الموضع",
       "citationPositionPage": "الصفحة {page}",
-      "citationPositionChunk": "المقطع {chunk}",
       "citationRelevanceMetric": "درجة الصلة",
       "citationReferencedContext": "السياق المشار إليه",
       "citationFullDocument": "المستند الكامل",
@@ -3062,7 +3061,6 @@
       "citationReadCollectionInsights": "كل مصادر هذه الإجابة",
       "citationPage": "• الصفحة {page}",
       "citationPassage": "تم استرجاع المقطع أدناه من قاعدة المعرفة المفهرسة بوصفه مطابقًا عالي الصلة لاستعلامك.",
-      "citationSection": "القسم: {section}",
       "citationSynced": "تمت المزامنة في {date}",
       "snippetUnavailable": "المقتطف غير متاح لهذا الاستشهاد.",
       "retrievalScore": "درجة الاسترجاع: {score}.",
@@ -3146,13 +3144,13 @@
       "assistantName": "Rudix AI",
       "explainAnswerShort": "اشرح الإجابة",
       "staleCitationsNotice": "تأتي بعض الاستشهادات من مصادر قديمة أو منتهية الصلاحية أو مؤرشفة.",
-      "loadingChunkText": "جارٍ تحميل نص المقطع...",
       "citationScoreLower": "الدرجة {score}",
       "chatActions": "إجراءات المحادثة",
       "suggestionsLabel": "أسئلة لها إجابة موثقة",
       "stoppedNotice": "لقد أوقفت هذه الإجابة.",
       "askAgain": "اسأل مجددًا",
-      "offlineNotice": "أنت غير متصل. يمكنك إرسال سؤالك عند عودة الاتصال."
+      "offlineNotice": "أنت غير متصل. يمكنك إرسال سؤالك عند عودة الاتصال.",
+      "sourcesFiles": "{count, plural, zero {لا ملفات} one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملف}}"
     },
     "composer": {
       "selectScope": "تحديد النطاق",
@@ -3225,9 +3223,7 @@
       "similarity": "Similarity: {score}",
       "score": "Score: {score}",
       "citedExcerpt": "المقتطف المستشهد به",
-      "highlightUnavailable": "Exact highlight unavailable. Showing the cited excerpt as received.",
       "keyboardHelp": "Use Left and Right arrows to move between citations, Home and End to jump to the first or last citation, and Escape to close. The highlighted excerpt shows the cited evidence.",
-      "previewLimit": "Showing the first {count} citations to keep the preview responsive.",
       "sourceWarning": "This citation references a source that may be stale, expired, deprecated, or still under review.",
       "loading": "Loading",
       "tryAgain": "إعادة المحاولة",
@@ -3303,6 +3299,19 @@
         "extraction": "Table extraction",
         "dimensions": "({rows} rows × {columns} columns)",
         "headers": "Headers: {headers}"
+      },
+      "passage": {
+        "failed": "تعذر فتح المصدر. هذا هو الاقتباس كما ورد.",
+        "page": "الصفحة {page}",
+        "pageOf": "الصفحة {page} من {total}",
+        "pageImage": "الصفحة {page} من {filename}",
+        "placeUnknown": "الجملة الدقيقة غير معروفة. هذا هو الجزء الذي استندت إليه الإجابة من الملف.",
+        "pageUnavailable": "لا يمكن عرض الصفحة الآن.",
+        "mark": {
+          "exact": "الاقتباس محدد على الصفحة.",
+          "area": "الاقتباس داخل الجزء المحدد من الصفحة. تعذر تحديد الكلمات الدقيقة.",
+          "none": "لم يُعثر على الاقتباس في صورة الصفحة، لذلك لم يُحدد شيء فيها."
+        }
       }
     },
     "trustPanel": {
@@ -3553,7 +3562,8 @@
         "unreviewedSources": "مصادر غير مراجعة",
         "deprecatedSources": "مصادر متوقفة",
         "allExcludedFallback": "التراجع عند استبعاد الكل",
-        "ocrLowChunks": "مقاطع OCR منخفضة الثقة"
+        "ocrLowChunks": "مقاطع OCR منخفضة الثقة",
+        "filesFound": "ملفات فيها نتائج مطابقة"
       },
       "method": {
         "title": "استراتيجية البحث",
@@ -3596,10 +3606,6 @@
         "unsupported": "غير المدعومة",
         "removed": "المحذوفة",
         "verifierModel": "نموذج المدقق"
-      },
-      "excerpt": {
-        "cited": "المقتطف المذكور",
-        "chunk": "نص المقطع المذكور"
       },
       "depth": {
         "title": "عمليات التحقق لهذا السؤال",

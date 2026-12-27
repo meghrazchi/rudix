@@ -432,8 +432,12 @@ Contract:
 - `offset` keeps working. A cursor together with `offset > 0` is rejected.
 - `GET /chat/sessions` orders by `updated_at`: a session that changes between two requests
   moves to the top, so a cursor walk can skip or repeat it.
-- On `GET /documents`, non-admin results are filtered by document policy after the page is
-  read, so a page can hold fewer than `limit` items while `next_cursor` is still set.
+- On `GET /documents` and `GET /collections/{collection_id}/documents`, access is checked
+  before the page is cut, so pages are full and `total` counts the documents the caller may
+  see. Deleted documents are never listed or counted. Above 5000 matching documents the check
+  runs per page instead: a page can then hold fewer than `limit` items and `total` is `null`
+  on `GET /documents`. Above the same
+  bound the document counts of a collection are those of the whole collection.
 - Since `1.0.0` (R10-01) `GET /collections` and `GET /collections/{collection_id}/documents`
   also echo the request's `limit` and `offset`, as the documents and chat session lists do.
   They stay offset-only (no cursor).
@@ -770,7 +774,7 @@ Backend actions:
 13. Worker extracts text by file type and normalizes page text (null-byte/control-char cleanup and whitespace normalization).
 14. Worker stores `document_pages(page_number, text, char_count)` with page boundaries preserved.
 15. Worker chunks cleaned pages with configured token size/overlap and stores `document_chunks` metadata (`page_number`, `chunk_index`, `token_count`, `embedding_model`, `index_version`).
-16. If chunk windows span page boundaries, chunk `page_number` is attributed to the dominant page in the window for citation safety.
+16. If chunk windows span page boundaries, chunk `page_number` is attributed to the dominant page in the window. A citation shows the page its quote stands on, which is found when the answer is built.
 17. Worker generates embeddings for all chunks in provider-safe batches using the configured embedding model.
 18. Transient embedding provider failures are retried with backoff; permanent embedding failures mark document `failed`.
 19. Worker upserts embeddings to Qdrant in batches using deterministic UUIDv5 point IDs derived from `{document_id}:{index_version}:{chunk_index}`.
@@ -1171,7 +1175,50 @@ document and the active `index_version`: `items` holds at most one chunk and `to
 is `1`, or `items` is empty and `total` is `0` when the chunk belongs to another
 document. Access checks are unchanged (another organisation's document is still
 `404`), and a malformed UUID is `422`. Without `chunk_id` the listing is unchanged.
-The chat citation preview uses it instead of loading 200 chunks to find one.
+The document page uses it to show one cited chunk.
+
+### GET `/documents/{document_id}/chunks/{chunk_id}/passage`
+
+One cited passage, ready to be shown (`document:view` on the document; another
+organization's document and an unknown chunk are `404`).
+
+Query params: `start` and `end`, the `start_offset` and `end_offset` of the citation. Both
+count characters (code points) of the chunk text, `end` exclusive. Without them, or when they
+do not fit the chunk, nothing is marked.
+
+```json
+{
+  "document_id": "uuid",
+  "chunk_id": "uuid",
+  "filename": "policy.pdf",
+  "file_type": "pdf",
+  "page_number": 4,
+  "page_count": 12,
+  "section": "Leave > Annual leave",
+  "text": "...the chunk text...",
+  "highlight_start": 120,
+  "highlight_end": 164,
+  "pages": [
+    {
+      "page_number": 4,
+      "image": "data:image/jpeg;base64,...",
+      "width": 1190,
+      "height": 1600,
+      "boxes": [[0.12, 0.31, 0.88, 0.33]]
+    }
+  ],
+  "page_mark": "exact"
+}
+```
+
+- `pages` is filled for PDF files only: the page of the quote, or two when it runs over a page
+  break. Boxes are fractions of the page, origin top left, one per line of the quote.
+- `page_mark` is `exact` (the quote itself is marked), `area` (a scan without a text layer: only
+  the stored boxes of the chunk are known), or `none`.
+- `image` is `null` when the page cannot be drawn; the text is still returned.
+- `page_number` and `page_count` are `null` for files without pages (DOCX, TXT, connector
+  items); `section` says where the passage is.
+- The response is `Cache-Control: private, no-store`.
 
 Lists that page with `limit`, `offset` and `total` (collections, collection documents,
 team members, verified answers, and documents sorted by anything but `created_at`) are
@@ -1576,8 +1623,9 @@ Notes:
 - LLM is instructed to return strict JSON (`answer`, `not_found`, `citations`) for deterministic downstream parsing.
 - Backend requests JSON mode when supported by the selected model/provider and transparently retries without JSON mode for providers that do not support `response_format`.
 - If model output is still not valid structured JSON after retries, backend falls back to a safe not-found response (no citations).
-- Model citations are validated against retrieved final context: chunk IDs must exist, filename/page are repaired from authoritative chunk metadata, and quote snippets must match chunk text (exact/fuzzy) or are replaced with safe chunk snippets.
-- When model citations are missing or invalid, backend falls back to top retrieved chunks as citations (unless `not_found=true`).
+- Model citations are validated against retrieved final context: chunk IDs must exist, filename/page are repaired from authoritative chunk metadata, and the quote is always taken from the chunk text: the passage the model or the answer quotes, else the sentences that share the most words with the answer. `start_offset` and `end_offset` are set only when such a passage was found; otherwise `text_snippet` is the start of the chunk and nothing is marked. `[n]` markers in the answer are renumbered when a citation is dropped or repeated.
+- When model citations are missing or invalid, backend cites the retrieved chunks that hold a passage supporting the answer, or all of them when none can be told apart (unless `not_found=true`).
+- `page_number` of a citation is the page of the quote, and `null` for files without pages (use `source_section`). `trust_metadata.retrieval.retrieved_document_count` is the number of different documents the search found; the cited files are the distinct `document_id` values of `citations`.
 - Citation validation quality contributes to final confidence scoring.
 - On success, question/answer/citations and assistant telemetry (`latency_ms`, `model_name`, token counts, `cost_usd`) are persisted transactionally to `chat_messages`/`citations`.
 - A `usage_events` row (`event_type=chat.completion`) is recorded transactionally for billing/admin analytics with latency, confidence, and retrieval metadata.
@@ -1631,7 +1679,9 @@ Response:
       "rerank_score": 0.91,
       "rerank_rank": 1,
       "final_rank": 1,
-      "text_snippet": "Employees receive 20 paid leave days..."
+      "text_snippet": "Employees receive 20 paid leave days...",
+      "start_offset": 120,
+      "end_offset": 164
     }
   ],
   "query_interpretation": {

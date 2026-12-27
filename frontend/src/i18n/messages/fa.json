@@ -3051,7 +3051,6 @@
       "citationDetailsTitle": "جزئیات ارجاع",
       "citationPositionMetric": "موقعیت",
       "citationPositionPage": "صفحه {page}",
-      "citationPositionChunk": "بخش {chunk}",
       "citationRelevanceMetric": "امتیاز ارتباط",
       "citationReferencedContext": "زمینه ارجاع‌شده",
       "citationFullDocument": "سند کامل",
@@ -3066,7 +3065,6 @@
       "citationReadCollectionInsights": "همه منابع این پاسخ",
       "citationPage": "• صفحه {page}",
       "citationPassage": "بخش زیر به‌عنوان نتیجه‌ای با ارتباط بالا برای پرس‌وجوی شما از پایگاه دانش نمایه‌شده بازیابی شده است.",
-      "citationSection": "بخش: {section}",
       "citationSynced": "همگام‌سازی در {date}",
       "snippetUnavailable": "پیش‌نمایش برای این ارجاع در دسترس نیست.",
       "retrievalScore": "امتیاز بازیابی: {score}.",
@@ -3150,13 +3148,13 @@
       "assistantName": "Rudix AI",
       "explainAnswerShort": "توضیح پاسخ",
       "staleCitationsNotice": "برخی ارجاع‌ها از منابع قدیمی، منقضی یا بایگانی‌شده آمده‌اند.",
-      "loadingChunkText": "در حال بارگذاری متن قطعه...",
       "citationScoreLower": "امتیاز {score}",
       "chatActions": "گزینه‌های گفتگو",
       "suggestionsLabel": "پرسش‌هایی با پاسخ تأییدشده",
       "stoppedNotice": "شما این پاسخ را متوقف کردید.",
       "askAgain": "پرسیدن دوباره",
-      "offlineNotice": "شما آفلاین هستید. پس از برقراری اتصال می‌توانید پرسش خود را بفرستید."
+      "offlineNotice": "شما آفلاین هستید. پس از برقراری اتصال می‌توانید پرسش خود را بفرستید.",
+      "sourcesFiles": "{count, plural, one {# فایل} other {# فایل}}"
     },
     "composer": {
       "selectScope": "انتخاب محدوده",
@@ -3229,9 +3227,7 @@
       "similarity": "Similarity: {score}",
       "score": "Score: {score}",
       "citedExcerpt": "بخش ارجاع‌شده",
-      "highlightUnavailable": "Exact highlight unavailable. Showing the cited excerpt as received.",
       "keyboardHelp": "Use Left and Right arrows to move between citations, Home and End to jump to the first or last citation, and Escape to close. The highlighted excerpt shows the cited evidence.",
-      "previewLimit": "Showing the first {count} citations to keep the preview responsive.",
       "sourceWarning": "This citation references a source that may be stale, expired, deprecated, or still under review.",
       "loading": "Loading",
       "tryAgain": "تلاش دوباره",
@@ -3307,6 +3303,19 @@
         "extraction": "Table extraction",
         "dimensions": "({rows} rows × {columns} columns)",
         "headers": "Headers: {headers}"
+      },
+      "passage": {
+        "failed": "منبع باز نشد. این نقل‌قول همان‌گونه است که ارجاع داده شده بود.",
+        "page": "صفحه {page}",
+        "pageOf": "صفحه {page} از {total}",
+        "pageImage": "صفحه {page} از {filename}",
+        "placeUnknown": "جمله دقیق مشخص نیست. این بخشی از فایل است که پاسخ از آن استفاده کرده است.",
+        "pageUnavailable": "اکنون نمی‌توان صفحه را نمایش داد.",
+        "mark": {
+          "exact": "نقل‌قول روی صفحه مشخص شده است.",
+          "area": "نقل‌قول در بخش مشخص‌شده صفحه است. واژه‌های دقیق آن را نمی‌توان مشخص کرد.",
+          "none": "نقل‌قول در تصویر صفحه پیدا نشد، بنابراین چیزی روی آن مشخص نشده است."
+        }
       }
     },
     "trustPanel": {
@@ -3557,7 +3566,8 @@
         "unreviewedSources": "منابع بازبینی‌نشده",
         "deprecatedSources": "منابع منسوخ",
         "allExcludedFallback": "جایگزین در صورت کنار گذاشتن همه",
-        "ocrLowChunks": "قطعه‌های OCR با اطمینان پایین"
+        "ocrLowChunks": "قطعه‌های OCR با اطمینان پایین",
+        "filesFound": "فایل‌های دارای نتیجه"
       },
       "method": {
         "title": "راهبرد جست‌وجو",
@@ -3600,10 +3610,6 @@
         "unsupported": "بدون پشتوانه",
         "removed": "حذف‌شده",
         "verifierModel": "مدل تأییدکننده"
-      },
-      "excerpt": {
-        "cited": "گزیده ارجاع‌شده",
-        "chunk": "متن قطعه ارجاع‌شده"
       },
       "depth": {
         "title": "بررسی‌های این پرسش",
