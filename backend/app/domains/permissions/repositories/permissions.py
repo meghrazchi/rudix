@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.permissions.services.access_rule_service import status_filter
 from app.models.authorization import ResourceAccessDeny, ResourceAccessGrant
 
 
@@ -26,7 +27,7 @@ class PermissionsRepository:
         if resource_type:
             base = base.where(ResourceAccessGrant.resource_type == resource_type)
         if status:
-            base = base.where(ResourceAccessGrant.status == status)
+            base = base.where(status_filter(ResourceAccessGrant, status))
 
         total_q = select(func.count()).select_from(base.subquery())
         total = (await db.execute(total_q)).scalar_one()
@@ -58,6 +59,8 @@ class PermissionsRepository:
         created_by_user_id: UUID,
         principal_type: str,
         principal_value: str,
+        user_id: UUID | None = None,
+        role_name: str | None = None,
         resource_type: str,
         resource_id: str | None,
         action: str,
@@ -69,6 +72,8 @@ class PermissionsRepository:
             created_by_user_id=created_by_user_id,
             principal_type=principal_type,
             principal_value=principal_value,
+            user_id=user_id,
+            role_name=role_name,
             resource_type=resource_type,
             resource_id=resource_id,
             action=action,
@@ -101,7 +106,7 @@ class PermissionsRepository:
         if resource_type:
             base = base.where(ResourceAccessDeny.resource_type == resource_type)
         if status:
-            base = base.where(ResourceAccessDeny.status == status)
+            base = base.where(status_filter(ResourceAccessDeny, status))
 
         total_q = select(func.count()).select_from(base.subquery())
         total = (await db.execute(total_q)).scalar_one()
@@ -133,6 +138,8 @@ class PermissionsRepository:
         created_by_user_id: UUID,
         principal_type: str,
         principal_value: str,
+        user_id: UUID | None = None,
+        role_name: str | None = None,
         resource_type: str,
         resource_id: str | None,
         action: str,
@@ -144,6 +151,8 @@ class PermissionsRepository:
             created_by_user_id=created_by_user_id,
             principal_type=principal_type,
             principal_value=principal_value,
+            user_id=user_id,
+            role_name=role_name,
             resource_type=resource_type,
             resource_id=resource_id,
             action=action,

@@ -73,15 +73,18 @@ class RagSettings(BaseModel):
     confidence_ocr_low_multiplier: float = Field(default=0.75, ge=0.0, le=1.0)
     confidence_ocr_failed_multiplier: float = Field(default=0.55, ge=0.0, le=1.0)
     confidence_warning_threshold: float = Field(default=0.45, ge=0.0, le=1.0)
-    chunk_size_tokens: int = Field(default=700, ge=100, le=4000)
-    chunk_overlap_tokens: int = Field(default=120, ge=0, le=2000)
-    chunking_strategy: str = Field(default="token_recursive", min_length=1, max_length=64)
+    chunk_size_tokens: int = Field(default=400, ge=100, le=4000)
+    chunk_overlap_tokens: int = Field(default=60, ge=0, le=2000)
+    chunking_strategy: str = Field(default="structured", min_length=1, max_length=64)
     document_index_version: str = Field(default="v1", min_length=1, max_length=64)
     # Extra index versions production retrieval still serves (CSV). The current
     # document_index_version is always active; evaluation "eval-" versions never are.
     document_active_index_versions: Annotated[list[str], NoDecode] = Field(
         default_factory=list, max_length=20
     )
+    # The embedded text of a chunk starts with the document name and heading path (the stored
+    # chunk, the prompt, and citations do not). Changing it takes effect on reindex.
+    embedding_context_header_enabled: bool = True
     embedding_batch_max_items: int = Field(default=96, ge=1, le=2048)
     embedding_batch_max_tokens: int = Field(default=100000, ge=100, le=300000)
     embedding_retry_max_attempts: int = Field(default=3, ge=1, le=10)

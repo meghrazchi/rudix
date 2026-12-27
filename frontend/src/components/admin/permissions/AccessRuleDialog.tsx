@@ -8,8 +8,7 @@ import { ItemPicker, canPick } from "@/components/admin/access/ItemPicker";
 import { PersonPicker } from "@/components/admin/access/PersonPicker";
 import type { PickerOption } from "@/components/admin/kit/SearchPicker";
 import {
-  ACTIONS,
-  RESOURCE_TYPES,
+  RULE_ACTIONS,
   useAccessWords,
 } from "@/components/admin/permissions/permissionsShared";
 import { Button } from "@/components/ui/Button";
@@ -24,7 +23,7 @@ import {
 } from "@/lib/api/permissions";
 import { queryKeys } from "@/lib/api/query";
 
-const PRINCIPALS = ["user", "team", "group", "role"] as const;
+const PRINCIPALS = ["user", "role"] as const;
 
 /** Adds one rule that allows or denies an action on a resource. */
 export function AccessRuleDialog({
@@ -54,11 +53,10 @@ export function AccessRuleDialog({
     enabled: form.principalType === "role",
   });
   const principal =
-    form.principalType === "user"
-      ? (person?.id ?? "")
-      : form.principalValue.trim();
+    form.principalType === "user" ? (person?.id ?? "") : form.principalValue;
   const set = (key: keyof typeof form) => (value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
+  const actions = RULE_ACTIONS[kind][form.resourceType] ?? ["read_only"];
 
   const createMutation = useMutation({
     mutationFn: () => {
@@ -66,7 +64,7 @@ export function AccessRuleDialog({
         principal_type: form.principalType,
         principal_value: principal,
         resource_type: form.resourceType,
-        resource_id: item?.id.trim() || null,
+        resource_id: item?.id ?? null,
         action: form.action,
         reason: form.reason.trim() || null,
       };
@@ -124,7 +122,7 @@ export function AccessRuleDialog({
           </Field>
           {form.principalType === "user" ? (
             <PersonPicker required value={person} onSelect={setPerson} />
-          ) : form.principalType === "role" ? (
+          ) : (
             <Field label={t("principals.role")} required>
               <Select
                 value={form.principalValue}
@@ -138,24 +136,22 @@ export function AccessRuleDialog({
                 ))}
               </Select>
             </Field>
-          ) : (
-            <Field label={t("rules.whoName")} required>
-              <Input
-                value={form.principalValue}
-                onChange={(event) => set("principalValue")(event.target.value)}
-              />
-            </Field>
           )}
           <Field label={t("rules.what")} required>
             <Select
               value={form.resourceType}
               onChange={(event) => {
-                set("resourceType")(event.target.value);
+                const resourceType = event.target.value;
+                setForm((current) => ({
+                  ...current,
+                  resourceType,
+                  action: "read_only",
+                }));
                 setItem(null);
               }}
             >
               <option value="">{t("select")}</option>
-              {RESOURCE_TYPES.map((type) => (
+              {Object.keys(RULE_ACTIONS[kind]).map((type) => (
                 <option key={type} value={type}>
                   {resourceName(type)}
                 </option>
@@ -167,7 +163,7 @@ export function AccessRuleDialog({
               value={form.action}
               onChange={(event) => set("action")(event.target.value)}
             >
-              {ACTIONS.map((action) => (
+              {actions.map((action) => (
                 <option key={action} value={action}>
                   {actionName(action)}
                 </option>
@@ -183,17 +179,6 @@ export function AccessRuleDialog({
             value={item}
             onSelect={setItem}
           />
-        ) : form.resourceType ? (
-          // Kinds without a list to pick from.
-          <Field label={t("columns.resourceId")} hint={t("rules.idHint")}>
-            <Input
-              dir="ltr"
-              value={item?.id ?? ""}
-              onChange={({ target: { value } }) =>
-                setItem(value ? { id: value, name: value } : null)
-              }
-            />
-          </Field>
         ) : null}
         <Field label={t("columns.reason")}>
           <Input

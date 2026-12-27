@@ -34,6 +34,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.access_rules import member_role
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.permission_service import PermissionService
 from app.auth.policy_engine import (
@@ -68,12 +69,22 @@ class AuthorizationService:
         db_session: AsyncSession,
     ) -> SubjectContext:
         if principal.api_key_permissions is not None:
+            role: str | None = None
+            try:
+                role = await member_role(
+                    db_session,
+                    organization_id=uuid.UUID(str(principal.organization_id)),
+                    user_id=uuid.UUID(principal.user_id),
+                )
+            except ValueError:
+                pass
             return SubjectContext(
                 user_id=principal.user_id,
                 organization_id=principal.organization_id,
                 roles=frozenset(),
                 resolved_permissions=principal.api_key_permissions,
                 is_api_key=True,
+                rule_roles=frozenset({role} if role else ()),
             )
 
         custom_role_id = None

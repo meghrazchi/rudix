@@ -2911,7 +2911,7 @@
     },
     "relations": {
       "title": "Documents liés",
-      "description": "Documents reliés à celui-ci par des références, des versions, des doublons ou un contenu similaire. Seuls les documents que vous pouvez ouvrir sont affichés.",
+      "description": "Documents reliés à celui-ci par des références, des versions, des copies, des pièces jointes ou un contenu similaire. Seuls les documents que vous pouvez ouvrir sont affichés.",
       "viewLabel": "Vue",
       "viewList": "Liste",
       "viewGraph": "Graphe",
@@ -2921,7 +2921,7 @@
       "forbiddenTitle": "Vous ne pouvez pas voir les relations",
       "forbiddenDescription": "Voir les relations entre documents nécessite l'autorisation de consulter le graphe. Demandez l'accès à un administrateur.",
       "unavailableTitle": "Les relations ne sont pas disponibles",
-      "unavailableDescription": "Le graphe des relations entre documents est désactivé ou inaccessible pour le moment.",
+      "unavailableDescription": "Les relations sont désactivées ou illisibles pour le moment.",
       "previous": "Précédent",
       "next": "Suivant",
       "depthLabel": "Profondeur",
@@ -2951,6 +2951,11 @@
         "similar_content": "Contenu similaire",
         "shares_entities": "Entités communes",
         "co_cited": "Cités ensemble",
+        "amends": "Modifie",
+        "amended_by": "Modifié par",
+        "part_of": "Joint à",
+        "has_part": "Pièces jointes et parties",
+        "same_number": "Même numéro",
         "related": "Lié"
       }
     }
@@ -3059,7 +3064,6 @@
       "citationDetailsTitle": "Détails de citation",
       "citationPositionMetric": "Position",
       "citationPositionPage": "Page {page}",
-      "citationPositionChunk": "Fragment {chunk}",
       "citationRelevanceMetric": "Score de pertinence",
       "citationReferencedContext": "Contexte référencé",
       "citationFullDocument": "Document complet",
@@ -3074,7 +3078,6 @@
       "citationReadCollectionInsights": "Toutes les sources de cette réponse",
       "citationPage": "• Page {page}",
       "citationPassage": "Le passage ci-dessous a été récupéré depuis la base de connaissances indexée comme correspondance très pertinente pour votre requête.",
-      "citationSection": "Section : {section}",
       "citationSynced": "Synchronisé le {date}",
       "snippetUnavailable": "Extrait non disponible pour cette citation.",
       "retrievalScore": "Score de récupération : {score}.",
@@ -3158,13 +3161,13 @@
       "assistantName": "Rudix AI",
       "explainAnswerShort": "Expliquer la réponse",
       "staleCitationsNotice": "Certaines citations proviennent de sources périmées, expirées ou archivées.",
-      "loadingChunkText": "Chargement du texte de l’extrait...",
       "citationScoreLower": "score {score}",
       "chatActions": "Actions du chat",
       "suggestionsLabel": "Questions avec une réponse vérifiée",
       "stoppedNotice": "Vous avez arrêté cette réponse.",
       "askAgain": "Reposer la question",
-      "offlineNotice": "Vous êtes hors ligne. Vous pourrez envoyer votre question au retour de la connexion."
+      "offlineNotice": "Vous êtes hors ligne. Vous pourrez envoyer votre question au retour de la connexion.",
+      "sourcesFiles": "{count, plural, one {# fichier} other {# fichiers}}"
     },
     "composer": {
       "scopeCollection": "Collection",
@@ -3237,9 +3240,7 @@
       "similarity": "Similarity: {score}",
       "score": "Score: {score}",
       "citedExcerpt": "Extrait cité",
-      "highlightUnavailable": "Exact highlight unavailable. Showing the cited excerpt as received.",
       "keyboardHelp": "Use Left and Right arrows to move between citations, Home and End to jump to the first or last citation, and Escape to close. The highlighted excerpt shows the cited evidence.",
-      "previewLimit": "Showing the first {count} citations to keep the preview responsive.",
       "sourceWarning": "This citation references a source that may be stale, expired, deprecated, or still under review.",
       "loading": "Loading",
       "tryAgain": "Réessayer",
@@ -3315,6 +3316,19 @@
         "extraction": "Table extraction",
         "dimensions": "({rows} rows × {columns} columns)",
         "headers": "Headers: {headers}"
+      },
+      "passage": {
+        "failed": "La source n’a pas pu être ouverte. Voici la citation telle qu’elle a été donnée.",
+        "page": "Page {page}",
+        "pageOf": "Page {page} sur {total}",
+        "pageImage": "Page {page} de {filename}",
+        "placeUnknown": "La phrase exacte n’est pas connue. Voici la partie du fichier utilisée par la réponse.",
+        "pageUnavailable": "La page ne peut pas être affichée pour le moment.",
+        "mark": {
+          "exact": "La citation est surlignée sur la page.",
+          "area": "La citation se trouve dans la partie surlignée de la page. Les mots exacts n’ont pas pu être surlignés.",
+          "none": "La citation n’a pas été trouvée sur l’image de la page : rien n’y est surligné."
+        }
       }
     },
     "trustPanel": {
@@ -3565,7 +3579,8 @@
         "unreviewedSources": "Sources non examinées",
         "deprecatedSources": "Sources dépréciées",
         "allExcludedFallback": "Repli si tout est exclu",
-        "ocrLowChunks": "Extraits OCR peu fiables"
+        "ocrLowChunks": "Extraits OCR peu fiables",
+        "filesFound": "Fichiers avec correspondances"
       },
       "method": {
         "title": "Stratégie de recherche",
@@ -3608,10 +3623,6 @@
         "unsupported": "Non étayées",
         "removed": "Retirées",
         "verifierModel": "Modèle vérificateur"
-      },
-      "excerpt": {
-        "cited": "Extrait cité",
-        "chunk": "Texte de l’extrait cité"
       },
       "depth": {
         "title": "Vérifications pour cette question",
@@ -3665,6 +3676,10 @@
         "addedPassages": "Passages ajoutés",
         "superseded": "Sources remplacées par une version plus récente",
         "injectionDropped": "Passages écartés par sécurité",
+        "copiesRemoved": "Copies répétées écartées",
+        "outdatedReplaced": "La réponse utilise <current>{currentName}</current>, la version plus récente de {old}.",
+        "outdatedNotice": "Il existe une version plus récente de {old} : <current>{currentName}</current>.",
+        "usedTitle": "Fichiers liés utilisés",
         "reasons": {
           "supersedes": "Remplace",
           "superseded_by": "Remplacé par",
@@ -3677,6 +3692,11 @@
           "similar_content": "Contenu similaire",
           "shares_entities": "Entités communes",
           "co_cited": "Cités ensemble",
+          "amends": "Modifie",
+          "amended_by": "Modifié par",
+          "part_of": "Joint à",
+          "has_part": "Pièces jointes et parties",
+          "same_number": "Même numéro",
           "related": "Lié"
         }
       }
@@ -4820,6 +4840,16 @@
         "googleDriveDesc": "Indexer Docs, Sheets et dossiers Drive d'entreprise partagés.",
         "sharepointDesc": "Connecter des sites Microsoft 365, bibliothèques de documents et fichiers OneDrive.",
         "notionDesc": "Accéder aux bases de données, documents de projet et notes de l'espace de travail.",
+        "slackDesc": "Trouvez des réponses dans les messages, les fils et les fichiers partagés.",
+        "githubDesc": "Recherchez dans les tickets, les pull requests et la documentation de vos dépôts.",
+        "jiraDesc": "Recherchez dans les tickets, les commentaires et les décisions de vos projets.",
+        "teamsDesc": "Trouvez des réponses dans les publications des canaux et leurs réponses.",
+        "salesforceDesc": "Recherchez dans les articles, les requêtes, les comptes et les opportunités.",
+        "zendeskDesc": "Recherchez dans les articles d'aide et les tickets d'assistance.",
+        "servicenowDesc": "Recherchez dans les articles de connaissances et les incidents.",
+        "hubspotDesc": "Recherchez dans les entreprises, les transactions, les tickets et les notes.",
+        "dropboxDesc": "Recherchez dans les documents des dossiers choisis.",
+        "boxDesc": "Recherchez dans les documents des dossiers choisis.",
         "connected": "Connectée",
         "addAnother": "Ajouter un autre",
         "connect": "Connecter",
@@ -7099,9 +7129,18 @@
       "idHint": "Laissez vide pour couvrir tous ceux de ce type.",
       "allOfThem": "Tous",
       "remove": "Retirer la règle",
+      "notApplied": {
+        "label": "Non appliquée",
+        "principal_not_supported": "Les équipes et les groupes ne sont pas pris en charge",
+        "person_not_found": "Cette personne n'est pas membre",
+        "role_not_found": "Ce rôle n'existe pas",
+        "full_access": "Les propriétaires et administrateurs ont toujours accès",
+        "resource_not_supported": "Impossible pour ce type de ressource",
+        "action_not_supported": "Impossible pour cette action"
+      },
       "grant": {
         "title": "Règles d'autorisation",
-        "description": "Donnez à une personne, une équipe ou un rôle l'accès à un élément que son rôle ne comprend pas.",
+        "description": "Donnez à une personne ou un rôle l'accès à un élément que son rôle ne comprend pas.",
         "add": "Ajouter une règle",
         "formTitle": "Nouvelle règle d'autorisation",
         "empty": "Aucune règle d'autorisation",
@@ -7110,14 +7149,13 @@
       },
       "deny": {
         "title": "Règles de blocage",
-        "description": "Bloquez une personne, une équipe ou un rôle, même si son rôle l'autorise. Un blocage l'emporte toujours.",
+        "description": "Bloquez une personne ou un rôle, même si son rôle l'autorise. Un blocage l'emporte toujours.",
         "add": "Ajouter un blocage",
         "formTitle": "Nouvelle règle de blocage",
         "empty": "Aucune règle de blocage",
         "removeTitle": "Retirer ce blocage ?",
         "removeDescription": "Cela rétablit l'accès : {who} pourra de nouveau faire ce que son rôle autorise ({action}, {resource})."
       },
-      "whoName": "Nom de l'équipe ou du groupe",
       "item": "Lequel (facultatif)"
     },
     "principals": {

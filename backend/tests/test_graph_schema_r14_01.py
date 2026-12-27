@@ -40,10 +40,10 @@ def _migration(version: str) -> Any:
 # ---------------------------------------------------------------------------
 
 
-def test_0005_is_the_latest_migration_and_versions_are_ordered() -> None:
+def test_versions_are_ordered_and_0006_is_the_latest() -> None:
     versions = [m.version for m in MIGRATIONS]
     assert versions == sorted(versions)
-    assert versions[-1] == "0005"
+    assert versions[-1] == "0006"
     assert len(set(versions)) == len(versions)
 
 
@@ -64,8 +64,8 @@ def test_0005_adds_chunk_document_index() -> None:
     assert "FOR (c:Chunk) ON (c.organization_id, c.source_document_id)" in statements
 
 
-def test_0005_indexes_relation_id_for_every_document_relationship_type() -> None:
-    statements = _migration("0005").statements
+def test_relation_id_is_indexed_for_every_document_relationship_type() -> None:
+    statements = [*_migration("0005").statements, *_migration("0006").statements]
     for rel_type in DOCUMENT_RELATIONSHIP_TYPES:
         expected = f"FOR ()-[r:{rel_type}]-() ON (r.relation_id)"
         assert any(expected in s for s in statements), rel_type

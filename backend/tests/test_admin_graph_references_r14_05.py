@@ -119,6 +119,7 @@ async def test_roles_authentication_and_graph_switch(
     ).status_code == 403
     assert (await cov_client.get(BASE)).status_code in {401, 403}
     monkeypatch.setattr(settings, "enterprise_graph_enabled", False)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     off = await cov_client.get(BASE, headers=headers)
     assert (off.status_code, off.json()["detail"]) == (503, "enterprise_graph_disabled")
     refreshed = await db_session.get(DocumentReference, row.id)

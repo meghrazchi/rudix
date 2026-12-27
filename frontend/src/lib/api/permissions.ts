@@ -30,6 +30,15 @@ export type ResourceAccessListResponse = Served<
 export type CreateResourceAccessRequest =
   Schemas["CreateResourceAccessRequest"];
 
+const NOT_APPLIED_REASONS = [
+  "principal_not_supported",
+  "person_not_found",
+  "role_not_found",
+  "full_access",
+  "resource_not_supported",
+  "action_not_supported",
+] as const satisfies readonly Schemas["NotApplied"][];
+
 // ── Normalizers ────────────────────────────────────────────────────────────────
 
 function normalizeRoleMatrixEntry(value: unknown): RoleMatrixEntry {
@@ -84,6 +93,12 @@ function normalizeResourceAccessEntry(value: unknown): ResourceAccessEntry {
     created_at: typeof raw.created_at === "string" ? raw.created_at : "",
     updated_at: typeof raw.updated_at === "string" ? raw.updated_at : "",
     kind: raw.kind === "deny" ? "deny" : "grant",
+    principal_label:
+      typeof raw.principal_label === "string" ? raw.principal_label : null,
+    applies: raw.applies !== false,
+    not_applied_reason:
+      NOT_APPLIED_REASONS.find((value) => value === raw.not_applied_reason) ??
+      null,
   };
 }
 

@@ -52,8 +52,12 @@ ANSWER_AND_READ = [
 
 @pytest.mark.asyncio
 async def test_a_final_generation_over_the_token_cap_verifies_the_last_answer(
-    db_session: AsyncSession, subjects: tuple[UUID, UUID, UUID]
+    db_session: AsyncSession,
+    subjects: tuple[UUID, UUID, UUID],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # The estimate counts one passage size per chunk; fixed here, so the default can change.
+    monkeypatch.setattr(settings, "chunk_size_tokens", 700)
     org, user, _ = subjects
     await _seed_second_chunk(db_session, org, user)
     llm = _Llm(_llm_result("unused", CHUNK, CHUNK_2))

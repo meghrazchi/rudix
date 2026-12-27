@@ -745,9 +745,10 @@ docproc:
     requests:
       cpu: 500m
       memory: 512Mi
+    # Two jobs at DOCPROC_WORKER_MEMORY_BYTES (1 GiB) plus the service.
     limits:
       cpu: "2"
-      memory: 2Gi
+      memory: 2560Mi
   podAnnotations: {}
   nodeSelector: {}
   tolerations: []

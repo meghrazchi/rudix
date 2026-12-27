@@ -8,6 +8,7 @@ slice of the text each (``fragment``/``fragments``); ``read_pages`` joins them a
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from typing import Any
 
 from app.core.config import settings
@@ -26,6 +27,9 @@ def _split_page(page: dict[str, Any]) -> list[dict[str, Any]]:
     size = len(encode_artifact(page))
     if size <= limit:
         return [page]
+    # Text is worth more than its places on the page.
+    if page.pop("blocks", None) is not None:
+        return _split_page(page)
     text = str(page.get("text") or "")
     count = max(2, math.ceil(size / limit) + 1)
     for _ in range(_MAX_SPLIT_ROUNDS):
@@ -140,6 +144,37 @@ def to_sections(pages: list[dict[str, Any]]) -> list[ExtractedSection]:
     ]
 
 
+@dataclass(frozen=True)
+class ChunkPage:
+    """A cleaned page for chunking, with the boxes of its extracted blocks when known."""
+
+    page_number: int
+    text: str
+    char_count: int
+    blocks: tuple[dict[str, Any], ...] = ()
+
+
+def to_chunk_pages(pages: list[dict[str, Any]]) -> list[ChunkPage]:
+    return [
+        ChunkPage(
+            page_number=int(page["page_number"]),
+            text=str(page["text"]),
+            char_count=int(page["char_count"]),
+            blocks=tuple(page.get("blocks") or ()),
+        )
+        for page in pages
+    ]
+
+
+def carried_blocks(page: dict[str, Any]) -> dict[str, Any]:
+    """The ``blocks`` (text and box) of an extract page record for the cleaned page. Boxes
+    are optional: they are left out when they would not fit beside the page text."""
+    blocks = page.get("blocks")
+    if not blocks or len(encode_artifact(blocks)) > settings.ingest_artifact_max_part_bytes // 2:
+        return {}
+    return {"blocks": blocks}
+
+
 def table_to_dict(table: TableBlock) -> dict[str, Any]:
     return {
         "page_number": table.page_number,
@@ -162,11 +197,15 @@ def table_to_dict(table: TableBlock) -> dict[str, Any]:
                 "y1": table.bbox.y1,
             }
         ),
+        # Fractions of the displayed page: the table and its rows (as in json_data,
+        # without the header repeated from the page before).
+        "page_box": None if table.page_box is None else list(table.page_box),
+        "row_boxes": [list(box) for box in table.row_boxes],
     }
 
 
 def table_from_dict(data: dict[str, Any]) -> TableBlock:
-    bbox = data.get("bbox")
+    bbox, page_box = data.get("bbox"), data.get("page_box")
     return TableBlock(
         page_number=int(data["page_number"]),
         table_index=int(data["table_index"]),
@@ -179,4 +218,6 @@ def table_from_dict(data: dict[str, Any]) -> TableBlock:
         confidence=float(data["confidence"]),
         extraction_engine=str(data["extraction_engine"]),
         bbox=BoundingBox(**bbox) if bbox else None,
+        page_box=(page_box[0], page_box[1], page_box[2], page_box[3]) if page_box else None,
+        row_boxes=tuple((x0, y0, x1, y1) for x0, y0, x1, y1 in data.get("row_boxes", [])),
     )

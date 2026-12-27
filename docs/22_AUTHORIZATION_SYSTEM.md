@@ -41,16 +41,16 @@ Rudix uses a **stateless, 11-rule policy engine** (`PolicyEngine`) that evaluate
  3  system_deny               → deny  (built-in system resource, always blocked)
  4  unknown_resource_type     → deny  (unregistered future source type)
  5  owner_admin_override      → allow (owner/admin bypass all resource checks)
- 6  explicit_resource_deny    → deny  (admin-created explicit deny on this subject)
- 7  explicit_resource_allow   → allow (admin-created explicit grant on this subject)
-7b  source_access             → deny  (the source of a synced document does not show it to the subject)
+ 6  explicit_resource_deny    → deny  (a block rule names the person or role, and the action)
+ 7  source_access             → deny  (the source of a synced document does not show it to the subject)
+7b  explicit_resource_allow   → allow (an allow rule names the person or role, and the action)
  8  collection_allow          → allow (document is in a collection accessible to subject)
  9  connector_acl             → allow/deny (document has a connector; subject must be in ACL)
 10  feature_entitlement       → deny  (feature gate is off for this resource)
 11  role_permission           → allow/deny (base role permission check - last resort)
 ```
 
-### Source Access (rule 7b)
+### Source Access (rule 7)
 
 A synced document can carry who may open it in its source (people, groups, everyone, or unknown).
 The connection decides what that means (`connector_connections.source_access_policy`):
@@ -58,20 +58,20 @@ The connection decides what that means (`connector_connections.source_access_pol
 | Policy | Effect |
 |---|---|
 | `record_only` | Access is stored and shown in the report, nothing is enforced. Default of existing connections and of connectors that do not report access. |
-| `enforced` | Rule 7b denies people the source does not show the document to. Default of new connections whose connector reports access. |
+| `enforced` | Rule 7 denies people the source does not show the document to. Default of new connections whose connector reports access. |
 | `open` | An admin decided that everyone in the organization may use this source. |
 
-- Rule 7b only denies. A person who passes it still needs a collection, grant or role as before.
-- Owners and admins pass at rule 5; an explicit grant (rule 7) also wins over the source.
+- Rule 7 only denies. A person who passes it still needs a collection, grant or role as before.
+- Owners and admins pass at rule 5. An allow rule (rule 7b) does not open what the source hides.
 - Unknown access is closed: only owners, admins and the person who connected the source pass.
 - People match by the verified email the source reports, compared in lower case with active members
   at check time. A person whose source account has no such email gets nothing.
 - When the same content was synced from several places, readers of any live copy may read it, and
   a live copy from a connection that is not `enforced` leaves the document unbound.
-- A denial of rule 7b is enforced even when `FEATURE_ENABLE_AUTHORIZATION_ENFORCEMENT` is off.
+- A denial of rule 7 is enforced even when `FEATURE_ENABLE_AUTHORIZATION_ENFORCEMENT` is off.
 - Group members are read at the end of every sync. If a read fails, the last known members stay
   and the report shows the age of the oldest read.
-- Not covered yet: the access debugger and the conflict simulation do not explain rule 7b.
+- The access debugger and `explain-decision` use the same data and explain rule 7 too.
 
 Tables: `external_principals`, `external_group_members`, `external_item_access`,
 `external_item_readers` (strict row level security). They are not `source_acl_mappings`: rows there
@@ -120,7 +120,9 @@ would switch on the older rule 9 for the whole connection.
 | `billing:manage`              | ✓     | -     | -      | -      | -        | -         | ✓             | -              |
 | `api_keys:manage`             | ✓     | ✓     | -      | -      | -        | ✓         | -             | -              |
 | `webhooks:manage`             | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
-| `agents:use`                  | ✓     | ✓     | ✓      | -      | -        | ✓         | -             | -              |
+| `agents:use`                  | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | -             | -              |
+| `agents:create`               | ✓     | ✓     | -      | -      | -        | ✓         | -             | -              |
+| `agents:manage`               | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
 | `mcp:manage`                  | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
 | `roles:manage`                | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
 | `team:manage`                 | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
@@ -166,6 +168,11 @@ grants and denies, and document access still decide what is retrieved and cited.
 document listed in a channel mapping that the mapped user cannot see is dropped like any
 other inaccessible document.
 
+**Agent runs.** `agents:use` lets a person start agent runs and read their own, also through a
+custom role; workers check it again before a queued run starts. Viewers cannot cancel, export or
+share a run. `agents:create` is for creating and configuring agents and is not needed to run one.
+Seeing other people's runs, deciding approvals and the agent settings need the owner or admin role.
+
 **AI Protect (1.9.0).** `ai_security:view_content` lets a person read other users' prompts and
 answers inside an issue. Only `security_admin` has it by default, not even the owner; grant it
 through a custom role. The three `ai_security:*` permissions cannot be given to API keys or
@@ -182,27 +189,88 @@ bot answer, or a tool call of an owner as well.
 
 ## 4. Resource Grants and Denies
 
-Admins can create per-subject, per-resource, per-action access overrides via the Admin > Permissions > Grants/Denies tabs (backed by `GET/POST/DELETE /admin/permissions/grants` and `/admin/permissions/denies`).
+Admin > Permissions has two lists: **Allow rules** (grants) and **Block rules** (denies), backed by
+`GET/POST/DELETE /admin/permissions/resource-grants` and `/admin/permissions/resource-denies`.
+A rule names a person or a role, a resource or a whole type, and one action.
+`backend/app/auth/access_rules.py` is the only place that reads and interprets rules; lists, single
+documents, chat, agent tools, MCP, the access debugger, the access report and the conflict scan use it.
 
-### Grant Semantics
+### Who, what and until when
 
-- A **grant** fires at rule 7 (`explicit_resource_allow`) and allows a specific subject (user or role) access to a specific resource+action, bypassing role and collection rules.
-- Grants cannot bypass rule 6 (`explicit_resource_deny`). A deny always wins.
-- Grants cannot bypass rules 1–5 (org context, tenant boundary, system deny, unknown type, owner/admin override).
+- **Person**: a user ID or email address of a member. The rule is stored with the user ID.
+- **Role**: `billing_admin`, `security_admin`, `developer`, `member`, `reviewer` or `viewer`. An API
+  key follows the rules for its creator and the creator's role, within its own scopes.
+- **Owners and admins** always have full access (rule 5), so rules for them are refused.
+- **Teams and groups** do not exist in Rudix; rules for them are refused.
+- **One resource or all**: without `resource_id` a rule covers every resource of the type.
+- **Collections**: a rule also covers the documents in the collection. **Connected sources**: a block
+  rule also covers the documents that came from the source.
+- **End date and removal** count from the next request. Answer and tool caches follow, because their
+  keys contain the documents the person may use, and a cached answer is checked again.
 
-### Deny Semantics
+### What each action covers
 
-- A **deny** fires at rule 6 (`explicit_resource_deny`) and blocks a specific subject from a specific resource+action, even if they would otherwise be allowed by role or collection membership.
-- Denies cannot block owner or admin (rule 5 fires first).
+| Rule action | Allow rule opens | Block rule closes |
+|---|---|---|
+| `read_only` | see in lists, open and read | everything |
+| `search` | search, use in chat | search, use in chat, cite |
+| `cite` | cite, search, use in chat | cite |
+| `export` | download the file | download the file |
+| `manage` | manage | manage, delete |
+
+An allow rule never gives more than its action: an answer needs `cite`, a download needs `export`.
+
+| Resource type | Allow rules | Block rules |
+|---|---|---|
+| `document` | all five actions | all five actions |
+| `collection` | `read_only`, `search`, `cite`, `export` | `read_only`, `search`, `cite`, `export` |
+| `connector` | not possible | `read_only` |
+
+Other types and actions are refused with 422, because nothing would check them.
+
+### Which rule wins
+
+- A block rule wins over every allow rule (rule 6 comes first).
+- An allow rule never wins over the organization boundary, what a source shows (rule 7), the access
+  list of a connector (rule 9), the scopes of an API key, or the state of a document that is
+  quarantined, blocked, infected, waiting for a scan or being deleted.
+- Allow rules of an archived collection open nothing.
+
+### Rules saved earlier
+
+Rules from before this version stay as they are. A person rule is matched by user ID or by an email
+address in `principal_value`. A rule that can have no effect is listed with `applies: false` and a
+`not_applied_reason`, and the page shows the reason next to its status.
+
+**Before you upgrade**, review the active rules: allow rules may open and block rules may close
+documents once they apply. Read them in Admin > Permissions with the status "Active", or with this
+read-only query:
+
+```sql
+SELECT 'allow' AS effect, organization_id, principal_type, principal_value, user_id, role_name,
+       resource_type, resource_id, action, expires_at, reason, created_at
+FROM resource_access_grants
+WHERE status = 'active' AND (expires_at IS NULL OR expires_at > now())
+UNION ALL
+SELECT 'block', organization_id, principal_type, principal_value, user_id, role_name,
+       resource_type, resource_id, action, expires_at, reason, created_at
+FROM resource_access_denies
+WHERE status = 'active' AND (expires_at IS NULL OR expires_at > now())
+ORDER BY organization_id, effect, created_at;
+```
+
+Remove what is no longer wanted. No migration is needed, and going back to the earlier version needs
+no data change.
 
 ### Common Use Cases
 
-| Scenario                                        | Solution                                                    |
-|-------------------------------------------------|-------------------------------------------------------------|
-| Give a viewer edit access to one document       | Create a grant: subject=viewer, resource=document, action=manage |
-| Block a member from one sensitive collection    | Create a deny: subject=member, resource=collection, action=view |
-| Give an external API key access to chat only   | Create API key with `chat:use` scope + grant on resource     |
-| Remove access for one member from connector    | Create a deny on connector_source_item for that member      |
+| Scenario | Solution |
+|---|---|
+| Let one person read a document in a private collection | Allow rule: person, document, `read_only`; add `cite` for chat answers |
+| Block a member from one sensitive collection | Block rule: person, collection, `read_only` |
+| Let a role read but not download | Block rule: role, document (no ID), `export` |
+| Keep a connected source from one member | Block rule: person, connector, `read_only` |
+| Limit an API key to chat | Create the key with the `chat:use` scope; rules cannot widen it |
 
 ### Citation Checks on Every Chat Transport
 
@@ -221,7 +289,7 @@ The `ConflictDetectionService.scan()` (POST `/admin/permissions/conflicts/scan`)
 
 | Conflict Type                         | Severity  | Description                                                               | Remediation                                                            |
 |---------------------------------------|-----------|---------------------------------------------------------------------------|------------------------------------------------------------------------|
-| `role_allow_resource_deny`            | blocking  | Subject has a role-based allow AND an explicit deny on the same resource  | Remove the deny if access should be granted, or review the role assignment |
+| `role_allow_resource_deny`            | blocking  | An allow rule and a block rule in force meet in person or role, resource and action | Remove the deny if access should be granted, or review the role assignment |
 | `collection_allow_connector_acl_deny` | warning   | Collection grants access but connector ACL blocks the source item         | Update connector ACL to include the subject, or remove from collection |
 | `citation_visible_source_hidden`      | security_risk | Citation is accessible but its source document is not                 | Grant access to the source document or remove the citation grant        |
 | `graph_entity_visible_evidence_inaccessible` | warning | Graph entity is visible but its evidence documents are not        | Grant access to evidence documents or restrict the entity               |
@@ -358,14 +426,14 @@ Conflict scan is idempotent: running it multiple times will not create duplicate
 ### Granting or Denying Access
 
 ```
-POST /admin/permissions/grants    { subject_type, subject_value, resource_type, resource_id, action }
-DELETE /admin/permissions/grants/{id}
+POST /admin/permissions/resource-grants    { principal_type, principal_value, resource_type, resource_id, action, expires_at, reason }
+DELETE /admin/permissions/resource-grants/{id}
 
-POST /admin/permissions/denies    { subject_type, subject_value, resource_type, resource_id, action }
-DELETE /admin/permissions/denies/{id}
+POST /admin/permissions/resource-denies    { principal_type, principal_value, resource_type, resource_id, action, expires_at, reason }
+DELETE /admin/permissions/resource-denies/{id}
 ```
 
-Both endpoints require: `security_center:configure` permission.
+Changing rules needs `roles:manage`, reading them `roles:view`. See section 4 for the choices.
 
 ### Changing the Authorization Enforcement Mode
 
@@ -594,7 +662,7 @@ How the tenant reaches PostgreSQL:
 4. `maintenance_session()` (`app.db.session`) never binds a tenant and is not counted in
    soft mode. Cross-tenant beat tasks use it: `documents.reap_stale`,
    `connectors.sync.schedule_poll`, `agents.approvals.expire`, `maintenance.retention.purge`,
-   `maintenance.partitions.ensure`, and `usage.touch.flush`.
+   `agents.traces.purge`, `maintenance.partitions.ensure`, and `usage.touch.flush`.
 
 ### Lookup tables
 

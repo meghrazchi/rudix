@@ -2744,6 +2744,95 @@
         }
       }
     },
+    "/api/v1/documents/{document_id}/chunks/{chunk_id}/passage": {
+      "get": {
+        "tags": ["documents"],
+        "summary": "Get Document Passage",
+        "description": "The chunk text and, for a PDF, a picture of the page with the quote marked.\n\n``start`` and ``end`` are the citation's ``start_offset`` and ``end_offset``. Without them,\nor when the place is not certain, nothing is marked.",
+        "operationId": "get_document_passage_api_v1_documents__document_id__chunks__chunk_id__passage_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "chunk_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Chunk Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Start offset of the quote in the chunk text.",
+              "title": "Start"
+            },
+            "description": "Start offset of the quote in the chunk text."
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "End offset (exclusive) of the quote.",
+              "title": "End"
+            },
+            "description": "End offset (exclusive) of the quote."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentPassageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/relations/path": {
       "get": {
         "tags": ["document-relations"],
@@ -27475,7 +27564,6 @@
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid",
               "title": "Document Id"
             }
           }
@@ -27514,7 +27602,6 @@
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid",
               "title": "Document Id"
             }
           }
@@ -41844,6 +41931,17 @@
             "title": "Retrieval Candidate Count",
             "default": 0
           },
+          "retrieved_document_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved Document Count"
+          },
           "retrieval_count": {
             "type": "integer",
             "title": "Retrieval Count"
@@ -53058,6 +53156,107 @@
         ],
         "title": "DocumentMetadataValueResponse"
       },
+      "DocumentPassageResponse": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "file_type": {
+            "type": "string",
+            "title": "File Type"
+          },
+          "page_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Number"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "highlight_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highlight Start"
+          },
+          "highlight_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highlight End"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/PassagePageResponse"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "page_mark": {
+            "type": "string",
+            "enum": ["exact", "area", "none"],
+            "title": "Page Mark",
+            "default": "none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "chunk_id",
+          "filename",
+          "file_type",
+          "text"
+        ],
+        "title": "DocumentPassageResponse"
+      },
       "DocumentQualityState": {
         "type": "string",
         "enum": [
@@ -53113,10 +53312,13 @@
           "REFERENCES",
           "SIMILAR_TO",
           "SHARES_ENTITY",
-          "CO_CITED_WITH"
+          "CO_CITED_WITH",
+          "AMENDS",
+          "PART_OF",
+          "SHARES_IDENTIFIER"
         ],
         "title": "DocumentRelationType",
-        "description": "Mirrors ``schema.DOCUMENT_RELATIONSHIP_TYPES`` (migration 0005); a test checks."
+        "description": "Mirrors ``schema.DOCUMENT_RELATIONSHIP_TYPES`` (migrations 0005, 0006); a test checks."
       },
       "DocumentReviewStatus": {
         "type": "string",
@@ -65210,6 +65412,19 @@
         "title": "MonitoringNoticeResponse",
         "description": "For every member: whether to show the notice, and how long activity is kept."
       },
+      "NotApplied": {
+        "type": "string",
+        "enum": [
+          "principal_not_supported",
+          "person_not_found",
+          "role_not_found",
+          "full_access",
+          "resource_not_supported",
+          "action_not_supported"
+        ],
+        "title": "NotApplied",
+        "description": "Why an active rule has no effect."
+      },
       "NotificationListResponse": {
         "properties": {
           "items": {
@@ -67135,6 +67350,40 @@
         ],
         "title": "OrganizationProfile"
       },
+      "OutdatedSourceRecord": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "current_document_id": {
+            "type": "string",
+            "title": "Current Document Id"
+          },
+          "current_filename": {
+            "type": "string",
+            "title": "Current Filename"
+          },
+          "removed": {
+            "type": "boolean",
+            "title": "Removed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "filename",
+          "current_document_id",
+          "current_filename"
+        ],
+        "title": "OutdatedSourceRecord",
+        "description": "A source found by the search that a newer version, readable for the person, replaces."
+      },
       "PairedInterval": {
         "properties": {
           "low": {
@@ -67154,6 +67403,74 @@
         "required": ["low", "high", "level"],
         "title": "PairedInterval",
         "description": "The confidence interval of a paired difference."
+      },
+      "PassagePageResponse": {
+        "properties": {
+          "page_number": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page Number"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "boxes": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4
+            },
+            "type": "array",
+            "title": "Boxes"
+          }
+        },
+        "type": "object",
+        "required": ["page_number"],
+        "title": "PassagePageResponse"
       },
       "PasswordPolicyError": {
         "properties": {
@@ -73786,6 +74103,18 @@
             "title": "Injection Dropped Count",
             "default": 0
           },
+          "copies_removed_count": {
+            "type": "integer",
+            "title": "Copies Removed Count",
+            "default": 0
+          },
+          "outdated": {
+            "items": {
+              "$ref": "#/components/schemas/OutdatedSourceRecord"
+            },
+            "type": "array",
+            "title": "Outdated"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/RelatedSourceRecord"
@@ -73796,7 +74125,7 @@
         },
         "type": "object",
         "title": "RelatedSourcesRecord",
-        "description": "Outcome of the related-document expansion; ``None`` on the answer when it did not run.\n\n``unavailable`` is true when the graph could not be read (the answer used the reranked\ncontext as it was). ``superseded_document_ids`` are top sources moved after their\nsuccessor. ``injection_dropped_count`` counts related chunks left out because their text\nmatched a prompt-injection pattern."
+        "description": "Outcome of the related-document expansion; ``None`` on the answer when it did not run.\n\n``unavailable`` is true when the graph could not be read (the answer used the reranked\ncontext as it was). ``superseded_document_ids`` are top sources moved after their\nsuccessor. ``injection_dropped_count`` counts related chunks left out because their text\nmatched a prompt-injection pattern. ``outdated`` names the newer version of a source, and\n``copies_removed_count`` counts texts left out because a copy already gave them."
       },
       "RelationEvidence": {
         "properties": {
@@ -75066,6 +75395,32 @@
           "kind": {
             "type": "string",
             "title": "Kind"
+          },
+          "principal_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Label"
+          },
+          "applies": {
+            "type": "boolean",
+            "title": "Applies",
+            "default": true
+          },
+          "not_applied_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NotApplied"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -75229,6 +75584,17 @@
             "type": "integer",
             "title": "Retrieval Candidate Count",
             "default": 0
+          },
+          "retrieved_document_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved Document Count"
           },
           "retrieval_count": {
             "type": "integer",
@@ -78634,6 +79000,28 @@
               }
             ],
             "title": "Text Snippet"
+          },
+          "start_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Offset"
+          },
+          "end_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Offset"
           },
           "source_provider_label": {
             "anyOf": [

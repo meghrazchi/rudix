@@ -490,7 +490,8 @@ def test_reap_task_and_submission_helpers(agent_env: AgentWorkerEnv) -> None:  #
     run_id = agent_env.submit(seeded)
     run = agent_env.run(run_id)
     assert run_submission.queued_result(run).status == "queued"
-    assert not run_submission.can_resume(run)  # queued, not waiting for approval
+    approval = AgentApproval(request_payload_json={"tool_name": "answer_from_context"})
+    assert not run_submission.can_resume(run, approval)  # queued, not waiting for approval
     assert run.observations_json["execution"] == "worker"
     assert run.budget_json["max_steps"] == settings.agent_max_steps
     assert DOCUMENT_ID  # the fake search result document

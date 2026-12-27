@@ -6,6 +6,7 @@ grouping and provenance decoration observable without a database.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -109,8 +110,12 @@ async def test_without_decorate_skips_provenance() -> None:
     repository = _FakeRepository({answer.id: [(citation, "b.txt")]})
     provenance = _FakeProvenance()
 
+    class _Sections:
+        async def execute(self, _statement: Any) -> Any:
+            return SimpleNamespace(all=lambda: [(citation.chunk_id, "Leave > Annual")])
+
     result = await load_message_citations(
-        None,  # type: ignore[arg-type]
+        _Sections(),  # type: ignore[arg-type]
         messages=[answer],
         organization_id=uuid4(),
         repository=repository,  # type: ignore[arg-type]
@@ -119,3 +124,6 @@ async def test_without_decorate_skips_provenance() -> None:
 
     assert provenance.calls == []
     assert [c.filename for c in result[answer.id]] == ["b.txt"]
+    # A text file has no pages: its section is shown instead of the stored segment number.
+    assert result[answer.id][0].page_number is None
+    assert result[answer.id][0].source_section == "Leave > Annual"

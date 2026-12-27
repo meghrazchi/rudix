@@ -31,6 +31,7 @@ from app.auth.dependencies import require_document_policy_access, require_permis
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.policy_engine import Action
 from app.core.config import settings
+from app.core.settings.graph import document_relations_on
 from app.db.session import get_db_session
 from app.domains.graph.repositories.document_relation_queries import GraphReadFailed
 from app.domains.graph.schemas.document_relation_api import (
@@ -57,7 +58,7 @@ _HANDLED = (
 
 
 def _require_graph() -> None:
-    if not settings.enterprise_graph_enabled:
+    if not document_relations_on(settings):
         raise HTTPException(status_code=503, detail="enterprise_graph_disabled")
 
 

@@ -148,6 +148,7 @@ class DocumentRelationApiService:
         wanted = offset + limit + 1
         try:
             found = await self._reads.related_documents(
+                session=session,
                 organization_id=organization_id,
                 document_id=document_id,
                 types=types,
@@ -195,6 +196,7 @@ class DocumentRelationApiService:
         allowed = await self._allowed(session, principal, organization_id, user_id, [document_id])
         try:
             hood = await self._reads.neighbourhood(
+                session=session,
                 organization_id=organization_id,
                 document_ids=[document_id],
                 depth=depth,
@@ -250,6 +252,7 @@ class DocumentRelationApiService:
             raise DocumentNotReadableError
         try:
             found = await self._reads.relation_path(
+                session=session,
                 organization_id=organization_id,
                 from_document_id=from_document_id,
                 to_document_id=to_document_id,

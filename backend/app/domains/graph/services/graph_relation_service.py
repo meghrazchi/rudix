@@ -1,4 +1,4 @@
-"""Keep a document's relations in Neo4j in step with Postgres (R14-02).
+"""Keep a document's stored relations in step with Postgres (R14-02).
 
 ``sync_document(session, organization_id, document_id)`` asks every registered builder for
 the relations Postgres implies for the document, reads the relations of the same types that
@@ -36,6 +36,11 @@ After a sync that wrote or deleted anything, the graph version (R14-07) of the d
 of every other document at an end of a changed relation is bumped, which orphans their
 cached relation reads.
 
+Where relations are kept: the ``document_relations`` table (the default, every
+installation), and Neo4j as well while ``ENTERPRISE_GRAPH_ENABLED`` is on. The builders run
+once and each store gets its own difference. The first store is the one that is read, so it
+gives the counts and the ``failed`` status; a problem with the Neo4j copy is ``partial``.
+
 Deletes are scoped to relations with the document as an endpoint. A relation between two
 other nodes (``CHILD_OF`` between folders) is looked up by id, so it is written only when
 missing or changed, and is never deleted by a document sync.
@@ -50,6 +55,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics_workers import record_graph_relations_deleted, record_graph_relations_written
 from app.domains.documents.repositories.documents import DocumentRepository
@@ -61,23 +67,17 @@ from app.domains.graph.repositories.document_relation_repository import (
     DocumentRelationRepository,
     StoredRelation,
 )
+from app.domains.graph.repositories.stored_relation_repository import StoredRelationRepository
 from app.domains.graph.schemas.document_relations import (
+    INACTIVE_DOCUMENT_STATUSES,
     DocumentRelation,
     DocumentRelationType,
     RelationSyncResult,
     RelationSyncStatus,
 )
 from app.models.document import Document
-from app.models.enums import DocumentStatus
 
 logger = get_logger("graph.services.relation")
-
-# Documents on their way out: never an endpoint of a relation (R14-04 removes their edges).
-INACTIVE_DOCUMENT_STATUSES: tuple[str, ...] = (
-    DocumentStatus.deleted.value,
-    DocumentStatus.deleting.value,
-    DocumentStatus.delete_requested.value,
-)
 
 
 class RelationBuilder(Protocol):
@@ -89,6 +89,9 @@ class RelationBuilder(Protocol):
     async def build(
         self, session: AsyncSession, document: Document
     ) -> Sequence[DocumentRelation]: ...
+
+
+RelationStore = DocumentRelationRepository | StoredRelationRepository
 
 
 def _same(stored: StoredRelation, wanted: DocumentRelation) -> bool:
@@ -132,7 +135,7 @@ class GraphRelationService:
             if getattr(builder, "outgoing_only", False)
             for t in builder.relation_types
         )
-        self._repository = repository or DocumentRelationRepository()
+        self._repository = repository
         self._documents = documents or DocumentRepository()
 
     @property
@@ -141,6 +144,17 @@ class GraphRelationService:
         owned = {t for builder in self._builders for t in builder.relation_types}
         return tuple(t for t in DocumentRelationType if t in owned)
 
+    def _stores(self, session: AsyncSession) -> list[RelationStore]:
+        """The stores to keep in step, the one that is read first."""
+        if self._repository is not None:
+            return [self._repository]
+        stores: list[RelationStore] = []
+        if settings.document_relations_enabled:
+            stores.append(StoredRelationRepository(session))
+        if settings.enterprise_graph_enabled or not stores:
+            stores.append(DocumentRelationRepository())
+        return stores
+
     async def sync_document(
         self, session: AsyncSession, organization_id: UUID, document_id: UUID
     ) -> RelationSyncResult:
@@ -148,7 +162,8 @@ class GraphRelationService:
         result = RelationSyncResult(
             organization_id=org, document_id=doc, status=RelationSyncStatus.SYNCED
         )
-        if not self._repository.is_available():
+        primary, *copies = self._stores(session)
+        if not primary.is_available():
             result.status = RelationSyncStatus.GRAPH_UNAVAILABLE
             return result
 
@@ -160,22 +175,48 @@ class GraphRelationService:
             document = None
         desired, types, failed_builders = await self._desired(session, document, org, result)
 
-        stored = await self._stored(org, doc, desired, types)
-        if stored is None:
+        # A gone document keeps nothing, so its incoming relations are deleted too.
+        foreign = self._outgoing_only if document is not None else frozenset()
+        if not await self._write_store(primary, result, desired, types, foreign):
             result.status = RelationSyncStatus.FAILED
             self._log(result, failed_builders)
             return result
-
-        # A gone document keeps nothing, so its incoming relations are deleted too.
-        foreign = self._outgoing_only if document is not None else frozenset()
-        touched = await self._apply(org, desired, stored, result, foreign)
-        if result.created or result.updated or result.deleted:
-            # R14-07: orphan the cached reads of every document whose relations changed.
-            await bump_document_graph_versions(org, {doc, *touched})
-        if failed_builders or result.failed_batches:
+        copies_ok = True
+        for copy in copies:
+            other = RelationSyncResult(
+                organization_id=org, document_id=doc, status=RelationSyncStatus.SYNCED
+            )
+            written = copy.is_available() and await self._write_store(
+                copy, other, desired, types, foreign
+            )
+            copies_ok = copies_ok and written and not other.failed_batches
+        if failed_builders or result.failed_batches or not copies_ok:
             result.status = RelationSyncStatus.PARTIAL
         self._log(result, failed_builders)
         return result
+
+    async def _write_store(
+        self,
+        store: RelationStore,
+        result: RelationSyncResult,
+        desired: dict[str, DocumentRelation],
+        types: list[DocumentRelationType],
+        foreign: frozenset[DocumentRelationType],
+    ) -> bool:
+        """Bring one store in step; ``False`` when it could not be read."""
+        org, doc = result.organization_id, result.document_id
+        kept = getattr(store, "types", None)
+        if kept is not None:
+            types = [t for t in types if t in kept]
+            desired = {i: row for i, row in desired.items() if row.relation_type in kept}
+        stored = await self._stored(store, org, doc, desired, types)
+        if stored is None:
+            return False
+        touched = await self._apply(store, org, desired, stored, result, foreign)
+        if result.created or result.updated or result.deleted:
+            # R14-07: orphan the cached reads of every document whose relations changed.
+            await bump_document_graph_versions(org, {doc, *touched})
+        return True
 
     async def _desired(
         self,
@@ -222,13 +263,14 @@ class GraphRelationService:
 
     async def _stored(
         self,
+        store: RelationStore,
         org: str,
         doc: str,
         desired: dict[str, DocumentRelation],
         types: list[DocumentRelationType],
     ) -> list[StoredRelation] | None:
-        """The graph's side of the diff, or ``None`` when it could not be read."""
-        stored = await self._repository.list_document_relations(
+        """The store's side of the diff, or ``None`` when it could not be read."""
+        stored = await store.list_document_relations(
             organization_id=org, document_id=doc, relation_types=types
         )
         detached: dict[DocumentRelationType, list[str]] = {}
@@ -237,11 +279,12 @@ class GraphRelationService:
                 detached.setdefault(relation.relation_type, []).append(relation.relation_id)
         if stored is None or not detached:
             return stored
-        by_id = await self._repository.get_relations(organization_id=org, relation_ids=detached)
+        by_id = await store.get_relations(organization_id=org, relation_ids=detached)
         return None if by_id is None else stored + by_id
 
     async def _apply(
         self,
+        store: RelationStore,
         org: str,
         desired: dict[str, DocumentRelation],
         stored: list[StoredRelation],
@@ -280,7 +323,7 @@ class GraphRelationService:
         for relation_type, entries in upserts.items():
             for start in range(0, len(entries), size):
                 batch = entries[start : start + size]
-                written = await self._repository.upsert_relations(
+                written = await store.upsert_relations(
                     organization_id=org,
                     relation_type=relation_type,
                     rows=[row for row, _new in batch],
@@ -295,7 +338,7 @@ class GraphRelationService:
         for relation_type, relation_ids in deletes.items():
             for start in range(0, len(relation_ids), size):
                 batch_ids = relation_ids[start : start + size]
-                written = await self._repository.delete_relations(
+                written = await store.delete_relations(
                     organization_id=org, relation_type=relation_type, relation_ids=batch_ids
                 )
                 if self._committed(result, written):

@@ -120,8 +120,6 @@ export const queryKeys = {
   teamMemberPolicyPicker: ["team", "members", "policy-picker"] as const,
   teamMemberPicker: (scope: string, search: string) =>
     ["team", "members", scope, { search }] as const,
-  citationChunk: (documentId: string, chunkId: string) =>
-    ["citation-chunk", documentId, chunkId] as const,
   collections: {
     all: ["collections"] as const,
     list: (params?: Record<string, unknown>) =>
@@ -143,6 +141,12 @@ export const queryKeys = {
       ["documents", "status", documentId] as const,
     chunks: (documentId: string, params?: Record<string, unknown>) =>
       ["documents", "chunks", documentId, params ?? {}] as const,
+    passage: (
+      documentId: string,
+      chunkId: string,
+      start?: number | null,
+      end?: number | null,
+    ) => ["documents", "passage", documentId, chunkId, start, end] as const,
     versions: (documentId: string) =>
       ["documents", "versions", documentId] as const,
     // R14-09: related documents and their small relation graph.

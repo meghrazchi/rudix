@@ -252,6 +252,62 @@ describe("rules for single resources", () => {
     );
   });
 
+  it("says which active rules have no effect, and names people", async () => {
+    m.listResourceGrants.mockResolvedValue(
+      listOf([
+        rule({ not_applied_reason: "principal_not_supported" }),
+        rule({
+          id: "r2",
+          principal_type: "user",
+          principal_value: "u-1",
+          principal_label: "ana@example.com",
+        }),
+        rule({
+          id: "r3",
+          principal_value: "old",
+          status: "revoked",
+          not_applied_reason: "role_not_found",
+        }),
+      ]),
+    );
+    renderWithProviders(<AccessSection kind="grant" />);
+    expect(await screen.findByText("ana@example.com")).toBeInTheDocument();
+    expect(screen.getAllByText(/Not applied/)).toHaveLength(1);
+    expect(
+      screen.getByText(/Teams and groups are not supported/),
+    ).toBeInTheDocument();
+  });
+
+  it("offers only what a new rule can do", async () => {
+    renderWithProviders(<AccessSection kind="deny" />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add block rule" }),
+    );
+    const options = (label: RegExp) =>
+      within(within(screen.getByRole("dialog")).getByLabelText(label))
+        .getAllByRole("option")
+        .map((option) => option.getAttribute("value"));
+    expect(options(/^Who/)).toEqual(["user", "role"]);
+    expect(options(/^What/)).toEqual([
+      "",
+      "document",
+      "collection",
+      "connector",
+    ]);
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText(/^What/), {
+      target: { value: "document" },
+    });
+    fireEvent.change(dialog.getByLabelText(/^Action/), {
+      target: { value: "manage" },
+    });
+    fireEvent.change(dialog.getByLabelText(/^What/), {
+      target: { value: "connector" },
+    });
+    expect(options(/^Action/)).toEqual(["read_only"]);
+    expect(dialog.getByLabelText(/^Action/)).toHaveValue("read_only");
+  });
+
   it("filters, starts with active rules and turns pages", async () => {
     m.listResourceDenies.mockResolvedValue(listOf([rule()], 120));
     renderWithProviders(<AccessSection kind="deny" />);
@@ -334,10 +390,7 @@ describe("rules for single resources", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Add block rule" }),
     );
-    type(/^Who/, "team");
-    type(/^Name of the team/, " finance ");
-    type(/^What/, "api_key");
-    type(/^Resource ID/, " ");
+    type(/^What/, "document");
     fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Unknown person",
@@ -360,18 +413,18 @@ describe("rules for single resources", () => {
     fireEvent.focus(dialog.getByLabelText(/^Person/));
     fireEvent.mouseDown(await dialog.findByRole("option", { name: /Ada/ }));
     const what = dialog.getByLabelText(/^What/);
-    fireEvent.change(what, { target: { value: "api_key" } });
-    const id = dialog.getByLabelText(/^Resource ID/);
-    fireEvent.change(id, { target: { value: "key-1" } });
-    fireEvent.change(id, { target: { value: "" } });
-    fireEvent.change(id, { target: { value: "key-2" } });
+    fireEvent.change(what, { target: { value: "document" } });
+    fireEvent.focus(dialog.getByLabelText(/^Which one/));
+    fireEvent.mouseDown(
+      await dialog.findByRole("option", { name: "Plan.pdf" }),
+    );
     fireEvent.click(dialog.getByRole("button", { name: "Add block rule" }));
     await closed();
     expect(m.createResourceDeny).toHaveBeenCalledWith(
       expect.objectContaining({
         principal_type: "user",
         principal_value: "u1",
-        resource_id: "key-2",
+        resource_id: "doc-9",
       }),
     );
   });

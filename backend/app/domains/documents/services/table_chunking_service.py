@@ -6,7 +6,8 @@ table structure for embedding while keeping full metadata for citation display.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
 
 from app.domains.documents.extraction.models import TableBlock
 
@@ -65,6 +66,48 @@ def build_table_chunk(
     }
 
     return TableChunkResult(text=text, table_metadata=metadata, is_valid=is_valid)
+
+
+def build_table_chunks(
+    table: TableBlock,
+    *,
+    section_context: str | None = None,
+    max_tokens: int,
+    count_tokens: Callable[[str], int],
+) -> list[TableChunkResult]:
+    """``build_table_chunk``, split by rows with the header repeated when it is too long.
+
+    A table in one piece could exceed the embedding model's input limit, and its many rows
+    share one vector that matches none of them well.
+    """
+    whole = build_table_chunk(table, section_context=section_context)
+    if count_tokens(whole.text) <= max_tokens or len(table.json_data) < 3:
+        return [whole]
+    header, *rows = table.json_data
+    groups: list[list[tuple[str, ...]]] = [[]]
+
+    def text_of(group: list[tuple[str, ...]]) -> str:
+        part = replace(table, json_data=(header, *group))
+        return _build_structured_text(part, section_context=section_context)
+
+    fixed = count_tokens(text_of([]))
+    used = fixed
+    for row in rows:
+        # One more for the line break between two rows.
+        size = count_tokens(_row_to_markdown(row)) + 1
+        if groups[-1] and used + size > max_tokens:
+            groups.append([])
+            used = fixed
+        groups[-1].append(row)
+        used += size
+    return [
+        TableChunkResult(
+            text=text_of(group),
+            table_metadata={**whole.table_metadata, "part": number, "parts": len(groups)},
+            is_valid=whole.is_valid,
+        )
+        for number, group in enumerate(groups, start=1)
+    ]
 
 
 def build_docx_table_chunk(
@@ -196,6 +239,9 @@ def _rows_to_markdown(rows: list[list[str]]) -> str:
     lines: list[str] = []
     lines.append("| " + " | ".join(padded[0]) + " |")
     lines.append("| " + " | ".join("---" for _ in padded[0]) + " |")
-    for row in padded[1:]:
-        lines.append("| " + " | ".join(row) + " |")
+    lines += [_row_to_markdown(row) for row in padded[1:]]
     return "\n".join(lines)
+
+
+def _row_to_markdown(row: Sequence[str]) -> str:
+    return "| " + " | ".join(str(cell or "").strip() for cell in row) + " |"

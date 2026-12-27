@@ -2909,7 +2909,7 @@
     },
     "relations": {
       "title": "اسناد مرتبط",
-      "description": "اسنادی که از راه ارجاع، نسخه، تکرار یا محتوای مشابه به این سند پیوند دارند. فقط اسنادی نمایش داده می‌شوند که می‌توانید باز کنید.",
+      "description": "اسنادی که از راه ارجاع، نسخه، رونوشت، پیوست یا محتوای مشابه به این سند پیوند دارند. فقط اسنادی نمایش داده می‌شوند که می‌توانید باز کنید.",
       "viewLabel": "نما",
       "viewList": "فهرست",
       "viewGraph": "گراف",
@@ -2919,7 +2919,7 @@
       "forbiddenTitle": "نمی‌توانید روابط را ببینید",
       "forbiddenDescription": "برای دیدن روابط اسناد به مجوز مشاهدهٔ گراف نیاز است. از مدیر دسترسی بخواهید.",
       "unavailableTitle": "روابط در دسترس نیستند",
-      "unavailableDescription": "گراف روابط اسناد خاموش است یا اکنون در دسترس نیست.",
+      "unavailableDescription": "روابط خاموش هستند یا اکنون خوانده نمی‌شوند.",
       "previous": "قبلی",
       "next": "بعدی",
       "depthLabel": "عمق",
@@ -2949,6 +2949,11 @@
         "similar_content": "محتوای مشابه",
         "shares_entities": "موجودیت‌های مشترک",
         "co_cited": "با هم استناد شده",
+        "amends": "اصلاح می‌کند",
+        "amended_by": "اصلاح‌شده با",
+        "part_of": "پیوست به",
+        "has_part": "پیوست‌ها و بخش‌ها",
+        "same_number": "شمارهٔ یکسان",
         "related": "مرتبط"
       }
     }
@@ -3057,7 +3062,6 @@
       "citationDetailsTitle": "جزئیات ارجاع",
       "citationPositionMetric": "موقعیت",
       "citationPositionPage": "صفحه {page}",
-      "citationPositionChunk": "بخش {chunk}",
       "citationRelevanceMetric": "امتیاز ارتباط",
       "citationReferencedContext": "زمینه ارجاع‌شده",
       "citationFullDocument": "سند کامل",
@@ -3072,7 +3076,6 @@
       "citationReadCollectionInsights": "همه منابع این پاسخ",
       "citationPage": "• صفحه {page}",
       "citationPassage": "بخش زیر به‌عنوان نتیجه‌ای با ارتباط بالا برای پرس‌وجوی شما از پایگاه دانش نمایه‌شده بازیابی شده است.",
-      "citationSection": "بخش: {section}",
       "citationSynced": "همگام‌سازی در {date}",
       "snippetUnavailable": "پیش‌نمایش برای این ارجاع در دسترس نیست.",
       "retrievalScore": "امتیاز بازیابی: {score}.",
@@ -3156,13 +3159,13 @@
       "assistantName": "Rudix AI",
       "explainAnswerShort": "توضیح پاسخ",
       "staleCitationsNotice": "برخی ارجاع‌ها از منابع قدیمی، منقضی یا بایگانی‌شده آمده‌اند.",
-      "loadingChunkText": "در حال بارگذاری متن قطعه...",
       "citationScoreLower": "امتیاز {score}",
       "chatActions": "گزینه‌های گفتگو",
       "suggestionsLabel": "پرسش‌هایی با پاسخ تأییدشده",
       "stoppedNotice": "شما این پاسخ را متوقف کردید.",
       "askAgain": "پرسیدن دوباره",
-      "offlineNotice": "شما آفلاین هستید. پس از برقراری اتصال می‌توانید پرسش خود را بفرستید."
+      "offlineNotice": "شما آفلاین هستید. پس از برقراری اتصال می‌توانید پرسش خود را بفرستید.",
+      "sourcesFiles": "{count, plural, one {# فایل} other {# فایل}}"
     },
     "composer": {
       "selectScope": "انتخاب محدوده",
@@ -3235,9 +3238,7 @@
       "similarity": "Similarity: {score}",
       "score": "Score: {score}",
       "citedExcerpt": "بخش ارجاع‌شده",
-      "highlightUnavailable": "Exact highlight unavailable. Showing the cited excerpt as received.",
       "keyboardHelp": "Use Left and Right arrows to move between citations, Home and End to jump to the first or last citation, and Escape to close. The highlighted excerpt shows the cited evidence.",
-      "previewLimit": "Showing the first {count} citations to keep the preview responsive.",
       "sourceWarning": "This citation references a source that may be stale, expired, deprecated, or still under review.",
       "loading": "Loading",
       "tryAgain": "تلاش دوباره",
@@ -3313,6 +3314,19 @@
         "extraction": "Table extraction",
         "dimensions": "({rows} rows × {columns} columns)",
         "headers": "Headers: {headers}"
+      },
+      "passage": {
+        "failed": "منبع باز نشد. این نقل‌قول همان‌گونه است که ارجاع داده شده بود.",
+        "page": "صفحه {page}",
+        "pageOf": "صفحه {page} از {total}",
+        "pageImage": "صفحه {page} از {filename}",
+        "placeUnknown": "جمله دقیق مشخص نیست. این بخشی از فایل است که پاسخ از آن استفاده کرده است.",
+        "pageUnavailable": "اکنون نمی‌توان صفحه را نمایش داد.",
+        "mark": {
+          "exact": "نقل‌قول روی صفحه مشخص شده است.",
+          "area": "نقل‌قول در بخش مشخص‌شده صفحه است. واژه‌های دقیق آن را نمی‌توان مشخص کرد.",
+          "none": "نقل‌قول در تصویر صفحه پیدا نشد، بنابراین چیزی روی آن مشخص نشده است."
+        }
       }
     },
     "trustPanel": {
@@ -3563,7 +3577,8 @@
         "unreviewedSources": "منابع بازبینی‌نشده",
         "deprecatedSources": "منابع منسوخ",
         "allExcludedFallback": "جایگزین در صورت کنار گذاشتن همه",
-        "ocrLowChunks": "قطعه‌های OCR با اطمینان پایین"
+        "ocrLowChunks": "قطعه‌های OCR با اطمینان پایین",
+        "filesFound": "فایل‌های دارای نتیجه"
       },
       "method": {
         "title": "راهبرد جست‌وجو",
@@ -3606,10 +3621,6 @@
         "unsupported": "بدون پشتوانه",
         "removed": "حذف‌شده",
         "verifierModel": "مدل تأییدکننده"
-      },
-      "excerpt": {
-        "cited": "گزیده ارجاع‌شده",
-        "chunk": "متن قطعه ارجاع‌شده"
       },
       "depth": {
         "title": "بررسی‌های این پرسش",
@@ -3663,6 +3674,10 @@
         "addedPassages": "بخش‌های افزوده‌شده",
         "superseded": "منابع دارای جایگزین جدیدتر",
         "injectionDropped": "بخش‌های کنارگذاشته‌شده برای ایمنی",
+        "copiesRemoved": "رونوشت‌های تکراری کنارگذاشته‌شده",
+        "outdatedReplaced": "پاسخ از <current>{currentName}</current> استفاده می‌کند که نسخهٔ جدیدتر {old} است.",
+        "outdatedNotice": "نسخهٔ جدیدتری از {old} وجود دارد: <current>{currentName}</current>.",
+        "usedTitle": "فایل‌های مرتبط استفاده‌شده",
         "reasons": {
           "supersedes": "جایگزین",
           "superseded_by": "جایگزین‌شده با",
@@ -3675,6 +3690,11 @@
           "similar_content": "محتوای مشابه",
           "shares_entities": "موجودیت‌های مشترک",
           "co_cited": "با هم استناد شده",
+          "amends": "اصلاح می‌کند",
+          "amended_by": "اصلاح‌شده با",
+          "part_of": "پیوست به",
+          "has_part": "پیوست‌ها و بخش‌ها",
+          "same_number": "شمارهٔ یکسان",
           "related": "مرتبط"
         }
       }
@@ -4818,6 +4838,16 @@
         "googleDriveDesc": "فایل‌های Docs، Sheets و پوشه‌های مشترک درایو سازمانی را نمایه‌سازی کنید.",
         "sharepointDesc": "سایت‌های Microsoft 365، کتابخانه‌های اسناد و فایل‌های OneDrive را متصل کنید.",
         "notionDesc": "به پایگاه‌های داده فضای کاری، اسناد پروژه و یادداشت‌ها دسترسی پیدا کنید.",
+        "slackDesc": "پاسخ‌ها را در پیام‌های کانال‌ها، رشته‌گفتگوها و فایل‌های مشترک پیدا کنید.",
+        "githubDesc": "در ایشوها، پول‌ریکوئست‌ها و مستندات مخزن‌های خود جست‌وجو کنید.",
+        "jiraDesc": "در کارها، نظرها و تصمیم‌های پروژه‌های خود جست‌وجو کنید.",
+        "teamsDesc": "پاسخ‌ها را در پست‌های کانال‌ها و پاسخ‌های آن‌ها پیدا کنید.",
+        "salesforceDesc": "در مقاله‌های دانش، پرونده‌ها، حساب‌ها و فرصت‌ها جست‌وجو کنید.",
+        "zendeskDesc": "در مقاله‌های راهنما و تیکت‌های پشتیبانی جست‌وجو کنید.",
+        "servicenowDesc": "در مقاله‌های دانش و رخدادها جست‌وجو کنید.",
+        "hubspotDesc": "در شرکت‌ها، معامله‌ها، تیکت‌ها و یادداشت‌ها جست‌وجو کنید.",
+        "dropboxDesc": "در سندهای پوشه‌هایی که انتخاب می‌کنید جست‌وجو کنید.",
+        "boxDesc": "در سندهای پوشه‌هایی که انتخاب می‌کنید جست‌وجو کنید.",
         "connected": "متصل",
         "addAnother": "افزودن مورد دیگر",
         "connect": "اتصال",
@@ -7097,9 +7127,18 @@
       "idHint": "برای شامل شدن همه موارد این نوع، خالی بگذارید.",
       "allOfThem": "همه",
       "remove": "حذف قاعده",
+      "notApplied": {
+        "label": "اعمال نمی‌شود",
+        "principal_not_supported": "تیم‌ها و گروه‌ها پشتیبانی نمی‌شوند",
+        "person_not_found": "این فرد عضو نیست",
+        "role_not_found": "این نقش وجود ندارد",
+        "full_access": "مالکان و مدیران همیشه دسترسی دارند",
+        "resource_not_supported": "برای این نوع منبع ممکن نیست",
+        "action_not_supported": "برای این عمل ممکن نیست"
+      },
       "grant": {
         "title": "قواعد اجازه",
-        "description": "به یک فرد، تیم یا نقش دسترسی به چیزی بدهید که نقش او شامل آن نیست.",
+        "description": "به یک فرد یا نقش دسترسی به چیزی بدهید که نقش او شامل آن نیست.",
         "add": "افزودن قاعده اجازه",
         "formTitle": "قاعده اجازه تازه",
         "empty": "قاعده اجازه‌ای نیست",
@@ -7108,14 +7147,13 @@
       },
       "deny": {
         "title": "قواعد منع",
-        "description": "یک فرد، تیم یا نقش را منع کنید، حتی اگر نقش او اجازه دهد. منع همیشه برتری دارد.",
+        "description": "یک فرد یا نقش را منع کنید، حتی اگر نقش او اجازه دهد. منع همیشه برتری دارد.",
         "add": "افزودن قاعده منع",
         "formTitle": "قاعده منع تازه",
         "empty": "قاعده منعی نیست",
         "removeTitle": "این قاعده منع حذف شود؟",
         "removeDescription": "این کار دسترسی را برمی‌گرداند: {who} دوباره می‌تواند هر چه نقشش اجازه می‌دهد انجام دهد ({action}، {resource})."
       },
-      "whoName": "نام تیم یا گروه",
       "item": "کدام مورد (اختیاری)"
     },
     "principals": {

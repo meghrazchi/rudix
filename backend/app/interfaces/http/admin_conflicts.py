@@ -19,16 +19,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.access_check import check_member_access
 from app.auth.dependencies import require_permission
 from app.auth.models import AuthenticatedPrincipal
-from app.auth.permission_service import PermissionService
 from app.auth.policy_engine import (
     Action,
     DenyReason,
-    PolicyEngine,
-    ResourceContext,
     ResourceType,
-    SubjectContext,
 )
 from app.core.logging import get_logger
 from app.db.session import get_db_session
@@ -57,8 +54,6 @@ router = APIRouter(prefix="/admin/permissions", tags=["permissions"])
 _repo = ConflictsRepository()
 _detection_svc = ConflictDetectionService()
 _audit = AuditLogService()
-_engine = PolicyEngine()
-_perm_svc = PermissionService()
 _logger = get_logger("events.conflicts")
 
 
@@ -426,26 +421,15 @@ async def explain_decision(
             detail="Subject user is not a member of this organisation",
         )
 
-    resolved_perms = await _perm_svc.get_user_permissions(
+    result = await check_member_access(
         db,
-        roles=[member_row.role],
-        custom_role_id=member_row.custom_role_id,
-    )
-
-    subject = SubjectContext(
-        user_id=subject_user_id,
-        organization_id=str(organization_id),
-        roles=frozenset([member_row.role]),
-        resolved_permissions=resolved_perms,
-    )
-
-    resource = ResourceContext(
+        organization_id=organization_id,
+        member=member_row,
+        action=act,
         resource_type=rt,
         resource_id=resource_id,
-        organization_id=str(organization_id),
+        request_id=rid,
     )
-
-    result = _engine.authorize(subject, act, resource, request_id=rid)
 
     trace_steps = [
         step.model_copy(update={"rule": _sanitize_trace_text(step.rule)})

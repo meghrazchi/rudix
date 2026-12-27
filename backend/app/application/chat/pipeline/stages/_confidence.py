@@ -4,6 +4,7 @@ Citations are rebuilt from the retrieved chunks; a model citation that names a c
 the context is rejected (``citation_validation_failed``), never trusted.
 """
 
+from app.application.chat.citation_places import with_places
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.stages._tree_search import (
     context_chunks,
@@ -20,6 +21,7 @@ from app.domains.chat.services.citation_enrichment import (
     _with_provenance,
     _with_table_metadata,
 )
+from app.domains.chat.services.citation_service import renumber_markers
 from app.domains.chat.services.confidence_calibration import (
     _compute_conflict_multiplier,
     _compute_extraction_quality_multiplier,
@@ -39,7 +41,9 @@ def build_answer_citations(ctx: ChatContext) -> None:
             answer=gen.answer,
             retrieved_chunks=context_chunks(ctx),
             model_citations=gen.llm_result.citations,
+            question=ctx.question,
         )
+        gen.answer = renumber_markers(gen.answer, gen.citation_result.marker_numbers)
     if gen.citation_result is None:
         gen.citation_result = empty_citation_result()
 
@@ -71,6 +75,12 @@ async def enrich_citations_and_score(ctx: ChatContext) -> None:
                 organization_id=req.organization_id,
             )
         )
+        # The page the quote is on (a chunk can span several), or the section of the file.
+        placed_citations = await with_places(
+            db_session,
+            organization_id=req.organization_id,
+            citations=citation_result.citations,
+        )
     table_metadata_map = {str(k): v for k, v in table_metadata_by_chunk_id.items()}
     # F315: extraction quality from the already-loaded document objects.
     extraction_quality_map: dict[str, tuple[str | None, float | None, str]] = {
@@ -82,7 +92,7 @@ async def enrich_citations_and_score(ctx: ChatContext) -> None:
         for doc in ret.ocr_docs
     }
     citations: list[ChatCitationResponse] = []
-    for citation in citation_result.citations:
+    for citation in placed_citations:
         citation_uuid = _parse_uuid_or_none(citation.chunk_id)
         citations.append(
             _with_extraction_quality(

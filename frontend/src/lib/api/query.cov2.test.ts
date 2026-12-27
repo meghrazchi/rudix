@@ -329,7 +329,11 @@ const PLAIN_KEYS: Array<[string, unknown[], unknown[]]> = [
     ["scope", "s"],
     ["team", "members", "scope", { search: "s" }],
   ],
-  ["citationChunk", ["d1", "k1"], ["citation-chunk", "d1", "k1"]],
+  [
+    "documents.passage",
+    ["d1", "k1", 3, 9],
+    ["documents", "passage", "d1", "k1", 3, 9],
+  ],
   [
     "adminServiceAccounts.tokens",
     ["a1"],

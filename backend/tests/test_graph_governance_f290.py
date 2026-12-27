@@ -281,6 +281,7 @@ def test_tenant_isolation_document_insights_uses_caller_org(
     app.dependency_overrides[get_current_principal] = _principal_override("viewer", org_id=_ORG_A)
     _setup_db_override()
     monkeypatch.setattr(explorer_http, "_graph_service", lambda: fake_svc)
+    app.dependency_overrides[explorer_http.viewable_document] = lambda: None
 
     client = TestClient(app)
     resp = client.get("/api/v1/graph/documents/doc-123/insights")

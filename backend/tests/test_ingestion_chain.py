@@ -268,11 +268,11 @@ def test_graph_failure_leaves_the_document_indexed(chain: ChainHarness) -> None:
     assert graph["graph_status"] == "failed"
     assert graph["error_code"] == "ENTITY_EXTRACTION_FAILED"
     assert final["failed_jobs"] == []
-    # The relation stage runs after the graph stage; with no Neo4j driver it records a
-    # failed sync and still leaves the document indexed (R14-03).
+    # The relation stage runs after the graph stage. With no Neo4j driver the relations are
+    # still written to PostgreSQL, and "partial" makes the repair task fill in the copy.
     assert chain.stages()[-2:] == ["graph_extract", "graph_relations"]
     relations = final["stage_metrics"][StageName.graph_relations]
-    assert relations["graph_relations_status"] == "failed"
+    assert relations["graph_relations_status"] == "partial"
 
 
 def test_failed_stage_records_a_resumable_failed_job(chain: ChainHarness) -> None:  # noqa: F811

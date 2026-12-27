@@ -41,7 +41,8 @@ flowchart LR
   and extraction job runs in a child process of the same binary (`rudix-docproc worker`),
   one per job, with a cleared environment (no shared secret, no storage credentials). The
   service kills the child when the request stops waiting and holds the job slot until it has
-  exited, so a slow or crashing PDFium call ends that job only. A crashed child answers
+  exited, so a slow or crashing PDFium call ends that job only. It also kills a child whose
+  memory passes `DOCPROC_WORKER_MEMORY_BYTES` (default 1 GiB). A crashed child answers
   `pdf_malformed` (Python fallback); a child that cannot start or set itself up answers the
   retryable `internal`. Bytes without a PDF header start no child. Each child builds its own
   pool (`DOCPROC_EXTRACT_THREADS` or `DOCPROC_OCR_THREADS`) and starts Tesseract per OCR job,
@@ -120,6 +121,10 @@ The Python implementation is the reference. The synthetic, licence-clean corpus 
   ([roadmap/V1_5_0_OCR_PARITY.md](./roadmap/V1_5_0_OCR_PARITY.md),
   [roadmap/V1_5_0_PDF_PARITY.md](./roadmap/V1_5_0_PDF_PARITY.md)). Low-confidence tables are
   routed back to the Python path.
+- The reference is the Python path with `OCR_RECOGNIZER=pymupdf`, `OCR_READ_PICTURES=false`,
+  and `PDF_EXTRACTION_ALIGNED_TABLES=false`. The service does not have the layout, table,
+  chart, and line place features of the default Python path yet
+  ([03_RAG_WORKFLOW.md](./03_RAG_WORKFLOW.md), "OCR, tables, and charts").
 - The baseline and the local after-state are in
   [roadmap/V1_5_0_INGEST_BASELINE.md](./roadmap/V1_5_0_INGEST_BASELINE.md). Staging soak
   results and PDFium timings are procedures that have not been run; no number stands in for

@@ -46,6 +46,21 @@ Number 33 is not used.
 38. [38_ORGANIZATION_EXPORT_IMPORT.md](./38_ORGANIZATION_EXPORT_IMPORT.md) - Organization export and import (1.7.0): archive format, compatibility policy, operator runbook, what is and is not transferred, identity rules, security
 39. [39_BUILDING_A_CONNECTOR.md](./39_BUILDING_A_CONNECTOR.md) - Building a connector: package layout, items, access, sign-in, tests
 
+## Connectors
+
+What each connector reads, who can see it, how to set it up, and what is not yet proven:
+
+- [Box](./connectors/box.md)
+- [Dropbox](./connectors/dropbox.md)
+- [GitHub](./connectors/github.md)
+- [HubSpot](./connectors/hubspot.md)
+- [Jira](./connectors/jira.md)
+- [Microsoft Teams](./connectors/microsoft_teams.md)
+- [Salesforce](./connectors/salesforce.md)
+- [ServiceNow](./connectors/servicenow.md)
+- [Slack](./connectors/slack.md)
+- [Zendesk](./connectors/zendesk.md)
+
 ## Architecture Decision Records
 
 - [adr/README.md](./adr/README.md) - Index of decision records
@@ -82,6 +97,7 @@ Number 33 is not used.
 - [roadmap/V1_0_0_RELEASE_READINESS.md](./roadmap/V1_0_0_RELEASE_READINESS.md) - Release-readiness checklist for `1.0.0`: every exit criterion with its evidence or `operator: not yet done`
 - [roadmap/V1_X_ROADMAP_OVERVIEW.md](./roadmap/V1_X_ROADMAP_OVERVIEW.md) - Planned post-`1.0.0` releases (`1.1.0` to `1.9.0`): release map, order, shared rules, cross-release contracts, and open owner decisions
 - [roadmap/V1_1_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_1_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.1.0-org-model-keys` (pending merge to `develop`): organization-owned model keys (OpenAI, Anthropic, Gemini), owner-only access, per-organization tracing and cost
+- [roadmap/KNOWLEDGE_GRAPH_PLAN.md](./roadmap/KNOWLEDGE_GRAPH_PLAN.md) - Relations between files in PostgreSQL and their use in answers: defects, measurements before and after, design, defaults, limits
 - [roadmap/V1_2_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_2_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.2.0-token-efficiency` (pending merge to `develop`; defaults unchanged pending measured gates): token efficiency and answer accuracy for chat (measurement, reranker, prompt caching, caches, evaluation gates)
 - [roadmap/V1_2_0_TOKEN_BASELINE.md](./roadmap/V1_2_0_TOKEN_BASELINE.md) - Token and cost per chat stage, recorded by `backend/scripts/token_baseline_report.py` (not recorded yet)
 - [roadmap/V1_2_0_ROLLOUT.md](./roadmap/V1_2_0_ROLLOUT.md) - Record of every 1.2.0 default, its gate result, and the rollout procedure (no default changed yet)

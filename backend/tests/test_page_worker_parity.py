@@ -11,6 +11,7 @@ import subprocess
 import sys
 import threading
 from collections.abc import Iterator
+from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -153,6 +154,9 @@ def _pool(results: list[dict[str, Any]], error: Exception | None = None) -> Any:
     return results_then_error
 
 
+OCR_JOB = ocr_service.OcrJob(["eng"], 300)
+
+
 def _recognized(number: int) -> ocr_service.OcrPageResult:
     return ocr_service.OcrPageResult(number, f"text {number}", ["eng"], "completed", None, 0.5)
 
@@ -248,7 +252,7 @@ def test_pools_get_the_ids_of_the_stage() -> None:
     chosen = run.Plan(workers=2, budget=2)
     ids = {"document_id": "d", "organization_id": "o", "run_id": "r"}
     with run.page_log_ids(**ids):
-        ocr = run._ocr_pool(FILES / "scan_en_3p.pdf", [1, 2], ["eng"], 300, None, chosen)
+        ocr = run._ocr_pool(FILES / "scan_en_3p.pdf", [1, 2], OCR_JOB, None, chosen)
         stream = run.ParallelPdfStream(FILES / "text_en_3p.pdf")
     # The pages are requested from a thread without the context of the stage.
     with stream:
@@ -258,7 +262,7 @@ def test_pools_get_the_ids_of_the_stage() -> None:
 def test_pages_have_no_time_limit_by_default() -> None:
     """The child still ends itself after the longest task, for an orphan outside Linux."""
     chosen = run.Plan(workers=2, budget=2)
-    ocr = run._ocr_pool(FILES / "scan_en_3p.pdf", [1, 2], ["eng"], 300, None, chosen)
+    ocr = run._ocr_pool(FILES / "scan_en_3p.pdf", [1, 2], OCR_JOB, None, chosen)
     with run.ParallelPdfStream(FILES / "text_en_3p.pdf") as stream:
         pdf = stream._pool(3, 1, chosen)
     for pool in (ocr, pdf):
@@ -269,7 +273,7 @@ def test_a_configured_time_limit_makes_failed_pages(monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(settings, "ingest_ocr_page_timeout_seconds", 60)
     monkeypatch.setattr(settings, "ingest_pdf_page_timeout_seconds", 90)
     chosen = run.Plan(workers=2, budget=2)
-    pool = run._ocr_pool(FILES / "scan_en_3p.pdf", [1, 2], ["eng"], 300, None, chosen)
+    pool = run._ocr_pool(FILES / "scan_en_3p.pdf", [1, 2], OCR_JOB, None, chosen)
     assert pool._timed_out_page is not None and pool._job["page_timeout_seconds"] == 60
     page = codec.decode_ocr_page(pool._timed_out_page(2))
     assert page.status == "failed" and page.warning == "OCR failed on page 2: page timed out"
@@ -294,7 +298,7 @@ def _serve(*lines: dict[str, Any]) -> tuple[int, list[dict[str, Any]]]:
 
 def _job(kind: str, name: str, **values: Any) -> dict[str, Any]:
     job = {"kind": kind, "path": str(FILES / name), "page_timeout_seconds": 60}
-    return {**job, "max_rss_mb": 100_000, "languages": ["eng"], "dpi": 300, "options": {}, **values}
+    return {**job, "max_rss_mb": 100_000, "ocr": asdict(OCR_JOB), "options": {}, **values}
 
 
 def test_child_answers_batches_until_the_input_ends() -> None:
@@ -323,7 +327,7 @@ def test_child_keeps_tables_boxes_and_images() -> None:
 
 
 def test_child_recognizes_pages(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(child, "recognize_page", _fake_recognize)
+    monkeypatch.setattr(ocr_service, "recognize_page", _fake_recognize)
     code, replies = _serve(_job("ocr", "scan_en_3p.pdf"), {"pages": [2]})
     assert code == 0 and codec.decode_ocr_page(replies[1]["pages"][0]) == _recognized(2)
 

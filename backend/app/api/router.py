@@ -67,6 +67,7 @@ from app.interfaces.http import (
     content_detectors,
     data_scan,
     data_scopes,
+    document_passages,
     document_relations,
     documents,
     evaluation_calibration,
@@ -127,6 +128,7 @@ api_router.include_router(chat.ws_router)
 
 protected_router = APIRouter(dependencies=[Depends(get_current_principal)])
 protected_router.include_router(documents.router)
+protected_router.include_router(document_passages.router)
 protected_router.include_router(document_relations.router)
 protected_router.include_router(collections.router)
 protected_router.include_router(collections.documents_router)

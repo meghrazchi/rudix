@@ -7,10 +7,7 @@ import {
   SCOPE_DOCUMENT_PICKER_LIMIT,
   type ChatScopeMode,
 } from "@/components/chat/chat-types";
-import {
-  buildConnectorRootChips,
-  getConnectorProviderLabel,
-} from "@/components/chat/chat-connectors";
+import { buildConnectorRootChips } from "@/components/chat/chat-connectors";
 import { fetchAllCollectionDocuments } from "@/components/collections/collection-documents";
 import { useCollectionSearchList } from "@/components/collections/useCollectionSearchList";
 import {
@@ -19,6 +16,7 @@ import {
   type DocumentListResponse,
 } from "@/lib/api/documents";
 import { queryKeys } from "@/lib/api/query";
+import { connectorProviderName } from "@/lib/connector-provider-names";
 import { useInfiniteList } from "@/lib/pagination/useInfiniteList";
 import { availableSourcesQuery } from "@/lib/queries/available-sources";
 
@@ -107,13 +105,8 @@ export function useChatSourceQueries({
     () => connectorConnectionsQuery.data?.items ?? [],
     [connectorConnectionsQuery.data?.items],
   );
-  const connectorDocumentCount = useMemo(
-    () =>
-      connectorConnections.reduce(
-        (total, connection) => total + connection.source_count,
-        0,
-      ),
-    [connectorConnections],
+  const hasConnectorSources = connectorConnections.some(
+    (connection) => connection.source_count > 0,
   );
 
   const composerCollections = useMemo(
@@ -131,7 +124,7 @@ export function useChatSourceQueries({
       connectorConnections.map((connection) => ({
         id: connection.id,
         display_name: connection.display_name,
-        provider_label: getConnectorProviderLabel(connection.provider_key),
+        provider_label: connectorProviderName(connection.provider_key),
         external_account_id: connection.external_account_id ?? null,
         rootChips: buildConnectorRootChips(connection),
       })),
@@ -211,7 +204,7 @@ export function useChatSourceQueries({
     collections,
     connectorConnectionsQuery,
     connectorConnections,
-    connectorDocumentCount,
+    hasConnectorSources,
     composerCollections,
     composerConnectorConnections,
     composerIndexedDocuments,

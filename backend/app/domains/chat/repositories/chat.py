@@ -347,7 +347,7 @@ class ChatRepository:
                 Citation.id == citation_id,
                 Citation.document_id == document_id,
             )
-            .order_by(Citation.created_at.asc())
+            .order_by(Citation.created_at.asc(), Citation.id.asc())
         )
         return result.scalar_one_or_none()
 
@@ -360,7 +360,7 @@ class ChatRepository:
         result = await session.execute(
             select(Citation)
             .where(Citation.chat_message_id == chat_message_id)
-            .order_by(Citation.created_at.asc())
+            .order_by(Citation.created_at.asc(), Citation.id.asc())
         )
         return list(result.scalars().all())
 
@@ -374,7 +374,7 @@ class ChatRepository:
             select(Citation, Document.filename)
             .join(Document, Document.id == Citation.document_id)
             .where(Citation.chat_message_id == chat_message_id)
-            .order_by(Citation.created_at.asc())
+            .order_by(Citation.created_at.asc(), Citation.id.asc())
         )
         return [(row[0], row[1]) for row in result.all()]
 

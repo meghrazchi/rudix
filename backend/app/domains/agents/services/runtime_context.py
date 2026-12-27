@@ -60,7 +60,11 @@ def resolve_budget(
     """
     defaults = AgentBudgetConfig(
         max_steps=settings.agent_max_steps,
-        max_runtime_ms=max(settings.agent_max_steps * settings.agent_tool_timeout_ms, 5_000),
+        max_runtime_ms=max(
+            settings.agent_max_steps * settings.agent_tool_timeout_ms,
+            settings.agent_model_tool_timeout_ms,
+            5_000,
+        ),
         max_tool_calls=settings.agent_tool_max_calls_per_run,
         max_total_tokens=settings.agent_run_max_total_tokens if tool_loop else None,
         max_total_cost_usd=settings.agent_run_max_cost_usd if tool_loop else None,

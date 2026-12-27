@@ -1,5 +1,6 @@
 "use client";
 
+import { CitedPassage } from "@/components/citations/CitedPassage";
 import type { DetailSectionProps } from "@/components/documents/detail/useDocumentDetail";
 
 /** Citation evidence callout shown when arriving from a chat citation deep-link. */
@@ -11,6 +12,8 @@ export function CitationEvidenceCallout({
     td,
     highlightedChunkId,
     highlightedSnippet,
+    highlightedStart,
+    highlightedEnd,
     activeTab,
     setActiveTab,
     setPreviewCitationSet,
@@ -32,10 +35,14 @@ export function CitationEvidenceCallout({
           {td("citationEvidence")}
         </p>
       </div>
-      {highlightedSnippet ? (
-        <p className="border-app-accent bg-app-surface text-app-ink rounded-r border-s-4 py-2 ps-3 pe-2 text-sm italic">
-          {highlightedSnippet}
-        </p>
+      {detail ? (
+        <CitedPassage
+          documentId={detail.document_id}
+          chunkId={highlightedChunkId}
+          start={highlightedStart}
+          end={highlightedEnd}
+          snippet={highlightedSnippet}
+        />
       ) : null}
       <p
         className="text-app-ink-muted mt-2 font-mono text-xs"
@@ -57,6 +64,8 @@ export function CitationEvidenceCallout({
                 filename: detail.filename,
                 page_number: highlightedChunk?.page_number ?? null,
                 text_snippet: highlightedSnippet ?? null,
+                start_offset: highlightedStart,
+                end_offset: highlightedEnd,
                 score: null,
                 similarity_score: null,
                 rerank_score: null,

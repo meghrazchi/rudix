@@ -35,6 +35,8 @@ BACKFILL = "/api/v1/admin/graph/relations/backfill"
 @pytest.fixture(autouse=True)
 def graph_on(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    # These tests cover the reads from Neo4j; test_stored_relations_* cover PostgreSQL.
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
 
 
 async def _docs(
