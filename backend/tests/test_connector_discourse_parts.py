@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Any
 
 import httpx
@@ -345,3 +346,51 @@ async def test_a_topic_without_posts() -> None:
 
     with pytest.raises(ConnectorContentError):
         await open_topic(NoPosts([], []), 1)  # type: ignore[arg-type]
+
+
+def test_markup_is_taken_apart_in_one_pass() -> None:
+    assert html_to_text("a &lt;b&gt; 3 < 4 <!-- no > --> z<br/>u") == "a <b> 3 < 4 z\nu"
+    assert html_to_text('<img alt="a > &quot;b&quot;"> <img data-alt="c"> <IMG ALT=\'d\'>') == (
+        'a > "b" d'
+    )
+    assert html_to_text("<script>if(a<b)</script>k</script>l<style>x") == "kl"
+    assert html_to_text("<!doctype x>k<!-- open") == "k"
+    assert html_to_text("x <a href=\"q'>v</a>") == "x v"
+    # Python reads no number of thousands of digits.
+    assert html_to_text(f"a &#{'9' * 5000}; b") == "a \ufffd b"
+
+
+@pytest.mark.parametrize(
+    "part", ["<", "<a ", "<a x='", "<!--", "<![x", "</", "&", "&#1", " \n", "<script>", "<pre> "]
+)
+def test_hostile_markup_stays_fast(part: str) -> None:
+    started = time.process_time()
+    html_to_text("<p>" + part * (200_000 // len(part)))
+    assert time.process_time() - started < 3
+
+
+@pytest.mark.parametrize("host", ["010.0.0.1", "127.0.0.1", "169.254.169.254", "0.0.0.0"])
+async def test_a_numeric_address_must_be_public(host: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Whatever way the number is written, the address that is used is the one checked."""
+
+    async def resolve(name: str, port: int) -> list[str]:
+        return ["10.0.0.1" if name == "010.0.0.1" else name]
+
+    monkeypatch.setattr(egress_guard, "_resolver", resolve)
+    with pytest.raises(ConnectorPermissionError):
+        async with discourse_client(parse_account(credential(f"https://{host}"))):
+            raise AssertionError("not reached")
+
+
+def test_two_forums_of_one_host_are_apart() -> None:
+    sites = {
+        parse_account(credential(f"https://forum.example.com{path}")).site
+        for path in ("", "/a", "/A")
+    }
+    assert len(sites) == 3
+
+
+def test_half_a_character_does_not_end_a_run() -> None:
+    posts = [{"id": 1, "cooked": "<p>a \ud83d</p>", "username": "x"}]
+    text = topic_text({"title": "T \ud83d"}, 1, "C", posts, truncated=False)
+    assert text.startswith("T ?\n") and text.encode("utf-8")

@@ -36,6 +36,10 @@ class DiscourseNotFoundError(ConnectorContentError):
     """The record does not exist, or this key may not know that it does."""
 
 
+# A clear "not for you (any more)": what is behind it must not keep its readers.
+CLOSED = (ConnectorPermissionError, DiscourseNotFoundError)
+
+
 def _wait_seconds(headers: httpx.Headers, body: bytes) -> int:
     if headers.get("retry-after"):
         return parse_retry_after(headers)

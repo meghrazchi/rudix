@@ -63,18 +63,27 @@ Sign-in fields: `address` (with a subfolder if the forum uses one), `api_usernam
 
 ## How changes arrive
 
-Discourse has no change list. Every sync walks the topic lists of the chosen categories.
+Discourse has no change list. Every sync walks the topic lists of the chosen categories, and
+reads 100 of the topics that look unchanged again, each time the next ones.
 
 | Change | Arrives |
 | --- | --- |
 | New topic or reply, deleted post, new title or tags, category rename | Next sync |
 | Deleted, unlisted or moved topic | Next sync (each is read by id before it is removed) |
+| A category or topic the forum refuses to this key (403, 404) | Next sync: removed |
 | Category permissions, group membership | Next sync, without reading topics again |
-| Edit of an existing post, a post hidden by flags or staff | Next **full pass** |
+| Edit of an existing post, a post hidden by flags or staff | When the topic is read in its turn |
 
 Discourse does not move a topic up when an existing post is edited (except a wiki first post), so
-the lists cannot show it. A hidden post can therefore stay in Rudix until the next full pass
-(`CONNECTOR_SYNC_FULL_PASS_DAYS`). Start a full resync to apply it at once.
+the lists cannot show it. With an hourly sync the turn of a topic comes with every sync for up to
+100 topics, within a day for 2,400, and at the latest with the full pass
+(`CONNECTOR_SYNC_FULL_PASS_DAYS`). Start a full resync to apply an edit at once.
+
+When the lists leave out a topic that still exists, a sync of changes reads it by id and gives it
+the readers of today. A full pass keeps it only when a list shows it after all; a topic that the
+API user has muted is removed. When a **full pass** misses a large share of all topics at once, for
+example after a big category is refused, the shared delete guard holds the removal until a second
+full pass misses them too.
 
 ## Limits
 
@@ -90,7 +99,8 @@ the lists cannot show it. A hidden post can therefore stay in Rudix until the ne
 - The host is checked and resolved for every client; requests go to the checked address.
   Redirects are not followed: enter the address the forum shows.
 - A forum with a private address (intranet) cannot be connected.
-- A new forum address reads everything again.
+- An address may be a public IPv4 number (not IPv6). It is checked like a name, for every call.
+- A new forum address reads everything again. A sync that is running at that moment fails.
 
 ## Terms
 
@@ -103,6 +113,7 @@ Behaviour was taken from the documentation and the source code, not tried agains
 
 - That a Read-only key may call each address listed below on every version and hosting plan.
 - The terms of discourse.org hosting on indexing or AI use by a third party.
+- That `topic_ids` narrows a topic list on older versions (when ignored, the first page counts).
 - Plugins that restrict single topics or posts further (the connector knows none of them).
 
 ## Sources

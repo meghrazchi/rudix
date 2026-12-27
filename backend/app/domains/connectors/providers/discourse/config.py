@@ -44,7 +44,7 @@ class Account:
     @property
     def site(self) -> str:
         """Names the forum in ids, so nothing of another forum is ever taken for this one."""
-        return hash_text(f"{self.host}{self.path}".lower())[:12]
+        return hash_text(f"{self.host}{self.path}")[:12]
 
 
 @dataclass(frozen=True)
