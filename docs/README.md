@@ -52,6 +52,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 
 - [Airtable](./connectors/airtable.md)
 - [Asana](./connectors/asana.md)
+- [Azure Blob Storage](./connectors/azure_blob_storage.md)
 - [Azure DevOps](./connectors/azure_devops.md)
 - [Amazon S3](./connectors/amazon_s3.md)
 - [Bitbucket](./connectors/bitbucket.md)

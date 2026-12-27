@@ -84,6 +84,7 @@ CONNECTOR_CLIENTS = {
     for provider in (
         "airtable",
         "asana",
+        "azure_blob_storage",
         "azure_devops",
         "amazon_s3",
         "bitbucket",
