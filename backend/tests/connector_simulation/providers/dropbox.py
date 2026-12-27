@@ -43,7 +43,10 @@ class Dropbox(Service):
         omits_refresh=True,
         expires_in=14400,
         revoke=Revoke(
-            "POST", "https://api.dropboxapi.com/2/auth/token/revoke", "bearer", ("access",)
+            "POST",
+            "https://api.dropboxapi.com/2/auth/token/revoke",
+            "bearer",
+            gives_back=("access",),
         ),
         answer=lambda: {"account_id": "dbid:olga"},
     )

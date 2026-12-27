@@ -40,7 +40,7 @@ class GitHub(Service):
             "DELETE",
             f"https://api.github.com/applications/{CLIENT_ID}/token",
             "basic_json",
-            ("access",),
+            gives_back=("access",),
         ),
         answer=lambda: {"scope": "", "refresh_token_expires_in": 15897600},
         errors_with_200=True,

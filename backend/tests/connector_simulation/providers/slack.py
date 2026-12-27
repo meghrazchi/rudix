@@ -49,7 +49,7 @@ class Slack(Service):
         client_auth="basic",
         refresh_extra=None,
         expires_in=None,
-        revoke=Revoke("POST", "https://slack.com/api/auth.revoke", "form", ("access",)),
+        revoke=Revoke("POST", "https://slack.com/api/auth.revoke", "form", gives_back=("access",)),
         answer=lambda: {
             "ok": True,
             "token_type": "bot",

@@ -9,7 +9,7 @@ from __future__ import annotations
 import base64
 import hashlib
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import KW_ONLY, dataclass, field
 from typing import Any, Literal
 from urllib.parse import parse_qsl, urlsplit
 
@@ -27,6 +27,7 @@ class Revoke:
     url: str
     # Where the token is: the RFC 7009 form, the bearer header, or JSON with basic auth.
     style: Literal["form", "bearer", "basic_json"]
+    _: KW_ONLY
     # Name of the token in the JSON body.
     json_field: str = "access_token"
     # Tokens given back on disconnect: "access", "refresh".

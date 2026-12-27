@@ -52,7 +52,9 @@ class Zendesk(Service):
             refresh_extra=("scope",),
             rotates=True,
             expires_in=1800,
-            revoke=Revoke("DELETE", f"{site}/api/v2/oauth/tokens/current", "bearer", ("access",)),
+            revoke=Revoke(
+                "DELETE", f"{site}/api/v2/oauth/tokens/current", "bearer", gives_back=("access",)
+            ),
             answer=lambda: {"scope": "read"},
         )
         super().__init__(name)
